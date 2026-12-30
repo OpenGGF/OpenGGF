@@ -30,6 +30,7 @@ Compare these examples once you can draw something and respond to a button.
 | Flight, obstacles, scoring and title cards | [Flappy Tails](../../../examples/flappy-tails/README.md) builds its own game in a scene. [Follow the nine lessons](flappy-tails/README.md) to see how that differs from the stock-game version above. |
 | Cards, shops and encounters | [Slay the Robotnik](../../../examples/slay-the-robotnik/README.md) draws a deck-building game with S3&K art. |
 | Mouse and controller input | [Robotnik Tower Defence](../../../examples/robotnik-tower-defense/README.md) lets players place, upgrade and repair defences. |
+| Lighting and touch controls | [Robotnik’s Mansion](../../../examples/robotniks-mansion/README.md) draws a moving torch beam from two views of a room, shows which way to pull and [replays a complete game](../../../examples/robotniks-mansion/README.md#replay-a-complete-game) from button presses. |
 | Turn-based battles and map travel | [Three Islands](../../../examples/three-islands/README.md) uses `SceneRomArt.levelKit` for stock acts and each game's art for its heroes. |
 | Building and saving a world | [Starfall Frontier](../../../examples/starfall-frontier/README.md) combines a seeded tile world, crafting and persistent progress. |
 | Streaming images to a canvas | [Eggman's Sky](../../../examples/eggmans-sky/README.md) renders a cockpit and remixes terrain from the player's games. |

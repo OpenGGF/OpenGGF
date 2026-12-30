@@ -12,8 +12,23 @@ import static mansion.House.Page.*;
 import static mansion.Tug.Phase.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** A reusable controller recording. All changes to the house go through step(). */
+/**
+ * Controller route for the complete game, from the example's playthrough test.
+ * Run with no arguments to emit ExampleModCapture input for an empty save.
+ * Both the test and the recording play the house exclusively through step().
+ */
 final class NightWalk {
+    public static void main(String[] args) {
+        NightWalk walk = new NightWalk();
+        System.out.println("frame,held,pressed");
+        walk.record = mask -> {
+            if (mask != 0) System.out.println(walk.h.tick + "," + mask + "," + (mask & ~walk.previous));
+        };
+        walk.finishNight();
+        // Gaps are neutral. Keep the final tick even when no button is down.
+        if (walk.previous == 0) System.out.println((walk.h.tick - 1) + ",0,0");
+    }
+
     static final class Shelf implements SceneStorage {
         final Map<String, String> files = new HashMap<>();
         boolean full;

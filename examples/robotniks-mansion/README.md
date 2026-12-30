@@ -93,6 +93,31 @@ stickers and gold ribbons, even if you already finished that wing.
   inputs. [HouseTest](src/test/java/mansion/HouseTest.java) also interrupts a
   catch and exercises damaged, newer and unwritable saves.
 
+### Replay a complete game
+
+To check a change to the controls or drawing code, record the test's button
+presses and play them back through the [scene capture tool](../../docs/modding/guides/mod-scenes.md).
+The capture needs your own S3&K game. Use a fresh output directory for each
+run so the title screen starts with an empty save. These commands are for
+Bash at the root of the engine checkout.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off test-compile dependency:build-classpath \
+  -Dmdep.outputFile=target/examples-classpath.txt
+mod=examples/robotniks-mansion
+cp="target/test-classes:target/classes:$(cat target/examples-classpath.txt)"
+out=$(mktemp -d target/mansion-run-XXXXXX)
+mkdir "$out/tests"
+javac --release 25 -cp "$cp" -d "$out/tests" "$mod"/src/{main,test}/java/mansion/*.java
+java -cp "$out/tests:$cp:$mod/src/main/resources" mansion.NightWalk > "$out/night.csv"
+java --enable-native-access=ALL-UNNAMED -Dopenggf.headless.gl=surfaceless-egl -cp "$cp" \
+  com.openggf.mods.code.ExampleModCapture --rom s3k.gen --mod "$mod" --out "$out" \
+  --input-csv "$out/night.csv" --ticks "$(tail -1 "$out/night.csv" | cut -d, -f1)" --every 3000 --width 400
+```
+
+This saves a frame every 50 seconds and one at the end. Change `--width`
+to 320, 352, 528 or 800 to check another display size with the same inputs.
+
 ## Art and sound
 
 The following original pixel art is by the OpenGGF contributors under
