@@ -65,6 +65,10 @@
   "@ui.return": {
     "description": "Short menu label. About 18 characters at most."
   },
+  "ui.skip": "Skip scene",
+  "@ui.skip": {
+    "description": "Opening pause menu. Go directly to the first catch, or skip the farewell."
+  },
   "ui.map": "House map",
   "@ui.map": {
     "description": "Short menu label. About 18 characters at most."
@@ -397,6 +401,10 @@
   "@who.tails": {
     "description": "Name above a line of dialogue."
   },
+  "who.call": "Tails (kitchen)",
+  "@who.call": {
+    "description": "Name and location of the speaker on the other end of the horn."
+  },
   "who.porter": "Pip",
   "@who.porter": {
     "description": "Name above a line of dialogue."
@@ -405,9 +413,9 @@
   "@who.scarf": {
     "description": "Name above a line of dialogue."
   },
-  "who.service": "Chef Soufflé",
+  "who.service": "Chef Kintor Robotnik",
   "@who.service": {
-    "description": "Name above a line of dialogue."
+    "description": "The chef’s full name including his job title. Use the same form on the sticker and in conversation."
   },
   "who.letter": "Invitation",
   "@who.letter": {
@@ -433,19 +441,43 @@
   "@story.aunt": {
     "description": "Name signed on the invitation. Robotnik’s aunt. Use the same word for aunt as in the story."
   },
-  "story.invitation": "Dear Sonic, do come for supper. Bring a torch. Kind regards,",
+  "story.invitation": "Sonic, bring Tails to supper. If you hear your name, don’t answer.",
   "@story.invitation": {
-    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+    "description": "A handwritten warning, signed below. Supper is for both friends. Keep the warning short and unsettling."
   },
-  "story.sonic": "Robotnik has an aunt? And she’s inviting ME to supper? Weird.",
+  "story.whisper": "Sonic…",
+  "@story.whisper": {
+    "description": "A voice in an empty hall, calling Sonic by name."
+  },
+  "story.sonic": "Yeah, Tails?",
   "@story.sonic": {
-    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+    "description": "Sonic answers the voice without thinking. He thinks it was Tails."
   },
-  "story.tails": "See those eyes? Hold the button to hide the light. Let go when you see gold!",
+  "story.tails": "I didn’t say anything.",
   "@story.tails": {
-    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+    "description": "Tails is quietly frightened. It was someone else."
   },
-  "story.porter": "A room for one, sir? First time I’ve seen my own quills on a guest.",
+  "story.count": "Sonic… count our shadows.",
+  "@story.count": {
+    "description": "Tails whispers to Sonic. A third shadow is leaving the pair."
+  },
+  "story.three": "Three.",
+  "@story.three": {
+    "description": "The voice answers for Sonic. Count of shadows."
+  },
+  "story.idea": "Keep moving! I’ve got an idea!",
+  "@story.idea": {
+    "description": "Tails, as the furniture rises and the player takes control. Short and urgent."
+  },
+  "story.catch": "Sonic! Catch!",
+  "@story.catch": {
+    "description": "Tails is throwing the gadget to Sonic. Catch the object with your hands."
+  },
+  "story.bench": "I’ll be in the kitchen. If the horn rings, it’s me.",
+  "@story.bench": {
+    "description": "Tails heads to his workbench. The brass horn doubles as a telephone."
+  },
+  "story.porter": "Your coat, sir? I’ve already taken your shadow.",
   "@story.porter": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -644,9 +676,9 @@
   "@sticker.scarf": {
     "description": "Short name on a sticker."
   },
-  "sticker.service": "Chef Soufflé",
+  "sticker.service": "Chef Kintor Robotnik",
   "@sticker.service": {
-    "description": "Short name on a sticker."
+    "description": "The chef’s full name including his job title. Use the same form on the sticker and in conversation."
   },
   "sticker.folio": "Folio",
   "@sticker.folio": {
@@ -851,5 +883,33 @@
   "note.tower": "Make a wish! No, you can’t have another hour.",
   "@note.tower": {
     "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "title.service": "The King of Seconds",
+  "@title.service": {
+    "description": "Subtitle on the chef’s entrance. A pun on second helpings at dinner and seconds on a clock. Prefer the dinner joke if only one works."
+  },
+  "title.duet": "The Clockwork Twins",
+  "@title.duet": {
+    "description": "Subtitle for two retired clockwork robots dancing together. Aim for 30 letters."
+  },
+  "title.clock": "Keeper of the Thirteenth Hour",
+  "@title.clock": {
+    "description": "Subtitle for the clock tower boss. The clock strikes thirteen. Aim for 32 letters."
+  },
+  "tip.dodge": "Dodge the red marks!",
+  "@tip.dodge": {
+    "description": "Quick command during a throw. Leave the red crosses on the carpet by running to either side."
+  },
+  "tip.ring": "Get your ring back!",
+  "@tip.ring": {
+    "description": "Quick command. Get back the ring that just bounced away."
+  },
+  "help.incoming": "Incoming!",
+  "@help.incoming": {
+    "description": "Short heading for the illustrated guide to dodging flying objects."
+  },
+  "help.incoming_body": "A shaking red object is aiming at you. Run off the crosses on the rug. If you get hit, grab your ring before it disappears!",
+  "@help.incoming_body": {
+    "description": "How to keep a ring during a fight. The red objects shake before they fly. Aim for 140 letters."
   }
 }

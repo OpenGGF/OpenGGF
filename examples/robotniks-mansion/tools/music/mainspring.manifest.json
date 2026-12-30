@@ -5,7 +5,7 @@
   "package": {
     "id": "mainspring",
     "name": "Hands off the Clock!",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "authors": [
       "OpenGGF contributors"
     ],
@@ -36,12 +36,12 @@
   "bank": {
     "form": "embedded",
     "path": "track.bin",
-    "sha256": "3580b7c0ed4a51d1e8bd28e5799337f0d1cf41ef889a60ddb7ae5f844d9754aa",
-    "assembledSha256": "6faaca1e4d16eedcb27e517ca702505025a4163281d24d11646adaa64bbfa949",
+    "sha256": "5e4e2859a5a9c5e544c9ba3247b97547e63f640118f4bca0dce61bb1a4a978dd",
+    "assembledSha256": "09472133d4dca15218177953689003238520fcf32294f18bd9f9b73fc8e0fdd9",
     "base": 0,
     "headerOffset": 0,
-    "localVoiceCount": 5,
-    "previewFrames": 2119,
+    "localVoiceCount": 7,
+    "previewFrames": 2460,
     "relocations": [
       0,
       6,
@@ -51,91 +51,159 @@
       22,
       26,
       30,
-      159,
-      162,
-      276,
-      279,
-      282,
-      289,
-      292,
+      36,
+      53,
+      56,
+      63,
+      96,
+      99,
+      102,
+      121,
+      142,
+      155,
+      158,
+      177,
+      196,
+      263,
+      272,
       295,
-      298,
-      301,
       304,
-      307,
-      310,
-      313,
-      316,
-      367,
-      370,
+      319,
+      340,
       373,
-      376,
-      379,
-      392,
-      395,
-      398,
-      401,
-      404,
-      407,
-      874,
-      881,
-      921,
-      999,
-      1058,
-      1065,
-      1108,
-      1218,
-      1288,
-      1358,
-      1397,
-      1416,
-      1545,
-      1566,
-      1569,
-      1572,
-      1575,
-      1596,
-      1599,
-      1602,
-      1605,
-      1841,
-      1862,
-      1865,
-      1868,
-      1871,
-      1874,
-      1877,
-      1898,
-      1901,
-      2179,
-      2182
+      378,
+      488,
+      495,
+      516,
+      555,
+      558,
+      561,
+      564,
+      595,
+      629,
+      640,
+      643,
+      654,
+      671,
+      690,
+      707,
+      746,
+      822,
+      843,
+      908,
+      911,
+      914,
+      947,
+      950,
+      957,
+      974,
+      995,
+      1014,
+      1019,
+      1437,
+      1444,
+      1555,
+      1610,
+      1651,
+      1764,
+      1771,
+      2076,
+      2113,
+      2144,
+      2175,
+      2182,
+      2199,
+      2220,
+      2269,
+      2282,
+      2388,
+      2391,
+      2460,
+      2531,
+      2859,
+      2896,
+      2929,
+      2960,
+      3020,
+      3055,
+      3060,
+      3199,
+      3202,
+      3205,
+      3216,
+      3219,
+      3234,
+      3237,
+      3317,
+      3320,
+      3323,
+      3326,
+      3360,
+      3363,
+      3370,
+      4099,
+      4121,
+      4136,
+      4139,
+      4172,
+      4183,
+      4213,
+      4218,
+      4221,
+      4250,
+      4451,
+      4517,
+      4524,
+      4553,
+      4582,
+      4642,
+      4649,
+      4678,
+      4683,
+      4714,
+      4832,
+      4845,
+      4862,
+      4875,
+      4882,
+      5086
     ],
     "relocationsComplete": true,
     "fills": [
       {
-        "offset": 2184,
+        "offset": 5119,
         "length": 25,
         "asset": "fm/0"
       },
       {
-        "offset": 2209,
+        "offset": 5144,
         "length": 25,
         "asset": "fm/1"
       },
       {
-        "offset": 2234,
+        "offset": 5169,
         "length": 25,
         "asset": "fm/2"
       },
       {
-        "offset": 2259,
+        "offset": 5194,
         "length": 25,
         "asset": "fm/3"
       },
       {
-        "offset": 2284,
+        "offset": 5219,
         "length": 25,
         "asset": "fm/4"
+      },
+      {
+        "offset": 5244,
+        "length": 25,
+        "asset": "fm/5"
+      },
+      {
+        "offset": 5269,
+        "length": 25,
+        "asset": "fm/6"
       }
     ]
   },
@@ -143,16 +211,16 @@
     {
       "key": "fm/0",
       "kind": "FM_VOICE",
-      "id": "slap",
-      "name": "Slap",
+      "id": "bass2",
+      "name": "Bass2",
       "origin": {
         "type": "stock"
       },
       "ref": {
         "game": "s3k",
         "table": "global-fm",
-        "slot": 2,
-        "sha256": "a1c652a7fe7c0df6cd91c7446139c39125ba68cf05475c08e7dae4c4bba41710"
+        "slot": 0,
+        "sha256": "dc556dd7ae23d66977c918a2ae0bb9adae8d9527074c919375144937a50528a1"
       },
       "transforms": []
     },
@@ -175,21 +243,37 @@
     {
       "key": "fm/2",
       "kind": "FM_VOICE",
-      "id": "lead",
-      "name": "Lead",
+      "id": "brass2",
+      "name": "Brass2",
       "origin": {
         "type": "stock"
       },
       "ref": {
         "game": "s3k",
         "table": "global-fm",
-        "slot": 32,
-        "sha256": "ac7fa6d3eeda2e051cd5961457d9216f4803f44eec770806e69bc9c6a54e55d2"
+        "slot": 17,
+        "sha256": "922d9c9975667b34c45680e769505106093f4cf463aaa948b508abb6b1609ce6"
       },
       "transforms": []
     },
     {
       "key": "fm/3",
+      "kind": "FM_VOICE",
+      "id": "celesta",
+      "name": "Celesta",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 18,
+        "sha256": "35908553a647d302b3e1786df105ddb6fab226b4d350b018c9bebfa0ec34c990"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/4",
       "kind": "FM_VOICE",
       "id": "organ",
       "name": "Organ",
@@ -205,23 +289,55 @@
       "transforms": []
     },
     {
-      "key": "fm/4",
+      "key": "fm/5",
       "kind": "FM_VOICE",
-      "id": "brass2",
-      "name": "Brass2",
+      "id": "toll",
+      "name": "Church bell",
       "origin": {
         "type": "stock"
       },
       "ref": {
         "game": "s3k",
         "table": "global-fm",
-        "slot": 17,
-        "sha256": "922d9c9975667b34c45680e769505106093f4cf463aaa948b508abb6b1609ce6"
+        "slot": 16,
+        "sha256": "735c15fc1593ef139991974c7c44a7df51567f1c724e63dd6ff659f0481e5bc8"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/6",
+      "kind": "FM_VOICE",
+      "id": "pipe",
+      "name": "Rock organ",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 33,
+        "sha256": "e2d36077c96b7ed4a6b751d2f83f6503679fee4077ea52a139d2748fec95d220"
       },
       "transforms": []
     },
     {
       "key": "dac/0",
+      "kind": "DAC_SAMPLE",
+      "id": "b",
+      "name": "PowerKick",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 157,
+        "sha256": "fc65dcbccc75d122c0ceb6988c05f181a684b62bab0ee0e07aa82441e9d569c2"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/1",
       "kind": "DAC_SAMPLE",
       "id": "c",
       "name": "Click",
@@ -237,10 +353,26 @@
       "transforms": []
     },
     {
-      "key": "dac/1",
+      "key": "dac/2",
+      "kind": "DAC_SAMPLE",
+      "id": "e",
+      "name": "ElectricFloorTom",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 147,
+        "sha256": "b0b5b069ba46fb0755242eac9c822a85ee4bee0a2f7844a897b39880de6ae497"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/3",
       "kind": "DAC_SAMPLE",
       "id": "f",
-      "name": "Floor tom",
+      "name": "FloorTomS3",
       "origin": {
         "type": "stock"
       },
@@ -253,10 +385,26 @@
       "transforms": []
     },
     {
-      "key": "dac/2",
+      "key": "dac/4",
+      "kind": "DAC_SAMPLE",
+      "id": "g",
+      "name": "MetalCrashHit",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 177,
+        "sha256": "85ac14fed63aaa3d3a13f488b77901cba178951bcf73ef81c0a76af83f979b5f"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/5",
       "kind": "DAC_SAMPLE",
       "id": "h",
-      "name": "High tom",
+      "name": "HighTom",
       "origin": {
         "type": "stock"
       },
@@ -269,10 +417,10 @@
       "transforms": []
     },
     {
-      "key": "dac/3",
+      "key": "dac/6",
       "kind": "DAC_SAMPLE",
       "id": "k",
-      "name": "Low kick",
+      "name": "KickS3",
       "origin": {
         "type": "stock"
       },
@@ -285,10 +433,10 @@
       "transforms": []
     },
     {
-      "key": "dac/4",
+      "key": "dac/7",
       "kind": "DAC_SAMPLE",
       "id": "l",
-      "name": "Low tom",
+      "name": "LowTomS3",
       "origin": {
         "type": "stock"
       },
@@ -301,10 +449,26 @@
       "transforms": []
     },
     {
-      "key": "dac/5",
+      "key": "dac/8",
+      "kind": "DAC_SAMPLE",
+      "id": "m",
+      "name": "MidTimpaniS3",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 154,
+        "sha256": "9c25777acbc323cc09706afcbc3b123db94d18f79660d732d2df0a7d08aa7782"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/9",
       "kind": "DAC_SAMPLE",
       "id": "p",
-      "name": "High timpani",
+      "name": "HiTimpaniS3",
       "origin": {
         "type": "stock"
       },
@@ -317,10 +481,10 @@
       "transforms": []
     },
     {
-      "key": "dac/6",
+      "key": "dac/10",
       "kind": "DAC_SAMPLE",
       "id": "q",
-      "name": "Low timpani",
+      "name": "LowTimpaniS3",
       "origin": {
         "type": "stock"
       },
@@ -333,26 +497,26 @@
       "transforms": []
     },
     {
-      "key": "dac/7",
+      "key": "dac/11",
       "kind": "DAC_SAMPLE",
-      "id": "s",
-      "name": "Muffled snare",
+      "id": "r",
+      "name": "SnareS3",
       "origin": {
         "type": "stock"
       },
       "ref": {
         "game": "s3k",
         "table": "dac",
-        "note": 135,
-        "sha256": "c0be4054940bd1b243734844f8e536666921c05d3658753e6591a5014048566d"
+        "note": 129,
+        "sha256": "96f132151e41e921ac2fc79b8d80cdb81e1eab69c1e83671a409f2cd206bb702"
       },
       "transforms": []
     },
     {
-      "key": "dac/8",
+      "key": "dac/12",
       "kind": "DAC_SAMPLE",
       "id": "t",
-      "name": "Tight snare",
+      "name": "TightSnare",
       "origin": {
         "type": "stock"
       },
@@ -363,6 +527,54 @@
         "sha256": "ff4bd2cdc7a33063cfce59f7fa1ee27feb86c9037eb4792f1eb60d96e183c440"
       },
       "transforms": []
+    },
+    {
+      "key": "dac/13",
+      "kind": "DAC_SAMPLE",
+      "id": "u",
+      "name": "KickExtraBass",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 164,
+        "sha256": "b6ef8e148507d20631402298f2cfd66b463ed2d48152c168d5311b6a5c10856c"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/14",
+      "kind": "DAC_SAMPLE",
+      "id": "w",
+      "name": "ReverseFadingWind",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 186,
+        "sha256": "6a233d87d8318006d42591c0e183dbec25f4351e1357b326c876a9d4d8224a14"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/15",
+      "kind": "DAC_SAMPLE",
+      "id": "x",
+      "name": "CrashCymbal",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 136,
+        "sha256": "f3560fc3fe22fefe6ba4c4a30b2992e7b92cab18d53937f0657d59300103e73e"
+      },
+      "transforms": []
     }
   ],
   "envelopeBindings": [],
@@ -370,12 +582,12 @@
     {
       "note": 129,
       "asset": "dac/0",
-      "rate": 10
+      "rate": 24
     },
     {
       "note": 130,
       "asset": "dac/1",
-      "rate": 32
+      "rate": 10
     },
     {
       "note": 131,
@@ -385,38 +597,73 @@
     {
       "note": 132,
       "asset": "dac/3",
-      "rate": 4
+      "rate": 32
     },
     {
       "note": 133,
       "asset": "dac/4",
-      "rate": 26
+      "rate": 24
     },
     {
       "note": 134,
       "asset": "dac/5",
-      "rate": 11
+      "rate": 14
     },
     {
       "note": 135,
       "asset": "dac/6",
-      "rate": 19
+      "rate": 4
     },
     {
       "note": 136,
       "asset": "dac/7",
-      "rate": 4
+      "rate": 26
     },
     {
       "note": 137,
       "asset": "dac/8",
+      "rate": 22
+    },
+    {
+      "note": 138,
+      "asset": "dac/9",
+      "rate": 11
+    },
+    {
+      "note": 139,
+      "asset": "dac/10",
+      "rate": 19
+    },
+    {
+      "note": 140,
+      "asset": "dac/11",
+      "rate": 4
+    },
+    {
+      "note": 141,
+      "asset": "dac/12",
+      "rate": 6
+    },
+    {
+      "note": 142,
+      "asset": "dac/13",
+      "rate": 24
+    },
+    {
+      "note": 143,
+      "asset": "dac/14",
+      "rate": 24
+    },
+    {
+      "note": 144,
+      "asset": "dac/15",
       "rate": 6
     }
   ],
   "globalVoices": null,
   "source": {
     "path": "source.smps.json",
-    "sha256": "32da2115684c8edb1c1b0e1abafdf3ec831c70fbc8c0830cbdfdf0421345a66f",
+    "sha256": "a46e9a63199464862769c92aeb504aa5dc6e952afdaa17401c08fe841a0a041c",
     "redacted": true
   }
 }

@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 4,
+  "profile": "portable",
+  "driver": "s3k",
+  "package": {
+    "id": "thirteen-21",
+    "name": "Thirteen O’Clock",
+    "version": "1.1.0",
+    "authors": [
+      "OpenGGF contributors"
+    ],
+    "license": "MIT",
+    "rights": {
+      "composition": null,
+      "notes": null
+    }
+  },
+  "generator": {
+    "tool": "OpenSMPSDeck",
+    "version": "0.1.0-SNAPSHOT",
+    "openggfAudio": "f3175b2225ad3b15be40d9075a7bb6a4dbeae4ca"
+  },
+  "provenance": {
+    "containsRomDerivedData": false,
+    "containsRetailSongData": false,
+    "derivedFromRetailSong": null,
+    "warnings": []
+  },
+  "requires": {
+    "stockAssets": true,
+    "games": [
+      "s3k"
+    ]
+  },
+  "driverOptions": {},
+  "bank": {
+    "form": "embedded",
+    "path": "track.bin",
+    "sha256": "b8eca1b6c99a79d2bf5a21ac2d9376f4d6a42af10edcd8c657657bf860a3299f",
+    "assembledSha256": "0c77564b8c994741a18e1eb1fd1a38e99daa3c6d8c60a21dd1c7d4af933a982b",
+    "base": 0,
+    "headerOffset": 0,
+    "localVoiceCount": 6,
+    "previewFrames": 2343,
+    "relocations": [
+      0,
+      6,
+      10,
+      14,
+      18,
+      22,
+      26,
+      30,
+      41,
+      46,
+      66,
+      69,
+      74,
+      106,
+      111,
+      138,
+      143,
+      160,
+      167,
+      272,
+      305,
+      308,
+      313,
+      460,
+      463,
+      476,
+      534,
+      537,
+      540,
+      547,
+      550,
+      555,
+      558,
+      575,
+      578,
+      581,
+      586,
+      597,
+      600,
+      639,
+      642,
+      649,
+      656,
+      671,
+      674,
+      703,
+      706,
+      805,
+      835,
+      840,
+      905,
+      1049,
+      1054,
+      1061,
+      1212,
+      1215,
+      1228,
+      1237,
+      1250,
+      1259,
+      1295,
+      1308,
+      1311,
+      1316,
+      1331,
+      1346,
+      1361
+    ],
+    "relocationsComplete": true,
+    "fills": [
+      {
+        "offset": 1392,
+        "length": 25,
+        "asset": "fm/0"
+      },
+      {
+        "offset": 1417,
+        "length": 25,
+        "asset": "fm/1"
+      },
+      {
+        "offset": 1442,
+        "length": 25,
+        "asset": "fm/2"
+      },
+      {
+        "offset": 1467,
+        "length": 25,
+        "asset": "fm/3"
+      },
+      {
+        "offset": 1492,
+        "length": 25,
+        "asset": "fm/4"
+      },
+      {
+        "offset": 1517,
+        "length": 25,
+        "asset": "fm/5"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "key": "fm/0",
+      "kind": "FM_VOICE",
+      "id": "bass",
+      "name": "Bass",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 19,
+        "sha256": "2ac98237c19d821e9dfabeb54f85603a32999fd3652b31c54609230c71614b70"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/1",
+      "kind": "FM_VOICE",
+      "id": "celesta",
+      "name": "Celesta",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 18,
+        "sha256": "35908553a647d302b3e1786df105ddb6fab226b4d350b018c9bebfa0ec34c990"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/2",
+      "kind": "FM_VOICE",
+      "id": "harpsichord",
+      "name": "Harpsichord",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 26,
+        "sha256": "896c2bd2122b03be1a92a551bcc18e8fa9a51ac06b8fcd998e0429f65cc215dd"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/3",
+      "kind": "FM_VOICE",
+      "id": "reed",
+      "name": "Reed",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 7,
+        "sha256": "58ea895a2a5300ff912ab633ce83f5965ea9a59958d932f535c853268447f8e9"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/4",
+      "kind": "FM_VOICE",
+      "id": "wood",
+      "name": "Wood",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 11,
+        "sha256": "a90498dc8af98df555ae07db87695d66fad97b7ea06cc769e806ca9735be2cb0"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/5",
+      "kind": "FM_VOICE",
+      "id": "chime",
+      "name": "Chime",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 12,
+        "sha256": "8137b4b8e6d08890948b57fcc02b402bca9afa19713e7425572376bbc09fbc44"
+      },
+      "transforms": []
+    }
+  ],
+  "envelopeBindings": [],
+  "dacBindings": [],
+  "globalVoices": null,
+  "source": {
+    "path": "source.smps.json",
+    "sha256": "c8ed6441195ab21008371720934488309b23bcff892c3647e4431aa7a96fc1d4",
+    "redacted": true
+  }
+}

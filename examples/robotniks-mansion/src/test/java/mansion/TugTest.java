@@ -18,7 +18,10 @@ class TugTest {
     }
 
     private void until(Tug.Phase phase) {
-        for (int i = 0; i < 240 && tug.phase != phase; i++) tug.step(0, false, false, false);
+        for (int i = 0; i < 300 && tug.phase != phase; i++) {
+            int dodge = tug.phase == DODGE ? NightWalk.dodge(tug) : 0;
+            tug.step(dodge, false, false, false);
+        }
         assertEquals(phase, tug.phase);
     }
 
@@ -27,6 +30,24 @@ class TugTest {
         for (int i = 0; i < 170 && !tug.canHeave(); i++) tug.step(pull, false, false, false);
         tug.step(pull, true, true, false);
         assertEquals(HEAVE, tug.phase);
+    }
+
+    @Test void everyMarkInTheUnarmedHallLeavesTimeToRunEvenWithALateReversal() {
+        for (int x = 142; x <= 256; x++) {
+            tug.sonic = x;
+            Volley v = tug.volley;
+            v.hall(x);
+            int safe = 0;
+            for (tug.age = 1; tug.age < 400; tug.age++) {
+                if (v.step(tug, safe)) break;
+                for (var shot : v.shots) {
+                    if (shot.age == Volley.LIFT + 20) safe = shot.target > 199 ? -1 : 1;
+                    if (shot.age == Volley.THROW) assertTrue(Math.abs(shot.target - tug.sonic) > Volley.RADIUS);
+                }
+                assertFalse(v.stunned());
+            }
+            assertTrue(tug.age < 400);
+        }
     }
 
     @Test void firstGuestWaitsForThePlayerButStillNeedsAReversalOfForceAndAFreshPress() {
@@ -126,6 +147,8 @@ class TugTest {
         assertEquals(ESCAPED, tug.phase);
         start(SCARF, false, 28);
         heave(-1);
+        until(PULL);
+        assertEquals(-1, tug.side);
         for (int i = 0; i < 800; i++) tug.step(-1, false, i % 5 == 0, false);
         assertEquals(ESCAPED, tug.phase);
         assertEquals(1, tug.hits);

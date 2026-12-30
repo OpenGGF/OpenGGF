@@ -28,8 +28,10 @@ final class Lettering {
     private final SceneImage badges;
     private final Badge[] tips = new Badge[House.Tip.values().length];
     private final Badge[] cues = new Badge[Prompt.Cue.values().length];
+    private final Badge[] speech = new Badge[Arrival.Speech.values().length];
     private final Badge[] rooms = new Badge[Room.values().length];
-    private final Badge saved, unsaved, practice;
+    private final Badge[] names = new Badge[rooms.length], titles = new Badge[rooms.length];
+    private final Badge saved, unsaved, practice, tails, next;
     private final Badge[] numbers = new Badge[10];
 
     Lettering(ModMessages messages, String key, String back) {
@@ -42,8 +44,8 @@ final class Lettering {
         for (House.Tip tip : House.Tip.values()) {
             if (tip == House.Tip.NONE) continue;
             int ink = switch (tip) {
-                case GOLD, TAP, SECRET, FOIL -> GOLD;
-                case FLEE, AGAIN, LOCKED -> RED;
+                case GOLD, TAP, SECRET, FOIL, RING -> GOLD;
+                case FLEE, AGAIN, LOCKED, DODGE -> RED;
                 case CAUGHT -> GREEN;
                 default -> TEXT;
             };
@@ -59,8 +61,27 @@ final class Lettering {
         }
         for (Room room : Room.values()) {
             rooms[room.ordinal()] = badge(strip, messages.text("place." + room.id), "", TEXT);
+            if (room.boss()) {
+                String guest = room.guest(room.first).name().toLowerCase(Locale.ROOT);
+                names[room.ordinal()] = gild(strip, messages.text("sticker." + guest));
+                titles[room.ordinal()] = badge(strip, messages.text("title." + guest), "", TEXT);
+            }
         }
         practice = badge(strip, messages.text("ui.practice"), "", GOLD);
+        tails = badge(strip, messages.text("who.tails"), "", GOLD);
+        // Sharing the page-turn hint keeps the caption sheet resident
+        // even when the player takes their time reading a story page.
+        next = badge(strip, messages.text("ui.more"), key, TEXT);
+        for (Arrival.Speech line : Arrival.Speech.values()) {
+            String text = messages.text("story." + line.name().toLowerCase(Locale.ROOT));
+            Arrays.fill(paper.pixels, 0);
+            paper.right = rightToLeft ? 184 : 0;
+            int h = SceneMenuChrome.paragraph(paper, text, 0, 0, 184, TEXT);
+            paper.right = 0;
+            h = paper.trimLeading(h);
+            if (rightToLeft) paper.trimLeft(h);
+            speech[line.ordinal()] = strip.add(paper.pixels, paper.inkWidth(0, h), h);
+        }
         saved = badge(strip, messages.text("save.saved"), "", GREEN);
         unsaved = badge(strip, messages.text("save.warning"), "", RED);
         for (int i = 0; i < numbers.length; i++) numbers[i] = badge(strip, Integer.toString(i), "", GOLD);
@@ -68,6 +89,41 @@ final class Lettering {
     }
 
     private record Badge(int x, int y, int width, int height) { }
+
+    /** Emboss the actual shaped name, including translated names, once on
+     * entry. Size by ink bounds so short names fill the same inscription. */
+    private Badge gild(Strip strip, String name) {
+        Arrays.fill(paper.pixels, 0);
+        int lines = SceneMenuChrome.paragraph(paper, name.toUpperCase(Locale.ROOT), 0, 0, W, 0xffffffff);
+        int h = paper.trimLeading(lines), w = paper.inkWidth(0, h);
+        int width = Math.min(170, w * 3);
+        int height = Math.min(28, h * (w > 94 ? 2 : 3));
+        int[] image = new int[(height + 4) * W];
+        for (int y = height - 1; y >= 0; y--) {
+            int tone = y * 10 / height;
+            int gold = tone < 2 ? 0xffffffdb : tone < 4 ? 0xffffdb49
+                    : tone == 4 ? 0xffffb624 : tone == 5 ? 0xffff9200 : tone < 9 ? 0xffffdb49 : 0xffffb624;
+            for (int x = width - 1; x >= 0; x--) {
+                int p = paper.pixels[y * h / height * W + x * w / width];
+                if ((p & 0xff) < 128) continue; // outline supplied by a shaped face
+                int at = y * W + x;
+                if (image[at + 3 * W + 2] == 0) image[at + 3 * W + 2] = 0xff490024;
+                if (image[at + 2 * W] == 0) image[at + 2 * W] = 0xff924900;
+                if (image[at + W + 1] == 0) image[at + W + 1] = 0xffdb6d00;
+                image[at] = gold;
+            }
+        }
+        return strip.add(image, width + 2, height + 3);
+    }
+
+    void entrance(SceneCanvas c, Room room, int x, int y) {
+        int n = room.ordinal();
+        stamp(c, rooms[n], x, y - 36, 110);
+        Badge b = names[n];
+        c.drawRegion(badges, b.x, b.y, b.width, b.height, x - b.width / 2, y - 5 - b.height / 2,
+                b.width, b.height, normal);
+        stamp(c, titles[n], x, y + 29, 168);
+    }
 
     private Badge badge(Strip strip, String text, String cap, int ink) {
         int xp = cap.isEmpty() ? 0 : SceneMenuChrome.capWidth(cap) + 5;
@@ -115,6 +171,14 @@ final class Lettering {
     void tip(SceneCanvas c, House.Tip tip, int x, int y) { stamp(c, tips[tip.ordinal()], x, y, 184); }
     void room(SceneCanvas c, Room room, int x, int y) { stamp(c, rooms[room.ordinal()], x, y, 120); }
     void practice(SceneCanvas c, int x, int y) { stamp(c, practice, x, y, 60); }
+    void builder(SceneCanvas c, int x, int y) { stamp(c, tails, x, y, 57); }
+    void next(SceneCanvas c, int x, int y) { stamp(c, next, x, y, 178); }
+    int width(Arrival.Speech line) { return speech[line.ordinal()].width; }
+    void speak(SceneCanvas c, Arrival.Speech line, int x, int y, SceneDraw ink) {
+        Badge b = speech[line.ordinal()];
+        int h = Math.min(40, b.height);
+        c.drawRegion(badges, b.x, b.y, b.width, b.height, x - b.width / 2, y - h / 2, b.width, h, ink);
+    }
     void number(SceneCanvas c, int n, int x, int y) {
         if (n >= 10) stamp(c, numbers[n / 10], x - 4, y, 9);
         stamp(c, numbers[n % 10], n >= 10 ? x + 4 : x, y, 9);
@@ -131,7 +195,8 @@ final class Lettering {
         for (Words entry = first; entry != null; entry = entry.next)
             if (entry.wrap == wrap) return entry;
         String label;
-        if (id.startsWith("help.") && id.endsWith("_body")) label = messages.text(id, Map.of("key", key));
+        if (id.equals("help.hide_body") || id.equals("help.pull_body") || id.equals("help.seek_body"))
+            label = messages.text(id, Map.of("key", key));
         else if (id.startsWith("#")) label = id.substring(1);
         else label = messages.text(id);
         Arrays.fill(paper.pixels, 0);
@@ -139,7 +204,8 @@ final class Lettering {
         paper.shaped = false;
         int height = SceneMenuChrome.paragraph(paper, label, 1, 0, wrap, 0xffffffff);
         if (height > H) throw new IllegalArgumentException("Text too tall for mansion page " + id);
-        if (paper.shaped && height > 18) height = paper.trimLeading(height);
+        if (height > 18 && (paper.shaped || wrap < 160 || height > 77))
+            height = paper.trimLeading(height, height > 77 ? 1 : 3);
         int width = paper.inkWidth(0, height);
         int[] crop = new int[width * height];
         for (int i = 0; i < height; i++) System.arraycopy(paper.pixels, i * W, crop, i * width, width);
@@ -182,14 +248,16 @@ final class Lettering {
         }
         // The host leaves line space for the tallest possible character.
         // Only remove entirely empty rows, keeping dots, accents and outlines.
-        int trimLeading(int height) {
+        int trimLeading(int height) { return trimLeading(height, 3); }
+
+        int trimLeading(int height, int maximumGap) {
             int used = 0, gap = 0;
             for (int line = 0; line < height; line++) {
                 int start = line * w;
                 int first = start;
                 while (first < start + w && pixels[first] == 0) first++;
                 if (first == start + w) {
-                    if (used > 0 && gap < 3) gap++;
+                    if (used > 0 && gap < maximumGap) gap++;
                     continue;
                 }
                 Arrays.fill(pixels, used * w, (used + gap) * w, 0);
@@ -205,6 +273,22 @@ final class Lettering {
             for (int i = Math.max(0, y); i < Math.min(h, y + height); i++)
                 Arrays.fill(pixels, w * i + left, w * i + right, argb);
         }
+        // Keep the alignment between lines but remove the empty area
+        // before the longest right-aligned line in a centred balloon.
+        void trimLeft(int height) {
+            int left = w;
+            for (int y = 0; y < height; y++) {
+                int x = 0;
+                while (x < left && pixels[y * w + x] == 0) x++;
+                left = x;
+            }
+            for (int y = 0; y < height && left > 0; y++) {
+                int offset = y * w;
+                System.arraycopy(pixels, offset + left, pixels, offset, w - left);
+                Arrays.fill(pixels, offset + w - left, offset + w, 0);
+            }
+        }
+
         int inkWidth(int y, int height) {
             int width = 1;
             for (int j = y; j < y + height; j++) {

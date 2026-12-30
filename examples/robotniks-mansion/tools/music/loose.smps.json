@@ -2296,119 +2296,143 @@
         {
           "id": "yank-13-n1",
           "tick": 0,
-          "duration": 11,
-          "pitch": 81
+          "duration": 9,
+          "pitch": 76
         },
         {
           "id": "yank-13-n2",
-          "tick": 12,
+          "tick": 18,
           "duration": 5,
-          "pitch": 80
+          "pitch": 78
         },
         {
           "id": "yank-13-n3",
           "tick": 30,
           "duration": 5,
-          "pitch": 75
+          "pitch": 80
         },
         {
           "id": "yank-13-n4",
           "tick": 36,
           "duration": 11,
-          "pitch": 76
+          "pitch": 85
         },
         {
           "id": "yank-13-n5",
-          "tick": 96,
+          "tick": 60,
           "duration": 5,
-          "pitch": 76
+          "pitch": 83
         },
         {
           "id": "yank-13-n6",
-          "tick": 114,
-          "duration": 5,
-          "pitch": 78
-        },
-        {
-          "id": "yank-13-n7",
-          "tick": 126,
+          "tick": 66,
           "duration": 5,
           "pitch": 80
         },
         {
+          "id": "yank-13-n7",
+          "tick": 78,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
           "id": "yank-13-n8",
-          "tick": 132,
-          "duration": 17,
+          "tick": 84,
+          "duration": 9,
           "pitch": 73
         },
         {
           "id": "yank-13-n9",
+          "tick": 96,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "yank-13-n10",
+          "tick": 114,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "yank-13-n11",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "yank-13-n12",
+          "tick": 132,
+          "duration": 17,
+          "pitch": 81
+        },
+        {
+          "id": "yank-13-n13",
           "tick": 192,
           "duration": 5,
           "pitch": 81
         },
         {
-          "id": "yank-13-n10",
+          "id": "yank-13-n14",
           "tick": 204,
           "duration": 5,
           "pitch": 80
         },
         {
-          "id": "yank-13-n11",
+          "id": "yank-13-n15",
           "tick": 210,
           "duration": 5,
           "pitch": 81
         },
         {
-          "id": "yank-13-n12",
+          "id": "yank-13-n16",
           "tick": 222,
           "duration": 5,
           "pitch": 80
         },
         {
-          "id": "yank-13-n13",
+          "id": "yank-13-n17",
           "tick": 240,
           "duration": 5,
           "pitch": 75
         },
         {
-          "id": "yank-13-n14",
+          "id": "yank-13-n18",
           "tick": 246,
           "duration": 11,
           "pitch": 76
         },
         {
-          "id": "yank-13-n15",
+          "id": "yank-13-n19",
           "tick": 264,
           "duration": 11,
           "pitch": 78
         },
         {
-          "id": "yank-13-n16",
+          "id": "yank-13-n20",
           "tick": 288,
           "duration": 17,
           "pitch": 80
         },
         {
-          "id": "yank-13-n17",
+          "id": "yank-13-n21",
           "tick": 312,
           "duration": 5,
           "pitch": 78
         },
         {
-          "id": "yank-13-n18",
+          "id": "yank-13-n22",
           "tick": 324,
           "duration": 5,
           "pitch": 75
         },
         {
-          "id": "yank-13-n19",
+          "id": "yank-13-n23",
           "tick": 330,
           "duration": 5,
           "pitch": 76
         },
         {
-          "id": "yank-13-n20",
+          "id": "yank-13-n24",
           "tick": 342,
           "duration": 23,
           "pitch": 73
