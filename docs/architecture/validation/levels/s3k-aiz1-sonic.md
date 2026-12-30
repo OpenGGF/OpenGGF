@@ -63,6 +63,23 @@ rejected S1 and S2 as Knuckles donors in all 20 negative cases. These
 positioned checks leave full Knuckles routes, followers and comparison
 with native video open.
 
+## Death during the fire
+
+[`TestAizFireDeath`](../../../../src/test/java/com/openggf/TestAizFireDeath.java)
+starts Sonic in the arena and lets the miniboss light the forest. It triggers
+a crush death once during the approach to $68 and, in a separate run, once
+the curtain accelerates. Both runs check that the position, speed, wave
+phase and column animation hold for 16 gameplay steps.
+
+`AIZ1BGE_FireTransition` (sonic3k.asm:104690-104715) skips the approach
+at routine 6 or higher. The locked-on `AIZ1_FireRise` and
+`AIZTrans_WavyFlame` (Lockon S3/Screen Events.asm:683-729) each repeat
+the test. The latter returns before writing the column offsets, even
+though the level clock continues. Drawing rows and checking $190 still
+belong to the caller. This test covers stock deaths before the terrain
+change. It leaves the two fast restart policies and the later reload
+to separate checks.
+
 ## Hosted restart after the fire
 
 Angel Island loads the next layout before Sonic finishes Act 1. A death

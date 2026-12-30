@@ -171,6 +171,16 @@ the darker island colours before the flame colours reached the screen.
 Both writes now reach the same display update. The [Knuckles pixel check](architecture/validation/levels/s3k-aiz1-sonic.md#miniboss-fire-curtain)
 covers the prepared and synchronous reloads.
 
+**Level events during death** — In stock play, the [Angel Island fire](architecture/validation/levels/s3k-aiz1-sonic.md#death-during-the-fire)
+holds its height and wave. Marble Garden Act 2 also stops requesting the
+continuous rumble. Flying Battery's normal foreground and background events
+and Sandopolis Act 2's wall and sand now read the stored player routine.
+Fast restarts retain their previous behaviour for recorded runs.
+
+The broader `SpecialEvents` check (sonic3k.asm:104133-104146) is still
+missing from the Angel Island ship loop, Mushroom Hill arena loops and
+Lava Reef boss scroll. Those handlers also move the camera or players.
+
 **AIZ handoff prerequisite (2026-10-12, candidate):** the runtime performance
 qualification repairs shipped-ROM boss/results/button/bridge ownership without
 adding an intentional deviation. The complete original AIZ → HCZ control passes;

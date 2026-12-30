@@ -20,6 +20,10 @@ under the matching area heading; see the
   the **Lava Reef** boss on widescreen displays. Black strips no longer cut
   into that fight or the **Carnival Night Act 1** miniboss room at 32:9.
 
+- In **Angel Island Act 1**, the wall of fire now stops rising and rippling
+  when you die during the miniboss cutscene. Races keep their existing
+  restart timing. Thanks to Raiscan for spotting this!
+
 - In **Sonic 2**, all 21 pages of credits and the final logo now appear.
   Eleven pages and the logo used to leave the screen black. In **Heroes mode**,
   switching to Tails and finishing as him now gives you his ending, even with
