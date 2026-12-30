@@ -73,8 +73,15 @@ def window(series, begin, end, paced):
                   uneven=sum(abs(t * 60 - 10**9) > 180 * NS for t in gaps) if paced else None)
     for k in TIMES:
         result[k + "_ms"] = distribution(series[k][begin:end], NS)
+    # A single large level load can leave the maximum unchanged even when
+    # hundreds of smaller uploads disappear. Keep exact, additive counts for
+    # each window. Unpack reads don't add to the bytes supplied by the client.
     for k in (*BYTES, "client"):
-        result[k + "_kib"] = distribution(series[k][begin:end], KIB)
+        payload = series[k][begin:end]
+        result[k + "_kib"] = distribution(payload, KIB)
+        result[k + "_bytes_total"] = sum(payload)
+    for k in ("upload_calls", "draw_calls"):
+        result[k + "_total"] = sum(series[k][begin:end])
     for k in ("upload_calls", "draw_calls", "alloc_kb"):
         result[k] = distribution(series[k][begin:end])
     result["gc_frames"] = sum(x > 0 for x in series["gc_count"][begin:end])
@@ -344,6 +351,7 @@ def analyse(sources, out, warmup):
         settings = {k: manifest[k] for k in ("revision", "dirty", "audio", "rewind", "paced", "repeat", "limit", "java")}
         settings["java"] = suite.java_version(settings["java"])
         settings["jfr"] = manifest.get("jfr", False)
+        settings["class_loads"] = manifest.get("class_loads", False)
         settings["method_trace"] = manifest.get("method_trace")
         if common is not None and settings != common:
             raise ValueError("run settings or revisions differ, report the batches separately")
@@ -379,6 +387,7 @@ def comparison(before, after, output):
     keys = ("audio", "rewind", "paced", "limit", "java", "jfr")
     if (before["warmup"] != after["warmup"]
             or before["settings"].get("method_trace") != after["settings"].get("method_trace")
+            or before["settings"].get("class_loads", False) != after["settings"].get("class_loads", False)
             or any(before["settings"][k] != after["settings"][k] for k in keys)):
         raise ValueError("different measurement settings or Java runtime")
     a, b = ({c["id"]: c for c in d["cases"]} for d in (before, after))
@@ -403,13 +412,21 @@ def comparison(before, after, output):
             skipped += 1
             continue
 
+        # Older saved reports have distributions but no exact totals. Only
+        # compare a count when both builds recorded it on every pass.
+        totals = [k for k in ("client_bytes_total", "texture_bytes_total", "buffer_bytes_total",
+                              "unpack_bytes_total", "upload_calls_total", "draw_calls_total")
+                  if all(k in r["steady"] for r in old + new)]
+
         def metrics(run):
             steady = run["steady"]
             live = sum(x["over60"] for k, x in run["scenes"].items() if k in ("level", "stage"))
             values = {"in_play_misses": live, "all_misses": steady["over60"],
                       "client_kib_max": steady["client_kib"]["max"],
                       "work_ms_max": steady["work_ms"]["max"], "max_consecutive_misses": steady["longest_over60"]}
-            for k in ("work_ms", "thread_ms", "step_cpu_ms", "paint_ms", "finish_ms", "upload_ms"):
+            values.update((k, steady[k]) for k in totals)
+            for k in ("work_ms", "thread_ms", "step_cpu_ms", "paint_ms", "finish_ms", "upload_ms",
+                      "client_kib", "upload_calls"):
                 values[k + "_p99"] = steady[k]["p99"]
             if steady["uneven"] is not None:
                 values["uneven"] = steady["uneven"]

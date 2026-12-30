@@ -251,7 +251,12 @@ percentiles use nearest rank.
   transfers from a pixel buffer, whose original write is already counted.
   Empty storage allocations don't count. The counters measure requested
   data and time in GL calls. Measuring physical bus traffic or GPU execution
-  requires device-specific tools.
+  requires device-specific tools. Sort by KiB/frame to find sustained traffic.
+  One large transfer can mask improvements elsewhere in the same level.
+  Each window includes total client bytes, unpack bytes, uploads and draws.
+  Compare totals over equal lengths and check whether sending fewer bytes
+  cost more calls. Older reports can still compare distributions. The
+  comparison omits any total missing from either build.
 - A jump requires at least twice the preceding frame's value and an increase
   of at least 2 ms of CPU or finish time, 1 ms of upload time, or 128 KiB
   of client, texture, buffer or unpack payload. GC observations and allocations
@@ -273,9 +278,16 @@ Rerun just the suspect case with `--jfr --repeat 1`. Use
 `python3 tools/performance/level_sweep.py attribute --csv CASE.csv --jfr CASE.jfr`
 to match sample stacks to slow frames. For specific calls, add e.g.
 `--method-trace 'com.openggf.level.LevelTilemapManager::invalidateAllTilemaps'`
-to the recording command. Java 25 reads the event timestamps directly. Each
-event belongs to the measured frame containing its start. Calls outside
-frame work have frame number `-1`. Sampling can miss short calls, and
+to the recording command. Add `--class-loads` to a suite recording when
+the first use of an object is slow. The output lists the six longest
+class loads on the selected thread and the calls that requested them.
+Loading a class can load others. Their durations overlap.
+
+Java 25 reads the event timestamps directly. Calls and samples belong
+to the measured frame containing their start. Traced calls outside frame
+work have frame number `-1`. The report also intersects top-level GC pauses
+with each slow frame, including pauses on VM threads. A whole collection
+can span more time than the pause. Sampling can miss short calls and
 tracing can change the cost. Check the times again without recording.
 To compare two builds, run the same workload in each worktree.
 

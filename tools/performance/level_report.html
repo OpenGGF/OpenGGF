@@ -36,9 +36,10 @@ th:first-child,td:first-child{text-align:left;padding-left:14px;position:sticky;
 th:first-child{z-index:2}td:first-child{min-width:166px;max-width:250px;white-space:normal;overflow-wrap:anywhere}
 #detail td:first-child{min-width:100px}
 td:last-child,th:last-child{padding-right:16px}
-tr.active td,tr:hover td{background:var(--faint)}tbody tr{cursor:pointer}
+tr.active td,tr:hover td{background:var(--faint)}#rows tr{cursor:pointer}
 .good{color:var(--good)}.warn{color:var(--warn);font-weight:600}
 #detail{padding:16px;margin-top:14px}#detail p{margin-top:6px}#detail table{margin-top:12px}
+caption{text-align:left;font-weight:650;padding-bottom:6px}
 #detail .table{max-height:280px}footer{margin:14px 0;font-size:13px;max-width:100ch}
 @media(max-width:620px){.tools>div{width:100%}.tools input{width:100%}.tools select{flex:1 1 40%;min-width:0}.metrics>div{min-width:40%}th:first-child,td:first-child{min-width:139px;max-width:160px}main{padding-top:16px}}
 </style>
@@ -78,7 +79,8 @@ tr.active td,tr:hover td{background:var(--faint)}tbody tr{cursor:pointer}
   <p>Columns show the worst run after warm-up. Misses count frames over 16.67 ms. Repeats count clusters in two or more
   matching runs within two frames. In play counts the subset during level, bonus or special-stage play,
   excluding scene changes, level clock resets and everything after the title screen returns. CPU time covers the game thread. GL finish and upload timings overlap other work.
-  Client data counts texture and buffer writes once. PBO copies appear separately in the export.</p>
+  Client data counts texture and buffer writes once. Peak KiB and mean KiB per frame highlight isolated and sustained traffic.
+  OpenGL totals cover each run window. Unpack MiB counts reads from those buffers separately.</p>
   <p>Opening runs hold Right and may stop moving. Runs marked “jump” also press A periodically. An asterisk flags sustained position drift, a return to the title, long stationary stretches, absent players or a short sample. Check the selected run before
   attributing an event to a route. Gap max is the longest interval between starts in ms. Uneven counts paced intervals more than 3 ms away from 60 Hz. Offscreen work and start intervals cannot establish input or display latency.</p>
 </footer>
@@ -92,7 +94,8 @@ const tag=(parent,name,text,cls="")=>{
   const node=document.createElement(name);node.className=cls;node.textContent=text;parent.append(node);return node;
 };
 el("setup").textContent=[settings.revision.slice(0,10)+(settings.dirty?" + local changes":""),
-  settings.paced?"60 Hz pacing":"Unpaced",settings.jfr?"JFR sampling":"No JFR",settings.audio?"Audio on":"Audio off",settings.rewind?"Rewind on":"Rewind off",
+  settings.paced?"60 Hz pacing":"Unpaced",settings.class_loads?"JFR with class loads":settings.jfr?"JFR sampling":"No JFR",
+  settings.audio?"Audio on":"Audio off",settings.rewind?"Rewind on":"Rewind off",
   fmt(report.warmup)+" warm-up frames"].join("  ·  ");
 // Search labels only. The suite ID remains the reproducible command argument.
 const places={
@@ -118,18 +121,20 @@ const data=report.cases.map(c=>{
   return {...c, place:place(c.id),warnings:warn(c)||warm.length!==c.runs.length, misses:peak(d=>d.over60), p99:peak(d=>d.work_ms.p99),
     live:c.status==="matched"&&warm.length?(c.by_scene.level||0)+(c.by_scene.stage||0):null,
     worst:peak(d=>d.work_ms.max),cpu:peak(d=>d.thread_ms.max),wait:peak(d=>d.finish_ms.max),
-    upload:peak(d=>d.upload_ms.max),client:peak(d=>d.client_kib.max),repeats:c.status==="matched"&&warm.length?c.recurring.work||0:null};
+    upload:peak(d=>d.upload_ms.max),client:peak(d=>d.client_kib.max),
+    mean:peak(d=>d.client_bytes_total/(1024*d.frames)),repeats:c.status==="matched"&&warm.length?c.recurring.work||0:null};
 });
 const totals=[[data.length,"Cases"],[report.frames,"Measured frames"],[report.counts.matched||0,"Matching repeats"],
   [data.filter(c=>c.repeats).length,"Cases with repeated misses"]];
 for(const [n,label] of totals){const div=tag(el("metrics"),"div","");tag(div,"strong",fmt(n));tag(div,"small",label)}
 const columns={id:"Case",live:"In play",repeats:"Repeats",misses:"Misses",p99:"p99 ms",worst:"Max ms",cpu:"CPU ms",wait:"Finish ms",
-  upload:"Upload ms",client:"Client KiB",status:"Control"};
+  upload:"Upload ms",client:"Peak KiB",mean:"KiB/frame",status:"Control"};
 const status={matched:"Matched",different:"Changed",incomplete:"Incomplete",single:"One run"};
 const hints={live:"Repeated misses during level, special or bonus play",repeats:"All repeated 60 Hz misses",
   misses:"Most 60 Hz misses in one run",p99:"Worst 99th percentile of frame time",worst:"Longest frame",
   cpu:"Most game-thread CPU time in one frame",wait:"Longest combined wait inside glFinish",
   upload:"Longest combined duration of GL upload calls",client:"Most client bytes submitted to GL in a frame",
+  mean:"Mean client KiB submitted to GL per frame in the busiest run",
   status:"Game state, playback order and renderer across repeats"};
 let order="live",descending=true,chosen=null;
 function filter(c){
@@ -197,17 +202,25 @@ function details(c){
   if(c.runs.length)tag(box,"p",c.runs[0].renderer);
   chart(box,c);
   if(Object.keys(c.recurring).length)tag(box,"p","Repeated after warm-up · "+Object.entries(c.recurring).map(([k,n])=>k+" "+n).join("   ·   "));
-  const table=tag(tag(box,"div","","table"),"table",""), header=tag(table,"tr","");
-  for(const label of ["Run · window","Frames","Misses","In a row","p50 ms","p99 ms","Max ms","Step p99","Paint p99","Gap max","Uneven","GC frames"])
-    tag(header,"th",label);
-  for(const r of c.runs){
-    for(const key of ["cold","steady"]){
+  function windows(title,labels,metrics,warnIndex){
+    const table=tag(tag(box,"div","","table"),"table","");
+    tag(table,"caption",title);
+    const header=tag(table,"tr","");
+    for(const label of ["Run · window",...labels])tag(header,"th",label);
+    for(const r of c.runs)for(const key of ["cold","steady"]){
       const d=r[key];if(!d)continue;
       const row=tag(table,"tr","");
-      const list=[r.run+" · "+key,d.frames,d.over60,d.longest_over60,d.work_ms.p50,d.work_ms.p99,d.work_ms.max,
-        d.step_ms.p99,d.paint_ms.p99,d.next_start_ms?.max,d.uneven,d.gc_frames];
-      list.forEach((value,i)=>tag(row,"td",i?fmt(value):value,i===2&&value?"warn":""));
+      tag(row,"td",r.run+" · "+key);
+      metrics(d).forEach((v,i)=>tag(row,"td",fmt(v),i===warnIndex&&v?"warn":""));
     }
+  }
+  windows("Frame timing",["Frames","Misses","In a row","p50 ms","p99 ms","Max ms","Step p99","Paint p99","Gap max","Uneven","GC frames"],
+    d=>[d.frames,d.over60,d.longest_over60,d.work_ms.p50,d.work_ms.p99,d.work_ms.max,
+        d.step_ms.p99,d.paint_ms.p99,d.next_start_ms?.max,d.uneven,d.gc_frames],1);
+  windows("OpenGL transfers",["Client MiB","KiB/frame","Peak KiB","Unpack MiB","Uploads","Draws","Upload p99 µs","Finish p99 µs"],
+    d=>[d.client_bytes_total/1048576,d.client_bytes_total/(1024*d.frames),d.client_kib.max,d.unpack_bytes_total/1048576,
+        d.upload_calls_total,d.draw_calls_total,d.upload_ms.p99*1000,d.finish_ms.p99*1000]);
+  for(const r of c.runs){
     const p=r.progress, notes=["Run "+r.run,...Object.entries(p.modes).map(([k,n])=>k+" "+fmt(n))];
     if(r.scenes["after-title"])notes.push(fmt(r.scenes["after-title"].frames)+" after returning to title");
     if(p.level_cells)notes.push(fmt(p.level_cells)+" distinct 16 px cells");
@@ -263,6 +276,10 @@ function draw(){
   details(chosen);
 }
 for(const k of ["find","game","group","filter"])el(k).addEventListener("input",draw);
+if(location.hash){
+  const selected=data.find(c=>c.id===location.hash.slice(1));
+  if(selected){chosen=selected;el("find").value=selected.id}
+}
 draw();
 </script>
 </html>

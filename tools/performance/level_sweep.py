@@ -148,12 +148,13 @@ def java_command(case, csv_path, jfr_path, jfc, method_trace=None):
     return cmd
 
 
-def ensure_jfc(out):
-    jfc = out / "hitch.jfc"
+def ensure_jfc(out, *, class_loads=False):
+    jfc = out / ("hitch-classes.jfc" if class_loads else "hitch.jfc")
     if not jfc.exists():
+        loads = ["jdk.ClassLoad#enabled=true", "jdk.ClassLoad#stackTrace=true"] if class_loads else []
         subprocess.run(["jfr", "configure", "--input", "profile",
                         "jdk.ExecutionSample#period=1ms", "jdk.NativeMethodSample#period=1ms",
-                        "--output", str(jfc)], check=True)
+                        *loads, "--output", str(jfc)], check=True)
     return jfc
 
 
@@ -749,11 +750,24 @@ def cmd_attribute(args):
     ends = [t + round(ms * 1000) for t, ms in zip(starts, walls)]
     windows = [(starts[i], ends[i], int(r[0]), walls[i], float(r[cols["alloc_kb"]]))
                for i, r in enumerate(rows) if i >= args.warmup and walls[i] > args.threshold]
-    hits = {w[2]: {"leaf": {}, "engine": {}, "inclusive": {}, "alloc": {}, "n": 0} for w in windows}
+    hits = {w[2]: {"leaf": {}, "engine": {}, "inclusive": {}, "alloc": {}, "n": 0,
+                   "loads": [], "pause_ns": 0} for w in windows}
     steady_alloc, steady_total = {}, 0.0
     steady_cpu, steady_samples = {}, 0
     traced = []
     for name, when, thread, amount, detail, frames in jfr_events(args.jfr):
+        if name == "jdk.GCPhasePause":
+            # A VM thread can stop the game thread even before frame work
+            # starts. Count only the time inside each measured interval.
+            stop_ns = when * 1000 + amount
+            i = max(0, bisect.bisect_right(starts, when) - 1)
+            while i < len(starts) and starts[i] * 1000 < stop_ns:
+                hit = hits.get(int(rows[i][0]))
+                if hit is not None:
+                    overlap = min(ends[i] * 1000, stop_ns) - max(starts[i], when) * 1000
+                    hit["pause_ns"] += max(0, overlap)
+                i += 1
+            continue
         if args.thread and thread != args.thread:
             continue
         # Match the half-open work interval only. Widening it by 1 ms can
@@ -767,6 +781,10 @@ def cmd_attribute(args):
         if not measured or i < args.warmup:
             continue
         hit = hits.get(int(rows[i][0]))
+        if name == "jdk.ClassLoad":
+            if hit is not None:
+                hit["loads"].append((amount, detail, engine_chain(frames, 3)))
+            continue
         if name == "jdk.ObjectAllocationSample":
             kb = amount / 1024.0
             key = f"{detail} @ {engine_chain(frames)}"
@@ -800,6 +818,12 @@ def cmd_attribute(args):
     for start, end, frame, wall, alloc in sorted(windows, key=lambda w: -w[3])[:args.top]:
         h = hits[frame]
         out.append(f"== frame {frame}: {wall:.1f} ms, {alloc:.0f} KB allocated, {h['n']} samples")
+        if h["pause_ns"]:
+            out.append(f"   GC pause overlap {h['pause_ns'] / 1e6:.3f} ms")
+        if h["loads"]:
+            out.append(f"   {len(h['loads'])} class loads (inclusive durations can overlap)")
+            for nanos, name, chain in sorted(h["loads"], reverse=True)[:6]:
+                out.append(f"   load {nanos / 1e6:8.3f} ms  {name}  <- {chain}")
         for k, v in top(h["inclusive"], args.depth):
             out.append(f"   incl {v:4d}  {k}")
         for k, v in top(h["leaf"], 6):

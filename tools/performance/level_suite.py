@@ -191,8 +191,8 @@ def write_json(path, value):
 
 def command(case, dest, args, disc):
     jfr = dest.with_suffix(".jfr") if args.jfr else None
-    cmd = sweep.java_command(case, dest, jfr, sweep.ensure_jfc(dest.parent) if jfr else None,
-                             method_trace=args.method_trace)
+    jfc = sweep.ensure_jfc(dest.parent, class_loads=args.class_loads) if jfr else None
+    cmd = sweep.java_command(case, dest, jfr, jfc, method_trace=args.method_trace)
     cmd += ["--frame-details"]
     if not args.rewind:
         cmd.remove("--rewind")
@@ -269,7 +269,8 @@ def run(args, selected):
     manifest = dict(version=1, revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                     dirty=bool(subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=normal"])),
                     repeat=args.repeat, limit=args.limit, rewind=args.rewind, audio=args.audio, paced=args.paced,
-                    jfr=args.jfr, method_trace=args.method_trace, cases=selected, completed=False, runs=[])
+                    jfr=args.jfr, method_trace=args.method_trace, class_loads=args.class_loads,
+                    cases=selected, completed=False, runs=[])
     manifest["java"] = java_version(subprocess.check_output([sweep.JAVA, "-version"], env=environment,
                                                             text=True, stderr=subprocess.STDOUT))
     ledger = out / "suite.json"
@@ -325,6 +326,7 @@ def main():
         cmd.add_argument("--frames", type=positive, default=3600, help="updates per opening")
     cmd.add_argument("--out", type=Path, required=True, help="new directory")
     cmd.add_argument("--jfr", action="store_true", help="record a separate Flight Recorder profile per run")
+    cmd.add_argument("--class-loads", action="store_true", help="include class loading stacks, requires --jfr")
     cmd.add_argument("--method-trace", help="JDK 25 method filters separated by semicolons, requires --jfr")
     cmd.add_argument("--repeat", type=positive, default=2)
     cmd.add_argument("--timeout", type=positive, default=1800, help="seconds per JVM")
@@ -352,6 +354,8 @@ def main():
             for case in selected:
                 print(f"{case['id']:<30} {case['kind']:<8} {case.get('path') or case['main']}")
             return 0
+        if args.class_loads and not args.jfr:
+            raise ValueError("use --class-loads with --jfr")
         if args.method_trace and not args.jfr:
             raise ValueError("use --method-trace with --jfr")
         return run(args, selected)

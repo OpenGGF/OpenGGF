@@ -48,6 +48,13 @@ class Levels(unittest.TestCase):
         args = SimpleNamespace(csv=path, warmup=0, threshold=16, jfr="test.jfr", thread="main",
                                top=2, depth=3, trace_limit=5, output=None)
         events = [
+            ("jdk.GCPhasePause", 1450, "VM Thread", 130_000, "begin", []),
+            ("jdk.GCPhasePause", 19490, "VM Thread", 35_000, "end", []),
+            ("jdk.GCPhasePause", 19500, "VM Thread", 9_000, "gap", []),
+            ("jdk.ClassLoad", 1510, "main", 300_000, "test.Base", ["com.openggf.Example.init:12"]),
+            ("jdk.ClassLoad", 1580, "main", 80_000, "test.Child", []),
+            ("jdk.ClassLoad", 1510, "worker", 100_000, "test.other", []),
+            ("jdk.ClassLoad", 19500, "main", 2_000, "test.outside", []),
             ("jdk.MethodTrace", 1510, "main", 18000, "test.reset", []),
             ("jdk.MethodTrace", 19500, "main", 500, "test.between", []),
             ("jdk.ObjectAllocationSample", 1500, "main", 2097152, "byte[]", []),
@@ -60,6 +67,9 @@ class Levels(unittest.TestCase):
             sweep.cmd_attribute(args)
         text = out.getvalue()
         self.assertIn("== frame 1: 18.0 ms, 0 KB allocated, 1 samples", text)
+        self.assertIn("GC pause overlap 0.090 ms", text)
+        self.assertIn("2 class loads", text)
+        self.assertIn("0.300 ms  test.Base  <- com.openggf.Example.init:12", text)
         self.assertIn("1  test.reset  [0.018 ms]", text)
         self.assertIn("-1  test.between", text)
         self.assertIn("2048 KB  byte[]", text)
@@ -228,6 +238,34 @@ class Levels(unittest.TestCase):
         with self.assertRaises(ValueError):
             suite.checked_frames(path, 61)
 
+    def test_transfer_totals_separate_buffer_reads_and_reveal_savings_at_the_same_peak(self):
+        cold = frame(0, texture_bytes=8192)
+        peak = frame(1, texture_bytes=0, buffer_bytes=4096, unpack_bytes=4096, upload_calls=2)
+        idle = frame(3, texture_bytes=0, upload_calls=0, upload_ns=0, upload_max_ns=0, draw_calls=0)
+        old = [cold, peak, frame(2, texture_bytes=1024), idle]
+        new = [cold, peak, frame(2, texture_bytes=32, upload_calls=3), idle]
+        self.batch(old, old)
+        before = report.analyse([self.root], self.root / "before", 1)
+        self.batch(new, new)
+        after = report.analyse([self.root], self.root / "after", 1)
+        run = before["cases"][0]["runs"][0]
+        self.assertEqual(8192, run["cold"]["client_bytes_total"])
+        self.assertEqual(5120, run["steady"]["client_bytes_total"])
+        self.assertEqual(4096, run["steady"]["unpack_bytes_total"])
+        self.assertEqual(12, run["steady"]["draw_calls_total"])
+        out = io.StringIO()
+        self.assertEqual(0, report.comparison(before, after, out))
+        self.assertIn("client_kib_max,4.0,4.0,4.0,4.0,overlap", out.getvalue())
+        self.assertIn("client_bytes_total,5120,5120,4128,4128,lower", out.getvalue())
+        self.assertIn("upload_calls_total,3,3,5,5,higher", out.getvalue())
+
+        # A missing count in an older file cannot stand in for zero.
+        del run["steady"]["client_bytes_total"]
+        out = io.StringIO()
+        self.assertEqual(0, report.comparison(before, after, out))
+        self.assertNotIn("client_bytes_total", out.getvalue())
+        self.assertIn("upload_calls_total", out.getvalue())
+
     def test_compare_blocks_changed_state_and_reports_disjoint_ranges(self):
         a = [frame(i) for i in range(4)]
         b = [frame(i, work_ns=2_000_000) for i in range(4)]
@@ -238,6 +276,10 @@ class Levels(unittest.TestCase):
         csv_out = io.StringIO()
         self.assertEqual(0, report.comparison(left, right, csv_out))
         self.assertIn("work_ms_p99,1.0,1.0,2.0,2.0,higher", csv_out.getvalue())
+        right["settings"]["class_loads"] = True
+        with self.assertRaises(ValueError):
+            report.comparison(left, right, csv_out)
+        del right["settings"]["class_loads"]
         right["cases"][0]["runs"][0]["drive_sha256"] = "other-input"
         self.assertEqual(1, report.comparison(left, right, csv_out))
         self.assertIn("different workload", csv_out.getvalue())
