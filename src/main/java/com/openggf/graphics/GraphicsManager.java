@@ -79,7 +79,7 @@ public class GraphicsManager {
 	private static final String SHADOW_SHADER_PATH = "shaders/shader_shadow.glsl";
     private static final String NATIVE_SHADOW_SHADER_PATH = "shaders/shader_native_shadow15.glsl";
 	private static final String WATER_SHADER_PATH = "shaders/shader_water.glsl";
-	private static final String TILEMAP_SHADER_PATH = "shaders/shader_tilemap.glsl";
+	static final String TILEMAP_SHADER_PATH = "shaders/shader_tilemap.glsl";
 	private static final String BASIC_VERTEX_SHADER_PATH = "shaders/shader_basic.vert";
 	private static final String DEBUG_VERTEX_SHADER_PATH = "shaders/shader_debug_color.vert";
 	private static final String INSTANCED_VERTEX_SHADER_PATH = "shaders/shader_instanced.vert";

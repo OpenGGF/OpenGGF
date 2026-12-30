@@ -30,6 +30,7 @@ public class TilemapGpuRenderer {
     }
 
     private TilemapShaderProgram shader;
+    private boolean stockShader;
     private TilemapShaderProgram backgroundShader;
     private Supplier<PatternAtlas> atlasSource = () -> null;
 
@@ -343,6 +344,7 @@ public class TilemapGpuRenderer {
         if (shader == null) {
             shader = new TilemapShaderProgram(shaderPath);
             shader.cacheUniformLocations();
+            stockShader = GraphicsManager.TILEMAP_SHADER_PATH.equals(shaderPath);
             if (driver() instanceof com.openggf.platform.gl.GlesState) {
                 // Keep the plane dimensions, wrap and scroll uniforms resident.
                 // Parallax already separates the two draws, so this costs no
@@ -1122,6 +1124,12 @@ public class TilemapGpuRenderer {
     /** One draw only; finite foreground layout sampling must not repeat at its edges. */
     void setClipHorizontal(boolean value) { clipHorizontal = value; }
 
+    /** A replacement shader can give the low and high passes independent meanings. */
+    boolean canCombineForeground() {
+        return stockShader && foregroundData != null && lookupData != null
+                && !cinematicBackgroundActive && !hasPendingOneShotRenderState();
+    }
+
     private void resetOneShotRenderState() {
         clipHorizontal = false;
         backgroundProjection = null;
@@ -1436,6 +1444,7 @@ public class TilemapGpuRenderer {
         if (shader != null) {
             shader.cleanup();
             shader = null;
+            stockShader = false;
         }
         if (dummyTextureId != 0) {
             glDeleteTextures(dummyTextureId);
