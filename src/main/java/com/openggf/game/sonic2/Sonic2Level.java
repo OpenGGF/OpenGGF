@@ -39,13 +39,18 @@ public class Sonic2Level extends AbstractLevel implements BackgroundRowLayout {
     private static final Logger LOG = Logger.getLogger(Sonic2Level.class.getName());
 
     @Override
+    public boolean hasDirectBackgroundColumns(int windowWidth) {
+        return zoneIndex != Sonic2ZoneConstants.ROM_ZONE_ARZ
+                || windowWidth <= MovingBackgroundWindow.PLANE_WIDTH;
+    }
+
+    @Override
     public int backgroundLayoutX(int sourceX, int sourceY, int windowWidth) {
         // SwScrl_ARZ_RowHeights (s2.asm:17827-17843): rows 4-11 scroll
         // independently of the foliage. A wider moving window can reach
         // non-repeating mountain columns beyond the end of Act 1. Keep
         // these rows on their native repeat, leaving both fast bands alone.
-        if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_ARZ && sourceY >= 336 && sourceY < 576
-                && windowWidth > MovingBackgroundWindow.PLANE_WIDTH) {
+        if (sourceY >= 336 && sourceY < 576 && !hasDirectBackgroundColumns(windowWidth)) {
             return Math.floorMod(sourceX, MovingBackgroundWindow.PLANE_WIDTH);
         }
         return sourceX;

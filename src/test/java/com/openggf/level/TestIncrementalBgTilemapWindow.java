@@ -3,6 +3,8 @@ package com.openggf.level;
 import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
 import com.openggf.game.ZoneFeatureProvider;
+import com.openggf.game.sonic2.Sonic2Level;
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.game.session.SessionManager;
 import com.openggf.graphics.GraphicsManager;
@@ -20,10 +22,12 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -905,6 +909,64 @@ public class TestIncrementalBgTilemapWindow {
                 manager.getBackgroundVdpWrapHeightTiles());
         assertEquals(32, manager.getBackgroundVdpWrapHeightTiles());
         assertArrayEquals(referenceOut.getBackgroundTilemapData(), manager.getBackgroundTilemapData());
+    }
+
+    @Test
+    void fullPlaneMatchesAnEquallyWideWindowAcrossRepeatedBlocksAndEdits() {
+        // Repeat a real block across rows and include a missing block. The
+        // window path expands each chunk separately, including the fixture's
+        // flipped descriptors, priority bits and out-of-range chunk indices.
+        level.getMap().setValue(1, 7, 1, (byte) 0);
+        level.getMap().setValue(1, 8, 1, (byte) 0xff);
+        var features = new StubZoneFeatures(false, false);
+        var manager = newManager(0, features);
+        byte[] before = manager.getBackgroundTilemapData().clone();
+        assertArrayEquals(wholeWidthWindow(), before);
+
+        level.getBlock(0).setChunkDesc(0, 0, new ChunkDesc(2));
+        manager.invalidateAllTilemaps();
+        ensure(manager, features);
+        assertFalse(Arrays.equals(before, manager.getBackgroundTilemapData()));
+        assertArrayEquals(wholeWidthWindow(), manager.getBackgroundTilemapData());
+    }
+
+    @Test
+    void aquaticRuinRepeatsOnlyTheMountainRowsOfAnOtherwiseIdenticalBlock() throws Exception {
+        // Only column zero references the second block, whose chunks start
+        // with pattern 1. At X=512 the mountains wrap to zero within a block.
+        byte[] background = new byte[8 * 5];
+        for (int y = 0; y < 5; y++) background[8 * y] = 1;
+        byte[] blocks = new byte[2 * 8 * 8 * 2];
+        for (int i = blocks.length / 2 + 1; i < blocks.length; i += 2) blocks[i] = 1;
+        byte[] chunks = new byte[2 * Chunk.CHUNK_SIZE_IN_ROM];
+        chunks[Chunk.CHUNK_SIZE_IN_ROM + 1] = 1;
+        var arz = Sonic2Level.inMemoryBuilder(Sonic2ZoneConstants.ROM_ZONE_ARZ,
+                        new byte[2 * Pattern.PATTERN_SIZE_IN_ROM], chunks, blocks)
+                .layout(8, 5, new byte[background.length], background)
+                .paletteLines(new byte[4][Palette.PALETTE_SIZE_IN_ROM])
+                .solidProfiles(new byte[16], new byte[16], new byte[1])
+                .collisionIndices(new int[2], new int[2])
+                .boundaries(0, 1023, 0, 639)
+                .spawns(List.of(), List.of(), new RingSpriteSheet(new Pattern[0], List.of(), 1, 8, 0, 0))
+                .build();
+        var layout = LevelGeometry.forLevel(arz);
+        var manager = new LevelTilemapManager(layout, graphicsManager, null);
+        manager.ensureBackgroundTilemapData(
+                (layer, x, y) -> LevelLayoutLookup.blockAt(arz, layout, false, layer, x, y),
+                new StubZoneFeatures(false, false), Sonic2ZoneConstants.ROM_ZONE_ARZ, null, false);
+        byte[] image = manager.getBackgroundTilemapData();
+        for (int y : new int[]{320, 336, 560, 576}) {
+            int offset = (y / Pattern.PATTERN_HEIGHT * manager.getBackgroundTilemapWidthTiles()
+                    + 512 / Pattern.PATTERN_WIDTH) * 4;
+            assertEquals(y == 336 || y == 560 ? 1 : 0, image[offset], "pattern at Y=" + y);
+        }
+    }
+
+    private byte[] wholeWidthWindow() {
+        var manager = new LevelTilemapManager(geometry, graphicsManager, null);
+        manager.setCurrentBgPeriodWidth(BG_WIDTH_PX);
+        ensure(manager, new StubZoneFeatures(true, false));
+        return manager.getBackgroundTilemapData();
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 package com.openggf.level;
 
 import com.openggf.game.internal.BackgroundLayoutWorkspace;
+import com.openggf.game.internal.BackgroundRowLayout;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
@@ -15,6 +16,7 @@ import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.level.scroll.BgTilemapUpdateMode;
 
+import java.util.IdentityHashMap;
 import java.util.logging.Logger;
 
 /**
@@ -1321,12 +1323,58 @@ public class LevelTilemapManager {
         int heightTiles = params.builtHeightPx() / Pattern.PATTERN_HEIGHT;
         byte[] data = new byte[widthTiles * heightTiles * 4];
 
+        if (layerIndex == 1 && regularBackground(params, level, blockPixelSize)) {
+            fillBackgroundBlocks(data, widthTiles, heightTiles, params, blockLookup, level, blockPixelSize);
+            return new TilemapData(data, widthTiles, heightTiles);
+        }
         for (int x = 0; x < params.builtWidthPx(); x += LevelConstants.CHUNK_WIDTH) {
             fillChunkColumn(data, widthTiles, heightTiles, layerIndex, x, params,
                     blockLookup, level, blockPixelSize);
         }
 
         return new TilemapData(data, widthTiles, heightTiles);
+    }
+
+    // On a complete, unshifted plane a block maps to the same descriptors
+    // wherever it appears. A window, row remap or live workspace can sample
+    // different chunks even when the underlying block is the same.
+    private static boolean regularBackground(BgBuildParams params, Level level, int size) {
+        return !params.bgWrap() && !params.bgLinearRowOverflow() && params.xQueryWrapWidthPx() == 0
+                && params.xQueryOffset() == 0 && params.yQueryOffset() == 0
+                && !(level instanceof BackgroundLayoutWorkspace)
+                && (!(level instanceof BackgroundRowLayout rows) || rows.hasDirectBackgroundColumns(params.builtWidthPx()))
+                && size > 0 && size % LevelConstants.CHUNK_WIDTH == 0
+                && params.builtWidthPx() % size == 0 && params.builtHeightPx() % size == 0;
+    }
+
+    private void fillBackgroundBlocks(byte[] data, int widthTiles, int heightTiles,
+                                      BgBuildParams params, BlockLookup lookup, Level level, int size) {
+        // Offsets are valid only in this build. A later edit or rewind can
+        // change the contents of a block without replacing its Java object.
+        var offsets = new IdentityHashMap<Block, Integer>();
+        int tiles = size / Pattern.PATTERN_WIDTH;
+        int stride = widthTiles * 4;
+        for (int y = 0; y < params.builtHeightPx(); y += size) {
+            for (int x = 0; x < params.builtWidthPx(); x += size) {
+                Block block = lookup.lookup((byte) 1, x, y);
+                int dest = (y / Pattern.PATTERN_HEIGHT) * stride + (x / Pattern.PATTERN_WIDTH) * 4;
+                Integer source = offsets.get(block);
+                if (source != null) {
+                    for (int row = 0; row < tiles; row++) {
+                        System.arraycopy(data, source + row * stride, data, dest + row * stride, tiles * 4);
+                    }
+                    continue;
+                }
+                for (int cy = y; cy < y + size; cy += LevelConstants.CHUNK_HEIGHT) {
+                    for (int cx = x; cx < x + size; cx += LevelConstants.CHUNK_WIDTH) {
+                        writeChunkAt(data, widthTiles, heightTiles, (byte) 1,
+                                cx / Pattern.PATTERN_WIDTH, cy / Pattern.PATTERN_HEIGHT,
+                                cx, cy, params, lookup, level, size);
+                    }
+                }
+                offsets.put(block, dest);
+            }
+        }
     }
 
     /**
@@ -1357,7 +1405,7 @@ public class LevelTilemapManager {
                               int targetTileX, int targetTileY, int queryX, int queryY,
                               BgBuildParams params, BlockLookup blockLookup,
                               Level level, int blockPixelSize) {
-        if (layerIndex == 1 && level instanceof com.openggf.game.internal.BackgroundRowLayout rows) {
+        if (layerIndex == 1 && level instanceof BackgroundRowLayout rows) {
             queryX = rows.backgroundLayoutX(queryX, queryY, params.builtWidthPx());
         }
         ChunkDesc chunkDesc;

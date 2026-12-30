@@ -7,6 +7,8 @@ under the matching area heading; see the
 ## Editor
 
 ## Gameplay and presentation
+- In **Hill Top**, the engine builds the cave background faster when the ground
+  starts shaking. It prepares the tiles for each repeated block just once.
 
 - In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
   The conveyor belts in **Scrap Brain Act 2** carry them as well.
