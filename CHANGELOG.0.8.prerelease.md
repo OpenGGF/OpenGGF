@@ -52,6 +52,9 @@ under the matching area heading; see the
   identity when the halfpipe fills with rings, bombs and shadows.
 - In **Sonic 2 special stages**, neighbouring shadow tiles now draw together.
   This cuts the number of small buffer uploads when several rings appear at once.
+- With the original title screen off, **Sonic CD** could get stuck during
+  time travel, on the results screen or at Game Over. Skipping the title now
+  starts a no-save game. Thanks to Flowery for reporting similar freezes!
 - **Sonic CD** draws the scrolling scenery in special stages and the water on the
   title screen in batches when each scanline fills a whole number of pixels.
 - The **Sonic 2 title screen** draws the rippling water and curved edge of the logo

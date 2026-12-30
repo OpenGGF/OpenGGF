@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.program;
 
 import com.openggf.game.soniccd.CdCommand;
 import com.openggf.game.soniccd.CdNativeProgram;
+import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdProgramCatalogue;
 import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
@@ -12,6 +13,7 @@ import com.openggf.game.soniccd.program.CdProgramRequest.SpecialStage;
 import com.openggf.game.soniccd.program.CdProgramRequest.SpecialStage.ReturnTo;
 import com.openggf.game.soniccd.special.CdSpecialStageEntry;
 import com.openggf.game.soniccd.special.CdSpecialStageResult;
+import com.openggf.game.soniccd.timetravel.CdTimeZone;
 import com.openggf.game.soniccd.program.CdProgramRequest.Route;
 import com.openggf.game.soniccd.program.CdProgramRequest.Stage;
 import com.openggf.game.soniccd.program.CdProgramRequest.StageSelect;
@@ -404,6 +406,21 @@ public final class CdProgramFlow {
         };
     }
 
+    /** Direct starts use the no-save campaign, including when a scene chooses a later act or period. */
+    Stage startDirectCampaign(CdStagePayload payload) {
+        campaignSaveEnabled = false;
+        timeAttackMode = false;
+        resetCampaign();
+        var stage = payload.stage();
+        zone = stage.zone().ordinal();
+        savedLevel = zone << 8;
+        act = stage.actNumber() - 1;
+        timeZone = CdTimeZone.of(stage.period()).nativeValue();
+        goodFuture = stage.period() == CdPeriod.GOOD_FUTURE;
+        route = Route.CAMPAIGN;
+        return new Stage(payload, route);
+    }
+
     public void deleteCampaignCheckpoint() {
         var previous = backupRam.readVariables();
         // Bit 6 exposes CONTINUE; the other bits include the Time Attack and bonus unlocks.
@@ -415,12 +432,16 @@ public final class CdProgramFlow {
 
     /** {@code NewGame}/{@code RunR1} (IPX.asm:162-174): clear the progress, write it, run act 1. */
     private Stage newGame() {
+        resetCampaign();
+        return runZone(0);
+    }
+
+    private void resetCampaign() {
         levelLoaded = false;                              // move.b d0,plcLoadFlags (IPX.asm:164)
         savedLevel = 0;
         goodFutures = 0;
         curSpecStage = 0;
         timeStones = 0;
-        return runZone(0);
     }
 
     /**
@@ -467,7 +488,7 @@ public final class CdProgramFlow {
         CdStagePayload payload = demo.payload();
         zone = com.openggf.game.soniccd.SonicCdZoneRegistry.zoneIndex(payload);
         act = payload.stage().actNumber() - 1;
-        goodFuture = payload.stage().period() == com.openggf.game.soniccd.CdPeriod.GOOD_FUTURE;
+        goodFuture = payload.stage().period() == CdPeriod.GOOD_FUTURE;
         timeZone = goodFuture ? CdStageResult.TIME_FUTURE : CdStageResult.TIME_PRESENT;
         levelLoaded = false;
         route = Route.ATTRACT_DEMO;
