@@ -36,6 +36,9 @@ under the matching area heading; see the
 
 ## Android
 
+- Mod menus now fit the picture when the main menu is wider. In **Boss Rush**,
+  you can see the fight count and button hints on the right again.
+  Thanks to MILES for reporting this!
 - You can now enter title screen codes by touch, including Level Select in
   **Sonic 1** and **Sonic 2**. Thanks to Jayden for reporting this!
 

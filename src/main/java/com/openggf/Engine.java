@@ -3003,7 +3003,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void enterConfiguredStartupMode() {
 		if (ModSceneLauncher.openStartupScene(gameLoop, configService, window, graphicsManager,
-				(int) projectionWidth, (int) realHeight)) {
+				(int) realWidth, (int) realHeight)) {
 			return;
 		}
 		if (!configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)
@@ -3228,7 +3228,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 	}
 
-	/** Opens a mod's master-title entry; the scene may launch runs and is resumed after each. */
+	/** The scene and its pointer mapping keep the game picture width across runs, even when the title is wider. */
 	void openTitleEntryScene(com.openggf.mods.code.OwnedTitleEntry entry, List<String> availableGames) {
 		selectModCard(entry.ownerModId());
 		if (masterTitleScreen != null) {
@@ -3236,7 +3236,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen = null;
 		}
 		ModSceneLauncher.openTitleEntryScene(gameLoop, window, graphicsManager,
-				(int) projectionWidth, (int) realHeight, entry,
+				(int) realWidth, (int) realHeight, entry,
 				new SceneRunLauncher(gameLoop, entry.scene()::guard, availableGames,
 						this::startSceneHostedRun, this::returnToHostScene, this::fingerprintForGame));
 	}
