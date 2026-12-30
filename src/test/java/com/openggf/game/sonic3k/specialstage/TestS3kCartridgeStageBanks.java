@@ -1,7 +1,9 @@
 package com.openggf.game.sonic3k.specialstage;
 
 import com.openggf.GameLoop;
+import com.openggf.InputBindingFactory;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.control.InputHandler;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.compression.KosinskiReader;
@@ -33,6 +35,8 @@ import java.nio.channels.Channels;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 /** Ordinary giant-ring requests using real cartridge windows. Never supply the other cartridge as a fallback. */
 @Isolated
@@ -55,7 +59,7 @@ class TestS3kCartridgeStageBanks {
     }
 
     @Test
-    void mushroomHillGiantRingEntersTheFirstStandaloneChaosStage() throws Exception {
+    void mushroomHillGiantRingReturnsFromTheFirstStandaloneChaosStage() throws Exception {
         try (var source = new Rom(); var boot = new HeadlessGameBoot(320, 224)) {
             assertTrue(source.open(RomTestUtils.ensureSonic3kRomAvailable().getAbsolutePath()));
             var bytes = RomByteReader.fromRom(source).window(0, 0x200000);
@@ -64,6 +68,8 @@ class TestS3kCartridgeStageBanks {
             config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "");
             config.setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, true);
             var loop = boot.boot(bytes, "S&K", Sonic3kZoneIds.ZONE_MHZ, 0);
+            var input = new InputHandler(InputBindingFactory.supplier(config));
+            loop.setInputHandler(input);
             assertTrue(Sonic3kCartridgePolicy.isStandaloneSk());
             assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
             for (int i = 0; i < 90; i++) loop.step();
@@ -91,7 +97,42 @@ class TestS3kCartridgeStageBanks {
             assertEquals(0, provider.getCurrentStage());
             assertFalse(provider.getManager().isSuperEmeraldMode());
             checkStage(provider.getManager(), Arrays.copyOf(unpackSkLayouts(bytes), 0x408));
+
+            // Two left turns put Sonic on the line of blue spheres. Let the bumper
+            // send him back into the spheres he turned red, then wait for the tally.
+            int up = config.getInt(SonicConfiguration.UP);
+            int left = config.getInt(SonicConfiguration.LEFT);
+            input.handleKeyEvent(up, GLFW_PRESS);
+            input.handleKeyEvent(left, GLFW_PRESS);
+            var runner = provider.getManager().getPlayer();
+            int south = Sonic3kSpecialStageConstants.ANGLE_SOUTH;
+            for (int i = 0; i < 240 && runner.getAngle() != south; i++) loop.step();
+            assertEquals(south, runner.getAngle());
+            input.handleKeyEvent(up, GLFW_RELEASE);
+            input.handleKeyEvent(left, GLFW_RELEASE);
+            awaitMode(loop, GameMode.SPECIAL_STAGE_RESULTS);
+            assertTrue(runner.isFailed());
+            awaitMode(loop, GameMode.LEVEL);
+            // Save_Level_Data2 (sonic3k.asm:61775-61780) saves the ring centre.
+            // loc_2D2C2 (sonic3k.asm:61835-61840) restores it to the player.
+            var returned = GameServices.sprites().getMainPlayable();
+            assertEquals(ring.x(), returned.getCentreX());
+            assertEquals(ring.y(), returned.getCentreY());
+            for (int i = 0; i < 120; i++) loop.step();
+            assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+            assertTrue(Sonic3kCartridgePolicy.isStandaloneSk());
+            assertEquals(Sonic3kZoneIds.ZONE_MHZ, GameServices.level().getCurrentZone());
+            assertEquals(0, GameServices.level().getCurrentAct());
+            assertFalse(GameServices.sprites().getMainPlayable().isObjectControlled());
+            assertFalse(GameServices.gameState().hasEmerald(0));
+            assertEquals(1, GameServices.gameState().getCurrentSpecialStageIndex());
+            assertTrue(GameServices.gameState().isSpecialRingCollected(ring.subtype()));
         }
+    }
+
+    private static void awaitMode(GameLoop loop, GameMode mode) {
+        for (int i = 0; i < 2400 && loop.getCurrentGameMode() != mode; i++) loop.step();
+        assertEquals(mode, loop.getCurrentGameMode());
     }
 
     private static void stepAt(GameLoop loop, AbstractPlayableSprite player, int x, int y) {

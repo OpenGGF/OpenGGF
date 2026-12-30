@@ -906,13 +906,19 @@ both cartridge views. That test was retired in `60fa8b63b3`.
 `TestS3kCartridgeStageBanks` now takes solo Sonic through a placed ordinary
 ring in Mushroom Hill Act 1 at 320 pixels. It sets up local contact at the
 third ring, then follows the flash, stage request and fade into the first
-Chaos stage. Independent provider entries compare all seven layouts, start
+Chaos stage. Two left turns lead to a line of blue spheres. The bumper
+sends Sonic back into a sphere he turned red. After the results screen,
+Sonic returns at the ring's coordinates with no Emerald. The ring stays
+marked as collected and the stage index advances once.
+
+Independent provider entries compare all seven layouts, start
 positions, ring targets and palettes for Sonic and Knuckles on the 2 MiB
 S&K window and for Sonic on the locked-on image. The S&K layout bank does
 not imply a Super Emerald reward.
 
-Full campaign traversal and all seven return trips remain open. Loading
-Mushroom Hill on the S&K window also warns about the optional
+The approach from the act start, successful clears and the six other
+return trips remain open. Loading Mushroom Hill on the S&K window also
+warns about the optional
 `cutscene_knuckles` sheet at `$382DC6` outside that cartridge. This entry
 check does not qualify the cutscene art.
 

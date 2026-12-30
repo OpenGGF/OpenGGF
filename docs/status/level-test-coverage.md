@@ -239,8 +239,9 @@ remain open.
 
 The [standalone S&K ring check](../S3K_KNOWN_DISCREPANCIES.md#standalone-cartridge-qualification-boundaries)
 starts beside Mushroom Hill Act 1's third giant ring and follows Sonic into
-the first playable Chaos stage. The approach from the level start and the
-return trip still need route coverage.
+the first playable Chaos stage. After a red sphere and the results screen,
+Sonic returns at the ring's centre. The ring stays collected. The route from
+the act start, a successful clear and the other six stages remain open.
 
 The Mushroom Hill [fresh starts](../architecture/validation/levels/s3k-mhz-act1.md#controller-routes-into-playable-act-2-2026-12-16)
 include three 320-pixel rosters and an 800-pixel solo run. Three
