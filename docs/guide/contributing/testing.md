@@ -271,8 +271,13 @@ percentiles use nearest rank.
 
 Rerun just the suspect case with `--jfr --repeat 1`. Use
 `python3 tools/performance/level_sweep.py attribute --csv CASE.csv --jfr CASE.jfr`
-to match sample stacks to slow frames. Check the original times again without
-recording. To compare two builds, run the same workload in each worktree.
+to match sample stacks to slow frames. For specific calls, add e.g.
+`--method-trace 'com.openggf.level.LevelTilemapManager::invalidateAllTilemaps'`
+to the recording command. Java 25 reads the event timestamps directly. Each
+event belongs to the measured frame containing its start. Calls outside
+frame work have frame number `-1`. Sampling can miss short calls, and
+tracing can change the cost. Check the times again without recording.
+To compare two builds, run the same workload in each worktree.
 
 ```bash
 python3 tools/performance/level_report.py compare before/report.json after/report.json > changes.csv

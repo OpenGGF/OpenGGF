@@ -41,6 +41,33 @@ class Levels(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
 
+    def test_attribution_uses_only_the_matching_work_interval(self):
+        from types import SimpleNamespace
+        path = self.root / "frames.csv"
+        path.write_text("frame,epoch_us,wall_ms,alloc_kb\n0,1000,0.45,0\n1,1500,18,0\n2,19510,1,0\n")
+        args = SimpleNamespace(csv=path, warmup=0, threshold=16, jfr="test.jfr", thread="main",
+                               top=2, depth=3, trace_limit=5, output=None)
+        events = [
+            ("jdk.MethodTrace", 1510, "main", 18000, "test.reset", []),
+            ("jdk.MethodTrace", 19500, "main", 500, "test.between", []),
+            ("jdk.ObjectAllocationSample", 1500, "main", 2097152, "byte[]", []),
+            ("jdk.ExecutionSample", 1450, "main", 0, "", ["test.outside:7"]),
+            ("jdk.ExecutionSample", 1650, "worker", 0, "", ["test.other:8"]),
+            ("jdk.ExecutionSample", 19499, "main", 0, "", ["test.inside:9"]),
+            ("jdk.ExecutionSample", 19510, "main", 0, "", ["test.next:10"]),
+        ]
+        with patch.object(sweep, "jfr_events", return_value=events), patch("sys.stdout", new_callable=io.StringIO) as out:
+            sweep.cmd_attribute(args)
+        text = out.getvalue()
+        self.assertIn("== frame 1: 18.0 ms, 0 KB allocated, 1 samples", text)
+        self.assertIn("1  test.reset  [0.018 ms]", text)
+        self.assertIn("-1  test.between", text)
+        self.assertIn("2048 KB  byte[]", text)
+        self.assertIn("test.inside", text)
+        self.assertNotIn("test.outside", text)
+        self.assertNotIn("test.next", text)
+        self.assertNotIn("test.other", text)
+
     def batch(self, *runs, completed=True):
         rows = [capture(self.root, r, i+1) for i, r in enumerate(runs)]
         data = dict(version=1, revision="abcd", dirty=False, audio=True, rewind=True, paced=False, java="test",
@@ -214,6 +241,10 @@ class Levels(unittest.TestCase):
         right["cases"][0]["runs"][0]["drive_sha256"] = "other-input"
         self.assertEqual(1, report.comparison(left, right, csv_out))
         self.assertIn("different workload", csv_out.getvalue())
+        right["settings"]["method_trace"] = "example.Class::reload"
+        with self.assertRaises(ValueError):
+            report.comparison(left, right, csv_out)
+        right["settings"]["method_trace"] = None
         right["settings"]["paced"] = True
         with self.assertRaises(ValueError):
             report.comparison(left, right, csv_out)

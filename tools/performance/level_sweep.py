@@ -711,56 +711,16 @@ def dot_chart(ids, base, new, value, unit, log, hollow):
 
 # ---------------------------------------------------------------- attribute
 
-JFR_EVENT = re.compile(r"^(jdk\.\w+) \{")
-JFR_TIME = re.compile(r"startTime = (\d+):(\d+):(\d+)\.(\d+) \((\d+)-(\d+)-(\d+)\)")
-JFR_FRAME = re.compile(r"^\s+([\w$.]+)\.([\w$<>]+)\(.*?\)\s+line: (\d+)")
-
-
-def jfr_events(jfr, events):
-    """Stream (name, epoch_us, thread, frames, fields) from ``jfr print`` text output.
-
-    Text output is parsed line by line so a multi-minute 1 ms recording never
-    has to fit in memory. Times are printed in local time to the millisecond.
-    """
-    import datetime
-    proc = subprocess.Popen(["jfr", "print", "--stack-depth", "64", "--events", ",".join(events), str(jfr)],
-                            stdout=subprocess.PIPE, text=True, bufsize=1 << 20)
-    name, when, thread, frames, fields, in_stack = None, None, None, [], {}, False
-    for line in proc.stdout:
-        m = JFR_EVENT.match(line)
-        if m:
-            name, when, thread, frames, fields, in_stack = m.group(1), None, None, [], {}, False
-            continue
-        if name is None:
-            continue
-        stripped = line.strip()
-        if stripped == "}" and not line.startswith("  "):
-            yield name, when, thread, frames, fields
-            name = None
-            continue
-        if in_stack:
-            if stripped.startswith("]"):
-                in_stack = False
-                continue
-            f = JFR_FRAME.match(line)
-            if f:
-                frames.append(f"{f.group(1)}.{f.group(2)}:{f.group(3)}")
-            continue
-        if stripped.startswith("startTime"):
-            t = JFR_TIME.search(stripped)
-            if t:
-                hh, mm, ss, ms, yy, mo, dd = (int(x) for x in t.groups())
-                dt = datetime.datetime(yy, mo, dd, hh, mm, ss, ms * 1000)
-                when = int(dt.timestamp() * 1_000_000)
-        elif stripped.startswith(("sampledThread", "eventThread")):
-            q = re.search(r'"([^"]*)"', stripped)
-            thread = q.group(1) if q else None
-        elif stripped.startswith("stackTrace = ["):
-            in_stack = True
-        elif " = " in stripped:
-            k, v = stripped.split(" = ", 1)
-            fields[k] = v
-    proc.wait()
+def jfr_events(jfr):
+    """Stream event times in epoch microseconds, sizes in bytes and durations in nanoseconds."""
+    source = Path(__file__).with_name("JfrFrameEvents.java")
+    cmd = [JAVA, str(source), str(jfr)]
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, encoding="utf-8", bufsize=1 << 20) as proc:
+        for line in proc.stdout:
+            name, when, thread, amount, detail, *frames = line.rstrip("\n").split("\t")
+            yield name, int(when), thread, int(amount), detail, frames
+        if proc.wait():
+            raise subprocess.CalledProcessError(proc.returncode, cmd)
 
 
 def engine_frame(frames, skip=("com.openggf.debug.", "com.openggf.tools.")):
@@ -776,69 +736,55 @@ def engine_chain(frames, n=2, skip=("com.openggf.debug.", "com.openggf.tools."))
     return " <- ".join(chain) if chain else (frames[0] if frames else "?")
 
 
-def weight_kb(text):
-    m = re.match(r"([\d.]+) (bytes|kB|MB|GB)", text or "")
-    if not m:
-        return 0.0
-    return float(m.group(1)) * {"bytes": 1 / 1024, "kB": 1, "MB": 1024, "GB": 1024 * 1024}[m.group(2)]
-
-
 def cmd_attribute(args):
     """Attribute spike frames and steady-state allocation in one CSV/JFR pair."""
-    kind, cols, sections, rows = load_csv(args.csv)
+    import bisect
+    _, cols, _, rows = load_csv(args.csv)
     if "epoch_us" not in cols:
         sys.exit("CSV has no epoch_us column; rerun the case with the current probes")
-    windows = []
-    for i, r in enumerate(rows):
-        wall = float(r[cols["wall_ms"]])
-        if i >= args.warmup and wall > args.threshold:
-            start = int(r[cols["epoch_us"]])
-            # JFR prints milliseconds: widen by 1 ms each side.
-            windows.append((start - 1000, start + int(wall * 1000) + 1000, int(r[0]), wall,
-                            float(r[cols["alloc_kb"]])))
-    windows.sort()
-    settled_from = int(rows[min(args.warmup, len(rows) - 1)][cols["epoch_us"]]) if rows else 0
-    # The probe writes its CSV after the last frame; that is not engine allocation.
-    settled_to = (int(rows[-1][cols["epoch_us"]]) + int(float(rows[-1][cols["wall_ms"]]) * 1000)) if rows else 0
+    starts = [int(r[cols["epoch_us"]]) for r in rows]
+    if any(b <= a for a, b in zip(starts, starts[1:])):
+        sys.exit("Frame timestamps must increase to attribute recording events")
+    walls = [float(r[cols["wall_ms"]]) for r in rows]
+    ends = [t + round(ms * 1000) for t, ms in zip(starts, walls)]
+    windows = [(starts[i], ends[i], int(r[0]), walls[i], float(r[cols["alloc_kb"]]))
+               for i, r in enumerate(rows) if i >= args.warmup and walls[i] > args.threshold]
     hits = {w[2]: {"leaf": {}, "engine": {}, "inclusive": {}, "alloc": {}, "n": 0} for w in windows}
     steady_alloc, steady_total = {}, 0.0
     steady_cpu, steady_samples = {}, 0
-    starts = [w[0] for w in windows]
-    import bisect
-    epochs = [int(r[cols["epoch_us"]]) for r in rows]
     traced = []
-    for name, when, thread, frames, fields in jfr_events(args.jfr, ["jdk.ExecutionSample", "jdk.NativeMethodSample",
-                                                                   "jdk.ObjectAllocationSample", "jdk.MethodTrace"]):
-        if when is None or (args.thread and thread != args.thread):
+    for name, when, thread, amount, detail, frames in jfr_events(args.jfr):
+        if args.thread and thread != args.thread:
             continue
+        # Match the half-open work interval only. Widening it by 1 ms can
+        # include entire neighbouring frames on an unpaced run.
+        i = bisect.bisect_right(starts, when) - 1
+        measured = i >= 0 and when < ends[i]
         if name == "jdk.MethodTrace":
-            # Calls are matched to the frame whose start precedes them (1 ms resolution).
-            f = bisect.bisect_right(epochs, when) - 1
-            method = fields.get("method", "?").split("(")[0]
-            traced.append((int(rows[f][0]) if f >= 0 else -1, method, fields.get("duration", "?"),
+            traced.append((int(rows[i][0]) if measured else -1, detail, f"{amount / 1e6:.5g} ms",
                            engine_chain(frames, 4)))
             continue
-        k = bisect.bisect_right(starts, when) - 1
-        win = windows[k] if k >= 0 and windows[k][0] <= when <= windows[k][1] else None
+        if not measured or i < args.warmup:
+            continue
+        hit = hits.get(int(rows[i][0]))
         if name == "jdk.ObjectAllocationSample":
-            kb = weight_kb(fields.get("weight"))
-            key = f"{fields.get('objectClass', '?').split(' ')[0]} @ {engine_chain(frames)}"
-            if settled_from <= when <= settled_to and win is None:
+            kb = amount / 1024.0
+            key = f"{detail} @ {engine_chain(frames)}"
+            if hit is None:
                 steady_alloc[key] = steady_alloc.get(key, 0.0) + kb
                 steady_total += kb
-            if win:
-                h = hits[win[2]]["alloc"]
+            else:
+                h = hit["alloc"]
                 h[key] = h.get(key, 0.0) + kb
             continue
-        if not win:
-            if settled_from <= when <= settled_to:
-                steady_samples += 1
-                for f in set(fr.rsplit(":", 1)[0] for fr in frames
-                             if fr.startswith(("com.openggf.", "org.lwjgl.")) and not fr.startswith(
-                                 ("com.openggf.tools.", "com.openggf.debug."))):
-                    steady_cpu[f] = steady_cpu.get(f, 0) + 1
+        if hit is None:
+            steady_samples += 1
+            for f in set(fr.rsplit(":", 1)[0] for fr in frames
+                         if fr.startswith(("com.openggf.", "org.lwjgl.")) and not fr.startswith(
+                             ("com.openggf.tools.", "com.openggf.debug."))):
+                steady_cpu[f] = steady_cpu.get(f, 0) + 1
             continue
-        h = hits[win[2]]
+        h = hit
         h["n"] += 1
         leaf = frames[0] if frames else "?"
         h["leaf"][leaf] = h["leaf"].get(leaf, 0) + 1
@@ -861,13 +807,13 @@ def cmd_attribute(args):
         for k, v in top(h["alloc"], 6):
             out.append(f"   alloc {v:8.0f} KB  {k}")
     if traced:
-        out.append(f"== traced method calls ({len(traced)}; frame, method, duration, engine callers)")
+        out.append(f"== traced method calls ({len(traced)}; frame, method, duration, engine callers, -1 outside frame work)")
         for frame, method, duration, chain in traced[:args.trace_limit]:
             out.append(f"   {frame:6d}  {method}  [{duration}]  <- {chain}")
     out.append(f"== steady-state allocation outside spike frames: {steady_total / 1024:.1f} MB sampled weight")
     for k, v in top(steady_alloc, args.depth):
         out.append(f"   {100 * v / max(1e-9, steady_total):5.1f}%  {v / 1024:8.1f} MB  {k}")
-    out.append(f"== steady-state CPU outside spike frames: {steady_samples} main-thread samples (inclusive share)")
+    out.append(f"== steady-state CPU outside spike frames: {steady_samples} samples on {args.thread or 'all threads'} (inclusive share)")
     for k, v in top(steady_cpu, args.depth * 3):
         out.append(f"   {100 * v / max(1, steady_samples):5.1f}%  {k}")
     text = "\n".join(out)

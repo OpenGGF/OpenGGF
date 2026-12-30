@@ -344,6 +344,7 @@ def analyse(sources, out, warmup):
         settings = {k: manifest[k] for k in ("revision", "dirty", "audio", "rewind", "paced", "repeat", "limit", "java")}
         settings["java"] = suite.java_version(settings["java"])
         settings["jfr"] = manifest.get("jfr", False)
+        settings["method_trace"] = manifest.get("method_trace")
         if common is not None and settings != common:
             raise ValueError("run settings or revisions differ, report the batches separately")
         common = settings
@@ -376,7 +377,9 @@ def analyse(sources, out, warmup):
 def comparison(before, after, output):
     """Write repeat ranges. A non-overlapping range is a lead to check, not a significance test."""
     keys = ("audio", "rewind", "paced", "limit", "java", "jfr")
-    if before["warmup"] != after["warmup"] or any(before["settings"][k] != after["settings"][k] for k in keys):
+    if (before["warmup"] != after["warmup"]
+            or before["settings"].get("method_trace") != after["settings"].get("method_trace")
+            or any(before["settings"][k] != after["settings"][k] for k in keys)):
         raise ValueError("different measurement settings or Java runtime")
     a, b = ({c["id"]: c for c in d["cases"]} for d in (before, after))
     writer = csv.writer(output)
