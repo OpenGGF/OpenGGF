@@ -296,14 +296,25 @@ capture format and reports the work and the interval to the next start.
 ```bash
 python3 tools/performance/level_suite.py state s2-ehz1-open-r1.csv s2-off-true.csv
 python3 tools/performance/level_report.py timing benchmark-timing.csv
+python3 tools/performance/level_report.py surface surface.jsonl --serial DEVICE --seconds 30
 python3 tools/performance/level_report.py surface surface.jsonl --window-ns FIRST LAST
 ```
 
-For Android, save successive `dumpsys SurfaceFlinger --latency` results from
-one layer as one JSON array of lines per dump. Use overlapping samples at
-one refresh rate. The optional window uses inclusive monotonic nanoseconds.
-The [display reader](../../../tools/android/surface_timing.py) rejects gaps
-between histories and identifies where an interval first exceeded 25 ms.
+For Android, start the game and keep it visible. Pass the ADB serial for
+`DEVICE` and override `--package` for builds other than `com.openggf.android.dev`.
+The recorder samples one SurfaceView approximately every 600 ms, so the
+duration can run a little long. It writes one JSON array of raw
+`dumpsys SurfaceFlinger --latency` lines per dump to a new file. Supply the
+two returned `window_ns` values as `FIRST LAST` to reproduce the capture.
+Those inclusive device timestamps exclude earlier pictures in the first dump.
+With no window the reader uses the entire recorded history.
+
+The [display reader](../../../tools/android/surface_timing.py) requires
+identical overlapping timestamps for at least one complete interval. It
+identifies where a gap first exceeded 25 ms. By default it rejects a change
+of refresh period. With `--allow-refresh-changes` it keeps the overlap check
+and counts changes in dump headers across the whole history. Those headers
+cannot date a switch to a particular frame.
 The timing and display readers both count intervals more than 3 ms either
 side of 16.667 ms. Alternating short and long intervals can average 60 pictures
 per second. The display reader also reports time from buffer readiness to

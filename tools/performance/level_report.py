@@ -13,10 +13,14 @@ import json
 import math
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 import level_suite as suite
 import level_sweep as sweep
+
+sys.path.insert(0, str(suite.TOOLS / "android"))
+import surface_timing
 
 # A budget applies to measured work. Start gaps include waiting between steps.
 NS = 1_000_000
@@ -447,14 +451,21 @@ def timing(path, warmup):
     return dict(file=path.name, cold=span(0, cut), steady=span(cut, len(rows)))
 
 
-def surface(path, window=None):
-    """Keep display evidence separate. Require overlapping dumps for one layer and refresh rate."""
-    sys.path.insert(0, str(suite.TOOLS / "android"))
-    import surface_timing
+def surface(path, window=None, *, serial=None, package="com.openggf.android.dev", seconds=30,
+            allow_refresh_changes=False):
+    """Check actual presentations independently of the offscreen frame budget."""
+    if serial is not None:
+        if window is not None:
+            raise ValueError("choose a recording or a window from saved data")
+        window = surface_timing.record(path, serial, package, seconds)
     packets = [json.loads(s) for s in path.read_text().splitlines() if s.strip()]
     if not packets or not all(isinstance(p, list) and all(isinstance(s, str) for s in p) for p in packets):
         raise ValueError("expected a JSON array of SurfaceFlinger lines per dump")
-    return surface_timing.measure(packets[0], following=packets[1:], stages=True, window_ns=window)
+    result = surface_timing.measure(packets[0], following=packets[1:], stages=True, cadence=True,
+                                    allow_refresh_changes=allow_refresh_changes, window_ns=window)
+    if window is not None:
+        result["window_ns"] = list(window)
+    return result
 
 
 def main():
@@ -470,8 +481,13 @@ def main():
     stamps = commands.add_parser("timing", help="read an existing frame,ns,workNs capture")
     stamps.add_argument("csv", type=Path)
     stamps.add_argument("--warmup", type=int, default=600)
-    display = commands.add_parser("surface", help="read a fixed-refresh Android surface history")
+    display = commands.add_parser("surface", help="collect or read Android presentation history")
     display.add_argument("jsonl", type=Path)
+    display.add_argument("--serial", help="record a foreground OpenGGF surface to a new JSONL file")
+    display.add_argument("--package", help="application ID for recording")
+    display.add_argument("--seconds", type=suite.positive, help="recording duration (default 30 s)")
+    display.add_argument("--allow-refresh-changes", action="store_true",
+                         help="accept rate changes only across identical overlapping histories")
     display.add_argument("--window-ns", nargs=2, type=int, metavar=("FIRST", "LAST"),
                          help="inclusive monotonic timestamps inside the recorded history")
     args = cli.parse_args()
@@ -485,10 +501,17 @@ def main():
             r = analyse(args.batches, args.out, args.warmup)
             print(json.dumps(dict(counts=r["counts"], frames=r["frames"])))
             return int("incomplete" in r["counts"] or "different" in r["counts"])
-        data = timing(args.csv, args.warmup) if args.action == "timing" else surface(args.jsonl, args.window_ns)
+        if args.action == "timing":
+            data = timing(args.csv, args.warmup)
+        else:
+            if not args.serial and (args.seconds or args.package):
+                raise ValueError("--seconds and --package require --serial")
+            data = surface(args.jsonl, args.window_ns, serial=args.serial, seconds=args.seconds or 30,
+                           package=args.package or "com.openggf.android.dev",
+                           allow_refresh_changes=args.allow_refresh_changes)
         print(json.dumps(data, indent=2, allow_nan=False))
         return 0
-    except (OSError, csv.Error, ValueError, TypeError, KeyError) as error:
+    except (OSError, subprocess.SubprocessError, csv.Error, ValueError, TypeError, KeyError) as error:
         cli.error(str(error))
 
 

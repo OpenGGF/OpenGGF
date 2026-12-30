@@ -20,7 +20,7 @@ class SurfaceTimingTest(unittest.TestCase):
         # the suffix keeps only one. A missing fence has no measurable wait.
         frames = ["0 1000000 1", "1 1000000 1000", "2 9333333 8333333",
                   "3 34333333 32333333", "4 51000000 0"]
-        result = measure(["8333333", *frames], limit=4)
+        result = measure(["8333333", *frames], limit=4, cadence=True)
         self.assertEqual(60, result["pictures_per_second"])
         self.assertEqual(0, result["gaps_over_25_ms"])
         self.assertEqual({"intervals": 3, "uneven": 2, "short": 1, "long": 1}, result["cadence_60hz"])

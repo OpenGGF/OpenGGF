@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import level_report as report
 import level_suite as suite
@@ -237,6 +238,31 @@ class Levels(unittest.TestCase):
         p.write_text(json.dumps(a) + "\n" + json.dumps(b))
         with self.assertRaises(ValueError):
             report.surface(p)
+        variable = report.surface(p, allow_refresh_changes=True)
+        self.assertIsNone(variable["period_ms"])
+        self.assertEqual(1, variable["history_period_changes"])
+        self.assertEqual(3, variable["cadence_60hz"]["intervals"])
+        b[2] = "10 30000008 11"
+        p.write_text(json.dumps(a) + "\n" + json.dumps(b))
+        with self.assertRaisesRegex(ValueError, "identical"):
+            report.surface(p, allow_refresh_changes=True)
+
+    def test_device_recording_excludes_old_frames_and_replays_without_a_phone(self):
+        p = self.root / "history.jsonl"
+        frames = [f"0 {n * 16000000} 0" for n in range(1, 10)]
+        dumps = iter([["16666667", *frames[i:i+5]] for i in (0, 2, 4)])
+        with patch("surface_timing.device_reader", return_value=dumps.__next__) as source, \
+                patch("surface_timing.time") as clock:
+            clock.monotonic.side_effect = [0, .6, 1.2]
+            live = report.surface(p, serial="test", package="test.app", seconds=1)
+            source.assert_called_once_with("test", "test.app")
+            self.assertEqual(4, live["cadence_60hz"]["intervals"])
+        self.assertEqual([80000000, 144000000], live["window_ns"])
+        self.assertEqual(live, report.surface(p, live["window_ns"]))
+        self.assertEqual(8, report.surface(p)["cadence_60hz"]["intervals"])
+        with patch("surface_timing.device_reader"):
+            with self.assertRaises(FileExistsError):
+                report.surface(p, serial="test")
 
 
 if __name__ == "__main__":
