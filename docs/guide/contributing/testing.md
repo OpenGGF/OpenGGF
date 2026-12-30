@@ -188,7 +188,9 @@ Open `report/index.html` in a browser. Pick a level, select a metric and
 point to a bar for the original zero-based frame number. Each bar shows the
 highest observed value in that block. The two runs use the same scale.
 `events.csv` keeps the individual events and `repeated.csv` groups nearby
-events that recur. `report.json` includes percentiles and coverage by run.
+events that recur. Each group's frame, location, run and timings describe
+its first hit. Look up that frame in the original CSV for the full breakdown.
+`report.json` includes percentiles and coverage by run.
 Use a fresh directory for each command that takes `--out`.
 
 ### Choose a workload
@@ -260,8 +262,10 @@ percentiles use nearest rank.
   separates scene changes, level clock resets and everything after a return to
   the title screen from in-play misses. A stopped player or a trace more than
   16 pixels away on either axis for 60 consecutive steps warrants investigation.
-  Identical repeats can take the same wrong route. Counts of distinct 16-pixel
-  cells visited by the leader help check how much of a level was exercised.
+  Identical repeats can take the same wrong route. The report shows exact
+  position matches separately from the 16-pixel tolerance. Check the count of
+  distinct 16-pixel cells visited and the longest stationary stretch during
+  level play before treating an opening as coverage of the whole act.
 
 ### Follow a lead
 
@@ -300,7 +304,12 @@ one layer as one JSON array of lines per dump. Use overlapping samples at
 one refresh rate. The optional window uses inclusive monotonic nanoseconds.
 The [display reader](../../../tools/android/surface_timing.py) rejects gaps
 between histories and identifies where an interval first exceeded 25 ms.
-Keep measured presentations separate from the offscreen frame budget.
+The timing and display readers both count intervals more than 3 ms either
+side of 16.667 ms. Alternating short and long intervals can average 60 pictures
+per second. The display reader also reports time from buffer readiness to
+presentation, omitting shared presentations and unusable timestamps. That
+interval covers only part of input latency. Keep measured presentations
+separate from the offscreen frame budget.
 
 ## Rewind Tests And Benchmark
 

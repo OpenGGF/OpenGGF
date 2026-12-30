@@ -81,9 +81,8 @@ def measure(lines, limit=None, *, window_ns=None, stages=False, following=()):
             raise ValueError("Dumps must share a continuous, identical presentation interval.")
         frames.extend(more[overlap:])
     # Identify ambiguous instants before a suffix can cut through a group.
-    if stages:
-        counts = Counter(frame[1] for frame in frames)
-        repeated = {stamp for stamp, count in counts.items() if count > 1}
+    counts = Counter(frame[1] for frame in frames)
+    repeated = {stamp for stamp, count in counts.items() if count > 1}
     if window_ns is not None:
         first, last = window_ns
         if not 0 <= first < last:
@@ -97,11 +96,25 @@ def measure(lines, limit=None, *, window_ns=None, stages=False, following=()):
     stamps = list(dict.fromkeys(frame[1] for frame in frames))
     if len(stamps) < 2:
         raise ValueError("No presentation interval. Keep the level visible and try again.")
-    gaps = sorted((b - a) / 1e6 for a, b in zip(stamps, stamps[1:]))
+    periods = sorted(b - a for a, b in zip(stamps, stamps[1:]))
+    gaps = [period_ns / 1e6 for period_ns in periods]
+    # Alternating short and long intervals can average 60 pictures/s. Use
+    # the suite's ±3 ms tolerance even when the panel runs at 120 Hz.
+    short = sum(ns * 60 < 10**9 - 3_000_000 * 60 for ns in periods)
+    long = sum(ns * 60 > 10**9 + 3_000_000 * 60 for ns in periods)
+    # A shared presentation cannot be attributed to an individual buffer.
+    waits = sorted(actual - ready for _, actual, ready in frames
+                   if actual not in repeated and 0 < ready <= actual)
     result = {
         "samples": len(frames),
         "distinct": len(stamps),
         "period_ms": period / 1e6,
+        "cadence_60hz": {"intervals": len(gaps), "short": short, "long": long, "uneven": short + long},
+        "ready_to_display_ms": {
+            "samples": len(waits),
+            "p50": waits[(len(waits) - 1) // 2] / 1e6 if waits else None,
+            "p95": waits[math.ceil(.95 * len(waits)) - 1] / 1e6 if waits else None,
+        },
         "pictures_per_second": len(gaps) * 1e9 / (stamps[-1] - stamps[0]),
         "gap_p95_ms": gaps[math.ceil(0.95 * len(gaps)) - 1],
         "gap_max_ms": gaps[-1],
@@ -167,6 +180,11 @@ def main():
         print("Of those intervals, {desired} were already long at desired presentation time, "
               "{ready} first ran long at buffer readiness and {display} at display. "
               "{uncertain} could not be classified.".format(**result["stages"]))
+        print("{uneven}/{intervals} intervals outside 60 Hz ±3 ms ({short} short, {long} long)."
+              .format(**result["cadence_60hz"]))
+        if result["ready_to_display_ms"]["samples"]:
+            print("Buffer ready to display, p50 {p50:.2f} ms and p95 {p95:.2f} ms over {samples} pictures."
+                  .format(**result["ready_to_display_ms"]))
 
 
 if __name__ == "__main__":

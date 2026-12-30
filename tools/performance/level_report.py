@@ -31,7 +31,12 @@ EVENT_FIELDS = ("id run frame trace_index phase scene previous_mode zone act mod
                 "work_ms thread_ms step_ms step_cpu_ms paint_ms finish_ms upload_ms upload_max_ms "
                 "upload_calls draw_calls texture_bytes buffer_bytes client_bytes unpack_bytes "
                 "alloc_kb gc_count gc_ms next_start_ms between_ms top_section section_ms").split()
-RECUR_FIELDS = "id phase scene signal frame runs low high unit previous_mode zone act mode level_tick main_x main_y top_section".split()
+# The location and breakdown belong to the first hit in the cluster.
+# Report them together. A named profiler section can cover only a tiny
+# fraction of a slow update, e.g. on the first title card after a death.
+EXAMPLE_FIELDS = ("id frame run trace_index previous_mode zone act mode level_tick main_x main_y "
+                  "work_ms step_ms step_cpu_ms paint_ms finish_ms upload_ms client_bytes top_section section_ms").split()
+RECUR_FIELDS = "id phase scene signal frame runs low high unit".split() + EXAMPLE_FIELDS[2:]
 
 
 def distribution(values, divisor=1):
@@ -128,11 +133,11 @@ def peaks(series, cut):
     end = len(series["work"])
     size = max(1, math.ceil((end - cut) / 96))
     result = {"width": size}
-    for k in ("work", "thread", "step_cpu", "finish", "upload", "client"):
+    for k in ("work", "thread", "step_cpu", "paint", "finish", "upload", "client", "gap"):
         values = series[k]
         result[k] = []
-        for first in range(cut, end, size):
-            peak = max(range(first, min(end, first + size)), key=values.__getitem__)
+        for first in range(cut, len(values), size):
+            peak = max(range(first, min(len(values), first + size)), key=values.__getitem__)
             result[k].append([peak, round(values[peak] / (KIB if k == "client" else NS), 4)])
     return result
 
@@ -149,6 +154,9 @@ def observations(case, item, rows, warmup, paced):
     if kind == "trace":
         start_row = int(rows[0]["trace_index"])
         progress["first_trace_index"] = start_row
+        progress["exact_positions"] = sum(
+            r["has_player"] == "1" and int(r["player_x"]) == int(r["trace_x"])
+            and int(r["player_y"]) == int(r["trace_y"]) for r in rows)
         progress["unlogged_rows_between_steps"] = int(rows[-1]["trace_index"]) - start_row + 1 - len(rows)
     progress["modes"] = dict(Counter(row["mode"] for row in rows))
     progress["absent_player"] = sum(row["has_player"] != "1" for row in rows)
@@ -165,9 +173,20 @@ def observations(case, item, rows, warmup, paced):
     labels = list(scenes(rows))
     # Count cells reached by the leader during live level play. Menus,
     # absent players and later title demos must not increase this measure.
-    cells = {(row["zone"], row["act"], int(row["main_x"]) // 16, int(row["main_y"]) // 16)
-             for row, label in zip(rows, labels) if label == "level" and row["has_player"] == "1"}
+    cells = set()
+    last = None
+    longest = still = 0
+    for row, label in zip(rows, labels):
+        if label != "level" or row["has_player"] != "1":
+            last = None
+            continue
+        x, y = int(row["main_x"]), int(row["main_y"])
+        cells.add((row["zone"], row["act"], x // 16, y // 16))
+        still = still + 1 if last == (x, y) else 0
+        last = (x, y)
+        longest = max(longest, still)
     progress["level_cells"] = len(cells)
+    progress["longest_still_in_level"] = longest
     report = dict(run=item["repeat"], frames=len(rows), progress=progress,
                   scenes=scene_counts(labels, series["work"], cut), peaks=peaks(series, cut),
                   initial_offset_ms=round(series["start"][0] / NS, 4),
@@ -223,8 +242,7 @@ def recurring(events, tolerance=2):
             if len(values) < 2:
                 i += 1
                 continue
-            row = {k: first[k] for k in ("id", "frame", "zone", "act", "mode", "level_tick",
-                                         "previous_mode", "main_x", "main_y", "top_section")}
+            row = {k: first.get(k) for k in EXAMPLE_FIELDS}
             row.update(phase=phase, scene=scene, signal=signal, runs=len(values), low=round(min(values.values()), 4),
                        high=round(max(values.values()), 4), unit=unit)
             yield row
@@ -382,11 +400,15 @@ def comparison(before, after, output):
             steady = run["steady"]
             live = sum(x["over60"] for k, x in run["scenes"].items() if k in ("level", "stage"))
             values = {"in_play_misses": live, "all_misses": steady["over60"],
-                      "client_kib_max": steady["client_kib"]["max"]}
+                      "client_kib_max": steady["client_kib"]["max"],
+                      "work_ms_max": steady["work_ms"]["max"], "max_consecutive_misses": steady["longest_over60"]}
             for k in ("work_ms", "thread_ms", "step_cpu_ms", "paint_ms", "finish_ms", "upload_ms"):
                 values[k + "_p99"] = steady[k]["p99"]
             if steady["uneven"] is not None:
                 values["uneven"] = steady["uneven"]
+            if steady["intervals"]:
+                values["gap_ms_max"] = steady["next_start_ms"]["max"]
+                values["between_ms_max"] = steady["between_ms"]["max"]
             return values
 
         left, right = ([metrics(r) for r in runs] for runs in (old, new))
@@ -416,6 +438,7 @@ def timing(path, warmup):
             return None
         gaps = [start[j+1] - start[j] for j in range(begin, min(end, len(start)-1))]
         return dict(frames=end - begin, work_ms=distribution(work[begin:end], NS),
+                    intervals=len(gaps), uneven=sum(abs(g * 60 - 10**9) > 180 * NS for g in gaps),
                     next_start_ms=distribution(gaps, NS),
                     between_ms=distribution([gap - work[begin + k] for k, gap in enumerate(gaps)], NS),
                     over60_frames=[j + 1 for j in range(begin, end) if work[j] * 60 > 10**9],

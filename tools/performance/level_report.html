@@ -40,7 +40,7 @@ tr.active td,tr:hover td{background:var(--faint)}tbody tr{cursor:pointer}
 .good{color:var(--good)}.warn{color:var(--warn);font-weight:600}
 #detail{padding:16px;margin-top:14px}#detail p{margin-top:6px}#detail table{margin-top:12px}
 #detail .table{max-height:280px}footer{margin:14px 0;font-size:13px;max-width:100ch}
-@media(max-width:620px){.tools>div{width:100%}.tools input{width:100%}.tools select{flex:1;min-width:0}.metrics>div{min-width:40%}th:first-child,td:first-child{min-width:139px;max-width:160px}main{padding-top:16px}}
+@media(max-width:620px){.tools>div{width:100%}.tools input{width:100%}.tools select{flex:1 1 40%;min-width:0}.metrics>div{min-width:40%}th:first-child,td:first-child{min-width:139px;max-width:160px}main{padding-top:16px}}
 </style>
 <main>
 <header>
@@ -51,7 +51,12 @@ tr.active td,tr:hover td{background:var(--faint)}tbody tr{cursor:pointer}
 <section>
   <div class="tools">
     <div>
-      <input id="find" type="search" aria-label="Find a case" placeholder="Find a level or route">
+      <input id="find" type="search" aria-label="Find a case" placeholder="Level name or case ID">
+      <select id="game" aria-label="Game">
+        <option value="">All games</option><option value="s1">Sonic 1</option><option value="s2">Sonic 2</option>
+        <option value="kis2">Knuckles in Sonic 2</option><option value="s3k">Sonic 3 &amp; Knuckles</option>
+        <option value="scd">Sonic CD</option>
+      </select>
       <select id="group" aria-label="Case type">
         <option value="">All cases</option><option value="opening">Openings</option>
         <option value="trace">Recorded traces</option><option value="route">Input routes</option>
@@ -59,6 +64,7 @@ tr.active td,tr:hover td{background:var(--faint)}tbody tr{cursor:pointer}
       <select id="filter" aria-label="Filter results">
         <option value="">All results</option><option value="work">Repeated misses</option>
         <option value="level">In-level misses</option><option value="change">At scene changes</option>
+        <option value="title">After returning to title</option><option value="cadence">Repeated timing gaps</option>
         <option value="transfer">Repeated uploads</option><option value="cpu">Repeated CPU jumps</option>
         <option value="issues">Coverage warnings</option><option value="unmatched">Unmatched runs</option>
       </select>
@@ -73,8 +79,8 @@ tr.active td,tr:hover td{background:var(--faint)}tbody tr{cursor:pointer}
   matching runs within two frames. In play counts the subset during level, bonus or special-stage play,
   excluding scene changes, level clock resets and everything after the title screen returns. CPU time covers the game thread. GL finish and upload timings overlap other work.
   Client data counts texture and buffer writes once. PBO copies appear separately in the export.</p>
-  <p>Opening runs hold Right and may stop moving. An asterisk flags sustained position drift, long stationary stretches, absent players or a short sample. Check the selected run before
-  attributing an event to a route. Offscreen work and start intervals cannot establish input or display latency.</p>
+  <p>Opening runs hold Right and may stop moving. Runs marked “jump” also press A periodically. An asterisk flags sustained position drift, a return to the title, long stationary stretches, absent players or a short sample. Check the selected run before
+  attributing an event to a route. Gap max is the longest interval between starts in ms. Uneven counts paced intervals more than 3 ms away from 60 Hz. Offscreen work and start intervals cannot establish input or display latency.</p>
 </footer>
 </main>
 <script id="data" type="application/json">/*REPORT*/</script>
@@ -88,12 +94,28 @@ const tag=(parent,name,text,cls="")=>{
 el("setup").textContent=[settings.revision.slice(0,10)+(settings.dirty?" + local changes":""),
   settings.paced?"60 Hz pacing":"Unpaced",settings.jfr?"JFR sampling":"No JFR",settings.audio?"Audio on":"Audio off",settings.rewind?"Rewind on":"Rewind off",
   fmt(report.warmup)+" warm-up frames"].join("  ·  ");
+// Search labels only. The suite ID remains the reproducible command argument.
+const places={
+  ghz:"Green Hill",mz:"Marble",syz:"Spring Yard",lz:"Labyrinth",slz:"Star Light",sbz:"Scrap Brain",fz:"Final Zone",
+  ehz:"Emerald Hill",cpz:"Chemical Plant",arz:"Aquatic Ruin",cnz:"Casino Night",htz:"Hill Top",mcz:"Mystic Cave",
+  ooz:"Oil Ocean",mtz:"Metropolis",scz:"Sky Chase",wfz:"Wing Fortress",dez:"Death Egg",
+  aiz:"Angel Island",hcz:"Hydrocity",mgz:"Marble Garden",fbz:"Flying Battery",icz:"IceCap",lbz:"Launch Base",
+  mhz:"Mushroom Hill",soz:"Sandopolis",lrz:"Lava Reef",ssz:"Sky Sanctuary",ddz:"The Doomsday",hpz:"Hidden Palace",
+  r1:"Palmtree Panic",ppz:"Palmtree Panic",r3:"Collision Chaos",r4:"Tidal Tempest",r5:"Quartz Quadrant",
+  r6:"Wacky Workbench",r7:"Stardust Speedway",r8:"Metallic Madness",special:"Special stage",
+  gumball:"Gumball",glowing:"Glowing Sphere",slot:"Slot Machine"
+};
+function place(id){
+  const [game,zone]=id.split("-"), key=zone?.match(/^r\d|^[a-z]+/)?.[0];
+  if(game==="s3k"&&key==="cnz")return "Carnival Night";
+  return places[key]||"";
+}
 const warn=c=>c.runs.some(r=>r.progress.diverged_at!=null||r.progress.absent_player||
-  (r.progress.modes.LEVEL&&r.progress.longest_still>=600&&!r.progress.modes.SPECIAL_STAGE&&!r.progress.modes.BONUS_STAGE));
+  r.progress.longest_still_in_level>=600||r.scenes["after-title"]);
 const data=report.cases.map(c=>{
   const warm=c.runs.filter(r=>r.steady).map(r=>r.steady);
   const peak=f=>warm.length?Math.max(...warm.map(f)):null;
-  return {...c, warnings:warn(c)||warm.length!==c.runs.length, misses:peak(d=>d.over60), p99:peak(d=>d.work_ms.p99),
+  return {...c, place:place(c.id),warnings:warn(c)||warm.length!==c.runs.length, misses:peak(d=>d.over60), p99:peak(d=>d.work_ms.p99),
     live:c.status==="matched"&&warm.length?(c.by_scene.level||0)+(c.by_scene.stage||0):null,
     worst:peak(d=>d.work_ms.max),cpu:peak(d=>d.thread_ms.max),wait:peak(d=>d.finish_ms.max),
     upload:peak(d=>d.upload_ms.max),client:peak(d=>d.client_kib.max),repeats:c.status==="matched"&&warm.length?c.recurring.work||0:null};
@@ -112,12 +134,16 @@ const hints={live:"Repeated misses during level, special or bonus play",repeats:
 let order="live",descending=true,chosen=null;
 function filter(c){
   const name=el("find").value.toLowerCase().trim(), kind=el("group").value;
-  if((kind&&c.kind!==kind)||!c.id.includes(name))return false;
+  const game=el("game").value;
+  if((kind&&c.kind!==kind)||(game&&!c.id.startsWith(game+"-")))return false;
+  if(!c.id.includes(name)&&!c.place.toLowerCase().includes(name))return false;
   const r=c.recurring;
   switch(el("filter").value){
     case "work":return !!r.work;
     case "level":return c.by_scene.level||c.by_scene.stage;
-    case "change":return c.by_scene.change||c.by_scene["after-title"];
+    case "change":return c.by_scene.change;
+    case "title":return c.by_scene["after-title"];
+    case "cadence":return r.cadence||r.between;
     case "cpu":return r.thread||r.step_cpu;
     case "transfer":return r.client||r.texture||r.buffer||r.unpack||r.upload;
     case "issues":return c.warnings||c.status==="incomplete";
@@ -132,7 +158,8 @@ function chart(parent,c){
   const panel=tag(parent,"div","","plots"),top=tag(panel,"div","","group");
   tag(top,"b","Peak per "+fmt(runs[0].peaks.width)+" frames after warm-up");
   const select=tag(top,"select","");select.setAttribute("aria-label","Graph metric");
-  const labels={work:"Frame time",thread:"CPU time",step_cpu:"Update CPU",finish:"GL finish",upload:"Upload time",client:"Client data"};
+  const labels={work:"Frame time",thread:"CPU time",step_cpu:"Update CPU",paint:"Render time",
+    finish:"GL finish",upload:"Upload time",client:"Client data",gap:"Start interval"};
   for(const [key,label] of Object.entries(labels))tag(select,"option",label).value=key;
   select.value=metric;
   const plot=tag(panel,"div",""),note=tag(panel,"small","");
@@ -140,7 +167,7 @@ function chart(parent,c){
     metric=select.value;plot.replaceChildren();
     const unit=metric==="client"?" KiB":" ms", budget=metric==="work"?1000/60:0;
     const limit=Math.max(.001,budget*1.1,...runs.flatMap(r=>r.peaks[metric].map(p=>p[1])));
-    const help=(budget?"Dashed line at 16.67 ms. ":"")+"Select a bar for the peak frame.";
+    const help=(budget?"Dashed line at 16.67 ms. ":metric==="gap"?"Time until the following step. ":"")+"Select a bar for the peak frame.";
     note.textContent=help;
     for(const r of runs){
       const line=tag(plot,"div","","track");
@@ -155,7 +182,7 @@ function chart(parent,c){
         bar.setAttribute("aria-label",bar.title);
         bar.onfocus=bar.onpointerenter=bar.onclick=()=>{note.textContent=bar.title};
       }
-      tag(line,"span",fmt(Math.max(...points.map(p=>p[1])))+unit);
+      tag(line,"span",points.length?fmt(Math.max(...points.map(p=>p[1])))+unit:"—");
     }
   };
   select.onchange();
@@ -163,7 +190,7 @@ function chart(parent,c){
 function details(c){
   const box=el("detail");box.replaceChildren();
   if(!c){tag(box,"p","No matching cases.");return}
-  tag(box,"h2",c.id+" · "+c.kind);
+  tag(box,"h2",(c.place?c.place+" · ":"")+c.id+" · "+c.kind);
   if(c.errors.length)tag(box,"p",c.errors.join(" · "),"warn");
   if(c.status==="incomplete"&&!c.errors.length)tag(box,"p","Batch interrupted. Repeated events are suppressed.","warn");
   if(c.status==="different")tag(box,"p","State, playback order or renderer differed. Repeated events are suppressed.","warn");
@@ -171,23 +198,23 @@ function details(c){
   chart(box,c);
   if(Object.keys(c.recurring).length)tag(box,"p","Repeated after warm-up · "+Object.entries(c.recurring).map(([k,n])=>k+" "+n).join("   ·   "));
   const table=tag(tag(box,"div","","table"),"table",""), header=tag(table,"tr","");
-  for(const label of ["Run · window","Frames","Misses","In a row","p50 ms","p99 ms","Max ms","Step p99","Paint p99","Gap max","GC frames"])
+  for(const label of ["Run · window","Frames","Misses","In a row","p50 ms","p99 ms","Max ms","Step p99","Paint p99","Gap max","Uneven","GC frames"])
     tag(header,"th",label);
   for(const r of c.runs){
     for(const key of ["cold","steady"]){
       const d=r[key];if(!d)continue;
       const row=tag(table,"tr","");
       const list=[r.run+" · "+key,d.frames,d.over60,d.longest_over60,d.work_ms.p50,d.work_ms.p99,d.work_ms.max,
-        d.step_ms.p99,d.paint_ms.p99,d.next_start_ms?.max,d.gc_frames];
+        d.step_ms.p99,d.paint_ms.p99,d.next_start_ms?.max,d.uneven,d.gc_frames];
       list.forEach((value,i)=>tag(row,"td",i?fmt(value):value,i===2&&value?"warn":""));
     }
     const p=r.progress, notes=["Run "+r.run,...Object.entries(p.modes).map(([k,n])=>k+" "+fmt(n))];
     if(r.scenes["after-title"])notes.push(fmt(r.scenes["after-title"].frames)+" after returning to title");
     if(p.level_cells)notes.push(fmt(p.level_cells)+" distinct 16 px cells");
-    if(p.on_route_pct!=null)notes.push(fmt(p.on_route_pct)+"% within 16 px");
+    if(p.on_route_pct!=null)notes.push(fmt(p.exact_positions)+"/"+fmt(r.frames)+" exact positions",fmt(p.on_route_pct)+"% within 16 px");
     if(p.diverged_at!=null)notes.push("Position divergence at frame "+fmt(p.diverged_at));
     if(p.absent_player)notes.push(fmt(p.absent_player)+" rows without a leader");
-    if(p.longest_still)notes.push("Longest unchanged position "+fmt(p.longest_still)+" steps");
+    if(p.longest_still_in_level)notes.push("Longest stationary spell in play "+fmt(p.longest_still_in_level)+" steps");
     tag(box,"p",notes.join("  ·  "));
   }
   const examples=tag(box,"details","");
@@ -195,7 +222,13 @@ function details(c){
   if(!c.examples.length)examples.remove();
   for(const lead of c.examples){
     tag(examples,"p",lead.signal+" · "+lead.scene+" · frame "+fmt(lead.frame)+" · "+(lead.previous_mode&&lead.previous_mode!==lead.mode?lead.previous_mode+" → ":"")+lead.mode+" ("+lead.main_x+", "+lead.main_y+") · "+
-        fmt(lead.low)+"–"+fmt(lead.high)+" "+lead.unit+" · "+lead.runs+" runs · largest section "+(lead.top_section||"unavailable"));
+        fmt(lead.low)+"–"+fmt(lead.high)+" "+lead.unit+" · "+lead.runs+" runs");
+    if(lead.signal==="work"){
+      tag(examples,"small","Run "+lead.run+" at this frame"+(lead.trace_index!=null?" · trace row "+lead.trace_index:"")+
+        " · "+fmt(lead.work_ms)+" ms total · update "+fmt(lead.step_ms)+" ms ("+fmt(lead.step_cpu_ms)+" ms CPU)"+
+        " · render "+fmt(lead.paint_ms)+" ms · GL finish "+fmt(lead.finish_ms)+" ms · uploads "+fmt(lead.upload_ms)+
+        " ms ("+fmt(lead.client_bytes/1024)+" KiB)"+(lead.top_section?" · largest section "+lead.top_section+" "+fmt(Number(lead.section_ms))+" ms":""));
+    }
   }
 }
 function draw(){
@@ -221,13 +254,15 @@ function draw(){
     row.onclick=()=>{
       document.querySelector("#rows .active")?.classList.remove("active");row.classList.add("active");chosen=c;details(c);
     };
-    tag(tag(row,"td",""),"button",c.id+(c.warnings?" *":""));
+    const label=tag(row,"td","");
+    tag(label,"button",c.id+(c.warnings?" *":""));
+    if(c.place)tag(label,"small",c.place).style.display="block";
     for(const k of Object.keys(columns).slice(1,-1))tag(row,"td",fmt(c[k]),(k==="live"||k==="repeats")&&c[k]?"warn":"");
     tag(row,"td",status[c.status],c.status==="matched"?"good":c.status==="single"?"":"warn");
   }
   details(chosen);
 }
-for(const k of ["find","group","filter"])el(k).addEventListener("input",draw);
+for(const k of ["find","game","group","filter"])el(k).addEventListener("input",draw);
 draw();
 </script>
 </html>

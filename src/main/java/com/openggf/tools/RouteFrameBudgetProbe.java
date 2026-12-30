@@ -2,6 +2,7 @@ package com.openggf.tools;
 
 import com.openggf.bench.SectionTimeline;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.control.InputActionMasks;
 import com.openggf.debug.PerformanceProfiler;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
@@ -208,10 +209,7 @@ public final class RouteFrameBudgetProbe {
             details = frameDetails ? new BenchmarkFrameDetails(count) : null;
             try (details) {
                 for (int frame = 0; frame < count; frame++) {
-                    int buttons = target != null && frame < 60 ? 0 : AbstractPlayableSprite.INPUT_RIGHT;
-                    // Repeated input only. Do not inspect a route, geometry or player state to get past an obstacle.
-                    if (jump && (frame + 1) % 81 < 21) buttons |= AbstractPlayableSprite.INPUT_JUMP;
-                    var input = opening ? new Bk2FrameInput(frame, buttons, 0, false, "") : null;
+                    var input = opening ? openingInput(frame, jump, target) : null;
                     long start = System.nanoTime();
                     if (details != null) details.begin(start);
                     java.time.Instant now = java.time.Instant.now();
@@ -273,6 +271,16 @@ public final class RouteFrameBudgetProbe {
         write(frameLog, timeline, epochMicros, wall, stepMs, renderMs, alloc, gcCount, gcMs, where, details);
         if (details != null) System.out.println("Benchmark frames: " + timeline.frameCount());
         System.out.println("Wrote per-frame log -> " + frameLog.toAbsolutePath());
+    }
+
+    /** Fixed controller input. This never inspects the route, obstacles or player state. */
+    static Bk2FrameInput openingInput(int frame, boolean jump, GameMode target) {
+        int buttons = target != null && frame < 60 ? 0 : AbstractPlayableSprite.INPUT_RIGHT;
+        // PlayerInputState reconstructs jump edges from the individual A/B/C
+        // buttons. Supply both fields just as the movie reader does.
+        boolean held = jump && (frame + 1) % 81 < 21;
+        if (held) buttons |= AbstractPlayableSprite.INPUT_JUMP;
+        return new Bk2FrameInput(frame, buttons, held ? InputActionMasks.ACTION_A : 0, false, "");
     }
 
     private static long collections(List<GarbageCollectorMXBean> collectors, boolean time) {

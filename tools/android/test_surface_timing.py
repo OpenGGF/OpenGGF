@@ -15,6 +15,17 @@ class SurfaceTimingTest(unittest.TestCase):
         self.assertEqual(40, result["pictures_per_second"])
         self.assertEqual(34, result["gap_p95_ms"])
 
+    def test_average_sixty_can_hide_uneven_intervals_and_ambiguous_buffers(self):
+        # Both submissions for the first picture are ambiguous even though
+        # the suffix keeps only one. A missing fence has no measurable wait.
+        frames = ["0 1000000 1", "1 1000000 1000", "2 9333333 8333333",
+                  "3 34333333 32333333", "4 51000000 0"]
+        result = measure(["8333333", *frames], limit=4)
+        self.assertEqual(60, result["pictures_per_second"])
+        self.assertEqual(0, result["gaps_over_25_ms"])
+        self.assertEqual({"intervals": 3, "uneven": 2, "short": 1, "long": 1}, result["cadence_60hz"])
+        self.assertEqual({"samples": 2, "p50": 1, "p95": 2}, result["ready_to_display_ms"])
+
     def test_event_window_counts_whole_intervals_and_excludes_neighbouring_hitches(self):
         times = [1, 70, 95, 95, 125, 141, 201]
         lines = ["16666667"] + [f"0 {stamp * 1000000} 0" for stamp in times]

@@ -127,6 +127,11 @@ class Levels(unittest.TestCase):
                 frame(4, mode="TITLE_CARD"), frame(5, mode="TITLE_SCREEN"), frame(6), frame(7)]
         self.assertEqual(["initial", "level", "change", "change", "other", "change", "after-title", "after-title"],
                          list(report.scenes(rows)))
+        for row in rows:
+            row["main_x"] = "100"
+        run, _ = report.observations(dict(id="demo", kind="route"), dict(repeat=1), rows, 0, False)
+        self.assertEqual(1, run["progress"]["level_cells"])
+        self.assertEqual(0, run["progress"]["longest_still_in_level"])
 
     def test_repeat_requires_a_second_matched_run_and_correct_window(self):
         early = [frame(i, work_ns=18_000_000 if i in {0, 1, 2} else 1_000_000) for i in range(4)]
@@ -138,6 +143,11 @@ class Levels(unittest.TestCase):
         self.assertEqual({"level": 1}, c["by_scene"])
         self.assertEqual(17, c["repeated_work_ms"])
         self.assertEqual(1, c["examples"][0]["frame"])
+        self.assertEqual(1, c["examples"][0]["run"])
+        self.assertEqual(18, c["examples"][0]["work_ms"])
+        self.assertEqual(.4, c["examples"][0]["step_cpu_ms"])
+        self.assertEqual([[1, 20], [2, 20]], c["runs"][0]["peaks"]["gap"])
+        self.assertEqual([], self.analyse("last", warmup=3)["runs"][0]["peaks"]["gap"])
         self.assertEqual([1, 18], c["runs"][0]["peaks"]["work"][0])
         self.assertEqual(2, c["runs"][0]["steady"]["over60"])
         self.assertEqual(1, c["runs"][0]["cold"]["over60"])
@@ -179,6 +189,12 @@ class Levels(unittest.TestCase):
         self.assertEqual(40, r["initial_offset_ms"])
         self.assertGreater(r["progress"]["level_cells"], 1)
         self.assertEqual(60, r["progress"]["unlogged_rows_between_steps"])
+        self.assertEqual(0, r["progress"]["exact_positions"])
+        rows[0]["trace_x"] = rows[0]["player_x"]
+        rows[1]["trace_x"] = str(int(rows[1]["player_x"]) + 1)
+        r, _ = report.observations(dict(id="trace", kind="trace"), dict(repeat=1), rows, 0, False)
+        self.assertEqual(1, r["progress"]["exact_positions"])
+        self.assertGreater(r["progress"]["on_route_pct"], 0)
         rows[-1]["trace_index"] = "21"
         capture(self.root, rows)
         with self.assertRaises(ValueError):
@@ -206,6 +222,8 @@ class Levels(unittest.TestCase):
         p.write_text("frame,ns,workNs,rollingFps\n1,0,4000000,60\n2,30000000,3000000,60\n")
         steady = report.timing(p, 0)["steady"]
         self.assertEqual([1], steady["long_gap_after"])
+        self.assertEqual(1, steady["intervals"])
+        self.assertEqual(1, steady["uneven"])
         self.assertEqual(26, steady["between_ms"]["max"])
         self.assertFalse(steady["over60_frames"])
         p.write_text("frame,ns,workNs\n1,0,4\n3,1,5\n")
