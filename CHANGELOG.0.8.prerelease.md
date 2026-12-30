@@ -8,6 +8,8 @@ under the matching area heading; see the
 
 - **Route paths** take less memory to draw on long replays. The editor skips stretches outside
   the level view and draws the rest in small batches, even when the whole route fits on screen.
+- In the **route tape editor**, you still need to replay after changing native anchors.
+  Scanning for objects after redoing an anchor change could let you export a BK2 using an earlier replay.
 
 ## Gameplay and presentation
 
