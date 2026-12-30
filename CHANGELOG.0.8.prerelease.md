@@ -11,6 +11,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Every turn in **Sonic 2's special stages** now bends the right way. Two to six
+  turns in each stage used to go left instead of right, or right instead of left.
+
 - In **Sonic 3 & Knuckles**, the mountains now fill the screen on the way to
   the **Lava Reef** boss on widescreen displays. Black strips no longer cut
   into that fight or the **Carnival Night Act 1** miniboss room at 32:9.

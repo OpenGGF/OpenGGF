@@ -168,6 +168,27 @@ class TestSonic2SpecialStageGeometryOffsets {
         assertTrue(animator.isNativeOrientationFlipped(), "orientation also runs on non-drawing slices");
     }
 
+    /** The console's own flag changes at every Straight2, so back-to-back straights can each pick a side. */
+    @Test
+    void eachStraightCanChangeTheDirectionOfTheNextTurn() throws Exception {
+        boolean[] mirrored = {false, false, true, true, true, false, false, false, false};
+        layout((byte) 4, (byte) 2, (byte) 0x83, (byte) 0x84, (byte) 2, (byte) 3, (byte) 4, (byte) 2, (byte) 3);
+        int turningPictures = 0;
+        while (animator.getCurrentSegmentIndex() < mirrored.length - 1) {
+            int segment = animator.getCurrentSegmentIndex();
+            boolean drawnMirrored = animator.getEffectiveFlipState();
+            boolean turning = animator.getCurrentSegmentType() == 2
+                    || animator.getCurrentSegmentType() == 4 && animator.getCurrentFrameInSegment() >= 4;
+            if (turning) {
+                turningPictures++;
+                assertEquals(mirrored[segment], drawnMirrored, "segment " + segment
+                        + " picture " + animator.getCurrentFrameInSegment());
+            }
+            animator.drawTrackFrame(0);
+        }
+        assertEquals(3 * (7 + 12), turningPictures);
+    }
+
     @Test
     void deferredObjectTurnReadsItsPreparedOffsetsBeforeTheCurrentGateWritesTheNextPair() throws Exception {
         display(4, false);

@@ -66,7 +66,6 @@ public class Sonic2TrackAnimator {
      * Only updated at specific trigger frames (Straight2, Rise14, Drop6).
      */
     private boolean orientationFlipped = false;
-    private int lastOrientationFrame = -1;  // Track which frame last set orientation
 
     public Sonic2TrackAnimator(Sonic2SpecialStageDataLoader dataLoader) {
         this.dataLoader = dataLoader;
@@ -322,16 +321,14 @@ public class Sonic2TrackAnimator {
                                  (trackFrame == TRIGGER_RISE14) ||
                                  (trackFrame == TRIGGER_DROP6);
 
-        if (isTriggerFrame && trackFrame != lastOrientationFrame) {
-            // Update orientation based on current segment's flip bit
-            boolean newOrientation = currentSegmentFlipped;
-            if (newOrientation != orientationFlipped) {
-                LOGGER.fine(String.format("ORIENTATION TRIGGER at frame 0x%02X: %b -> %b (segment %d: %s)",
-                        trackFrame, orientationFlipped, newOrientation,
-                        currentSegmentIndex, getSegmentTypeName(currentSegmentType)));
-            }
-            orientationFlipped = newOrientation;
-            lastOrientationFrame = trackFrame;
+        // SSTrackSetOrientation (s2.asm:9028-9083) copies the current segment's
+        // flip bit on every trigger picture. Two straights in a row both show
+        // Straight2, so the second one must be able to change the direction.
+        if (isTriggerFrame && orientationFlipped != currentSegmentFlipped) {
+            LOGGER.fine(() -> String.format("ORIENTATION TRIGGER at frame 0x%02X: now %b (segment %d: %s)",
+                    trackFrame, currentSegmentFlipped,
+                    currentSegmentIndex, getSegmentTypeName(currentSegmentType)));
+            orientationFlipped = currentSegmentFlipped;
         }
 
         return orientationFlipped;
@@ -342,7 +339,6 @@ public class Sonic2TrackAnimator {
      */
     private void resetOrientation() {
         orientationFlipped = false;
-        lastOrientationFrame = -1;
     }
 
     /**
@@ -436,8 +432,7 @@ public class Sonic2TrackAnimator {
                 speedFactor,
                 speedChangePending,
                 stageComplete,
-                orientationFlipped,
-                lastOrientationFrame);
+                orientationFlipped);
     }
 
     void restoreRewindSnapshot(Sonic2SpecialStageSnapshot.TrackAnimatorSnapshot snapshot) {
@@ -456,7 +451,6 @@ public class Sonic2TrackAnimator {
         speedChangePending = snapshot.speedChangePending();
         stageComplete = snapshot.stageComplete();
         orientationFlipped = snapshot.orientationFlipped();
-        lastOrientationFrame = snapshot.lastOrientationFrame();
     }
 
     public int getCurrentSegmentIndex() {

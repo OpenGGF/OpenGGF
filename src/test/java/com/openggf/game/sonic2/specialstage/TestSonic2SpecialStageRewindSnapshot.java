@@ -378,7 +378,6 @@ class TestSonic2SpecialStageRewindSnapshot {
         set(animator, "speedChangePending", true);
         set(animator, "stageComplete", true);
         set(animator, "orientationFlipped", true);
-        set(animator, "lastOrientationFrame", 12);
         set(manager, "trackAnimator", animator);
 
         Sonic2SpecialStagePlayer sonic = new Sonic2SpecialStagePlayer(
