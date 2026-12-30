@@ -748,8 +748,20 @@ public final class GameplayModeContext implements ModeContext {
         this.runAct = act;
     }
 
+    /** Scene hosts can share the exact same restart policy as a timed attempt. */
+    public void beginSceneRun(GameplayRunPolicy policy, int zone, int act, boolean racing) {
+        beginGameplayRun(policy, zone, act);
+        worldSession.ordinarySceneRun = !racing;
+    }
+
+    /** The challenge driver owns a stock session until it releases its input lease. */
+    public void setExclusiveLiveInput(boolean active) {
+        worldSession.exclusiveLiveInput = active;
+    }
+
     /** Restores the stock campaign policy. */
     public void endGameplayRun() {
+        worldSession.ordinarySceneRun = false;
         this.runPolicy = GameplayRunPolicy.stock();
         this.runZone = -1;
         this.runAct = -1;

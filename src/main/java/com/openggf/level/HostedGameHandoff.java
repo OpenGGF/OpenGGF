@@ -20,6 +20,7 @@ import com.openggf.game.save.SaveSessionContext;
 import com.openggf.game.save.SelectedTeam;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.timing.LoadTimeSimulationMode;
@@ -279,7 +280,9 @@ public final class HostedGameHandoff {
     private CompletableFuture<Prepared> submit(DriverPreparation audio) {
         var services = EngineServices.current();
         var banks = new PreparedLevelGraphics.Reservation(services.graphics());
-        var timing = GameServices.level().getWorldSession().loadTimeSimulationMode();
+        var world = GameServices.level().getWorldSession();
+        var timing = world.loadTimeSimulationMode();
+        var carrySceneRun = GameplayRunRouting.carrySceneRun(world);
         var policy = GameServices.level().runPolicy();
         var resolver = services.moduleResolutionService();
         String activeGame = GameServices.module().getGameCode();
@@ -308,6 +311,7 @@ public final class HostedGameHandoff {
             var save = SaveSessionContext.noSave(destination.code(), team, arrival.zone(), arrival.act());
             var session = new SessionManager.PreparedGameplay(root, module, source, save, timing);
             return session.assemble(policy, mode -> {
+                carrySceneRun.accept(mode.getWorldSession());
                 prepareInput.accept(mode.getWorldSession());
                 return prepare(mode, session, rom, audio, shield, colours, graphics);
             });

@@ -3150,7 +3150,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				rootModule, module, dataSource, saveContext);
 		initializeGameplayRuntime(gameplay, false);
 		// The run policy is fixed before the level loads so every object sees it.
-		gameplay.beginGameplayRun(spec.policy(), spec.zone(), spec.act());
+		gameplay.beginSceneRun(spec.policy(), spec.zone(), spec.act(), MULTIPLAYER_MOD_ID.equals(gameLoop.modSceneHost.ownerModId()));
 		gameLoop.hostedRuns.armAreaSpawn(levelManager);
 		if (hosted.isPresent() && !spec.policy().returnsToHostOnActCompletion()) {
 			gameLoop.startLevelDirectly(spec.zone(), spec.act());
@@ -3169,7 +3169,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void publishHostedArenaMode(GameplayModeContext gameplay) {
 		initializeGameplayRuntime(gameplay, false);
 		var spec = gameLoop.hostedRuns.spec();
-		gameplay.beginGameplayRun(spec.policy(), spec.zone(), spec.act());
+		gameplay.beginSceneRun(spec.policy(), spec.zone(), spec.act(), MULTIPLAYER_MOD_ID.equals(gameLoop.modSceneHost.ownerModId()));
 	}
 
 	/** The determinism fingerprint a hosted run of {@code gameId} reports; empty without its ROM. */
