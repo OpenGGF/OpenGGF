@@ -2,7 +2,7 @@
 
 Draw one replacement pose and keep the game's other frames, animation
 timing, movement and collision. This is a data pack. To make one, use a
-Java 25 JDK, the [Creator Kit](../getting-started.md) and your own cartridge
+Java 25 JDK, the [0.9 Creator Kit](../getting-started.md) and your own cartridge
 image. You can work without Maven or Java source.
 
 Run these commands from the unpacked kit. In PowerShell use
@@ -29,7 +29,7 @@ there before sharing.
 
 If you need a local guide to proportions, add `--include-reference` when you
 create the template. Keep any `*-reference.png` private and out of version
-control. Only the contents of `work/pack` go into the JAR.
+control. The pack command leaves these and the source drawings out of the JAR.
 
 ## Draw and preview
 
@@ -49,8 +49,7 @@ finish. A single pose uses an ordinary GGFS sheet. The
 ## Package and play
 
 ```sh
-sh ggfmod convert art --image work/pose-1.png --sheet work/pose-1-sheet.yaml --out work/pack/art/pose-1.ggfs
-sh ggfmod package --input work/pack --out first-pose.jar --warnings error
+sh ggfmod skin pack --input work --out first-pose.jar
 ```
 
 [Install the JAR](../installing-mods.md#install-a-local-jar) and choose it in **Mods**.
@@ -58,13 +57,28 @@ Start Sonic 2, wait for the pose, then walk and turn. The pose should
 change with the live game palette. Unedited frames should still look
 familiar. Play again without the pack to check that the original returns.
 
-For a fresh bake, move the previous GGFS **out of** the pack and choose
-a new JAR name. The converter and packager protect existing outputs.
+To try another edit, save the PNG and run the same command with a new name,
+such as `--out second-pose.jar`. The kit reads the drawings again each time.
+It leaves your project alone and refuses to overwrite an existing JAR.
+If it reports a blank pose, paint at least one pixel using colours 1–15.
+If it reports a colour outside the palette, check for smoothing around edges.
+
+On an older kit, convert and package separately. For a fresh bake, move the
+previous GGFS out of the pack and choose a new JAR name.
+
+```sh
+sh ggfmod convert art --image work/pose-1.png --sheet work/pose-1-sheet.yaml --out work/pack/art/pose-1.ggfs
+sh ggfmod package --input work/pack --out first-pose.jar --warnings error
+```
 
 ## Add another pose
 
-Run `skin template` again with a different frame and omit `--id`. Paint
-and convert its PNG into the same `pack/art` folder. Add a second line
+For a new project, use `--frame 1,2` in the template command above. The 0.9
+kit prepares both canvases and lists both poses in the manifest. Paint each
+PNG, then run `skin pack` once.
+
+To extend an existing project, run `skin template` with the new frame in the
+same directory and omit `--id`. Paint the new PNG and add the printed entry
 under `artOverrides` in the [manifest](../formats/manifest.md).
 
 ```yaml
@@ -72,6 +86,10 @@ artOverrides:
   playable:sonic:1: art/pose-1.ggfs
   playable:sonic:2: art/pose-2.ggfs
 ```
+
+Keep each number the same in the key, `art/pose-N.ggfs`, `pose-N.png` and
+`pose-N-sheet.yaml`. Run `skin pack` again. It converts just those drawings.
+Use a separate project for another character who needs the same frame number.
 
 - Use `sh ggfmod skin poses --game s3k` to see the characters and ranges
   without a ROM. Cartridge templates support `s1`, `s2` and `s3k`.
