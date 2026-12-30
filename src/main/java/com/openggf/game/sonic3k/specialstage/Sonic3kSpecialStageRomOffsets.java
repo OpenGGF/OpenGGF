@@ -77,7 +77,7 @@ public final class Sonic3kSpecialStageRomOffsets {
 
     // ==================== Layout Data ====================
 
-    /** SSLayoutData1_Kos - SK Set 1 compressed metadata (not the actual layouts) */
+    /** SSLayoutData1_Kos - eight Kosinski-compressed S&K layouts, also used for Super Emeralds. */
     public static final long LAYOUT_SK_SET_1 = 0x1FCF2A;
     public static final int LAYOUT_SK_SET_1_SIZE = 1696;
 

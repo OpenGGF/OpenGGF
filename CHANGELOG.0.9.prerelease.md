@@ -7,6 +7,8 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and
+  Knuckles to the cartridge’s own Special Stages to earn Chaos Emeralds.
 - Both players can bind **X, Y and Z** in **Settings > Controls**. Mods can use
   all six buttons. In Heroes mode, press X or Z to switch to the previous or
   next team member. On touchscreens the extra buttons appear in mod scenes,

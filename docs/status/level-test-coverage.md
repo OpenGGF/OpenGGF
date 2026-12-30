@@ -237,6 +237,11 @@ escape. The three recorded loading schedules have an independent
 slot comparison. Other widths, Knuckles and unrelated object lifetimes
 remain open.
 
+The [standalone S&K ring check](../S3K_KNOWN_DISCREPANCIES.md#standalone-cartridge-qualification-boundaries)
+starts beside Mushroom Hill Act 1's third giant ring and follows Sonic into
+the first playable Chaos stage. The approach from the level start and the
+return trip still need route coverage.
+
 The Mushroom Hill [fresh starts](../architecture/validation/levels/s3k-mhz-act1.md#controller-routes-into-playable-act-2-2026-12-16)
 include three 320-pixel rosters and an 800-pixel solo run. Three
 [fixed inputs from Act 1 into Flying Battery](../architecture/validation/levels/s3k-mhz-act2.md#both-acts-from-the-first-controller-poll-2026-12-16)
