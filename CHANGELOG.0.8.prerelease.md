@@ -107,6 +107,10 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Putt Putt Paradise 0.1.2** draws its menu and score display in batches.
+  The engine also groups the tiles in the title artwork. On Android the menu
+  now says “Tap to select”. Thanks to Q's Stuff for reporting the slowdown!
+
 - In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), shade the lamp,
   wait for a pair of eyes and pull the other way. The guests tug you across
   the rug and send the china flying. Follow the buttons above Sonic, take

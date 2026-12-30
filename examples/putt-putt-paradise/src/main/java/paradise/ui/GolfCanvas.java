@@ -5,13 +5,14 @@ import com.openggf.mods.ui.NameFont;
 import com.openggf.mods.ui.PixelCanvas;
 import com.openggf.mods.ui.TextLayout;
 
+import java.nio.FloatBuffer;
 import java.util.Objects;
 import java.util.function.IntUnaryOperator;
 
 /**
  * Immutable screen-space drawing view: translation, opacity and a clip to the viewport.
  * Animated panels can slide past an edge or fade without queueing geometry outside the
- * selected logical screen. Every primitive is a {@link GolfText.Rect}.
+ * selected logical screen.
  *
  * <p>Text is placed by the top of its seven-pixel capitals, and comes in three kinds of
  * {@link Letters}. The code-drawn ones and {@link NameFont} have capitals of the same height and
@@ -37,7 +38,21 @@ public final class GolfCanvas implements PixelCanvas {
     public static final int ACCENTS = 3;
     private static final int CAPITALS = 7;
 
-    private final GraphicsManager graphics;
+    @FunctionalInterface
+    interface Rectangles {
+        void rect(int x, int y, int width, int height, int rgb, float alpha);
+    }
+
+    /** Presentation storage owned by one menu or course. Pending passes keep their own vertices. */
+    public static final class Buffers {
+        FloatBuffer spare;
+
+        public GolfCanvas canvas(GraphicsManager graphics, int width, int height, Lettering lettering) {
+            return new GolfCanvas(new GolfRectBatch(graphics, height, this), width, height, lettering);
+        }
+    }
+
+    private final Rectangles target;
     private final int width, height, dx, dy;
     private final float alpha;
     private final Lettering lettering;
@@ -46,10 +61,13 @@ public final class GolfCanvas implements PixelCanvas {
         this(graphics, width, height, Lettering.compact());
     }
     public GolfCanvas(GraphicsManager graphics, int width, int height, Lettering lettering) {
-        this(graphics, width, height, 0, 0, 1, lettering);
+        this(new GolfRectBatch(graphics, height, new Buffers()), width, height, lettering);
     }
-    private GolfCanvas(GraphicsManager graphics, int width, int height, int dx, int dy, float alpha, Lettering lettering) {
-        this.graphics = Objects.requireNonNull(graphics, "graphics");
+    GolfCanvas(Rectangles target, int width, int height, Lettering lettering) {
+        this(target, width, height, 0, 0, 1, lettering);
+    }
+    private GolfCanvas(Rectangles target, int width, int height, int dx, int dy, float alpha, Lettering lettering) {
+        this.target = target;
         if (width < 1 || height < 1) throw new IllegalArgumentException("Canvas size");
         this.width = width; this.height = height; this.dx = dx; this.dy = dy;
         this.alpha = Math.clamp(alpha, 0f, 1f);
@@ -61,8 +79,8 @@ public final class GolfCanvas implements PixelCanvas {
     public Lettering lettering() { return lettering; }
     /** Rows a one-line panel keeps free above the capitals for accents: none in English. */
     public int accents() { return lettering.letters() == Letters.NAME ? ACCENTS : 0; }
-    public GolfCanvas offset(int x, int y) { return new GolfCanvas(graphics, width, height, dx + x, dy + y, alpha, lettering); }
-    public GolfCanvas fade(float opacity) { return new GolfCanvas(graphics, width, height, dx, dy, alpha * opacity, lettering); }
+    public GolfCanvas offset(int x, int y) { return new GolfCanvas(target, width, height, dx + x, dy + y, alpha, lettering); }
+    public GolfCanvas fade(float opacity) { return new GolfCanvas(target, width, height, dx, dy, alpha * opacity, lettering); }
 
     /** What is drawn of {@code text}: the direction marks around inserted names count only in shaped text. */
     private static String shown(String text) {
@@ -86,7 +104,7 @@ public final class GolfCanvas implements PixelCanvas {
         int right = Math.min(width, x + dx + w), bottom = Math.min(height, y + dy + h);
         float a = alpha * opacity;
         if (right > left && bottom > top && a > 0.004f)
-            graphics.registerCommand(new GolfText.Rect(left, top, right - left, bottom - top, rgb, Math.min(1f, a)));
+            target.rect(left, top, right - left, bottom - top, rgb, Math.min(1f, a));
     }
     public void rect(int x, int y, int w, int h, int rgb) { rect(x, y, w, h, rgb, 1); }
 

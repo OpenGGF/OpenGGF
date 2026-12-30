@@ -380,7 +380,8 @@ public class GraphicsManager {
 		}
 
 		PatternRenderCommand command = obtainPatternCommand(entry, paletteTextureId, desc, x, y, width, height);
-		registerCommand(command);
+		command.batchScaledPattern();
+		registerAdjacentPattern(command);
 		restartPatternBatch(restartInstanced, restartBatched, 0);
 	}
 
@@ -419,7 +420,7 @@ public class GraphicsManager {
         // The queue is the painter-order boundary, including captured commands.
         // Never merge across a primitive, normal instance batch, or state command.
         List<GLCommandable> target = activeCommandQueue();
-        if (!batchingEnabled || target.isEmpty()
+        if (!batchingEnabled || PreparedLevelGraphics.hasActiveBuild() || target.isEmpty()
                 || !(target.getLast() instanceof PatternRenderCommand previous)
                 || !previous.appendPresentation(command)) registerCommand(command);
 	}

@@ -27,6 +27,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
         public State { lies = List.copyOf(lies); lieX = List.copyOf(lieX); shownTotals = List.copyOf(shownTotals); }
     }
     private final ModMessages messages;
+    private final GolfCanvas.Buffers buffers = new GolfCanvas.Buffers();
     private String measuredLang = "";
     private GolfCanvas.Lettering lettering = GolfCanvas.Lettering.compact();
     private GolfMatch match;
@@ -703,7 +704,7 @@ public final class GolfMode implements GameplayFrameController, RewindSnapshotta
             com.openggf.level.LevelManager levelManager) {
         if (graphics == null) return;
         refreshTextMetrics();
-        var canvas = new GolfCanvas(graphics, Math.clamp(viewport, 320, 800), 224, lettering);
+        var canvas = buffers.canvas(graphics, Math.clamp(viewport, 320, 800), 224, lettering);
         var scores = scores(); var m = meter.snapshot();
         var view = overlayView(scores);
         boolean local = online == null || online.state().host();
