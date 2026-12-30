@@ -35,7 +35,9 @@ When a build is only interesting for its **sound** (early audio-engine work), sh
 
 ## Adding a clip
 
-1. Grab the source recording (`.mp4` or `.mov`).
+1. Grab the source recording. For a new recording on an isolated X11 display,
+   give FFmpeg's `x11grab` the game window's `-window_id`. Guessing the window
+   position cost us the bottom 32 pixels of Emerald Hill.
 2. Encode it to the house style:
    ```bash
    python make_clip.py --src "path/to/recording.mp4" --slug my-clip-name
@@ -49,6 +51,8 @@ When a build is only interesting for its **sound** (early audio-engine work), sh
    and a description of the action in the alt text.
 4. Aim for **0.2–1.2 MB per GIF**. Use `--start` and `--len` in seconds to cut straight to
    the action. Check the first, middle and last frames, including the loop back to the start.
+   Compare all four edges with the game window. Look for the lives counter, small
+   print on title screens and any unexpected strips of a single colour.
 
 ## April to December 2026
 
