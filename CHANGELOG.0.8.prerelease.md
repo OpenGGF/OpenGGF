@@ -8,6 +8,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
+  Thanks to MILES for spotting this!
+
 - In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
   The conveyor belts in **Scrap Brain Act 2** carry them as well.
   Thanks to Wafi for reporting the fans!

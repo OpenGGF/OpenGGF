@@ -1257,6 +1257,9 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
 
         private int phase;
         private int phaseTimer;
+        // ObjC5_Platform (s2.asm:81810-81818) runs AnimateSprite from INIT onward.
+        // Ani_objC5 script 3, byte_3CCD0 (s2.asm:82217), holds each of five frames for four ticks.
+        private int spinTick;
         private int reverseTimer;
         private int xVel;
         private int yVel;
@@ -1322,6 +1325,9 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
                 }
                 setDestroyed(true);
                 return;
+            }
+            if (phase == DESCEND || phase == OSCILLATE) {
+                spinTick = (spinTick + 1) % 20;
             }
             routineEntryX = currentX;
 
@@ -1406,7 +1412,11 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             if (renderer == null || !renderer.isReady()) {
                 return;
             }
-            renderer.drawFrameIndex(FRAME_PLATFORM, currentX, currentY, false, false);
+            renderer.drawFrameIndex(platformFrame(), currentX, currentY, false, false);
+        }
+
+        int platformFrame() {
+            return FRAME_PLATFORM + spinTick / 4;
         }
 
         // ROM: ObjC5_PlatformMakeSolid - PlatformObject with d1=$10, d2=8, d3=8
