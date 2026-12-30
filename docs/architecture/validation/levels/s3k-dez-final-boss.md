@@ -962,3 +962,11 @@ The fingers, the core and the escape sequence all use the same renderer.
 tracks the patterns at `$500` when loc_7FEC6 (sonic3k.asm:171146-171151)
 loads them. A separate capture checked visible bursts in normal play and
 Boss Rush at 320 and 400 pixels, including a rewind in normal play.
+
+## Escape ship
+
+`TestDezCoreExplosions` checks the final hit before and after a rewind
+for both Robotnik and Egg Robo. It checks when the ship can take damage,
+when it returns and when it leaves at the end. The width cases cover
+320, 352, 400, 528 and 800 pixels, including a published race at 800.
+See the [widescreen exception](../../../S3K_KNOWN_DISCREPANCIES.md#death-egg-escape-ship-on-widescreen).
