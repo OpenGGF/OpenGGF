@@ -92,12 +92,12 @@ water child closes both gaps. Absolute slots require the earlier act history.
 | Knuckles Super `slots_2` | A cage payout crossed 50 at row 1150. The pickup at 1490 awarded a Continue. X, Y and award deltas agree over 2,072 active samples. | 2026-12-16 | [Both visits and return](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slot-machine-continue-and-return) |
 | `TestS3kSonicTailsCompleteEmeraldRunChain` | All 63 members passed, including Carnival Night, the Launch Base transition and the Sky Sanctuary interrupted passes. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | Fresh Mushroom Hill team | The landing burst retires on the native slot pass. The next RNG difference is the boss clock read at 29,454. | 2026-12-16 | [Pollen](../architecture/validation/levels/s3k-mhz-act1.md#first-movement-of-a-level-pollen-burst) |
-| `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | All 25 members passed. The Angel Island reload keeps the ring and object state and the run crosses Hydrocity. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| `TestS3kMegaRunChain#multiBonusSpecialStageRoundTrip` | All 25 members passed. The Angel Island reload keeps the ring and object state and the run crosses Hydrocity. The new capture corrects Player 1's name in 14 segments. | 2026-12-30 | [December sweep](#december-five-game-sweep) and [solo labels](#2026-12-30--player-1-in-solo-knuckles-and-tails-recordings) |
 | Tails in Mushroom Hill Act 2 | Held movement matched on both late lifts. Hit flash disarms both spikes. The next knockback depends on interrupt parity. | 2026-12-16 | [Lift and spike checks](../architecture/validation/levels/s3k-mhz-act2.md#pulley-grab-and-boss-damage-during-a-flash) |
 | S3K upright capsule | The button has its own slot. All 27 animals and 21 explosion draws match across three recorded Mushroom Hill openings. | 2026-12-16 | [Opening order](../architecture/validation/levels/s3k-mhz-act2.md#capsule-contact-and-opening-order-2026-12-16) |
-| `TestS3kKnucklesSuperEmeraldRunChain` | All 67 members passed, including the two Launch Base module completions and the Sky Sanctuary ending. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| `TestS3kKnucklesSuperEmeraldRunChain` | All 67 members passed, including the two Launch Base module completions and the Sky Sanctuary ending. The new capture corrects Player 1's name in 25 segments. | 2026-12-30 | [December sweep](#december-five-game-sweep) and [solo labels](#2026-12-30--player-1-in-solo-knuckles-and-tails-recordings) |
 | IceCap miniboss and snow | Three segments passed. All 27 reconstructions retained actor and random state. Earlier freezer differences on the team route remain open. | 2026-12-16 | [Miniboss slots and snow](../architecture/validation/levels/s3k-icz-act1.md#miniboss-slots-and-snow-after-rewind-2026-12-16) |
-| `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
+| `TestS3kTailsFullChainRunChain` | All 70 members passed, including the Launch Base interrupt sequence and Death Egg. The new capture corrects Player 1's name in 32 segments. | 2026-12-30 | [December sweep](#december-five-game-sweep) and [solo labels](#2026-12-30--player-1-in-solo-knuckles-and-tails-recordings) |
 | Fresh Death Egg from the original movie | Sonic and Tails agree through 17,685 at 320. The campaign beam hits one step sooner on 17,686. | 2026-12-16 | [Cold route](../architecture/validation/levels/s3k-dez-act1.md#original-movie-from-a-fresh-death-egg-start-2026-12-16) |
 | Standalone S3K replays | All 19 passed, including 15 independent entries from the older complete movie. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | Recollected loose rings | In 95 pickups the slot now frees on update +25, up from +21. All 64 matching native lifetimes agree. The four checked controller streams retained player motion. | 2026-12-16 | [Sparkle and slot check](../../src/test/java/com/openggf/game/sonic3k/TestS3kLostRingSparkle.java) |
@@ -4236,3 +4236,25 @@ revision passed 442 recordings and 3,275,269 rows, with eight skipped
 profile cases in the first 1,034 and all 54 additional cases executed.
 These totals include presentation comparisons. They are separate from
 the direct ten-field sample counts above.
+
+### 2026-12-30 — Player 1 in solo Knuckles and Tails recordings
+
+[Issue #758](https://github.com/OpenGGF/OpenGGF/issues/758) covered 71 segments
+that still called Player 1 `sonic`. TraceChaser `f2ef27b285` reads
+`Player_mode`. Two complete captures of each of the three movies on
+BizHawk 2.11 matched across all 666 files. All 853,401 interactions now name
+the recorded player. The 469,705 corrected rows retained every other field.
+
+On `next` at `b0a7c8a54c` I tested the fixture tree `b4bd452e792f` with
+`tools/testing/maven_queue.py`. Both `--suite trace` and `-Ptrace-replay-r7`
+passed. The `--suite trace-torture --forks 2 --fill-missing` sweeps before and
+after the change both passed 442 fixtures and 3,275,269 compared rows.
+There was no first divergence. All 542 attempts and eight skips matched.
+The independent starts passed for all 263 cartridge segments, including
+the 130 solo segments with interaction data. All 263 reports matched the
+[replay from scratch](../guide/contributing/trace-v5-publication.md#candidate-root-java-replay)
+byte for byte.
+
+With stock BizHawk 2.11, `test.sh --jobs 4` gave the same 957 passes,
+49 audio observer failures and seven skips on both inventories. The
+outstanding failures belong to TraceChaser's audio tooling.
