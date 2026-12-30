@@ -32,6 +32,7 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.DefaultObjectServices;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 
 import java.io.IOException;
@@ -102,6 +103,21 @@ public abstract class Sonic3kZoneEvents {
 
     protected SpriteManager spriteManager() {
         return GameServices.sprites();
+    }
+
+    // Offset_SomeObjectsDuringTransition scans the four Invincibility_stars
+    // slots only with Super_Tails_flag set (sonic3k.asm:104200-104210).
+    // Heroes keeps the form active when Tails hands the lead to a teammate.
+    protected int superTailsOffsetEndSlot() {
+        var sprites = spriteManager();
+        return superTailsActive(sprites.getMainPlayable())
+                || sprites.getSidekicks().stream().anyMatch(Sonic3kZoneEvents::superTailsActive)
+                ? 106 : 102;
+    }
+
+    private static boolean superTailsActive(AbstractPlayableSprite player) {
+        return player != null && player.getSuperStateController() != null
+                && player.getSuperStateController().isSuperTailsFormActive();
     }
 
     protected SpriteManager spriteManagerOrNull() {

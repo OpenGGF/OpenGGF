@@ -24,6 +24,7 @@ import com.openggf.level.objects.TouchCategory;
 import com.openggf.level.objects.TouchResponseAttackable;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
@@ -41,7 +42,7 @@ import java.util.List;
  * their reservation graph atomic under rewind.
  */
 public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectInstance
-        implements PowerUpObject, RewindRecreatable {
+        implements PowerUpObject, RewindRecreatable, RomWorldPositionedObject {
     private static final int COUNT = 4;
     private static final int BIRD_ART_VRAM_BYTES = 0xD000;
     private static final int SUBPIXEL_SHIFT = 8;
@@ -210,6 +211,29 @@ public final class SuperTailsFlickyFlockObjectInstance extends AbstractObjectIns
         }
         initialized = true;
         return true;
+    }
+
+    @Override
+    public boolean participatesInRomWorldTransitionOffset() {
+        // Obj_SuperTailsBirds_Init sets render_flags = 4 only after KosM drains
+        // (sonic3k.asm:35060-35080). Pending birds still latch the new player position.
+        return initialized;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // loc_4F3B6 (sonic3k.asm:104216-104227) edits just x_pos/y_pos in each
+        // slot. GetDestination rereads the reserved target by address next pass
+        // (sonic3k.asm:35182-35203). Keep its slot and the low eight bits intact.
+        for (int bird = 0; bird < COUNT; bird++) {
+            setXFixed(bird, offsetWord(xFixed(bird), offsetX));
+            setYFixed(bird, offsetWord(yFixed(bird), offsetY));
+        }
+    }
+
+    private static int offsetWord(int fixed, int delta) {
+        int word = (short) ((fixed >> SUBPIXEL_SHIFT) + delta);
+        return (word << SUBPIXEL_SHIFT) | (fixed & 0xFF);
     }
 
     private boolean isSuperTailsActive() {
