@@ -7,6 +7,7 @@ import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.PlayerAnimationRules;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableRuntimeContext;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.sprites.render.PlayerResidentBanks.Pose;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
@@ -939,7 +940,7 @@ public class PlayableSpriteAnimation {
             return mappingFrame;
         }
         return profile.applySuperAlternateFrame(
-                mappingFrame, sprite.isSuperSonic(), levelFrameCounterThisTick);
+                mappingFrame, PlayableRuntimeContext.usesSuperAnimation(sprite), levelFrameCounterThisTick);
     }
 
     private boolean processEndAction(SpriteAnimationScript script) {
