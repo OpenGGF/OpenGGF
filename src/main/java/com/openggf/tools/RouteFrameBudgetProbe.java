@@ -14,6 +14,7 @@ import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.SpecialStageEntryRequest;
 import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.game.sonic3k.Sonic3kLevelResourceProfile;
 import com.openggf.game.soniccd.special.CdSpecialStageEntry;
 import com.openggf.game.soniccd.special.CdSpecialStageProvider;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -49,6 +50,7 @@ import static org.lwjgl.opengl.GL11.glGetString;
  * real stage transition after one second of neutral input, as in GameplayProfileScenes.
  * Select a numbered board with {@code --special-layout 2}, {@code super-1} or
  * {@code secret}. The first stage uses the ordinary unforced entry by default.
+ * Super Emerald visits start at {@code --zone 23 --act 1 --emeralds 2222222}.
  * {@code --frame-details} adds per-frame CPU time, GL counters and observable state.
  * {@code --game s1|s2|s3k|scd} (default s3k), {@code --zone}/{@code --act}
  * (zero-based boot level, default LRZ1 for cartridge games).
@@ -151,6 +153,12 @@ public final class RouteFrameBudgetProbe {
         var levelToBoot = hostedMedia == null
                 ? new HostedGameMedia.Level(zone == null ? 9 : Integer.parseInt(zone), act)
                 : hostedMedia.levelNamed(zone == null ? "0" : zone, act + 1);
+        // Direct entry has no saved Big Ring origin, so the return flow must be
+        // able to rebuild the sanctuary in place, even when the visit ends late.
+        if (request != null && request.rewardKind() == EmeraldRewardKind.SUPER_EMERALD
+                && !Sonic3kLevelResourceProfile.isHpzSanctuary(levelToBoot.zone(), levelToBoot.act())) {
+            throw new IllegalArgumentException("Super Emerald visits require --zone 23 --act 1 (the sanctuary)");
+        }
         Bk2Movie movie = opening ? null : new Bk2MovieLoader().loadMovieOrInputLog(route);
         if (frameDetails && !opening) BenchmarkFrameDetails.identifyMovie(route);
         int available = opening ? frames : Math.max(0, movie.getFrameCount() - inputStart);

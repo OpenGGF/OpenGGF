@@ -28,6 +28,15 @@ class TestRouteFrameBudgetProbe {
     }
 
     @Test
+    void refusesASuperEmeraldVisitThatCannotReturnToItsHost() {
+        var error = assertThrows(IllegalArgumentException.class, () -> RouteFrameBudgetProbe.main(new String[] {
+                "--opening", "--game", "s3k", "--zone", "0", "--act", "0", "--frames", "3600",
+                "--enter", "SPECIAL_STAGE", "--special-layout", "super-2", "--frame-log", "unused.csv"
+        }));
+        assertEquals("Super Emerald visits require --zone 23 --act 1 (the sanctuary)", error.getMessage());
+    }
+
+    @Test
     void jumpingOpeningDeliversARealButtonEdgeThroughTheRecordedInputPath() {
         var previous = RouteFrameBudgetProbe.openingInput(0, true, null);
         int held = 0;
