@@ -193,6 +193,8 @@ final class NightWalk {
         next();
         assertEquals(Room.LAUNDRY, h.journal.room);
         assertTrue(h.nearGlass());
+        assertEquals(House.Tip.GLASS, h.tip());
+        assertNotEquals(Prompt.Cue.HOLD, Prompt.cue(h, 0));
         press(A);
         assertEquals(HIDDEN, h.tug.phase);
         waitFor(35);

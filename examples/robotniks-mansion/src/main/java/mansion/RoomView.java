@@ -54,6 +54,12 @@ final class RoomView {
         int width = c.width();
         int focus = t.phase == HIDDEN ? h.x : t.focus;
         int left = width >= 480 ? (480 - width) / 2 : Math.clamp(focus - width / 2, 0, 480 - width);
+        if (touch && width < 640) {
+            // The plate extends beyond both doors. Use that space to keep
+            // Sonic's shoes clear of the player's thumbs, including at 4:3.
+            left = Math.clamp(left, h.x - width + 80, h.x - 91);
+            if (t.phase != HIDDEN) left = Math.clamp(left, t.x - width + 42, t.x - 42);
+        }
         int jolt = t.phase == HEAVE && t.age < 5 ? 2 - t.age
                 : t.phase == PULL && t.tow.kickStarted() ? t.side * 2 : 0;
         left = Math.clamp(left + jolt, -160, 640 - width);
@@ -259,6 +265,12 @@ final class RoomView {
             px = Tug.ease(px, x, t.age, Tug.SIP);
             py = Tug.ease(py, y, t.age, Tug.SIP);
         }
+        // At a door the trailing dancer can run out of room. Rise above
+        // the leader instead so both faces stay visible at 320 pixels.
+        int edge = size * 2 / 5 + 1;
+        int safe = Math.clamp(px, edge, c.width() - edge);
+        py = Math.max(edge + 29, py - Math.min(26, Math.abs(safe - px)));
+        px = safe;
         if (t.phase == PEEK && t.age < 18) {
             a.icon(c, 11, px, py);
             return;
@@ -298,12 +310,13 @@ final class RoomView {
     private void helpers(SceneCanvas c, int left) {
         int player = t.sonic - left;
         int cx = Math.clamp(player - t.side * 65, 72, c.width() - 72);
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 8; i++) {
             int time = t.phase == CHORUS ? t.age - i * 9 : 30;
             if (time < 0) continue;
-            int x = cx + (2 * (i % 4) - (i < 4 ? 3 : 2)) * 16;
+            int x = cx + (2 * (i % 4) - 3) * 16;
             int y = 52 + 28 * (i / 4) + wave(h.clock + i * 11, 33, 3);
-            a.guest(c, i, time < 17 ? 7 : 5, x, Tug.ease(3, y, time, 16), 39, t.side > 0 ? a.flip : a.plain);
+            int guest = i == 5 ? Art.PARTNER : i > 5 ? i - 1 : i;
+            a.guest(c, guest, time < 17 ? 7 : 5, x, Tug.ease(3, y, time, 16), 39, t.side > 0 ? a.flip : a.plain);
         }
     }
 
@@ -394,7 +407,7 @@ final class RoomView {
                 int cx = Math.clamp(x, 39, c.width() - 39);
                 if (add) {
                     a.object(c, 6, cx, y);
-                    a.guest(c, id, 7, cx, y, 54, a.plain);
+                    a.portrait(c, id, 7, cx, y, 54);
                     if (t.gold) a.badge(c, 1, cx + 20, y - 15);
                 } else a.icon(c, 29, cx, y);
                 if (age % 25 < 15) a.icon(c, 19, cx + (add ? 21 : 10), y - 17);
@@ -412,8 +425,8 @@ final class RoomView {
         int right = c.width() - x;
         int rw = letters.width(h.place()) + 16;
         boolean pulling = t.phase != HIDDEN && t.phase != PEEK && t.phase != POP && t.phase != SIP;
-        boolean name = !pulling || right - rw > centre + 42;
         int gauge = touch && c.width() < 338 ? centre + 7 : centre;
+        boolean name = !pulling || right - rw > gauge + 42;
         House.Tip tip = h.tip();
         if (!t.lesson && (t.phase == FLASH || t.phase == PULL || t.phase == HEAVE)) tip = House.Tip.NONE;
         if (tip == House.Tip.SEARCH || tip == House.Tip.UP) tip = House.Tip.NONE;

@@ -42,7 +42,7 @@ final class Prompt {
             case HIDDEN -> {
                 if (h.missTime > 0) yield null;
                 if (h.atSecret()) yield Cue.SEARCH;
-                if (h.inReach() || h.nearGlass()) yield Cue.HOLD;
+                if (h.inReach()) yield Cue.HOLD;
                 if (h.atLeft() || h.lit() && h.atRight()) yield Cue.OPEN;
                 yield null;
             }
@@ -83,22 +83,24 @@ final class Prompt {
         int tip = Math.clamp(player, x + 7, x + w - 8);
         SceneDraw border = ready ? gold : good ? green : cyan;
         frame(c, x, y, w, tip, border);
-        if (posture) a.small(c, label == Cue.DUCK ? (good ? 2 : 0) + pulse : 4 + pulse, x + 19, y + 12, a.plain);
+        if (posture) a.small(c, label == Cue.DUCK ? (good ? 2 : 0) + pulse : 4 + pulse,
+                x + 19, y + (label == Cue.DUCK ? 10 : 14), a.plain);
         else if (dir != 0) a.cue(c, (good ? 2 : 0) + pulse, x + 19, y + 12, dir);
         labelX = x + 7 + pad + letters.width(label) / 2;
         labelY = y + 12 + (t.phase == PEEK && good && !ready ? 1 : 0);
         if (label == Cue.RELEASE || label == Cue.LIFT) a.cue(c, 5, x + w - 11, y + 13 - 3 * pulse, 0);
         else if (ready || dir == 0) a.cue(c, good && !ready ? 6 : label == Cue.STILL ? 5 : 4, x + w - 11, y + 11 + 2 * pulse, 0);
         if (t.phase == PEEK || t.phase == PULL || posture) {
-            int full = w - 10;
+            int from = posture ? 32 : 5;
+            int full = w - from - 5;
             int fill = switch (t.phase) {
                 case STEAM -> t.steady * full / Tug.CROUCH;
                 case SHUSH -> t.steady * full / Tug.SILENCE;
                 case PEEK -> Math.min(full, t.age * full / t.charge);
                 default -> t.tow.progress(full);
             };
-            a.solid(c, x + 5, y + 20, full, 2, trim);
-            a.solid(c, x + 5, y + 20, fill, 2, gold);
+            a.solid(c, x + from, y + 20, full, 2, trim);
+            a.solid(c, x + from, y + 20, fill, 2, gold);
         }
         if (ready && pulse == 1) a.cue(c, 7, x + w - 2, y + 1, 0);
     }

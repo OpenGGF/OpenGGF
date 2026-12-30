@@ -112,6 +112,17 @@ class HouseTest {
         assertTrue(saved.journal.finished());
         assertEquals(Journal.STICKERS, saved.journal.collected());
         assertEquals(0, saved.journal.bolts());
+        p.press(B);
+        p.press(DOWN);
+        p.press(A);
+        assertEquals(LAB, p.h.page);
+        p.press(DOWN);
+        p.press(A);
+        assertEquals(STORY, p.h.page);
+        p.press(START);
+        assertEquals(RESULTS, p.h.page);
+        p.press(A);
+        assertEquals(PHOTO, p.h.page);
     }
 
     @Test void crashDuringPullPreservesTheLastGuestAndRecoverySkipsTheBrokenGeneration() {

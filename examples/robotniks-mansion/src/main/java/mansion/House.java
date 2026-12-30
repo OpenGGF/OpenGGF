@@ -330,8 +330,7 @@ final class House {
                     case 0 -> map();
                     case 1 -> {
                         if (journal.finished()) {
-                            if (fullBook()) photo();
-                            else open(Page.RESULTS, 0);
+                            show(Line.DOCTOR);
                         } else if (journal.fit()) {
                             sound = FIT;
                             show(switch (journal.gear) {

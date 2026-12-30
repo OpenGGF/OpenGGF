@@ -132,6 +132,13 @@ final class Art {
         }
     }
 
+    void portrait(SceneCanvas c, int guest, int frame, int x, int y, int size) {
+        if (guest == Tug.Guest.DUET.ordinal()) {
+            guest(c, Art.PARTNER, frame, x + size / 5, y - size / 6, size * 2 / 3, plain);
+            guest(c, guest, frame, x - size / 5, y + size / 6, size * 2 / 3, flip);
+        } else guest(c, guest, frame, x, y, size, flip);
+    }
+
     void pilot(SceneCanvas c, int x, int y, int expression) {
         actor(c, DOCTOR + expression, x, y - 29, 1);
         actor(c, SHIP, x, y - 14, 1);
