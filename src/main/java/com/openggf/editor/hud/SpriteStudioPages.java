@@ -547,7 +547,8 @@ final class SpriteStudioPages {
         SpriteStudioSession session = hud.session();
         var creation = session.creation();
         float side = compact ? 0 : 128, w = r.w() - side - 6;
-        float y = ui.toggle("palette.keep", r.x(), r.y(), w, UiMessages.text("editor.sprite_studio.keep_close"), keepClose, () -> keepClose = !keepClose) + 2;
+        float y = creation.usesGameArt() ? r.y() : ui.toggle("palette.keep", r.x(), r.y(), w,
+                UiMessages.text("editor.sprite_studio.keep_close"), keepClose, () -> keepClose = !keepClose) + 2;
         var list = new Rect(r.x(), y, w, r.bottom() - y);
         ui.scroll("palettes", list, start -> {
             float at = caption(UiMessages.text("editor.sprite_studio.palettes.ready"), list.x(), (float) start, w);

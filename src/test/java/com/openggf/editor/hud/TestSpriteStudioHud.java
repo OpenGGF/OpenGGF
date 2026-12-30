@@ -86,6 +86,11 @@ class TestSpriteStudioHud {
             assertFalse(author.session().changedPose(true));
             author.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
             assertTrue(author.session().changedPose(true));
+            author.click("tab.colors");
+            assertNull(author.hud.ui().find("panel.swap"));
+            author.click("panel.palettes");
+            assertNull(author.hud.ui().find("palette.keep"));
+            author.key(GLFW_KEY_ESCAPE);
 
             var file = com.openggf.editor.sprite.SpriteStudioFiles.save(author.session(),
                     com.openggf.editor.sprite.SpriteStudioFiles.Kind.SPRITE, folder.resolve("wings"));

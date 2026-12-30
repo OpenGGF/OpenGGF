@@ -157,7 +157,12 @@ Hold `A` to compare your drawing with the game. `Shift+A` restores the current
 pose and `Ctrl+Shift+A` restores all the linked poses in this sprite. You keep
 the animation, behaviour and any frames you drew from scratch.
 
+When a sprite includes a game pose, choosing new colours keeps every frame on
+the same numbered swatches. You can't swap two swatches in a set that a game
+pose uses. Give a drawn sprite its own copy of the set if you want to swap them.
+
 A game pose has a fixed size and position. Copy takes only the ink you added.
+You can move a pasted drawing as often as you like before you put it down.
 Use **Share this sprite** or **Share level**. You can't save these poses as a
 PNG or sprite sheet. For each linked frame the file keeps the game and pose,
 a check that identifies the picture, and the pixels you changed or erased.

@@ -235,6 +235,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     private CreationDefinition adopt(CreationDefinition creation, CreationPalette colors) {
         Slot slot = slot(shown, colors);
         if (slot != null) return add(slot.library(), painted(creation, slot.palette(), null));
+        if (creation.usesGameArt()) { refuse(Refusal.PALETTES_FULL); return null; }
         // With every palette in use, the picture keeps its look as closely as an existing one allows.
         int best = 0;
         long closest = Long.MAX_VALUE;
@@ -466,8 +467,6 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
             }
             case MOVE -> {
                 if (secondary) { pick(x, y); return; }
-                dropOnRelease = carriedArea() == null;
-                if (dropOnRelease) selection = whole();
                 carry();
             }
             case HITBOX -> { if (!secondary) pressHitbox(x, y); }
@@ -569,6 +568,8 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
 
     private void carry() {
         if (fixedPose()) return;
+        dropOnRelease = tool == Tool.MOVE && carriedArea() == null;
+        if (dropOnRelease) selection = whole();
         freshLift = floating == null;
         lift();
         gesture = Gesture.CARRY;
@@ -1151,9 +1152,17 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
 
     public boolean copyColor(int from, int to, String name) { return editColor(to, colors()[from], name); }
 
+    /** Swapping needs to renumber every user. A drawing on a level line gets its own copy first. */
+    public boolean canSwapColors() {
+        var open = creation();
+        if (look != null || open == null || open.usesGameArt()) return false;
+        return !open.usesCustomPalette() || shown.creations().stream()
+                .noneMatch(other -> other.palette() == open.palette() && other.usesGameArt());
+    }
+
     /** Exchanges two colours' places and keeps every picture looking the same. */
     public boolean swapColors(int a, int b, String name) {
-        if (a == b || a == 0 || b == 0) return false;
+        if (a == b || a == 0 || b == 0 || !canSwapColors()) return false;
         int[] words = colors();
         int held = words[a];
         words[a] = words[b];
@@ -1230,9 +1239,9 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     }
 
     private static CreationDefinition painted(CreationDefinition creation, int palette, int[] table) {
-        var frames = table == null ? creation.frames()
-                : creation.frames().stream().map(picture -> picture.reference() == null
-                        ? new Frame(SpritePixels.mapped(picture.pixels(), table)) : picture).toList();
+        // A game pose fixes the colour numbers for the entire animation, including hand-drawn frames.
+        var frames = table == null || creation.usesGameArt() ? creation.frames()
+                : creation.frames().stream().map(picture -> new Frame(SpritePixels.mapped(picture.pixels(), table))).toList();
         return new CreationDefinition(creation.id(), creation.name(), creation.width(), creation.height(), palette, frames,
                 creation.animations(), creation.hitbox(), creation.behaviour());
     }

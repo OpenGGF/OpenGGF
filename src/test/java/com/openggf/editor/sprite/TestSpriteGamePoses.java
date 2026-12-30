@@ -207,6 +207,95 @@ class TestSpriteGamePoses {
         assertEquals(normal, CreationLibraryJson.toJson(CreationLibraryJson.parse(normal)));
     }
 
+    @Test void refusingAMoveLeavesTheNextPasteFreeToMoveUntilDropped() throws Exception {
+        var s = edited();
+        assertTrue(s.copy());
+        s.tool(SpriteStudioSession.Tool.MOVE);
+        s.press(0, 0, false);
+        s.drag(1, 1, false);
+        s.release();
+        assertEquals(SpriteStudioSession.Refusal.POSE_FIXED, s.consumeRefusal());
+        var selection = s.carriedArea();
+        assertTrue(s.paste());
+        s.press(0, 0, false);
+        s.drag(1, 0, false);
+        s.release();
+        assertAll(() -> assertNull(selection), () -> assertTrue(s.floating()));
+        s.press(1, 0, false);
+        s.drag(2, 0, false);
+        s.cancel();
+        assertTrue(s.floating());
+        assertEquals(1, s.carriedArea().x());
+        s.press(1, 0, false);
+        s.drag(3, 0, false);
+        s.release();
+        s.drop();
+        assertEquals(7, s.pixel(3, 0));
+        assertEquals(3, s.pixel(1, 1));
+    }
+
+    @Test void aSharedSwapCannotRecolourAnUnopenedGamePose() throws Exception {
+        var s = edited();
+        String enemy = s.creation().id();
+        var set = new CreationPalette("Shared", s.colors());
+        assertTrue(s.usePalette(set, false));
+        assertNotEquals(s.colors()[3], s.colors()[7]);
+        var drawing = s.create("Drawing", 8, 8, List.of(new Frame(new byte[64])), set, new CreationBehaviour.Hazard());
+        assertEquals(2, s.paletteUsers());
+        var before = s.library();
+        assertFalse(s.swapColors(3, 7, "Swap"));
+        assertSame(before, s.library());
+        s.open(enemy);
+        assertFalse(s.swapColors(3, 7, "Swap"));
+        assertSame(before, s.library());
+        s.open(drawing.id());
+        assertTrue(s.separatePalette("Separate"));
+        assertTrue(s.swapColors(3, 7, "Swap"));
+        s.open(enemy);
+        assertArrayEquals(set.colors(), s.colors());
+    }
+
+    @Test void swappingADrawingOnALevelLineLeavesItsGamePoseAlone() throws Exception {
+        var s = edited();
+        var enemy = s.creation();
+        var colors = s.colors();
+        assertFalse(s.canSwapColors());
+        s.create("Drawing", 8, 8, enemy.palette(), new CreationBehaviour.Hazard());
+        assertTrue(s.swapColors(3, 7, "Own"));
+        assertTrue(s.creation().usesCustomPalette());
+        s.open(enemy.id());
+        assertArrayEquals(colors, s.colors());
+        assertEquals(enemy, s.creation());
+    }
+
+    @Test void aFullProjectCannotSubstituteApproximateColoursForAGamePose() throws Exception {
+        var s = edited();
+        var pose = s.creation();
+        for (int i = 0; i < CreationLibrary.MAX_PALETTES; i++)
+            SpriteStudioStarters.create(s, SpriteStudioStarters.Kind.BLOCK, 16, 16);
+        var before = s.library();
+        assertNull(s.create(pose, new CreationPalette("Dark", new int[16]), "Night", pose.behaviour()));
+        assertEquals(SpriteStudioSession.Refusal.PALETTES_FULL, s.consumeRefusal());
+        assertSame(before, s.library());
+        assertNotNull(s.create(pose, before.palettes().getFirst(), "Day", pose.behaviour()));
+        assertEquals(pose.frames(), s.creation().frames());
+    }
+
+    @Test void changingPalettesKeepsLinkedAndDrawnFramesOnTheSameSlots() throws Exception {
+        var s = edited();
+        var linked = s.picture();
+        assertTrue(s.insertFrame(new Frame(linked.pixels())));
+        int[] changed = s.colors();
+        int hold = changed[7];
+        changed[7] = changed[3];
+        changed[3] = hold;
+        assertTrue(s.usePalette(new CreationPalette("Shuffled", changed), true));
+        assertArrayEquals(linked.pixels(), s.picture().pixels());
+        s.usePalette(2, true);
+        assertArrayEquals(linked.pixels(), s.picture().pixels());
+        assertEquals(linked.reference(), s.creation().frames().getFirst().reference());
+    }
+
     @Test void missingForeignAndChangedSourcesRefuseTheWholeImport() throws Exception {
         var lib = edited().library();
         var missing = assertThrows(GamePoses.Unavailable.class, () -> GamePoses.NONE.bind(lib));
