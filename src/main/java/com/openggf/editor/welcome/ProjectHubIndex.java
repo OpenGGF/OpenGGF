@@ -369,9 +369,10 @@ public final class ProjectHubIndex implements AutoCloseable {
                 // over a live project on a file system without links.
                 Files.createLink(source, taken);
                 Files.delete(taken);
-            } catch (IOException | RuntimeException occupied) {
-                // Another save may already own the old name. Leave both projects in the folder.
-                failure.addSuppressed(occupied);
+            } catch (IOException | UnsupportedOperationException | SecurityException cannotRestore) {
+                // The old name may be taken or the volume may prohibit links. Keep the first failure
+                // and its recovery error together, and leave the recoverable file in place.
+                failure.addSuppressed(cannotRestore);
                 LOGGER.warning("Could not put " + source + " back. Its contents are in " + taken);
             }
             throw failure;

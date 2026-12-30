@@ -392,7 +392,10 @@ class TestTwoEditors {
         new EditorProjectStore().save(file, TestProjectSafetyAndHub.samplePlayableDocument("Later save", GameId.S2));
         byte[] laterSave = Files.readAllBytes(file);
         Path target = temp.resolve("trash.ogfproject");
-        assertThrows(ProjectChangedException.class, () -> ProjectHubIndex.finishTrash(file, taken, target, confirmed));
+        var refused = assertThrows(ProjectChangedException.class,
+                () -> ProjectHubIndex.finishTrash(file, taken, target, confirmed));
+        assertEquals(1, refused.getSuppressed().length);
+        assertInstanceOf(java.nio.file.FileAlreadyExistsException.class, refused.getSuppressed()[0]);
         assertArrayEquals(earlierSave, Files.readAllBytes(taken));
         assertArrayEquals(laterSave, Files.readAllBytes(file));
         assertFalse(Files.exists(target));
