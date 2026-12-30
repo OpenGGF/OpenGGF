@@ -11,6 +11,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 3 & Knuckles**, Sonic could stay grey or white if you went Super
+  or Hyper again while he was fading back to blue. He now gets his colours back.
+  Thanks to MILES!
+
 - In **Sonic 3 & Knuckles**, you can now end a game while Angel Island is on fire
   and start Act 2 from Level Select without a crash. Thanks to Ralsei peluche!
 
@@ -68,6 +72,10 @@ under the matching area heading; see the
 
 - In **Tractor Factor**, holding nitro against a wall in mid-air no longer sends
   you through the floor or ceiling. Thanks to MILES for reporting it!
+- In **Boss Rush**, Super and Hyper colours keep cycling through pit stops between
+  bosses in the same act. If you transform during the stop, you finish changing
+  there too. Thanks to MILES!
+
 - In **Boss Rush**, you can keep jumping on the way out of Hydrocity and still reach
   the next boss. A Bubble Shield could make the same stretch last forever in Marble
   Garden too. Thanks to MILES for reporting the endless floor in Hydrocity!

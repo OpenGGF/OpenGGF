@@ -1825,7 +1825,7 @@ public final class LevelRenderer {
      * otherwise silently drop registry-submitted writes such as the shared
      * boss hit-flash. No-op when the registry already resolved this frame.
      */
-    private void resolvePendingPaletteOwnershipWrites() {
+    void resolvePendingPaletteOwnershipWrites() {
         PaletteOwnershipRegistry registry = GameServices.paletteOwnershipRegistryOrNull();
         if (registry == null || lm.level == null) {
             return;
