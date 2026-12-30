@@ -135,8 +135,8 @@ to 320, 352, 528 or 800 to check another display size with the same inputs.
 ## Art and sound
 
 The following original pixel art is by the OpenGGF contributors under
-the [MIT licence](LICENSE). Each plate and sprite was drawn on an integer
-pixel grid with a custom brush script, using eight levels per colour channel.
+the [MIT licence](LICENSE). The plates and sprites use an integer pixel
+grid and eight levels per colour channel. Most were drawn with custom brushes.
 Concept pictures were made with OpenAI ImageGen for composition and colour
 studies only. No concept pixels are included.
 
@@ -151,7 +151,8 @@ studies only. No concept pixels are included.
 | `kit.png`, `details.png` | Drew the horn, wheels, coupling, invitation, sparkles, beam stipple, trinkets and catch effects. Aligned the horn to enlarged native hand positions in a local preview. |
 | `props.png` | Drew the letters, cups, hats, clock parts, paintings, curtain hems, control symbols, three sizes of a temple mark and wind strokes. Drew and inspected the rotations on the same grid. |
 | `kitchen.png` | Drew a copper stove, crockery and workbench around a chalk drawing of the horn. |
-| `manor.png`, `lettering.png` | Drew the moonlit house, trees and ironwork and lettered the sign from original pixel alphabets. |
+| `manor.png` | Drew the moonlit house, trees, clouds and ironwork in layers on the pixel grid. |
+| `lettering.png` | Drew each capital and its bevel as an original outline, then finished the highlights, eyes and ruby in [Aseprite](tools/art/lettering.aseprite). The 224 × 98 sign uses 15 opaque colours. Export the visible layers at 1× to keep the blink inside the O. |
 | `album.png` | Drew a stitched album, brass clasps and ribbons, then made miniature versions of the rooms for the cutaway map. |
 
 The [shelf picture](../../tools/modding/marketplace/covers/robotniks-mansion.png)

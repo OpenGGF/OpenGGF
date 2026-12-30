@@ -70,7 +70,12 @@ final class Pages {
 
     private void title(SceneCanvas c, int m) {
         outside(c, m);
-        c.draw(a.logo, m - 155, 4 + wave(h.tick, 124, 2));
+        int sign = room.touch && m < 240 ? m - 112 : m - 155;
+        c.draw(a.logo, sign, 1);
+        // The sign holds still. Something inside its O blinks twice.
+        int blink = h.tick % 243;
+        if (blink >= 146 && blink < 152 || blink >= 161 && blink < 165)
+            c.fill(sign + 166, 50, 8, 7, 0xff000024);
         int count = h.hasSave ? 4 : 3;
         int height = count * 18 + 12;
         int menu = padLeft(m - 143) + 65;
