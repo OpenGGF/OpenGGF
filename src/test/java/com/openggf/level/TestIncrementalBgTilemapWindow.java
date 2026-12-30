@@ -13,6 +13,7 @@ import com.openggf.graphics.TilemapTextureUploadOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.level.rings.RingSpriteSheet;
+import com.openggf.level.scroll.BgTilemapUpdateMode;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -216,6 +217,37 @@ public class TestIncrementalBgTilemapWindow {
         assertEquals(3, manager.bgFullRebuildCount, "generic dirty must force full rebuild");
         assertEquals(0, manager.bgIncrementalShiftCount);
         assertArrayEquals(fullRebuildAt(528, zfp), manager.getBackgroundTilemapData());
+    }
+
+    @Test
+    void periodChangeRebuildsOnlyAWindowAndPreservesEarlierInvalidation() {
+        MutableWrapZoneFeatures features = new MutableWrapZoneFeatures();
+        LevelTilemapManager manager = newManager(0, features);
+        byte[] image = manager.getBackgroundTilemapData();
+
+        selectPeriod(manager, features, 2 * PERIOD_PX);
+        ensure(manager, features);
+        assertEquals(2 * PERIOD_PX, manager.getCurrentBgPeriodWidth());
+        assertSame(image, manager.getBackgroundTilemapData());
+        assertEquals(1, manager.bgFullRebuildCount);
+
+        manager.setBackgroundTilemapDirty(true);
+        selectPeriod(manager, features, PERIOD_PX);
+        ensure(manager, features);
+        assertEquals(2, manager.bgFullRebuildCount);
+
+        features.wraps = true;
+        ensure(manager, features);
+        assertEquals(PERIOD_PX / Pattern.PATTERN_WIDTH, manager.getBackgroundTilemapWidthTiles());
+        selectPeriod(manager, features, 2 * PERIOD_PX);
+        ensure(manager, features);
+        assertEquals(2 * PERIOD_PX / Pattern.PATTERN_WIDTH, manager.getBackgroundTilemapWidthTiles());
+        assertEquals(4, manager.bgFullRebuildCount);
+    }
+
+    private void selectPeriod(LevelTilemapManager manager, MutableWrapZoneFeatures features, int period) {
+        LevelManager.applyBackgroundTilemapWindowSelection(manager, 0, BgTilemapUpdateMode.STATIC_WINDOW,
+                false, false, features.wraps, period, BG_WIDTH_PX, manager.getBgLoopBandBaseY());
     }
 
     @Test

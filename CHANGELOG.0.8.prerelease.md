@@ -11,6 +11,8 @@ under the matching area heading; see the
 - In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
   The conveyor belts in **Scrap Brain Act 2** carry them as well.
   Thanks to Wafi for reporting the fans!
+- In **Palmtree Panic**, changes in how far the scenery scrolls no longer make
+  the engine send the same background to the graphics chip again.
 
 ## Mods
 

@@ -2293,7 +2293,12 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         }
         if (periodWidth != tiles.getCurrentBgPeriodWidth()) {
             tiles.setCurrentBgPeriodWidth(periodWidth);
-            tiles.setBackgroundTilemapDirty(true);
+            // Only wrapped backgrounds use the scroll period as their storage
+            // width. A full layout keeps the same tiles when the shader starts
+            // sampling a wider or narrower part of it.
+            if (wraps) {
+                tiles.setBackgroundTilemapDirty(true);
+            }
         }
         // CNZ1BGE_Boss loops its retained band without exposing the room floor.
         if (loopBandBaseY != tiles.getBgLoopBandBaseY()) {
