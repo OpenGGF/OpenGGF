@@ -11,8 +11,13 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- Every turn in **Sonic 2's special stages** now bends the right way. Two to six
-  turns in each stage used to go left instead of right, or right instead of left.
+- **Sonic 2's special stages** now look like the original, picture for picture.
+  Every turn bends the right way; two to six in each stage used to go left
+  instead of right, or right instead of left. The track no longer runs ahead of
+  Sonic and Tails, and rings and bombs sit where they should on turns and hills.
+  The sky is back to full brightness and moves in step with the track. The orange
+  studs lost their small gaps. **Sonic 1's** special stage background was one
+  pixel off, and that is fixed too.
 
 - In **Sonic 3 & Knuckles**, the mountains now fill the screen on the way to
   the **Lava Reef** boss on widescreen displays. Black strips no longer cut

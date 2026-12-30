@@ -46,12 +46,16 @@ class TestSonic1SpecialStageBackdrop {
                 manager.restoreRewindSnapshot(snapshot);
                 assertArrayEquals(birds.pixels(), draw(provider, width).pixels(), "rewound planes");
                 // SS_BG_Modes selects the lower half of plane 4 for birds and
-                // the upper half of plane 3 for fish. Sample unobstructed pixels
-                // in both layers (REV01, first emerald run, rows 160 and 1262).
+                // the upper half of plane 3 for fish. Unobstructed pixels of both
+                // layers, read from BizHawk's pictures of the same tick (REV01,
+                // first emerald run, rows 162 and 1264). The three cloud pixels
+                // also pin the plane's horizontal position.
                 int left = (width - 320) / 2;
                 assertAll(
                         () -> assertEquals(0xff44aa22, birds.argb(left + 37, 92), "bird"),
-                        () -> assertEquals(0xffaaccee, birds.argb(left + 44, 18), "cloud"),
+                        () -> assertEquals(0xffcceeee, birds.argb(left + 44, 18), "cloud"),
+                        () -> assertEquals(0xffaaccee, birds.argb(left + 45, 18), "cloud edge"),
+                        () -> assertEquals(0xff6688ee, birds.argb(left + 46, 18), "sky beside the cloud"),
                         () -> assertEquals(0xff008888, fish.argb(left + 31, 32), "fish"),
                         () -> assertEquals(0xff002266, fish.argb(left + 52, 180), "bubble"));
             } finally {

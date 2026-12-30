@@ -52,8 +52,9 @@ class TestSonic2SpecialStageRewindSnapshot {
         Sonic2SpecialStageManager manager = new Sonic2SpecialStageManager();
         seedMinimalInitializedGraph(manager);
         Sonic2TrackAnimator animator = (Sonic2TrackAnimator) get(manager, "trackAnimator");
-        set(animator, "orientationFlipped", true);
         int restoredFrameIndex = animator.getCurrentTrackFrameIndex();
+        set(animator, "shownMappingFrame", restoredFrameIndex);
+        set(animator, "shownOrientationFlipped", true);
         int alignmentFrameIndex = (restoredFrameIndex + 1) % Sonic2SpecialStageConstants.TRACK_FRAME_COUNT;
         byte[] restoredFrameData = minimalTrackFrame(3);
         byte[] alignmentFrameData = minimalTrackFrame(7);
@@ -89,8 +90,8 @@ class TestSonic2SpecialStageRewindSnapshot {
         assertFalse(snapshotFields.contains("alignmentDecodedTrackFrame"));
         assertFalse(snapshotFields.contains("alignmentLastDecodedFrameIndex"));
 
-        set(animator, "orientationFlipped", false);
-        set(animator, "currentFrameInSegment", 1);
+        set(animator, "shownMappingFrame", (restoredFrameIndex + 1) % Sonic2SpecialStageConstants.TRACK_FRAME_COUNT);
+        set(animator, "shownOrientationFlipped", false);
         set(manager, "alignmentTrackFrameIndex", (alignmentFrameIndex + 1)
                 % Sonic2SpecialStageConstants.TRACK_FRAME_COUNT);
         manager.restoreRewindSnapshot(snapshot);
@@ -222,7 +223,7 @@ class TestSonic2SpecialStageRewindSnapshot {
         assertEquals(7, get(animator, "currentFrameInSegment"));
         assertEquals(9, get(animator, "speedFactor"));
         assertEquals(true, get(animator, "speedChangePending"));
-        assertEquals(true, get(animator, "orientationFlipped"));
+        assertEquals(true, get(animator, "nativeOrientationFlipped"));
 
         Sonic2SpecialStagePlayer sonic = (Sonic2SpecialStagePlayer) get(manager, "sonicPlayer");
         Sonic2SpecialStagePlayer tails = (Sonic2SpecialStagePlayer) get(manager, "tailsPlayer");
@@ -377,7 +378,7 @@ class TestSonic2SpecialStageRewindSnapshot {
         set(animator, "speedFactor", 9);
         set(animator, "speedChangePending", true);
         set(animator, "stageComplete", true);
-        set(animator, "orientationFlipped", true);
+        set(animator, "nativeOrientationFlipped", true);
         set(manager, "trackAnimator", animator);
 
         Sonic2SpecialStagePlayer sonic = new Sonic2SpecialStagePlayer(
@@ -591,7 +592,7 @@ class TestSonic2SpecialStageRewindSnapshot {
         set(animator, "currentFrameInSegment", 99);
         set(animator, "speedFactor", 1);
         set(animator, "speedChangePending", false);
-        set(animator, "orientationFlipped", false);
+        set(animator, "nativeOrientationFlipped", false);
 
         Sonic2SpecialStagePlayer sonic = (Sonic2SpecialStagePlayer) get(manager, "sonicPlayer");
         Sonic2SpecialStagePlayer tails = (Sonic2SpecialStagePlayer) get(manager, "tailsPlayer");

@@ -53,8 +53,14 @@ public class Sonic2SpecialStageRenderer {
         }
     }
 
+    /**
+     * Shadow/highlight mode halves a plane pixel only where both planes' tiles are low
+     * priority. SSTrack_Draw makes every track cell high priority, the empty ones over
+     * the sky included (s2.asm:7241-7489, 7502-7832), so only shadow sprites darken the
+     * planes.
+     */
     private void selectNativeTerrainIntensity(PatternDesc desc) {
-        if (nativeIntensityPaletteBase >= 0 && (allTerrainShadow || !desc.getPriority())) {
+        if (allTerrainShadow) {
             desc.setPaletteIndex(nativeIntensityPaletteBase + desc.getPaletteIndex());
         }
     }
@@ -719,12 +725,8 @@ public class Sonic2SpecialStageRenderer {
                     if (tileIndex >= frameTiles.length)
                         break;
 
+                    // Pattern 0 is stud art; the empty tile is $1D (s2.asm:9141-9150).
                     int word = frameTiles[tileIndex];
-
-                    // Skip empty tiles (check pattern index)
-                    if ((word & 0x7FF) == 0) {
-                        continue;
-                    }
 
                     reusableDesc.set(word);
                     PatternDesc desc = reusableDesc;
@@ -789,7 +791,6 @@ public class Sonic2SpecialStageRenderer {
                     if (tileIndex >= frameTiles.length) break;
 
                     int word = frameTiles[tileIndex];
-                    if ((word & 0x7FF) == 0) continue;
 
                     reusableDesc.set(word);
                     PatternDesc desc = reusableDesc;
