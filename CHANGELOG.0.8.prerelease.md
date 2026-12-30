@@ -11,6 +11,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 3 & Knuckles**, the mountains now fill the screen on the way to
+  the **Lava Reef** boss on widescreen displays. Black strips no longer cut
+  into that fight or the **Carnival Night Act 1** miniboss room at 32:9.
+
 - In **Sonic 2**, all 21 pages of credits and the final logo now appear.
   Eleven pages and the logo used to leave the screen black. In **Heroes mode**,
   switching to Tails and finishing as him now gives you his ending, even with

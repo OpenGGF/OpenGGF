@@ -704,6 +704,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             if (revision == Long.MIN_VALUE || runtime instanceof com.openggf.game.sonic3k.runtime.EndingZoneRuntimeState) {
                 var grid = captureDescriptorGrid(512, 256, this::backgroundDescriptorAt);
                 descriptors = grid::at;
+            } else if (extendedLrzMountains()) {
+                var grid = captureBackgroundGrid(level);
+                descriptors = (x, y) -> grid.at(lrzMountainX(x, y), y);
             } else if (extendedDezInterior()) {
                 var grid = captureBackgroundGrid(level);
                 int width = GameServices.camera().getWidth();
@@ -809,6 +812,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             return S3kRuntimeStates.currentDez(GameServices.zoneRuntimeRegistry())
                     .map(state -> (long) state.transitionPlane().revision()).orElse(0L);
         }
+        if (extendedLrzMountains()) return -1L;
         if (extendedDezInterior()) return -0x100000000L - GameServices.camera().getWidth();
         if (!GameServices.hasRuntime() || GameServices.level().getFeatureZoneId() != Sonic3kZoneIds.ZONE_SOZ) return 0;
         return S3kRuntimeStates.currentSoz(GameServices.zoneRuntimeRegistry())
@@ -876,6 +880,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             var state = S3kRuntimeStates.currentDez(GameServices.zoneRuntimeRegistry()).orElseThrow();
             if (state.transitionPlane().revision() != 0) return state.transitionPlane().descriptor(sourceX, sourceY);
         }
+        if (extendedLrzMountains()) {
+            return GameServices.level().getBackgroundTileDescriptorAtWorld(lrzMountainX(sourceX, sourceY), sourceY);
+        }
         if (extendedDezInterior()) {
             // Presentation extension only: retain the native 320px centre and
             // reflect 32px strips of the ROM wall art across the extra width.
@@ -924,6 +931,35 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 && (ssz.endingPlane().revision() != 0 || ssz.act2EndingActive());
     }
 
+    private boolean extendedLrzMountains() {
+        // sub_59D82 (sonic3k.asm:119649-119659) scrolls the distant view
+        // at 1/16 speed. sub_59DA2 selects the separate lava pool and exit.
+        // During the refill the displayed camera can still be the pool's.
+        return GameServices.zoneRuntimeState() instanceof LrzZoneRuntimeState lrz
+                && lrz.zoneIndex() == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ && lrz.actIndex() == 0
+                && CameraPresentationAccess.width(GameServices.camera()) > 320
+                && (lrz.backgroundCameraX() < 512
+                    || com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull()));
+    }
+
+    private static int lrzMountainX(int x, int y) {
+        if (x >= 0 && x < 512) return x;
+        // LRZ3's first four layout columns hold a single Death Egg. Continue
+        // just the clouds across the join and the complete rightmost peak
+        // below it. The next layout columns are empty until the lava pool.
+        int edge = x < 0 ? x : x - 512;
+        if (y >= 160) return 352 + Math.floorMod(edge, 160);
+        if (y >= 96) {
+            // The lower clouds span 48px on each side of the plane seam.
+            int cloud = Math.floorMod(edge, 96);
+            return cloud < 48 ? cloud : 512 - 96 + cloud;
+        }
+        // Above the clouds the hull reaches both edges of that band.
+        // Repeat the isolated 48px wisp and clear sky over each peak.
+        int sky = Math.floorMod(edge, 160);
+        return sky < 48 ? sky : 504;
+    }
+
     private boolean extendedDezInterior() {
         return GameServices.hasRuntime()
                 && GameServices.level().getFeatureZoneId() == Sonic3kZoneIds.ZONE_DEZ
@@ -940,7 +976,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
      * LRZ3 sub_59DA2 selects layout X = camera X - $700; DrawBGAsYouMove
      * and DrawTilesVDeform2 read that source directly. The boss pool is beyond
      * the initial 512px Death Egg strip, separated by empty layout columns.
-     * Keep the 512px display window, but never wrap its source at that strip.
+     * Never wrap the pool source at the end of the mountain strip.
      */
     private boolean isLrzBossBackgroundWindowActive(int zoneId) {
         return zoneId == Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ
