@@ -15,7 +15,9 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Controller route for the complete game, from the example's playthrough test.
  * Run with no arguments to emit ExampleModCapture input for an empty save,
- * or choose just the opening with "quick" or "hints".
+ * or choose the opening with "quick" or "hints". "dodge" and "umbrella"
+ * take the same route to the Cloakroom and play the two finishes. "dust"
+ * turns the torch back and forth in the same room.
  * Both the test and the recording play the house exclusively through step().
  */
 final class NightWalk {
@@ -26,11 +28,25 @@ final class NightWalk {
             if (mask != 0) System.out.println(walk.h.tick + "," + mask + "," + (mask & ~walk.previous));
         };
         if (args.length == 0) walk.finishNight();
-        else {
+        else if (args[0].equals("dodge") || args[0].equals("umbrella") || args[0].equals("dust")) {
+            walk.press(START);
+            walk.press(START);
+            walk.catchOne();
+            walk.next();
+            if (args[0].equals("dust")) {
+                walk.waitFor(74);
+                walk.walkTo(335);
+                walk.waitFor(43);
+                walk.walkTo(140);
+                walk.waitFor(31);
+                walk.walkTo(258);
+                walk.waitFor(86);
+            } else walk.reelIn(66, args[0].equals("umbrella"));
+        } else {
             boolean hints = switch (args[0]) {
                 case "hints" -> true;
                 case "quick" -> false;
-                default -> throw new IllegalArgumentException("Expected quick, hints or no argument");
+                default -> throw new IllegalArgumentException("Expected quick, hints, dodge, umbrella, dust or no argument");
             };
             walk.enter(hints);
             if (hints) walk.fumble();
@@ -93,7 +109,7 @@ final class NightWalk {
                 Volley v = h.tug.volley;
                 for (int j = 0; j < v.count; j++) {
                     Volley.Shot shot = v.shots[j];
-                    if (fumble && j == 0 || !shot.active() || shot.age < Volley.LIFT + 12) continue;
+                    if (fumble && j == 0 || !shot.active() || shot.sinceLock() < 12) continue;
                     int dir = shot.target > 199 ? -1 : 1;
                     if ((h.x - shot.target) * dir < 48) mask = dir < 0 ? LEFT : RIGHT;
                 }
@@ -146,8 +162,11 @@ final class NightWalk {
         waitFor(35);
     }
 
-    void reelIn(int shade) {
+    void reelIn(int shade) { reelIn(shade, false); }
+
+    void reelIn(int shade, boolean bait) {
         boolean rematch = h.page == ENCORE;
+        boolean snagged = false;
         if (!rematch) assertEquals(ROOM, h.page);
         int before = h.journal.step;
         waitFor(h.card);
@@ -159,7 +178,13 @@ final class NightWalk {
         assertEquals(FLASH, h.tug.phase);
         for (int i = 0; h.journal.step == before && (!rematch || h.page == ENCORE) && i < 1300; i++) {
             int lean = h.tug.side > 0 ? LEFT : RIGHT;
-            if (h.tug.phase == DODGE) {
+            if (bait && h.tug.phase == DODGE && !h.tug.volley.shots[0].locked()) {
+                int dx = Umbrella.X - h.x;
+                hold(h.tug.age < 28 || Math.abs(dx) <= 6 ? 0 : dx > 0 ? RIGHT : LEFT, 1);
+            } else if (h.tug.phase == SNAG) {
+                snagged = true;
+                hold(h.tug.goldAge == 13 ? A : 0, 1);
+            } else if (h.tug.phase == DODGE) {
                 int run = dodge(h.tug);
                 hold(run < 0 ? LEFT : run > 0 ? RIGHT : 0, 1);
             } else if (h.tug.phase == SHUSH) waitFor(1);
@@ -168,6 +193,7 @@ final class NightWalk {
             else if (h.tug.phase == SIP || h.tug.phase == POP) waitFor(1);
             else hold(lean, 1);
         }
+        assertEquals(bait, snagged);
         assertEquals(rematch ? before : before + 1, h.journal.step,
                 () -> h.page + " " + h.journal.room + " " + h.tug.phase + " at " + h.tug.hits);
         waitFor(before == 0 && !rematch ? 161 : 95);
@@ -181,7 +207,7 @@ final class NightWalk {
         int low = 480, high = 0;
         for (int i = 0; i < v.count; i++) {
             Volley.Shot s = v.shots[i];
-            if (!s.active() || s.age < Volley.LIFT + 12) continue;
+            if (!s.active() || s.sinceLock() < 12) continue;
             low = Math.min(low, s.target - Volley.RADIUS);
             high = Math.max(high, s.target + Volley.RADIUS);
         }

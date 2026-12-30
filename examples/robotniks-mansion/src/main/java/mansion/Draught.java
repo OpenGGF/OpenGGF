@@ -26,6 +26,7 @@ final class Draught {
             case STEAM -> 35;
             case CHORUS -> 44;
             case DODGE -> t.volley.launch ? 46 : t.volley.hurt > 0 ? 9 : 17;
+            case SNAG -> t.canHeave() ? 28 : 44;
             case CROSS, SLIP -> 38;
             case HEAVE, SIP -> 48;
             default -> 0;

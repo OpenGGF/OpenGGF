@@ -529,21 +529,128 @@ class HouseTest {
     }
 
     private void letTheHatFly(int rings) {
+        letTheHatFly(rings, false);
+    }
+
+    private void letTheHatFly(int rings, boolean fromRight) {
         p.shelf.files.put("night.sav", "Mansion/2|cloak|1|0|0|" + rings + "|0|0");
         p.h = new House(p.shelf);
         p.press(A);
+        if (fromRight) p.walkTo(225);
         p.hold(A, 66);
-        for (int i = 0; i < 200 && !p.h.tug.canHeave(); i++) p.hold(LEFT, 1);
-        p.press(LEFT | A);
+        int lean = p.h.tug.side > 0 ? LEFT : RIGHT;
+        for (int i = 0; i < 200 && !p.h.tug.canHeave(); i++) p.hold(lean, 1);
+        p.press(lean | A);
         for (int i = 0; i < 100 && p.h.tug.phase != Tug.Phase.DODGE; i++) p.waitFor(1);
         assertEquals(Tug.Phase.DODGE, p.h.tug.phase);
+        assertEquals(fromRight ? 1 : -1, Integer.signum(p.h.x - Umbrella.X));
+    }
+
+    private void aimAtStand() {
+        House h = p.h;
+        assertFalse(Umbrella.under(h.x));
+        p.waitFor(36);
+        p.hold(h.x < Umbrella.X ? RIGHT : LEFT, 11);
+        p.waitFor(Umbrella.TRACK - 47);
+        var hat = h.tug.volley.shots[0];
+        assertTrue(hat.locked());
+        assertEquals(h.x, hat.target);
+        assertTrue(h.props.umbrella.linedUp);
+        // A left-handed player has the C button at Swoosh's eye level.
+        int left = RoomView.camera(h, 320, true);
+        assertTrue(h.tug.x - left >= 75 && h.tug.x - left <= 245);
+        assertTrue(hat.windup - left >= 64 && hat.windup - left <= 256);
+    }
+
+    @Test void baitFromEitherDoorAndEscapeEitherWayForAFreshTapToFinish() {
+        for (boolean fromRight : new boolean[]{false, true}) for (int step : new int[]{LEFT, RIGHT}) {
+            letTheHatFly(1, fromRight);
+            aimAtStand();
+            House h = p.h;
+            int mark = h.x;
+            p.waitFor(Volley.WARN);
+            p.hold(step, Volley.FLIGHT);
+            assertEquals(mark, h.tug.volley.shots[0].target);
+            assertEquals(Tug.Phase.SNAG, h.tug.phase);
+            assertEquals(House.SPRING, h.sound);
+            assertEquals(1, h.tug.hits);
+            p.waitFor(Umbrella.TAUT + 6);
+            assertEquals(Prompt.Cue.TAP, Prompt.cue(h, 0));
+            p.press(START);
+            p.waitFor(120);
+            p.press(B);
+            assertEquals(1, new House(p.shelf).journal.step);
+            p.press(step == LEFT ? A : C);
+            assertEquals(Tug.Phase.HEAVE, h.tug.phase);
+            assertEquals(h.tug.needed, h.tug.hits);
+            p.waitFor(Tug.HEAVE + Tug.SIP + Tug.POP);
+            var saved = new House(p.shelf).journal;
+            assertEquals(2, saved.step);
+            assertEquals(1, saved.courage);
+            assertEquals(2, saved.bolts());
+            assertEquals(2, saved.foil);
+        }
+    }
+
+    @Test void campingOnTheStandStillHurtsAndAHeldButtonLetsTheOpeningPass() {
+        letTheHatFly(1);
+        aimAtStand();
+        p.waitFor(Volley.WARN + Volley.FLIGHT);
+        assertTrue(p.h.tug.volley.loose());
+        assertEquals(House.Tip.RING, p.h.tip());
+        letTheHatFly(1);
+        aimAtStand();
+        p.hold(LEFT, 18);
+        p.hold(A, Volley.WARN + Volley.FLIGHT - 18 + Umbrella.TAUT);
+        assertEquals(Tug.Phase.SNAG, p.h.tug.phase);
+        assertEquals(Prompt.Cue.LIFT, Prompt.cue(p.h, 0));
+        p.hold(A, Umbrella.WINDOW);
+        assertEquals(Tug.Phase.PULL, p.h.tug.phase);
+        assertEquals(1, p.h.tug.hits);
+        assertEquals(0, p.h.tug.misses);
+        assertEquals(1, p.h.journal.courage);
+        assertTrue(p.h.tug.gold);
+        // A missed opportunity is still a winnable two-pull fight.
+        int pulls = 0;
+        for (int i = 0; i < 750 && p.h.page == ROOM; i++) {
+            var t = p.h.tug;
+            assertNotEquals(Tug.Phase.DODGE, t.phase);
+            int lean = t.side < 0 ? RIGHT : LEFT;
+            if (t.canHeave() && t.goldAge == 13) {
+                pulls++;
+                p.press(lean | A);
+            } else p.hold(lean, 1);
+        }
+        assertEquals(2, pulls);
+        assertEquals(House.Line.SCARF, p.h.line);
+        assertEquals(2, new House(p.shelf).journal.step);
+    }
+
+    @Test void aPlayerCanDiscoverTheShortcutInAScarfRematch() {
+        p.shelf.files.put("night.sav", "Mansion/2|cloak|1|0|0|3|0|0");
+        p.h = new House(p.shelf);
+        p.press(A);
+        p.catchOne(26); // ordinary dodge, no gold ribbon
+        assertEquals(0, p.h.journal.foil);
+        p.press(START);
+        p.press(DOWN);
+        p.press(DOWN);
+        p.press(A);
+        p.press(A);
+        assertEquals(ENCORE, p.h.page);
+        p.reelIn(66, true);
+        assertEquals(BOOK, p.h.page);
+        var saved = new House(p.shelf).journal;
+        assertEquals(2, saved.foil);
+        assertEquals(2, saved.step);
+        assertEquals(2, saved.bolts());
     }
 
     @Test void aMarkedHatLocksOntoTheRugAndAMovingPlayerCanSaveTheLastRing() {
         letTheHatFly(1);
         House h = p.h;
         var shot = h.tug.volley.shots[0];
-        p.waitFor(Volley.LIFT);
+        p.waitFor(Umbrella.TRACK);
         int mark = h.x;
         assertEquals(mark, shot.target);
         assertTrue(shot.locked());
@@ -551,7 +658,7 @@ class HouseTest {
                 piece.kind == RoomProps.Kind.RED_HAT && piece.shot == shot));
         p.press(START);
         p.waitFor(120);
-        assertEquals(Volley.LIFT, shot.age);
+        assertEquals(0, shot.sinceLock());
         p.press(B);
         p.hold(RIGHT, 13);
         assertTrue(h.x > mark + Volley.RADIUS);
@@ -575,13 +682,14 @@ class HouseTest {
 
     @Test void missingAThrownRingCostsOneAndTheLastOneTakesYouToTea() {
         letTheHatFly(3);
-        p.waitFor(180);
+        p.waitFor(Umbrella.TRACK + Volley.WARN + Volley.FLIGHT + Volley.BOUNCE);
         assertEquals(Tug.Phase.PULL, p.h.tug.phase);
         assertEquals(2, p.h.journal.courage);
         assertEquals(2, new House(p.shelf).journal.courage);
         letTheHatFly(1);
-        p.waitFor(210);
+        p.waitFor(Umbrella.TRACK + Volley.WARN + Volley.FLIGHT + Volley.BOUNCE);
         assertEquals(House.Line.TEA, p.h.line);
+        p.waitFor(20);
         p.press(A);
         assertEquals(LAB, p.h.page);
         assertEquals(3, p.h.journal.courage);

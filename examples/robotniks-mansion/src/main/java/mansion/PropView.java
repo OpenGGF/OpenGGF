@@ -33,7 +33,10 @@ final class PropView {
                 clock(c, props, 220 - left);
                 picture(c, left, 352, shift, 65, 0, tilt, lean);
             }
-            case CLOAK -> picture(c, left, 220, shift, 56, 1, tilt, lean);
+            case CLOAK -> {
+                picture(c, left, 220, shift, 56, 1, tilt, lean);
+                UmbrellaView.stand(c, a, h, left);
+            }
             case TEA -> picture(c, left, 118, shift, 57, 2, tilt, lean);
             case DINING -> picture(c, left, 240, shift, 58, 2, tilt, lean);
             case GALLERY -> picture(c, left, 247, shift, 65, 1, tilt, lean);
@@ -60,7 +63,8 @@ final class PropView {
                 if (p.impact > 0) a.icon(c, 21, x + p.kind.radius, 172 + p.impact);
                 if (p.returning()) a.icon(c, 19 + i % 2, x - 11, y + 5);
             }
-            boolean lit = Light.on(h, p.x) || Light.beam(h, p.x, y);
+            boolean lit = Light.on(h, p.x) || Light.beam(h, p.x, y)
+                    || t.stand && !p.loose && p.homeX == Umbrella.X;
             a.piece(c, p.kind, p.angle, x, y, lit ? a.plain : p.loose ? a.moon : a.cold,
                     lit ? a.upsideDown : a.blueTurn);
         }

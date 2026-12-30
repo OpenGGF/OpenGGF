@@ -55,7 +55,8 @@ final class RoomProps {
             if (shot != null) {
                 // The spell breaks. Give the actual object back to gravity.
                 shot = null;
-                toss(x > 240 ? -54 : 54, 61);
+                if (t.phase == SNAG) toss(t.side * 83, 144);
+                else toss(x > 240 ? -54 : 54, 61);
                 impact = 7;
             }
             return false;
@@ -136,6 +137,7 @@ final class RoomProps {
 
     final Draught wind = new Draught();
     final Dust dust = new Dust();
+    final Umbrella umbrella = new Umbrella();
     final Piece[] pieces = new Piece[9];
     int count, rocking, door, hands;
     private int swing, cool;
@@ -153,6 +155,7 @@ final class RoomProps {
     void set(Room room) {
         dust.set(room);
         wind.clear();
+        umbrella.reset();
         count = rocking = swing = door = cool = hands = 0;
         switch (room) {
             case HALL -> {
@@ -169,7 +172,7 @@ final class RoomProps {
                 put(Kind.HAT, 99, 47);
                 put(Kind.RED_HAT, 128, 47);
                 put(Kind.HAT, 123, 80);
-                put(Kind.RED_HAT, 207, 129).aim(0);
+                put(Kind.RED_HAT, Umbrella.X, Umbrella.HAT).aim(0);
                 put(Kind.HAT, 239, 129);
                 put(Kind.HAT, 356, 80);
             }
@@ -252,7 +255,7 @@ final class RoomProps {
         boolean flash = t.phase == FLASH;
         boolean heave = t.phase == HEAVE;
         boolean kick = pull && (age == 2 || t.tow.kickStarted());
-        boolean gust = heave && age == 5 || t.phase == CROSS && age == Tug.TURN;
+        boolean gust = heave && age == 5 || t.phase == CROSS && age == Tug.TURN || t.phase == SNAG && age == 8;
         boolean pop = t.phase == POP;
         boolean suction = pull && t.braced();
         if (flash && age == 1 || kick) swing += side * 39;
@@ -267,6 +270,13 @@ final class RoomProps {
         for (int i = 0; i < count; i++) {
             Piece p = pieces[i];
             if (p.possessed(t)) continue;
+            // Keep this particular hat on the spring until Swoosh lifts
+            // it for the throw. After impact it tumbles like the others.
+            if (t.stand && p.kind == Kind.RED_HAT && p.slot == 0 && !p.loose) {
+                p.y = Umbrella.hatHeight(clockTick);
+                p.angle = p.y == p.homeY ? 0 : RoomView.wave(clockTick, 18, 2) & 15;
+                continue;
+            }
             if (p.impact > 0) p.impact--;
             if (p.returning() || p.loose && (pop && age >= 11 + i * 2 || t.phase == HIDDEN)) {
                 p.tidy();

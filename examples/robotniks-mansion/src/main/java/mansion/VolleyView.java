@@ -42,7 +42,21 @@ final class VolleyView {
             var s = p.shot;
             if (s == null) continue;
             int x = p.x - left, mark = s.target - left;
-            if (s.locked()) {
+            if (h.tug.stand && !s.locked()) {
+                // Open sights follow the shoes. Only a fixed target gets
+                // the solid red cross and the full dotted flight path.
+                int gap = 22 - 12 * s.age / Umbrella.TRACK;
+                for (int d = -1; d <= 1; d += 2) {
+                    int edge = mark + d * gap;
+                    a.solid(c, edge - 1, 185, 3, 7, red);
+                    a.solid(c, d < 0 ? edge : edge - 6, 189, 7, 3, red);
+                    a.solid(c, edge, 186, 1, 5, white);
+                }
+                for (int k = 1; k < 8; k++) {
+                    int px = x + (mark - x) * k / 8, py = p.y + (165 - p.y) * k / 8;
+                    a.solid(c, px, py, 2, 2, k == s.age / 3 % 8 ? white : red);
+                }
+            } else if (s.locked()) {
                 cross(c, mark, 188, s.age);
                 if (!s.flying()) {
                     // Dotted line follows the dart's path, behind the object
@@ -61,11 +75,11 @@ final class VolleyView {
                     a.piece(c, p.kind, p.angle, tail, p.y - 10 * n, trail, trail);
                 }
             }
-            object(c, p.kind, p.angle, x, p.y, s.age);
+            object(c, p.kind, p.angle, x, p.y, s.age, s.sinceLock());
         }
         for (int i = 0; i < v.count; i++) {
             Volley.Shot shot = v.shots[i];
-            int landed = shot.age - Volley.THROW - Volley.FLIGHT;
+            int landed = shot.sinceLanding();
             if (landed >= 0 && landed < 14) {
                 int mark = shot.target - left;
                 // A low, outward puff marks the spot after the cross goes
@@ -84,11 +98,11 @@ final class VolleyView {
         a.warning(c, age / 6 % 2 * 48, 64, 48, 16, x, y, a.plain);
     }
 
-    private void object(SceneCanvas c, RoomProps.Kind kind, int angle, int x, int y, int age) {
-        boolean bright = age >= Volley.THROW - 12 || age / 7 % 2 == 1;
-        if (age < Volley.THROW) {
+    private void object(SceneCanvas c, RoomProps.Kind kind, int angle, int x, int y, int age, int sinceLock) {
+        boolean bright = sinceLock >= Volley.WARN - 12 || age / 7 % 2 == 1;
+        if (sinceLock < Volley.WARN) {
             a.warning(c, age / 5 % 2 * 64, 0, 64, 64, x, y, a.plain);
-            if (age >= Volley.LIFT)
+            if (sinceLock >= 0)
                 a.warning(c, 96 + age / 5 % 2 * 16, 64, 16, 24, x, Math.max(40, y - 29), a.plain);
         }
         a.piece(c, kind, angle, x, y + 1, spark, spark);
@@ -109,7 +123,7 @@ final class VolleyView {
             if (age >= Volley.LIFT) cross(c, x, drop + 93, age);
             int distance = compact ? 27 : 65;
             object(c, RoomProps.Kind.POT, RoomView.wave(age, 16, 2) & 15,
-                    x + distance - n * distance / (Volley.FLIGHT - 2), drop + 58 + 2 * n, age);
+                    x + distance - n * distance / (Volley.FLIGHT - 2), drop + 58 + 2 * n, age, age - Volley.LIFT);
         } else if (age < impact + 16) a.object(c, 8 + (age - impact) / 2, x, drop + 80);
     }
 }

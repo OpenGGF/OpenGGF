@@ -89,12 +89,16 @@ final class Dust {
         Draught wind = h.props.wind;
         int jet = h.x + h.face * Light.offset(h);
         boolean blast = t.phase == FLASH && t.age == 1 || t.phase == HEAVE && t.age == 5;
-        boolean suction = t.phase == PULL || t.phase == SIP;
+        boolean suction = t.phase == PULL || t.phase == SIP || t.phase == SNAG;
         if (move != 0 && time % 3 == 0) {
             int sign = Integer.signum(move);
             lift(h.x - sign * 9, 182, -sign, Math.abs(move) > 2 ? 2 : 1);
         }
         if (blast) lift(jet, 169, h.face, 6);
+        if (t.phase == SNAG && t.age == 4) {
+            lift(Umbrella.X, 167, -1, 5);
+            lift(Umbrella.X, 167, 1, 5);
+        }
         if (room == Room.HALL && t.phase == FLASH && t.age == 7) lift(220, 65, -1, 5);
         for (int i = 0; i < h.props.count; i++) {
             var p = h.props.pieces[i];

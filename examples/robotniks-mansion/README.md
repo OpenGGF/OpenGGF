@@ -68,6 +68,11 @@ object will land where the cross was. If it clips you, chase your ring
 before it stops bouncing. Some guests throw in pairs. One might still
 be taking aim while you dodge the other.
 
+In the Cloakroom, watch what happens to the red hat when you walk in.
+The marks follow your feet until they close into a cross. Pick a spot
+for the hat to land, then step clear. There’s a way to catch Swoosh
+in two pulls. You can still finish in three if you miss the chance.
+
 Each boss makes a grand entrance the first time you meet. Press the
 lamp button to skip it, or visit the sticker book for a repeat performance.
 
@@ -112,6 +117,11 @@ stickers and gold ribbons, even if you already finished that wing.
   pulls. It marks up to three places on the rug and tracks one loose ring.
   [VolleyView](src/main/java/mansion/VolleyView.java) shows which pieces of
   furniture are dangerous. Everything else can bounce off you harmlessly.
+- [Umbrella](src/main/java/mansion/Umbrella.java) springs open at the
+  start of the Cloakroom to show what the stand can do. The same patch of
+  rug that makes the umbrella twitch during aiming trips the spring on
+  impact. [Tug](src/main/java/mansion/Tug.java) gives you a moment to
+  heave before the scarf comes loose. Missing it costs no ground.
 - [Journal](src/main/java/mansion/Journal.java) stores stable room names and a
   versioned checkpoint. Doors and brass nuts follow the guests already found.
 - [Art](src/main/java/mansion/Art.java) assembles one sheet on scene entry.
@@ -167,6 +177,10 @@ waits for each hint. Replace `--every 3000` with `--every 0 --frames "$out/frame
 to keep all 60 frames per second. Change `--width` to 320, 352, 528 or
 800 to check another display size with the same inputs.
 
+Pass `dodge` or `umbrella` to play the two routes through Swoosh’s catch,
+or `dust` to walk past the window and turn the torch. The three recordings
+begin with the same trip through the hall.
+
 ## Art and sound
 
 The following original pixel art is by the OpenGGF contributors under
@@ -184,6 +198,7 @@ studies only. No concept pixels are included.
 | `guests.png` | Drew the bellhop, scarf attendant, cook and lid in 64-pixel cells. Used enlarged local poses as a guide to proportions, then drew the outfits, tails, whiskers and expressions from scratch. |
 | `cards.png` | Drew enamel watch faces, chain links, brass trim, a ribbon, target marks and warning sparks on the same grid. The game adds portraits from the guest sheets and sets the gold lettering in the player's language. |
 | `kit.png`, `details.png` | Drew the horn, wheels, coupling, invitation, sparkles, trinkets and catch effects. Aligned the horn to enlarged native hand positions in a local preview. The game packs eight tiny dust shapes into the space the stippled beam used to occupy. |
+| `umbrella.png` | Plotted the brass stand, spring, silk folds, scarf knot and arrows by hand with a scripted pixel brush in [Aseprite](tools/art/umbrella.aseprite). Export the visible layers at 1×. The game mirrors the two half canopies on the 32 × 160 strip. |
 | `props.png` | Drew the letters, cups, hats, clock parts, paintings, curtain hems, control symbols, three sizes of a temple mark and wind strokes. Drew and inspected the rotations on the same grid. |
 | `kitchen.png` | Drew a copper stove, crockery and workbench around a chalk drawing of the horn. |
 | `manor.png` | Drew the moonlit house, trees, clouds and ironwork in layers on the pixel grid. |

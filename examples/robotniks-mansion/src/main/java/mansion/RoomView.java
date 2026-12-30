@@ -61,6 +61,9 @@ final class RoomView {
         int left = width >= 480 ? (480 - width) / 2 : Math.clamp(focus - width / 2, 0, 480 - width);
         if (touch) {
             int inset = Math.min(144, width * 3 / 8);
+            // Leave room for the opening bounce on either pad layout.
+            if (t.stand && (t.phase == HIDDEN || t.phase == PEEK || t.phase == FLASH))
+                inset = Math.min(inset, Math.max(100, width - 220));
             left = Math.clamp(left, h.x - width + inset, h.x - inset);
         }
         if (h.arrival.staged()) return ArrivalView.camera(h, width, touch, left);
@@ -83,7 +86,16 @@ final class RoomView {
             left = Math.clamp(left, far - width + inset, near - inset);
             if (touch) left = Math.clamp(left, h.x - width + 106, h.x - 106);
         }
-        if (touch && t.phase != HIDDEN) left = Math.clamp(left, t.x - width + 42, t.x - 42);
+        if (touch && t.phase != HIDDEN) {
+            // Keep Swoosh's face and the hat between the two columns of
+            // buttons. In left-handed mode the C button is at eye level.
+            if (t.stand && t.phase == DODGE && t.volley.shots[0].active()) {
+                int hat = t.volley.shots[0].windup;
+                left = Math.clamp(left, hat - width + 64, hat - 64);
+            }
+            int margin = t.stand && (t.phase == DODGE || t.phase == SNAG) ? 75 : 42;
+            left = Math.clamp(left, t.x - width + margin, t.x - margin);
+        }
         int jolt = t.phase == HEAVE && t.age < 5 ? 2 - t.age
                 : t.phase == PULL && t.tow.kickStarted() ? t.side * 2 : 0;
         return Math.clamp(left + jolt, -160, 640 - width);
@@ -274,7 +286,13 @@ final class RoomView {
         if (t.phase == PULL && t.tow.aboutToKick()) size += 9;
         int row = pose(t);
         boolean hit = (t.phase == FLASH || t.phase == HEAVE) && age < 4;
-        SceneDraw style = t.side > 0 ? hit ? a.flash : a.plain : hit ? a.flashFlip : a.flip;
+        // Swoosh turns to flee as the trailing scarf hooks the finial.
+        boolean caught = t.phase == SNAG && age >= 10;
+        if (caught) {
+            frame = age < Umbrella.TAUT ? 3 : 4;
+            UmbrellaView.scarf(c, a, h, left);
+        }
+        SceneDraw style = (t.side > 0) != caught ? hit ? a.flash : a.plain : hit ? a.flashFlip : a.flip;
         if (t.guest == Tug.Guest.DUET) partner(c, left, frame, size, style);
         a.guest(c, row, frame, x, y, size, style);
         if (t.phase == FLASH && age < 15) a.icon(c, 13, x, y - 32);
@@ -379,10 +397,11 @@ final class RoomView {
         int x1 = h.x - left + h.face * Light.offset(h), dx = t.x - left - x1, dy = t.y - Light.height(h);
         int n = Math.max(5, (Math.abs(dx) + Math.abs(dy)) / 8);
         boolean pull = t.phase == PULL;
-        int filled = t.phase == HEAVE ? n : pull ? t.tow.progress(n) : 0;
+        int filled = t.phase == HEAVE || t.canHeave() ? n : pull ? t.tow.progress(n) : 0;
         boolean slipping = t.phase == SLIP || t.stun > 0;
         int sag = t.phase == PULL ? Math.clamp(14 - t.tow.extension(), 0, 20)
-                : t.phase == CROSS ? -22 : t.phase == DODGE ? 24 : 11;
+                : t.phase == CROSS ? -22 : t.phase == DODGE ? 24
+                : t.phase == SNAG ? Tug.ease(24, 0, t.age, Umbrella.TAUT) : 11;
         // The chain runs into the horn as Sonic gains ground and out
         // through his hands when the guest gets the upper hand.
         boolean dragging = pull && t.tow.sliding();
@@ -506,7 +525,9 @@ final class RoomView {
         if (pulling) {
             int w = 80, from = gauge - w / 2;
             band(c, from, 7, w, 23, t.canHeave() ? goldPaint : cyanPaint);
-            if (t.phase == PULL) {
+            if (t.phase == SNAG) {
+                a.solid(c, from + 5, 24, Math.min(70, 70 * t.age / Umbrella.TAUT), 3, goldPaint);
+            } else if (t.phase == PULL) {
                 int progress = t.tow.progress(70);
                 a.solid(c, from + 5, 24, progress, 3, t.canHeave() ? goldPaint : cyanPaint);
                 if (t.canHeave() && !t.lesson)

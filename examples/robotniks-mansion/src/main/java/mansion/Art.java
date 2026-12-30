@@ -16,7 +16,8 @@ import com.openggf.mods.scene.art.StockSceneArt;
  * Room plates are independent, so changing the light needs no texture update.
  */
 final class Art {
-    record Source(byte[][] rooms, byte[] guests, byte[] kit, byte[] manor, byte[] logo, byte[] kitchen, byte[] details, byte[] album, byte[] props, byte[] company, byte[] cards) { }
+    record Source(byte[][] rooms, byte[] guests, byte[] kit, byte[] manor, byte[] logo, byte[] kitchen,
+                  byte[] details, byte[] album, byte[] props, byte[] company, byte[] cards, byte[] umbrella) { }
 
     static final int WALK = 0, RUN = 8, PUSH = 12, SKID = 16, IDLE = 20, LOOK = 25, HURT = 26,
             SPIN = 27, TAILS = 32, RING = 40, DOCTOR = 44, SHIP = 54, DUCK = 55;
@@ -53,7 +54,7 @@ final class Art {
         kitchen = decoder.png(source.kitchen);
         cards = decoder.png(source.cards);
         sheet = assemble(decoder.png(source.guests), decoder.png(source.kit), decoder.png(source.details),
-                decoder.png(source.props), decoder.png(source.company), decoder.rom());
+                decoder.png(source.props), decoder.png(source.company), decoder.png(source.umbrella), decoder.rom());
     }
 
     private static void copy(int[] pixels, int x, int y, SceneImage page) {
@@ -63,12 +64,14 @@ final class Art {
     }
 
     private SceneImage assemble(SceneImage guests, SceneImage kit, SceneImage details, SceneImage props,
-                                SceneImage company, SceneRomArt rom) {
+                                SceneImage company, SceneImage umbrella, SceneRomArt rom) {
         int[] pixels = new int[WIDTH * HEIGHT];
         copy(pixels, 0, 0, guests);
         copy(pixels, 0, 256, kit);
         copy(pixels, 0, DETAILS, details);
         copy(pixels, 0, PROPS, props);
+        // 32 x 160 left between the temple marks and the control icons.
+        copy(pixels, 480, PROPS + 736, umbrella);
         motes(pixels);
         copy(pixels, 512, 0, company);
         looseHorn(pixels, details);
@@ -264,6 +267,10 @@ final class Art {
 
     void prop(SceneCanvas c, int u, int v, int size, int x, int y, SceneDraw style) {
         c.drawRegion(sheet, u, PROPS + v, size, size, x - size / 2, y - size / 2, size, size, style);
+    }
+
+    void umbrella(SceneCanvas c, int sx, int sy, int w, int h, int x, int y, SceneDraw ink) {
+        c.drawRegion(sheet, 480 + sx, PROPS + 736 + sy, w, h, x, y, w, h, ink);
     }
 
     void piece(SceneCanvas c, RoomProps.Kind kind, int angle, int x, int y, SceneDraw normal, SceneDraw inverted) {

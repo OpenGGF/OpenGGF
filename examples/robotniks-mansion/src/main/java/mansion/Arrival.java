@@ -132,7 +132,7 @@ final class Arrival {
             default -> 0;
         };
         if (done) {
-            t.hide(Tug.Guest.PORTER, Room.HALL.firstX, true, 0, false);
+            t.hide(Room.HALL, Tug.Guest.PORTER, Room.HALL.firstX, true, 0, false);
             h.face = -1;
             set(Beat.TOSS);
         }

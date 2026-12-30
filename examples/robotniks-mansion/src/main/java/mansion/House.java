@@ -25,7 +25,7 @@ final class House {
     static final int RING = 0x33, SKID = 0x36, BUBBLE = 0x38, FLASH_SOUND = 0x42, SPIN = 0x3c,
             GRAB = 0x4a, POP_SOUND = 0x63, CLICK = 0x5b, PAGE = 0x56,
             CROSS_SOUND = 0x51, TICK = 0x65, CLUNK = 0x49, DOOR = 0x58, FIT = 0x3a,
-            WIND = 0xce, GALE = 0xcf, RING_LOSS = 0xb9, READY = 0xa7;
+            WIND = 0xce, GALE = 0xcf, RING_LOSS = 0xb9, READY = 0xa7, SPRING = 0xb1, LATCH = 0x9a;
     private static final int FOYER_START = 144;
     static final int ACTION = A | C;
     static final int ACCEPT = ACTION | START;
@@ -159,7 +159,7 @@ final class House {
     private void hide() {
         Room r = journal.room;
         lesson.reset();
-        tug.hide(r.guest(journal.step), r.hidingPlace(journal.step), journal.step == 0,
+        tug.hide(r, r.guest(journal.step), r.hidingPlace(journal.step), journal.step == 0,
                 journal.gear, (r == Room.DINING || r == Room.TOWER) && journal.step == r.first);
     }
 
@@ -177,8 +177,11 @@ final class House {
     boolean canBuy() { return journal.canBuy(); }
     boolean playing() { return page == Page.ROOM || page == Page.ENCORE; }
     Room place() {
-        if (page != Page.ENCORE) return journal.room;
-        return switch (practice.guest) {
+        return page == Page.ENCORE ? encore(practice.guest) : journal.room;
+    }
+
+    static Room encore(Tug.Guest guest) {
+        return switch (guest) {
             case PORTER -> Room.HALL;
             case SCARF -> Room.CLOAK;
             case SERVICE -> Room.DINING;
@@ -238,6 +241,7 @@ final class House {
             case STEAM -> Tip.DUCK;
             case CHORUS -> Tip.HELP;
             case DODGE -> tug.volley.loose() ? Tip.RING
+                    : tug.stand && !tug.volley.shots[0].locked() ? Tip.NONE
                     : tug.volley.hurt == 0 && tug.volley.aiming(tug.age) ? Tip.DODGE : Tip.NONE;
             case FLASH, PULL -> tipTicks > 0 && !tug.canHeave() ? toast : Tip.NONE;
             case CROSS -> Tip.TURN;
@@ -473,6 +477,10 @@ final class House {
         }
         if (playing()) {
             if (tug.lesson && !arrival.staged()) lesson.observe(this, (pressed & ACTION) != 0);
+            if (tug.stand) {
+                int spring = props.umbrella.step(tug, clock);
+                if (sound == 0) sound = spring;
+            }
             RoomProps.Kind hit = props.step(tug, clock, !lit() && missTime == 0);
             props.dust.step(this);
             if (hit != null && sound == 0) sound = switch (hit) {
@@ -507,7 +515,8 @@ final class House {
         suspended = new Visit(x, face, speed, clock, toast, tipTicks, shine, glow, missTime, card);
         tug = practice;
         props = rehearsal;
-        tug.hide(Tug.Guest.values()[spreads[cursor]], 240, false, journal.gear, false);
+        Tug.Guest guest = Tug.Guest.values()[spreads[cursor]];
+        tug.hide(encore(guest), guest, 240, false, journal.gear, false);
         x = 142;
         face = 1;
         speed = clock = tipTicks = shine = glow = missTime = 0;
@@ -734,6 +743,7 @@ final class House {
                 case SHUSH -> sound = PAGE;
                 case STEAM -> sound = GALE;
                 case CHORUS -> sound = FIT;
+                case SNAG -> sound = SPRING;
                 case DODGE -> {
                     tipTicks = 0;
                     sound = WIND;

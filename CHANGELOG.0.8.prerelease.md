@@ -16,7 +16,9 @@ under the matching area heading; see the
 
 - In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), dust
   drifts through the moonlight. Turn the torch away and the specks keep
-  glowing as they float past.
+  glowing as they float past. In the cloakroom, watch where the hat
+  lands. There’s a way to catch Swoosh in two pulls. You can try it
+  again from his sticker.
 
 - The hills and water on **Putt Putt Paradise**'s title screen now move
   smoothly. They used to jump along eight pixels at a time. Thanks to
