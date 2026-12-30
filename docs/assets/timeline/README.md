@@ -52,11 +52,30 @@ When a build is only interesting for its **sound** (early audio-engine work), sh
 
 ## April to December 2026
 
-The August live captures and the 2 September title screen show 0.6 in development. The later
-zone tests include positioned starts, and the October card battle jumps into a room.
-The December films and articles also illustrate earlier changes. Date the event and
-identify later footage in the caption. Record the source, build if known, time range
-and evidence for the date. Summarise these in the PR notes.
+Use the recording from the time, or run the original build again. If neither
+is available, leave the entry without a picture. A release gets its own tag.
+For a bug, keep the last broken build as well as the fix. Write down the
+revision, source recording, time window and any positioned start in the PR.
+
+In December we went back to these builds to fill gaps in the recordings.
+
+| Picture | Build | How we got it |
+| --- | --- | --- |
+| Hydrocity | `v0.5.20260411` | Act 1 from the top of the waterfall |
+| Marble Garden, Carnival Night | `c2a8f0310a`, `158d1f4cbf` | Act 1, starting above the platforms and the barrel respectively |
+| Emerald Hill rewind | `077cee8534`, `235579e445` | Hold Right, then R, in the May and July builds |
+| Sonic 2 title | `b5138c65ac`, `e1aa0c3e30` | Set both builds to 16:9 and let the titles run |
+| IceCap | `3490f1d05f`, `1acf9fe66d` | Hold Right from the start of Act 1, then take the same four seconds from each run |
+| Sonic 1 title | `v0.6.20260911` | Published Java download |
+| Discover | `v0.8.20261228.1` | Open the live list in the released Mod Manager on 30 December |
+| Crabmeat | `v0.8.20261229`, `v0.8.20261229.1` | Green Hill Act 1 with Knuckles, frame 21 from the same start by the sunflower |
+| Tails | `v0.8.20261229.1`, `2b06406c37` | Green Hill Act 1, frame 59. The release picture matched the original test capture byte for byte. The second picture comes from the fix itself. |
+
+The April and IceCap clips use each build's game loop for tests and its own
+renderer. The title screens and Emerald Hill runs use the desktop game on an
+isolated display. The Green Hill stills use `GameplayCaptureTool`. Other
+gameplay clips come from the original development recordings, including
+positioned zone checks and the jump straight into a card battle.
 
 - For a comparison, put the earlier recording first and use the same time window for
   both sides. The Sky Sanctuary pair, for example, uses `--start 1 --len 3` on each

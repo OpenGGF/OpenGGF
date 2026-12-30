@@ -3,7 +3,8 @@
 *A captioned gallery of the engine clawing its way toward accuracy: a prologue reaching back
 to a 2015 build, then the main run from Dec 2025 → Dec 2026. James and Farrell sent each other
 the early clips as they went along. Later on we kept test recordings and made a fair few
-films. Where the footage comes from a different build, we've said so.
+films. We went back to the original builds in December 2026 to record some of the
+clips we were missing.
 [The AI Journey](ai-journey.md) has the longer story. This page is just the receipts,
 in order, bugs and all.*
 
@@ -223,21 +224,19 @@ decompressed straight from the ROM** — the moment the first ChatGPT-assisted K
 
 ## Getting out of Angel Island (Apr – May 2026)
 
-*I stopped writing this in April. We did carry on working on the game. The gameplay GIFs
-for April to August come from the 0.6 recordings on 27 and 28 August, apart from
-Flappy Tails, which is from the December film.*
+I stopped writing this in April. We did carry on working on the game.
 
-**2026-04-11** — [**0.5**](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.5.20260411). We could beat the Angel Island boss, let the animals out and go straight into **Hydrocity**. Here's Sonic getting spat back out of the water.
+**2026-04-11** — [**0.5**](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.5.20260411). We could beat the Angel Island boss, let the animals out and go straight into **Hydrocity**. Here's the start of Hydrocity. It's quite a long way down.
 
-![Sonic takes a bubble shield through Hydrocity until a water jet fires him up a shaft](../assets/timeline/hydro.gif)
+![Sonic falls down the waterfall, past the windows and onto the floor of Hydrocity Act 1](../assets/timeline/hydro.gif)
 
-**2026-04-16** — **Marble Garden's swinging platforms** go in. Getting one to swing and getting Sonic to land on it in a ball turned out to be two separate jobs.
+**2026-04-16** — **Marble Garden's swinging platforms**. Three to choose from. Missed the lot.
 
-![Sonic and Tails jump between platforms hanging from strings of stone balls in Marble Garden](../assets/timeline/marble-garden.gif)
+![Sonic falls between three rotating platforms and picks up a string of rings on the slope below](../assets/timeline/marble-garden.gif)
 
-**2026-04-17** — **Carnival Night's barrel** goes in. You can all stop jumping on it now.
+**2026-04-17** — **Carnival Night**. I don't remember getting past the barrel being quite this easy.
 
-![Sonic bounces past a red and white barrel and loses his rings by the monitors in Carnival Night](../assets/timeline/carnival.gif)
+![Sonic drops onto a red and white barrel, comes out underneath it and runs down the slope](../assets/timeline/carnival.gif)
 
 **2026-04-27** — Give OpenGGF the same button presses as the original game in BizHawk and see how far it gets before something disagrees. On the 25th we were looking at **Tails' jump**. Two days and several thousand frames later we were still on Angel Island.
 
@@ -245,47 +244,33 @@ Flappy Tails, which is from the December film.*
 
 **2026-05-04** — We'd been recording the camera position as well. What happens if we actually **check it**? In Angel Island we'd already got the camera height wrong by six pixels on frame 289.
 
-![Sonic jumps off the Tornado over the sea on the way to Angel Island](../assets/timeline/plane.gif)
+**2026-05-08** — **Rewind** was for debugging. Now you can switch it on in the config, hold R and have another go yourself. [How rewind works](https://openggf.com/news/2026-12-04-how-rewind-works/).
 
-**2026-05-08** — **Rewind** was for debugging. Now you can switch it on in the config, hold R and have another go yourself. *(Later build, from the December [rewind write-up](https://openggf.com/news/2026-12-04-how-rewind-works/).)*
-
-![Rings fly back towards Sonic over the Emerald Hill bridge with 9.5 seconds left on the rewind meter](../assets/timeline/rewinding.png)
+![Sonic runs down a hill in Emerald Hill, backs up it as the timer runs backwards and has another go](../assets/timeline/rewinding.gif)
 
 ---
 
-## Snowboarding, borrowing the Egg Mobile and putting the fish back (Jun – Aug 2026)
+## More sea, more snow and a very early Flybot (Jun – Aug 2026)
 
-**2026-06-11** — We can **pick up rings on the snowboard** in IceCap. Handy, given where we've put the rings.
+**2026-06-01** — **Widescreen**. We'd made the Sonic 2 title screen 80 pixels wider. Somebody needed to tell the sea.
 
-![Sonic snowboards downhill and collects a line of rings across the snow](../assets/timeline/snowboard.gif)
+![The Sonic 2 logo is off to the left and the sea stops short of the right edge](../assets/timeline/wide-before.gif)
+![The logo sits in the middle and the water stretches all the way across](../assets/timeline/wide-after.gif)
 
-**2026-06-29** — The end of **Launch Base Act 2** goes into develop. Sonic's borrowed the Egg Mobile. Knuckles has an objection.
+**2026-06-11** — **IceCap**. Same hill, same snowboard, same rings. Have a look at the ring counter.
 
-![Knuckles winds up to punch Sonic out of the Egg Mobile beside the Launch Base scaffolding](../assets/timeline/launch-base.gif)
+![Sonic snowboards through two lines of rings and still has none](../assets/timeline/no-rings.gif)
+![On the same descent the rings disappear in sparkles and the counter reaches 20](../assets/timeline/snowboard.gif)
 
-**2026-06-29** — Our **Casino Night Act 1** replay in Sonic 2 makes it through. This is a different run in August. Keep an eye on Tails. Any of them.
+**2026-06-29** — **Casino Night**. Our Act 1 replay was 30 errors out. One of the culprits was a pinball flipper locking the controls for both players. Act 1 now matches. In Act 2 Tails is still four pixels too high.
 
-![Sonic stands still as several Tails run up and down the sides of a Casino Night half-pipe](../assets/timeline/casino-replay.gif)
+**2026-07-02** — Same hill as in May. We've had a go at the **tracking on the video recorder**.
 
-**2026-07-02** — Rewind now looks like somebody's got hold of the **tracking on the video recorder**. Half and double speed went in the following day.
+![Static and wavy bands cross Emerald Hill as Sonic and Tails rewind up the slope](../assets/timeline/rewind-vhs.gif)
 
-![Tracking bands cross the picture as Sonic goes backwards through Angel Island and the clock counts down](../assets/timeline/rewind-vhs.gif)
+**2026-07-11** — It's all very well rewinding Sonic to the bit on the bridge just before **Masher** hits him. You do have to rewind the fish as well.
 
-**2026-07-11** — It's all very well putting Sonic back on the bridge. You do have to put **the fish** back in the right part of its jump as well. *(Masher, from the December rewind article.)*
-
-![Masher jumps out of the waterfall and knocks the rings out of Sonic on the Emerald Hill bridge](../assets/timeline/masher.png)
-
-**2026-07-15** — Our Flappy example mod gets the real **Tails from Sonic 3 &amp; Knuckles**. One button, two tails. *(From the December film.)*
-
-![Tails flaps between grass-topped pillars collecting rings in Flappy Tails](../assets/timeline/flappy.gif)
-
-**2026-07-20** — Back to **Pachinko**. Getting caught by a magnetic orb stopped you collecting rings. Including the ones you were orbiting straight through.
-
-![Sonic swings round the glowing orbs in the bonus stage as his ring count goes up](../assets/timeline/stars.gif)
-
-**2026-08-09** — Our first comparison of **Green Hill's music driver** failed on tick zero. By the end of the day [all 14,690 ticks matched](../architecture/research/audio/2026-08-09-s1-ghz-driver-parity-result.md). That's the commands going to the chips. We still had to listen to the result. *(Green Hill, recorded on the 27th. Inevitably, a silent GIF.)*
-
-![Sonic rolls down the slope and round the Green Hill loop](../assets/timeline/green-loop.gif)
+**2026-08-09** — Our first comparison of **Green Hill's music driver** failed on tick zero. By the end of the day [all 14,690 ticks matched](../architecture/research/audio/2026-08-09-s1-ghz-driver-parity-result.md). That's the commands going to the chips. We still had to listen to the result.
 
 **2026-08-21** — We thought we'd got the order of collisions wrong in Launch Base. We'd actually woken up **one Flybot one frame early**. Here's what fixing it did to that replay.
 
@@ -293,10 +278,6 @@ Flappy Tails, which is from the December film.*
 | --- | ---: | ---: |
 | Before | Frame 411, vertical speed | 4,592 |
 | After | Frame 23,533, horizontal speed | 4,585 |
-
-**2026-08-28** — **Angel Island** in the 0.6 recordings. The island's on fire. Between the flames and the waterfall you can just about make out Sonic.
-
-![Sonic and Tails emerge from behind a waterfall and cross the burning island](../assets/timeline/angel-fall.gif)
 
 ---
 
@@ -306,13 +287,11 @@ Flappy Tails, which is from the December film.*
 
 ![Median audio time per frame fell from 0.936 to 0.170 milliseconds in Green Hill and from 0.881 to 0.179 in Angel Island](../assets/timeline/fm-time.svg)
 
-**2026-09-11** — [**0.6**](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.6.20260911). Native downloads for Windows, Mac and Linux, as well as the Java version. Here's Sonic 1 in the 2 September recording.
+**2026-09-11** — [**0.6**](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.6.20260911). Native downloads for Windows, Mac and Linux, as well as the Java version.
 
 ![Sonic wags his finger on the Sonic 1 title screen as the water moves behind him](../assets/timeline/sonic-title.gif)
 
-**2026-09-17** — [**0.6 again**](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.6.20260917). We'd left some files out of all three native downloads. The slight drawback was that Sonic 3 &amp; Knuckles crashed on startup. *(Blue Spheres running in the development build in August.)*
-
-![Sonic and Tails turn blue spheres red on the curved chequerboard](../assets/timeline/blue-spheres.gif)
+**2026-09-17** — [**0.6 again**](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.6.20260917). We'd left some files out of all three native downloads. The slight drawback was that Sonic 3 &amp; Knuckles crashed on startup.
 
 **2026-09-17** — **Hidden Palace**. Knuckles has worked out who's been pinching the emeralds. He's still hanging on.
 
@@ -343,10 +322,6 @@ Flappy Tails, which is from the December film.*
 
 ![A hand of cards including Punch and Guard beneath a fight in Angel Island](../assets/timeline/cards.gif)
 
-**2026-10-07** — **Sonic Survivors**. We've walled off a bit of Casino Night and the badniks keep coming. The ring counter's up to four figures.
-
-![Sonic bounces above a packed Casino Night arena as the ring count climbs past 2,200](../assets/timeline/ring-jackpot.gif)
-
 **2026-10-13** — **Sonic 3 &amp; Knuckles has endings.** We were working on getting Sonic off the plane in February. Here he is getting back on.
 
 ![Sonic falls through the clouds and lands on the Tornado flown by Tails](../assets/timeline/catch.gif)
@@ -364,7 +339,7 @@ Flappy Tails, which is from the December film.*
 | Français | Personnage | Compagnon | Rembobinage |
 | Italiano | Personaggio | Compagno | Riavvolgimento |
 
-**2026-11-05** — **0.7.20261105**. All three characters can get to their own ending and credits in Sonic 3 &amp; Knuckles. [The GitHub release](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.7.20261105) went up on the 6th.
+**2026-11-05** — **0.7.20261105**. All three characters can get to their own ending and credits in Sonic 3 &amp; Knuckles. [The GitHub release](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.7.20261105) went up on the 6th. Here's a frame from the launch film.
 
 ![Sonic 1, Sonic 2 and Sonic 3 & Knuckles running side by side in the 0.7 film](../assets/timeline/launch.png)
 
@@ -398,22 +373,21 @@ Flappy Tails, which is from the December film.*
 
 ## A film a day (Dec 2026)
 
-**2026-12-03** — **Widescreen**. Same size Sonic, more Emerald Hill. The dotted lines in the second picture are where the screen used to end.
+**2026-12-05** — We got the army of Sonics from March back together for the **sidekicks film**. Now with Knuckles.
 
-![Emerald Hill at 320 pixels across with black bars on either side](../assets/timeline/hill-320.png)
-![At 400 pixels the hill continues past the dashed lines marking the old edges](../assets/timeline/hill-400.png)
+[![Watch the sidekicks film. A queue of Sonics and Knuckles jumps through Angel Island](../assets/timeline/sidekicks.png)](https://www.youtube.com/watch?v=sfclzd_oQAQ)
 
-**2026-12-05** — The army of Sonics from March has learnt a new trick. **One jump** works its way down the queue.
+**2026-12-08** — **Flappy Tails** gets a film. One button, two tails. That's the flight code from Sonic 3 &amp; Knuckles.
 
-![A jump ripples along a line of Sonics, Tails and Knuckles in Angel Island](../assets/timeline/stampede.gif)
+[![Watch Flappy Tails. Tails flies between the grass-topped pillars towards three rings](../assets/timeline/flight.png)](https://www.youtube.com/watch?v=N8YvBOKYWB0)
 
 **2026-12-10** — **Stageplay**. Ask Sonic to walk to the other side of Green Hill and you discover a slight problem with the instructions. He can't *walk* round a loop.
 
 [![Watch the Stageplay film. Sonic has rolled back to the bottom of the loop](../assets/timeline/take-four.png)](https://www.youtube.com/watch?v=uT_rbKQKhIQ)
 
-**2026-12-13** — **Starpost Valley**. Spin dash to till the soil. Water it by hand.
+**2026-12-13** — A year in **Starpost Valley**. Spin dash to till the soil. Water it by hand.
 
-![Sonic spin dashes across his vegetable patch beside the farmhouse](../assets/timeline/farm.gif)
+[![Watch the Starpost Valley film. Sonic tends a row of crops while a badnik hovers behind him](../assets/timeline/valley.png)](https://www.youtube.com/watch?v=vEzzA8iS_NM)
 
 **2026-12-17** — **Online Time Attack**. A new personal best at Green Hill! We came 206th. The other 255 places in this test were filled by clients replaying recorded runs, with the finish times set up for the film.
 
@@ -435,33 +409,27 @@ Flappy Tails, which is from the December film.*
 
 ## People have downloaded it (26–30 Dec 2026)
 
-**2026-12-26** — Remember all those sidekicks? [Two was enough](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261226) to crash the title screen with **“Mod key must contain exactly one colon”**. *(Here's an earlier build coping with considerably more.)*
+**2026-12-26** — Remember all those sidekicks? [Two was enough](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261226) to crash the title screen with **“Mod key must contain exactly one colon”**.
 
-![A crowd of Sonics takes on Robotnik's drill car in Emerald Hill](../assets/timeline/crowd.png)
+**2026-12-27** — **Sonic 2, two players**. [Fixed going back to the title screen](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261227.1). Some of you had been going all the way back to the desktop.
 
-**2026-12-27** — **Sonic 2, two players**. In November we were comparing the split screen with the original in BizHawk. [Today we fixed leaving it](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261227.1). Going back to the title screen could close the game.
+**2026-12-28** — [**Mods → Discover**](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261228.1). On Christmas Day the list was empty. The **Mod Marketplace** is open and you can get our mods from inside the game, including on Android. The list here is from 30 December.
 
-![November comparison of Sonic and Tails racing in Emerald Hill, OpenGGF on the left and BizHawk on the right](../assets/timeline/two-player.gif)
+![The Discover tab offers Act Practice, Boss Rush, Eggman’s Sky and Emerald Remix](../assets/timeline/discover.png)
 
-**2026-12-28** — [**Mods → Discover**](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261228.1). On Christmas Day the list was empty. The **Mod Marketplace** is open and you can get our mods from inside the game, including on Android. *(The desktop test on the 21st, browsing bundled mods.)*
+**2026-12-28** — [**Mica**](../../examples/mica-and-talon/README.md) could get through Green Hill on Android. It was getting *out* of Green Hill that was the problem. We fixed the hang after the signpost.
 
-![The Discover screen with Flappy Tails selected in the Arcade category](../assets/timeline/discover.png)
+**2026-12-29** — Wafi spotted that borrowing **Knuckles in Sonic 1** turned the red badniks pink. The culprit was the tiny Knuckles next to the lives counter. [Fixed in the second build of the day](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261229.1).
 
-**2026-12-28** — [**Mica**](../../examples/mica-and-talon/README.md) could get through Green Hill on Android. It was getting *out* of Green Hill that was the problem. We fixed the hang after the signpost. *(Here she is earlier in the act.)*
+![Knuckles faces a pink Crabmeat by a sunflower in Green Hill](../assets/timeline/pink.png)
+![The same Crabmeat is red again. Knuckles has kept his colours.](../assets/timeline/red.png)
 
-![Mica rolled into a green ball over a ring monitor in Green Hill](../assets/timeline/mica.png)
+**2026-12-30** — MILES found a problem with **Tractor Factor**. Hold nitro against a wall in mid-air in Casino Night and go straight through the floor. Fixed today.
 
-**2026-12-29** — Wafi spotted that borrowing **Knuckles in Sonic 1** turned the red badniks pink. [Fixed in the second build of the day](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261229.1). *(Knuckles on loan in the earlier donation film.)*
+**2026-12-30** — One more from Pumpkin Sonic. We'd given **Tails** Sonic's height when you borrowed him in Sonic 1. His feet were four pixels off the grass. We've lowered him a bit.
 
-![Knuckles climbs onto a ledge in Green Hill next to a pink Crabmeat](../assets/timeline/climb.png)
-
-**2026-12-30** — MILES found that if you held nitro against a wall in mid-air in **Tractor Factor**, you could go through the floor. Fixed on develop today. *(The tractor in Angel Island on the 21st. The report was in Casino Night.)*
-
-![Sonic drives a tractor over a hill and past a palm tree in Angel Island](../assets/timeline/tractor.gif)
-
-**2026-12-30** — One more from Pumpkin Sonic. We'd given **Tails** Sonic's height when you borrowed him in Sonic 1. His feet floated four pixels above the grass. Fixed today. *(From the 6 December film.)*
-
-![Tails from Sonic 2 following Sonic across the grass in Green Hill](../assets/timeline/feet.png)
+![Tails floats just above the grass at the start of Green Hill](../assets/timeline/feet-before.png)
+![Tails stands four pixels lower, with his shoes touching the ground](../assets/timeline/feet-after.png)
 
 *We started this page with a white box sitting under the terrain. We've overshot a bit.*
 
