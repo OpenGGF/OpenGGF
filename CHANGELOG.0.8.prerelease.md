@@ -10,6 +10,9 @@ under the matching area heading; see the
 
 - The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
   Thanks to MILES for spotting this!
+- In **Sonic 2**, rewinding to before the Death Egg Robot stomps or explodes
+  now stops the screen shaking. Rewind partway through and the shake lasts
+  just as long as it did the first time. Thanks to MILES for reporting this!
 
 - In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
   The conveyor belts in **Scrap Brain Act 2** carry them as well.
