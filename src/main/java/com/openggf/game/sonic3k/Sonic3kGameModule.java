@@ -886,7 +886,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             java.util.Map<String, com.openggf.level.objects.ObjectSpriteSheet> sheets)
             throws IOException {
         var art = new Sonic3kObjectArt(level, reader);
-        for (var entry : Sonic3kPlcArtRegistry.getPlan(zone, act).standaloneArt()) {
+        for (var entry : Sonic3kPlcArtRegistry.getPlan(zone, act).standaloneArtFor(rom)) {
             if (wanted.contains(entry.key())) sheets.put(entry.key(), art.loadStandaloneSheet(rom, entry));
         }
         if (wanted.contains("robotnik_ship")) {

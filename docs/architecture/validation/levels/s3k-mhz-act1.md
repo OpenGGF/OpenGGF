@@ -17,6 +17,21 @@ Incoming normal level entry; outgoing seamless MHZ2 (`$701`) with coordinate
 rebase, carried objects/resources and in-level title ownership. Status: integrated
 implementation reviewed historically; current campaign act certification pending.
 
+## Cartridge entry and rival art
+
+`TestMushroomHillCartridgeArt` boots Act 1 with the 2 MiB Sonic & Knuckles
+cartridge and with Sonic 3 attached. It checks the sheets used in play, the
+prepared batch and the editor preview. The standalone batch must complete
+without reading the rival art at `$382DC6` on the absent cartridge. The
+separate sheets for Knuckles' own intro must load on both.
+
+Sonic normally starts beyond the rival on the standalone cartridge
+(`MHZ1_ScreenInit`, `sonic3k.asm:112215-112249`). The test takes the real
+placement at `$0389` and calls its first update directly. Only the standalone
+case should retire it there, following `Obj_MHZ1CutsceneKnuckles`
+(`sonic3k.asm:129966-129972`). This checks admission. It leaves the full
+scene and travel to Act 2 to their route tests.
+
 ## Post Two Ambush local prototype — 2026-10-07
 
 This separate [maintained mod](../../../../examples/hardened-s3k/README.md) uses

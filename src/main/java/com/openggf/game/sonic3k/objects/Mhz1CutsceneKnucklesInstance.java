@@ -10,6 +10,7 @@ import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
+import com.openggf.game.sonic3k.Sonic3kCartridgePolicy;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
@@ -116,7 +117,10 @@ public final class Mhz1CutsceneKnucklesInstance extends AbstractObjectInstance
     }
 
     private void routineInit() {
-        if (currentPlayerCharacter() == PlayerCharacter.KNUCKLES || lastStarPostHitIsSet()) {
+        // Obj_MHZ1CutsceneKnuckles (sonic3k.asm:129966-129972) rejects a
+        // standalone S&K cartridge before claiming the camera or either player.
+        if (currentPlayerCharacter() == PlayerCharacter.KNUCKLES || lastStarPostHitIsSet()
+                || Sonic3kCartridgePolicy.isStandaloneSk(services())) {
             setDestroyed(true);
             return;
         }
@@ -410,8 +414,8 @@ public final class Mhz1CutsceneKnucklesInstance extends AbstractObjectInstance
             sidekick.setControlLocked(true);
             sidekick.clearLogicalInputState();
             if (sidekick.getCpuController() != null) {
-                // loc_62DC4: st (Ctrl_2_locked).w / clr.w (Ctrl_2_logical).w
-                // before Stop_Object (docs/skdisasm/sonic3k.asm:130070-130075).
+                // loc_62DC4 (sonic3k.asm:130075-130080) locks port two and
+                // clears its logical input before calling Stop_Object.
                 sidekick.getCpuController().setController2SignedLocked(true);
                 sidekick.getCpuController().clearController2LogicalLatch();
             }
@@ -423,8 +427,8 @@ public final class Mhz1CutsceneKnucklesInstance extends AbstractObjectInstance
             sidekick.setControlLocked(false);
             sidekick.clearLogicalInputState();
             if (sidekick.getCpuController() != null) {
-                // loc_62E04/loc_62E1A clear Ctrl_2_locked and Ctrl_2_logical
-                // when this helper releases/deletes (docs/skdisasm/sonic3k.asm:130090-130104).
+                // loc_62E04 (sonic3k.asm:130095-130100) on release and
+                // loc_62E1A (sonic3k.asm:130106-130109) on deletion clear both.
                 sidekick.getCpuController().setController2SignedLocked(false);
                 sidekick.getCpuController().clearController2LogicalLatch();
             }

@@ -230,6 +230,10 @@ The [Act 2 Madmole check](../architecture/validation/levels/s3k-mhz-act2.md#madm
 follows the body through rewind with its cap present, absent or next
 to a second cap. The drill survives the body's last turn.
 
+The [Mushroom Hill entry check](../architecture/validation/levels/s3k-mhz-act1.md#cartridge-entry-and-rival-art)
+checks the rival placement and both sets of intro art with and without
+Sonic 3 attached. The standalone start normally bypasses the placement.
+
 The [Mushroom Hill riders](../architecture/validation/levels/s3k-mhz-act1.md#riding-and-releasing-objects-16-december-2026)
 and [press and boss chase](../architecture/validation/levels/s3k-mhz-act2.md#the-press-and-the-boss-chase-16-december-2026)
 checks cover the pulley, release of both players, redraw and ship

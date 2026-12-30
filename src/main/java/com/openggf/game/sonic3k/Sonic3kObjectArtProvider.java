@@ -233,6 +233,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
                 for (var entry : Sonic3kPlcArtRegistry.getPlan(zone, act).standaloneArt()) {
                     if (!entry.key().equals(key)) continue;
                     Rom rom = GameServices.rom().getRom();
+                    if (!entry.availableOn(rom)) return null;
                     return new Sonic3kObjectArt(null, RomByteReader.fromRom(rom)).loadStandaloneSheet(rom, entry);
                 }
             }
@@ -399,11 +400,11 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
             LOG.warning("Failed to create RomByteReader for prepared standalone art: " + e.getMessage());
             return new PreparedStandaloneArt(rom, zoneIndex, actIndex, List.of(), false);
         }
-        Sonic3kPlcArtRegistry.ZoneArtPlan plan = Sonic3kPlcArtRegistry.getPlan(zoneIndex, actIndex);
+        var entries = Sonic3kPlcArtRegistry.getPlan(zoneIndex, actIndex).standaloneArtFor(rom);
         Sonic3kObjectArt art = new Sonic3kObjectArt(null, reader);
-        List<PreparedStandaloneSheet> built = new ArrayList<>(plan.standaloneArt().size());
+        List<PreparedStandaloneSheet> built = new ArrayList<>(entries.size());
         boolean complete = true;
-        for (Sonic3kPlcArtRegistry.StandaloneArtEntry entry : plan.standaloneArt()) {
+        for (var entry : entries) {
             try {
                 ObjectSpriteSheet sheet = art.loadStandaloneSheet(rom, entry);
                 built.add(new PreparedStandaloneSheet(entry.key(), sheet));
@@ -425,6 +426,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
         }
         if (rom == null) return;
 
+        var entries = plan.standaloneArtFor(rom);
         Level current = GameServices.levelOrNull() != null ? GameServices.level().getCurrentLevel() : null;
         PreparedStandaloneArt prepared = current instanceof Sonic3kLevel s3kLevel
                 ? s3kLevel.takePreparedStandaloneArt()
@@ -439,7 +441,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
                 registerStandaloneAnimations(entry.key());
                 preparedKeys.add(entry.key());
             }
-            if (prepared.complete() && preparedKeys.size() == plan.standaloneArt().size()) {
+            if (prepared.complete() && preparedKeys.size() == entries.size()) {
                 preparedStandaloneArtConsumeCount++;
                 return;
             }
@@ -455,7 +457,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
 
         Sonic3kObjectArt art = new Sonic3kObjectArt(null, reader);
 
-        for (Sonic3kPlcArtRegistry.StandaloneArtEntry entry : plan.standaloneArt()) {
+        for (var entry : entries) {
             if (preparedKeys.contains(entry.key())) {
                 continue;
             }
@@ -3044,7 +3046,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
 
         try {
             Rom rom = GameServices.rom().getRom();
-            if (rom == null) {
+            if (rom == null || !entry.availableOn(rom)) {
                 return false;
             }
             RomByteReader reader = RomByteReader.fromRom(rom);
@@ -3071,6 +3073,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
      * level-art sheets are decoded in a detached source act, never from the live tile buffer.
      */
     public boolean ensureEncounterArtLoaded(Rom rom, GraphicsManager graphics, String key) {
+        if (rom != null && !Sonic3kPlcArtRegistry.availableOn(rom, key)) return false;
         if (sheets.containsKey(key)) return true;
         if (rom == null) return false;
         try {
