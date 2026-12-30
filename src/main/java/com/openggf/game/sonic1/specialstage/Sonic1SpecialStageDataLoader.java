@@ -317,6 +317,11 @@ public class Sonic1SpecialStageDataLoader {
         }
     }
 
+    /** Two grid squares and six 8×8-tile animal poses, before SS_BGLoad repeats them across a plane. */
+    public byte[] birdFishMappings() throws IOException {
+        return loadEnigmaTilemap(resolve(rom, ENI_SS_BG1_ADDR), ENI_SS_BG1_SIZE, 0x4051);
+    }
+
     private void ensureSpecialStageBackgroundPlanesLoaded() throws IOException {
         if (ssFgPlaneTilemaps != null && ssBgPlane5Tilemap != null && ssBgPlane6Tilemap != null) {
             return;
@@ -326,7 +331,7 @@ public class Sonic1SpecialStageDataLoader {
         short[] vramWords = new short[0x10000 / 2];
 
         // 1) Eni_SSBg1: birds/fish mappings (starting art tile make_art_tile(ArtTile_SS_Background_Fish,2,0)).
-        byte[] fishSource = loadEnigmaTilemap(resolve(rom, ENI_SS_BG1_ADDR), ENI_SS_BG1_SIZE, 0x4051);
+        byte[] fishSource = birdFishMappings();
 
         // SS_BGLoad loop: stamp 8x8 mapping chunks into 64x32 regions at $5000..$B000.
         int srcChunkOffset = 0x80; // a2 = v_ssbuffer1 + $80

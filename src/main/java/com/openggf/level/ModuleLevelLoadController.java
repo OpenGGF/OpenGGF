@@ -1,7 +1,9 @@
 package com.openggf.level;
 
 import com.openggf.game.Game;
+import com.openggf.game.GameDataSource;
 import com.openggf.game.GameModule;
+import com.openggf.game.GamePoses;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadCause;
 import com.openggf.game.LevelLoadMode;
@@ -30,7 +32,11 @@ final class ModuleLevelLoadController {
         return retainedFreshEntry;
     }
 
-    void installPlacements(GameModule module, int levelIndex, Level loaded, boolean stockDecoded) {
+    void installPlacements(GameModule module, GameDataSource media, int levelIndex, Level loaded, boolean stockDecoded)
+            throws java.io.IOException {
+        if (loaded instanceof AbstractLevel level && GamePoses.needed(level.creations())) {
+            LevelCreations.install(level, GamePoses.open(module, media).bind(level.creations()));
+        }
         RegisteredLevelPlacements placements = module == null ? null
                 : module.getGameService(RegisteredLevelPlacements.class);
         if (placements != null) placements.install(module.getGameCode(), levelIndex, loaded, stockDecoded);

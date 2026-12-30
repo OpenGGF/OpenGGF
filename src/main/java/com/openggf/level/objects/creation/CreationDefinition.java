@@ -24,19 +24,66 @@ public record CreationDefinition(String id, String name, int width, int height, 
     public enum Loop { LOOP, PING_PONG, ONCE }
 
     /** One picture: a palette index 0..15 per pixel in rows from the top left; 0 is transparent. */
-    public record Frame(byte[] pixels) {
-        public Frame {
-            pixels = pixels.clone();
-            for (byte pixel : pixels)
+    public static final class Frame {
+        private final byte[] pixels;
+        private final PoseReference reference;
+        /** Only present on a live editor or play view. Never part of file identity or the codec. */
+        private final Frame original;
+
+        public Frame(byte[] pixels) {
+            this.pixels = pixels.clone();
+            for (byte pixel : this.pixels)
                 if (pixel < 0 || pixel > 15) throw new IllegalArgumentException("Creation pixels are palette indices 0..15");
+            reference = null;
+            original = null;
         }
-        @Override public byte[] pixels() { return pixels.clone(); }
+
+        private Frame(PoseReference reference, int size, Frame original) {
+            this.reference = Objects.requireNonNull(reference);
+            this.original = original;
+            pixels = reference.apply(original == null ? null : original.pixels, size);
+        }
+
+        /** File readers do not need media. The unresolved view contains only the creator's ink. */
+        public static Frame linked(PoseReference reference, int size) {
+            if (size < 1 || size > MAX_SIZE * MAX_SIZE) throw new IllegalArgumentException("Invalid game pose size");
+            return new Frame(reference, size, null);
+        }
+
+        public PoseReference reference() { return reference; }
+        public boolean ready() { return reference == null || original != null; }
+
+        /** Called after the game has verified this pose's source, dimensions and signature. */
+        public Frame resolve(Frame source) {
+            if (source.reference != null || source.length() != length()) throw new IllegalArgumentException("Wrong game pose");
+            return new Frame(reference, length(), source);
+        }
+
+        public Frame edited(byte[] next) {
+            return reference == null ? new Frame(next)
+                    : new Frame(reference.edited(original == null ? null : original.pixels, next), length(), original);
+        }
+
+        /** Reset only this pose. Keep the link, including when this frame was duplicated. */
+        public Frame restored() {
+            if (reference == null || reference.changes().isEmpty()) return this;
+            return new Frame(new PoseReference(reference.game(), reference.sheet(), reference.pose(),
+                    reference.hash(), List.of()), length(), original);
+        }
+
+        /** For copying to a drawing, generated covers and other views that may leave this game. */
+        public Frame authored() { return original == null ? this : linked(reference, length()); }
+
+        public byte[] pixels() { return pixels.clone(); }
         public int pixel(int offset) { return pixels[offset]; }
         public int length() { return pixels.length; }
+
         @Override public boolean equals(Object other) {
-            return other instanceof Frame that && Arrays.equals(pixels, that.pixels);
+            if (!(other instanceof Frame that)) return false;
+            return reference == null ? that.reference == null && Arrays.equals(pixels, that.pixels)
+                    : length() == that.length() && reference.equals(that.reference);
         }
-        @Override public int hashCode() { return Arrays.hashCode(pixels); }
+        @Override public int hashCode() { return reference == null ? Arrays.hashCode(pixels) : reference.hashCode(); }
     }
 
     /** One frame held for {@code duration} sixtieths of a second. */
@@ -106,6 +153,8 @@ public record CreationDefinition(String id, String name, int width, int height, 
         }
         return idle;
     }
+
+    public boolean usesGameArt() { return frames.stream().anyMatch(frame -> frame.reference() != null); }
 
     public boolean usesCustomPalette() { return palette >= CUSTOM_PALETTE; }
 

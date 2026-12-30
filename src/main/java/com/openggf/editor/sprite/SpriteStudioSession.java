@@ -35,7 +35,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     public enum Mirror { NONE, HORIZONTAL, VERTICAL, BOTH }
     /** Why the last command did nothing, or not quite what was asked, for the front end to say in words. */
     public enum Refusal {
-        FRAMES_FULL, LAST_FRAME, SPRITES_FULL, PIXELS_FULL, PALETTES_FULL, NOTHING_COPIED, GAME_ART, STEPS_FULL, LAST_STEP, NOT_POSSIBLE,
+        FRAMES_FULL, LAST_FRAME, SPRITES_FULL, PIXELS_FULL, PALETTES_FULL, NOTHING_COPIED, GAME_ART, POSE_FIXED, POSE_MISSING, STEPS_FULL, LAST_STEP, NOT_POSSIBLE,
         /** The edit was made, but a new sprite had to share colours, or a picture took the closest ones there are. */
         COLORS_SHARED, COLORS_MATCHED,
         /** The piece came from a look, and the game's own part of it stayed there. */
@@ -162,6 +162,8 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
 
     private boolean refuse(Refusal reason) { refusal = reason; return false; }
 
+    boolean missingPose() { return refuse(Refusal.POSE_MISSING); }
+
     public void open(String id) {
         settle();
         if (shown.find(id) == null) throw new IllegalArgumentException("Unknown creation: " + id);
@@ -186,6 +188,24 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
         var drawn = new CreationDefinition(shown.freshId("sprite"), name, width, height, 0, frames,
                 List.of(new Animation(Role.IDLE, Loop.LOOP, steps)), new Hitbox(0, 0, width, height), behaviour);
         return adopt(fitted(drawn), colors);
+    }
+
+    /** A local enemy, with an independently editable frame for each pose of the chosen source. */
+    public CreationDefinition startFromGame(String name, com.openggf.game.GamePoses source, String sheet)
+            throws java.io.IOException {
+        var set = source.pictures(sheet);
+        var steps = new ArrayList<Step>();
+        var frames = new ArrayList<Frame>();
+        for (int i = 0; i < set.frames().size(); i++) {
+            frames.add(source.link(sheet, i));
+            steps.add(new Step(i, SpriteStudioAnimations.DEFAULT_DURATION));
+        }
+        settle();
+        var sprite = new CreationDefinition(shown.freshId(sheet), name, set.width(), set.height(), set.palette(),
+                frames, List.of(new Animation(Role.IDLE, Loop.PING_PONG, steps)),
+                new Hitbox(0, 0, set.width(), set.height()),
+                SpriteStudioBehaviours.start(SpriteStudioBehaviours.Choice.FLY));
+        return add(shown, fitted(sprite));
     }
 
     /** A new sprite copied from a template that uses {@code colors}. */
@@ -397,7 +417,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
         if (stroke == null && floating == null) return creation().frames().get(frame);
         byte[] pixels = new byte[creation().width() * creation().height()];
         copyPixels(pixels);
-        return new Frame(pixels);
+        return creation().frames().get(frame).edited(pixels);
     }
 
     // ------------------------------------------------------------------ strokes
@@ -540,7 +560,15 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
         stroke = creation().frames().get(frame).pixels();
     }
 
+    /** A linked image stays anchored. Pasted drawings can move freely above it. */
+    private boolean fixedPose() {
+        if (floating != null || creation().frames().get(frame).reference() == null) return false;
+        refuse(Refusal.POSE_FIXED);
+        return true;
+    }
+
     private void carry() {
+        if (fixedPose()) return;
         freshLift = floating == null;
         lift();
         gesture = Gesture.CARRY;
@@ -599,7 +627,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
         for (int i = 0; i < table.length; i++) table[i] = i == from ? to : i;
         var frames = new ArrayList<>(creation().frames());
         for (int i = 0; i < frames.size(); i++)
-            if (everyFrame || i == frame) frames.set(i, new Frame(SpritePixels.mapped(frames.get(i).pixels(), table)));
+            if (everyFrame || i == frame) frames.set(i, frames.get(i).edited(SpritePixels.mapped(frames.get(i).pixels(), table)));
         replace(SpriteStudioAnimations.with(creation(), frames, creation().animations()));
     }
 
@@ -610,7 +638,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     /** Publishes new pixels for the open frame. */
     private void paint(byte[] pixels) {
         var frames = new ArrayList<>(creation().frames());
-        frames.set(frame, new Frame(pixels));
+        frames.set(frame, frames.get(frame).edited(pixels));
         update(SpriteStudioAnimations.with(creation(), frames, creation().animations()), frame);
         touch();
     }
@@ -626,6 +654,30 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     @Override public boolean floating() { return floating != null; }
 
     private Area whole() { return new Area(0, 0, creation().width(), creation().height()); }
+
+    public boolean linkedFrame() {
+        return creation() != null && creation().frames().get(frame).reference() != null;
+    }
+
+    /** Keep the creator's animation order, hitbox, behaviour, palette and independent drawings. */
+    public CreationDefinition restoredPoses(boolean all) {
+        var open = creation();
+        var frames = new ArrayList<>(open.frames());
+        for (int i = 0; i < frames.size(); i++) {
+            if (all || frame == i) frames.set(i, frames.get(i).restored());
+        }
+        return SpriteStudioAnimations.with(open, frames, open.animations());
+    }
+
+    public boolean changedPose(boolean all) {
+        if (creation() == null) return false;
+        var frames = creation().frames();
+        for (int i = 0; i < frames.size(); i++) {
+            var link = frames.get(i).reference();
+            if ((all || frame == i) && link != null && !link.changes().isEmpty()) return true;
+        }
+        return false;
+    }
 
     public void selectAll() {
         settle();
@@ -681,9 +733,19 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
         if (look != null) drop();
         if (floating != null) { clipboard.clip(new Clip(floatX, floatY, floating.width(), floating.height(), floating.pixels, colors())); return true; }
         Area area = selection == null ? whole() : selection;
+        if (look == null && linkedFrame()) {
+            var picture = creation().frames().get(frame).authored();
+            byte[] ink = SpritePixels.crop(picture.pixels(), creation().width(), area.x(), area.y(), area.width(), area.height());
+            boolean empty = true;
+            for (byte value : ink) if (value != 0) { empty = false; break; }
+            if (empty) return refuse(Refusal.GAME_ART);
+            clipboard.clip(new Clip(area.x(), area.y(), area.width(), area.height(), ink, colors()));
+            refuse(Refusal.ONLY_DRAWN);
+            return true;
+        }
         var clip = new Clip(area.x(), area.y(), area.width(), area.height(), crop(creation(), area), colors());
-        if (look == null) clipboard.clip(clip);
-        else clipboard.clip(clip, crop(look.original(creationId), area), look.key());
+        if (look != null) clipboard.clip(clip, crop(look.original(creationId), area), look.key());
+        else clipboard.clip(clip);
         return true;
     }
 
@@ -740,7 +802,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
 
     /** Mirrors the carried piece, the selected pixels or the whole picture. */
     public void flip(boolean horizontal) {
-        if (creation() == null) return;
+        if (creation() == null || fixedPose()) return;
         release();
         if (floating != null) {
             floating = new Clip(floating.x(), floating.y(), floating.width(), floating.height(),
@@ -755,7 +817,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
 
     /** Turns the carried piece, the selected pixels or the whole picture a quarter clockwise. */
     public void rotate() {
-        if (creation() == null) return;
+        if (creation() == null || fixedPose()) return;
         release();
         Area area = floating != null ? carriedArea() : selection == null ? whole() : selection;
         if (floating == null && area.width() == area.height()) {
@@ -781,7 +843,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
 
     /** Moves the carried piece or selection, or the whole picture when nothing is selected. */
     @Override public void nudge(int dx, int dy) {
-        if (creation() == null) return;
+        if (creation() == null || fixedPose()) return;
         release();
         boolean everything = carriedArea() == null;
         if (everything) selection = whole();
@@ -797,6 +859,7 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
     /** Resizes every frame. Anchors are -1, 0 or 1: which edge of the picture stays where it is. */
     public boolean resize(int width, int height, int anchorX, int anchorY) {
         settle();
+        if (creation().usesGameArt()) return refuse(Refusal.POSE_FIXED);
         clearSelection();
         var open = creation();
         long tiles = tiles(shown) - tiles(open) + (long) open.frames().size() * (width / 8) * (height / 8);
@@ -1168,7 +1231,8 @@ public final class SpriteStudioSession implements SpriteStudioCanvas {
 
     private static CreationDefinition painted(CreationDefinition creation, int palette, int[] table) {
         var frames = table == null ? creation.frames()
-                : creation.frames().stream().map(picture -> new Frame(SpritePixels.mapped(picture.pixels(), table))).toList();
+                : creation.frames().stream().map(picture -> picture.reference() == null
+                        ? new Frame(SpritePixels.mapped(picture.pixels(), table)) : picture).toList();
         return new CreationDefinition(creation.id(), creation.name(), creation.width(), creation.height(), palette, frames,
                 creation.animations(), creation.hitbox(), creation.behaviour());
     }

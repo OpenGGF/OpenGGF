@@ -7,6 +7,7 @@ import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectWorkspace.Adoption;
 import com.openggf.editor.project.SourceStages;
 import com.openggf.game.GameId;
+import com.openggf.game.GamePoses;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.MutableLevel;
 import com.openggf.level.Palette;
@@ -40,6 +41,8 @@ public final class SpriteStudioWorkspace {
     public interface Host {
         /** The open project, or null while a stock level is being edited. */
         EditorProjectDocument document();
+        /** A view of the configured game for this project only. */
+        default GamePoses gamePoses() { return GamePoses.NONE; }
         void finishPendingEdits();
         /** Makes this creation the brush for placing objects in the level. */
         void selectBrush(String creationId);
@@ -77,6 +80,7 @@ public final class SpriteStudioWorkspace {
     private final Host host;
     private List<Command> pictureCommands = List.of();
     private EditorProjectDocument document;
+    private GamePoses gamePoses;
     private SpriteStudioSubject subject;
     private SpriteStudioSession session;
     private boolean active, looksFirst, direct;
@@ -130,6 +134,12 @@ public final class SpriteStudioWorkspace {
     }
 
     public Host host() { return host; }
+
+    public GamePoses gamePoses() {
+        if (document == null) return GamePoses.NONE;
+        if (gamePoses == null) gamePoses = host.gamePoses();
+        return gamePoses;
+    }
 
     public void setPictureCommands(List<Command> commands) { pictureCommands = List.copyOf(commands); }
     public List<Command> pictureCommands() { return pictureCommands; }
@@ -226,6 +236,7 @@ public final class SpriteStudioWorkspace {
             session.follow(subject.library(), look == null && subject.library() == completed);
         } else if (open == null || document != open) {
             document = open;
+            gamePoses = null;
             clipboard.leaveGameArt();
             stood.clear();
             sessions.clear();

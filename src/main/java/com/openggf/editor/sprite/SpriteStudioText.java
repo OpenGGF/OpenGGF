@@ -185,6 +185,8 @@ public final class SpriteStudioText {
             case PALETTES_FULL -> UiMessages.text("editor.sprite_studio.refusal.palettes_full");
             case NOTHING_COPIED -> UiMessages.text("editor.sprite_studio.refusal.nothing_copied");
             case GAME_ART -> UiMessages.text("editor.sprite_studio.refusal.game_art");
+            case POSE_MISSING -> UiMessages.text("editor.pose.unavailable");
+            case POSE_FIXED -> UiMessages.text("editor.pose.fixed");
             case ONLY_DRAWN -> UiMessages.text("editor.sprite_studio.toast.only_drawn");
             case STEPS_FULL -> UiMessages.text("editor.sprite_studio.refusal.steps_full");
             case LAST_STEP -> UiMessages.text("editor.sprite_studio.refusal.last_step");

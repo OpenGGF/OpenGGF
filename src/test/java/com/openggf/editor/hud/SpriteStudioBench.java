@@ -48,10 +48,16 @@ final class SpriteStudioBench {
 
     /** {@code keyboard} says what a key types, as a window would for the layout in use. */
     SpriteStudioBench(EditorProjectDocument open, int width, int height, java.util.function.IntFunction<String> keyboard) {
+        this(open, width, height, keyboard, com.openggf.game.GamePoses.NONE);
+    }
+
+    SpriteStudioBench(EditorProjectDocument open, int width, int height, java.util.function.IntFunction<String> keyboard,
+                      com.openggf.game.GamePoses poses) {
         document = open;
         if (open != null) level.attachLevel(open.level());
         workspace = new SpriteStudioWorkspace(new SpriteStudioWorkspace.Host() {
             public EditorProjectDocument document() { return document; }
+            public com.openggf.game.GamePoses gamePoses() { return poses; }
             public void finishPendingEdits() { }
             public void selectBrush(String creationId) { brush = creationId; }
             public void status(String message) { }

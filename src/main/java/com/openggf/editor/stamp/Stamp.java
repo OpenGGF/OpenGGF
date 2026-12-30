@@ -87,6 +87,12 @@ public record Stamp(String name, CellRectangle area, List<Integer> blocks, Map<I
         return Collections.unmodifiableMap(copy);
     }
 
+    public Stamp bindGamePoses(com.openggf.game.GamePoses source) throws com.openggf.game.GamePoses.Unavailable {
+        var bound = source.bind(sprites);
+        return bound == sprites ? this : new Stamp(name, area, blocks, blockStates, chunkStates, artwork,
+                objects, rings, groups, bound);
+    }
+
     public Stamp named(String newName) {
         return new Stamp(newName, area, blocks, blockStates, chunkStates, artwork, objects, rings, groups, sprites);
     }

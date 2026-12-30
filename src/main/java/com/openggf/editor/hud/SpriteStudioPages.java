@@ -300,8 +300,29 @@ final class SpriteStudioPages {
         ui.add(id, r).run(run);
     }
 
+    private float gameStarters(Rect r) {
+        var sheets = hud.workspace().gamePoses().sheets();
+        if (sheets.isEmpty()) return r.y();
+        float y = ui.wrapped(UiMessages.text("editor.pose.heading"), r.x(), r.y(), r.w(), TEXT_DIM) + 2;
+        float gap = 4;
+        float width = (r.w() - gap * (sheets.size() - 1)) / sheets.size();
+        int lines = 1;
+        for (var sheet : sheets) lines = Math.max(lines, SpriteStudioUi.rows(sheet.title(), width - 8));
+        float height = lines * (SpriteStudioUi.line() + 2) + 7;
+        for (int i = 0; i < sheets.size(); i++) {
+            var sheet = sheets.get(i);
+            var card = new Rect(r.x() + i * (width + gap), y, width, height);
+            String id = "game." + sheet.id();
+            ui.pill(card, ui.hot(id) ? ACCENT_DARK : PANEL_RAISED, 1);
+            ui.wrappedCentred(sheet.title(), card.x() + 4, y + 4, width - 8, TEXT);
+            if (ui.focused(id)) ui.focusFrame(card);
+            ui.add(id, card).run(() -> hud.startFromGame(sheet)).tip(UiMessages.text("editor.pose.hint"), "");
+        }
+        return y + height + 5;
+    }
+
     private void starters(Rect r) {
-        float y = r.y();
+        float y = gameStarters(r);
         if (!compact) y = ui.wrapped(UiMessages.text("editor.sprite_studio.new_ready"), r.x(), y, r.w(), TEXT_DIM) + 3;
         List<CreationDefinition> all = SpriteStudioStarters.library().creations();
         float gap = compact ? 4 : 6;

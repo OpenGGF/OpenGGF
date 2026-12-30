@@ -1631,7 +1631,7 @@ public final class EditorProjectWorkspace {
         try { action.run(); }
         catch (IOException failure) {
             LOGGER.warning("Project workspace I/O failure (" + errorKey + "): " + failure.getMessage());
-            onError.accept(friendlyWelcomeError(errorKey));
+            onError.accept(ShareUserMessages.poseMessage(failure, friendlyWelcomeError(errorKey)));
         }
     }
 

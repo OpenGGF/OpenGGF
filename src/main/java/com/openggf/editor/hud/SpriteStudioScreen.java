@@ -388,6 +388,7 @@ final class SpriteStudioScreen {
         }
         y += 2 * (height + 2) + 2;
         if (look != null) return originals(x, y, w);
+        if (creation.frames().get(session.frame()).reference() != null) y = originals(x, y, w);
         return button("panel.colors", x, y, w, UiMessages.text("editor.sprite_studio.choose_palette"), Icon.COLORS, () -> hud.open(Page.PALETTES));
     }
 

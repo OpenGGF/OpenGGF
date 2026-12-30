@@ -421,7 +421,7 @@ public record SpriteFile(String author, String description, CreationLibrary libr
             CreationPalette palette = creation.usesCustomPalette()
                     ? library.palettes().get(creation.palette() - CreationDefinition.CUSTOM_PALETTE)
                     : fallbackPalette;
-            PixelImage frame = SpritePictures.renderFrame(creation.frames().getFirst(),
+            PixelImage frame = SpritePictures.renderFrame(creation.frames().getFirst().authored(),
                     creation.width(), creation.height(), palette);
             int col = i % cols;
             int row = i / cols;

@@ -330,6 +330,9 @@ public final class FullLevelExporter {
     }
 
     private static boolean sharesGameColors(CreationDefinition sprite, GameId game, int[] moving) {
+        // Linked poses deliberately follow the player's level colours, including their cycles.
+        // Never turn a source line into a private palette merely because a pose uses it.
+        if (sprite.usesGameArt()) return false;
         return game == GameId.S3K && sharesScoreColors(sprite)
                 || !sprite.usesCustomPalette() && moving[sprite.palette()] != 0 && (usedColors(sprite) & moving[sprite.palette()]) != 0;
     }

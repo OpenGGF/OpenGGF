@@ -37,7 +37,10 @@ and are part of this branch too. Add entries under the matching area heading; se
     blocks, moving platforms, springs, switches, keys, friends who talk and more.
     Enemies walk on your blocks and turn at them. Pick what each sprite sounds like
     from a list you can listen to.
-  - Give characters, enemies and objects a new look by drawing over them.
+  - Give characters, enemies and objects a new look by drawing over them. In
+    Sonic 1, make your own enemy from Chopper or the birds and fish in the
+    special stage. Draw on each pose, then give it your own moves. Friends
+    who play your level get the original pictures from their copy of the game.
   - Draw ground that joins up by itself and looks like its zone, with slopes or
     ledges. Place loops, hills, bridges and other ready-made pieces, or paint the
     ground and pull its shape up or down by hand.

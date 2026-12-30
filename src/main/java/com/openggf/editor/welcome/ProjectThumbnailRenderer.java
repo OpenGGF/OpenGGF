@@ -500,7 +500,7 @@ public final class ProjectThumbnailRenderer {
         var idle = def.animation(CreationDefinition.Role.IDLE);
         int frameIdx = (idle != null && !idle.steps().isEmpty())
                 ? Math.clamp(idle.steps().getFirst().frame(), 0, def.frames().size() - 1) : 0;
-        CreationDefinition.Frame frame = def.frames().get(frameIdx);
+        CreationDefinition.Frame frame = def.frames().get(frameIdx).authored();
         int sw = def.width();
         int sh = def.height();
         int[] spritePal = resolveCreationPalette(def, library, levelPal);
