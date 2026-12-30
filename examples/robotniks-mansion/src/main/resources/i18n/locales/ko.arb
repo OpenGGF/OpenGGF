@@ -106,7 +106,7 @@
   "who.tails": "테일즈",
   "who.porter": "핍",
   "who.scarf": "휘리릭",
-  "who.service": "수플레 주방장",
+  "who.service": "킨토르 로보트닉 주방장",
   "who.letter": "초대장",
   "who.folio": "책갈피",
   "who.duet": "똑딱 듀오",
@@ -162,7 +162,7 @@
   "help.seek_body": "불이 켜지면 반짝이는 곳에서 {key} 버튼으로 조사해. 문 앞에서는 위, 지도는 아래를 눌러. 일시 정지로 부엌이나 스티커북에 갈 수 있어.",
   "sticker.porter": "핍",
   "sticker.scarf": "휘리릭",
-  "sticker.service": "수플레 주방장",
+  "sticker.service": "킨토르 로보트닉 주방장",
   "sticker.folio": "책갈피",
   "sticker.duet": "똑딱 듀오",
   "sticker.mirror": "거품이",
@@ -924,7 +924,7 @@
   "@who.service": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "aa6cc39cdce2e2cd757cdc65dc2bc7f4defa255c7c8486a1d74ba157c6615cde",
+      "sourceHash": "bda59b7a6890b4df630be8bc3a0eefa50e9f0e291d4e7c4094317ff008d98c55",
       "reviewed": false
     }
   },
@@ -1316,7 +1316,7 @@
   "@sticker.service": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "71ab930d674b72c191ad92047a4a0878fcbe6ee522e9b06a772337a908f5e815",
+      "sourceHash": "bda59b7a6890b4df630be8bc3a0eefa50e9f0e291d4e7c4094317ff008d98c55",
       "reviewed": false
     }
   },
@@ -1674,6 +1674,62 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "a5e40a0d4ee1670ea84efebf5edb2b8189af2ffca1b31ef12ed75b57d2b6ab36",
+      "reviewed": false
+    }
+  },
+  "title.service": "한 그릇 더의 달인",
+  "title.duet": "태엽 쌍둥이",
+  "title.clock": "열세 시의 파수꾼",
+  "tip.dodge": "빨간 표시를 피해!",
+  "tip.ring": "링을 되찾아!",
+  "help.incoming": "조심해!",
+  "help.incoming_body": "빨갛게 떨리는 물건이 널 노리고 있어. 양탄자의 가위표에서 벗어나. 맞았다면 링이 사라지기 전에 주워!",
+  "@title.service": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bbe544d2f9fc7ffd4ab66a670f67aaf7386fbe99872bddbf46659024eed31cd0",
+      "reviewed": false
+    }
+  },
+  "@title.duet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "02baa556bd85625cff0f623aac52b0b1199baab30e48faf34259b6063681f74f",
+      "reviewed": false
+    }
+  },
+  "@title.clock": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a3ff4906635c1a2cdf7239802783c3fbb0ff1a09ff9124c2db7ec8839c6a708d",
+      "reviewed": false
+    }
+  },
+  "@tip.dodge": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "762ec930aef10f03d9d231eca57e8e1709a127de4d9e54dfee8673c668897242",
+      "reviewed": false
+    }
+  },
+  "@tip.ring": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4aea2a11c1e7e832f231e9e77de1f76dfb6a69a1065dae3505876f023f12a822",
+      "reviewed": false
+    }
+  },
+  "@help.incoming": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ccaf6499c1277c8f66babf7764a75313194a558583b4a626ca24107d351ec821",
+      "reviewed": false
+    }
+  },
+  "@help.incoming_body": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7e77356edf0766686fb9d854e30075db07cc61613a36062f0562b47e15e2908c",
       "reviewed": false
     }
   }

@@ -49,7 +49,7 @@ final class PropView {
         boolean rattle = t.phase == PEEK && t.age > Tug.FIRST_PEEK;
         for (int i = 0; i < props.count; i++) {
             var p = props.pieces[i];
-            if (!p.loose && p.fromClock()) continue;
+            if (p.shot != null || !p.loose && p.fromClock()) continue;
             int x = p.x - left;
             if (x < -24 || x > c.width() + 24) continue;
             int y = p.y;
@@ -61,11 +61,8 @@ final class PropView {
                 if (p.returning()) a.icon(c, 19 + i % 2, x - 11, y + 5);
             }
             boolean lit = Light.on(h, p.x) || Light.beam(h, p.x, y);
-            SceneDraw colour = p.angle >= 8 ? lit ? a.upsideDown : a.blueTurn
-                    : lit ? a.plain : p.loose ? a.moon : a.cold;
-            int upper = p.kind.ordinal() - RoomProps.Kind.BRUSH.ordinal();
-            if (upper >= 0) a.small(c, 16 + upper * 16 + p.angle, x, y, lit ? a.plain : p.loose ? a.moon : a.cold);
-            else a.prop(c, p.angle % 8 * 48, p.kind.ordinal() * 48, 48, x, y, colour);
+            a.piece(c, p.kind, p.angle, x, y, lit ? a.plain : p.loose ? a.moon : a.cold,
+                    lit ? a.upsideDown : a.blueTurn);
         }
     }
 

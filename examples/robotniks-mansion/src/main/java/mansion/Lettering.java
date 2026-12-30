@@ -29,6 +29,7 @@ final class Lettering {
     private final Badge[] tips = new Badge[House.Tip.values().length];
     private final Badge[] cues = new Badge[Prompt.Cue.values().length];
     private final Badge[] rooms = new Badge[Room.values().length];
+    private final Badge[] names = new Badge[rooms.length], titles = new Badge[rooms.length];
     private final Badge saved, unsaved, practice;
     private final Badge[] numbers = new Badge[10];
 
@@ -42,8 +43,8 @@ final class Lettering {
         for (House.Tip tip : House.Tip.values()) {
             if (tip == House.Tip.NONE) continue;
             int ink = switch (tip) {
-                case GOLD, TAP, SECRET, FOIL -> GOLD;
-                case FLEE, AGAIN, LOCKED -> RED;
+                case GOLD, TAP, SECRET, FOIL, RING -> GOLD;
+                case FLEE, AGAIN, LOCKED, DODGE -> RED;
                 case CAUGHT -> GREEN;
                 default -> TEXT;
             };
@@ -59,6 +60,11 @@ final class Lettering {
         }
         for (Room room : Room.values()) {
             rooms[room.ordinal()] = badge(strip, messages.text("place." + room.id), "", TEXT);
+            if (room.boss()) {
+                String guest = room.guest(room.first).name().toLowerCase(Locale.ROOT);
+                names[room.ordinal()] = gild(strip, messages.text("sticker." + guest));
+                titles[room.ordinal()] = badge(strip, messages.text("title." + guest), "", TEXT);
+            }
         }
         practice = badge(strip, messages.text("ui.practice"), "", GOLD);
         saved = badge(strip, messages.text("save.saved"), "", GREEN);
@@ -68,6 +74,41 @@ final class Lettering {
     }
 
     private record Badge(int x, int y, int width, int height) { }
+
+    /** Emboss the actual shaped name, including translated names, once on
+     * entry. Size by ink bounds so short names fill the same inscription. */
+    private Badge gild(Strip strip, String name) {
+        Arrays.fill(paper.pixels, 0);
+        int lines = SceneMenuChrome.paragraph(paper, name.toUpperCase(Locale.ROOT), 0, 0, W, 0xffffffff);
+        int h = paper.trimLeading(lines), w = paper.inkWidth(0, h);
+        int width = Math.min(170, w * 3);
+        int height = Math.min(28, h * (w > 94 ? 2 : 3));
+        int[] image = new int[(height + 4) * W];
+        for (int y = height - 1; y >= 0; y--) {
+            int tone = y * 10 / height;
+            int gold = tone < 2 ? 0xffffffdb : tone < 4 ? 0xffffdb49
+                    : tone == 4 ? 0xffffb624 : tone == 5 ? 0xffff9200 : tone < 9 ? 0xffffdb49 : 0xffffb624;
+            for (int x = width - 1; x >= 0; x--) {
+                int p = paper.pixels[y * h / height * W + x * w / width];
+                if ((p & 0xff) < 128) continue; // outline supplied by a shaped face
+                int at = y * W + x;
+                if (image[at + 3 * W + 2] == 0) image[at + 3 * W + 2] = 0xff490024;
+                if (image[at + 2 * W] == 0) image[at + 2 * W] = 0xff924900;
+                if (image[at + W + 1] == 0) image[at + W + 1] = 0xffdb6d00;
+                image[at] = gold;
+            }
+        }
+        return strip.add(image, width + 2, height + 3);
+    }
+
+    void entrance(SceneCanvas c, Room room, int x, int y) {
+        int n = room.ordinal();
+        stamp(c, rooms[n], x, y - 36, 110);
+        Badge b = names[n];
+        c.drawRegion(badges, b.x, b.y, b.width, b.height, x - b.width / 2, y - 5 - b.height / 2,
+                b.width, b.height, normal);
+        stamp(c, titles[n], x, y + 29, 168);
+    }
 
     private Badge badge(Strip strip, String text, String cap, int ink) {
         int xp = cap.isEmpty() ? 0 : SceneMenuChrome.capWidth(cap) + 5;
@@ -131,7 +172,8 @@ final class Lettering {
         for (Words entry = first; entry != null; entry = entry.next)
             if (entry.wrap == wrap) return entry;
         String label;
-        if (id.startsWith("help.") && id.endsWith("_body")) label = messages.text(id, Map.of("key", key));
+        if (id.equals("help.hide_body") || id.equals("help.pull_body") || id.equals("help.seek_body"))
+            label = messages.text(id, Map.of("key", key));
         else if (id.startsWith("#")) label = id.substring(1);
         else label = messages.text(id);
         Arrays.fill(paper.pixels, 0);

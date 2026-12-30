@@ -47,6 +47,15 @@ with the same buttons on a keyboard, a pad or the touch overlay.
 A palm means to let go of the controls. A down arrow during a fight
 means to duck. Watch the little gold bar to see how long to hold still.
 
+If a hat or a teapot turns red and starts to rattle, the line goes slack.
+Watch for crosses on the rug. As soon as they appear, run clear. The
+object will land where the cross was. If it clips you, chase your ring
+before it stops bouncing. Some guests throw in pairs. One might still
+be taking aim while you dodge the other.
+
+Each boss makes a grand entrance the first time you meet. Press the
+lamp button to skip it, or visit the sticker book for a repeat performance.
+
 Every five brass nuts buys an upgrade at the kitchen workbench. The
 long hose reaches further. The twin reel catches a pair in one flash.
 The flywheel takes a little longer to wind up. Use the same lamp button
@@ -78,6 +87,10 @@ stickers and gold ribbons, even if you already finished that wing.
   won back from the guest. [House](src/main/java/mansion/House.java) owns
   the controls, rooms and pages. [Prompt](src/main/java/mansion/Prompt.java)
   reads the same state to show the next input and acknowledge a held direction.
+- [Volley](src/main/java/mansion/Volley.java) takes over the line between
+  pulls. It marks up to three places on the rug and tracks one loose ring.
+  [VolleyView](src/main/java/mansion/VolleyView.java) shows which pieces of
+  furniture are dangerous. Everything else can bounce off you harmlessly.
 - [Journal](src/main/java/mansion/Journal.java) stores stable room names and a
   versioned checkpoint. Doors and brass nuts follow the guests already found.
 - [Art](src/main/java/mansion/Art.java) assembles one sheet on scene entry.
@@ -134,6 +147,7 @@ studies only. No concept pixels are included.
 | `laundry.png`, `boiler.png`, `tower.png` | Plotted mirrors, pipes and a clock face in the two room palettes. Left space for moving hands and steam. |
 | `company.png` | Drew the upper floors’ guests, their expressions, outfits, key, new souvenirs, clockwork, steam, family portraits, flying objects, motion cues and fittings by hand on the grid. Matched proportions against enlarged local poses. |
 | `guests.png` | Drew the bellhop, scarf attendant, cook and lid in 64-pixel cells. Used enlarged local poses as a guide to proportions, then drew the outfits, tails, whiskers and expressions from scratch. |
+| `cards.png` | Drew enamel watch faces, chain links, brass trim, a ribbon, target marks and warning sparks on the same grid. The game adds portraits from the guest sheets and sets the gold lettering in the player's language. |
 | `kit.png`, `details.png` | Drew the horn, wheels, coupling, invitation, sparkles, beam stipple, trinkets and catch effects. Aligned the horn to enlarged native hand positions in a local preview. |
 | `props.png` | Drew the letters, cups, hats, clock parts, paintings, curtain hems, control symbols, three sizes of a temple mark and wind strokes. Drew and inspected the rotations on the same grid. |
 | `kitchen.png` | Drew a copper stove, crockery and workbench around a chalk drawing of the horn. |

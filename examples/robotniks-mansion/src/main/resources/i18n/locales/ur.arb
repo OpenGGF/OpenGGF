@@ -106,7 +106,7 @@
   "who.tails": "ٹیلز",
   "who.porter": "پِپ",
   "who.scarf": "سَرّا",
-  "who.service": "باورچی سوفلے",
+  "who.service": "باورچی کنٹور روبوٹنک",
   "who.letter": "دعوت نامہ",
   "who.folio": "ورق میاں",
   "who.duet": "ٹک اور ٹاک",
@@ -162,7 +162,7 @@
   "help.seek_body": "بتی جلے تو چمک کے پاس {key} دباؤ۔ دروازے پر اوپر، نقشے کے لیے نیچے دباؤ۔ وقفہ لے کر باورچی خانے جاؤ یا البم دیکھو۔",
   "sticker.porter": "پِپ",
   "sticker.scarf": "سَرّا",
-  "sticker.service": "باورچی سوفلے",
+  "sticker.service": "باورچی کنٹور روبوٹنک",
   "sticker.folio": "ورق میاں",
   "sticker.duet": "ٹک اور ٹاک",
   "sticker.mirror": "جھاگ",
@@ -924,7 +924,7 @@
   "@who.service": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "aa6cc39cdce2e2cd757cdc65dc2bc7f4defa255c7c8486a1d74ba157c6615cde",
+      "sourceHash": "bda59b7a6890b4df630be8bc3a0eefa50e9f0e291d4e7c4094317ff008d98c55",
       "reviewed": false
     }
   },
@@ -1316,7 +1316,7 @@
   "@sticker.service": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "71ab930d674b72c191ad92047a4a0878fcbe6ee522e9b06a772337a908f5e815",
+      "sourceHash": "bda59b7a6890b4df630be8bc3a0eefa50e9f0e291d4e7c4094317ff008d98c55",
       "reviewed": false
     }
   },
@@ -1674,6 +1674,62 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "a5e40a0d4ee1670ea84efebf5edb2b8189af2ffca1b31ef12ed75b57d2b6ab36",
+      "reviewed": false
+    }
+  },
+  "title.service": "دوبارہ کھلانے کا بادشاہ",
+  "title.duet": "چابی والے جڑواں",
+  "title.clock": "تیرھویں گھنٹے کا رکھوالا",
+  "tip.dodge": "لال نشانوں سے ہٹو!",
+  "tip.ring": "اپنا چھلّا واپس لو!",
+  "help.incoming": "بچو!",
+  "help.incoming_body": "جو چیز لال ہو کر کانپ رہی ہے وہ تمہیں نشانہ بنا رہی ہے۔ قالین پر بنے لال کراس سے ہٹ جاؤ۔ اگر چوٹ لگے تو چھلّا غائب ہونے سے پہلے اٹھا لو!",
+  "@title.service": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bbe544d2f9fc7ffd4ab66a670f67aaf7386fbe99872bddbf46659024eed31cd0",
+      "reviewed": false
+    }
+  },
+  "@title.duet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "02baa556bd85625cff0f623aac52b0b1199baab30e48faf34259b6063681f74f",
+      "reviewed": false
+    }
+  },
+  "@title.clock": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a3ff4906635c1a2cdf7239802783c3fbb0ff1a09ff9124c2db7ec8839c6a708d",
+      "reviewed": false
+    }
+  },
+  "@tip.dodge": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "762ec930aef10f03d9d231eca57e8e1709a127de4d9e54dfee8673c668897242",
+      "reviewed": false
+    }
+  },
+  "@tip.ring": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4aea2a11c1e7e832f231e9e77de1f76dfb6a69a1065dae3505876f023f12a822",
+      "reviewed": false
+    }
+  },
+  "@help.incoming": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ccaf6499c1277c8f66babf7764a75313194a558583b4a626ca24107d351ec821",
+      "reviewed": false
+    }
+  },
+  "@help.incoming_body": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7e77356edf0766686fb9d854e30075db07cc61613a36062f0562b47e15e2908c",
       "reviewed": false
     }
   }

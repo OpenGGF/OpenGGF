@@ -26,6 +26,7 @@ final class RoomView {
     private final PropView props;
     private final Prompt prompt;
     private final WindView wind;
+    final VolleyView volley;
     private final SceneDraw[] shade = new SceneDraw[5];
     private Tug t;
     boolean touch;
@@ -36,6 +37,7 @@ final class RoomView {
         props = new PropView(art, house);
         prompt = new Prompt(art, house);
         wind = new WindView(art, house);
+        volley = new VolleyView(art);
         shade[0] = a.plain;
         shade[1] = a.plain.withTint(0xffddddff);
         shade[2] = a.plain.withTint(0xffbbbbff);
@@ -63,6 +65,15 @@ final class RoomView {
         int jolt = t.phase == HEAVE && t.age < 5 ? 2 - t.age
                 : t.phase == PULL && t.tow.kickStarted() ? t.side * 2 : 0;
         left = Math.clamp(left + jolt, -160, 640 - width);
+        if (h.card > 0 && hud) {
+            // Pan from the room's centre to the door. Sonic steps onto
+            // the rug only after the watch has cleared his end of the room.
+            int pan = Tug.ease((480 - width) / 2, left, 48 - h.card, 48);
+            SceneImage room = a.rooms[h.place().ordinal()];
+            c.drawRegion(room, 160 + pan, 0, width, 224, 0, 0, width, 224, shade[Math.min(4, h.card / 4)]);
+            CallingCard.draw(c, a, letters, h.place(), h.card);
+            return;
+        }
         light(c, left);
         props.draw(c, left);
         wind.room(c, left);
@@ -73,6 +84,7 @@ final class RoomView {
         if (!h.lit()) haunt(c, left);
         hero(c, x);
         if (t.phase != HIDDEN) action(c, left);
+        if (t.phase == DODGE) volley.draw(c, h, left);
         if (hud) {
             prompt.draw(c, left, letters);
             hud(c, letters, edge);
@@ -213,7 +225,7 @@ final class RoomView {
             case FLASH -> t.temper > 0 ? 5 : 4;
             case HEAVE -> 4;
             case SHUSH -> t.guest == Tug.Guest.FOLIO ? 6 : 2;
-            case STEAM, CHORUS -> t.temper > 0 ? 5 : 3;
+            case STEAM, CHORUS, DODGE -> t.temper > 0 ? 5 : 3;
             case SIP -> 6;
             case SLIP -> 7;
             case PULL -> t.temper > 0 ? 5
@@ -332,7 +344,8 @@ final class RoomView {
         boolean pull = t.phase == PULL;
         int filled = t.phase == HEAVE ? n : pull ? t.tow.progress(n) : 0;
         boolean slipping = t.phase == SLIP || t.stun > 0;
-        int sag = t.phase == PULL ? Math.clamp(14 - t.tow.extension(), 0, 20) : t.phase == CROSS ? -22 : 11;
+        int sag = t.phase == PULL ? Math.clamp(14 - t.tow.extension(), 0, 20)
+                : t.phase == CROSS ? -22 : t.phase == DODGE ? 24 : 11;
         // The chain runs into the horn as Sonic gains ground and out
         // through his hands when the guest gets the upper hand.
         boolean dragging = pull && t.tow.sliding();
@@ -362,7 +375,11 @@ final class RoomView {
     private void hero(SceneCanvas c, int x) {
         int time = h.clock;
         int pose;
-        if (h.missTime > 0) pose = Art.HURT;
+        if (h.missTime > 0 || t.phase == DODGE && t.volley.stunned()) pose = Art.HURT;
+        else if (t.phase == DODGE) {
+            int stride = t.volley.feet / 7 % 4;
+            pose = t.volley.speed == 0 ? Art.LOOK : Art.RUN + (t.volley.speed * h.face < 0 ? 3 - stride : stride);
+        }
         else if (t.phase == STEAM && t.steady > 0) pose = Art.DUCK;
         else if (t.phase == SHUSH) pose = Art.IDLE;
         else if (t.phase == HEAVE && t.age > 4 && t.age < 15) pose = Art.SPIN + t.age % 5;
@@ -372,6 +389,8 @@ final class RoomView {
         else if (h.speed != 0) pose = Art.WALK + h.foot / 72 % 8;
         else pose = Art.IDLE + (time % 236 < 163 ? 0 : 1 + time / 8 % 4);
         int jump = h.missTime > 0 ? h.missTime * (36 - h.missTime) / 15 : 0;
+        if (t.phase == DODGE && t.volley.stunned())
+            jump = t.volley.hurt * (Volley.HURT - t.volley.hurt) / 5;
         if (t.dragged || t.phase == PULL && t.tow.speed() < -8 || t.phase == HEAVE || Math.abs(h.speed) > 48) {
             int frame = time / 3 % 4;
             int behind = t.phase == PULL && t.tow.speed() < -8 || t.phase == HEAVE ? h.face : -h.face;
@@ -385,7 +404,7 @@ final class RoomView {
         }
         int centre = pose == Art.DUCK ? x - h.face * 5 : x;
         a.actor(c, pose, centre, (pose >= Art.SPIN && pose < Art.TAILS ? 171 : 166) - jump, h.face);
-        if (h.missTime == 0 && !h.lit()) {
+        if (pose != Art.HURT && !h.lit()) {
             int wheel = t.canHeave() || t.phase == HEAVE ? 4 : time / (t.phase == HIDDEN ? 13 : 2) % 4;
             if (h.journal.hose()) a.coupling(c, x + h.face * 15, Light.height(h), h.face);
             a.horn(c, x + h.face * (Light.offset(h) - 18), Light.height(h), h.face, wheel);
@@ -442,7 +461,8 @@ final class RoomView {
         if (tip != House.Tip.NONE) {
             int w = letters.width(tip) + (touch ? 16 : 20);
             if (touch) tipX = Math.clamp(centre, 74 + w / 2, c.width() - 46 - (w + 1) / 2);
-            band(c, tipX - w / 2, 198, w, 23, tip == House.Tip.TAP || tip == House.Tip.GOLD ? goldPaint : cyanPaint);
+            band(c, tipX - w / 2, 198, w, 23, tip == House.Tip.DODGE ? redPaint
+                    : tip == House.Tip.TAP || tip == House.Tip.GOLD || tip == House.Tip.RING ? goldPaint : cyanPaint);
         }
         if (pulling) {
             int w = 80, from = gauge - w / 2;
@@ -454,9 +474,10 @@ final class RoomView {
                     a.solid(c, from + 5, 24, t.goldAge * 70 / t.window(), 3, redPaint);
             }
         }
+        int rings = h.journal.courage - (t.phase == DODGE && t.volley.loose() ? 1 : 0);
         if (h.page == House.Page.ENCORE) a.icon(c, 19, x + 14, 16);
         else for (int i = 0; i < 3; i++) {
-            if (i < h.journal.courage) a.actor(c, Art.RING, x + 12 + 16 * i, 16, 1);
+            if (i < rings) a.actor(c, Art.RING, x + 12 + 16 * i, 16, 1);
             else a.icon(c, 30, x + 12 + 16 * i, 16);
         }
         if (h.page != House.Page.ENCORE) a.icon(c, 29, x + 60, 16);

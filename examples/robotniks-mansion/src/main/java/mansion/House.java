@@ -20,12 +20,12 @@ final class House {
     }
     enum Tip { NONE, LOOK, NEARER, HOLD, WAIT, GOLD, LEFT, RIGHT, DIG, KEEP, TAP, TURN, AGAIN,
         SECRET, SEARCH, SPARKLE, NEXT, UP, LID, LOCKED, BACK, TO_LAB, CAUGHT, FOIL, FLEE, ROLL, STILL, DUCK,
-        CHARGE, BOTH, HELP, GLASS, KEY }
+        CHARGE, BOTH, HELP, GLASS, KEY, DODGE, RING }
     // Driver SFX queue numbers, all from the running S3&K game.
     static final int RING = 0x33, SKID = 0x36, BUBBLE = 0x38, FLASH_SOUND = 0x42, SPIN = 0x3c,
             GRAB = 0x4a, POP_SOUND = 0x63, CLICK = 0x5b, PAGE = 0x56,
             CROSS_SOUND = 0x51, TICK = 0x65, CLUNK = 0x49, DOOR = 0x58, FIT = 0x3a,
-            WIND = 0xce, GALE = 0xcf;
+            WIND = 0xce, GALE = 0xcf, RING_LOSS = 0xb9, READY = 0xa7;
     private static final int FOYER_START = 144;
     static final int ACTION = A | C;
     static final int ACCEPT = ACTION | START;
@@ -36,7 +36,7 @@ final class House {
     private final RoomProps furniture = new RoomProps(), rehearsal = new RoomProps();
     RoomProps props = furniture;
     private Visit suspended;
-    private record Visit(int x, int facing, int speed, int clock, Tip toast, int tipTicks, int shine, int glow, int missTime) { }
+    private record Visit(int x, int facing, int speed, int clock, Tip toast, int tipTicks, int shine, int glow, int missTime, int card) { }
     final ModSaveSlot<Journal> slot;
     Journal journal;
     ModSaveLoadResult.Status status;
@@ -49,6 +49,10 @@ final class House {
     private Page photoReturn;
     private int photoCursor;
     int lastRoom, glint;
+    // Six beats of the march. Only the first arrival gets an introduction.
+    static final int ENTRANCE = 150;
+    int card;
+    private int introduced;
     // Six stickers to a spread. Save data uses species and room IDs so
     // changing the arrangement cannot move the contents of an old book.
     final int[] spreads = {0, 1, 8, 9, 2, 10, 3, 4, 11, 12, 13, 14, 5, 6, 15, 16, 7, 17};
@@ -111,7 +115,7 @@ final class House {
     private void start() {
         if (mustReplace) slot.allowReplacement();
         journal = new Journal();
-        book = 0;
+        book = introduced = 0;
         spawn(Room.HALL, FOYER_START, 1);
         show(Line.INVITATION);
         save();
@@ -138,6 +142,9 @@ final class House {
         waitRelease = true;
         hide();
         open(Page.ROOM, 0);
+        int bit = 1 << room.ordinal();
+        card = room.boss() && journal.step == room.first && (introduced & bit) == 0 ? ENTRANCE : 0;
+        introduced |= bit;
     }
 
     private void arrive(Room room, boolean backwards) {
@@ -223,6 +230,8 @@ final class House {
             case SHUSH -> Tip.STILL;
             case STEAM -> Tip.DUCK;
             case CHORUS -> Tip.HELP;
+            case DODGE -> tug.volley.loose() ? Tip.RING
+                    : tug.volley.hurt == 0 && tug.volley.aiming(tug.age) ? Tip.DODGE : Tip.NONE;
             case FLASH, PULL -> {
                 if (!tug.lesson) yield tipTicks > 0 && !tug.canHeave() ? toast : Tip.NONE;
                 if (tug.canHeave()) yield Tip.TAP;
@@ -253,6 +262,14 @@ final class House {
             actionHeld = (held & ACTION) != 0;
         }
         if ((held & ACTION) == 0) waitRelease = false;
+        if (playing() && card > 0 && (pressed & (B | START)) == 0) {
+            // Let the music continue. Don't spend any play time, consume
+            // a flash, or let the press that opened the door skip the card.
+            if ((pressed & ACTION) != 0) card = 0;
+            else card--;
+            waitRelease = (held & ACTION) != 0;
+            return;
+        }
         if (!playing() && (yes || back)) sound = back ? PAGE : GRAB;
         switch (page) {
             case TITLE -> {
@@ -374,8 +391,8 @@ final class House {
                 }
             }
             case HOW -> {
-                if (back || yes && cursor == 2) returnFromSubpage();
-                else cycle(yes ? 1 : direction, 3);
+                if (back || yes && cursor == 3) returnFromSubpage();
+                else cycle(yes ? 1 : direction, 4);
             }
             case PHOTO -> {
                 if (back || yes) open(photoReturn, photoCursor);
@@ -429,7 +446,7 @@ final class House {
     // A sticker can be played again for foil, even from a paused pull. No
     // checkpoints, currency, room visits or rings change during the rematch.
     private void startPractice() {
-        suspended = new Visit(x, face, speed, clock, toast, tipTicks, shine, glow, missTime);
+        suspended = new Visit(x, face, speed, clock, toast, tipTicks, shine, glow, missTime, card);
         tug = practice;
         props = rehearsal;
         tug.hide(Tug.Guest.values()[spreads[cursor]], 240, false, journal.gear, false);
@@ -438,6 +455,7 @@ final class House {
         speed = clock = tipTicks = shine = glow = missTime = 0;
         waitRelease = true;
         open(Page.ENCORE, cursor);
+        card = place().boss() ? ENTRANCE : 0;
         props.set(place());
     }
 
@@ -455,6 +473,7 @@ final class House {
         shine = suspended.shine;
         glow = suspended.glow;
         missTime = suspended.missTime;
+        card = suspended.card;
         suspended = null;
         position = x * 16;
         waitRelease = true;
@@ -624,6 +643,15 @@ final class House {
         x = tug.sonic;
         position = x * 16;
         face = tug.side;
+        if (before == DODGE && tug.phase != DODGE && tug.volley.loose() && page == Page.ROOM) {
+            // Keep the checkpoint valid even during a chance to retrieve
+            // the last ring. Rematches cannot spend the real night's rings.
+            if (--journal.courage == 0) {
+                lab(Line.TEA);
+                return;
+            }
+            save();
+        }
         if (tug.phase != before) {
             switch (tug.phase) {
                 case FLASH -> sound = FLASH_SOUND;
@@ -631,6 +659,10 @@ final class House {
                 case SHUSH -> sound = PAGE;
                 case STEAM -> sound = GALE;
                 case CHORUS -> sound = FIT;
+                case DODGE -> {
+                    tipTicks = 0;
+                    sound = WIND;
+                }
                 case PULL -> {
                     if (before != SLIP) tipTicks = 0;
                     sound = SKID;
@@ -662,6 +694,13 @@ final class House {
                         : tug.paired() ? Tip.BOTH : Tip.HOLD, 75);
                 default -> { }
             }
+        } else if (tug.phase == DODGE) {
+            Volley v = tug.volley;
+            if (v.hurt == 1) sound = RING_LOSS;
+            else if (v.reclaimed == 1) sound = RING;
+            else if (v.lock) sound = READY;
+            else if (v.launch) sound = CROSS_SOUND;
+            else if (v.crash) sound = CLUNK;
         } else if (tug.canHeave() && !taut) sound = TICK;
         else if (tug.stun == Tug.FREEWHEEL) sound = CLUNK;
         else if (tug.phase == PULL && tug.tow.kickStarted()) sound = SKID;

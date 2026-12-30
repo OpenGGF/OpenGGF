@@ -18,7 +18,10 @@ class TugTest {
     }
 
     private void until(Tug.Phase phase) {
-        for (int i = 0; i < 240 && tug.phase != phase; i++) tug.step(0, false, false, false);
+        for (int i = 0; i < 300 && tug.phase != phase; i++) {
+            int dodge = tug.phase == DODGE ? NightWalk.dodge(tug) : 0;
+            tug.step(dodge, false, false, false);
+        }
         assertEquals(phase, tug.phase);
     }
 
@@ -126,6 +129,8 @@ class TugTest {
         assertEquals(ESCAPED, tug.phase);
         start(SCARF, false, 28);
         heave(-1);
+        until(PULL);
+        assertEquals(-1, tug.side);
         for (int i = 0; i < 800; i++) tug.step(-1, false, i % 5 == 0, false);
         assertEquals(ESCAPED, tug.phase);
         assertEquals(1, tug.hits);

@@ -101,6 +101,7 @@ final class NightWalk {
         boolean rematch = h.page == ENCORE;
         if (!rematch) assertEquals(ROOM, h.page);
         int before = h.journal.step;
+        waitFor(h.card);
         if (!h.inReach()) walkTo(h.tug.home - 76);
         waitFor(25);
         hold(A, shade);
@@ -109,7 +110,10 @@ final class NightWalk {
         assertEquals(FLASH, h.tug.phase);
         for (int i = 0; h.journal.step == before && (!rematch || h.page == ENCORE) && i < 1300; i++) {
             int lean = h.tug.side > 0 ? LEFT : RIGHT;
-            if (h.tug.phase == SHUSH) waitFor(1);
+            if (h.tug.phase == DODGE) {
+                int run = dodge(h.tug);
+                hold(run < 0 ? LEFT : run > 0 ? RIGHT : 0, 1);
+            } else if (h.tug.phase == SHUSH) waitFor(1);
             else if (h.tug.phase == STEAM) hold(h.tug.age >= 14 ? DOWN : 0, 1);
             else if (h.tug.canHeave() && h.tug.goldAge == 13) hold(lean | A, 1);
             else if (h.tug.phase == SIP || h.tug.phase == POP) waitFor(1);
@@ -118,6 +122,22 @@ final class NightWalk {
         assertEquals(rematch ? before : before + 1, h.journal.step,
                 () -> h.page + " " + h.journal.room + " " + h.tug.phase + " at " + h.tug.hits);
         waitFor(95);
+    }
+
+    // Read the closed marks on the floor. Run to the nearer clear side
+    // with a little braking room, and wait for the second dancer to aim.
+    static int dodge(Tug t) {
+        Volley v = t.volley;
+        if (v.loose()) return t.sonic < v.ringX ? 1 : -1;
+        int low = 480, high = 0;
+        for (int i = 0; i < v.count; i++) {
+            Volley.Shot s = v.shots[i];
+            if (!s.active() || s.age < Volley.LIFT + 12) continue;
+            low = Math.min(low, s.target - Volley.RADIUS);
+            high = Math.max(high, s.target + Volley.RADIUS);
+        }
+        if (t.sonic < low - 6 || t.sonic > high + 6) return 0;
+        return high > 345 || low >= 130 && t.sonic - low < high - t.sonic ? -1 : 1;
     }
 
     void search() {

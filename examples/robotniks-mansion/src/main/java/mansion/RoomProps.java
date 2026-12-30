@@ -5,7 +5,8 @@ import static mansion.Tug.Phase.*;
 /**
  * A roomful of loose objects, in sixteenths of a pixel. The horn blows them
  * out on a flash, draws them in on the pull and knocks them clear on a spin.
- * They are scenery: a flying teapot can never cost a child a ring.
+ * Ordinary clutter is harmless. Only the pieces a guest deliberately
+ * lifts and marks in red can strike the player.
  */
 final class RoomProps {
     enum Kind {
@@ -21,6 +22,8 @@ final class RoomProps {
         Kind kind;
         int homeX, homeY, x, y, angle, impact;
         boolean loose;
+        Volley.Shot shot;
+        private int slot, fromX, fromY;
         private int px, py, dx, dy, rotation, spin, returnX, returnY, returnAngle;
         private int trip;
 
@@ -28,8 +31,37 @@ final class RoomProps {
             this.kind = kind;
             homeX = x;
             homeY = y;
+            slot = -1;
+            shot = null;
             settle();
         }
+
+        private boolean possessed(Tug t) {
+            Volley.Shot next = t.phase == DODGE && slot >= 0 && slot < t.volley.count
+                    ? t.volley.shots[slot] : null;
+            if (next != null && next.active()) {
+                if (shot == null) {
+                    shot = next;
+                    fromX = x;
+                    fromY = y;
+                    loose = false;
+                    trip = impact = 0;
+                }
+                x = Tug.ease(fromX, shot.x, shot.age, Volley.LIFT);
+                y = Tug.ease(fromY, shot.y, shot.age, Volley.LIFT);
+                angle = shot.angle;
+                return true;
+            }
+            if (shot != null) {
+                // The spell breaks. Give the actual object back to gravity.
+                shot = null;
+                toss(x > 240 ? -54 : 54, 61);
+                impact = 7;
+            }
+            return false;
+        }
+
+        private void aim(int order) { slot = order; }
 
         private void settle() {
             loose = false;
@@ -112,8 +144,10 @@ final class RoomProps {
         for (int i = 0; i < pieces.length; i++) pieces[i] = new Piece();
     }
 
-    private void put(Kind kind, int x, int y) {
-        pieces[count++].place(kind, x, y);
+    private Piece put(Kind kind, int x, int y) {
+        Piece p = pieces[count++];
+        p.place(kind, x, y);
+        return p;
     }
 
     void set(Room room) {
@@ -135,22 +169,22 @@ final class RoomProps {
                 put(Kind.HAT, 99, 47);
                 put(Kind.RED_HAT, 128, 47);
                 put(Kind.HAT, 123, 80);
-                put(Kind.RED_HAT, 207, 129);
+                put(Kind.RED_HAT, 207, 129).aim(0);
                 put(Kind.HAT, 239, 129);
                 put(Kind.HAT, 356, 80);
             }
             case TEA -> {
                 put(Kind.CUP, 194, 128);
-                put(Kind.POT, 231, 122);
+                put(Kind.POT, 231, 122).aim(0);
                 put(Kind.CUP, 269, 128);
                 put(Kind.BOOK, 331, 57);
             }
             case DINING -> {
-                put(Kind.POT, 117, 114);
+                put(Kind.POT, 117, 114).aim(0);
                 put(Kind.CUP, 156, 120);
                 put(Kind.CAKE, 190, 113);
                 put(Kind.BELL, 240, 112);
-                put(Kind.CAKE, 301, 113);
+                put(Kind.CAKE, 301, 113).aim(1);
                 put(Kind.CUP, 335, 120);
                 put(Kind.VASE, 369, 111);
                 put(Kind.ROSES, 369, 87);
@@ -160,11 +194,11 @@ final class RoomProps {
                 put(Kind.SCROLL, 370, 119);
                 put(Kind.VASE, 149, 156);
                 put(Kind.ROSES, 149, 132);
-                put(Kind.BRUSH, 233, 151);
+                put(Kind.BRUSH, 233, 151).aim(0);
                 put(Kind.LETTER, 214, 159);
             }
             case LIBRARY -> {
-                put(Kind.BOOK, 121, 76);
+                put(Kind.BOOK, 121, 76).aim(0);
                 put(Kind.BOOK, 148, 47);
                 put(Kind.SCROLL, 112, 132);
                 put(Kind.BOOK, 325, 104);
@@ -175,15 +209,15 @@ final class RoomProps {
             case MUSIC -> {
                 put(Kind.SCORE, 104, 98);
                 put(Kind.SCORE, 377, 98);
-                put(Kind.SCORE, 224, 95);
+                put(Kind.SCORE, 224, 95).aim(0);
                 put(Kind.SCORE, 242, 95);
-                put(Kind.SCORE, 260, 95);
+                put(Kind.SCORE, 260, 95).aim(1);
                 put(Kind.BELL, 186, 95);
                 put(Kind.BELL, 294, 95);
             }
             case LAUNDRY -> {
                 put(Kind.SOCK, 139, 34);
-                put(Kind.SOCK, 271, 39);
+                put(Kind.SOCK, 271, 39).aim(0);
                 put(Kind.SOCK, 327, 36);
                 put(Kind.RED_HAT, 222, 111);
                 put(Kind.HAT, 258, 112);
@@ -194,17 +228,17 @@ final class RoomProps {
                 put(Kind.COG, 141, 156);
                 put(Kind.SPANNER, 349, 102);
                 put(Kind.POT, 361, 159);
-                put(Kind.COG, 206, 158);
+                put(Kind.COG, 206, 158).aim(0);
                 put(Kind.COG, 276, 159);
             }
             case TOWER -> {
                 put(Kind.CHART, 355, 144);
                 put(Kind.SCROLL, 380, 142);
-                put(Kind.SPANNER, 293, 142);
-                put(Kind.COG, 147, 159);
+                put(Kind.SPANNER, 293, 142).aim(2);
+                put(Kind.COG, 147, 159).aim(0);
                 put(Kind.COG, 308, 158);
                 put(Kind.BELL, 176, 120);
-                put(Kind.BELL, 304, 120);
+                put(Kind.BELL, 304, 120).aim(1);
             }
         }
     }
@@ -232,6 +266,7 @@ final class RoomProps {
         Kind hit = null;
         for (int i = 0; i < count; i++) {
             Piece p = pieces[i];
+            if (p.possessed(t)) continue;
             if (p.impact > 0) p.impact--;
             if (p.returning() || p.loose && (pop && age >= 11 + i * 2 || t.phase == HIDDEN)) {
                 p.tidy();

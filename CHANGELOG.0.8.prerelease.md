@@ -120,7 +120,10 @@ under the matching area heading; see the
 
 - In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), shade the lamp,
   wait for a pair of eyes and pull the other way. The guests tug you across
-  the rug and send the china flying. Follow the buttons above Sonic, take
+  the rug and send the china flying. When a teapot turns red, watch for
+  the cross on the rug and run. If you get hit, you can still catch your
+  bouncing ring. Each boss gets a turn in the spotlight on a golden
+  pocket watch. Follow the buttons above Sonic, take
   brass nuts back to Tails for three upgrades and look for a hidden
   sticker in each of ten rooms. The original score uses instruments
   from your Sonic 3 & Knuckles game. The chase music follows you through

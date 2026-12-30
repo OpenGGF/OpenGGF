@@ -20,8 +20,8 @@ final class Pages {
     private final String[] pause = {"ui.return", "ui.map", "ui.book", "ui.lab", "ui.how", "ui.title"};
     private final String[] title = {"ui.continue", "ui.new", "ui.how", "ui.exit"};
     private final String[] lab = {"ui.map", "ui.fit", "ui.book", "ui.title"};
-    private final String[] help = {"help.hide", "help.pull", "help.seek"};
-    private final String[] lessons = {"help.hide_body", "help.pull_body", "help.seek_body"};
+    private final String[] help = {"help.hide", "help.pull", "help.incoming", "help.seek"};
+    private final String[] lessons = {"help.hide_body", "help.pull_body", "help.incoming_body", "help.seek_body"};
     private final String[] results = {"ui.lab", "ui.book", "ui.title"};
     private Lettering l;
 
@@ -431,8 +431,10 @@ final class Pages {
         panel(c, m - 148, 10, 296, 186);
         header(c, help[h.cursor], m, 26, 276);
         int t = h.tick;
-        a.actor(c, h.cursor == 1 ? Art.PUSH + 3 - t / 4 % 4 : Art.LOOK, m - 54, 77, 1);
-        a.horn(c, m - 40, 81, 1, t / 3 % 4);
+        if (h.cursor != 2) {
+            a.actor(c, h.cursor == 1 ? Art.PUSH + 3 - t / 4 % 4 : Art.LOOK, m - 54, 77, 1);
+            a.horn(c, m - 40, 81, 1, t / 3 % 4);
+        }
         if (h.cursor < 2) {
             int x = m + 49 + wave(t, 95, 12);
             if (h.cursor == 1) {
@@ -440,13 +442,14 @@ final class Pages {
                 a.icon(c, 12, m - 91, 74, a.flip);
             }
             a.guest(c, h.cursor, t / 10 % 2, x, 64 + wave(t, 48, 3), 64, a.plain);
-        } else {
+        } else if (h.cursor == 2) room.volley.lesson(c, m, t);
+        else {
             a.object(c, 2, m + 56, 72);
             a.icon(c, 19, m + 70, 56);
         }
         int from = padLeft(m - 134), to = padRight(c, m + 134);
         l.words(lessons[h.cursor], to - from).paragraph(c, from, 101, to - from, 76, l.normal);
-        SceneMenuChrome.dots(c, m, 182, 3, h.cursor);
+        SceneMenuChrome.dots(c, m, 182, help.length, h.cursor);
         footer(c, "ui.more");
     }
 

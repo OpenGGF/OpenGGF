@@ -348,6 +348,88 @@ class HouseTest {
         assertFalse(p.h.journal.hose());
     }
 
+    @Test void theCardCanPauseOrSkipWithoutStartingACatchOrReplayingAfterTheLid() {
+        p.shelf.files.put("night.sav", "Mansion/2|banquet|5|0|0|3|1|0");
+        p.h = new House(p.shelf);
+        p.press(A);
+        House h = p.h;
+        assertTrue(h.card > 0);
+        int left = h.card;
+        p.press(START);
+        p.waitFor(80);
+        assertEquals(left, h.card);
+        p.press(B);
+        p.hold(C | RIGHT, 65);
+        assertEquals(0, h.card);
+        assertTrue(h.inReach());
+        assertEquals(Tug.Phase.HIDDEN, h.tug.phase);
+        p.waitFor(20);
+        p.catchOne();
+        assertFalse(h.tug.lid);
+        assertEquals(0, h.card);
+        assertEquals(6, h.journal.step);
+    }
+
+    private void letTheHatFly(int rings) {
+        p.shelf.files.put("night.sav", "Mansion/2|cloak|1|0|0|" + rings + "|0|0");
+        p.h = new House(p.shelf);
+        p.press(A);
+        p.hold(A, 66);
+        for (int i = 0; i < 200 && !p.h.tug.canHeave(); i++) p.hold(LEFT, 1);
+        p.press(LEFT | A);
+        for (int i = 0; i < 100 && p.h.tug.phase != Tug.Phase.DODGE; i++) p.waitFor(1);
+        assertEquals(Tug.Phase.DODGE, p.h.tug.phase);
+    }
+
+    @Test void aMarkedHatLocksOntoTheRugAndAMovingPlayerCanSaveTheLastRing() {
+        letTheHatFly(1);
+        House h = p.h;
+        var shot = h.tug.volley.shots[0];
+        p.waitFor(Volley.LIFT);
+        int mark = h.x;
+        assertEquals(mark, shot.target);
+        assertTrue(shot.locked());
+        assertTrue(java.util.Arrays.stream(h.props.pieces).anyMatch(piece ->
+                piece.kind == RoomProps.Kind.RED_HAT && piece.shot == shot));
+        p.press(START);
+        p.waitFor(120);
+        assertEquals(Volley.LIFT, shot.age);
+        p.press(B);
+        p.hold(RIGHT, 13);
+        assertTrue(h.x > mark + Volley.RADIUS);
+        assertEquals(mark, shot.target);
+        // Reverse into the marked strip after the red hat has committed.
+        for (int i = 0; i < 24 && h.x > mark + 5; i++) p.hold(LEFT, 1);
+        assertTrue(Math.abs(h.x - mark) < Volley.RADIUS);
+        for (int i = 0; i < Volley.FLIGHT + 6 && !h.tug.volley.loose(); i++) p.waitFor(1);
+        assertEquals(House.RING_LOSS, h.sound);
+        assertTrue(h.tug.volley.loose());
+        assertEquals(House.Tip.RING, h.tip());
+        p.waitFor(15);
+        for (int i = 0; i < 92 && h.tug.phase == Tug.Phase.DODGE; i++)
+            p.hold(h.x < h.tug.volley.ringX ? RIGHT : LEFT, 1);
+        assertTrue(h.tug.volley.reclaimed > 0);
+        assertEquals(Tug.Phase.PULL, h.tug.phase);
+        assertEquals(1, h.tug.hits);
+        assertEquals(1, h.journal.courage);
+        assertFalse(h.tug.gold);
+    }
+
+    @Test void missingAThrownRingCostsOneAndTheLastOneTakesYouToTea() {
+        letTheHatFly(3);
+        p.waitFor(180);
+        assertEquals(Tug.Phase.PULL, p.h.tug.phase);
+        assertEquals(2, p.h.journal.courage);
+        assertEquals(2, new House(p.shelf).journal.courage);
+        letTheHatFly(1);
+        p.waitFor(210);
+        assertEquals(House.Line.TEA, p.h.line);
+        p.press(A);
+        assertEquals(LAB, p.h.page);
+        assertEquals(3, p.h.journal.courage);
+        assertEquals(1, p.h.journal.step);
+    }
+
     @Test void thePreviewSaveKeepsItsFoilAndContinuesThroughTheGallery() {
         p.shelf.files.put("night.sav", "Mansion/1|banquet|7|15|7|3|1|0");
         p.h = new House(p.shelf);
