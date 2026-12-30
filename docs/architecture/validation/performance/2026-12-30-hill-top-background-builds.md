@@ -75,6 +75,31 @@ kept one observed state digest, one renderer and one sequence of requested
 texture bytes, buffer bytes, pixel-unpack reads and draw counts. The change
 saves CPU work. The texture size stays the same.
 
+## The long upload
+
+I repeated both acts on separate clean builds, four passes per act on
+`60ab0b9358` and four on `b184c60562`. The median earthquake update fell
+from 12.61 to 6.07 ms in Act 1 and from 10.84 to 5.63 ms in Act 2.
+
+One changed Act 1 frame took **229.82 ms**. A single GL upload occupied
+221.87 ms. The background build took 2.75 ms. The game thread used
+227.35 ms of CPU during the update. The JVM reported two collections
+and 7 ms of collection time. This measurement gives no breakdown of
+work inside the driver and no timestamps for individual pauses.
+
+Another 16 Act 1 runs used the original build and the same change
+after the release rollover (`bf46c9a40b`), eight per build, stopping
+after 6,200 updates. With `-Xlog:gc,safepoint=info:stderr:timemillis,level,tags`
+the longest upload on the earthquake frame took 1.90 ms on the original
+and 7.50 ms on the changed build. The 7.50 ms call had no nearby
+safepoint. One original update took 21.93 ms with a 7.80 ms safepoint
+nearby. Every changed earthquake update met the frame budget in that
+set. The state, movie, draw and upload sequences agreed throughout.
+
+These runs did not reproduce the long upload or establish its cause.
+The evidence supports a smaller typical CPU cost for building the map.
+Keep the long upload in the comparison when assessing risk.
+
 ## Reproduce
 
 Use the [level suite](../../../guide/contributing/testing.md#reproducing-a-slow-frame)
