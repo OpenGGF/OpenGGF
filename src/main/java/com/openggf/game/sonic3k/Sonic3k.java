@@ -1170,30 +1170,28 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
     // ===== Private helpers =====
 
     private void ensureAddressTablesReady() throws IOException {
-        if (hasValidCoreTables()) {
-            LOG.info("S3K core tables validated using verified constants.");
+        var current = Sonic3kRomScanner.Tables.current();
+        int index = bootstrapValidationIndex();
+        if (hasValidCoreTables(current, index)) {
             return;
         }
 
         LOG.warning("S3K constants failed sanity checks; running ROM scanner fallback.");
-        Sonic3kConstants.setScanned(false);
-        new Sonic3kRomScanner(rom).scan();
-
-        if (!hasValidCoreTables()) {
+        var candidate = new Sonic3kRomScanner(rom).scan(current);
+        if (!hasValidCoreTables(candidate, index)) {
             throw new IOException("S3K address table validation failed after scanner fallback.");
         }
+        candidate.install();
     }
 
-    private boolean hasValidCoreTables() throws IOException {
-        return hasValidLevelLoadBlock()
-                && hasValidLevelPointers()
-                && hasValidSolidIndexes()
-                && hasValidStartLocations();
+    private boolean hasValidCoreTables(Sonic3kRomScanner.Tables tables, int index) throws IOException {
+        return hasValidLevelLoadBlock(tables.loadBlocks() + index * Sonic3kConstants.LEVEL_LOAD_BLOCK_ENTRY_SIZE)
+                && hasValidLevelPointers(tables.layouts() + index * Sonic3kConstants.LEVEL_PTRS_ENTRY_SIZE)
+                && hasValidSolidIndexes(tables.solids() + index * Sonic3kConstants.SOLID_INDEXES_ENTRY_SIZE)
+                && hasValidStartLocations(tables.sonicStarts() + index * Sonic3kConstants.START_LOCATION_ENTRY_SIZE);
     }
 
-    private boolean hasValidLevelLoadBlock() throws IOException {
-        int llbAddr = Sonic3kConstants.LEVEL_LOAD_BLOCK_ADDR
-                + bootstrapValidationIndex() * Sonic3kConstants.LEVEL_LOAD_BLOCK_ENTRY_SIZE;
+    private boolean hasValidLevelLoadBlock(int llbAddr) throws IOException {
         if (!isReadable(llbAddr, Sonic3kConstants.LEVEL_LOAD_BLOCK_ENTRY_SIZE)) {
             return false;
         }
@@ -1211,9 +1209,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
                 && isReadable(primaryChunksAddr, 2);
     }
 
-    private boolean hasValidLevelPointers() throws IOException {
-        int levelPtrsAddr = Sonic3kConstants.LEVEL_PTRS_ADDR
-                + bootstrapValidationIndex() * Sonic3kConstants.LEVEL_PTRS_ENTRY_SIZE;
+    private boolean hasValidLevelPointers(int levelPtrsAddr) throws IOException {
         if (!isReadable(levelPtrsAddr, Sonic3kConstants.LEVEL_PTRS_ENTRY_SIZE)) {
             return false;
         }
@@ -1233,9 +1229,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
                 && bgRows > 0 && bgRows <= Sonic3kConstants.MAP_HEIGHT;
     }
 
-    private boolean hasValidSolidIndexes() throws IOException {
-        int solidIndexesAddr = Sonic3kConstants.SOLID_INDEXES_ADDR
-                + bootstrapValidationIndex() * Sonic3kConstants.SOLID_INDEXES_ENTRY_SIZE;
+    private boolean hasValidSolidIndexes(int solidIndexesAddr) throws IOException {
         if (!isReadable(solidIndexesAddr, Sonic3kConstants.SOLID_INDEXES_ENTRY_SIZE)) {
             return false;
         }
@@ -1250,9 +1244,7 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
                 && isReadable(decoded.secondaryAddress(), secondarySize);
     }
 
-    private boolean hasValidStartLocations() throws IOException {
-        int startAddr = Sonic3kConstants.SONIC_START_LOCATIONS_ADDR
-                + bootstrapValidationIndex() * Sonic3kConstants.START_LOCATION_ENTRY_SIZE;
+    private boolean hasValidStartLocations(int startAddr) throws IOException {
         if (!isReadable(startAddr, Sonic3kConstants.START_LOCATION_ENTRY_SIZE)) {
             return false;
         }

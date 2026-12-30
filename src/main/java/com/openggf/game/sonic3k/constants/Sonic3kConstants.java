@@ -3002,14 +3002,4 @@ public class Sonic3kConstants {
 
     /** ROM sub_13ECA off-screen marker X for despawned Tails. sonic3k.asm:26846. */
     public static final int TAILS_CPU_DESPAWN_X = 0x7F00;
-
-    private static boolean scanned = false;
-
-    public static boolean isScanned() {
-        return scanned;
-    }
-
-    public static void setScanned(boolean value) {
-        scanned = value;
-    }
 }
