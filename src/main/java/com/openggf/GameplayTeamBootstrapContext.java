@@ -211,8 +211,10 @@ final class GameplayTeamBootstrapContext {
         engineServices.audio().setRom(rom);
         loop.resetModuleScopedProviders();
 
+        // Recording and playback both replace the world. Publish its camera,
+        // sprites and level to the host that draws them as well as the loop.
         openAndLoad(rootModule, module, engineServices, configuration, context.zone(), context.act(),
-                loop::setGameplayMode);
+                loop::publishNativeGameplayMode);
     }
 
     private void restartHostedRecording(GameLoop loop, EngineContext engineServices,

@@ -20,6 +20,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -96,6 +97,47 @@ class TestUserRecordingSessionLauncher {
         assertEquals(0, session.currentMovieFrame());
         assertEquals(tempDir.resolve("recordings").resolve("s3k")
                 .resolve("s3k-0-1-2026-06-29-150405.bk2"), session.outputBk2Path());
+    }
+
+    @Test
+    void stopNoticeBelongsToTheLevelThatWasRecorded() {
+        var launcher = new Fixture().launcher();
+        var recording = launcher.beginRecordingFromCurrentLevel();
+        launcher.stopActiveRecording(UserRecordingStopReason.USER_STOPPED);
+        assertTrue(Files.isRegularFile(recording.outputBk2Path()));
+        assertEquals("REC STOPPED", launcher.activeRecordingHudState().primaryText());
+
+        launcher.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
+
+        assertNull(launcher.activeRecordingHudState());
+    }
+
+    @Test
+    void leavingTheLevelFinalizesAnActiveMovieBeforeClearingTheNotice() {
+        var launcher = new Fixture().launcher();
+        var recording = launcher.beginRecordingFromCurrentLevel();
+        launcher.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
+        assertFalse(launcher.hasActiveRecordingSession());
+        assertTrue(Files.isRegularFile(recording.outputBk2Path()));
+        assertEquals(UserRecordingStopReason.LEVEL_ENDED, recording.stopReason());
+        assertNull(launcher.activeRecordingHudState());
+    }
+
+    @Test
+    void failedSaveStaysVisibleUntilAnotherMovieActuallyStarts() throws Exception {
+        var fixture = new Fixture();
+        var launcher = fixture.launcher();
+        Files.writeString(tempDir.resolve("recordings"), "occupied");
+        launcher.beginRecordingFromCurrentLevel();
+        launcher.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
+        assertTrue(launcher.activeRecordingHudState().redWarning());
+
+        var path = writeRecording("another.bk2", fixture.liveContext, 2);
+        var entry = new UserRecordingEntry(path, "another", null, 2, fixture.now,
+                RecordingVersionWarning.NONE, "");
+        launcher.beginPlayback(entry, new UserRecordingPlaybackOptions(1, true, false));
+        assertNull(launcher.activeRecordingHudState());
+        assertEquals(UserRecordingPlaybackState.PLAYING, launcher.currentPlaybackState());
     }
 
     @Test

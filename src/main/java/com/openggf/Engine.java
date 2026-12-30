@@ -743,7 +743,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
             // Resolve module-selected dimensions before the title hands off.
 			projectionWidth = realWidth;
 		});
-        gameLoop.setNativeGameplayModePublisher(this::bindGameplayMode);
+        gameLoop.setNativeGameplayModePublisher(this::bindNativeGameplayMode);
 		gameLoop.setEditorInputHandler(editorInputHandler);
 		var editorSounds = new com.openggf.editor.EditorSounds(audioManager::playSfx);
 		editorInputHandler.setSounds(editorSounds);
@@ -3595,6 +3595,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private boolean isEditorEnabled() {
 		return PlatformRuntime.capabilities().editors() && configService.getBoolean(SonicConfiguration.EDITOR_ENABLED);
+	}
+
+	private void bindNativeGameplayMode(GameplayModeContext context) {
+		bindGameplayMode(context);
+		// A recording restart can resolve a new aspect after a resize on the hub.
+		if (realWidth != configService.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS)) {
+			applyResolvedDisplayDimensions();
+		}
 	}
 
 	private void bindGameplayMode(GameplayModeContext gameplayMode) {

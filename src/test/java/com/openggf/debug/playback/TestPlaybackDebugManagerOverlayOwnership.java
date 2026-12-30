@@ -2,6 +2,7 @@ package com.openggf.debug.playback;
 
 import com.openggf.control.InputActionMasks;
 import com.openggf.game.GameMode;
+import com.openggf.game.recording.UserRecordingVerifier;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +52,31 @@ class TestPlaybackDebugManagerOverlayOwnership {
         assertTrue(playback.buildOverlayLines().contains("Input: ...XYZ....."));
         playback.seekSessionFrame(0, true);
         assertTrue(playback.buildOverlayLines().contains("Input: ..........."));
+    }
+
+    @Test
+    void userRecordingPanelReplacesTheDebugPanelOnlyForItsOwnMovie() {
+        playback.startSession(movie(), 1);
+        playback.setFrameObserver(new UserRecordingVerifier(List.of()).observer());
+        assertFalse(playback.isHudVisible());
+        assertEquals(List.of(), playback.buildOverlayLines());
+        assertEquals(1, playback.getCursorFrame());
+        assertEquals(3, playback.getMovieFrameCount());
+        playback.setFrameObserver(null);
+        assertTrue(playback.isHudVisible());
+        playback.setFrameObserver(UserRecordingVerifier.missingSidecar().observer());
+        assertFalse(playback.isHudVisible());
+        playback.endSession();
+
+        playback.startSession(movie(), 0);
+        assertTrue(playback.isHudVisible());
+        assertFalse(playback.buildOverlayLines().isEmpty());
+
+        playback.setOverlayOwnedExternally(true);
+        playback.setFrameObserver(UserRecordingVerifier.missingSidecar().observer());
+        playback.endSession();
+        playback.startSession(movie(), 0);
+        assertFalse(playback.isHudVisible(), "external trace ownership is independent of the recording");
     }
 
     @Test

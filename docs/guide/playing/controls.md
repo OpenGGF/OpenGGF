@@ -216,10 +216,11 @@ move through the game during development or exploration.
 | Page Up | Cycle to the next act within the current zone (`debug.keys.nextAct`) |
 | F9 by default | Open the level select screen (`debug.keys.levelSelect`) |
 
-Record is F9 by default (`debug.recording.recordKey`). Press `Shift+F9` to
-start recording in a level or open Playback on the hub. Press Record alone
-to stop recording. If Level select uses the same key, stopping the recording
-takes priority. The ring-bounds overlay uses `K`.
+Record is F9 by default (`debug.recording.recordKey`). During a level, hold
+`Shift+F9` for a second. The level restarts and recording begins. Press Record
+alone to stop. On the hub, press `Shift+F9` to open Playback. If Level select
+uses the same key, stopping the recording takes priority. The ring-bounds
+overlay uses `K`.
 
 
 ### Playback browser

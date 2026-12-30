@@ -150,7 +150,8 @@ See the [audio system guide](contributing/audio-system.md).
 - **Live recording.** Press `Shift+O` to record the game view to a lossless video
   file with FFV1 video and FLAC audio. Recordings include rewinds. You can also take
   screenshots. See [capture](../../CONFIGURATION.md#capture).
-- **Input recordings.** Press `Shift+F9` during a level to record your input.
+- **Input recordings.** Hold `Shift+F9` for a second during a level. The level
+  restarts and OpenGGF records your input from the start.
   Record is F9 by default (`debug.recording.recordKey`). Press it alone to stop.
   Select the game and choose **Playback** on the hub to replay your input
   with fast-forward and desync checks.

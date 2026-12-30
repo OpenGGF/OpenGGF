@@ -2,6 +2,7 @@ package com.openggf.game.recording;
 
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.PlaybackDebugManager;
+import com.openggf.debug.playback.PlaybackHudObserver;
 
 import java.util.HashMap;
 import java.util.List;
@@ -186,7 +187,7 @@ public final class UserRecordingVerifier {
         SCHEMA_UNSUPPORTED
     }
 
-    private final class Observer implements PlaybackDebugManager.PlaybackFrameObserver {
+    private final class Observer implements PlaybackHudObserver {
         @Override
         public boolean shouldSkipGameplayTick(Bk2FrameInput frame) {
             return false;
