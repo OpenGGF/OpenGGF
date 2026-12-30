@@ -59,7 +59,9 @@ and are part of this branch too. Add entries under the matching area heading; se
     share single sprites too.
   - Title cards show the name of your level in any alphabet. Levels that share a
     name are the acts of one zone.
-- Sonic 3 & Knuckles campaigns made in the editor go on after their second level.
+- Levels made from a template keep their goal sign in later acts of Sonic 1
+  and Sonic 2 campaigns. If the sign was missing in an older bundle, share it
+  again from the editor. Sonic 3 & Knuckles campaigns go on after their second level.
 - Custom levels show spikes, springs and badniks in Sonic 2 and Sonic 3 & Knuckles
   with their usual colours.
 - The questions of the setup guide can be answered with the keys or a controller

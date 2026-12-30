@@ -19,11 +19,13 @@ import com.openggf.level.Chunk;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.SolidTile;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.mods.DefaultModRepositoryScanner;
 import com.openggf.mods.EffectiveModCatalog;
 import com.openggf.mods.ModDescriptor;
 import com.openggf.mods.code.ModCampaignDefinition;
 import com.openggf.mods.code.ModClassLoaderFactory;
+import com.openggf.mods.code.ModLevelDefinition;
 import com.openggf.tools.modsdk.ModJarValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -164,6 +166,37 @@ class TestEditorCampaign {
         try (var files = Files.list(directory)) {
             assertFalse(files.anyMatch(path -> path.getFileName().toString().startsWith(".editor-campaign-")));
         }
+    }
+
+    @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2"})
+    void aLoneLegacySignStillEndsALaterActWithoutEditingTheSavedProject(GameId game) throws Exception {
+        var store = new EditorProjectStore();
+        var oldSign = new ObjectSpawn(96, 64, 0x0D, 0, 0, false, 64, 9);
+        var paths = new java.util.ArrayList<Path>();
+        for (String name : List.of("first", "legacy", "explicit")) {
+            var path = save(name, game, null);
+            var doc = store.open(path);
+            doc.level().addObjectSpawn(oldSign);
+            if (name.equals("explicit")) {
+                doc.level().addObjectSpawn(new ObjectSpawn(160, 64, 0, 0, 0, false, 64, 10,
+                        "openggf", "openggf:authored-goal"));
+            }
+            store.save(path, doc);
+            paths.add(path);
+        }
+        byte[] original = Files.readAllBytes(paths.get(1));
+        var result = new EditorCampaignExportService().export(paths, request("old-projects"),
+                GameModuleRegistry.createStockModule(game));
+        try (var assets = ModAssetRoot.jar(directory, result.outputJar())) {
+            var acts = ModCampaignDefinition.read(assets, "campaign.json", game.code()).validateLevels(assets);
+            var stock = new ModLevelDefinition.StockObjectSpawn(9, 96, 64, 0x0D, 0, 0, false, 64);
+            assertEquals(List.of(stock), acts.getFirst().objects());
+            assertEquals(List.of(new ModLevelDefinition.KeyedObjectSpawn(
+                    9, 96, 64, "openggf:authored-goal", 0, 0, false, 64)), acts.get(1).objects());
+            assertEquals(List.of(stock, new ModLevelDefinition.KeyedObjectSpawn(
+                    10, 160, 64, "openggf:authored-goal", 0, 0, false, 64)), acts.getLast().objects());
+        }
+        assertArrayEquals(original, Files.readAllBytes(paths.get(1)));
     }
 
     @Test void invalidSequencesAndHostOrTeamChangesNeverPublishAPackage() throws Exception {
