@@ -11,6 +11,13 @@ for already broken walls, rocks and corks before the first object pass.
 
 ## Miniboss fire curtain
 
+[`TestS3kTitleCardEndsWithItsLevel`](../../../../src/test/java/com/openggf/TestS3kTitleCardEndsWithItsLevel.java)
+starts at `($2FB8,$036B)` with the opening skipped. It requests a death
+reload as soon as `AIZ1BGE_FireTransition` (sonic3k.asm:104690-104730)
+queues the Act 2 terrain. The title card must appear and return control
+to the level. The test isolates the reload and leaves the approach,
+damage timing and last-life Game Over to separate checks.
+
 [`TestS3kFormTransitions`](../../../../src/test/java/com/openggf/tools/TestS3kFormTransitions.java)
 also starts solo Tails in the arena at `($2FB8,$036B)` with a 320-pixel view.
 It grants the Super Emeralds and triggers the monitor transformation.

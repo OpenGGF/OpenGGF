@@ -11,6 +11,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 3 & Knuckles**, dying as the forest catches fire in **Angel
+  Island Act 1** no longer crashes the game when the title card comes back.
+
 - In **Sonic 3 & Knuckles**, the mountains now fill the screen on the way to
   the **Lava Reef** boss on widescreen displays. Black strips no longer cut
   into that fight or the **Carnival Night Act 1** miniboss room at 32:9.

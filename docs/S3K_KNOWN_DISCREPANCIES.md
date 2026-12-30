@@ -535,6 +535,14 @@ job until its independently recorded completion edge, but it cannot supply
 payload or decoder progress. AIZ publishes its terrain overlays and changes
 phase only after claiming that prepared queue output.
 
+On a stock restart, `LevelLoop` (sonic3k.asm:7925-7928) branches to
+`Level`. The ROM clears the direct queue and all four module slots at
+`loc_5FC4` (sonic3k.asm:7543-7547) before fading out. OpenGGF can still
+run the outgoing level during that fade. It discards pending Kosinski
+work when the reload takes over, before `Obj_TitleCardInit`
+(sonic3k.asm:62148-62201) queues the new card. A seamless layout change
+keeps its work. Hosted fast retries skip the stock title loop.
+
 ### Rationale
 
 The remaining intentional difference is below the ROM-visible readiness

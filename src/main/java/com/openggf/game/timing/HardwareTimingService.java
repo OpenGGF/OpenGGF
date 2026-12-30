@@ -493,7 +493,7 @@ public final class HardwareTimingService
     }
 
     /**
-     * A new game abandons both the module parents and their direct children.
+     * A level restart or new game abandons both the module parents and their direct children.
      * Keep claimed history and the ordinal cursors so a stale handle can never
      * identify a new submission of the same archive.
      */
