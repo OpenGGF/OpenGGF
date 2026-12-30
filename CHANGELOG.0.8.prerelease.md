@@ -11,6 +11,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Borrow **Tails** from Sonic 2 or Sonic 3 & Knuckles in **Sonic 1** and his feet
+  now touch the ground. He used to float four pixels above it. Thanks to Pumpkin Sonic!
+
 - In **Sonic 3 & Knuckles**, Sonic could stay grey or white if you went Super
   or Hyper again while he was fading back to blue. He now gets his colours back.
   Thanks to MILES!

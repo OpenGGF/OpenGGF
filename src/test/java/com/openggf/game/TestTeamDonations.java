@@ -171,6 +171,22 @@ class TestTeamDonations {
                 .request(GameId.S1, CharacterKey.SONIC).get(30, java.util.concurrent.TimeUnit.SECONDS);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"s2", "s3k"})
+    void borrowedTailsStandsOnGreenHillGrass(String donor) {
+        var fixture = boot(List.of("tails"), donor);
+        for (int i = 0; i < 40; i++) fixture.stepFrame(false, false, false, true, false);
+        fixture.stepIdleFrames(150);
+
+        var tails = fixture.sprite();
+        assertFalse(tails.getAir());
+        assertEquals(118, tails.getCentreX());
+        var pose = PlayerResidentBanks.displayedBounds(tails.getSpriteRenderer(),
+                PlayableSpriteInternalAccess.drawnMappingFrame(tails), false, false);
+        // Green Hill 1 at X=118 has its floor at Y=961 (Sonic stands at 942).
+        assertEquals(961, tails.getCentreY() + pose.maxY());
+    }
+
     @Test
     void tailsAndKnucklesKeepTheirOwnArtAndAbilitiesOnTheSameTeam() {
         var fixture = boot(List.of("tails", "knuckles"), "s2,s3k;save=s3k");

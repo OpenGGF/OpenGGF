@@ -294,11 +294,11 @@ public class TestPhysicsProfile {
     // ========================================
 
     @Test
-    public void testSonic1Provider_ReturnsSonicProfile() {
+    public void testSonic1Provider_ReturnsSonicOrTails() {
         var provider = new Sonic1PhysicsProvider();
         assertSame(PhysicsProfile.SONIC_2_SONIC, provider.getProfile("sonic"), "S1 returns SONIC_2_SONIC");
-        // Any character type returns the same profile (only Sonic in S1)
-        assertSame(PhysicsProfile.SONIC_2_SONIC, provider.getProfile("knuckles"), "S1 returns same for unknown");
+        assertSame(PhysicsProfile.SONIC_2_TAILS, provider.getProfile("tails"), "S1 borrowed Tails");
+        assertSame(PhysicsProfile.SONIC_2_SONIC, provider.getProfile("knuckles"), "S1 keeps its existing Knuckles fallback");
     }
 
     @Test
