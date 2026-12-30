@@ -59,6 +59,18 @@ class TestPresentationPatternBatching {
         assertEquals(23, ((PatternRenderCommand) graphics.commands.getFirst()).presentationPatternCount());
     }
 
+    @Test void scaledTitleTilesBatchAcrossFlipsButKeepPaletteAndPriorityInPainterOrder() {
+        var tile = new PatternDesc();
+        for (int state : new int[]{0, 0x2000, 0xA000, 0}) {
+            for (int i = 0; i < 64; i++) {
+                tile.set(state | (i & 3) << 11);
+                graphics.renderPatternWithIdScaled(patternId, tile, i * 4.0f, 16.5f, 4, 4);
+            }
+        }
+        assertEquals(List.of(64, 64, 64, 64), graphics.commands.stream()
+                .map(c -> ((PatternRenderCommand) c).presentationPatternCount()).toList());
+    }
+
     @Test void batchesHaveBoundedCapacityAndPreserveNormalInstancingBetweenThem() {
         for (int i = 0; i < 513; i++) submit(i, 0, 1);
         assertEquals(List.of(512, 1), graphics.commands.stream()

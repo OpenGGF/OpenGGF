@@ -10,6 +10,7 @@
   "title.banner": "PUTT PUTT PARADISE",
   "title.subtitle": "SONIC 2 منی گالف",
   "menu.controls.keyboard": "تیر / ماؤس  ENTER منتخب کریں  ESC واپس",
+  "menu.controls.touch": "منتخب کرنے کے لیے ٹیپ کریں",
   "menu.controls.gamepad": "{directions}  {confirm} منتخب کریں  {back} واپس",
   "menu.modes.heading": "مکمل EMERALD HILL ایکٹ 1 + 2",
   "menu.modes.tagline": "پٹ۔ چپ۔ ہدف تک لڑھکیں۔",
@@ -1378,6 +1379,13 @@
     "x-openggf": {
       "sourceHash": "5d97e4cb39f261f60e27b6e28225701db39422e7795874db00408b55e2f97936",
       "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "@menu.controls.touch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b400751812f9dee022fc95354c78b483a40a31067ab38c1f4c757d2683153f83",
       "reviewed": false
     }
   }
