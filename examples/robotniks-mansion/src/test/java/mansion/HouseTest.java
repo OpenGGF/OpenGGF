@@ -98,17 +98,16 @@ class HouseTest {
     }
 
     @Test void aNightFromTheTitleToTheLastStickerWithOneThumbButton() {
-        p.firstWing();
-        assertEquals(RESULTS, p.h.page);
-        p.press(A);
-        p.search();
+        p.finishNight();
+        assertEquals(ROOM, p.h.page);
+        assertEquals(3, p.h.journal.courage);
         p.press(START);
         p.press(DOWN);
         p.press(DOWN);
         p.press(A);
         assertEquals(BOOK, p.h.page);
         assertEquals(Journal.STICKERS, p.h.journal.collected());
-        assertEquals(7, p.h.journal.foil);
+        assertEquals(255, p.h.journal.foil);
         var saved = new House(p.shelf);
         assertTrue(saved.journal.finished());
         assertEquals(Journal.STICKERS, saved.journal.collected());
@@ -147,7 +146,7 @@ class HouseTest {
     }
 
     @Test void olderReadersNeverEraseNewerProgressAndFailedWritesCanBeRetried() {
-        String future = "Mansion/2|some day";
+        String future = "Mansion/3|some day";
         p.shelf.files.put("night.sav", future);
         p.h = new House(p.shelf);
         assertEquals(INCOMPATIBLE, p.h.status);
@@ -232,6 +231,24 @@ class HouseTest {
         assertEquals(1, p.h.journal.bolts());
         p.press(DOWN);
         p.press(A);
-        assertFalse(p.h.journal.hose);
+        assertFalse(p.h.journal.hose());
+    }
+
+    @Test void thePreviewSaveKeepsItsFoilAndContinuesThroughTheGallery() {
+        p.shelf.files.put("night.sav", "Mansion/1|banquet|7|15|7|3|1|0");
+        p.h = new House(p.shelf);
+        assertEquals(VALID, p.h.status);
+        p.press(START);
+        assertEquals(7, p.h.journal.collected());
+        assertEquals(1, p.h.journal.bolts());
+        assertEquals(7, p.h.journal.foil);
+        p.next();
+        assertEquals(Room.GALLERY, p.h.journal.room);
+        p.catchOne();
+        var loaded = new House(p.shelf);
+        assertEquals(8, loaded.journal.collected());
+        assertEquals(15, loaded.journal.foil);
+        assertEquals(2, loaded.journal.bolts());
+        assertTrue(p.shelf.files.get("night.sav").startsWith("Mansion/2|"));
     }
 }

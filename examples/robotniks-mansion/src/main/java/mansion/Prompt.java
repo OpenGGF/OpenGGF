@@ -9,7 +9,7 @@ import static mansion.Tug.Phase.*;
 /** The little speech bubble points at the player. Its pad shows both the
  * required direction and whether the player is already holding it. */
 final class Prompt {
-    enum Cue { HOLD, RELEASE, PULL, BRACE, SWITCH, TAP, LIFT, OPEN, SEARCH }
+    enum Cue { HOLD, RELEASE, PULL, BRACE, SWITCH, TAP, LIFT, OPEN, SEARCH, STILL, DUCK }
 
     private final Art a;
     private final House h;
@@ -42,11 +42,13 @@ final class Prompt {
             case HIDDEN -> {
                 if (h.missTime > 0) yield null;
                 if (h.atSecret()) yield Cue.SEARCH;
-                if (h.inReach()) yield Cue.HOLD;
+                if (h.inReach() || h.nearGlass()) yield Cue.HOLD;
                 if (h.atLeft() || h.lit() && h.atRight()) yield Cue.OPEN;
                 yield null;
             }
-            case PEEK -> t.age < Tug.CLOSE ? Cue.HOLD : Cue.RELEASE;
+            case PEEK -> t.age < t.charge ? Cue.HOLD : Cue.RELEASE;
+            case SHUSH -> Cue.STILL;
+            case STEAM -> Cue.DUCK;
             case CROSS -> h.lean == direction ? Cue.BRACE : Cue.SWITCH;
             case SLIP, PULL, FLASH -> {
                 if (h.lean != direction) yield Cue.PULL;
@@ -63,9 +65,10 @@ final class Prompt {
         int dir = direction(t);
         label = cue(h, dir);
         if (label == null) return;
-        boolean good = dir != 0 ? h.lean == dir : label == Cue.HOLD && t.phase == PEEK;
+        boolean posture = label == Cue.DUCK || label == Cue.STILL;
+        boolean good = posture ? t.steady > 0 : dir != 0 ? h.lean == dir : label == Cue.HOLD && t.phase == PEEK;
         boolean ready = label == Cue.RELEASE || label == Cue.TAP;
-        int pad = dir != 0 ? 26 : 0;
+        int pad = dir != 0 || posture ? 26 : 0;
         int w = letters.width(label) + 14 + pad + (dir == 0 || ready || label == Cue.LIFT ? 13 : 0);
         int player = h.x - left;
         int anchor = t.phase == CROSS ? dir * Tug.ease(-23, 23, t.age - Tug.TURN + 10, 20) : -h.face * 23;
@@ -74,20 +77,26 @@ final class Prompt {
         int pulse = h.clock / (ready ? 4 : 10) % 2;
         // The last few pixels by a door may leave no space between the
         // speech bubble and a peeking face. Lift it clear of the eyes.
-        boolean close = (t.phase == PEEK || t.phase == HIDDEN && !h.lit())
+        boolean close = t.phase == STEAM || (t.phase == PEEK || t.phase == HIDDEN && !h.lit())
                 && Math.abs(middle - t.x + left) < w / 2 + 21;
         int y = (close ? 47 : 110) - (ready ? 2 * pulse : 0);
         int tip = Math.clamp(player, x + 7, x + w - 8);
         SceneDraw border = ready ? gold : good ? green : cyan;
         frame(c, x, y, w, tip, border);
-        if (dir != 0) a.cue(c, (good ? 2 : 0) + pulse, x + 19, y + 12, dir);
+        if (posture) a.small(c, label == Cue.DUCK ? (good ? 2 : 0) + pulse : 4 + pulse, x + 19, y + 12, a.plain);
+        else if (dir != 0) a.cue(c, (good ? 2 : 0) + pulse, x + 19, y + 12, dir);
         labelX = x + 7 + pad + letters.width(label) / 2;
         labelY = y + 12 + (t.phase == PEEK && good && !ready ? 1 : 0);
         if (label == Cue.RELEASE || label == Cue.LIFT) a.cue(c, 5, x + w - 11, y + 13 - 3 * pulse, 0);
-        else if (ready || dir == 0) a.cue(c, good && !ready ? 6 : 4, x + w - 11, y + 11 + 2 * pulse, 0);
-        if (t.phase == PEEK || t.phase == PULL) {
+        else if (ready || dir == 0) a.cue(c, good && !ready ? 6 : label == Cue.STILL ? 5 : 4, x + w - 11, y + 11 + 2 * pulse, 0);
+        if (t.phase == PEEK || t.phase == PULL || posture) {
             int full = w - 10;
-            int fill = t.phase == PEEK ? Math.min(full, t.age * full / Tug.CLOSE) : t.tow.progress(full);
+            int fill = switch (t.phase) {
+                case STEAM -> t.steady * full / Tug.CROUCH;
+                case SHUSH -> t.steady * full / Tug.SILENCE;
+                case PEEK -> Math.min(full, t.age * full / t.charge);
+                default -> t.tow.progress(full);
+            };
             a.solid(c, x + 5, y + 20, full, 2, trim);
             a.solid(c, x + 5, y + 20, fill, 2, gold);
         }

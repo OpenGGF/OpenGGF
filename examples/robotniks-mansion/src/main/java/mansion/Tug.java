@@ -7,23 +7,30 @@ package mansion;
  */
 final class Tug {
     enum Guest {
-        PORTER(10, -11), SCARF(10, -10), SERVICE(12, -9);
+        PORTER(1, 2, 10, -11), SCARF(2, 3, 10, -10), SERVICE(7, 4, 12, -9),
+        FOLIO(8, 3, 12, -11), DUET(12, 4, 11, -10), MIRROR(13, 3, 12, -10),
+        STOKER(15, 3, 12, -9), CLOCK(18, 4, 14, -12);
 
         // Temple in the unflipped 64px pose, relative to the centre.
-        final int browX, browY;
+        final int debut, pulls, browX, browY;
 
-        Guest(int x, int y) {
+        Guest(int earned, int pulls, int x, int y) {
+            debut = earned;
+            this.pulls = pulls;
             browX = x;
             browY = y;
         }
     }
-    enum Phase { HIDDEN, PEEK, FLASH, PULL, CROSS, HEAVE, SLIP, SIP, POP, CAUGHT, ESCAPED }
+    enum Phase {
+        HIDDEN, PEEK, FLASH, SHUSH, STEAM, CHORUS, PULL, CROSS, HEAVE, SLIP, SIP, POP, CAUGHT, ESCAPED
+    }
 
     static final int SHORT_REACH = 116;
     static final int LONG_REACH = 172;
     static final int FIRST_PEEK = 16;
     static final int CLOSE = 54;
     static final int LATE = 94;
+    static final int SILENCE = 13, CROUCH = 10, ARRIVAL = 78;
     static final int FREEWHEEL = 9;
     static final int HEAVE = 27;
     static final int CROSS = 54;
@@ -37,29 +44,39 @@ final class Tug {
     int age, home, side, sonic, x, y, startX, startY, reach;
     final Tow tow = new Tow();
     int hits, needed, misses, strain, stun, goldAge, focus, temper;
-    boolean lesson, close, gold, lid;
+    boolean lesson, close, gold, lid, key;
+    int steady, charge;
+    private int equipment;
+    private boolean passed;
     private int crossFrom;
 
-    void hide(Guest kind, int hidingPlace, boolean gentle, boolean longHose, boolean covered) {
+    void hide(Guest kind, int hidingPlace, boolean gentle, int gear, boolean covered) {
         guest = kind;
         home = x = hidingPlace;
         y = 123;
         lesson = gentle;
-        reach = longHose ? LONG_REACH : SHORT_REACH;
-        lid = covered;
+        equipment = gear;
+        reach = gear >= Journal.HOSE ? LONG_REACH : SHORT_REACH;
+        charge = guest == Guest.CLOCK ? CLOSE + 12 : CLOSE;
+        lid = covered && guest == Guest.SERVICE;
+        key = covered && guest == Guest.CLOCK;
         hits = misses = strain = stun = goldAge = temper = 0;
         close = gold = false;
-        needed = lid ? 1 : switch (guest) {
-            case PORTER -> 2;
-            case SCARF -> 3;
-            case SERVICE -> 4;
-        };
+        steady = 0;
+        passed = false;
+        needed = lid ? 1 : key ? 2 : guest.pulls;
         enter(Phase.HIDDEN);
     }
+
+    boolean obstacle() { return lid || key; }
+    boolean chorus() { return guest == Guest.CLOCK && !key && hits == needed - 1; }
+    boolean paired() { return guest == Guest.DUET || guest == Guest.CLOCK && !key; }
 
     boolean inReach(int player, int facing) {
         int distance = (home - player) * facing;
         // The serving trolley rolls away from a short horn. Its lid needs the extension.
+        if (guest == Guest.CLOCK && equipment < Journal.WHEEL) return false;
+        if (guest == Guest.DUET && equipment < Journal.REEL) return false;
         return distance >= -9 && distance <= reach && (!lid || reach == LONG_REACH);
     }
 
@@ -85,11 +102,21 @@ final class Tug {
 
     /** A scarf swings over Sonic's head on every heave. The chef fakes a second pull on the same side. */
     private boolean changesSide() {
-        return guest == Guest.SCARF || guest == Guest.SERVICE && hits != 2;
+        return switch (guest) {
+            case PORTER -> false;
+            case SCARF, DUET, CLOCK -> true;
+            case FOLIO, STOKER -> hits == 2;
+            case MIRROR -> hits == 1;
+            case SERVICE -> hits != 2;
+        };
     }
 
     int window() {
-        int regular = guest == Guest.SERVICE && !lid ? 44 : guest == Guest.SCARF && hits > 0 ? 50 : 56;
+        int regular = switch (guest) {
+            case SERVICE, DUET, CLOCK -> obstacle() ? 56 : 44;
+            case SCARF, MIRROR -> hits == 0 ? 56 : 50;
+            default -> 56;
+        };
         return regular + (close ? 9 : 0);
     }
 
@@ -102,7 +129,7 @@ final class Tug {
     }
 
     private int length() {
-        return (lid ? 137 : 96) - Math.min(28, hits * 12);
+        return (lid || key ? 137 : 96) - Math.min(28, hits * 12);
     }
 
     int nozzle() {
@@ -114,7 +141,7 @@ final class Tug {
         return a + (b - a) * t * t * (3 * total - 2 * t) / (total * total * total);
     }
 
-    void step(int horizontal, boolean held, boolean pressed) {
+    void step(int horizontal, boolean held, boolean pressed, boolean down) {
         age++;
         if (stun > 0) stun--;
         switch (phase) {
@@ -124,13 +151,15 @@ final class Tug {
                 x = ease(home, sonic + side * 38, approach, LATE);
                 y = 126 - Math.min(22, age) + Math.abs((approach % 36) - 18) / 3;
                 if (!held) {
-                    if (age < FIRST_PEEK) {
+                    // The second dancer has to reach the other funnel. The
+                    // tower spring needs a full turn of the flywheel as well.
+                    if (age < FIRST_PEEK || (paired() || key) && age < charge) {
                         x = home;
                         y = 123;
                         enter(Phase.HIDDEN);
                         return;
                     }
-                    close = age >= CLOSE;
+                    close = age >= charge;
                     gold = close;
                     enter(Phase.FLASH);
                 } else if (!lesson && age > LATE) {
@@ -140,7 +169,31 @@ final class Tug {
             case FLASH -> {
                 x = ease(startX, sonic + side * length(), age, 24);
                 y = ease(startY, 113, age, 24) - arc(age, 24, 25);
-                if (age >= 24) startPull();
+                if (age >= 24) prepare();
+            }
+            case SHUSH, STEAM -> {
+                // Give the player time to read the illustration and let go
+                // before the book opens or the steam passes overhead.
+                boolean quiet = phase == Phase.SHUSH;
+                boolean right = quiet ? horizontal == 0 && !held && !down : down;
+                int need = quiet ? SILENCE : CROUCH;
+                steady = right ? Math.min(need, steady + 1) : 0;
+                y = 103 + Math.abs(age % 36 - 18) / 2;
+                if (age >= 42 && steady == need) {
+                    passed = true;
+                    startPull();
+                } else if (age >= 145) slip();
+            }
+            case CHORUS -> {
+                // A final dash draws the whole company into the struggle.
+                int safe = Math.clamp(crossFrom + side * 74, 166, 314);
+                sonic = ease(crossFrom, safe, age, ARRIVAL);
+                x = ease(startX, safe + side * 109, age, ARRIVAL);
+                y = 86 + Math.abs(age % 26 - 13) / 2;
+                if (age >= ARRIVAL) {
+                    passed = true;
+                    startPull();
+                }
             }
             case PULL -> pull(horizontal, pressed);
             case CROSS -> {
@@ -159,7 +212,7 @@ final class Tug {
                     x = ease(pivot, landing - old * length(), t, CROSS - SWING);
                     y = 103 - arc(t, CROSS - SWING, 48);
                 }
-                if (age >= CROSS) startPull();
+                if (age >= CROSS) prepare();
             }
             case HEAVE -> {
                 int t = Math.max(0, age - 4); // an instant of stillness before the spin
@@ -171,7 +224,7 @@ final class Tug {
                 if (age >= HEAVE) {
                     if (hits >= needed) enter(Phase.SIP);
                     else if (changesSide()) enter(Phase.CROSS);
-                    else startPull();
+                    else prepare();
                 }
             }
             case SLIP -> {
@@ -182,7 +235,7 @@ final class Tug {
                 y = ease(startY, 112, age, 21) + arc(age, 21, 13);
                 if (age >= 21) {
                     if (strain >= 3) enter(Phase.ESCAPED);
-                    else startPull();
+                    else prepare();
                 }
             }
             case SIP -> {
@@ -191,12 +244,13 @@ final class Tug {
                 if (age >= SIP) enter(Phase.POP);
             }
             case POP -> {
-                if (age >= (guest == Guest.SERVICE && !lid ? POP + 42 : POP)) enter(Phase.CAUGHT);
+                if (age >= (guest.pulls == 4 && !obstacle() ? POP + 42 : POP)) enter(Phase.CAUGHT);
             }
             default -> { }
         }
         // A comic flare anticipates the launch and the second dash.
         boolean angry = phase == Phase.FLASH && age >= 15
+                || phase == Phase.CHORUS || phase == Phase.STEAM && age > 23
                 || phase == Phase.PULL && (age < 8 || tow.aboutToKick() || tow.kicking() || tow.sliding());
         temper = angry ? Math.min(30, temper + 1) : 0;
         // Stay with the rug during the struggle. Pan only when an actor
@@ -209,12 +263,25 @@ final class Tug {
         return 4 * height * t * (duration - t) / (duration * duration);
     }
 
+    private void prepare() {
+        steady = 0;
+        if (passed) startPull();
+        else if (chorus()) enter(Phase.CHORUS);
+        else if (guest == Guest.FOLIO && hits != 1 || guest == Guest.CLOCK && !key && hits == 1)
+            enter(Phase.SHUSH);
+        else if (guest == Guest.STOKER && hits != 1 || guest == Guest.CLOCK && !key && hits == 2)
+            enter(Phase.STEAM);
+        else startPull();
+    }
+
     private void startPull() {
         goldAge = stun = 0;
-        boolean chef = guest == Guest.SERVICE && !lid;
-        boolean feint = chef && hits == 2;
+        boolean boss = guest.pulls == 4 && !obstacle();
+        boolean feint = guest == Guest.SERVICE && hits == 2;
         tow.latch(sonic, x, side, length(), feint ? 18 : hits == 0 ? 22 : 25,
-                chef ? 30 : 26, !lid && (chef || guest == Guest.PORTER && hits == 0 || guest == Guest.SCARF && hits == 1));
+                boss ? 30 : 26, !obstacle() && (boss || guest == Guest.PORTER && hits == 0
+                        || guest == Guest.SCARF && hits == 1 || guest == Guest.MIRROR && hits == 2
+                        || guest == Guest.STOKER && hits == 1));
         enter(Phase.PULL);
     }
 
@@ -230,6 +297,7 @@ final class Tug {
         if (pressed && stun == 0) {
             if (canHeave()) {
                 hits++;
+                passed = false;
                 if (goldAge > 20) gold = false;
                 if (strain > 0) strain--;
                 enter(Phase.HEAVE);
@@ -238,11 +306,13 @@ final class Tug {
             // A premature jab coasts on the freewheel and gives up ground.
             if (!lesson) stun = FREEWHEEL;
         }
-        if (!lesson && (goldAge >= window() || age >= 180 && !canHeave())) {
-            misses++;
-            gold = false;
-            if (misses > 1 || !close) strain++;
-            enter(Phase.SLIP);
-        }
+        if (!lesson && (goldAge >= window() || age >= 180 && !canHeave())) slip();
+    }
+
+    private void slip() {
+        misses++;
+        gold = false;
+        if (misses > 1 || !close) strain++;
+        enter(Phase.SLIP);
     }
 }

@@ -86,7 +86,7 @@ final class RoomView {
             c.drawRegion(room, source + from, 224, to - from, 224, from, 0, to - from, 224, a.plain);
         }
         if (h.lit() || lighting || t.phase != HIDDEN && t.phase != FLASH || h.missTime > 0) return;
-        int length = h.journal.hose ? 165 : 114;
+        int length = h.journal.hose() ? 165 : 114;
         boolean burst = t.phase == FLASH && t.age < 16;
         int start = h.x + h.face * (Light.offset(h) - 1);
         int centre = Light.height(h);
@@ -126,7 +126,7 @@ final class RoomView {
     private void details(SceneCanvas c, int left) {
         int time = h.clock;
         if (!h.lit() && h.missTime == 0 && t.phase == HIDDEN)
-            a.beam(c, h.x - left + h.face * (Light.offset(h) - 1), Light.height(h), h.face, h.journal.hose);
+            a.beam(c, h.x - left + h.face * (Light.offset(h) - 1), Light.height(h), h.face, h.journal.hose());
         Room room = h.place();
         int sx = room.secretX - left;
         if (!h.journal.found(room) && h.lit()) {
@@ -140,7 +140,7 @@ final class RoomView {
             int elapsed = 88 - h.shine;
             int y = 111 - Math.min(28, elapsed) + wave(elapsed, 18, 3);
             a.object(c, 6, sx, y);
-            a.object(c, h.found, sx, y);
+            a.treasure(c, h.found, sx, y);
             if (elapsed < 24) a.object(c, 8 + elapsed / 3, sx, y);
         }
         if (h.glow > 0) {
@@ -172,23 +172,40 @@ final class RoomView {
         int time = h.clock, x = t.x - left, y = t.y;
         if (t.phase == HIDDEN) {
             if (h.missTime > 0) return;
-            if (t.lid) a.guest(c, 3, time / 14 % 2, x, 104 + wave(time, 31, 1), 64, a.plain);
+            if (t.obstacle()) a.guest(c, pose(t), time / 14 % 2, x, 104 + wave(time, 31, 1), 64, a.plain);
             else {
-                int blink = time % 126;
-                a.icon(c, blink < 6 || blink >= 12 && blink < 17 ? 31 : 11,
-                        x + wave(time, 54, 4), y + wave(time, 27, 2));
+                int blink = time % (t.guest == Tug.Guest.MIRROR ? 66 : 126);
+                int eyes = blink < 6 || blink >= 12 && blink < 17 ? 31 : 11;
+                if (t.guest == Tug.Guest.MIRROR) {
+                    int fake = 480 - t.home - left;
+                    if (h.reflected()) a.small(c, 12, fake, 89, a.moon);
+                    else if (h.glint > 150) {
+                        int r = 170 - h.glint;
+                        a.icon(c, 20, fake - r, 90 - r);
+                        a.icon(c, 20, fake + r, 90 + r);
+                    }
+                    y = h.place() == Room.BOILER ? 69 : 89;
+                }
+                a.icon(c, eyes, x + wave(time, 54, 4), y + wave(time, 27, 2));
+                if (t.guest == Tug.Guest.DUET)
+                    a.icon(c, time % 105 < 10 ? 31 : 11, x + 33, y - 25 + wave(time, 33, 2));
             }
             return;
         }
         if (t.phase == POP) return;
+        if (t.guest == Tug.Guest.MIRROR) reflection(c, left);
+        if (t.phase == STEAM) steam(c, left);
+        if (t.phase == CHORUS || t.chorus() && t.phase == PULL) helpers(c, left);
         wind.guest(c, left);
         wind.line(c, left);
         if (t.phase != PEEK && t.phase != SIP) line(c, left);
         int age = t.age;
         int frame = switch (t.phase) {
-            case PEEK -> age < 16 ? 2 : age > Tug.CLOSE ? 3 : time / 10 % 2;
+            case PEEK -> age < 16 ? 2 : age >= t.charge ? 3 : time / 10 % 2;
             case FLASH -> t.temper > 0 ? 5 : 4;
             case HEAVE -> 4;
+            case SHUSH -> t.guest == Tug.Guest.FOLIO ? 6 : 2;
+            case STEAM, CHORUS -> t.temper > 0 ? 5 : 3;
             case SIP -> 6;
             case SLIP -> 7;
             case PULL -> t.temper > 0 ? 5
@@ -196,25 +213,98 @@ final class RoomView {
             default -> time / 7 % 2;
         };
         int size = t.phase == SIP ? 64 - 56 * age / Tug.SIP : t.phase == PEEK ? Math.min(64, 26 + age * 2) : 64;
-        if (t.guest == Tug.Guest.SERVICE) size += size / 5;
+        if (t.guest.pulls == 4 && t.guest != Tug.Guest.DUET) size += size / 5;
         if (t.phase == PULL && t.tow.aboutToKick()) size += 9;
-        int row = t.lid ? 3 : t.guest.ordinal();
+        int row = pose(t);
         boolean hit = (t.phase == FLASH || t.phase == HEAVE) && age < 4;
         SceneDraw style = t.side > 0 ? hit ? a.flash : a.plain : hit ? a.flashFlip : a.flip;
+        if (t.guest == Tug.Guest.DUET) partner(c, left, frame, size, style);
         a.guest(c, row, frame, x, y, size, style);
         if (t.phase == FLASH && age < 15) a.icon(c, 13, x, y - 32);
-        if (t.temper > 0 && !t.lid) {
+        if (t.temper > 0 && !t.obstacle()) {
             int n = t.temper <= 2 ? 0 : t.temper < 9 || t.temper / 6 % 2 == 1 ? 2 : 1;
             int tx = x + t.side * (t.guest.browX * size / 64);
             int ty = y + t.guest.browY * size / 64;
             a.prop(c, 480, 640 + n * 32, 32, tx, ty, style);
         }
-        if (t.phase == PEEK && age >= Tug.CLOSE) {
+        if (t.phase == PEEK && age >= t.charge) {
             a.icon(c, 19, x - 25, y - 17 + wave(age, 18, 5));
             a.icon(c, 19, x + 26, y + 2 - wave(age, 18, 4));
         }
-        if (!t.lid && t.guest == Tug.Guest.PORTER && t.phase == SIP)
+        if (!t.obstacle() && t.guest == Tug.Guest.PORTER && t.phase == SIP)
             a.icon(c, 8, t.startX - left, t.startY - 26 + age / 2);
+    }
+
+    static int pose(Tug t) {
+        if (t.lid) return Art.LID;
+        if (t.key) return Art.KEY;
+        if (t.guest == Tug.Guest.DUET) {
+            int wait = t.phase == HEAVE || t.phase == CROSS && t.age < Tug.TURN ? 1 : 0;
+            if (((t.hits - wait) & 1) != 0) return Art.PARTNER;
+        }
+        return t.guest.ordinal();
+    }
+
+    private void partner(SceneCanvas c, int left, int frame, int size, SceneDraw style) {
+        // The second dancer drifts in late. Once the two funnels engage,
+        // the moving junction follows whichever partner is leading.
+        int x = t.x - left, y = t.y;
+        int d = t.phase == PEEK ? Tug.ease(76, 36, t.age - 14, 40) : 36;
+        int px = x + t.side * d, py = y - 29 + wave(h.clock, 38, 5);
+        if (t.phase == CROSS) {
+            int rise = Math.max(0, (t.age - 20) * (54 - t.age) / 5);
+            py += rise;
+        }
+        if (t.phase == SIP) {
+            px = Tug.ease(px, x, t.age, Tug.SIP);
+            py = Tug.ease(py, y, t.age, Tug.SIP);
+        }
+        if (t.phase == PEEK && t.age < 18) {
+            a.icon(c, 11, px, py);
+            return;
+        }
+        if (t.phase != PEEK || t.age >= t.charge) {
+            int joint = x - t.side * 18, top = y + 17;
+            for (int i = 1; i < 9; i++) {
+                int q = i * 2;
+                a.bead(c, t.canHeave() ? 1 : 0, joint + (px - joint) * q / 18,
+                        top + (py - top) * q / 18 - i * (9 - i), 3);
+            }
+        }
+        int row = pose(t) == Art.PARTNER ? t.guest.ordinal() : Art.PARTNER;
+        a.guest(c, row, frame, px, py, size * 4 / 5, style);
+    }
+
+    private void reflection(SceneCanvas c, int left) {
+        if (t.phase == SIP || t.phase == HEAVE || t.phase == SHUSH) return;
+        int ghost = 480 - t.x - left;
+        if (Math.abs(ghost - t.x + left) < 46) return;
+        int y = t.y + wave(h.clock, 60, 9);
+        a.guest(c, t.guest.ordinal(), 0, ghost, y, 56, a.faint);
+        a.icon(c, 20, ghost + 14, y + 21, a.moon);
+    }
+
+    private void steam(SceneCanvas c, int left) {
+        int reach = (t.sonic - t.x) - t.side * 70;
+        for (int i = 0; i < 6; i++) {
+            int n = (t.age + 7 * i) % 42;
+            if (n > t.age) continue;
+            int x = t.x + reach * n / 42;
+            int y = Tug.ease(t.y + 13, 143, n, 26) + wave(h.clock + i, 15, 3);
+            a.panel(c, 1152, i % 4, x - left, y, 22 + n * 3 / 4, n < 30 ? a.moon : a.faint);
+        }
+    }
+
+    private void helpers(SceneCanvas c, int left) {
+        int player = t.sonic - left;
+        int cx = Math.clamp(player - t.side * 65, 72, c.width() - 72);
+        for (int i = 0; i < 7; i++) {
+            int time = t.phase == CHORUS ? t.age - i * 9 : 30;
+            if (time < 0) continue;
+            int x = cx + (2 * (i % 4) - (i < 4 ? 3 : 2)) * 16;
+            int y = 52 + 28 * (i / 4) + wave(h.clock + i * 11, 33, 3);
+            a.guest(c, i, time < 17 ? 7 : 5, x, Tug.ease(3, y, time, 16), 39, t.side > 0 ? a.flip : a.plain);
+        }
     }
 
     private void line(SceneCanvas c, int left) {
@@ -249,6 +339,9 @@ final class RoomView {
         int pose;
         boolean skid = t.phase == SLIP || t.phase == PULL && (!t.braced() || t.tow.sliding());
         if (h.missTime > 0) pose = Art.HURT;
+        else if (t.phase == STEAM && t.steady > 0) pose = Art.DUCK;
+        else if (t.phase == SHUSH) pose = Art.IDLE;
+        else if (t.phase == CHORUS) pose = Art.SKID;
         else if (skid) pose = Art.SKID + time / 6 % 3;
         else if (t.phase == HEAVE && t.age > 4 && t.age < 15) pose = Art.SPIN + t.age % 5;
         else if (t.phase == POP || t.phase == PEEK) pose = Art.LOOK;
@@ -268,11 +361,16 @@ final class RoomView {
                 }
             }
         }
-        a.actor(c, pose, x, (pose >= Art.SPIN ? 171 : 166) - jump, h.face);
+        a.actor(c, pose, x, (pose >= Art.SPIN && pose < Art.TAILS ? 171 : 166) - jump, h.face);
         if (h.missTime == 0 && !h.lit()) {
             int wheel = t.canHeave() || t.phase == HEAVE ? 4 : time / (t.phase == HIDDEN ? 13 : 2) % 4;
-            if (h.journal.hose) a.coupling(c, x + h.face * 15, Light.height(h), h.face);
+            if (h.journal.hose()) a.coupling(c, x + h.face * 15, Light.height(h), h.face);
             a.horn(c, x + h.face * (Light.offset(h) - 18), Light.height(h), h.face, wheel);
+            if (h.journal.gear >= Journal.REEL)
+                a.small(c, 6 + (t.canHeave() ? 1 : 0), x + h.face * (Light.offset(h) - 6),
+                        Light.height(h) - 13, h.face > 0 ? a.plain : a.flip);
+            if (h.journal.gear == Journal.WHEEL)
+                a.small(c, 8 + time / (t.phase == PEEK ? 2 : 7) % 4, x + h.face * 16, Light.height(h) + 2, a.plain);
         }
     }
 
@@ -282,9 +380,9 @@ final class RoomView {
         if (t.phase == FLASH && age < 16) a.object(c, 8 + age / 2, jet, 170);
         if (t.phase == POP) {
             if (age < 24) a.object(c, 8 + age / 3, jet, 170);
-            if (age < 18 && !t.lid && t.guest == Tug.Guest.PORTER)
+            if (age < 18 && !t.obstacle() && t.guest == Tug.Guest.PORTER)
                 a.icon(c, 8, jet + t.side * (18 - age) * 2, 170 - (18 - age) * 4);
-            if (age >= 13 && !t.lid) {
+            if (age >= 13 && !t.obstacle()) {
                 int id = t.guest.ordinal();
                 boolean add = h.page == House.Page.ENCORE || !h.journal.sticker(id) || t.gold && (h.journal.foil & (1 << id)) == 0;
                 int progress = Math.min(36, age - 13);
@@ -313,7 +411,7 @@ final class RoomView {
         boolean name = !pulling || right - rw > centre + 42;
         int gauge = touch && c.width() < 338 ? centre + 7 : centre;
         House.Tip tip = h.tip();
-        if (pulling && !t.lesson && t.phase != SLIP && t.phase != CROSS) tip = House.Tip.NONE;
+        if (!t.lesson && (t.phase == FLASH || t.phase == PULL || t.phase == HEAVE)) tip = House.Tip.NONE;
         if (tip == House.Tip.SEARCH || tip == House.Tip.UP) tip = House.Tip.NONE;
         // Room, actors with instruments and HUD, then the translated labels.
         band(c, x, 6, 86, 21, amberPaint);

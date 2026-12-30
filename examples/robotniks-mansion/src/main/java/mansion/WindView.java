@@ -52,13 +52,13 @@ final class WindView {
         boolean surge = t.phase == PULL && (t.tow.kicking() || t.tow.sliding());
         int r = (windup ? 50 : 43) + RoomView.wave(h.clock, 29, 3);
         if (t.phase == PEEK) r = Math.min(r, 18 + age);
-        if (t.guest == Tug.Guest.SERVICE) r += 5;
-        boolean gold = t.canHeave() || t.phase == PEEK && age >= Tug.CLOSE || t.phase == HEAVE;
+        if (t.guest.pulls == 4 && t.guest != Tug.Guest.DUET) r += 5;
+        boolean gold = t.canHeave() || t.phase == PEEK && age >= t.charge || t.phase == HEAVE;
         if (surge || t.phase == CROSS || t.phase == FLASH) {
             int frame = t.temper > 0 ? 5 : t.phase == FLASH ? 4 : 7;
             int dx = t.phase == CROSS && age < Tug.TURN && age > Tug.SWING ? t.side : -t.side;
-            a.guest(c, t.lid ? 3 : t.guest.ordinal(), frame, x + dx * 14, y + 3,
-                    t.guest == Tug.Guest.SERVICE ? 76 : 64, t.side > 0 ? echo : echoFlip);
+            a.guest(c, RoomView.pose(t), frame, x + dx * 14, y + 3,
+                    t.guest.pulls == 4 && t.guest != Tug.Guest.DUET ? 76 : 64, t.side > 0 ? echo : echoFlip);
         }
         if (t.phase != PEEK || age >= Tug.FIRST_PEEK) {
             a.halo(c, h.clock / 5 % 4, x, y, 2 * r, gold ? warm : surge ? wisp : haze);

@@ -12,15 +12,16 @@ import com.openggf.mods.scene.art.StockSceneArt;
 
 /**
  * Build one sheet on entry. The top holds the original guests and props.
- * The bottom exists only in memory, assembled from the player's game.
+ * The actor strip exists only in memory, assembled from the player's game.
  * Room plates are independent, so changing the light needs no texture update.
  */
 final class Art {
-    record Source(byte[][] rooms, byte[] guests, byte[] kit, byte[] manor, byte[] logo, byte[] kitchen, byte[] details, byte[] album, byte[] props) { }
+    record Source(byte[][] rooms, byte[] guests, byte[] kit, byte[] manor, byte[] logo, byte[] kitchen, byte[] details, byte[] album, byte[] props, byte[] company) { }
 
     static final int WALK = 0, RUN = 8, PUSH = 12, SKID = 16, IDLE = 20, LOOK = 25, HURT = 26,
-            SPIN = 27, TAILS = 32, TAIL = 35, RING = 40, DOCTOR = 44;
-    private static final int WIDTH = 512, ACTORS = 448, DETAILS = ACTORS + 6 * 64, PROPS = DETAILS + 160, HEIGHT = PROPS + 1056;
+            SPIN = 27, TAILS = 32, TAIL = 35, RING = 40, DOCTOR = 44, SHIP = 54, DUCK = 55;
+    static final int LID = 8, PARTNER = 9, KEY = 10;
+    private static final int WIDTH = 768, ACTORS = 448, DETAILS = ACTORS + 6 * 64, PROPS = DETAILS + 160, HEIGHT = PROPS + 1056;
     final SceneImage[] rooms;
     final SceneImage sheet, manor, logo, kitchen, album;
     final SceneDraw plain = SceneDraw.plain();
@@ -46,19 +47,27 @@ final class Art {
         logo = decoder.png(source.logo);
         kitchen = decoder.png(source.kitchen);
         sheet = assemble(decoder.png(source.guests), decoder.png(source.kit), decoder.png(source.details),
-                decoder.png(source.props), decoder.rom());
+                decoder.png(source.props), decoder.png(source.company), decoder.rom());
     }
 
-    private SceneImage assemble(SceneImage guests, SceneImage kit, SceneImage details, SceneImage props, SceneRomArt rom) {
+    private static void copy(int[] pixels, int x, int y, SceneImage page) {
+        int[] data = page.pixels();
+        for (int row = 0; row < page.height(); row++)
+            System.arraycopy(data, row * page.width(), pixels, (y + row) * WIDTH + x, page.width());
+    }
+
+    private SceneImage assemble(SceneImage guests, SceneImage kit, SceneImage details, SceneImage props,
+                                SceneImage company, SceneRomArt rom) {
         int[] pixels = new int[WIDTH * HEIGHT];
-        System.arraycopy(guests.pixels(), 0, pixels, 0, WIDTH * guests.height());
-        System.arraycopy(kit.pixels(), 0, pixels, WIDTH * 256, WIDTH * kit.height());
-        System.arraycopy(details.pixels(), 0, pixels, WIDTH * DETAILS, WIDTH * details.height());
-        System.arraycopy(props.pixels(), 0, pixels, WIDTH * PROPS, WIDTH * props.height());
+        copy(pixels, 0, 0, guests);
+        copy(pixels, 0, 256, kit);
+        copy(pixels, 0, DETAILS, details);
+        copy(pixels, 0, PROPS, props);
+        copy(pixels, 512, 0, company);
         // A gold catch needs a badge while the book is closed. Keep the
         // stamps and a white texel for the HUD on the same page as the rope.
         for (int y = 0; y < 64; y++) {
-            for (int x = 0; x < 192; x++) pixels[(DETAILS + y) * WIDTH + 256 + x] = album.pixel(x, 272 + y);
+            for (int x = 0; x < 128; x++) pixels[(DETAILS + y) * WIDTH + 256 + x] = album.pixel(x, 272 + y);
         }
         pixels[pixels.length - 1] = 0xffffffff;
         var sonic = rom.character("sonic");
@@ -66,6 +75,7 @@ final class Art {
         int[] ids = {7, 8, 1, 2, 3, 4, 5, 6, 33, 34, 35, 36, 182, 183, 184, 185,
                 157, 158, 159, 160, 186, 187, 188, 189, 190, 196, 141, 150, 151, 152, 153, 154};
         for (int i = 0; i < ids.length; i++) put(pixels, sonic.frame(ids[i]), i);
+        put(pixels, sonic.frame(156), DUCK);
         var tails = rom.character("tails");
         var tail = rom.characterAccessory("tails");
         for (int i = 0; i < 3; i++) put(pixels, tails.frame(173 + i), TAILS + i);
@@ -74,6 +84,7 @@ final class Art {
         int[] palette = new PaletteAssembly().rom(rom, 0x0A8A3C, 0, 16).rom(rom, 0x0A8B7C, 16, 48).build();
         try (var cache = new SceneArtCache(rom, 2)) {
             var ship = cache.sprites(StockSceneArt.S3K_ROBOTNIK_SHIP, palette);
+            put(pixels, ship.frame(5), SHIP);
             var ring = cache.sprites(StockSceneArt.S3K_RING, palette);
             for (int i = 0; i < 4; i++) {
                 put(pixels, ring.frame(i), RING + i);
@@ -85,7 +96,7 @@ final class Art {
 
     private void put(int[] pixels, SceneSprite sprite, int index) {
         int x0 = 32 - sprite.originX();
-        int y0 = 32 - sprite.originY();
+        int y0 = 32 - sprite.originY() + (index == SHIP ? 14 : 0);
         int start = (ACTORS + (index / 8) * 64) * WIDTH + index % 8 * 64;
         for (int y = 0; y < sprite.height(); y++) {
             if (y0 + y < 0 || y0 + y >= 64) continue;
@@ -112,7 +123,34 @@ final class Art {
     }
 
     void guest(SceneCanvas c, int row, int frame, int x, int y, int size, SceneDraw style) {
-        c.drawRegion(sheet, frame * 64, row * 64, 64, 64, x - size / 2, y - size / 2, size, size, style);
+        if (row < 3 || row == LID) {
+            c.drawRegion(sheet, frame * 64, (row == LID ? 3 : row) * 64, 64, 64,
+                    x - size / 2, y - size / 2, size, size, style);
+        } else {
+            int index = row == PARTNER ? 5 : row == KEY ? 6 : row - 3;
+            panel(c, index * 128, frame, x, y, size, style);
+        }
+    }
+
+    void pilot(SceneCanvas c, int x, int y, int expression) {
+        actor(c, DOCTOR + expression, x, y - 29, 1);
+        actor(c, SHIP, x, y - 14, 1);
+    }
+
+    void treasure(SceneCanvas c, int id, int x, int y) {
+        if (id < 4) object(c, id, x, y);
+        else panel(c, 896, id - 4, x, y, 55, plain);
+    }
+
+    /** Four columns of 64 pixel poses in the right panel of the actor sheet. */
+    void panel(SceneCanvas c, int top, int cell, int x, int y, int size, SceneDraw style) {
+        c.drawRegion(sheet, 512 + cell % 4 * 64, top + cell / 4 * 64, 64, 64,
+                x - size / 2, y - size / 2, size, size, style);
+    }
+
+    void small(SceneCanvas c, int cell, int x, int y, SceneDraw style) {
+        c.drawRegion(sheet, 512 + cell % 8 * 32, 1216 + cell / 8 * 32, 32, 32,
+                x - 16, y - 16, 32, 32, style);
     }
 
     void prop(SceneCanvas c, int u, int v, int size, int x, int y, SceneDraw style) {
@@ -158,7 +196,8 @@ final class Art {
     }
 
     void miniature(SceneCanvas c, int n, int x, int y, boolean lit, boolean open) {
-        c.drawRegion(album, n * 72, lit ? 208 : 144, 72, 64, x - 36, y, 72, 64, open ? lit ? plain : dim : shadow);
+        int tile = n < 4 ? n : n == 10 ? 4 : n + 1;
+        c.drawRegion(album, tile * 72, lit ? 208 : 144, 72, 64, x - 36, y, 72, 64, open ? lit ? plain : dim : shadow);
     }
 
     void badge(SceneCanvas c, int n, int x, int y) {

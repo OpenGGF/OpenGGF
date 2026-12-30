@@ -7,83 +7,96 @@ import static com.openggf.mods.state.ModSaveLoadResult.Status.*;
 
 /**
  * The last safe landing. A step is a guest safely home or a boss phase finished.
- * Currency, doors and ordinary stickers are derived from that one monotone count.
- * Restarting a catch never charges for an upgrade a second time.
+ * Derive currency, doors and ordinary stickers from that count. Never charge a
+ * second time when the player restarts a catch.
  */
 final class Journal {
-    static final int HOSE_PRICE = 5;
-    static final int GUESTS = 3;
-    static final int STICKERS = GUESTS + 4;
+    static final int PRICE = 5, HOSE = 1, REEL = 2, WHEEL = 3;
+    private final Room[] rooms = Room.values();
+    private final Tug.Guest[] album = Tug.Guest.values();
+    static final int GUESTS = 8;
+    static final int STICKERS = GUESTS + 10;
     Room room = Room.HALL;
-    int step, secrets, foil;
+    int step, secrets, foil, gear;
     int courage = 3;
-    boolean hose, inLab;
+    boolean inLab;
 
     boolean clear(Room place) { return step >= place.end; }
-    boolean open(Room place) { return step >= place.first && (place != Room.DINING || hose); }
-    boolean finished() { return clear(Room.DINING); }
+    boolean open(Room place) { return step >= place.first && gear >= place.gear; }
+    boolean finished() { return clear(Room.TOWER); }
     boolean found(Room place) { return (secrets & (1 << place.ordinal())) != 0; }
-    int bolts() { return Math.min(step, HOSE_PRICE) - (hose ? HOSE_PRICE : 0); }
-    boolean fitHose() {
-        if (hose || bolts() < HOSE_PRICE) return false;
-        hose = true;
+    boolean hose() { return gear >= HOSE; }
+
+    // The lid is part of the dinner service. Only the chef pays a bolt.
+    int bolts() {
+        int earned = Math.min(step, Room.TOWER.first) - (step > Room.DINING.first ? 1 : 0);
+        return earned - gear * PRICE;
+    }
+
+    boolean canBuy() { return gear < WHEEL && bolts() >= PRICE; }
+
+    boolean fit() {
+        if (!canBuy()) return false;
+        gear++;
         return true;
     }
 
     boolean sticker(int index) {
-        return switch (index) {
-            case 0 -> step >= 1;
-            case 1 -> step >= 2;
-            case 2 -> finished();
-            default -> (secrets & (1 << (index - GUESTS))) != 0;
-        };
+        return index < GUESTS ? step >= album[index].debut : (secrets & (1 << (index - GUESTS))) != 0;
     }
 
     int collected() {
-        return Integer.bitCount(secrets) + Math.min(2, step) + (finished() ? 1 : 0);
+        int count = Integer.bitCount(secrets);
+        for (Tug.Guest guest : album) if (step >= guest.debut) count++;
+        return count;
     }
 
     Room nextRoom() {
-        if (!clear(Room.HALL)) return Room.HALL;
-        if (!clear(Room.CLOAK)) return Room.CLOAK;
-        if (!clear(Room.TEA)) return Room.TEA;
-        return Room.DINING;
+        for (Room room : rooms) if (!clear(room)) return room;
+        for (Room room : rooms) if (!found(room)) return room;
+        return Room.TOWER;
     }
 
-    /**
-     * A version and stable room names keep this independent of labels, slot numbers
-     * and mod release versions. Reject impossible purchases and unopened destinations.
-     */
+    /** Version 1 used the same first four room names and sticker bits.
+     * Its hose flag becomes gear level 0 or 1. A completed preview continues
+     * at the gallery, retaining the first boss and every foil. */
     static final class Codec implements ModSaveCodec<Journal> {
-        @Override public String encode(Journal j) {
-            return "Mansion/1|" + j.room.id + "|" + j.step + "|" + j.secrets + "|" + j.foil
-                    + "|" + j.courage + "|" + (j.hose ? 1 : 0) + "|" + (j.inLab ? 1 : 0);
+        @Override public String encode(Journal j) { return encode(j, "Mansion/2"); }
+
+        private String encode(Journal j, String version) {
+            return version + "|" + j.room.id + "|" + j.step + "|" + j.secrets + "|" + j.foil
+                    + "|" + j.courage + "|" + j.gear + "|" + (j.inLab ? 1 : 0);
         }
 
         @Override public ModSaveLoadResult<Journal> decode(String text) {
             if (!text.startsWith("Mansion/") || text.length() > 256) return ModSaveLoadResult.rejected(CORRUPT);
             String[] s = text.split("[|]", -1);
-            if (!s[0].equals("Mansion/1")) return ModSaveLoadResult.rejected(INCOMPATIBLE);
+            boolean legacy = s[0].equals("Mansion/1");
+            if (!legacy && !s[0].equals("Mansion/2")) return ModSaveLoadResult.rejected(INCOMPATIBLE);
             if (s.length != 8) return ModSaveLoadResult.rejected(CORRUPT);
             Journal j = new Journal();
-            for (Room r : Room.values()) if (s[1].equals(r.id)) j.room = r;
+            for (Room r : j.rooms) if (s[1].equals(r.id)) j.room = r;
             try {
                 j.step = Integer.parseInt(s[2]);
                 j.secrets = Integer.parseInt(s[3]);
                 j.foil = Integer.parseInt(s[4]);
                 j.courage = Integer.parseInt(s[5]);
-                j.hose = s[6].equals("1");
+                j.gear = Integer.parseInt(s[6]);
                 j.inLab = s[7].equals("1");
             } catch (NumberFormatException badNumber) {
                 return ModSaveLoadResult.rejected(CORRUPT);
             }
-            if (!encode(j).equals(text) || j.step < 0 || j.step > Room.DINING.end
-                    || j.hose && j.step < HOSE_PRICE || !j.hose && j.step > HOSE_PRICE
+            if (!encode(j, s[0]).equals(text) || j.step < 0 || j.step > Room.TOWER.end
+                    || j.gear < 0 || j.gear > WHEEL || j.bolts() < 0
                     || !j.open(j.room) || j.courage < 1 || j.courage > 3
-                    || (j.secrets & ~15) != 0 || (j.foil & ~7) != 0)
+                    || (j.secrets >>> j.rooms.length) != 0 || (j.foil >>> GUESTS) != 0
+                    || legacy && (j.step > Room.DINING.end || j.gear > HOSE || j.room.ordinal() > 3
+                    || (j.secrets >>> 4) != 0 || (j.foil >>> 3) != 0))
                 return ModSaveLoadResult.rejected(CORRUPT);
-            for (Room r : Room.values())
-                if (j.found(r) && !j.open(r)) return ModSaveLoadResult.rejected(CORRUPT);
+            for (Room r : j.rooms) {
+                if (j.step > r.first && j.gear < r.gear || j.found(r) && !j.clear(r))
+                    return ModSaveLoadResult.rejected(CORRUPT);
+            }
             for (int i = 0; i < GUESTS; i++)
                 if ((j.foil & (1 << i)) != 0 && !j.sticker(i)) return ModSaveLoadResult.rejected(CORRUPT);
             return ModSaveLoadResult.valid(j);

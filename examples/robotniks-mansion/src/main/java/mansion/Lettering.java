@@ -48,7 +48,7 @@ final class Lettering {
         }
         for (Prompt.Cue cue : Prompt.Cue.values()) {
             String cap = switch (cue) {
-                case PULL, BRACE, SWITCH -> "";
+                case PULL, BRACE, SWITCH, DUCK, STILL -> "";
                 default -> key;
             };
             int ink = cue == Prompt.Cue.RELEASE || cue == Prompt.Cue.TAP ? GOLD : TEXT;
@@ -100,7 +100,10 @@ final class Lettering {
     void tip(SceneCanvas c, House.Tip tip, int x, int y) { stamp(c, tips[tip.ordinal()], x, y, 184); }
     void room(SceneCanvas c, Room room, int x, int y) { stamp(c, rooms[room.ordinal()], x, y, 120); }
     void practice(SceneCanvas c, int x, int y) { stamp(c, practice, x, y, 60); }
-    void number(SceneCanvas c, int n, int x, int y) { stamp(c, numbers[n], x, y, 10); }
+    void number(SceneCanvas c, int n, int x, int y) {
+        if (n >= 10) stamp(c, numbers[n / 10], x - 4, y, 9);
+        stamp(c, numbers[n % 10], n >= 10 ? x + 4 : x, y, 9);
+    }
     void save(SceneCanvas c, boolean pending, int x, int y) { stamp(c, pending ? unsaved : saved, x, y, 86); }
 
     String label(String id) { return messages.text(id); }

@@ -85,36 +85,44 @@
   "@ui.fit": {
     "description": "Short menu label. About 18 characters at most."
   },
-  "ui.fitted": "Hose fitted",
+  "ui.reel": "Twin reel",
+  "@ui.reel": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.wheel": "Flywheel",
+  "@ui.wheel": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.fitted": "All fitted",
   "@ui.fitted": {
     "description": "Short menu label. About 18 characters at most."
   },
-  "ui.room": "First floor",
-  "@ui.room": {
+  "ui.photo": "Group photo",
+  "@ui.photo": {
     "description": "Short menu label. About 18 characters at most."
   },
-  "ui.clear": "Lights on",
-  "@ui.clear": {
+  "ui.again": "Supper",
+  "@ui.again": {
     "description": "Short menu label. About 18 characters at most."
   },
-  "ui.closed": "Locked",
-  "@ui.closed": {
+  "ui.wing1": "Downstairs",
+  "@ui.wing1": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.wing2": "East wing",
+  "@ui.wing2": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.wing3": "Up the tower",
+  "@ui.wing3": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.family": "The night shift",
+  "@ui.family": {
     "description": "Short menu label. About 18 characters at most."
   },
   "ui.visit": "Visit",
   "@ui.visit": {
-    "description": "Short menu label. About 18 characters at most."
-  },
-  "ui.look": "Look",
-  "@ui.look": {
-    "description": "Short menu label. About 18 characters at most."
-  },
-  "ui.home": "Kitchen",
-  "@ui.home": {
-    "description": "Short menu label. About 18 characters at most."
-  },
-  "ui.gold": "Gold",
-  "@ui.gold": {
     "description": "Short menu label. About 18 characters at most."
   },
   "ui.lost": "Missing",
@@ -135,18 +143,6 @@
   },
   "ui.found": "Stickers",
   "@ui.found": {
-    "description": "Short menu label. About 18 characters at most."
-  },
-  "ui.secrets": "Secrets",
-  "@ui.secrets": {
-    "description": "Short menu label. About 18 characters at most."
-  },
-  "ui.guests": "Guests",
-  "@ui.guests": {
-    "description": "Short menu label. About 18 characters at most."
-  },
-  "ui.patience": "All caught",
-  "@ui.patience": {
     "description": "Short menu label. About 18 characters at most."
   },
   "save.recover": "Loaded the spare copy",
@@ -193,6 +189,30 @@
   "@place.banquet": {
     "description": "Name of one room on the house map. About 15 letters."
   },
+  "place.gallery": "Portrait Hall",
+  "@place.gallery": {
+    "description": "Name of one room on the house map. About 15 letters."
+  },
+  "place.library": "Library",
+  "@place.library": {
+    "description": "Name of one room on the house map. About 15 letters."
+  },
+  "place.music": "Music Room",
+  "@place.music": {
+    "description": "Name of one room on the house map. About 15 letters."
+  },
+  "place.laundry": "Laundry",
+  "@place.laundry": {
+    "description": "Name of one room on the house map. About 15 letters."
+  },
+  "place.boiler": "Boiler Room",
+  "@place.boiler": {
+    "description": "Name of one room on the house map. About 15 letters."
+  },
+  "place.tower": "Clock Tower",
+  "@place.tower": {
+    "description": "Name of one room on the house map. About 15 letters."
+  },
   "cue.hold": "Hold",
   "@cue.hold": {
     "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
@@ -219,6 +239,14 @@
   },
   "cue.lift": "Lift",
   "@cue.lift": {
+    "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
+  },
+  "cue.still": "Hands off",
+  "@cue.still": {
+    "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
+  },
+  "cue.duck": "Duck",
+  "@cue.duck": {
     "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
   },
   "cue.open": "Enter",
@@ -329,6 +357,34 @@
   "@tip.roll": {
     "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
+  "tip.still": "Let go of the controls",
+  "@tip.still": {
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
+  },
+  "tip.duck": "Hold down under the steam",
+  "@tip.duck": {
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
+  },
+  "tip.charge": "Wind it up to gold",
+  "@tip.charge": {
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
+  },
+  "tip.both": "Wait for both dancers",
+  "@tip.both": {
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
+  },
+  "tip.help": "Everyone, pull!",
+  "@tip.help": {
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
+  },
+  "tip.glass": "The real eyes blink",
+  "@tip.glass": {
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
+  },
+  "tip.key": "Key out!",
+  "@tip.key": {
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
+  },
   "who.robotnik": "Robotnik",
   "@who.robotnik": {
     "description": "Name above a line of dialogue."
@@ -357,6 +413,22 @@
   "@who.letter": {
     "description": "Name above a line of dialogue."
   },
+  "who.folio": "Folio",
+  "@who.folio": {
+    "description": "Name above a line of dialogue."
+  },
+  "who.duet": "Tick & Tock",
+  "@who.duet": {
+    "description": "Name above a line of dialogue."
+  },
+  "who.mirror": "Suds",
+  "@who.mirror": {
+    "description": "Name above a line of dialogue."
+  },
+  "who.stoker": "Kindle",
+  "@who.stoker": {
+    "description": "Name above a line of dialogue."
+  },
   "story.aunt": "Aunt Eugenia",
   "@story.aunt": {
     "description": "Name signed on the invitation. Robotnik’s aunt. Use the same word for aunt as in the story."
@@ -373,15 +445,15 @@
   "@story.tails": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.porter": "A room for one, sir? Lovely. I’d offer you a hand with your bags… Where’s my hat?",
+  "story.porter": "A room for one, sir? First time I’ve seen my own quills on a guest.",
   "@story.porter": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.scarf": "I always check both sides of a guest. You might be wearing two different socks.",
+  "story.scarf": "Two tails? I have two as well. Mine are for dusting both sides at once.",
   "@story.scarf": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.part": "Five brass nuts! Meet me in the kitchen. I’ve got a longer hose for that horn.",
+  "story.part": "Five brass nuts! I can fit a longer hose. Meet me in the kitchen.",
   "@story.part": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -389,12 +461,68 @@
   "@story.hose": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.lid": "My best lid! Well, dinner’s getting cold. Catch me if you want seconds!",
+  "story.lid": "My best lid! If you want seconds, you’ll have to catch me!",
   "@story.lid": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.supper": "Listen. That clanking under the floor? It’s been going all night. And it isn’t my pans.",
+  "story.supper": "The clock struck thirteen! Every time it rings, one of us goes see-through.",
   "@story.supper": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.folio": "Shh! This family tree is overdue. That boy in goggles owes me a book.",
+  "@story.folio": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.goggles": "Those gloves look familiar… Hey! Is this a family tree or a guest list?",
+  "@story.goggles": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.second": "The organ’s playing itself! Bring five nuts to the kitchen for a twin reel.",
+  "@story.second": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.reel": "One reel each! Wait for both dancers in the light, then let go.",
+  "@story.reel": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.duet": "He wound us up for one hour. That was last Tuesday.",
+  "@story.duet": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.mirror": "I saw tomorrow in his time machine. The washing was still there.",
+  "@story.mirror": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.stoker": "His machine’s boiling over! Quick, take those nuts to the kitchen.",
+  "@story.stoker": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.wheel": "One full turn of this flywheel will pull out the key. Wait for gold!",
+  "@story.wheel": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.key": "I wound up the clock and it wound ME up! Get me out of here!",
+  "@story.key": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.doctor": "Of course I sent the note! Who else could get me out of my own invention?",
+  "@story.doctor": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.boast": "One hour from each guest. Just think what I could do with a 25-hour day!",
+  "@story.boast": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.rebuke": "You stole my guests’ time, turned them into ghosts AND signed my name?",
+  "@story.rebuke": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.dishes": "You can have your extra hour, dear. The dishes are in the kitchen.",
+  "@story.dishes": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.kind": "I’ll dry. Race you!",
+  "@story.kind": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
   "story.tea": "Have some tea. Everyone you caught is safe here. We’ll try that room again.",
@@ -405,7 +533,7 @@
   "@desk.map": {
     "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
   },
-  "desk.buy": "Five nuts will buy a hose long enough to reach the silver lid.",
+  "desk.buy": "Five nuts for a hose that can reach the lid.",
   "@desk.buy": {
     "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
   },
@@ -413,8 +541,36 @@
   "@desk.need": {
     "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
   },
-  "desk.ready": "Fitted and tested. The test ate a spoon.",
+  "desk.ready": "All fitted. Last test ate a spoon.",
   "@desk.ready": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.reel": "Two guests! Fit a twin reel for five nuts.",
+  "@desk.reel": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.wheel": "Five nuts for a wheel to unwind the key.",
+  "@desk.wheel": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.hint_reel": "Fit the twin reel in the kitchen.",
+  "@desk.hint_reel": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.hint_wheel": "Fit the flywheel in the kitchen.",
+  "@desk.hint_wheel": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.key": "Wind to gold to loosen the key.",
+  "@desk.key": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.meal": "We saved you a place at supper.",
+  "@desk.meal": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.photo": "We’re all here. Squeeze in and smile!",
+  "@desk.photo": {
     "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
   },
   "desk.book": "Our guests are signing the book. See who’s here!",
@@ -437,7 +593,7 @@
   "@desk.lock": {
     "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
   },
-  "desk.complete": "All four rooms are bright. Have you looked behind the curtains?",
+  "desk.complete": "All the lights are on. Found all the stickers?",
   "@desk.complete": {
     "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
   },
@@ -492,6 +648,26 @@
   "@sticker.service": {
     "description": "Short name on a sticker."
   },
+  "sticker.folio": "Folio",
+  "@sticker.folio": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.duet": "Tick & Tock",
+  "@sticker.duet": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.mirror": "Suds",
+  "@sticker.mirror": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.stoker": "Kindle",
+  "@sticker.stoker": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.clock": "Clanger",
+  "@sticker.clock": {
+    "description": "Short name on a sticker."
+  },
   "sticker.hall": "Spare key",
   "@sticker.hall": {
     "description": "Short name on a sticker."
@@ -508,11 +684,35 @@
   "@sticker.banquet": {
     "description": "Short name on a sticker."
   },
+  "sticker.gallery": "A very old relative",
+  "@sticker.gallery": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.library": "Lost compass",
+  "@sticker.library": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.music": "Tuning fork",
+  "@sticker.music": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.laundry": "Odd sock",
+  "@sticker.laundry": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.boiler": "Pocket kettle",
+  "@sticker.boiler": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.tower": "Lucky star",
+  "@sticker.tower": {
+    "description": "Short name on a sticker."
+  },
   "clue.porter": "Who keeps the time in the Entrance Hall?",
   "@clue.porter": {
     "description": "A hint for a missing sticker, in a child’s sticker book."
   },
-  "clue.scarf": "A certain scarf in the Cloakroom keeps changing pegs.",
+  "clue.scarf": "A scarf keeps changing pegs in the Cloakroom.",
   "@clue.scarf": {
     "description": "A hint for a missing sticker, in a child’s sticker book."
   },
@@ -520,11 +720,31 @@
   "@clue.service": {
     "description": "A hint for a missing sticker, in a child’s sticker book."
   },
+  "clue.folio": "Let go of everything when the book closes.",
+  "@clue.folio": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.duet": "Wait for both dancers. Watch who leads!",
+  "@clue.duet": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.mirror": "The real eyes blink. Try the other mirror.",
+  "@clue.mirror": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.stoker": "Hold down when the steam comes out.",
+  "@clue.stoker": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.clock": "Wind to gold. Mind the steam and the hush.",
+  "@clue.clock": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
   "clue.hall": "Try the long curtains by the front door.",
   "@clue.hall": {
     "description": "A hint for a missing sticker, in a child’s sticker book."
   },
-  "clue.cloak": "There’s a hat for every head on the chest of drawers.",
+  "clue.cloak": "Try the chest of drawers in the Cloakroom.",
   "@clue.cloak": {
     "description": "A hint for a missing sticker, in a child’s sticker book."
   },
@@ -532,8 +752,32 @@
   "@clue.parlour": {
     "description": "A hint for a missing sticker, in a child’s sticker book."
   },
-  "clue.banquet": "Check the cake near the kitchen end of the table.",
+  "clue.banquet": "Look under the cake in the Dining Hall.",
   "@clue.banquet": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.gallery": "Check the drawers below the castle.",
+  "@clue.gallery": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.library": "Give the little world a spin.",
+  "@clue.library": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.music": "Try the left music stand.",
+  "@clue.music": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.laundry": "Look in the tub under the window.",
+  "@clue.laundry": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.boiler": "Check the dial on the right.",
+  "@clue.boiler": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.tower": "Look by the little planet in the tower.",
+  "@clue.tower": {
     "description": "A hint for a missing sticker, in a child’s sticker book."
   },
   "note.porter": "Can carry six suitcases at once. Can’t keep hold of one hat.",
@@ -548,7 +792,27 @@
   "@note.service": {
     "description": "A joke printed under a collected sticker. Aim for 70 characters."
   },
-  "note.hall": "Opens everything except the tin labelled SPARE KEYS.",
+  "note.folio": "Can turn a page without touching it. Still licks a finger.",
+  "@note.folio": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.duet": "Two retired Badniks. Even their arguments are in time.",
+  "@note.duet": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.mirror": "Worked in a car wash. Now runs a bath.",
+  "@note.mirror": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.stoker": "The first steam engine to take a tea break.",
+  "@note.stoker": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.clock": "Rings every hour. On Sundays it lets you sleep until twelve.",
+  "@note.clock": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.hall": "Opens everything except the tin marked SPARE KEYS.",
   "@note.hall": {
     "description": "A joke printed under a collected sticker. Aim for 70 characters."
   },
@@ -562,6 +826,30 @@
   },
   "note.banquet": "The last slice. We’ve had fourteen of those today.",
   "@note.banquet": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.gallery": "The first Badnik? He had to be wound up with a spoon.",
+  "@note.gallery": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.library": "Always points to the nearest biscuit.",
+  "@note.library": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.music": "Fork in perfect tune. Soup all over the floor.",
+  "@note.music": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.laundry": "It’s the right sock. The other one left.",
+  "@note.laundry": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.boiler": "Makes just enough tea for a very small cup.",
+  "@note.boiler": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.tower": "Make a wish! No, you can’t have another hour.",
+  "@note.tower": {
     "description": "A joke printed under a collected sticker. Aim for 70 characters."
   }
 }

@@ -69,8 +69,9 @@ under the matching area heading; see the
 - In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), shade the lamp,
   wait for a pair of eyes and pull the other way. The guests tug you across
   the rug and send the china flying. Follow the buttons above Sonic, take
-  your finds back to Tails in the kitchen and fill your sticker book.
-  The original score uses instruments from your Sonic 3 & Knuckles game.
+  brass nuts back to Tails for three upgrades and look for a hidden
+  sticker in each of ten rooms. The original score uses instruments
+  from your Sonic 3 & Knuckles game.
 - In **Boss Rush**, you can keep jumping on the way out of Hydrocity and still reach
   the next boss. A Bubble Shield could make the same stretch last forever in Marble
   Garden too. Thanks to MILES for reporting the endless floor in Hydrocity!

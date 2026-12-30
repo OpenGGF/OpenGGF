@@ -3,9 +3,10 @@
 Robotnik has invited Sonic for the night. Something in the cloakroom has
 tried on every hat in the house.
 
-The first wing is playable. It contains four rooms, a kitchen workshop, a
-two-part boss and seven stickers. This example runs on the published Mod
-API 0.8.0. It needs the player's locked-on Sonic 3 & Knuckles game.
+Ten rooms lead from the front door to the clock tower. Eight kinds of
+guest are waiting, including three bosses. Each room hides a souvenir.
+This example runs on the published Mod API 0.8.0 with the player's
+locked-on Sonic 3 & Knuckles game.
 
 ## Play
 
@@ -25,7 +26,7 @@ Robotnik's Mansion in Mods.
 | Move or lean | Left and Right | Left and Right |
 | Shade lamp, heave, search or confirm | A or C | Space |
 | Use a door | Up | Up |
-| Open the house map between catches | Down | Down |
+| Duck under steam or open the map between catches | Down | Down |
 | Pause | Start or B | Enter or Escape |
 | Go back | B | Escape |
 
@@ -41,12 +42,20 @@ take the line right over your head. Follow the arrow to change sides.
 
 The first guest waits while you get the hang of it. You can practise
 with the same buttons on a keyboard, a pad or the touch overlay.
+A palm means to let go of the controls. A down arrow during a fight
+means to duck. Watch the little gold bar to see how long to hold still.
+
+Every five brass nuts buys an upgrade at the kitchen workbench. The
+long hose reaches further. The twin reel catches a pair in one flash.
+The flywheel takes a little longer to wind up. Use the same lamp button
+for all three. Tails will let you know when each one is ready.
 
 A gold ribbon takes a close startle and quick pulls. Select a guest in the
 book for a free rematch, even in the middle of another catch. Once a room lights
 up, check the furniture for a sparkle. Each secret has a hint in the book.
 The map takes you back to any room you have opened. If you lose all three
-rings, Tails puts the kettle on and you can try again.
+rings, Tails puts the kettle on and you can try again. After supper you can
+still explore, practise and hunt for the last of the 18 stickers.
 
 ## Saves
 
@@ -54,7 +63,9 @@ The mod uses its own storage under `mods/robotniks-mansion/`. It writes
 `night.sav` after a catch, secret, purchase or change of room. The previous
 valid entry goes into `night.bak`. Resume returns to the last safe point
 in the room. A broken entry can recover from the spare copy. A newer save
-stays untouched until you explicitly choose to start over.
+stays untouched until you explicitly choose to start over. The second
+save format reads the first wing's checkpoints. You keep your hose,
+stickers and gold ribbons, even if you already finished that wing.
 
 ## How it works
 
@@ -91,6 +102,9 @@ studies only. No concept pixels are included.
 | File in `src/main/resources/art` | Process |
 | --- | --- |
 | `hall.png`, `cloak.png`, `parlour.png`, `banquet.png` | Built up furniture, curtains, architecture and patterned tiles. Painted moonlight and shadow with separate palette ramps for each light state. |
+| `gallery.png`, `library.png`, `music.png` | Built carved frames, bookcases and an organ on the same grid, then painted the window light into both states. |
+| `laundry.png`, `boiler.png`, `tower.png` | Plotted mirrors, pipes and a clock face in the two room palettes. Left space for moving hands and steam. |
+| `company.png` | Drew the upper floors’ guests, their expressions, outfits, key, new souvenirs, clockwork, steam, family portraits, flying objects, motion cues and fittings by hand on the grid. Matched proportions against enlarged local poses. |
 | `guests.png` | Drew the bellhop, scarf attendant, cook and lid in 64-pixel cells. Used enlarged local poses as a guide to proportions, then drew the outfits, tails, whiskers and expressions from scratch. |
 | `kit.png`, `details.png` | Drew the horn, wheels, coupling, invitation, sparkles, beam stipple, trinkets and catch effects. Aligned the horn to enlarged native hand positions in a local preview. |
 | `props.png` | Drew the letters, cups, hats, clock parts, paintings, curtain hems, control symbols, three sizes of a temple mark and wind strokes. Drew and inspected the rotations on the same grid. |

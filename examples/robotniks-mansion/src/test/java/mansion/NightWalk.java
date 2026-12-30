@@ -83,15 +83,21 @@ final class NightWalk {
         assertEquals(PEEK, h.tug.phase);
         waitFor(14);
         assertEquals(FLASH, h.tug.phase);
-        for (int i = 0; h.journal.step == before && (!rematch || h.page == ENCORE) && i < 900; i++) {
+        for (int i = 0; h.journal.step == before && (!rematch || h.page == ENCORE) && i < 1300; i++) {
             int lean = h.tug.side > 0 ? LEFT : RIGHT;
-            if (h.tug.canHeave() && h.tug.goldAge == 13) hold(lean | A, 1);
+            if (h.tug.phase == SHUSH) waitFor(1);
+            else if (h.tug.phase == STEAM) hold(h.tug.age >= 14 ? DOWN : 0, 1);
+            else if (h.tug.canHeave() && h.tug.goldAge == 13) hold(lean | A, 1);
             else if (h.tug.phase == SIP || h.tug.phase == POP) waitFor(1);
             else hold(lean, 1);
         }
-        assertEquals(rematch ? before : before + 1, h.journal.step);
+        assertEquals(rematch ? before : before + 1, h.journal.step,
+                () -> h.page + " " + h.journal.room + " " + h.tug.phase + " at " + h.tug.hits);
         waitFor(95);
-        if (h.page == STORY) press(A);
+        for (int i = 0; i < 5 && h.page == STORY; i++) {
+            press(A);
+            if (h.page == STORY) waitFor(118);
+        }
         waitFor(35);
     }
 
@@ -127,10 +133,10 @@ final class NightWalk {
         assertFalse(h.journal.open(Room.DINING));
         next();
         assertEquals(LAB, h.page);
-        assertEquals(Journal.HOSE_PRICE, h.journal.bolts());
+        assertEquals(Journal.PRICE, h.journal.bolts());
         waitFor(64);
         press(A);
-        assertTrue(h.journal.hose);
+        assertTrue(h.journal.hose());
         assertEquals(0, h.journal.bolts());
         waitFor(96);
         press(A);
@@ -145,5 +151,71 @@ final class NightWalk {
         assertFalse(h.tug.lid);
         assertFalse(h.lit());
         catchOne();
+    }
+
+    void upgradeAndVisit(Room destination) {
+        assertEquals(LAB, h.page);
+        assertEquals(Journal.PRICE, h.journal.bolts());
+        assertFalse(h.journal.open(destination));
+        waitFor(80);
+        press(A);
+        assertEquals(STORY, h.page);
+        assertTrue(h.journal.open(destination));
+        assertEquals(0, h.journal.bolts());
+        waitFor(110);
+        press(C);
+        waitFor(48);
+        press(A);
+        assertEquals(MAP, h.page);
+        waitFor(95);
+        press(A);
+        assertEquals(ROOM, h.page);
+        assertEquals(destination, h.journal.room);
+    }
+
+    void finishNight() {
+        firstWing();
+        search();
+        next();
+        assertEquals(Room.GALLERY, h.journal.room);
+        catchOne();
+        catchOne();
+        search();
+        next();
+        assertEquals(Room.LIBRARY, h.journal.room);
+        catchOne();
+        catchOne();
+        search();
+        next();
+        upgradeAndVisit(Room.MUSIC);
+        catchOne();
+        search();
+        next();
+        assertEquals(Room.LAUNDRY, h.journal.room);
+        assertTrue(h.nearGlass());
+        press(A);
+        assertEquals(HIDDEN, h.tug.phase);
+        waitFor(35);
+        catchOne();
+        catchOne();
+        search();
+        next();
+        assertEquals(Room.BOILER, h.journal.room);
+        catchOne();
+        catchOne();
+        search();
+        next();
+        upgradeAndVisit(Room.TOWER);
+        catchOne(76);
+        assertFalse(h.tug.key);
+        assertFalse(h.journal.finished());
+        catchOne(75);
+        assertEquals(RESULTS, h.page);
+        waitFor(135);
+        press(A);
+        search();
+        waitFor(145);
+        assertEquals(PHOTO, h.page);
+        press(A);
     }
 }

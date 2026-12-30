@@ -22,6 +22,9 @@ final class Draught {
             case PEEK -> Math.min(24, t.age / 2);
             case FLASH -> 24;
             case PULL -> t.tow.aboutToKick() ? 12 : t.braced() ? 41 : 30;
+            case SHUSH -> 8;
+            case STEAM -> 35;
+            case CHORUS -> 44;
             case CROSS, SLIP -> 38;
             case HEAVE, SIP -> 48;
             default -> 0;

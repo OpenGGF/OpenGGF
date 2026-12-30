@@ -23,7 +23,8 @@ final class PropView {
         Tug t = h.tug;
         int lean = props.rocking;
         Room room = h.place();
-        curtains(c, left, room.moon);
+        if (room != Room.BOILER && room != Room.TOWER) curtains(c, left, room.moon);
+        if (room == Room.MUSIC) curtains(c, left, 366);
         if (room == Room.DINING) curtains(c, left, 123);
         int tilt = Math.min(5, Math.abs(lean) / 32);
         int shift = -Integer.signum(lean) * tilt * 2;
@@ -35,6 +36,15 @@ final class PropView {
             case CLOAK -> picture(c, left, 220, shift, 56, 1, tilt, lean);
             case TEA -> picture(c, left, 118, shift, 57, 2, tilt, lean);
             case DINING -> picture(c, left, 240, shift, 58, 2, tilt, lean);
+            case GALLERY -> picture(c, left, 247, shift, 65, 1, tilt, lean);
+            case TOWER -> dial(c, left, props);
+            case MUSIC -> organ(c, left, props);
+            case LAUNDRY -> laundry(c, left, props);
+            case BOILER -> fire(c, left, props);
+            case LIBRARY -> {
+                if (props.wind.strength > 8)
+                    a.icon(c, 20, 178 - left + RoomView.wave(h.clock, 36, 14), 113);
+            }
         }
         boolean rattle = t.phase == PEEK && t.age > Tug.FIRST_PEEK;
         for (int i = 0; i < props.count; i++) {
@@ -53,7 +63,53 @@ final class PropView {
             boolean lit = Light.on(h, p.x) || Light.beam(h, p.x, y);
             SceneDraw colour = p.angle >= 8 ? lit ? a.upsideDown : a.blueTurn
                     : lit ? a.plain : p.loose ? a.moon : a.cold;
-            a.prop(c, p.angle % 8 * 48, p.kind.ordinal() * 48, 48, x, y, colour);
+            int upper = p.kind.ordinal() - RoomProps.Kind.BRUSH.ordinal();
+            if (upper >= 0) a.small(c, 16 + upper * 16 + p.angle, x, y, lit ? a.plain : p.loose ? a.moon : a.cold);
+            else a.prop(c, p.angle % 8 * 48, p.kind.ordinal() * 48, 48, x, y, colour);
+        }
+    }
+
+    private void dial(SceneCanvas c, int left, RoomProps props) {
+        int x = 240 - left;
+        boolean wound = props.wind.strength > 5;
+        // While the horn pulls, the clock runs backwards.
+        int hand = wound ? 16 - props.wind.beat / 4 : h.lit() ? h.clock / 60 : 0;
+        a.panel(c, 1664, hand & 15, x, 81, 92, a.plain);
+        if (h.lit() || h.page == House.Page.ENCORE) return;
+        int y = 112 + RoomView.wave(h.clock, wound ? 13 : 128, wound ? 7 : 2);
+        int index = wound ? h.clock / 3 % 4 : 0;
+        a.pilot(c, x, y, wound ? 2 : 0);
+        a.panel(c, 1920, index, x, y + 9, 64, a.plain);
+    }
+
+    private void organ(SceneCanvas c, int left, RoomProps props) {
+        if (h.lit()) return;
+        int beat = props.wind.strength > 0 ? props.wind.beat : props.wind.breath;
+        if (beat == 0) return;
+        for (int i = 0; i < (props.wind.strength > 0 ? 4 : 1); i++) {
+            int x = 184 + ((beat / 7 + i * 3) * 7 % 23) * 5 - left;
+            a.solid(c, x, 114, 4, 17, glow);
+            a.solid(c, x, 130, 4, 2, pupil);
+            a.icon(c, 21, x, 109 - beat % 7 * 2);
+        }
+    }
+
+    private void laundry(SceneCanvas c, int left, RoomProps props) {
+        int spray = props.wind.strength;
+        for (int i = 0; i < 3 + spray / 9; i++) {
+            int t = (h.clock / 2 + i * 11) % 44;
+            if (t < 32) a.icon(c, 20, 216 + i * 23 % 48 + props.wind.windAt(240) * t / 32 - left,
+                    119 - t * (1 + spray / 18), a.moon);
+        }
+    }
+
+    private void fire(SceneCanvas c, int left, RoomProps props) {
+        int gust = props.wind.strength;
+        int n = gust == 0 ? 2 : 6;
+        for (int i = 0; i < n; i++) {
+            int t = (h.clock + i * 17) % 35;
+            int x = 220 + (i * 13 % 41) - left;
+            if (t < 26) a.icon(c, 21, x + props.wind.windAt(240) * t / 25, 133 - t * (1 + gust / 22));
         }
     }
 
@@ -64,9 +120,16 @@ final class PropView {
             case HALL -> 50;
             case CLOAK -> 47;
             case TEA -> 56;
-            case DINING -> 46;
+            case GALLERY -> 49;
+            case LIBRARY -> 55;
+            case LAUNDRY -> 51;
+            default -> 46;
         };
-        int fabric = room == Room.TEA ? 2 : room == Room.CLOAK ? 1 : 0;
+        int fabric = switch (room) {
+            case TEA, GALLERY -> 2;
+            case CLOAK, LAUNDRY -> 1;
+            default -> 0;
+        };
         int height = room == Room.DINING ? 52 : room == Room.TEA ? 71 : 69;
         for (int side = -1; side <= 1; side += 2) {
             int pin = centre + distance * side;

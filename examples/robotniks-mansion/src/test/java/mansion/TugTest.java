@@ -9,34 +9,34 @@ class TugTest {
     private final Tug tug = new Tug();
 
     private void start(Tug.Guest guest, boolean lesson, int wait) {
-        tug.hide(guest, 205, lesson, false, false);
+        tug.hide(guest, 205, lesson, 0, false);
         assertFalse(tug.begin(10, 1));
         assertFalse(tug.begin(105, -1));
         assertTrue(tug.begin(105, 1));
-        for (int i = 0; i < wait; i++) tug.step(0, true, false);
-        tug.step(0, false, false);
+        for (int i = 0; i < wait; i++) tug.step(0, true, false, false);
+        tug.step(0, false, false, false);
     }
 
     private void until(Tug.Phase phase) {
-        for (int i = 0; i < 240 && tug.phase != phase; i++) tug.step(0, false, false);
+        for (int i = 0; i < 240 && tug.phase != phase; i++) tug.step(0, false, false, false);
         assertEquals(phase, tug.phase);
     }
 
     private void heave(int pull) {
         until(PULL);
-        for (int i = 0; i < 170 && !tug.canHeave(); i++) tug.step(pull, false, false);
-        tug.step(pull, true, true);
+        for (int i = 0; i < 170 && !tug.canHeave(); i++) tug.step(pull, false, false, false);
+        tug.step(pull, true, true, false);
         assertEquals(HEAVE, tug.phase);
     }
 
     @Test void firstGuestWaitsForThePlayerButStillNeedsAReversalOfForceAndAFreshPress() {
         start(PORTER, true, 180);
         until(PULL);
-        for (int i = 0; i < 160; i++) tug.step(1, true, i % 6 == 0);
+        for (int i = 0; i < 160; i++) tug.step(1, true, i % 6 == 0, false);
         assertEquals(0, tug.hits);
-        for (int i = 0; i < 120; i++) tug.step(-1, true, false);
+        for (int i = 0; i < 120; i++) tug.step(-1, true, false, false);
         assertTrue(tug.canHeave());
-        tug.step(-1, true, true);
+        tug.step(-1, true, true, false);
         assertEquals(1, tug.hits);
         heave(-1);
         until(SIP);
@@ -51,14 +51,14 @@ class TugTest {
         int start = tug.sonic;
         int peak = start;
         for (int i = 0; i < 140 && tug.tow.progress(100) < 38; i++) {
-            tug.step(-1, false, false);
+            tug.step(-1, false, false, false);
             peak = Math.max(peak, tug.sonic);
         }
         assertTrue(peak - start > 40, "The guest should tow Sonic before his shoes grip");
         assertTrue(peak - tug.sonic > 18);
         int reclaimed = tug.tow.progress(100);
         int atRelease = tug.sonic;
-        for (int i = 0; i < 25; i++) tug.step(0, false, false);
+        for (int i = 0; i < 25; i++) tug.step(0, false, false, false);
         assertTrue(tug.sonic > atRelease);
         assertTrue(tug.tow.progress(100) < reclaimed);
         assertFalse(tug.canHeave());
@@ -78,12 +78,12 @@ class TugTest {
     }
 
     @Test void reachingGoldAtTheWallThenDroppingThePadCannotFreezeARegularFight() {
-        tug.hide(PORTER, 96, false, false, false);
+        tug.hide(PORTER, 96, false, 0, false);
         assertTrue(tug.begin(32, 1));
-        for (int i = 0; i < 35; i++) tug.step(0, true, false);
-        for (int i = 0; i < 200 && !tug.canHeave(); i++) tug.step(-1, false, false);
+        for (int i = 0; i < 35; i++) tug.step(0, true, false, false);
+        for (int i = 0; i < 200 && !tug.canHeave(); i++) tug.step(-1, false, false, false);
         assertTrue(tug.canHeave());
-        for (int i = 0; i < 850; i++) tug.step(0, false, false);
+        for (int i = 0; i < 850; i++) tug.step(0, false, false, false);
         assertEquals(ESCAPED, tug.phase);
     }
 
@@ -94,18 +94,18 @@ class TugTest {
         assertEquals(ESCAPED, tug.phase);
         start(SCARF, false, 28);
         heave(-1);
-        for (int i = 0; i < 800; i++) tug.step(-1, false, i % 5 == 0);
+        for (int i = 0; i < 800; i++) tug.step(-1, false, i % 5 == 0, false);
         assertEquals(ESCAPED, tug.phase);
         assertEquals(1, tug.hits);
     }
 
     @Test void lidNeedsTheExtensionAndTheChefDoesNotAlwaysCross() {
-        tug.hide(SERVICE, 258, false, false, true);
+        tug.hide(SERVICE, 258, false, 0, true);
         assertFalse(tug.begin(180, 1));
-        tug.hide(SERVICE, 258, false, true, true);
+        tug.hide(SERVICE, 258, false, Journal.HOSE, true);
         assertTrue(tug.begin(100, 1));
-        for (int i = 0; i < 35; i++) tug.step(0, true, false);
-        tug.step(0, false, false);
+        for (int i = 0; i < 35; i++) tug.step(0, true, false, false);
+        tug.step(0, false, false, false);
         heave(-1);
         until(CAUGHT);
         start(SERVICE, false, 48);
@@ -114,5 +114,36 @@ class TugTest {
         heave(1);
         heave(-1);
         until(CAUGHT);
+    }
+
+    @Test void theSecondHornWaitsForBothDancersAndTheWheelNeedsAnotherTurn() {
+        for (var guest : new Tug.Guest[]{DUET, CLOCK}) {
+            int required = guest == DUET ? Journal.REEL : Journal.WHEEL;
+            tug.hide(guest, 218, false, required - 1, false);
+            assertFalse(tug.begin(110, 1));
+            tug.hide(guest, 218, false, required, false);
+            assertTrue(tug.begin(110, 1));
+            for (int i = 0; i < tug.charge - 2; i++) tug.step(0, true, false, false);
+            tug.step(0, false, false, false);
+            assertEquals(HIDDEN, tug.phase);
+            assertTrue(tug.begin(110, 1));
+            for (int i = 0; i < tug.charge; i++) tug.step(0, true, false, false);
+            tug.step(0, false, false, false);
+            assertEquals(FLASH, tug.phase);
+        }
+    }
+
+    @Test void aClosedBookNeedsSilenceAndTheSteamNeedsARealDuck() {
+        start(FOLIO, false, 62);
+        until(SHUSH);
+        for (int i = 0; i < 80; i++) tug.step(-1, true, false, false);
+        assertEquals(SHUSH, tug.phase);
+        until(PULL);
+        start(STOKER, false, 62);
+        until(STEAM);
+        for (int i = 0; i < 80; i++) tug.step(0, false, false, false);
+        assertEquals(STEAM, tug.phase);
+        for (int i = 0; i < Tug.CROUCH; i++) tug.step(0, false, false, true);
+        assertEquals(PULL, tug.phase);
     }
 }

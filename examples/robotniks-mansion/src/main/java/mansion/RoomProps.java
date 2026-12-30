@@ -10,7 +10,8 @@ import static mansion.Tug.Phase.*;
 final class RoomProps {
     enum Kind {
         LETTER(7, 2), BOOK(12, 5), HAT(10, 3), RED_HAT(10, 3), CUP(6, 5), POT(12, 6),
-        CAKE(12, 5), COG(11, 5), QUILL(7, 2), VASE(15, 6), ROSES(12, 3), BELL(12, 5);
+        CAKE(12, 5), COG(11, 5), QUILL(7, 2), VASE(15, 6), ROSES(12, 3), BELL(12, 5),
+        BRUSH(10, 2), SCROLL(11, 3), SCORE(9, 2), SOCK(9, 2), SPANNER(12, 7), CHART(9, 3);
 
         final int radius, weight;
         Kind(int radius, int weight) { this.radius = radius; this.weight = weight; }
@@ -96,7 +97,7 @@ final class RoomProps {
             if (trip == 36) settle();
         }
 
-        boolean fromClock() { return kind == Kind.COG || kind == Kind.BELL && homeY == 53; }
+        boolean fromClock() { return homeY == 53 && (kind == Kind.COG || kind == Kind.BELL); }
 
         boolean returning() { return trip > 0; }
     }
@@ -153,6 +154,57 @@ final class RoomProps {
                 put(Kind.CUP, 335, 120);
                 put(Kind.VASE, 369, 111);
                 put(Kind.ROSES, 369, 87);
+            }
+            case GALLERY -> {
+                put(Kind.BRUSH, 343, 118);
+                put(Kind.SCROLL, 370, 119);
+                put(Kind.VASE, 149, 156);
+                put(Kind.ROSES, 149, 132);
+                put(Kind.BRUSH, 233, 151);
+                put(Kind.LETTER, 214, 159);
+            }
+            case LIBRARY -> {
+                put(Kind.BOOK, 121, 76);
+                put(Kind.BOOK, 148, 47);
+                put(Kind.SCROLL, 112, 132);
+                put(Kind.BOOK, 325, 104);
+                put(Kind.BOOK, 380, 132);
+                put(Kind.LETTER, 234, 137);
+                put(Kind.QUILL, 252, 128);
+            }
+            case MUSIC -> {
+                put(Kind.SCORE, 104, 98);
+                put(Kind.SCORE, 377, 98);
+                put(Kind.SCORE, 224, 95);
+                put(Kind.SCORE, 242, 95);
+                put(Kind.SCORE, 260, 95);
+                put(Kind.BELL, 186, 95);
+                put(Kind.BELL, 294, 95);
+            }
+            case LAUNDRY -> {
+                put(Kind.SOCK, 139, 34);
+                put(Kind.SOCK, 271, 39);
+                put(Kind.SOCK, 327, 36);
+                put(Kind.RED_HAT, 222, 111);
+                put(Kind.HAT, 258, 112);
+                put(Kind.SOCK, 301, 163);
+            }
+            case BOILER -> {
+                put(Kind.SPANNER, 132, 132);
+                put(Kind.COG, 141, 156);
+                put(Kind.SPANNER, 349, 102);
+                put(Kind.POT, 361, 159);
+                put(Kind.COG, 206, 158);
+                put(Kind.COG, 276, 159);
+            }
+            case TOWER -> {
+                put(Kind.CHART, 355, 144);
+                put(Kind.SCROLL, 380, 142);
+                put(Kind.SPANNER, 293, 142);
+                put(Kind.COG, 147, 159);
+                put(Kind.COG, 308, 158);
+                put(Kind.BELL, 176, 120);
+                put(Kind.BELL, 304, 120);
             }
         }
     }
