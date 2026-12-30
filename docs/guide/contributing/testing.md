@@ -260,6 +260,15 @@ final row has no following interval. Only paced runs count intervals more
 than 3 ms either side of the 60 Hz target as uneven. On an unpaced run the
 report flags 2 ms or more between steps. Neither count measures display lag.
 
+A slow update and the gap after it can have different causes. In
+`events.csv`, `scene` describes the update and `gap_scene` describes its
+following interval. A gap leading into a scene change counts as a change.
+When the next measured trace step skips source rows, the report shows
+`trace-gap` instead and gives the count in `unlogged_to_next`. The driver
+can also retry setup without consuming a row. Zero omitted rows therefore
+cannot rule out setup. In `repeated.csv`, only `between` and `cadence`
+use the interval's scene. Other signals describe the step itself.
+
 The report keeps the first 600 rows separate. Change this with `--warmup`.
 These are cold gameplay samples. Boot happens earlier. The table uses the
 worst run after warm-up. A miss means work above 1/60 second. The JSON also
@@ -387,10 +396,23 @@ and counts changes in dump headers across the whole history. Those headers
 cannot date a switch to a particular frame.
 The timing and display readers both count intervals more than 3 ms either
 side of 16.667 ms. Alternating short and long intervals can average 60 pictures
-per second. The display reader also reports time from buffer readiness to
-presentation, omitting shared presentations and unusable timestamps. That
-interval covers only part of input latency. Keep measured presentations
-separate from the offscreen frame budget.
+per second. For display histories and paced runs, `cadence_sequences` counts
+groups of consecutive uneven intervals. `longest` counts intervals in the
+longest group. `first_interval` gives its first zero-based index within
+that window, or null if there is none. `paired_long` counts late intervals
+with a short neighbour when the pair spans 33.33 ± 3 ms. Each late interval
+counts once even if both neighbours qualify. A pair still contains two
+uneven intervals.
+
+For the same two pictures, `cadence_pairs` checks the interval at buffer
+readiness and again at display. `ready_only` counts intervals outside
+tolerance at readiness and within it at display. `display_only` counts the
+reverse. `both_within` and `both_uneven` complete the comparison. Shared
+presentations, missing fences and unusable or non-increasing ready times
+go under `uncertain`. A single unusual interval cannot identify a cause.
+The display reader also reports time from readiness to presentation,
+omitting shared presentations and unusable timestamps. This measures
+only part of input latency. Keep it separate from offscreen frame work.
 
 ## Rewind Tests And Benchmark
 

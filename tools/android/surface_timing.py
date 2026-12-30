@@ -21,6 +21,8 @@ import time
 
 
 LONG_GAP_NS = 25_000_000
+# Scale by 60 to compare integer nanoseconds without rounding the target period.
+CADENCE_TOLERANCE = 3_000_000 * 60
 
 
 def first_long_gap(previous, current, repeated):
@@ -64,6 +66,59 @@ def history(lines):
     return period, frames
 
 
+def cadence_stats(intervals):
+    """Compare ordered intervals in ns to 60 Hz, including on 120 Hz panels.
+
+    A Galaxy S21 Ultra alternated between 8 and 25 ms for 13 intervals.
+    Percentiles hide that ordering. Count each late interval only once
+    when an adjacent short interval brings the pair within 3 ms of two ticks.
+    """
+    tolerance = CADENCE_TOLERANCE
+    errors = [duration * 60 - 10**9 for duration in intervals]
+    short = long = paired = episodes = length = longest = 0
+    start = None
+    for i, error in enumerate(errors):
+        if abs(error) <= tolerance:
+            length = 0
+            continue
+        if not length:
+            episodes += 1
+        length += 1
+        if length > longest:
+            longest = length
+            start = i + 1 - length
+        if error < 0:
+            short += 1
+        else:
+            long += 1
+            if any(0 <= j < len(errors) and errors[j] < -tolerance
+                   and abs(errors[j] + error) <= tolerance for j in (i - 1, i + 1)):
+                paired += 1
+    counts = dict(intervals=len(errors), short=short, long=long, uneven=short + long)
+    streaks = dict(episodes=episodes, longest=longest, first_interval=start, paired_long=paired)
+    return counts, streaks
+
+
+def cadence_pairs(stamps, ready):
+    """Use the same two pictures for the ready and display intervals.
+
+    A queue can smooth a late submission or introduce an uneven interval.
+    Count the relationship without inferring which part of the stack caused it.
+    """
+    pairs = dict(both_within=0, ready_only=0, display_only=0, both_uneven=0, uncertain=0)
+    for a, b in zip(stamps, stamps[1:]):
+        if a not in ready or b not in ready or ready[b] <= ready[a]:
+            pairs["uncertain"] += 1
+            continue
+        uneven_ready = abs((ready[b] - ready[a]) * 60 - 10**9) > CADENCE_TOLERANCE
+        uneven_display = abs((b - a) * 60 - 10**9) > CADENCE_TOLERANCE
+        if uneven_ready:
+            pairs["both_uneven" if uneven_display else "ready_only"] += 1
+        else:
+            pairs["display_only" if uneven_display else "both_within"] += 1
+    return pairs
+
+
 def measure(lines, limit=None, *, window_ns=None, stages=False, following=(),
             cadence=False, allow_refresh_changes=False):
     """Count intervals across one or more overlapping dumps of the same layer."""
@@ -104,8 +159,8 @@ def measure(lines, limit=None, *, window_ns=None, stages=False, following=(),
     stamps = list(dict.fromkeys(frame[1] for frame in frames))
     if len(stamps) < 2:
         raise ValueError("No presentation interval. Keep the level visible and try again.")
-    periods = sorted(b - a for a, b in zip(stamps, stamps[1:]))
-    gaps = [period_ns / 1e6 for period_ns in periods]
+    periods = [b - a for a, b in zip(stamps, stamps[1:])]
+    gaps = sorted(period_ns / 1e6 for period_ns in periods)
     result = {
         "samples": len(frames),
         "distinct": len(stamps),
@@ -123,14 +178,12 @@ def measure(lines, limit=None, *, window_ns=None, stages=False, following=(),
         if result["history_period_changes"]:
             result["period_ms"] = None
     if cadence:
-        # Alternating short and long intervals can average 60 pictures/s. Use
-        # the suite's ±3 ms tolerance even when the panel runs at 120 Hz.
-        short = sum(ns * 60 < 10**9 - 3_000_000 * 60 for ns in periods)
-        long = sum(ns * 60 > 10**9 + 3_000_000 * 60 for ns in periods)
+        result["cadence_60hz"], result["cadence_sequences"] = cadence_stats(periods)
         # A shared presentation cannot be attributed to an individual buffer.
-        waits = sorted(actual - ready for _, actual, ready in frames
-                       if actual not in repeated and 0 < ready <= actual)
-        result["cadence_60hz"] = {"intervals": len(gaps), "short": short, "long": long, "uneven": short + long}
+        ready_by_stamp = {actual: ready for _, actual, ready in frames
+                          if actual not in repeated and 0 < ready <= actual}
+        result["cadence_pairs"] = cadence_pairs(stamps, ready_by_stamp)
+        waits = sorted(actual - ready for actual, ready in ready_by_stamp.items())
         result["ready_to_display_ms"] = {
             "samples": len(waits),
             "p50": waits[(len(waits) - 1) // 2] / 1e6 if waits else None,
@@ -229,6 +282,9 @@ def main():
               "{uncertain} could not be classified.".format(**result["stages"]))
         print("{uneven}/{intervals} intervals outside 60 Hz ±3 ms ({short} short, {long} long)."
               .format(**result["cadence_60hz"]))
+        print("{ready_only} uneven at readiness only, {display_only} at display only, "
+              "{both_uneven} at both. {both_within} within tolerance and {uncertain} uncertain."
+              .format(**result["cadence_pairs"]))
         if result["ready_to_display_ms"]["samples"]:
             print("Buffer ready to display, p50 {p50:.2f} ms and p95 {p95:.2f} ms over {samples} pictures."
                   .format(**result["ready_to_display_ms"]))

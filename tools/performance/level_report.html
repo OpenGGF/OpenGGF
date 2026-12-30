@@ -233,6 +233,11 @@ function details(c){
   windows("Frame timing",["Frames","Misses","In a row","p50 ms","p99 ms","Max ms","Step p99","Paint p99","Gap max","Uneven","GC frames"],
     d=>[d.frames,d.over60,d.longest_over60,d.work_ms.p50,d.work_ms.p99,d.work_ms.max,
         d.step_ms.p99,d.paint_ms.p99,d.next_start_ms?.max,d.uneven,d.gc_frames],1);
+  if(settings.paced){
+    windows("Uneven start intervals",["Groups","Longest streak","First interval of longest streak in window","Paired late intervals"],
+      d=>[d.cadence_sequences.episodes,d.cadence_sequences.longest,d.cadence_sequences.first_interval,d.cadence_sequences.paired_long]);
+    tag(box,"p","Each group contains consecutive uneven intervals. The first interval in each window is zero. A paired late interval and an adjacent short one together last 33.33 ± 3 ms.");
+  }
   windows("OpenGL transfers",["Client MiB","KiB/frame","Peak KiB","Unpack MiB","Uploads","Draws","Upload p99 µs","Finish p99 µs"],
     d=>[d.client_bytes_total/1048576,d.client_bytes_total/(1024*d.frames),d.client_kib.max,d.unpack_bytes_total/1048576,
         d.upload_calls_total,d.draw_calls_total,d.upload_ms.p99*1000,d.finish_ms.p99*1000]);
@@ -256,6 +261,9 @@ function details(c){
   for(const lead of c.examples){
     tag(examples,"p",lead.signal+" · "+lead.scene+" · frame "+fmt(lead.frame)+" · "+(lead.previous_mode&&lead.previous_mode!==lead.mode?lead.previous_mode+" → ":"")+lead.mode+" ("+lead.main_x+", "+lead.main_y+") · "+
         fmt(lead.low)+"–"+fmt(lead.high)+" "+lead.unit+" · "+lead.runs+" runs");
+    if(lead.scene==="trace-gap"){
+      tag(examples,"p",fmt(lead.unlogged_to_next)+" trace rows between measured steps. The interval can include setup.","warn");
+    }
     if(lead.trace_position){
       const delta=lead.trace_position==="absent"?"":(" · Δx "+lead.trace_dx+" / Δy "+lead.trace_dy+" px");
       const label={absent:"Player absent",exact:"Exact trace position",near:"Within 16 px",off:"Outside 16 px"};

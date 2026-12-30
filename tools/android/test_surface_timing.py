@@ -2,10 +2,48 @@
 
 import unittest
 
-from surface_timing import measure, select_layer
+from surface_timing import cadence_stats, measure, select_layer
 
 
 class SurfaceTimingTest(unittest.TestCase):
+    def test_cadence_keeps_order_and_counts_a_paired_late_interval_only_once(self):
+        # The short intervals either side of 25 ms can both balance it.
+        # A subsequent 33 ms gap stands alone even though it is also late.
+        intervals = [16, 8, 25, 8, 17, 33, 16, 17]
+        now = 1_000_000
+        lines = ["8333333", f"1 {now} 1"]
+        for gap in intervals:
+            now += gap * 1_000_000
+            lines.append(f"1 {now} 1")
+        self.assertNotIn("cadence_sequences", measure(lines))
+        result = measure(lines, cadence=True)
+        self.assertEqual({"intervals": 8, "short": 2, "long": 2, "uneven": 4}, result["cadence_60hz"])
+        self.assertEqual({"episodes": 2, "longest": 3, "first_interval": 1, "paired_long": 1},
+                         result["cadence_sequences"])
+        # Recompute within the selected window. Do not borrow a short gap
+        # outside it to classify the first or last interval.
+        self.assertEqual(0, measure(lines, limit=4, cadence=True)["cadence_sequences"]["paired_long"])
+        for gaps in ([], [16_666_667]):
+            self.assertIsNone(cadence_stats(gaps)[1]["first_interval"])
+        self.assertEqual(0, cadence_stats([25_000_000, 16_000_000, 8_000_000])[1]["paired_long"])
+
+    def test_pairs_readiness_and_presentation_for_the_same_pictures(self):
+        # The first 25/8 ms pair appears only at display. The next two
+        # readiness intervals are uneven but both presentations are on time.
+        times = [(50, 20), (75, 36), (83, 53), (100, 61), (116, 86),
+                 (141, 111), (149, 119), (166, 136)]
+        lines = ["8333333", *(f"0 {d * 10**6} {r * 10**6}" for d, r in times)]
+        self.assertNotIn("cadence_pairs", measure(lines))
+        pairs = measure(lines, cadence=True)["cadence_pairs"]
+        self.assertEqual(dict(both_within=1, ready_only=2, display_only=2,
+                              both_uneven=2, uncertain=0), pairs)
+        # A backwards fence, then a fence later than the presentation.
+        # Do not bridge either interval or pair a missing time with a neighbour.
+        lines.extend(["0 183000000 133000000", "0 200000000 202000000", "0 216000000 204000000"])
+        tail = measure(lines, cadence=True, limit=4)["cadence_pairs"]
+        self.assertEqual(3, tail["uncertain"])
+        self.assertEqual(3, sum(tail.values()))
+
     def test_uses_actual_presentations_in_the_requested_suffix(self):
         lines = ["16666666", "1 1000000 2", "3 100000000 4", "5 116000000 6",
                  "7 116000000 8", "9 150000000 10", "11 9223372036854775807 12", "0 0 0"]
@@ -25,6 +63,8 @@ class SurfaceTimingTest(unittest.TestCase):
         self.assertEqual(0, result["gaps_over_25_ms"])
         self.assertEqual({"intervals": 3, "uneven": 2, "short": 1, "long": 1}, result["cadence_60hz"])
         self.assertEqual({"samples": 2, "p50": 1, "p95": 2}, result["ready_to_display_ms"])
+        self.assertEqual(dict(both_within=0, ready_only=0, display_only=0,
+                              both_uneven=1, uncertain=2), result["cadence_pairs"])
 
     def test_event_window_counts_whole_intervals_and_excludes_neighbouring_hitches(self):
         times = [1, 70, 95, 95, 125, 141, 201]

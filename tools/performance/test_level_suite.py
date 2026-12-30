@@ -201,6 +201,8 @@ class Levels(unittest.TestCase):
                 frame(2, start_ns=54_000_000, work_ns=18_000_000)]
         run, events = report.observations(dict(id="route", kind="route"), dict(repeat=1), rows, 1, True)
         self.assertEqual(1, run["steady"]["uneven"])
+        self.assertEqual({"episodes": 1, "longest": 1, "first_interval": 0, "paired_long": 0},
+                         run["steady"]["cadence_sequences"])
         self.assertEqual(2, run["steady"]["longest_over60"])
         self.assertEqual(1, run["steady"]["intervals"])
         _, first, last = events
@@ -213,8 +215,32 @@ class Levels(unittest.TestCase):
         self.assertEqual(1, run["cold"]["uneven"])
         unpaced, hits = report.observations(dict(id="route", kind="route"), dict(repeat=2), rows, 1, False)
         self.assertIsNone(unpaced["steady"]["uneven"])
+        self.assertNotIn("cadence_sequences", unpaced["steady"])
         self.assertIn("between", hits[1]["flags"])
         self.assertNotIn("cadence", hits[1]["flags"])
+
+    def test_work_and_the_gap_to_the_next_measured_step_can_have_different_scenes(self):
+        rows = [frame(0), frame(1, work_ns=18_000_000), frame(2, start_ns=71_000_000, act=1)]
+        for row, trace_index in zip(rows, (10, 11, 143)):
+            row["measured_frame"] = row.pop("frame")
+            row.update(trace_index=str(trace_index), trace_x=row["player_x"], trace_y="0", frame_ms="1")
+
+        def matches(paced):
+            events = []
+            for run in (1, 2):
+                _, hits = report.observations(dict(id="trace", kind="trace"), dict(repeat=run), rows, 0, paced)
+                events.extend(hits)
+            return {m["signal"]: m for m in report.recurring(events) if m["frame"] == 1}
+
+        found = matches(False)
+        self.assertEqual("level", found["work"]["scene"])
+        self.assertEqual("trace-gap", found["between"]["scene"])
+        self.assertEqual(131, found["between"]["unlogged_to_next"])
+        self.assertEqual("trace-gap", matches(True)["cadence"]["scene"])
+        rows[2]["trace_index"] = "12"
+        self.assertEqual("change", matches(False)["between"]["scene"])
+        rows[2]["act"] = "0"
+        self.assertEqual("level", matches(False)["between"]["scene"])
 
     def test_reports_transition_then_quarantines_title_demo(self):
         rows = [frame(0), frame(1), frame(2, level_tick=0), frame(3, mode="TITLE_CARD"),

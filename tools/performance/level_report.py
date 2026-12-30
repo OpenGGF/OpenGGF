@@ -31,11 +31,11 @@ BYTES = ("texture", "buffer", "unpack")
 # units so a formatted value at the boundary cannot change classification.
 JUMPS = {"thread": 2 * NS, "step_cpu": 2 * NS, "upload": NS, "finish": 2 * NS,
          "client": 128 * KIB, "texture": 128 * KIB, "buffer": 128 * KIB, "unpack": 128 * KIB}
-TRACE_FIELDS = ["trace_position", "trace_dx", "trace_dy"]
+TRACE_FIELDS = ["trace_position", "trace_dx", "trace_dy", "unlogged_to_next"]
 EVENT_FIELDS = ("id run frame trace_index phase scene previous_mode zone act mode level_tick main_x main_y flags "
                 "work_ms thread_ms step_ms step_cpu_ms paint_ms finish_ms upload_ms upload_max_ms "
                 "upload_calls draw_calls texture_bytes buffer_bytes client_bytes unpack_bytes "
-                "alloc_kb gc_count gc_ms next_start_ms between_ms top_section section_ms").split() + TRACE_FIELDS
+                "alloc_kb gc_count gc_ms next_start_ms between_ms top_section section_ms gap_scene").split() + TRACE_FIELDS
 # The location and breakdown belong to the first hit in the cluster.
 # Report them together. A named profiler section can cover only a tiny
 # fraction of a slow update, e.g. on the first title card after a death.
@@ -67,11 +67,14 @@ def window(series, begin, end, paced):
     # Attribute a gap to the preceding frame, including the one crossing the cut.
     gaps = series["gap"][begin:end]
     misses = [t * 60 > 10**9 for t in work]
+    cadence, sequences = surface_timing.cadence_stats(gaps) if paced else (None, None)
     result = dict(frames=len(work), over60=sum(misses), over120=sum(t * 120 > 10**9 for t in work),
                   longest_over60=longest_streak(misses), intervals=len(gaps),
                   next_start_ms=distribution(gaps, NS),
                   between_ms=distribution(series["between"][begin:end], NS),
-                  uneven=sum(abs(t * 60 - 10**9) > 180 * NS for t in gaps) if paced else None)
+                  uneven=cadence["uneven"] if paced else None)
+    if paced:
+        result["cadence_sequences"] = sequences
     for k in TIMES:
         result[k + "_ms"] = distribution(series[k][begin:end], NS)
     # A single large level load can leave the maximum unchanged even when
@@ -235,7 +238,16 @@ def observations(case, item, rows, warmup, paced):
         for k in TIMES:
             event[k + "_ms"] = round(series[k][i] / NS, 6)
         if i < len(series["gap"]):
-            event.update(next_start_ms=series["gap"][i] / NS, between_ms=series["between"][i] / NS)
+            # Work belongs to the current step. A gap can span a load or trace
+            # rows that the driver intentionally excluded from gameplay timing.
+            gap_scene = "change" if labels[i + 1] == "change" else labels[i]
+            if kind == "trace":
+                skipped = int(rows[i + 1]["trace_index"]) - int(row["trace_index"]) - 1
+                event["unlogged_to_next"] = skipped
+                if skipped:
+                    gap_scene = "trace-gap"
+            event.update(next_start_ms=series["gap"][i] / NS, between_ms=series["between"][i] / NS,
+                         gap_scene=gap_scene)
         events.append(event)
     return report, events
 
@@ -256,7 +268,8 @@ def recurring(events, tolerance=2):
     groups = defaultdict(list)
     for event in events:
         for signal in event["flags"].split():
-            groups[(event["phase"], event["scene"], signal)].append(event)
+            scene = event["gap_scene"] if signal in ("cadence", "between") else event["scene"]
+            groups[(event["phase"], scene, signal)].append(event)
     for (phase, scene, signal), hits in groups.items():
         hits.sort(key=lambda x: x["frame"])
         i = 0
