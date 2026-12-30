@@ -628,7 +628,9 @@ public final class PatternRenderCommand implements GLCommandable {
     }
 
     private boolean plainWaterTile(GraphicsManager graphics) {
-        return leased && graphicsManager == graphics && nextWaterTile == null && width == 8 && height == 8
+        // A scaled tile may already hold a batch of its own. Only a lone native tile can join a run.
+        return leased && graphicsManager == graphics && nextWaterTile == null && presentationCount == 0
+                && width == 8 && height == 8
                 && !textureCoordinatesResolved && presentationQuad == null && !ghostEffectActive
                 && !nativeShadow15 && shadowBackdrop == null && paletteReplay == null && paletteIndex >= 0;
     }

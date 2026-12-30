@@ -52,6 +52,13 @@ class TestPresentationPatternBatching {
         assertSurfaceCommands(3, () -> { pair.run(); graphics.registerCommand((x, y, w, h) -> { }); pair.run(); });
         assertSurfaceCommands(2, () -> { pair.run(); graphics.setCurrentSpriteTileOcclusionPaletteMask(3); pair.run(); });
         assertSurfaceCommands(2, () -> { pair.run(); graphics.setUseUnderwaterPaletteForBackground(true); pair.run(); });
+        Runnable scaled = () -> {
+            for (int i = 0; i < 2; i++) graphics.renderPatternWithIdScaled(patternId, new PatternDesc(0), i * 8, 0, 8, 8);
+        };
+        GraphicsSceneInternalAccess.drawWaterSurface(graphics, () -> { scaled.run(); pair.run(); });
+        assertEquals(2, graphics.commands.size(), "tiles already in a scaled batch must not join a water run");
+        assertEquals(2, ((PatternRenderCommand) graphics.commands.getFirst()).presentationPatternCount());
+        graphics.discardQueuedCommands();
         graphics.beginGhostRenderEffect(.5f, true);
         assertSurfaceCommands(2, pair);
         graphics.endGhostRenderEffect();
