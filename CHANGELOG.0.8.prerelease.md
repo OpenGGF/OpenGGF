@@ -15,6 +15,11 @@ under the matching area heading; see the
   Eleven pages and the logo used to leave the screen black. In **Heroes mode**,
   switching to Tails and finishing as him now gives you his ending, even with
   all seven emeralds. Thanks to sonic52471 for reporting both problems!
+- **Super Tails** can now get through the fire on **Angel Island** without
+  crashing. His Flickies stay with him there and at the change to **IceCap
+  Act 2**, including when he’s following Hyper Sonic in Heroes mode.
+  Thanks to sonic52471!
+
 - In **Sonic 1**, fireballs from right-facing gargoyles in **Labyrinth Act 3**
   and **Scrap Brain Act 3** now face the way they travel. Thanks to MILES!
 - With **Debug tools** on, pressing **E** or **Shift+E** to get the emeralds
