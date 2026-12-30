@@ -66,6 +66,10 @@ under the matching area heading; see the
 
 ## Mods
 
+- In **Boss Rush**, Super and Hyper colours keep cycling through pit stops between
+  bosses in the same act. If you transform during the stop, you finish changing
+  there too. Thanks to MILES!
+
 - In **Boss Rush**, you can keep jumping on the way out of Hydrocity and still reach
   the next boss. A Bubble Shield could make the same stretch last forever in Marble
   Garden too. Thanks to MILES for reporting the endless floor in Hydrocity!

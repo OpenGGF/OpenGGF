@@ -1226,7 +1226,8 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         return advanceTransformationPalette();
     }
 
-    private boolean advanceTransformationPalette() {
+    @Override
+    public boolean advanceTransformationPalette() {
         if (!usesSonicFormPresentation()) {
             paletteTimer--;
             if (paletteTimer >= 0) {
