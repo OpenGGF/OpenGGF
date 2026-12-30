@@ -286,7 +286,7 @@ those builds looked like.
 | ![The AIZ swing-vine flinging Sonic around wildly, Feb 2026](../assets/timeline/aiz-vine.gif) | ![Twenty-one Sonics following one Tails through Angel Island Zone, Mar 2026](../assets/timeline/21-sonics.gif) |
 | **Feb 2026** — the **AIZ swing-vine completely losing it.** Shown at full speed; you're welcome. | **Mar 2026** — *"what if we could have more than one sidekick?"* **21 Sonics and 1 Tails**, and the perf graph barely flinches. |
 
-The [development timeline](development-timeline.md) has clips from 40
+The [development timeline](development-timeline.md) started with clips from 40
 builds. The [Casino Night recording](../assets/ai-journey/2025-12-garbled-shotgun.mp4)
 is the one to play with the sound on.
 

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="212" viewBox="0 0 540 212" role="img" aria-labelledby="title desc">
+  <title id="title">Angel Island replay, April 2026</title>
+  <desc id="desc">Selected checks of the first frame that disagreed. 25 April, 2202. 26 April, 2721 and then 6313. 27 April, 7127.</desc>
+  <!-- Snapshots, not daily totals. 0750ad6463, c4e93126a7, 7a51c91368, 74489c8172. 0.046 px/frame. -->
+  <rect width="540" height="212" rx="8" fill="#10223b"/>
+  <g font-family="DejaVu Sans, sans-serif" font-size="15" fill="#fff">
+    <text x="18" y="30" font-weight="bold" font-size="18">Angel Island · First frame we got wrong</text>
+    <text x="18" y="53" fill="#bed1e3">Four checks of the same run, April 2026</text>
+    <path stroke="#34506b" d="M110 66V198"/>
+    <path stroke="#5bdfcf" stroke-width="18" d="M110 82h101.3 M110 116h125.2 M110 150h290.4 M110 184h327.8"/>
+    <text x="18" y="87">25 April</text><text x="222" y="87">2,202</text>
+    <text x="18" y="121">26 April</text><text x="246" y="121">2,721</text>
+    <text x="18" y="155">26 April</text><text x="412" y="155">6,313</text>
+    <text x="18" y="189">27 April</text><text x="449" y="189">7,127</text>
+  </g>
+</svg>
