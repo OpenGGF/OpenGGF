@@ -108,10 +108,9 @@ under the matching area heading; see the
 
 ## Developer tools
 
-- There's a [small iPhone test](docs/architecture/validation/2026-12-29-ios-community-probe.md) for
-  maintainers working on [#1333](https://github.com/OpenGGF/OpenGGF/issues/1333).
-  It checks whether a native app can run OpenGGF's rewind and image code
-  with GraalVM Community. It needs no ROM.
+- The [iOS Simulator test](docs/architecture/validation/2026-12-29-ios-community-probe.md#headless-engine-startup)
+  now builds the headless engine with GraalVM Community. It checks startup,
+  settings, saves and shutdown without a ROM. See [#1333](https://github.com/OpenGGF/OpenGGF/issues/1333).
 
 ## Playback
 

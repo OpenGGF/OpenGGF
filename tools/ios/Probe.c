@@ -6,7 +6,11 @@
 #include "libengineprobe.h"
 #include "reference.h"
 
-int run_probe(void) {
+int probe_has_engine(void) {
+    return PROBE_WITH_ENGINE;
+}
+
+int run_probe(const char *temporary_directory) {
     graal_isolatethread_t *thread = NULL;
     int create = graal_create_isolate(NULL, NULL, &thread);
     if (create != 0) {
@@ -15,7 +19,15 @@ int run_probe(void) {
     }
 
     int status = 0;
-    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
+#if PROBE_WITH_ENGINE
+    if (openggf_startup(thread, (char *)temporary_directory) != 0) {
+        fprintf(stderr, "Headless engine startup failed\n");
+        status = 4;
+    }
+#else
+    (void)temporary_directory;
+#endif
+    for (size_t i = 0; !status && i < sizeof(cases) / sizeof(cases[0]); ++i) {
         int64_t result = openggf_probe(thread, cases[i].seed);
         printf("seed %08x: %" PRId64 ", JVM %" PRId64 "\n",
                (unsigned) cases[i].seed, result, cases[i].expected);
@@ -34,7 +46,8 @@ int run_probe(void) {
 }
 
 #ifdef PROBE_CLI
-int main(void) {
-    return run_probe();
+int main(int argc, char **argv) {
+    if (argc != 2) return 5;
+    return run_probe(argv[1]);
 }
 #endif

@@ -12,7 +12,7 @@ a navigation index. Nothing in the list was dropped.
 
 ## Promoted probes
 
-- [iOS Community probe](ios/probe.py) compares a native call into OpenGGF with the JVM using synthetic pixels. The [test notes](../docs/architecture/validation/2026-12-29-ios-community-probe.md) cover the simulator, a signed phone and the mobile library licences (#1333).
+- [iOS Community probe](ios/probe.py) checks native rewind and image results against the JVM. Use `--engine` for [ROM-free startup](../docs/architecture/validation/2026-12-29-ios-community-probe.md#headless-engine-startup) with the headless benchmark in the same image (#1333).
 - [Sonic CD disc check](soniccd/DiscCheck.java) runs a fresh USA CHD or CUE check against a universal JAR without a window or saved result. Compare normal and single-reader runs when a native launch reports a FLAC error (December 2026, #1179).
 - [Distribution text probe](i18n/DistributionTextProbe.java) compares formatted host and mod messages across engine JARs, including regional fallbacks, plural counts and mixed-direction text. See the [release catalog checks](../docs/architecture/designs/2026-10-29-internationalisation.md#release-catalog-checks-2026-12-22) for the two-process comparison.
 - [Thread allocation counter](testing/ThreadAllocationCounterProbe.java) checks for bytes charged between consecutive JDK counter reads. See the [OpenAL cursor controls](../docs/architecture/validation/audio/2026-12-17-openal-cursor-allocation.md) for commands.

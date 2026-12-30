@@ -20,24 +20,24 @@ sys.path.insert(0, str(NATIVE))
 from build import check_toolchain, native_dependencies, write_engine_jar
 
 
-def prepare(home):
+def prepare(home, output=OUT):
     classes = ROOT / "target/classes"
     if not (classes / "i18n/catalogs.json").is_file():
         raise ValueError("Run Maven -Pnative prepare-package first")
     dependencies = native_dependencies((ROOT / "target/native-runtime-classpath.txt").read_text().strip())
     jars = [path for path in dependencies.split(os.pathsep) if "-natives-" not in Path(path).name]
-    OUT.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
     # A preparation-only or failed rebuild must not pair a previous image with new JVM inputs.
-    (OUT / "host").unlink(missing_ok=True)
-    engine = OUT / "engine.jar"
+    (output / "host").unlink(missing_ok=True)
+    engine = output / "engine.jar"
     write_engine_jar(classes, engine)
-    cp = os.pathsep.join([str(OUT / "classes"), str(engine), *jars])
+    cp = os.pathsep.join([str(output / "classes"), str(engine), *jars])
     subprocess.run([home / "bin/javac", "--add-modules", "org.graalvm.nativeimage",
-                    "-cp", cp, "-d", OUT / "classes", HERE / "HeadlessBenchmark.java",
-                    ART, NATIVE / "NativeRewindMetadata.java"], check=True, cwd=OUT)
-    reflect = OUT / "reflect-config.json"
+                    "-cp", cp, "-d", output / "classes", HERE / "HeadlessBenchmark.java",
+                    ART, NATIVE / "NativeRewindMetadata.java"], check=True, cwd=output)
+    reflect = output / "reflect-config.json"
     subprocess.run([home / "bin/java", "--enable-native-access=ALL-UNNAMED", "-cp", cp,
-                    "com.openggf.tools.NativeRewindMetadata", engine, reflect], check=True, cwd=OUT)
+                    "com.openggf.tools.NativeRewindMetadata", engine, reflect], check=True, cwd=output)
     entries = json.loads(reflect.read_text())
     # The desktop image registers JSON types in its mod-loading feature.
     # Here only the save envelope and the probe's record check need extra metadata.
@@ -45,7 +45,8 @@ def prepare(home):
         entries.append({"name": name, "allRecordComponents": True, "allDeclaredFields": True,
                         "allDeclaredConstructors": True, "allDeclaredMethods": True})
     reflect.write_text(json.dumps(entries))
-    (OUT / "classpath.txt").write_text(cp)
+    (output / "classpath.txt").write_text(cp)
+    return cp, reflect
 
 
 def compile_library(home):

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build the ROM-free #1333 control or prepare its ARM64 iOS app with Community 25.
 
-Inputs are JAVA_HOME, selected production sources and (iOS only) the pinned
-mobile JDK archives. Nothing from the desktop distribution is on the class path.
+The small control uses selected sources. --engine adds Maven's prepared
+engine, the headless benchmark and a no-media startup check to the same image.
+Only the iOS target needs the pinned mobile JDK archives.
 """
 import argparse
 import hashlib
@@ -42,13 +43,27 @@ def mobile_jar(work):
     return jar
 
 
-def reference(java, work):
+def reference(java_home, work, engine):
+    java = java_home / "bin"
     flags = ["--add-modules", "org.graalvm.nativeimage"]
-    subprocess.run([java / "javac", *flags, "--source-path", ROOT / "src/main/java",
-                    "-d", "classes", HERE / "EngineProbe.java"], cwd=work, check=True)
+    reflect = HERE / "reflect-config.json"
+    classpath = "classes"
+    if engine:
+        from headless.build_probe import prepare
+        classpath, metadata = prepare(java_home, work)
+        # Let Native Image combine the two sets of reflection registrations.
+        reflect = f"{metadata},{reflect}"
+        sources = ["-cp", classpath, HERE / "headless/EngineStartup.java"]
+    else:
+        sources = ["--source-path", ROOT / "src/main/java"]
+    subprocess.run([java / "javac", *flags, "-d", "classes", *sources,
+                    HERE / "EngineProbe.java"], cwd=work, check=True)
+    if engine:
+        subprocess.run([java / "java", *flags, "-Xmx192m", "--enable-native-access=ALL-UNNAMED",
+                        "-cp", classpath, "com.openggf.tools.EngineStartup", work], cwd=work, check=True)
     # Run A, B, A within the same isolate to catch state left between calls.
     seeds = [0, 0x13579bdf, 0]
-    output = subprocess.check_output([java / "java", *flags, "-cp", "classes",
+    output = subprocess.check_output([java / "java", *flags, "-cp", classpath,
                                       "EngineProbe", *map(str, seeds)], cwd=work, text=True)
     checksums = list(map(int, output.splitlines()))
     a, b, repeat = checksums
@@ -57,45 +72,49 @@ def reference(java, work):
     print("JVM checksums", *checksums, flush=True)
     rows = "".join(f"    {{{seed}, {crc}}},\n" for seed, crc in zip(seeds, checksums))
     (work / "reference.h").write_text(
+        f"#define PROBE_WITH_ENGINE {int(engine)}\n"
         "static const struct { int seed; int64_t expected; } cases[] = {\n" + rows + "};\n")
+    return classpath, reflect
 
 
-def prepare_project(work, mobile):
+def prepare_project(work, mobile, output):
     # The builder normally discards this object after linking. The explicit
     # TempDirectory keeps it in a new SVM-* directory until we have copied it.
     obj, = (work / "objects").glob("SVM-*/libengineprobe.o")
-    shutil.copy2(obj, OUT)
+    shutil.copy2(obj, output)
     for header in ("reference.h", "graal_isolate.h", "libengineprobe.h"):
-        shutil.copy2(work / header, OUT)
+        shutil.copy2(work / header, output)
     for target in ("ios-arm64", "ios-arm64-simulator"):
-        shutil.copytree(work / "jdk-mobile-libs" / target, OUT / target, dirs_exist_ok=True)
+        shutil.copytree(work / "jdk-mobile-libs" / target, output / target, dirs_exist_ok=True)
     with ZipFile(mobile) as jar:
         for member in jar.namelist():
             if member == "META-INF/NOTICE" or member.startswith("META-INF/legal/"):
-                jar.extract(member, OUT / "mobile-notices")
+                jar.extract(member, output / "mobile-notices")
     for source in ("Probe.c", "Probe.h", "ProbeApp.swift"):
-        shutil.copy2(HERE / source, OUT)
-    project = OUT / "OpenGGFProbe.xcodeproj"
+        shutil.copy2(HERE / source, output)
+    project = output / "OpenGGFProbe.xcodeproj"
     project.mkdir(exist_ok=True)
     shutil.copy2(HERE / "project.pbxproj", project)
     print(f"Prepared {project} (local signing settings reset)")
 
 
-def build(java_home, ios):
+def build(java_home, ios, engine):
     check_toolchain(java_home)
     if ios and (platform.system(), platform.machine()) != ("Darwin", "arm64"):
         raise SystemExit("The iOS target needs Apple Silicon, macOS and Xcode. Use host here.")
     java = java_home / "bin"
-    OUT.mkdir(exist_ok=True, parents=True)
-    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+    output = ROOT / "target/ios-engine" if engine else OUT
+    output.mkdir(exist_ok=True, parents=True)
+    with tempfile.TemporaryDirectory(dir=output) as tmp:
         work = Path(tmp)
-        reference(java, work)
-        options = ["--shared", "-Ob", "--parallelism=2", "-J-Xmx2700m",
+        classpath, reflect = reference(java_home, work, engine)
+        options = ["--shared", "-Ob", "--parallelism=2", "-J-Xmx5g" if engine else "-J-Xmx2700m",
                    "-J-XX:ActiveProcessorCount=3",
                    "-H:+UnlockExperimentalVMOptions", "-H:-ForeignAPISupport",
                    "-R:ReservedAddressSpaceSize=2g",
-                   f"-H:ReflectionConfigurationFiles={HERE / 'reflect-config.json'}"]
-        classpath = "classes"
+                   f"-H:ReflectionConfigurationFiles={reflect}"]
+        if engine:
+            options += ["-J-XX:-UseParallelGC", "-J-XX:+UseSerialGC", "-R:MaxHeapSize=192m"]
         if ios:
             mobile = mobile_jar(work)
             classpath += os.pathsep + str(mobile)
@@ -106,18 +125,34 @@ def build(java_home, ios):
         subprocess.run([java / "native-image", *options, "-H:-UnlockExperimentalVMOptions",
                         "-cp", classpath, "-o", "libengineprobe"], cwd=work, check=True)
         if ios:
-            prepare_project(work, mobile)
+            prepare_project(work, mobile, output)
         else:
+            if engine:
+                # Linux Native Image strips the ordinary symbol table. Inspect the exports.
+                nm = (["nm", "-gU", "libengineprobe.dylib"] if sys.platform == "darwin" else
+                      ["nm", "-gD", "libengineprobe.so"])
+                names = subprocess.check_output(nm, cwd=work, text=True)
+                if not any(line.split()[-2:] in (["T", "openggf_headless"], ["T", "_openggf_headless"])
+                           for line in names.splitlines()):
+                    raise RuntimeError("Missing openggf_headless benchmark entry point")
             subprocess.run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-DPROBE_CLI",
                             "-I.", HERE / "Probe.c", "-L.", "-lengineprobe",
                             f"-Wl,-rpath,{work}", "-o", "probe"], cwd=work, check=True)
-            subprocess.run([work / "probe"], cwd=work, check=True)
+            subprocess.run([work / "probe", work], cwd=work, check=True)
+            if engine:
+                # A regular file cannot contain the app's private working directory.
+                bad = subprocess.run([work / "probe", work / "reference.h"], cwd=work,
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                if bad.returncode != 4:
+                    raise RuntimeError(f"Invalid storage returned {bad.returncode}: {bad.stdout}")
+                print("PASS invalid engine storage rejected")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=["host", "ios"])
+    parser.add_argument("--engine", action="store_true", help="include the full headless engine and verify startup")
     args = parser.parse_args()
     if not os.environ.get("JAVA_HOME"):
         parser.error(f"Set JAVA_HOME to GraalVM Community {VERSION}")
-    build(Path(os.environ["JAVA_HOME"]).resolve(), args.target == "ios")
+    build(Path(os.environ["JAVA_HOME"]).resolve(), args.target == "ios", args.engine)

@@ -7,8 +7,10 @@ With a 192 MiB heap cap, peak resident memory reached 121.4 MiB.
 [Issue #1333](https://github.com/OpenGGF/OpenGGF/issues/1333) asks what it
 would take to run on iOS. The [first experiment](https://github.com/OpenGGF/OpenGGF/pull/1631)
 linked a small ROM-free image for both Apple targets and ran it in Simulator.
-This test covers a larger engine image on Linux. We still need to compile
-and link that workload for iOS and run a signed build on a phone.
+This test covers a larger engine image on Linux. The [ROM-free iOS startup
+check](2026-12-29-ios-community-probe.md#headless-engine-startup) builds the
+same benchmark entry point. Testing the game loop on iOS still needs
+privately supplied media.
 
 ## What ran
 

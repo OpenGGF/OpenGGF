@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/ios-probe.yml'
       - 'tools/ios/**'
+      - 'android/art-feasibility/src/com/openggf/tools/ArtFeasibilityProbe.java'
+      - 'tools/native-image/build.py'
+      - 'tools/native-image/NativeRewindMetadata.java'
       - 'tools/native-image/toolchain.py'
   workflow_dispatch:
 
@@ -18,7 +21,7 @@ concurrency:
 jobs:
   ios-probe:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,10 +31,15 @@ jobs:
           python-version: '3.12'
       - name: Install pinned GraalVM Community
         run: python tools/native-image/toolchain.py --output "$RUNNER_TEMP/openggf-graalvm"
-      - name: Build the ROM-free ARM64 image and generate JVM checksums
+      - name: Prepare the engine without game media or desktop packaging
+        run: |
+          python -m pip install Pillow==13.0.0
+          mkdir -p target/maven-tmp
+          mvn -B -Dmse=off -Pnative -Dmaven.test.skip=true -Dbundled.python=python prepare-package
+      - name: Check JVM startup and compile the ARM64 headless image
         run: |
           xcodebuild -version
           native-image --version
-          python tools/ios/probe.py ios
-      - name: Link the unsigned phone app and run in Simulator
-        run: bash tools/ios/check-apple.sh
+          python tools/ios/probe.py ios --engine
+      - name: Link both apps and verify ROM-free startup in Simulator
+        run: bash tools/ios/check-apple.sh --engine
