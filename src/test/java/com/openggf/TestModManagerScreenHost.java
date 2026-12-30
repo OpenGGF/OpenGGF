@@ -190,6 +190,118 @@ class TestModManagerScreenHost {
         assertTrue(font.drawn.contains("No mods. Apply to rescan jars."));
     }
 
+    @Test
+    void searchShortcutAndTextEditorFilterDiscoverEndToEnd() throws Exception {
+        var font = new RecordingFont();
+        var catalog = new ModCatalog(List.of(), EffectiveModCatalog.EMPTY, Map.of());
+        var editor = new PendingModStateEditor(ModState.EMPTY, catalog.scanned(),
+                new ModStateStore(temp.resolve("mods-search")));
+        var screen = new ModManagerScreen(catalog, editor,
+                new ModRuntimeFindingStore(), ModManagerScreenHost.textSink(font));
+        var shelf = mock(ModShelf.class);
+        var version = new ModShelf.Version("1.0", 1000, "a".repeat(64));
+        var cover = new com.openggf.mods.catalogue.ModCatalogue.Screenshot("b".repeat(64), 200, 104, 60);
+        var sitar = new ModShelf.Entry("sitar-hero", ModShelf.Source.OPENGGF, ModShelf.Kind.GAME,
+                "Sitar Hero", "Rhythm action", List.of("OpenGGF"), "any", cover, List.of(),
+                version, null, null, ModShelf.State.AVAILABLE, false, "");
+        var golf = new ModShelf.Entry("putt-putt-paradise", ModShelf.Source.OPENGGF, ModShelf.Kind.GAME,
+                "Putt Putt Paradise", "Mini golf", List.of("OpenGGF"), "s2", cover, List.of(),
+                version, null, null, ModShelf.State.AVAILABLE, false, "");
+        var snapshot = new ModShelf.Snapshot(List.of(sitar, golf), false, false);
+        when(shelf.current()).thenReturn(snapshot);
+        when(shelf.refresh(any())).thenReturn(snapshot);
+
+        var host = new ModManagerScreenHost(screen, font, shelf);
+        var input = new InputHandler();
+        try {
+            // Open Discover from empty Installed via Enter.
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+            host.update(input);
+            input.update();
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+            host.update(input);
+            input.update();
+
+            long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+            do {
+                host.update(input);
+                font.drawn.clear();
+                host.render();
+                if (font.drawn.contains("Sitar Hero")) break;
+                Thread.sleep(5);
+            } while (System.nanoTime() < deadline);
+            assertTrue(font.drawn.contains("Sitar Hero"), font.drawn.toString());
+            assertTrue(font.drawn.contains("Putt Putt Paradise"), font.drawn.toString());
+
+            // Press / to open the Marketplace search editor.
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_SLASH, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+            host.update(input);
+            input.update();
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_SLASH, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+            host.update(input);
+            input.update();
+            font.drawn.clear();
+            host.render();
+            assertTrue(font.drawn.contains("SEARCH"), font.drawn.toString());
+            assertFalse(host.showingCover());
+
+            // Type "sitar" and press Enter to filter Discover immediately.
+            for (char c : "sitar".toCharArray()) MenuInput.handleCharEvent(input, c);
+            host.update(input);
+            input.update();
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+            host.update(input);
+            font.drawn.clear();
+            host.render();
+            assertTrue(font.drawn.contains("Sitar Hero"), font.drawn.toString());
+            assertFalse(font.drawn.contains("Putt Putt Paradise"), font.drawn.toString());
+            assertTrue(font.drawn.contains("1 / 2"), font.drawn.toString());
+            assertTrue(font.drawn.contains("CLEAR"), font.drawn.toString());
+            input.update();
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+            host.update(input);
+            input.update();
+
+            // Ctrl+F reopens the search editor; Escape cancels and keeps the active filter.
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_F, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+            host.update(input);
+            input.update();
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_F, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+            host.update(input);
+            input.update();
+            font.drawn.clear();
+            host.render();
+            assertTrue(font.drawn.contains("SEARCH"), font.drawn.toString());
+
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+            host.update(input);
+            input.update();
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+            host.update(input);
+            input.update();
+            font.drawn.clear();
+            host.render();
+            assertTrue(font.drawn.contains("Sitar Hero"), font.drawn.toString());
+            assertFalse(font.drawn.contains("Putt Putt Paradise"), font.drawn.toString());
+
+            // Escape on Discover clears the search and restores every mod.
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+            host.update(input);
+            input.update();
+            input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, org.lwjgl.glfw.GLFW.GLFW_RELEASE);
+            host.update(input);
+            input.update();
+            font.drawn.clear();
+            host.render();
+            assertTrue(font.drawn.contains("Sitar Hero"), font.drawn.toString());
+            assertTrue(font.drawn.contains("Putt Putt Paradise"), font.drawn.toString());
+        } finally {
+            host.close();
+        }
+    }
+
     private static final class RecordingFont extends PixelFont {
         private final List<String> drawn = new ArrayList<>();
 

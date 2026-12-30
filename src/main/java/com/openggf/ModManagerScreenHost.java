@@ -1,5 +1,6 @@
 package com.openggf;
 
+import com.openggf.control.HubMenuInput;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
@@ -8,10 +9,12 @@ import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.text.HostText;
 import com.openggf.graphics.text.HostTextContext;
 import com.openggf.graphics.text.TextFace;
+import com.openggf.game.MasterTitlePointer;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.MenuChrome;
 import com.openggf.game.MenuFeedback;
 import com.openggf.game.MenuStyle;
+import com.openggf.game.MenuTextEditor;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.i18n.UiMessages;
 import com.openggf.mods.ui.ModManagerScreen;
@@ -42,6 +45,8 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     private final ModShelf shelf;
     private MenuPathBrowser picker;
     private CompletableFuture<PickedModPackage> selection;
+    private MenuTextEditor searchEditor;
+    private CompletableFuture<String> searchResult;
     private boolean closed;
     private final Future<?> ready;
     private final Supplier<ModManagerScreen> screenBuilder;
@@ -93,7 +98,22 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     }
 
     private void connectShelf(ModManagerScreen built) {
-        if (shelf != null) built.connectShelf(shelf, null, font, this::choosePackage);
+        if (shelf != null) built.connectShelf(shelf, null, font, this::choosePackage, this::editSearch);
+    }
+
+    private CompletableFuture<String> editSearch(String initial) {
+        searchEditor = new MenuTextEditor(UiMessages.text("menu.mods.discover.search"),
+                initial == null ? "" : initial, 64);
+        searchResult = new CompletableFuture<>();
+        return searchResult;
+    }
+
+    private void finishSearch(String value) {
+        searchEditor = null;
+        CompletableFuture<String> pending = searchResult;
+        searchResult = null;
+        if (pending != null) pending.complete(value);
+        if (screen != null) screen.suppressInputUntilNeutral();
     }
 
     private CompletableFuture<PickedModPackage> choosePackage() {
@@ -165,6 +185,18 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
             else if (picker.selected() != null) finishPicker(Path.of(picker.selected()));
             return;
         }
+        if (searchEditor != null) {
+            MasterTitlePointer mouse = frame.x() >= 0
+                    ? new MasterTitlePointer(frame.x(), frame.y(), frame.moved(), frame.click(), frame.backClick(), frame.wheel())
+                    : null;
+            searchEditor.update(input, mouse);
+            switch (searchEditor.consumeResult()) {
+                case ACCEPTED -> finishSearch(searchEditor.value());
+                case CANCELLED -> finishSearch(null);
+                case NONE -> { }
+            }
+            return;
+        }
         promoteWhenReady();
         if (screen != null) {
             screen.update(menuInput(input, frame),
@@ -208,6 +240,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
         promoteWhenReady();
         if (screen != null) {
             if (picker != null) picker.render(font, 320);
+            else if (searchEditor != null) searchEditor.render(font, 320);
             else screen.render();
             return;
         }
@@ -232,10 +265,11 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     @Override public void close() {
         closed = true;
         if (picker != null) finishPicker(null);
+        if (searchEditor != null) finishSearch(null);
         if (screen != null) screen.close();
     }
-    @Override public boolean showingCover() { return picker == null && screen != null && screen.showingCover(); }
-    @Override public Image screenshot() { return picker != null || screen == null ? null : screen.screenshot(); }
+    @Override public boolean showingCover() { return picker == null && searchEditor == null && screen != null && screen.showingCover(); }
+    @Override public Image screenshot() { return picker != null || searchEditor != null || screen == null ? null : screen.screenshot(); }
     @Override public String reloadSelection() { return screen == null ? null : screen.reloadSelection(); }
     @Override public void focusInstalled(String id) {
         if (screen != null) screen.focusInstalled(id);
@@ -300,6 +334,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
         boolean right = MenuInput.right(input);
         boolean details = MenuInput.details(input);
         String detailsLabel = MenuInput.detailsLabel(input);
+        boolean search = HubMenuInput.search(input);
         boolean accept = MenuInput.accept(input);
         boolean back = MenuInput.back(input);
         String confirmLabel = MenuInput.confirmLabel(input);
@@ -318,6 +353,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
             @Override public boolean menuRight() { return right; }
             @Override public boolean menuDetails() { return details; }
             @Override public String detailsLabel() { return detailsLabel; }
+            @Override public boolean menuSearch() { return search; }
             @Override public boolean menuAccept() { return accept; }
             @Override public boolean menuBack() { return back; }
             @Override public boolean startHeld() { return logical.player1().startHeld(); }

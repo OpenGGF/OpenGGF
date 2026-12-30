@@ -68,6 +68,7 @@ public final class TouchMenuFooter {
             case "↑↓", "D-Pad U/D", "Arrows" -> firstHalf ? "UP" : "DOWN";
             case "Esc" -> "ESCAPE";
             case "Bksp" -> "BACKSPACE";
+            case "/" -> "SLASH";
             default -> cap;
         };
         return GlfwKeyNameResolver.resolve(key).orElse(-1);

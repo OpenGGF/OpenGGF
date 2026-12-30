@@ -7,6 +7,8 @@ final class WindowInputCodes {
     static final int MOUSE_BUTTON_LEFT = 0;
     static final int MOUSE_BUTTON_RIGHT = 1;
 
+    static final int KEY_SLASH = '/';
+    static final int KEY_F = 'F';
     static final int KEY_L = 'L';
     static final int KEY_TAB = 258;
 

@@ -11,20 +11,40 @@ final class DiscoverShelfView {
     record Row(String game, String name, String genre, String state, float[] tone,
                       String credit, String description, Icon fallback) {}
     record Header(String title, int installedCount, String found, boolean online) {}
+    record SearchBar(String query, int shown, int total, boolean focused, boolean showShortcut) {}
+    enum SearchTarget { NONE, SEARCH, CLEAR }
     static final int COVER_X = 13, COVER_Y = 40, COVER_W = 104, COVER_H = 60;
     private final boolean touch;
     DiscoverShelfView(boolean touch) { this.touch = touch; }
     int stride() { return Math.max(touch ? 31 : 23, compactLineHeight() + 8); }
-    int visible() { return Math.max(1, 94 / stride()); }
+    int searchBarHeight() { return Math.max(touch ? 20 : 15, compactLineHeight() + 6); }
+    int searchBarY(boolean empty) { return empty ? 35 : 109; }
+    int listTop(boolean hasSearch) { return hasSearch ? 109 + searchBarHeight() + 3 : 109; }
+    int visible() { return visible(false); }
+    int visible(boolean hasSearch) { return Math.max(1, (FOOTER_Y - listTop(hasSearch) - 2) / stride()); }
+
+    SearchTarget searchTarget(ModManagerScreen.MenuInput input, boolean empty, boolean hasQuery) {
+        int barY = searchBarY(empty);
+        int barH = searchBarHeight();
+        int x = input.pointerX(), y = input.pointerY();
+        if (!ModManagerScreen.over(x, y, 9, barY, 302, barH)) return SearchTarget.NONE;
+        if (hasQuery && x >= 306 - tagWidth(UiMessages.text("menu.mods.discover.clear_caps")) - 4)
+            return SearchTarget.CLEAR;
+        return SearchTarget.SEARCH;
+    }
 
     /** Both tabs must offer an exit even when a row has its own primary action. */
     static List<Hint> hints(ModManagerScreen.MenuInput input, int size, String action) {
+        return hints(input, size, action, UiMessages.text("menu.mods.merge.back"));
+    }
+
+    static List<Hint> hints(ModManagerScreen.MenuInput input, int size, String action, String backLabel) {
         var hints = new java.util.ArrayList<Hint>();
         if (size > 1) hints.add(new Hint(input.verticalKey(), UiMessages.text("menu.mods.merge.choose")));
         hints.add(new Hint(input.horizontalKey(), UiMessages.text("hub.ui.tab_caps")));
         if (action != null) hints.add(new Hint(input.confirmLabel(), action));
         hints.add(new Hint(input.detailsLabel(), UiMessages.text("hub.ui.more_caps")));
-        hints.add(new Hint(input.backLabel(), UiMessages.text("menu.mods.merge.back")));
+        hints.add(new Hint(input.backLabel(), backLabel));
         return hints;
     }
 
@@ -67,8 +87,14 @@ final class DiscoverShelfView {
 
     void render(PixelFont f, Header header, boolean installed, List<Row> rows, int index,
                        int first, boolean cover, String notice, String empty, List<Hint> hints, boolean controller, int ticks) {
+        render(f, header, installed, rows, index, first, cover, notice, empty, hints, controller, ticks, null);
+    }
+
+    void render(PixelFont f, Header header, boolean installed, List<Row> rows, int index,
+                       int first, boolean cover, String notice, String empty, List<Hint> hints, boolean controller, int ticks,
+                       SearchBar search) {
         header(f, header, installed, ticks);
-        body(f, installed, rows, index, first, cover, notice, empty, hints, controller, ticks);
+        body(f, installed, rows, index, first, cover, notice, empty, hints, controller, ticks, search);
     }
 
     static void header(PixelFont f, Header header, boolean installed, int ticks) {
@@ -84,21 +110,72 @@ final class DiscoverShelfView {
 
     }
 
+    private void searchBar(PixelFont f, SearchBar search, boolean empty, int ticks) {
+        int barY = searchBarY(empty);
+        int barH = searchBarHeight();
+        if (search.focused()) focus(f, 10, barY, 300, barH, ticks);
+        else {
+            fill(f, 9, barY, 302, barH, INK, .92f);
+            outline(f, 9, barY, 302, barH, search.query().isEmpty() ? EDGE : CYAN, 1f, 1);
+        }
+        icon(f, Icon.SEARCH, 15, barY + (barH - ICON_SIZE) / 2,
+                search.focused() ? WHITE : search.query().isEmpty() ? MUTED : CYAN);
+        int textX = 27;
+        int textEnd = 306;
+        int textY = barY + (barH - compactLineHeight() + 1) / 2;
+        int baseline = textY + compactMetrics().above();
+        if (!search.query().isEmpty()) {
+            String clear = UiMessages.text("menu.mods.discover.clear_caps");
+            int clearW = tagWidth(clear);
+            int clearX = 306 - clearW;
+            tag(f, clearX, textY - 1, clear, CYAN);
+            textEnd = clearX - 6;
+            String count = search.shown() + " / " + search.total();
+            int countW = compactWidth(count);
+            if (textEnd - countW - 6 - textX >= 56) {
+                compact(f, count, textEnd - countW, baseline, search.shown() == 0 ? AMBER : MUTED);
+                textEnd -= countW + 6;
+            }
+            compact(f, MenuStyle.pageText(search.query(), Math.max(1, textEnd - textX), MenuStyle.COMPACT, ticks),
+                    textX, baseline, search.focused() ? WHITE : TEXT);
+        } else {
+            if (search.showShortcut()) {
+                int capW = keyCapWidth("/");
+                keyCap(f, 306 - capW, barY + (barH - 10) / 2, "/", false);
+                textEnd = 306 - capW - 6;
+            }
+            String placeholder = UiMessages.text("menu.mods.discover.search_placeholder");
+            compact(f, MenuStyle.pageText(placeholder, Math.max(1, textEnd - textX), MenuStyle.COMPACT, ticks),
+                    textX, baseline, search.focused() ? TEXT : DIM);
+        }
+    }
+
     private void body(PixelFont f, boolean installed, List<Row> rows, int index, int first,
-                      boolean cover, String notice, String empty, List<Hint> hints, boolean controller, int ticks) {
+                      boolean cover, String notice, String empty, List<Hint> hints, boolean controller, int ticks,
+                      SearchBar search) {
         if (rows.isEmpty()) {
-            icon(f, Icon.FOLDER, 146, 66, CYAN, 1, 4);
-            int y = centred(f, empty, 114, TEXT);
-            centred(f, notice, y + 4, AMBER);
+            if (search != null) {
+                searchBar(f, search, true, ticks);
+                icon(f, Icon.SEARCH, 146, 72, CYAN, 1, 4);
+                int y = centred(f, empty, 114, TEXT);
+                centred(f, notice, y + 4, MUTED);
+            } else {
+                icon(f, Icon.FOLDER, 146, 66, CYAN, 1, 4);
+                int y = centred(f, empty, 114, TEXT);
+                centred(f, notice, y + 4, AMBER);
+            }
             footer(f, 320, null, hints, controller, ticks);
             return;
         }
         feature(f, rows.get(index), cover, notice, ticks);
-        for (int i = first; i < Math.min(first + visible(), rows.size()); i++) {
+        if (search != null) searchBar(f, search, false, ticks);
+        int listTop = listTop(search != null);
+        int visible = visible(search != null);
+        for (int i = first; i < Math.min(first + visible, rows.size()); i++) {
             Row row = rows.get(i);
-            int top = 111 + (i - first) * stride();
+            int top = listTop + 2 + (i - first) * stride();
             int height = stride() - 4;
-            boolean selected = index == i;
+            boolean selected = (search == null || !search.focused()) && index == i;
             if (selected) focus(f, 10, top, 300, height, ticks);
             else {
                 fill(f, 9, top, 302, height + 1, NAVY);
@@ -115,12 +192,12 @@ final class DiscoverShelfView {
                     153, baseline, selected ? TEXT : MUTED);
             tag(f, stateX, textY - 1, state, row.tone());
         }
-        int noteY = 116 + (rows.size() - first) * stride();
+        int noteY = listTop + 7 + (rows.size() - first) * stride();
         if (installed && noteY + compactLineHeight() < FOOTER_Y - 2) {
             String note = UiMessages.text("menu.mods.discover.alongside");
             if (compactWidth(note) <= 298) compact(f, note, 11, noteY, MUTED);
         }
-        scrollbar(f, 314, 110, 91, first, visible(), rows.size());
+        scrollbar(f, 314, listTop + 1, FOOTER_Y - listTop - 4, first, visible, rows.size());
         footer(f, 320, null, hints, controller, ticks);
     }
 

@@ -44,6 +44,7 @@ import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -264,8 +265,15 @@ public final class ModManagerScreen {
     /** Attach before first input. A null snapshot starts a local read. Only Discover refreshes. */
     public void connectShelf(ModShelf market, ModShelf.Snapshot snapshot, PixelFont font,
                              Supplier<CompletableFuture<PickedModPackage>> chooseFile) {
+        connectShelf(market, snapshot, font, chooseFile, null);
+    }
+
+    /** Attach before first input, with an optional host search text editor for Discover. */
+    public void connectShelf(ModShelf market, ModShelf.Snapshot snapshot, PixelFont font,
+                             Supplier<CompletableFuture<PickedModPackage>> chooseFile,
+                             Function<String, CompletableFuture<String>> search) {
         if (!editor.editable() || shelf != null) throw new IllegalStateException("Cannot attach a marketplace");
-        shelf = new ModShelfSession(market, snapshot, font, chooseFile);
+        shelf = new ModShelfSession(market, snapshot, font, chooseFile, search);
         installed = new InstalledShelf(shelf);
         var manifests = new HashMap<String, ModManifest>();
         descriptorsById.forEach((id, descriptor) -> manifests.put(id, descriptor.manifest()));
@@ -518,6 +526,7 @@ public final class ModManagerScreen {
         controller = input.controller();
         boolean escapeEdge = input.escape() && !previousEscape;
         previousEscape = input.escape();
+        if (shelfOpen()) shelf.pollSearch();
         if (suppressInputUntilNeutral) {
             previousInput = input;
             if (isMenuNeutral(input)) suppressInputUntilNeutral = false;
@@ -624,7 +633,7 @@ public final class ModManagerScreen {
                     discover = new ModDiscoverScreen(List.of(item.local()), item.id());
                     discover.openDetails();
                 }
-                case IMPORT, NONE -> { }
+                case SEARCH, IMPORT, NONE -> { }
             }
             return;
         }
@@ -840,6 +849,7 @@ public final class ModManagerScreen {
                 return;
             }
             if (shelfOpen() && discover == null) {
+                shelf.pollSearch();
                 shelf.render(previousInput, cartridgeAvailability, ticks);
                 return;
             }
@@ -2174,7 +2184,8 @@ public final class ModManagerScreen {
 
     private static boolean isMenuNeutral(MenuInput input) {
         return !input.menuUp() && !input.menuDown() && !input.menuLeft() && !input.menuRight()
-                && !input.menuAccept() && !input.menuBack() && !input.menuDetails() && !input.startHeld() && !input.escape();
+                && !input.menuAccept() && !input.menuBack() && !input.menuDetails() && !input.menuSearch()
+                && !input.startHeld() && !input.escape();
     }
 
     /** Semantic tone for tags and icons; hosts choose the palette. */
@@ -2280,6 +2291,8 @@ public final class ModManagerScreen {
         default boolean menuRight() { return false; }
         default boolean menuDetails() { return false; }
         default String detailsLabel() { return "F1"; }
+        /** True when the player pressed a dedicated search shortcut (such as / or Ctrl+F). */
+        default boolean menuSearch() { return false; }
         default boolean menuAccept() { return false; }
         default boolean menuBack() { return false; }
         default boolean startHeld() { return false; }

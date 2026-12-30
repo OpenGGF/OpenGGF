@@ -25,11 +25,12 @@ import static com.openggf.mods.ui.ModManagerScreen.over;
 
 /** One visit to Discover. The manager owns Apply, the file chooser and rebuilding its draft after changes. */
 final class ModShelfBrowser implements AutoCloseable {
-    enum Result { NONE, CACHED, CLOSE, INSTALLED, RELOAD, IMPORT, LOCATE, BUILT_IN, TOGGLE, REPORT, DISCOVER, CARD }
+    enum Result { NONE, CACHED, CLOSE, INSTALLED, RELOAD, IMPORT, LOCATE, BUILT_IN, TOGGLE, REPORT, DISCOVER, CARD, SEARCH }
     enum Action {
         CURRENT("menu.mods.catalogue.loading"), GET("menu.mods.discover.get"), UPDATE("menu.mods.catalogue.update"),
         REMOVE("menu.mods.catalogue.remove"), ROLLBACK("menu.mods.catalogue.rollback"),
-        SCREENSHOTS("menu.mods.catalogue.preview"), REFRESH("menu.mods.catalogue.refresh"),
+        SCREENSHOTS("menu.mods.catalogue.preview"), SEARCH("menu.mods.discover.search"), CLEAR_SEARCH("menu.text.clear"),
+        REFRESH("menu.mods.catalogue.refresh"),
         IMPORT("hub.ui.import_content"), IMPORT_ALL("menu.mods.missing.import"), TURN_ON("menu.mods.discover.turn_on"), TURN_OFF("menu.mods.discover.turn_off"),
         CARD("menu.mods.discover.show_card"),
         INFO("menu.details.more"), LESSON("menu.mods.ui.details"), REPORT("menu.mods.ui.mod_details_caps"),
@@ -164,9 +165,11 @@ final class ModShelfBrowser implements AutoCloseable {
     }
 
     private void show(Snapshot next, String lastId) {
+        String activeQuery = list == null ? "" : list.query();
+        boolean keepSearchFocus = list != null && list.searchFocused() && busy == Action.REFRESH;
         if (list != null) list.close();
         snapshot = next;
-        list = new ModShelfScreen(builtIns, next, enabled, installedCount, lastId);
+        list = new ModShelfScreen(builtIns, next, enabled, installedCount, lastId, activeQuery, keepSearchFocus);
         detail = null;
         localDetail = false;
         more = false;
@@ -190,9 +193,12 @@ final class ModShelfBrowser implements AutoCloseable {
     }
 
     ModShelfScreen.Item selected() { return list.selected(); }
+    String query() { return list.query(); }
+    void applySearch(String next) { list.search(next); }
     Snapshot snapshot() { return snapshot; }
     Object feedbackState() {
-        return List.of(selected() == null ? "" : selected().id(), offering, more, showingDetails(), info, error != null,
+        return List.of(selected() == null ? "" : selected().id(), list.query(), list.searchFocused(),
+                offering, more, showingDetails(), info, error != null,
                 confirmation != null, choice, offset, shot, busy(), image != null);
     }
     void importFailed() {
@@ -201,7 +207,10 @@ final class ModShelfBrowser implements AutoCloseable {
     }
     boolean busy() { return task != null; }
     PixelImage screenshot() { return image; }
-    private boolean browsing() { return !offering && !more && !showingDetails() && error == null && selected() != null && (!busy() || checking); }
+    private boolean browsing() {
+        return !offering && !more && !showingDetails() && error == null
+                && (selected() != null || list.searching()) && (!busy() || checking);
+    }
     PixelImage cover() { return browsing() || showingDetails() && image == null ? list.cover(market, fromInstalled) : null; }
 
     List<Action> actions() {
@@ -224,6 +233,11 @@ final class ModShelfBrowser implements AutoCloseable {
             return offered(snapshot).isEmpty() ? List.of(Action.TOLD)
                     : waiting() ? List.of(Action.REFRESH, Action.IMPORT_ALL, Action.LATER, Action.FORGET)
                     : List.of(Action.GET_ALL, Action.LATER, Action.FORGET);
+        if (more && error == null && list.hasMods()) {
+            return list.searching()
+                    ? List.of(Action.SEARCH, Action.CLEAR_SEARCH, Action.REFRESH, Action.IMPORT, Action.BACK)
+                    : List.of(Action.SEARCH, Action.REFRESH, Action.IMPORT, Action.BACK);
+        }
         if (error != null || detail == null) return List.of(Action.REFRESH, Action.IMPORT, Action.BACK);
         var actions = new ArrayList<Action>();
         if (snapshot.feed(detail.source()).usable()) {
@@ -427,6 +441,7 @@ final class ModShelfBrowser implements AutoCloseable {
         else if (fromInstalled) return Result.CLOSE;
         else if (showingDetails()) { detail = null; localDetail = false; reset(); }
         else if (more) { more = false; reset(); }
+        else if (list.searching()) list.search("");
         else return Result.CLOSE;
         return Result.NONE;
     }
@@ -437,7 +452,7 @@ final class ModShelfBrowser implements AutoCloseable {
             if (result != Result.NONE || leaving != null) return result;
         }
         Result result = respond(input, touch, dx, dy, accept, options, back);
-        if (!unread || Set.of(Result.NONE, Result.CACHED, Result.IMPORT, Result.LOCATE).contains(result)) return result;
+        if (!unread || Set.of(Result.NONE, Result.CACHED, Result.IMPORT, Result.LOCATE, Result.SEARCH).contains(result)) return result;
         if (rereading == null) return Result.RELOAD; // It checks every mod again before one can start.
         leaving = result;
         return Result.NONE;
@@ -447,13 +462,36 @@ final class ModShelfBrowser implements AutoCloseable {
         int x = input.pointerX(), y = input.pointerY();
         boolean click = input.pointerClick();
         if (busy()) {
-            if (task.isDone()) return finish();
+            if (task.isDone()) {
+                boolean silent = checking;
+                Result done = finish();
+                if (!silent || done != Result.NONE || !browsing()) return done;
+            }
+        }
+        if (busy()) {
             if (busy == Action.CURRENT && back) return Result.CLOSE;
-            if (checking && back && transfer.cancel()) return Result.CLOSE;
+            if (checking && back) {
+                if (list.searching()) {
+                    list.search("");
+                    return Result.NONE;
+                }
+                if (transfer.cancel()) return Result.CLOSE;
+                return Result.NONE;
+            }
             if (checking && browsing()) {
                 // Keep the cached cards usable. Once the marketplace commits we must consume its result.
-                if (back) return Result.NONE;
-                if (options || accept || click || dx != 0 || input.horizontalSwipe() != 0) {
+                var target = DiscoverShelfView.target(input, installedCount);
+                boolean searchAction = input.menuSearch()
+                        || (accept && (list.searchFocused() || !list.hasVisibleItems()))
+                        || (click && list.searchBarHit(input, touch) != DiscoverShelfView.SearchTarget.NONE);
+                if (searchAction) {
+                    return switch (list.update(input, touch, 0, 0, accept, false)) {
+                        case SEARCH -> Result.SEARCH;
+                        default -> Result.NONE;
+                    };
+                }
+                if (options || target == DiscoverShelfView.Target.MORE
+                        || accept || click || dx != 0 || input.horizontalSwipe() != 0) {
                     if (!transfer.cancel()) return Result.NONE;
                     clearTask();
                 } else {
@@ -485,6 +523,7 @@ final class ModShelfBrowser implements AutoCloseable {
             return switch (list.update(input, touch, dx, dy, accept, false)) {
                 case CLOSE -> Result.CLOSE;
                 case INSTALLED -> Result.INSTALLED;
+                case SEARCH -> Result.SEARCH;
                 case NONE -> Result.NONE;
                 case DETAILS -> {
                     localDetail = selected().local() != null;
@@ -541,6 +580,8 @@ final class ModShelfBrowser implements AutoCloseable {
             case CARD -> { return Result.CARD; }
             case LESSON -> { info = false; choice = offset = 0; return Result.BUILT_IN; }
             case REPORT -> { return Result.REPORT; }
+            case SEARCH -> { more = false; reset(); return Result.SEARCH; }
+            case CLEAR_SEARCH -> { more = false; reset(); list.search(""); return Result.NONE; }
             case INFO -> { info = true; choice = offset = 0; }
             case SCREENSHOTS -> { shot = 0; start(action, null); }
             case LATER -> { return back(); }

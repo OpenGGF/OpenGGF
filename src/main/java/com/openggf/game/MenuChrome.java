@@ -346,7 +346,9 @@ public final class MenuChrome {
         /** Two players side by side: multiplayer and local two-player. */
         PLAYERS("22", "22", "00", "77", "77", "77", "00"),
         /** A globe: online rooms. */
-        GLOBE("1C", "2A", "7F", "49", "7F", "2A", "1C");
+        GLOBE("1C", "2A", "7F", "49", "7F", "2A", "1C"),
+        /** A magnifying glass: marketplace search. */
+        SEARCH("38", "44", "44", "44", "3C", "02", "01");
 
         private final int[] rows;
 

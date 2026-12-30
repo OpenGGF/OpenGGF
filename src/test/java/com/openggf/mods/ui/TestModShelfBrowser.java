@@ -524,7 +524,7 @@ class TestModShelfBrowser {
                 return EMPTY;
             }).when(market).current();
             back(); // The message.
-            assertEquals(List.of(Action.REFRESH, Action.IMPORT, Action.BACK), page.actions());
+            assertEquals(List.of(Action.SEARCH, Action.REFRESH, Action.IMPORT, Action.BACK), page.actions());
             back(); // More.
             enter(0);
             enter(page.actions().indexOf(Action.INFO));
@@ -710,5 +710,125 @@ class TestModShelfBrowser {
         assertEquals(Result.RELOAD, finish());
         enter(0);
         assertEquals(List.of(Action.REMOVE, Action.INFO, Action.BACK), page.actions());
+    }
+
+    @Test void searchFromMoreSurvivesDetailsAndRefreshAndCanBeCleared() throws Exception {
+        var first = offer("sitar-hero", "Sitar Hero");
+        var second = offer("putt-putt-paradise", "Putt Putt Paradise");
+        var snapshot = new Snapshot(List.of(first, second), false, false);
+        when(market.refresh(any())).thenReturn(snapshot);
+        page = new ModShelfBrowser(market, snapshot, List.of(), Set.of(), 0, null);
+
+        // Open More -> Search is first and returns Result.SEARCH.
+        page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false);
+        assertEquals(List.of(Action.SEARCH, Action.REFRESH, Action.IMPORT, Action.BACK), page.actions());
+        assertEquals(Result.SEARCH, enter(0));
+
+        // Applying a search filters the list and survives Details -> Back.
+        page.applySearch("sitar");
+        assertEquals("sitar-hero", page.selected().id());
+        enter(0); // Open Details
+        assertTrue(page.actions().contains(Action.GET));
+        back(); // Return to Discover
+        assertEquals("sitar", page.query());
+        assertEquals("sitar-hero", page.selected().id());
+
+        // Background refresh preserves the active search query.
+        page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false);
+        assertEquals(List.of(Action.SEARCH, Action.CLEAR_SEARCH, Action.REFRESH, Action.IMPORT, Action.BACK), page.actions());
+        enter(page.actions().indexOf(Action.REFRESH));
+        assertEquals(Result.NONE, finish());
+        assertEquals("sitar", page.query());
+        assertEquals("sitar-hero", page.selected().id());
+
+        // No-match search stays in browsing mode with null cover; Back clears search before closing Discover.
+        page.applySearch("missing-mod");
+        assertNull(page.selected());
+        assertNull(page.cover());
+        assertEquals(Result.NONE, back());
+        assertEquals("", page.query());
+        assertNotNull(page.selected());
+
+        // Clear in More also clears an active search.
+        page.applySearch("sitar");
+        page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false);
+        enter(page.actions().indexOf(Action.CLEAR_SEARCH));
+        assertEquals("", page.query());
+        assertNotNull(page.selected());
+        assertEquals(Result.CLOSE, back());
+    }
+
+    @Test void searchingDuringOpeningRefreshKeepsRefreshAliveAndFindsIncomingMods() throws Exception {
+        var cached = new Snapshot(List.of(offer("kart", "Kart")), true, false);
+        var incoming = new Snapshot(List.of(offer("kart", "Kart"), offer("incoming", "Incoming Mod")), false, false);
+        var started = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        when(market.refresh(any())).thenAnswer(call -> {
+            started.countDown();
+            assertTrue(release.await(5, TimeUnit.SECONDS));
+            return incoming;
+        });
+        page = new ModShelfBrowser(market, cached, List.of(), Set.of(), 0, null);
+        page.checkOnOpen();
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            // Shortcut, click on the search bar and Up+Enter must all open Search without cancelling refresh.
+            var shortcut = new MenuInput() { @Override public boolean menuSearch() { return true; } };
+            assertEquals(Result.SEARCH, page.update(shortcut, false, 0, 0, false, false, false));
+            assertTrue(page.busy());
+            var barClick = new MenuInput() {
+                @Override public boolean pointerClick() { return true; }
+                @Override public int pointerX() { return 40; }
+                @Override public int pointerY() { return 115; }
+            };
+            assertEquals(Result.SEARCH, page.update(barClick, false, 0, 0, false, false, false));
+            assertTrue(page.busy());
+            assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, 1, false, false, false)); // back to row 0
+            assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, -1, false, false, false)); // focus search bar
+            assertEquals(Result.SEARCH, page.update(MenuInput.NEUTRAL, false, 0, 0, true, false, false));
+            assertTrue(page.busy());
+
+            // Search for a mod that only exists in the incoming snapshot.
+            page.applySearch("incoming");
+            assertNull(page.selected());
+        } finally {
+            release.countDown();
+        }
+        assertEquals(Result.NONE, finish());
+        assertEquals("incoming", page.query());
+        assertNotNull(page.selected());
+        assertEquals("incoming", page.selected().id());
+    }
+
+    @Test void refreshCompletionPreservesSearchBarFocusOnConfirmFrame() throws Exception {
+        var cached = new Snapshot(List.of(offer("kart", "Kart")), true, false);
+        var incoming = new Snapshot(List.of(offer("kart", "Kart"), offer("golf", "Golf")), false, false);
+        var release = new CountDownLatch(1);
+        var done = new CountDownLatch(1);
+        when(market.refresh(any())).thenAnswer(call -> {
+            assertTrue(release.await(5, TimeUnit.SECONDS));
+            done.countDown();
+            return incoming;
+        });
+        page = new ModShelfBrowser(market, cached, List.of(), Set.of(), 0, null);
+        page.checkOnOpen();
+        // Focus the search bar while the opening refresh is running.
+        assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, -1, false, false, false));
+        release.countDown();
+        assertTrue(done.await(5, TimeUnit.SECONDS));
+        // Wait briefly so the FutureTask transitions to isDone() before the confirm frame.
+        Thread.sleep(20);
+        // Confirming on the completion frame must open Search, not Details.
+        assertEquals(Result.SEARCH, page.update(MenuInput.NEUTRAL, false, 0, 0, true, false, false));
+        assertFalse(page.busy());
+    }
+
+    @Test void searchDoesNotReloadTitleWhileStorageAwaitsReread() throws Exception {
+        failUnread(Action.REFRESH, new ShelfException(Failure.BUSY, "in use"));
+        back(); // Dismiss the error message; returns to More while unread == true.
+        assertEquals(Result.SEARCH, enter(page.actions().indexOf(Action.SEARCH)));
+        // More closed to Discover browsing; shortcut while unread == true must also return SEARCH, not RELOAD.
+        var shortcut = new MenuInput() { @Override public boolean menuSearch() { return true; } };
+        assertEquals(Result.SEARCH, page.update(shortcut, false, 0, 0, false, false, false));
     }
 }

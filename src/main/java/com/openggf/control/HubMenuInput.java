@@ -25,4 +25,12 @@ public final class HubMenuInput {
         if (input == null || !MenuInput.controller(input)) return "Tab";
         return input.menuControllerStyle().button(GAMEPAD_BUTTON_BACK);
     }
+
+    /** Dedicated search shortcut: / or Ctrl/Cmd+F, plus touch footer /. */
+    public static boolean search(InputHandler input) {
+        return input.touchMenuKeyPressed(KEY_SLASH)
+                || input.isKeyPressedWithoutModifiers(KEY_SLASH)
+                || ((input.isPhysicalControlDown() || input.isPhysicalSuperDown())
+                    && !input.isShiftDown() && input.isRawKeyPressed(KEY_F));
+    }
 }
