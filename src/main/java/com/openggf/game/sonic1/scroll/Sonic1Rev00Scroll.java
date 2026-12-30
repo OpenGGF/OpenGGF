@@ -2,6 +2,7 @@ package com.openggf.game.sonic1.scroll;
 
 import com.openggf.game.internal.CheckpointBackgroundScroll;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.MovingBackgroundWindow;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.ScrollProjectionSource;
@@ -119,7 +120,7 @@ final class Sonic1Rev00Scroll extends AbstractZoneScrollHandler
     @Override public int getBgCameraX() { return (int) (bgX >> 16); }
 
     @Override public int getBgPeriodWidth() {
-        if (!isGhz()) return super.getBgPeriodWidth();
+        if (!isGhz()) return MovingBackgroundWindow.width();
         int viewportWidth;
         try {
             viewportWidth = com.openggf.game.GameServices.configuration().getInt(

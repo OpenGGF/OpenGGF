@@ -37,7 +37,9 @@ class TestLevelTilemapManagerSonic1Background {
         // Keep the ROM row addressing but omit the storage optimization.
         class FullLayout extends DelegatingLevel implements BackgroundRowLayout {
             FullLayout() { super(stock); }
-            @Override public int backgroundLayoutX(int x, int y) { return stock.backgroundLayoutX(x, y); }
+            @Override public int backgroundLayoutX(int x, int y, int width) {
+                return stock.backgroundLayoutX(x, y, width);
+            }
         }
         var full = new LevelTilemapManager(LevelGeometry.forLevel(new FullLayout()), GameServices.graphics(), null);
         full.setCurrentBgPeriodWidth(8192);

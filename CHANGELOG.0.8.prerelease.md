@@ -11,6 +11,20 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 1**, fireballs from right-facing gargoyles in **Labyrinth Act 3**
+  and **Scrap Brain Act 3** now face the way they travel. Thanks to MILES!
+- With **Debug tools** on, pressing **E** or **Shift+E** to get the emeralds
+  now plays the checkpoint chime and keeps the music going, including in
+  Boss Rush. Thanks to MILES!
+- **Sonic CD’s Sonic** now curls into a ball when a spinning spring or ramp
+  sends him tumbling in Sonic 2 or Sonic 3 & Knuckles. He used to cycle through
+  unrelated poses, including drowning. Thanks to Q's Stuff!
+- In **Sonic 2**, the bushes in both acts of **Aquatic Ruin** no longer
+  cut off and pop back into view as you run in 21:9 or 32:9. The same fix
+  keeps the backgrounds scrolling smoothly in **Final Zone** and the original
+  revision of **Sonic 1**, and in **Hydrocity Act 2** and **IceCap Act 1**
+  in **Sonic 3 & Knuckles**.
+
 - Borrow **Tails** from Sonic 2 or Sonic 3 & Knuckles in **Sonic 1** and his feet
   now touch the ground. He used to float four pixels above it. Thanks to Pumpkin Sonic!
 
@@ -80,6 +94,10 @@ under the matching area heading; see the
   instead of running against it until the results appear. Thanks to MILES for both reports!
 
 ## Mods
+
+- **Example mod captures** now use the loaded ROM for SMPS tracks that borrow
+  instruments from the game. If a track fails to prepare, the capture stops
+  before it can record the stock music by mistake.
 
 - In **Tractor Factor**, holding nitro against a wall in mid-air no longer sends
   you through the floor or ceiling. Thanks to MILES for reporting it!

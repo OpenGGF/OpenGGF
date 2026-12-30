@@ -1324,6 +1324,30 @@ class TestTeamDonations {
 
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
+    void borrowedCdSonicShowsHisBallThroughoutASpinningSpringLaunch() throws Exception {
+        CdTestMedia.usaCue();
+        var sonic = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"), "scd").sprite();
+        var art = PlayerResidentBanks.presentationArt(sonic.getSpriteRenderer());
+        var roll = sonic.getAnimationSet().getScript(CdSonicAnimation.ROLL).frames();
+        // Spinning springs launch in Walk. Only the picture should change.
+        sonic.setAir(true);
+        sonic.setAnimationId(CdSonicAnimation.WALK);
+        sonic.setGSpeed((short) 1);
+        for (int angle = 1; angle < 256; angle += 4) {
+            sonic.setFlipAngle(angle);
+            sonic.getAnimationManager().update(angle / 4);
+            int drawn = PlayableSpriteInternalAccess.drawnMappingFrame(sonic);
+            assertTrue(roll.stream().anyMatch(frame ->
+                    art.mappingFrames().get(frame).equals(art.mappingFrames().get(drawn))
+                            && art.dplcFrames().get(frame).equals(art.dplcFrames().get(drawn))),
+                    "Expected a CD ball frame, got 0x" + Integer.toHexString(drawn));
+            assertEquals(CdSonicAnimation.WALK.id(), sonic.getAnimationId());
+            assertFalse(sonic.getRolling());
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
     void cdSonicHangsOnTheHydrocityBeltAndUsesHisDiscPosesAndColours() throws Exception {
         var stage = CdStagePayload.R41A;
         var image = new CdStageLoader(DISC.borrow()).readStage(stage);

@@ -1,5 +1,10 @@
 # Level test coverage backlog
 
+`TestSonic1Gargoyle` checks both directions of fireball travel and the
+sprite flip before and after rewind reconstruction. It covers the object
+shared by Labyrinth and Scrap Brain Act 3. Full routes, donor characters
+and widescreen captures remain outside this check.
+
 The [Chemical Plant openings](../architecture/validation/levels/s2-cpz.md)
 check the displayed slope, steelwork and skyline in both Sonic 2 acts. Act 1
 also checks the ripple through Emerald Hill, the title screen and Level Select,
@@ -7,6 +12,8 @@ and compares player pixels as the Native widescreen margin opens.
 
 The [IceCap rider check](../architecture/validation/levels/s3k-icz-act1.md#hosted-rider-on-the-snowboard)
 follows a hosted player picture from Sonic to the board and back.
+The [cave check](../architecture/validation/levels/s3k-icz-act1.md#icecap-cave-background-on-a-wide-display)
+covers the scrolling window at 800 pixels and the switch back in Act 2.
 
 The [Doomsday flight check](../architecture/validation/levels/s3k-ddz.md#hosted-player-in-flight)
 covers changing player pictures, powered colours and scripted spins.
