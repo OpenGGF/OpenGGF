@@ -22,6 +22,9 @@ under the matching area heading; see the
 
 ## Android
 
+- You can now enter title screen codes by touch, including Level Select in
+  **Sonic 1** and **Sonic 2**. Thanks to Jayden for reporting this!
+
 ## Multiplayer
 
 ## Playback
