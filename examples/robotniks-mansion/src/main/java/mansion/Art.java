@@ -16,17 +16,24 @@ import com.openggf.mods.scene.art.StockSceneArt;
  * Room plates are independent, so changing the light needs no texture update.
  */
 final class Art {
-    record Source(byte[][] rooms, byte[] guests, byte[] kit, byte[] manor, byte[] logo, byte[] kitchen, byte[] details, byte[] album) { }
+    record Source(byte[][] rooms, byte[] guests, byte[] kit, byte[] manor, byte[] logo, byte[] kitchen, byte[] details, byte[] album, byte[] props) { }
 
     static final int WALK = 0, RUN = 8, PUSH = 12, SKID = 16, IDLE = 20, LOOK = 25, HURT = 26,
             SPIN = 27, TAILS = 32, TAIL = 35, RING = 40, DOCTOR = 44;
-    private static final int WIDTH = 512, ACTORS = 448, DETAILS = ACTORS + 6 * 64, HEIGHT = DETAILS + 160;
+    private static final int WIDTH = 512, ACTORS = 448, DETAILS = ACTORS + 6 * 64, PROPS = DETAILS + 160, HEIGHT = PROPS + 1056;
     final SceneImage[] rooms;
     final SceneImage sheet, manor, logo, kitchen, album;
     final SceneDraw plain = SceneDraw.plain();
     final SceneDraw flip = plain.withFlipX(true);
+    final SceneDraw cold = plain.withTint(0xff816fac);
+    final SceneDraw shadowFlip = cold.withFlipX(true);
+    final SceneDraw moon = plain.withTint(0xffbdace2);
+    final SceneDraw upsideDown = flip.withFlipY(true);
+    final SceneDraw blueTurn = upsideDown.withTint(0xffbdace2);
     final SceneDraw flash = plain.withFlash(0xc0ffffdb);
     final SceneDraw flashFlip = flash.withFlipX(true);
+    final SceneDraw velvet = plain.withTint(0xff562c92);
+    final SceneDraw velvetFlip = velvet.withFlipX(true);
     final SceneDraw dim = plain.withTint(0xff9292b6);
     final SceneDraw shadow = plain.withFlash(0xff242449);
     final SceneDraw faint = plain.withTint(0x70ffffff);
@@ -38,14 +45,22 @@ final class Art {
         manor = decoder.png(source.manor);
         logo = decoder.png(source.logo);
         kitchen = decoder.png(source.kitchen);
-        sheet = assemble(decoder.png(source.guests), decoder.png(source.kit), decoder.png(source.details), decoder.rom());
+        sheet = assemble(decoder.png(source.guests), decoder.png(source.kit), decoder.png(source.details),
+                decoder.png(source.props), decoder.rom());
     }
 
-    private SceneImage assemble(SceneImage guests, SceneImage kit, SceneImage details, SceneRomArt rom) {
+    private SceneImage assemble(SceneImage guests, SceneImage kit, SceneImage details, SceneImage props, SceneRomArt rom) {
         int[] pixels = new int[WIDTH * HEIGHT];
         System.arraycopy(guests.pixels(), 0, pixels, 0, WIDTH * guests.height());
         System.arraycopy(kit.pixels(), 0, pixels, WIDTH * 256, WIDTH * kit.height());
         System.arraycopy(details.pixels(), 0, pixels, WIDTH * DETAILS, WIDTH * details.height());
+        System.arraycopy(props.pixels(), 0, pixels, WIDTH * PROPS, WIDTH * props.height());
+        // A gold catch needs a badge while the book is closed. Keep the
+        // stamps and a white texel for the HUD on the same page as the rope.
+        for (int y = 0; y < 64; y++) {
+            for (int x = 0; x < 192; x++) pixels[(DETAILS + y) * WIDTH + 256 + x] = album.pixel(x, 272 + y);
+        }
+        pixels[pixels.length - 1] = 0xffffffff;
         var sonic = rom.character("sonic");
         // S3&K standing, pushing, braking and rolling frames, at native origins.
         int[] ids = {7, 8, 1, 2, 3, 4, 5, 6, 33, 34, 35, 36, 182, 183, 184, 185,
@@ -100,12 +115,58 @@ final class Art {
         c.drawRegion(sheet, frame * 64, row * 64, 64, 64, x - size / 2, y - size / 2, size, size, style);
     }
 
+    void prop(SceneCanvas c, int u, int v, int size, int x, int y, SceneDraw style) {
+        c.drawRegion(sheet, u, PROPS + v, size, size, x - size / 2, y - size / 2, size, size, style);
+    }
+
+    void hem(SceneCanvas c, int colour, int x, int y, int h, int side, int gust, int beat, boolean lit) {
+        SceneDraw style = lit ? side > 0 ? plain : flip
+                : colour == 0 ? side > 0 ? velvet : velvetFlip : side > 0 ? cold : shadowFlip;
+        int sx = colour * 40;
+        int pin = x - (side > 0 ? 34 : 6);
+        if (Math.abs(gust) < 2) {
+            c.drawRegion(sheet, sx, PROPS + 928, 40, 70, pin, y, 40, h, style);
+            return;
+        }
+        // Let a fold travel down the cloth, tightening around the brass tie.
+        int height = h - Math.abs(gust) * 2 / 5;
+        for (int i = 0; i < 14; i++) {
+            int fold = RoomView.wave(beat - i * 2 + side * 3, 33, 7);
+            int dx = gust * i * (12 + i + fold) / 320;
+            int top = height * i / 14;
+            int bottom = height * (i + 1) / 14;
+            c.drawRegion(sheet, sx, PROPS + 928 + 5 * i, 40, 5,
+                    pin + dx, y + top, 40, bottom - top, style);
+        }
+    }
+
+    void streak(SceneCanvas c, int frame, int x, int y, SceneDraw style) {
+        // The first four tiles share their corners with the hanging hems.
+        c.drawRegion(sheet, 32 * frame + 2, PROPS + 998, 28, 26, x - 14, y - 12, 28, 26, style);
+    }
+
+    void halo(SceneCanvas c, int frame, int x, int y, int d, SceneDraw style) {
+        c.drawRegion(sheet, 128 + 64 * frame, PROPS + 928, 64, 64, x - d / 2, y - d / 2, d, d, style);
+    }
+
+    void curl(SceneCanvas c, int frame, int x, int y, SceneDraw style) {
+        c.drawRegion(sheet, 64 * frame, PROPS + 1024, 64, 31, x - 32, y - 15, 64, 31, style);
+    }
+
+    void cue(SceneCanvas c, int frame, int x, int y, int facing) {
+        prop(c, frame * 32, 896, 32, x, y, facing > 0 ? flip : plain);
+    }
+
     void miniature(SceneCanvas c, int n, int x, int y, boolean lit, boolean open) {
         c.drawRegion(album, n * 72, lit ? 208 : 144, 72, 64, x - 36, y, 72, 64, open ? lit ? plain : dim : shadow);
     }
 
     void badge(SceneCanvas c, int n, int x, int y) {
-        c.drawRegion(album, n * 64, 272, 64, 64, x - 32, y - 32, 64, 64, plain);
+        c.drawRegion(sheet, 256 + n * 64, DETAILS, 64, 64, x - 32, y - 32, 64, 64, plain);
+    }
+
+    void solid(SceneCanvas c, int x, int y, int w, int h, SceneDraw colour) {
+        if (w > 0) c.drawRegion(sheet, WIDTH - 1, HEIGHT - 1, 1, 1, x, y, w, h, colour);
     }
 
     void letter(SceneCanvas c, int x, int y) {

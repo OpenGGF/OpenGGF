@@ -12,7 +12,7 @@ public final class MansionMod implements GgfMod {
         for (Room room : places) rooms[room.ordinal()] = read(context, room.id);
         Art.Source source = new Art.Source(rooms, read(context, "guests"), read(context, "kit"),
                 read(context, "manor"), read(context, "lettering"), read(context, "kitchen"), read(context, "details"),
-                read(context, "album"));
+                read(context, "album"), read(context, "props"));
         context.registerStartupScene(() -> new MansionScene(source));
     }
 

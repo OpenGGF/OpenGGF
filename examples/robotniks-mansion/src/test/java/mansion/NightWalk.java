@@ -83,9 +83,9 @@ final class NightWalk {
         assertEquals(PEEK, h.tug.phase);
         waitFor(14);
         assertEquals(FLASH, h.tug.phase);
-        for (int i = 0; h.journal.step == before && (!rematch || h.page == ENCORE) && i < 600; i++) {
+        for (int i = 0; h.journal.step == before && (!rematch || h.page == ENCORE) && i < 900; i++) {
             int lean = h.tug.side > 0 ? LEFT : RIGHT;
-            if (h.tug.phase == PULL && h.tug.age == h.tug.ready() + 9) hold(lean | A, 1);
+            if (h.tug.canHeave() && h.tug.goldAge == 13) hold(lean | A, 1);
             else if (h.tug.phase == SIP || h.tug.phase == POP) waitFor(1);
             else hold(lean, 1);
         }

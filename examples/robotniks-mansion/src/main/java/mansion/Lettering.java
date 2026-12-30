@@ -25,6 +25,7 @@ final class Lettering {
             quiet = normal.withTint(MUTED), red = normal.withTint(RED), green = normal.withTint(GREEN);
     private final SceneImage badges;
     private final Badge[] tips = new Badge[House.Tip.values().length];
+    private final Badge[] cues = new Badge[Prompt.Cue.values().length];
     private final Badge[] rooms = new Badge[Room.values().length];
     private final Badge saved, unsaved, practice;
     private final Badge[] numbers = new Badge[10];
@@ -34,20 +35,24 @@ final class Lettering {
         this.language = messages.languageTag();
         this.key = key;
         this.back = back;
-        Paper strip = new Paper(W, 32 * (tips.length + rooms.length + 12));
+        Paper strip = new Paper(W, H * 2);
         for (House.Tip tip : House.Tip.values()) {
             if (tip == House.Tip.NONE) continue;
-            String cap = switch (tip) {
-                case HOLD, GOLD, TAP, SEARCH -> key;
-                default -> "";
-            };
             int ink = switch (tip) {
                 case GOLD, TAP, SECRET, FOIL -> GOLD;
                 case FLEE, AGAIN, LOCKED -> RED;
                 case CAUGHT -> GREEN;
                 default -> TEXT;
             };
-            tips[tip.ordinal()] = badge(strip, messages.text("tip." + tip.name().toLowerCase(Locale.ROOT)), cap, ink);
+            tips[tip.ordinal()] = badge(strip, messages.text("tip." + tip.name().toLowerCase(Locale.ROOT)), "", ink);
+        }
+        for (Prompt.Cue cue : Prompt.Cue.values()) {
+            String cap = switch (cue) {
+                case PULL, BRACE, SWITCH -> "";
+                default -> key;
+            };
+            int ink = cue == Prompt.Cue.RELEASE || cue == Prompt.Cue.TAP ? GOLD : TEXT;
+            cues[cue.ordinal()] = badge(strip, messages.text("cue." + cue.name().toLowerCase(Locale.ROOT)), cap, ink);
         }
         for (Room room : Room.values()) {
             rooms[room.ordinal()] = badge(strip, messages.text("place." + room.id), "", TEXT);
@@ -59,23 +64,36 @@ final class Lettering {
         badges = strip.image();
     }
 
-    private record Badge(int y, int width, int height) { }
+    private record Badge(int x, int y, int width, int height) { }
 
     private Badge badge(Paper strip, String text, String cap, int ink) {
         int xp = cap.isEmpty() ? 0 : SceneMenuChrome.capWidth(cap) + 5;
-        int y = strip.row;
-        int h = SceneMenuChrome.paragraph(strip, text, xp, y, W - xp, ink) - y;
-        if (!cap.isEmpty()) SceneMenuChrome.cap(strip, 0, y + (h - 11) / 2, cap);
-        strip.row += h + 2;
-        return new Badge(y, strip.inkWidth(y, h), h);
+        Arrays.fill(paper.pixels, 0);
+        int h = SceneMenuChrome.paragraph(paper, text, xp, 0, W - xp, ink);
+        if (!cap.isEmpty()) SceneMenuChrome.cap(paper, 0, (h - 11) / 2, cap);
+        // Pack small captions side by side so swapping device labels
+        // doesn't upload an almost empty full-height texture.
+        int w = paper.inkWidth(0, h);
+        if (strip.column + w > W) {
+            strip.column = 0;
+            strip.top = strip.row;
+        }
+        int x = strip.column, y = strip.top;
+        for (int i = 0; i < h; i++)
+            System.arraycopy(paper.pixels, i * W, strip.pixels, (y + i) * W + x, w);
+        strip.column += w + 1;
+        strip.row = Math.max(strip.row, y + h + 1);
+        return new Badge(x, y, w, h);
     }
 
     private void stamp(SceneCanvas c, Badge mark, int middle, int cy, int maxWidth) {
         int w = Math.min(maxWidth, mark.width);
         int h = Math.min(18, mark.height);
-        c.drawRegion(badges, 0, mark.y, mark.width, mark.height, middle - w / 2, cy - h / 2, w, h, normal);
+        c.drawRegion(badges, mark.x, mark.y, mark.width, mark.height, middle - w / 2, cy - h / 2, w, h, normal);
     }
 
+    int width(Prompt.Cue cue) { return Math.min(86, cues[cue.ordinal()].width); }
+    void cue(SceneCanvas c, Prompt.Cue cue, int x, int y) { stamp(c, cues[cue.ordinal()], x, y, 86); }
     int width(House.Tip tip) { return Math.min(184, tips[tip.ordinal()].width); }
     int width(Room room) { return Math.min(120, rooms[room.ordinal()].width); }
 
@@ -89,10 +107,11 @@ final class Lettering {
 
     Words words(String id) { return words(id, W - 2); }
 
-    /** Paragraph ids each have one wrap width in a language. */
+    /** Room clues can be narrow on the map and full width in the book. */
     Words words(String id, int wrap) {
-        Words result = cache.get(id);
-        if (result != null) return result;
+        Words first = cache.get(id);
+        for (Words entry = first; entry != null; entry = entry.next)
+            if (entry.wrap == wrap) return entry;
         String label;
         if (id.startsWith("help.") && id.endsWith("_body")) label = messages.text(id, Map.of("key", key));
         else if (id.startsWith("#")) label = id.substring(1);
@@ -103,12 +122,12 @@ final class Lettering {
         int width = paper.inkWidth(0, height);
         int[] crop = new int[width * height];
         for (int i = 0; i < height; i++) System.arraycopy(paper.pixels, i * W, crop, i * width, width);
-        result = new Words(new SceneImage(width, height, crop));
+        Words result = new Words(new SceneImage(width, height, crop), wrap, first);
         cache.put(id, result);
         return result;
     }
 
-    record Words(SceneImage image) {
+    record Words(SceneImage image, int wrap, Words next) {
         void centre(SceneCanvas c, int middle, int cy, int maxWidth, SceneDraw style) {
             int w = Math.min(image.width(), maxWidth);
             int h = Math.min(image.height(), 18);
@@ -125,7 +144,7 @@ final class Lettering {
     private static final class Paper implements PixelCanvas {
         final int w, h;
         final int[] pixels;
-        int row;
+        int column, top, row;
         Paper(int width, int height) {
             w = width;
             h = height;

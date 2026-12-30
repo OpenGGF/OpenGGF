@@ -38,6 +38,65 @@ class HouseTest {
         assertEquals(Tug.Phase.PULL, p.h.tug.phase);
     }
 
+    @Test void theLivePromptsAloneCanGuideTheFirstCatch() {
+        p.enter();
+        House h = p.h;
+        for (int i = 0; i < 85 && h.journal.step == 0; i++) {
+            int dir = Prompt.direction(h.tug);
+            int lean = dir < 0 ? LEFT : dir > 0 ? RIGHT : 0;
+            var cue = Prompt.cue(h, dir);
+            int input = cue == null ? 0 : switch (cue) {
+                case HOLD -> A;
+                case PULL, BRACE, SWITCH -> lean;
+                case TAP -> lean | A;
+                case RELEASE, LIFT -> 0;
+                default -> fail("Unexpected first lesson prompt " + cue);
+            };
+            // Deliberately read each instruction for a moment before reacting.
+            p.waitFor(cue == Prompt.Cue.RELEASE ? 3 : 0);
+            p.hold(input, 12);
+        }
+        assertEquals(1, h.journal.step);
+        assertEquals(3, h.journal.courage);
+        p.press(START);
+        assertTrue(h.lit());
+        p.waitFor(230);
+        assertEquals(0, h.props.wind.breath);
+        assertEquals(0, h.props.wind.strength);
+        for (int i = 0; i < h.props.count; i++) {
+            assertFalse(h.props.pieces[i].loose);
+            assertEquals(h.props.pieces[i].homeY, h.props.pieces[i].y);
+        }
+    }
+
+    @Test void clockMailAndDustReactToPlayAndFreezeWithTheRoom() {
+        p.enter();
+        var props = p.h.props;
+        var letter = props.pieces[0];
+        int shelf = letter.y;
+        p.hold(LEFT, 20);
+        p.waitFor(15);
+        var trail = props.dust.motes[Dust.FLOATING];
+        assertTrue(trail.life > 0, "Dust should linger on the rug after the player stops");
+        p.walkTo(144);
+        p.hold(A, 64);
+        assertTrue(props.wind.strength > 0);
+        assertTrue(letter.y < shelf && !letter.loose, "The guest levitates the mail before the first flash");
+        p.waitFor(22);
+        assertTrue(props.door > 0);
+        assertTrue(letter.y < shelf);
+        int y = letter.y;
+        int x = trail.x;
+        p.press(B);
+        p.waitFor(100);
+        assertEquals(y, letter.y);
+        assertEquals(x, trail.x);
+        p.press(B);
+        p.waitFor(28);
+        assertNotEquals(y, letter.y);
+        assertNotEquals(x, trail.x);
+    }
+
     @Test void aNightFromTheTitleToTheLastStickerWithOneThumbButton() {
         p.firstWing();
         assertEquals(RESULTS, p.h.page);

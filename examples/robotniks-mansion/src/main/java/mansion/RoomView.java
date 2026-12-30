@@ -12,30 +12,65 @@ import static mansion.Tug.Phase.*;
  * All moving objects, including the individual beads, share the actor sheet.
  */
 final class RoomView {
+    private final SceneDraw inkPaint = SceneDraw.plain().withTint(INK);
+    private final SceneDraw headPaint = SceneDraw.plain().withTint(HEAD);
+    private final SceneDraw goldPaint = SceneDraw.plain().withTint(GOLD);
+    private final SceneDraw redPaint = SceneDraw.plain().withTint(RED);
+    private final SceneDraw cyanPaint = SceneDraw.plain().withTint(CYAN);
+    private final SceneDraw amberPaint = SceneDraw.plain().withTint(AMBER);
+
+    private final SceneDraw[][] dustPaint = new SceneDraw[3][6];
+
     private final Art a;
     private final House h;
+    private final PropView props;
+    private final Prompt prompt;
+    private final WindView wind;
+    private final SceneDraw[] shade = new SceneDraw[5];
     private Tug t;
     boolean touch;
 
     RoomView(Art art, House house) {
         a = art;
         h = house;
+        props = new PropView(art, house);
+        prompt = new Prompt(art, house);
+        wind = new WindView(art, house);
+        shade[0] = a.plain;
+        shade[1] = a.plain.withTint(0xffddddff);
+        shade[2] = a.plain.withTint(0xffbbbbff);
+        shade[3] = a.plain.withTint(0xff9999ee);
+        shade[4] = a.plain.withTint(0xff7766cc);
+        for (int level = 0; level < 6; level++) {
+            int alpha = (42 + level * 42) << 24;
+            dustPaint[Dust.BLUE][level] = a.plain.withTint(alpha | 0xa5edff);
+            dustPaint[Dust.GOLD][level] = a.plain.withTint(alpha | 0xffed92);
+            dustPaint[Dust.VIOLET][level] = a.plain.withTint(alpha | 0xb694dc);
+        }
     }
 
     void draw(SceneCanvas c, Lettering letters, boolean edge, boolean hud) {
         t = h.tug;
         int width = c.width();
-        int left = width >= 480 ? (480 - width) / 2 : Math.clamp(h.x - width / 2, 0, 480 - width);
-        int jolt = t.phase == HEAVE && t.age < 5 ? 2 - t.age : 0;
+        int focus = t.phase == HIDDEN ? h.x : t.focus;
+        int left = width >= 480 ? (480 - width) / 2 : Math.clamp(focus - width / 2, 0, 480 - width);
+        int jolt = t.phase == HEAVE && t.age < 5 ? 2 - t.age
+                : t.phase == PULL && t.tow.kickStarted() ? t.side * 2 : 0;
         left = Math.clamp(left + jolt, -160, 640 - width);
         light(c, left);
+        props.draw(c, left);
+        wind.room(c, left);
+        dust(c, left);
         int x = h.x - left;
         details(c, left);
         a.icon(c, 10, x, 185);
         if (!h.lit()) haunt(c, left);
         hero(c, x);
         if (t.phase != HIDDEN) action(c, left);
-        if (hud) hud(c, letters, edge);
+        if (hud) {
+            prompt.draw(c, left, letters);
+            hud(c, letters, edge);
+        }
     }
 
     private void light(SceneCanvas c, int left) {
@@ -44,18 +79,17 @@ final class RoomView {
         int source = 160 + left;
         boolean lighting = h.page != House.Page.ENCORE && t.phase == POP && h.journal.step + 1 == h.place().end && t.age >= 8;
         c.drawRegion(room, source, h.lit() ? 224 : 0, width, 224,
-                0, 0, width, 224, a.plain);
+                0, 0, width, 224, h.lit() ? a.plain : shade[h.props.wind.strength / 10]);
         if (lighting) {
             int r = (t.age - 8) * 13 + 32;
             int from = Math.max(0, h.x - left - r), to = Math.min(width, h.x - left + r);
             c.drawRegion(room, source + from, 224, to - from, 224, from, 0, to - from, 224, a.plain);
         }
-        if (h.lit() || lighting || t.phase == PEEK || h.missTime > 0) return;
+        if (h.lit() || lighting || t.phase != HIDDEN && t.phase != FLASH || h.missTime > 0) return;
         int length = h.journal.hose ? 165 : 114;
         boolean burst = t.phase == FLASH && t.age < 16;
-        int start = h.x + h.face * (nozzleOffset() - 1);
-        int centre = nozzleY();
-        int arc = h.journal.hose ? 38 : 28;
+        int start = h.x + h.face * (Light.offset(h) - 1);
+        int centre = Light.height(h);
         for (int i = 0; i < length; i += 4) {
             int step = Math.min(4, length - i);
             int x0 = h.face > 0 ? start + i : start - i - step;
@@ -63,9 +97,7 @@ final class RoomView {
             x0 = Math.max(left, x0);
             if (x0 >= x1) continue;
             int d = Math.min(i + step / 2, length - 1);
-            int radius = 9 + d * (burst ? 6 : 3) / 8;
-            int cap = Math.max(0, d - (length - arc));
-            radius -= radius * cap * cap / (arc * arc);
+            int radius = Light.radius(d, length, burst);
             int top = Math.max(0, centre - d / 3 - radius);
             int bottom = Math.min(199, centre - d / 3 + radius);
             c.drawRegion(room, 160 + x0, 224 + top, x1 - x0, bottom - top,
@@ -73,10 +105,28 @@ final class RoomView {
         }
     }
 
+    private void dust(SceneCanvas c, int left) {
+        Dust.Mote[] motes = h.props.dust.motes;
+        for (int i = 0; i < motes.length; i++) {
+            var p = motes[i];
+            if (p.life == 0) continue;
+            int x = (p.x >> 5) - left, y = p.y >> 5;
+            if (x < 0 || x >= c.width()) continue;
+            int level = Math.clamp((p.light + wave(h.clock + i * 7, 56, 16)) / 26, 0, 5);
+            if (level == 0 && i % 3 != 0) continue;
+            int size = level >= 2 && i % 4 != 0 ? 2 : 1;
+            SceneDraw colour = dustPaint[p.hue][level];
+            if (p.glint > 0) {
+                a.solid(c, x - 2, y, 5, 1, colour);
+                a.solid(c, x, y - 2, 1, 5, colour);
+            } else a.solid(c, x, y, size, i % 2 == 0 ? size : 1, colour);
+        }
+    }
+
     private void details(SceneCanvas c, int left) {
         int time = h.clock;
-        if (!h.lit() && h.missTime == 0 && t.phase != PEEK && t.phase != FLASH && t.phase != POP)
-            a.beam(c, h.x - left + h.face * (nozzleOffset() - 1), nozzleY(), h.face, h.journal.hose);
+        if (!h.lit() && h.missTime == 0 && t.phase == HIDDEN)
+            a.beam(c, h.x - left + h.face * (Light.offset(h) - 1), Light.height(h), h.face, h.journal.hose);
         Room room = h.place();
         int sx = room.secretX - left;
         if (!h.journal.found(room) && h.lit()) {
@@ -111,10 +161,6 @@ final class RoomView {
         if (h.atLeft() || h.atRight() && h.lit())
             a.icon(c, 14, (h.atLeft() ? 36 : 444) - left, 117 + wave(time, 24, 3));
         if (!h.lit()) {
-            for (int i = 0; i < 4; i++) {
-                int r = (time / 2 + i * 27) % 99;
-                a.icon(c, 21, h.x - left + h.face * (nozzleOffset() + r), nozzleY() - 2 - r / 3 + wave(time + 9 * i, 41, 3 + r / 6));
-            }
             int dir = t.home < h.x ? -1 : 1;
             int eyes = t.home - left;
             if (eyes < 16 || eyes > c.width() - 16)
@@ -135,6 +181,8 @@ final class RoomView {
             return;
         }
         if (t.phase == POP) return;
+        wind.guest(c, left);
+        wind.line(c, left);
         if (t.phase != PEEK && t.phase != SIP) line(c, left);
         int age = t.age;
         int frame = switch (t.phase) {
@@ -142,10 +190,12 @@ final class RoomView {
             case FLASH, HEAVE -> 4;
             case SIP -> 6;
             case SLIP -> 7;
-            default -> t.taut() ? 5 : time / 7 % 2;
+            case PULL -> t.tow.aboutToKick() ? 6 : t.tow.speed() > 22 ? 7 : t.braced() ? 5 : time / 7 % 2;
+            default -> time / 7 % 2;
         };
         int size = t.phase == SIP ? 64 - 56 * age / Tug.SIP : t.phase == PEEK ? Math.min(64, 26 + age * 2) : 64;
         if (t.guest == Tug.Guest.SERVICE) size += size / 5;
+        if (t.phase == PULL && t.tow.aboutToKick()) size += 9;
         int row = t.lid ? 3 : t.guest.ordinal();
         boolean hit = (t.phase == FLASH || t.phase == HEAVE) && age < 4;
         SceneDraw style = t.side > 0 ? hit ? a.flash : a.plain : hit ? a.flashFlip : a.flip;
@@ -160,37 +210,36 @@ final class RoomView {
     }
 
     private void line(SceneCanvas c, int left) {
-        int x1 = h.x - left + h.face * nozzleOffset(), dx = t.x - left - x1, dy = t.y - nozzleY();
-        int n = Math.max(5, (Math.abs(dx) + Math.abs(dy)) / 7);
-        int tone = t.canHeave() || t.phase == HEAVE ? 1 : t.phase == SLIP || t.stun > 0 ? 2 : 0;
-        int sag = t.taut() ? 0 : t.phase == CROSS ? -22 : 11;
-        int turn = h.clock * 3 % 8;
+        int x1 = h.x - left + h.face * Light.offset(h), dx = t.x - left - x1, dy = t.y - Light.height(h);
+        int n = Math.max(5, (Math.abs(dx) + Math.abs(dy)) / 8);
+        boolean pull = t.phase == PULL;
+        int filled = t.phase == HEAVE ? n : pull ? t.tow.progress(n) : 0;
+        boolean slipping = t.phase == SLIP || t.stun > 0;
+        int sag = t.phase == PULL ? Math.clamp(14 - t.tow.extension(), 0, 20) : t.phase == CROSS ? -22 : 11;
+        // The chain runs into the horn as Sonic gains ground and out
+        // through his hands when the guest gets the upper hand.
+        boolean dragging = pull && t.tow.sliding();
+        int turn = dragging ? 7 - h.clock * 3 % 8 : h.clock * 3 % 8;
         for (int i = 0; i < n; i++) {
             int r = 8 * i + 7 - turn, total = n * 8;
             int px = x1 + dx * r / total;
-            int py = nozzleY() + dy * r / total + 4 * sag * r * (total - r) / (total * total);
+            int py = Light.height(h) + dy * r / total + 4 * sag * r * (total - r) / (total * total);
+            int tone = slipping ? 2 : i < filled ? 1 : 0;
             int pulse = t.phase == HEAVE ? Math.abs(t.age - 3 - i * 9 / n) : 9;
-            a.bead(c, tone, px, py, pulse <= 2 ? 8 - pulse : tone == 1 ? 5 : 4);
+            int travelling = dragging ? n - 1 - t.age % n : -1;
+            a.bead(c, tone, px, py, pulse <= 2 ? 8 - pulse : i == travelling ? 6 : tone == 1 ? 5 : 4);
+            if (pull && i == filled && filled > 0 && !slipping) a.icon(c, 20, px, py);
         }
         if (t.phase == HEAVE && t.age > 2 && t.age < 14) {
             int k = t.age - 2;
-            a.icon(c, 22, x1 + dx * k / 11, nozzleY() + dy * k / 11);
+            a.icon(c, 22, x1 + dx * k / 11, Light.height(h) + dy * k / 11);
         }
-    }
-
-    // The braced pose leans forward, with the leading hand below the nose.
-    private int nozzleOffset() {
-        return (t.phase == HIDDEN || t.phase == PEEK ? 30 : 34) + (h.journal.hose ? 10 : 0);
-    }
-
-    private int nozzleY() {
-        return t.phase == HIDDEN || t.phase == PEEK ? 166 : 170;
     }
 
     private void hero(SceneCanvas c, int x) {
         int time = h.clock;
         int pose;
-        boolean skid = t.phase == SLIP || t.phase == PULL && t.grip < 5;
+        boolean skid = t.phase == SLIP || t.phase == PULL && (!t.braced() || t.tow.sliding());
         if (h.missTime > 0) pose = Art.HURT;
         else if (skid) pose = Art.SKID + time / 6 % 3;
         else if (t.phase == HEAVE && t.age > 4 && t.age < 15) pose = Art.SPIN + t.age % 5;
@@ -202,13 +251,20 @@ final class RoomView {
         int jump = h.missTime > 0 ? h.missTime * (36 - h.missTime) / 15 : 0;
         if (skid || t.phase == PULL || t.phase == HEAVE || Math.abs(h.speed) > 48) {
             int frame = time / 3 % 4;
-            a.icon(c, 24 + frame, x - h.face * (17 + frame * 3), 178 - frame, h.face > 0 ? a.flip : a.plain);
+            int behind = t.phase == PULL && t.tow.speed() < -8 || t.phase == HEAVE ? h.face : -h.face;
+            a.icon(c, 24 + frame, x + behind * (16 + frame * 3), 178 - frame, behind < 0 ? a.flip : a.plain);
+            if (skid && t.phase == PULL && t.tow.sliding()) {
+                for (int i = 0; i < 3; i++) {
+                    int k = (time + i * 5) % 13;
+                    a.icon(c, 21, x - h.face * (8 + k * 3), 183 - k * (13 - k) / 8);
+                }
+            }
         }
         a.actor(c, pose, x, (pose >= Art.SPIN ? 171 : 166) - jump, h.face);
         if (h.missTime == 0 && !h.lit()) {
             int wheel = t.canHeave() || t.phase == HEAVE ? 4 : time / (t.phase == HIDDEN ? 13 : 2) % 4;
-            if (h.journal.hose) a.coupling(c, x + h.face * 15, nozzleY(), h.face);
-            a.horn(c, x + h.face * (nozzleOffset() - 18), nozzleY(), h.face, wheel);
+            if (h.journal.hose) a.coupling(c, x + h.face * 15, Light.height(h), h.face);
+            a.horn(c, x + h.face * (Light.offset(h) - 18), Light.height(h), h.face, wheel);
         }
     }
 
@@ -234,12 +290,9 @@ final class RoomView {
                 if (age % 25 < 15) a.icon(c, 19, cx + (add ? 21 : 10), y - 17);
             }
         }
-        if (t.phase == PULL || t.phase == FLASH || t.phase == CROSS) {
-            int dir = -t.side;
-            if (t.phase == CROSS && age < Tug.CROSS / 2) dir = -dir;
-            int arrow = Math.clamp(x + dir * (39 + wave(h.clock, 18, 4)), 14, c.width() - 14);
-            a.icon(c, 12, arrow, 134, dir < 0 ? a.flip : a.plain);
-            if (t.canHeave()) a.icon(c, 19, jet, 170);
+        if (t.canHeave()) {
+            a.icon(c, 19, jet, 170);
+            if (t.goldAge <= 12) a.object(c, 8 + t.goldAge / 2, jet, 170);
         }
     }
 
@@ -248,25 +301,27 @@ final class RoomView {
         int x = Math.max((edge ? 0 : centre - 160) + 7, touch ? 39 : 7);
         int right = c.width() - x;
         int rw = letters.width(h.place()) + 16;
-        boolean pulling = t.phase != HIDDEN && t.phase != POP && t.phase != SIP;
+        boolean pulling = t.phase != HIDDEN && t.phase != PEEK && t.phase != POP && t.phase != SIP;
         boolean name = !pulling || right - rw > centre + 42;
         int gauge = touch && c.width() < 338 ? centre + 7 : centre;
         House.Tip tip = h.tip();
-        // All flat plates in one run, followed by the icons and finally the lettering.
-        band(c, x, 6, 86, 21, AMBER);
-        if (name) band(c, right - rw, 6, rw, 21, CYAN);
+        if (pulling && !t.lesson && t.phase != SLIP && t.phase != CROSS) tip = House.Tip.NONE;
+        if (tip == House.Tip.SEARCH || tip == House.Tip.UP) tip = House.Tip.NONE;
+        // Room, actors with instruments and HUD, then the translated labels.
+        band(c, x, 6, 86, 21, amberPaint);
+        if (name) band(c, right - rw, 6, rw, 21, cyanPaint);
         if (tip != House.Tip.NONE) {
             int w = letters.width(tip) + 20;
-            band(c, centre - w / 2, 198, w, 23, tip == House.Tip.TAP || tip == House.Tip.GOLD ? GOLD : CYAN);
+            band(c, centre - w / 2, 198, w, 23, tip == House.Tip.TAP || tip == House.Tip.GOLD ? goldPaint : cyanPaint);
         }
         if (pulling) {
             int w = 80, from = gauge - w / 2;
-            band(c, from, 7, w, 23, t.canHeave() ? GOLD : CYAN);
+            band(c, from, 7, w, 23, t.canHeave() ? goldPaint : cyanPaint);
             if (t.phase == PULL) {
-                int progress = Math.min(70, 70 * t.age / t.ready());
-                c.fill(from + 5, 24, progress, 3, t.canHeave() ? GOLD : CYAN);
-                if (t.taut() && !t.lesson)
-                    c.fill(from + 5, 24, (t.age - t.ready()) * 70 / t.window(), 3, RED);
+                int progress = t.tow.progress(70);
+                a.solid(c, from + 5, 24, progress, 3, t.canHeave() ? goldPaint : cyanPaint);
+                if (t.canHeave() && !t.lesson)
+                    a.solid(c, from + 5, 24, t.goldAge * 70 / t.window(), 3, redPaint);
             }
         }
         if (h.page == House.Page.ENCORE) a.icon(c, 19, x + 14, 16);
@@ -281,6 +336,7 @@ final class RoomView {
                 a.bead(c, i < t.hits ? 1 : 0, px, 16, i < t.hits ? 7 : 5);
             }
         }
+        prompt.caption(c, letters);
         if (h.page == House.Page.ENCORE) letters.practice(c, x + 50, 16);
         else letters.number(c, h.journal.bolts(), x + 75, 16);
         if (name) letters.room(c, h.place(), right - rw / 2, 16);
@@ -288,11 +344,11 @@ final class RoomView {
         if (h.slot.pending() || h.saveTime > 0) letters.save(c, h.slot.pending(), x + 43, 36);
     }
 
-    private void band(SceneCanvas c, int x, int y, int w, int height, int accent) {
-        c.fill(x + 2, y, w - 4, height, INK);
-        c.fill(x, y + 2, w, height - 4, INK);
-        c.fill(x + 3, y + 1, w - 6, 1, accent);
-        c.fill(x + 3, y + height - 2, w - 6, 1, HEAD);
+    private void band(SceneCanvas c, int x, int y, int w, int height, SceneDraw accent) {
+        a.solid(c, x + 2, y, w - 4, height, inkPaint);
+        a.solid(c, x, y + 2, w, height - 4, inkPaint);
+        a.solid(c, x + 3, y + 1, w - 6, 1, accent);
+        a.solid(c, x + 3, y + height - 2, w - 6, 1, headPaint);
     }
 
     static int wave(int time, int period, int r) {

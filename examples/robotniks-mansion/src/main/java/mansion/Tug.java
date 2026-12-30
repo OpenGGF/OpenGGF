@@ -3,7 +3,7 @@ package mansion;
 /**
  * One guest on the line. Positions are room pixels, time is in 60 Hz ticks.
  * Releasing the lamp both startles and latches, so one thumb stays on the pad.
- * The guest owns the rhythm. A held button cannot play the next beat.
+ * A guest can tow Sonic across the room. He has to win that ground back.
  */
 final class Tug {
     enum Guest { PORTER, SCARF, SERVICE }
@@ -14,19 +14,21 @@ final class Tug {
     static final int FIRST_PEEK = 16;
     static final int CLOSE = 54;
     static final int LATE = 94;
-    static final int READY = 34;
-    static final int FREEWHEEL = 6;
-    static final int HEAVE = 19;
-    static final int CROSS = 31;
+    static final int FREEWHEEL = 9;
+    static final int HEAVE = 27;
+    static final int CROSS = 54;
+    static final int SWING = 20;
+    static final int TURN = SWING + (CROSS - SWING) / 2;
     static final int SIP = 25;
     static final int POP = 66;
 
     Guest guest;
     Phase phase = Phase.HIDDEN;
     int age, home, side, sonic, x, y, startX, startY, reach;
-    int hits, needed, misses, strain, grip, stun, beat;
+    final Tow tow = new Tow();
+    int hits, needed, misses, strain, stun, goldAge, focus;
     boolean lesson, close, gold, lid;
-    private int lastLean, crossFrom;
+    private int crossFrom;
 
     void hide(Guest kind, int hidingPlace, boolean gentle, boolean longHose, boolean covered) {
         guest = kind;
@@ -35,7 +37,7 @@ final class Tug {
         lesson = gentle;
         reach = longHose ? LONG_REACH : SHORT_REACH;
         lid = covered;
-        hits = misses = strain = stun = beat = grip = 0;
+        hits = misses = strain = stun = goldAge = 0;
         close = gold = false;
         needed = lid ? 1 : switch (guest) {
             case PORTER -> 2;
@@ -53,9 +55,12 @@ final class Tug {
 
     boolean begin(int player, int facing) {
         if (phase != Phase.HIDDEN || !inReach(player, facing)) return false;
-        sonic = player;
+        focus = sonic = player;
         side = home == player ? facing : Integer.signum(home - player);
-        if (sonic + side * 92 < 16 || sonic + side * 92 > 464) side = -side;
+        // An ambush by a door needs room to run. The guest peeks around
+        // the other side of the horn before it bolts into the open room.
+        int end = sonic + side * (length() + 62);
+        if (end < 34 || end > 446) side = -side;
         enter(Phase.PEEK);
         return true;
     }
@@ -73,35 +78,25 @@ final class Tug {
         return guest == Guest.SCARF || guest == Guest.SERVICE && hits != 2;
     }
 
-    int ready() {
-        if (lesson && hits == 0) return READY + 12;
-        return guest == Guest.SERVICE && !lid && hits == 2 ? READY - 10 : READY;
-    }
-
     int window() {
-        int regular = guest == Guest.SERVICE && !lid ? 36 : guest == Guest.SCARF && hits > 0 ? 44 : 48;
+        int regular = guest == Guest.SERVICE && !lid ? 44 : guest == Guest.SCARF && hits > 0 ? 50 : 56;
         return regular + (close ? 9 : 0);
     }
 
-    boolean taut() {
-        return phase == Phase.PULL && age >= ready();
+    boolean braced() {
+        return phase == Phase.PULL && tow.braced() && stun == 0;
     }
 
     boolean canHeave() {
-        return taut() && grip >= 5 && lastLean > 0 && stun == 0;
+        return braced() && tow.wound();
     }
 
-    int length() {
-        return (lid ? 137 : 98) - Math.min(44, hits * 16);
+    private int length() {
+        return (lid ? 137 : 96) - Math.min(28, hits * 12);
     }
 
     int nozzle() {
         return sonic + side * (reach == LONG_REACH ? 44 : 34);
-    }
-
-    private void move(int dx) {
-        // Leave enough space for a legible run of rope on either side after a crossover.
-        sonic = Math.clamp(sonic + dx, side < 0 ? 113 : 32, side < 0 ? 448 : 367);
     }
 
     static int ease(int a, int b, int time, int total) {
@@ -139,21 +134,30 @@ final class Tug {
             }
             case PULL -> pull(horizontal, pressed);
             case CROSS -> {
-                // A turn by a wall carries Sonic a little way back onto the rug.
-                // Use fixed end points so flipping the nozzle cannot kink the flight.
-                if (age == CROSS / 2) side = -side;
-                int landingSide = age < CROSS / 2 ? -side : side;
-                int landing = Math.clamp(crossFrom, 121, 359);
-                sonic = ease(crossFrom, landing, age, CROSS);
-                x = ease(startX, landing + landingSide * length(), age, CROSS);
-                y = ease(startY, 111, age, CROSS) - arc(age, CROSS, 52);
+                // A run-up in the old direction gives the guest enough
+                // runway for its next dive even if the fight began by a door.
+                int old = age <= TURN ? side : -side;
+                if (age == TURN) side = -side;
+                int landing = Math.clamp(crossFrom + old * 35, 204, 276);
+                int pivot = landing + old * 92;
+                sonic = ease(crossFrom, landing, age, SWING + 8);
+                if (age < SWING) {
+                    x = ease(startX, pivot, age, SWING);
+                    y = ease(startY, 103, age, SWING);
+                } else {
+                    int t = age - SWING;
+                    x = ease(pivot, landing - old * length(), t, CROSS - SWING);
+                    y = 103 - arc(t, CROSS - SWING, 48);
+                }
                 if (age >= CROSS) startPull();
             }
             case HEAVE -> {
-                int t = Math.max(0, age - 4); // let the hit land before the recoil
-                if (t > 0 && t < 10) move(-side);
-                x = ease(startX, sonic + side * length(), t, HEAVE - 4);
-                y = ease(startY, 119, t, HEAVE - 4) - arc(t, HEAVE - 4, 11);
+                int t = Math.max(0, age - 4); // an instant of stillness before the spin
+                int finish = Math.clamp(crossFrom - side * 28, 32, 448);
+                sonic = ease(crossFrom, finish, t, HEAVE - 4);
+                int near = (reach == LONG_REACH ? 68 : 58) + (hits >= needed ? 0 : 4);
+                x = ease(startX, finish + side * near, t, HEAVE - 4);
+                y = ease(startY, 137, t, HEAVE - 4) - arc(t, HEAVE - 4, 17);
                 if (age >= HEAVE) {
                     if (hits >= needed) enter(Phase.SIP);
                     else if (changesSide()) enter(Phase.CROSS);
@@ -161,11 +165,13 @@ final class Tug {
                 }
             }
             case SLIP -> {
-                if (age < 16) move(side * 2);
-                x = ease(startX, sonic + side * length(), age, 21);
-                y = 112 + arc(age, 21, 13);
+                int end = Math.clamp(crossFrom + side * 36,
+                        side < 0 ? 34 + length() + 15 : 32, side > 0 ? 446 - length() - 15 : 448);
+                sonic = ease(crossFrom, end, age, 21);
+                x = ease(startX, end + side * length(), age, 21);
+                y = ease(startY, 112, age, 21) + arc(age, 21, 13);
                 if (age >= 21) {
-                    if (!lesson && strain >= 3) enter(Phase.ESCAPED);
+                    if (strain >= 3) enter(Phase.ESCAPED);
                     else startPull();
                 }
             }
@@ -179,6 +185,10 @@ final class Tug {
             }
             default -> { }
         }
+        // Stay with the rug during the struggle. Pan only when an actor
+        // approaches the edge of the narrowest supported view.
+        if (phase == Phase.POP) focus += Math.clamp(sonic - focus, -4, 4);
+        else focus = Math.clamp(focus, Math.max(sonic, x) - 121, Math.min(sonic, x) + 121);
     }
 
     private static int arc(int t, int duration, int height) {
@@ -186,38 +196,37 @@ final class Tug {
     }
 
     private void startPull() {
-        beat++;
-        grip = lastLean = stun = 0;
+        goldAge = stun = 0;
+        boolean chef = guest == Guest.SERVICE && !lid;
+        boolean feint = chef && hits == 2;
+        tow.latch(sonic, x, side, length(), feint ? 18 : hits == 0 ? 22 : 25,
+                chef ? 30 : 26, !lid && (chef || guest == Guest.PORTER && hits == 0 || guest == Guest.SCARF && hits == 1));
         enter(Phase.PULL);
     }
 
     private void pull(int horizontal, boolean pressed) {
-        if (horizontal == -side) {
-            grip = Math.min(24, grip + 2);
-            lastLean = 11; // a thumb can roll through the pad's dead zone
-        } else {
-            grip = Math.max(0, grip - (horizontal == side ? 3 : 1));
-            lastLean = horizontal == side ? 0 : Math.max(0, lastLean - 1);
-        }
-        int wind = ready();
-        if (age < wind && (age & 1) == 0) move(grip >= 5 ? -side : side);
-        x = ease(startX, sonic + side * (length() + 11), age, wind);
-        y = ease(startY, 101, age, wind) + Math.abs((age % 28) - 14) / 2;
+        tow.step(age, -side * horizontal, stun > 0);
+        sonic = tow.player(side);
+        x = tow.guest(side);
+        int floatY = 100 + Math.abs((age % 32) - 16) / 2;
+        int rise = Math.clamp(tow.speed() / 3, -14, 20);
+        y = ease(startY, floatY - rise + tow.progress(14), age, 14);
+        if (canHeave()) goldAge++;
+        else if (!tow.wound()) goldAge = 0;
         if (pressed && stun == 0) {
             if (canHeave()) {
                 hits++;
-                if (age > wind + 16) gold = false;
+                if (goldAge > 20) gold = false;
                 if (strain > 0) strain--;
                 enter(Phase.HEAVE);
                 return;
             }
-            // A premature jab makes the wheel freewheel briefly. The first lesson is patient.
+            // A premature jab coasts on the freewheel and gives up ground.
             if (!lesson) stun = FREEWHEEL;
         }
-        if (age >= wind + window() && !lesson) {
+        if (!lesson && (goldAge >= window() || age >= 180 && !canHeave())) {
             misses++;
             gold = false;
-            // A close startle banks one free miss.
             if (misses > 1 || !close) strain++;
             enter(Phase.SLIP);
         }

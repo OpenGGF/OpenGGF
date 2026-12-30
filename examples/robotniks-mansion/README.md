@@ -33,9 +33,14 @@ Walk towards the eyes. Hold the lamp button to shade the light, then let go
 when the guest peeks out. Wait for the gold glint for extra time. Wait too
 long and the guest gets to say boo first.
 
-Once the horn catches hold, lean away from the guest. Tap the same button
-when the line turns gold. Keep leaning and tap on the next beat. Watch
-where the guest lands. The first guest waits while you get the hang of it.
+Once the horn catches hold, lean away from the guest. The little pad above
+Sonic shows which way to pull. It turns green when you have it right.
+Watch the carpet. You can lose ground if you let go. Keep leaning and tap
+the lamp button each time the line fills with gold. A flying scarf can
+take the line right over your head. Follow the arrow to change sides.
+
+The first guest waits while you get the hang of it. You can practise
+with the same buttons on a keyboard, a pad or the touch overlay.
 
 A gold ribbon takes a close startle and quick pulls. Select a guest in the
 book for a free rematch, even in the middle of another catch. Once a room lights
@@ -54,12 +59,23 @@ stays untouched until you explicitly choose to start over.
 ## How it works
 
 - [Tug](src/main/java/mansion/Tug.java) handles a single catch in 60 Hz ticks.
-  [House](src/main/java/mansion/House.java) owns the controls, rooms and pages.
+  [Tow](src/main/java/mansion/Tow.java) models a loose line under tension,
+  shoe grip and two independent velocities. The reel measures the distance
+  won back from the guest. [House](src/main/java/mansion/House.java) owns
+  the controls, rooms and pages. [Prompt](src/main/java/mansion/Prompt.java)
+  reads the same state to show the next input and acknowledge a held direction.
 - [Journal](src/main/java/mansion/Journal.java) stores stable room names and a
   versioned checkpoint. Doors and brass nuts follow the guests already found.
 - [Art](src/main/java/mansion/Art.java) assembles one sheet on scene entry.
   [RoomView](src/main/java/mansion/RoomView.java) cuts the torch beam from
-  the lit half of each plate. There is no moving texture to upload.
+  the lit half of each plate. [RoomProps](src/main/java/mansion/RoomProps.java)
+  keeps a fixed pool of loose objects. A faint draught gives away a hiding
+  guest. The fight lifts the china and pulls the curtains. Each room settles
+  again as the lights come on.
+- The budget at 60 Hz is 16.67 ms per frame. The target for the mod itself
+  is 2.5 ms to update and record a catch, six draws or fewer, no allocations
+  in steady play and no texture uploads during a fight. The host owns its
+  draw command list. Room changes load a new static plate.
 - [NightWalk](src/test/java/mansion/NightWalk.java) plays through with button
   inputs. [HouseTest](src/test/java/mansion/HouseTest.java) also interrupts a
   catch and exercises damaged, newer and unwritable saves.
@@ -77,6 +93,7 @@ studies only. No concept pixels are included.
 | `hall.png`, `cloak.png`, `parlour.png`, `banquet.png` | Built up furniture, curtains, architecture and patterned tiles. Painted moonlight and shadow with separate palette ramps for each light state. |
 | `guests.png` | Drew the guests, poses, facial expressions and the lid in 64-pixel cells. |
 | `kit.png`, `details.png` | Drew the horn, wheels, coupling, invitation, sparkles, beam stipple, trinkets and catch effects. Aligned the horn to enlarged native hand positions in a local preview. |
+| `props.png` | Drew the letters, cups, hats, clock parts, paintings, curtain hems, control symbols and wind strokes. Drew and inspected the rotations on the same grid. |
 | `kitchen.png` | Drew a copper stove, crockery and workbench around a chalk drawing of the horn. |
 | `manor.png`, `lettering.png` | Drew the moonlit house, trees and ironwork and lettered the sign from original pixel alphabets. |
 | `album.png` | Drew a stitched album, brass clasps and ribbons, then made miniature versions of the rooms for the cutaway map. |

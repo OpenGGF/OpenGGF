@@ -24,7 +24,7 @@ class TugTest {
 
     private void heave(int pull) {
         until(PULL);
-        for (int i = 0; i < tug.ready(); i++) tug.step(pull, false, false);
+        for (int i = 0; i < 170 && !tug.canHeave(); i++) tug.step(pull, false, false);
         tug.step(pull, true, true);
         assertEquals(HEAVE, tug.phase);
     }
@@ -45,6 +45,27 @@ class TugTest {
         until(CAUGHT);
     }
 
+    @Test void aSurgeDragsEvenABracedPlayerAndTheReelCanUnwind() {
+        start(PORTER, true, 65);
+        until(PULL);
+        int start = tug.sonic;
+        int peak = start;
+        for (int i = 0; i < 140 && tug.tow.progress(100) < 38; i++) {
+            tug.step(-1, false, false);
+            peak = Math.max(peak, tug.sonic);
+        }
+        assertTrue(peak - start > 40, "The guest should tow Sonic before his shoes grip");
+        assertTrue(peak - tug.sonic > 18);
+        int reclaimed = tug.tow.progress(100);
+        int atRelease = tug.sonic;
+        for (int i = 0; i < 25; i++) tug.step(0, false, false);
+        assertTrue(tug.sonic > atRelease);
+        assertTrue(tug.tow.progress(100) < reclaimed);
+        assertFalse(tug.canHeave());
+        heave(-1);
+        assertEquals(1, tug.hits);
+    }
+
     @Test void scarfCrossesTwiceAndRewardsACloseFlash() {
         start(SCARF, false, 60);
         heave(-1);
@@ -56,6 +77,16 @@ class TugTest {
         assertTrue(tug.gold);
     }
 
+    @Test void reachingGoldAtTheWallThenDroppingThePadCannotFreezeARegularFight() {
+        tug.hide(PORTER, 96, false, false, false);
+        assertTrue(tug.begin(32, 1));
+        for (int i = 0; i < 35; i++) tug.step(0, true, false);
+        for (int i = 0; i < 200 && !tug.canHeave(); i++) tug.step(-1, false, false);
+        assertTrue(tug.canHeave());
+        for (int i = 0; i < 850; i++) tug.step(0, false, false);
+        assertEquals(ESCAPED, tug.phase);
+    }
+
     @Test void waitingTooLongOrPullingInTheWrongDirectionLetsAGuestGetAway() {
         start(SCARF, false, 8);
         assertEquals(HIDDEN, tug.phase);
@@ -63,7 +94,7 @@ class TugTest {
         assertEquals(ESCAPED, tug.phase);
         start(SCARF, false, 28);
         heave(-1);
-        for (int i = 0; i < 400; i++) tug.step(-1, false, i % 5 == 0);
+        for (int i = 0; i < 800; i++) tug.step(-1, false, i % 5 == 0);
         assertEquals(ESCAPED, tug.phase);
         assertEquals(1, tug.hits);
     }

@@ -193,101 +193,141 @@
   "@place.banquet": {
     "description": "Name of one room on the house map. About 15 letters."
   },
+  "cue.hold": "Hold",
+  "@cue.hold": {
+    "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
+  },
+  "cue.release": "Let go!",
+  "@cue.release": {
+    "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
+  },
+  "cue.pull": "Pull",
+  "@cue.pull": {
+    "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
+  },
+  "cue.brace": "Hold",
+  "@cue.brace": {
+    "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
+  },
+  "cue.switch": "Switch",
+  "@cue.switch": {
+    "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
+  },
+  "cue.tap": "Tap!",
+  "@cue.tap": {
+    "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
+  },
+  "cue.lift": "Lift",
+  "@cue.lift": {
+    "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
+  },
+  "cue.open": "Enter",
+  "@cue.open": {
+    "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
+  },
+  "cue.search": "Search",
+  "@cue.search": {
+    "description": "Short imperative beside a live key or D-pad. Aim for one word. The release command means lift your finger."
+  },
   "tip.look": "Follow the eyes",
   "@tip.look": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.nearer": "Get closer to the eyes",
   "@tip.nearer": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
-  "tip.hold": "Hold to hide the light",
+  "tip.hold": "Hide the light",
   "@tip.hold": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.wait": "Wait for the glint…",
   "@tip.wait": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
-  "tip.gold": "Let go for gold!",
+  "tip.gold": "Flash the lamp!",
   "@tip.gold": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
-  "tip.left": "Pull left!",
+  "tip.left": "Lean left and hold",
   "@tip.left": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
-  "tip.right": "Pull right!",
+  "tip.right": "Lean right and hold",
   "@tip.right": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
-  "tip.keep": "Keep pulling…",
+  "tip.dig": "Hold against the pull",
+  "@tip.dig": {
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
+  },
+  "tip.keep": "Fill the line with gold",
   "@tip.keep": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
-  "tip.tap": "Tap now!",
+  "tip.tap": "Keep leaning and tap!",
   "@tip.tap": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
-  "tip.turn": "Switch sides!",
+  "tip.turn": "Reverse your grip!",
   "@tip.turn": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
-  "tip.again": "Lean away!",
+  "tip.again": "Wait for the gold line",
   "@tip.again": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.secret": "Sticker found!",
   "@tip.secret": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.search": "Search",
   "@tip.search": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.sparkle": "Look for the sparkle",
   "@tip.sparkle": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.next": "Next door on the right",
   "@tip.next": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.lid": "Lid off!",
   "@tip.lid": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.up": "Go through",
   "@tip.up": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.locked": "Guests still hiding!",
   "@tip.locked": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.back": "Go back",
   "@tip.back": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.to_lab": "To the kitchen",
   "@tip.to_lab": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.caught": "Got you!",
   "@tip.caught": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.foil": "Gold sticker!",
   "@tip.foil": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "tip.flee": "It got away!",
   "@tip.flee": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
-  "tip.roll": "Give it a spin!",
+  "tip.roll": "Good pull!",
   "@tip.roll": {
-    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, gold, tap and search."
+    "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
   "who.robotnik": "Robotnik",
   "@who.robotnik": {
@@ -418,7 +458,7 @@
   "@help.pull": {
     "description": "A short lesson. One paragraph per page. Button labels come from the current controls."
   },
-  "help.pull_body": "Hold the direction away from the ghost. Tap {key} as the line turns gold. Keep pulling and tap again on the next beat. If it flies over you, change sides!",
+  "help.pull_body": "Hold away from the ghost. It’ll drag you! Pull back until the whole line shines gold, then tap {key}. If it flies over you, change sides.",
   "@help.pull_body": {
     "description": "A short lesson. One paragraph per page. Button labels come from the current controls.",
     "placeholders": {

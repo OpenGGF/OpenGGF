@@ -14,18 +14,22 @@ import static mansion.Tug.Phase.*;
 final class House {
     enum Page { TITLE, REPLACE, STORY, ROOM, ENCORE, PAUSE, MAP, LAB, BOOK, RESULTS, HOW, SAVE_ERROR, LEAVE }
     enum Line { INVITATION, SONIC, TAILS, PORTER, SCARF, PART, HOSE, LID, SUPPER, TEA }
-    enum Tip { NONE, LOOK, NEARER, HOLD, WAIT, GOLD, LEFT, RIGHT, KEEP, TAP, TURN, AGAIN,
+    enum Tip { NONE, LOOK, NEARER, HOLD, WAIT, GOLD, LEFT, RIGHT, DIG, KEEP, TAP, TURN, AGAIN,
         SECRET, SEARCH, SPARKLE, NEXT, UP, LID, LOCKED, BACK, TO_LAB, CAUGHT, FOIL, FLEE, ROLL }
     // Driver SFX queue numbers, all from the running S3&K game.
     static final int RING = 0x33, SKID = 0x36, BUBBLE = 0x38, FLASH_SOUND = 0x42, SPIN = 0x3c,
             GRAB = 0x4a, POP_SOUND = 0x63, CLICK = 0x5b, PAGE = 0x56,
-            CROSS_SOUND = 0x51, TICK = 0x65, CLUNK = 0x49, DOOR = 0x58, FIT = 0x3a;
+            CROSS_SOUND = 0x51, TICK = 0x65, CLUNK = 0x49, DOOR = 0x58, FIT = 0x3a,
+            WIND = 0xce, GALE = 0xcf;
+    private static final int FOYER_START = 144;
     static final int ACTION = A | C;
     static final int ACCEPT = ACTION | START;
 
     final Room[] rooms = Room.values();
     private final Tug live = new Tug(), practice = new Tug();
     Tug tug = live;
+    private final RoomProps furniture = new RoomProps(), rehearsal = new RoomProps();
+    RoomProps props = furniture;
     private Visit suspended;
     private record Visit(int x, int facing, int speed, int clock, int tipTicks, int shine, int glow, int missTime) { }
     final ModSaveSlot<Journal> slot;
@@ -39,6 +43,8 @@ final class House {
     private int position, parentCursor, interruptedCursor;
     boolean hasSave, mustReplace;
     private boolean waitRelease;
+    boolean actionHeld;
+    int lean;
 
     House(ModStorage storage) {
         slot = new ModSaveSlot<>(storage, "night.sav", "night.bak", new Journal.Codec());
@@ -93,17 +99,18 @@ final class House {
         if (mustReplace) slot.allowReplacement();
         journal = new Journal();
         book = 0;
-        spawn(Room.HALL, 112, 1);
+        spawn(Room.HALL, FOYER_START, 1);
         show(Line.INVITATION);
         save();
     }
 
     private void continueNight() {
         if (journal.inLab) lab(null);
-        else spawn(journal.room, journal.step == 0 ? 112 : 67, 1);
+        else spawn(journal.room, journal.step == 0 ? FOYER_START : 67, 1);
     }
 
     private void spawn(Room room, int start, int facing) {
+        props.set(room);
         journal.room = room;
         journal.inLab = false;
         position = start * 16;
@@ -169,17 +176,20 @@ final class House {
         return switch (tug.phase) {
             case HIDDEN -> {
                 if (atSecret()) yield Tip.SEARCH;
+                if (inReach() && missTime == 0) yield Tip.HOLD;
                 if (atRight() && lit()) yield journal.room == Room.TEA && canBuy()
                         || journal.room == Room.DINING ? Tip.TO_LAB : Tip.UP;
                 if (atLeft()) yield journal.room == Room.HALL ? Tip.TO_LAB : Tip.BACK;
                 if (lit() && !journal.found(journal.room)) yield Tip.SPARKLE;
                 if (lit()) yield journal.room == Room.DINING ? Tip.TO_LAB : Tip.NEXT;
-                if (inReach()) yield Tip.HOLD;
                 yield Tip.LOOK;
             }
             case PEEK -> tug.age < Tug.FIRST_PEEK ? Tip.HOLD : tug.age < Tug.CLOSE ? Tip.WAIT : Tip.GOLD;
-            case FLASH, PULL -> tug.canHeave() ? Tip.TAP
-                    : tug.grip >= 5 && !tug.taut() ? Tip.KEEP : tug.side > 0 ? Tip.LEFT : Tip.RIGHT;
+            case FLASH, PULL -> {
+                if (tug.canHeave()) yield Tip.TAP;
+                if (!tug.braced()) yield tug.side > 0 ? Tip.LEFT : Tip.RIGHT;
+                yield tug.tow.sliding() || tug.tow.aboutToKick() ? Tip.DIG : Tip.KEEP;
+            }
             case CROSS -> Tip.TURN;
             case SLIP -> Tip.AGAIN;
             case HEAVE -> Tip.ROLL;
@@ -199,6 +209,10 @@ final class House {
         if ((repeated & (RIGHT | DOWN)) != 0) direction++;
         boolean back = (pressed & B) != 0;
         boolean yes = !back && (pressed & ACCEPT) != 0;
+        if (playing()) {
+            lean = horizontal(held);
+            actionHeld = (held & ACTION) != 0;
+        }
         if ((held & ACTION) == 0) waitRelease = false;
         if (!playing() && (yes || back)) sound = back ? PAGE : GRAB;
         switch (page) {
@@ -317,6 +331,16 @@ final class House {
             }
             case LEAVE -> { }
         }
+        if (playing()) {
+            RoomProps.Kind hit = props.step(tug, clock, !lit() && missTime == 0);
+            props.dust.step(this);
+            if (hit != null && sound == 0) sound = switch (hit) {
+                case COG, BELL -> CLICK;
+                case BOOK -> PAGE;
+                case CUP, POT, VASE -> BUBBLE;
+                default -> 0;
+            };
+        }
     }
 
     boolean canPractise() { return cursor < Journal.GUESTS && journal.sticker(cursor); }
@@ -326,18 +350,21 @@ final class House {
     private void startPractice() {
         suspended = new Visit(x, face, speed, clock, tipTicks, shine, glow, missTime);
         tug = practice;
+        props = rehearsal;
         tug.hide(Tug.Guest.values()[cursor], 240, false, journal.hose, false);
         x = 142;
         face = 1;
         speed = clock = tipTicks = shine = glow = missTime = 0;
         waitRelease = true;
         open(Page.ENCORE, cursor);
+        props.set(place());
     }
 
     private void endPractice(boolean won) {
         int flag = 1 << practice.guest.ordinal();
         boolean foil = won && practice.gold && (journal.foil & flag) == 0;
         tug = live;
+        props = furniture;
         x = suspended.x;
         face = suspended.facing;
         speed = suspended.speed;
@@ -506,9 +533,14 @@ final class House {
             }
         } else if (tug.canHeave() && !taut) sound = TICK;
         else if (tug.stun == Tug.FREEWHEEL) sound = CLUNK;
+        else if (tug.phase == PULL && tug.tow.kickStarted()) sound = SKID;
         else if (tug.phase == PEEK && tug.age == Tug.CLOSE) sound = RING;
         else if (tug.phase == POP && tug.age == 18) sound = BUBBLE;
         else if (tug.phase == HEAVE && tug.age == 6) sound = RING;
+        else if (tug.phase == PEEK && tug.age == 25) sound = WIND;
+        else if (tug.phase == PULL && tug.age % 18 == 8 && !tug.canHeave())
+            sound = tug.tow.kicking() ? GALE : WIND;
+        else if (tug.phase == SIP && tug.age == 4) sound = GALE;
     }
 
     private void escaped() {
