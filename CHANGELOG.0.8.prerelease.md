@@ -59,6 +59,9 @@ under the matching area heading; see the
 - On **Android**, Sonic CD now sends level art to the graphics chip in batches.
   Sonic 2 does the same for competition, special stage results and Hill Top's
   scrolling scenery. This cuts hundreds of small uploads when a level starts.
+- With the frame limit on **Auto**, a screen switching between 60 and 120 Hz
+  could briefly starve the audio queue. The game now keeps its update clock
+  running while it checks the new refresh rate.
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound. This now includes **Sonic CD** disc music
   and sound effects. Videos still play their sound on the game thread.
