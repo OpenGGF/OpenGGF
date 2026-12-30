@@ -229,6 +229,8 @@ public final class StageplayLiveWorld implements AutoCloseable {
         config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
         config.setSessionOverride(SonicConfiguration.LIVE_REWIND_ENABLED, false);
         config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, false);
+        // A directed scene supplies a fixed picture even when the player's own sessions follow the window.
+        config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3");
         config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, Math.max(320, document.width()));
         // A camera key is the top-left of the authored picture, so the simulation window is
         // the whole picture. A player's NATIVE widescreen preference would keep a 320-pixel

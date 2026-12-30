@@ -16,6 +16,14 @@ public final class SimulationViewport {
     /** The width camera, placement windows and on-screen tests must use. */
     public static int width(SonicConfigurationService config) {
         int display = config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);
+        return width(display, config);
+    }
+
+    /** A device's shape must not change which objects run or how a recording plays. */
+    public static int width(int display, SonicConfigurationService config) {
+        if (WidescreenAspect.FILL_SCREEN.name().equalsIgnoreCase(config.getString(SonicConfiguration.DISPLAY_ASPECT))) {
+            return width(display, WidescreenDrawMode.NATIVE);
+        }
         return width(display, WidescreenDrawMode.parse(config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE)));
     }
 

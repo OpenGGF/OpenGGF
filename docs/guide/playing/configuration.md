@@ -504,7 +504,7 @@ confirmation appears in the bottom-left corner. The key can be rebound with
 
 Choose **Settings → Display → Aspect ratio**, or override it for one game in
 **Game Setup**. Native 4:3, 16:10 and 16:9 are supported presentation targets;
-21:9 and 32:9 remain experimental. Support does not imply every route, boss,
+Fill the screen, 21:9 and 32:9 are experimental. Support does not imply every route, boss,
 character and donor combination has been verified at that width.
 
 For a global 16:9 setting:
@@ -523,6 +523,21 @@ Available presets:
 | `"WIDE_16_9"` | 400 | Primary widescreen target |
 | `"ULTRA_21_9"` | 528 | Experimental; best-effort coverage |
 | `"SUPER_32_9"` | 800 | Experimental; exploratory coverage |
+| `"FILL_SCREEN"` | 320–800 | Experimental. Chooses a width for the current window or screen. |
+
+### Fill the screen
+
+Choose **Fill the screen** for a wider view without stretching or cropping.
+With **Fit** on a 1600 × 720 phone, the game shows 496 × 224 pixels with just
+three screen pixels left on each side. A 1340 × 800 tablet shows 368 × 224.
+The width changes in steps of 16. **Integer** can pick a different width to
+keep each game pixel a whole number of screen pixels across.
+
+If you resize the window, change display mode or fold the device, the current
+picture scales to fit. To pick a new width, launch a game or return to the hub
+and resume an ordinary level. A suspended special stage keeps its original
+width. Fill keeps the gameplay area at 320 pixels wide, even if you chose Edge
+for fixed presets. A mod can still require a particular width.
 
 ### Same game at every width
 

@@ -1717,7 +1717,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 		if (window != null && surfaceAvailable && !contextLost) {
 			DisplayWindowFit.apply(window, window.windowed()
-					&& configService.getBoolean(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE),
+					&& configService.getBoolean(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE)
+					&& !WidescreenAspect.FILL_SCREEN.name().equalsIgnoreCase(configService.getString(SonicConfiguration.DISPLAY_ASPECT)),
 					(int) realWidth, (int) realHeight);
 			FramebufferDimensions framebuffer = readCurrentFramebufferDimensions();
 			windowWidth = framebuffer.width();

@@ -1,6 +1,7 @@
 package com.openggf.configuration;
 
 import com.openggf.DisplayViewport;
+import com.openggf.platform.HostWindow;
 
 /**
  * Pure window-sizing policy for display aspect presets.
@@ -22,12 +23,45 @@ public final class DisplayWindowPolicy {
     public record Resolved(int pixelWidth, int windowWidth, int windowHeight) {
     }
 
-    /** Use the same framebuffer bounds for the setup guide's previews and recommendation as for gameplay. */
-    public static DisplayViewport.Bounds gameplayBounds(int width, int height, WidescreenAspect aspect, boolean integer) {
-        return DisplayViewport.fitEdgeToEdge(width, height, aspect.pixelWidth(), PIXEL_HEIGHT, integer);
+    /** Gameplay covers the whole surface on edge-to-edge devices. Menus and controls use their own safe area. */
+    public static HostWindow.Size gameplaySurface(HostWindow window) {
+        if (window == null) return null;
+        var size = window.framebufferSize();
+        if (size == null || size.width() <= 0 || size.height() <= 0) return null;
+        if (window.edgeToEdge()) return size;
+        var safe = window.safeArea();
+        if (safe == null) return size;
+        return new HostWindow.Size(Math.max(1, size.width() - safe.left() - safe.right()),
+                Math.max(1, size.height() - safe.top() - safe.bottom()));
     }
 
-    /** The largest displayed picture at the player's scale setting. Prefer the narrower view on a tie. */
+    /**
+     * Pick the aligned width that leaves the fewest unused pixels at the selected scale.
+     * In particular a slightly wider view can cost an entire step of integer scaling.
+     * This runs only at display resolution or in the guide, never in the gameplay loop.
+     */
+    static int fillWidth(int width, int height, boolean integer) {
+        int best = WidescreenAspect.NATIVE_4_3.pixelWidth();
+        if (width <= 0 || height <= 0) return best;
+        long coverage = 0;
+        for (int candidate = best; candidate <= WidescreenAspect.SUPER_32_9.pixelWidth(); candidate += 16) {
+            var bounds = DisplayViewport.fitEdgeToEdge(width, height, candidate, PIXEL_HEIGHT, integer);
+            long pixels = (long) bounds.width() * bounds.height();
+            if (pixels > coverage) {
+                coverage = pixels;
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    /** Use the same framebuffer bounds for the setup guide's previews and recommendation as for gameplay. */
+    public static DisplayViewport.Bounds gameplayBounds(int width, int height, WidescreenAspect aspect, boolean integer) {
+        int logical = aspect == WidescreenAspect.FILL_SCREEN ? fillWidth(width, height, integer) : aspect.pixelWidth();
+        return DisplayViewport.fitEdgeToEdge(width, height, logical, PIXEL_HEIGHT, integer);
+    }
+
+    /** The largest displayed picture at the player's scale setting. Keep the fixed preset on a tie. */
     public static WidescreenAspect bestFit(int width, int height, boolean integer) {
         if (width <= 0 || height <= 0) throw new IllegalArgumentException("Empty display surface");
         WidescreenAspect best = WidescreenAspect.NATIVE_4_3;
@@ -45,6 +79,16 @@ public final class DisplayWindowPolicy {
 
     public static Resolved resolve(WidescreenAspect aspect, boolean autosize,
             int currentWindowWidth, int currentWindowHeight) {
+        return resolve(aspect, autosize, currentWindowWidth, currentWindowHeight, null, false);
+    }
+
+    static Resolved resolve(WidescreenAspect aspect, boolean autosize, int currentWindowWidth, int currentWindowHeight,
+                            HostWindow.Size surface, boolean integer) {
+        if (aspect == WidescreenAspect.FILL_SCREEN) {
+            int width = surface == null ? currentWindowWidth : surface.width();
+            int height = surface == null ? currentWindowHeight : surface.height();
+            return new Resolved(fillWidth(width, height, integer), currentWindowWidth, currentWindowHeight);
+        }
         int pixelWidth = aspect.pixelWidth();
         // Derive the window only when opting into a WIDESCREEN preset with
         // autosize on. NATIVE_4_3 (and autosize-off) preserve the caller's

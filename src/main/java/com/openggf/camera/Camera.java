@@ -1280,9 +1280,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 
 	private void applyViewportWidths(SonicConfigurationService config) {
 		presentationWidth = config.getShort(SonicConfiguration.SCREEN_WIDTH_PIXELS);
-		width = (short) com.openggf.configuration.SimulationViewport.width(presentationWidth,
-				com.openggf.configuration.WidescreenDrawMode.parse(
-						config.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE)));
+		width = (short) com.openggf.configuration.SimulationViewport.width(presentationWidth, config);
 		if (presentationWidth < width) presentationWidth = width;
 	}
 

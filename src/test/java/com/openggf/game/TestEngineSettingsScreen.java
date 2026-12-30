@@ -389,7 +389,7 @@ class TestEngineSettingsScreen {
         assertTrue(f.descriptionLines().contains("Save your changes and return to the menu."));
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
-        assertEquals(List.of(EngineSettingLabels.description(DISPLAY_ASPECT)), f.descriptionLines());
+        assertEquals(EngineSettingLabels.description(DISPLAY_ASPECT), String.join(" ", f.descriptionLines()));
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_UP);
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_UP);
         f.padPress(GLFW_GAMEPAD_BUTTON_A);

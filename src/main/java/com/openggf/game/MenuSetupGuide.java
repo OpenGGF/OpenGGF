@@ -637,9 +637,15 @@ public final class MenuSetupGuide {
             case STOCK -> UiMessages.text("menu.setup.style.stock_note");
             case BALANCED, ENHANCED -> {
                 String ratio = (String) preset.writes(previewAspect()).get(SonicConfiguration.DISPLAY_ASPECT);
+                String picture = HubSetupChips.aspectLabel(ratio);
+                if (surface != null && WidescreenAspect.FILL_SCREEN.name().equals(ratio)) {
+                    var bounds = DisplayWindowPolicy.gameplayBounds(surface.width(), surface.height(),
+                            WidescreenAspect.FILL_SCREEN, integerScaling);
+                    picture = bounds.width() + " × " + bounds.height();
+                }
                 yield UiMessages.text(preset == SetupGuidePreset.BALANCED
                         ? "menu.setup.style.balanced_note" : "menu.setup.style.enhanced_note",
-                        Map.of("aspect", HubSetupChips.aspectLabel(ratio)));
+                        Map.of("aspect", picture));
             }
             case MULTIPLAYER -> UiMessages.text("menu.setup.style.multiplayer_note");
         };
@@ -683,6 +689,7 @@ public final class MenuSetupGuide {
             case "WIDE_16_10" -> UiMessages.text("settings.value.WIDE_16_10");
             case "WIDE_16_9" -> UiMessages.text("settings.value.WIDE_16_9");
             case "ULTRA_21_9" -> UiMessages.text("settings.value.ULTRA_21_9");
+            case "FILL_SCREEN" -> UiMessages.text("settings.value.FILL_SCREEN");
             case "SUPER_32_9" -> UiMessages.text("settings.value.SUPER_32_9");
             case "NATIVE" -> UiMessages.text("settings.value.NATIVE");
             case "EDGE" -> UiMessages.text("settings.value.EDGE");
@@ -1158,7 +1165,7 @@ public final class MenuSetupGuide {
                 Map.of("size", surface.width() + " × " + surface.height()));
         String warning = UiMessages.text("launch.ui.21_9_and_32_9_are_experimental");
         int y = paragraph(font, prompt, x, MenuChrome.HEADER_H + 6, w, MenuChrome.TEXT, true) + 6;
-        int gap = 5;
+        int gap = 3;
         int room = BOTTOM - y - paragraphHeight(warning, w) - 7;
         int h = (room + gap) / ASPECTS.size() - gap;
         for (int i = 0; i < ASPECTS.size(); i++) {

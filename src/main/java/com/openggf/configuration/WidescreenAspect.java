@@ -13,7 +13,9 @@ public enum WidescreenAspect {
     WIDE_16_10(352),
     WIDE_16_9(400),
     ULTRA_21_9(528),
-    SUPER_32_9(800);
+    SUPER_32_9(800),
+    /** Use the available surface at launch. A caller without a surface gets the native width. */
+    FILL_SCREEN(320);
 
     private static final Logger LOGGER = Logger.getLogger(WidescreenAspect.class.getName());
 
@@ -25,6 +27,11 @@ public enum WidescreenAspect {
 
     public int pixelWidth() {
         return pixelWidth;
+    }
+
+    /** Capture tools and mods request a fixed width, independent of the host window. */
+    public boolean matchesFixedWidth(int width) {
+        return this != FILL_SCREEN && pixelWidth == width;
     }
 
     /** Parses a preset name (case-insensitive). Unknown/invalid values warn and fall back to NATIVE_4_3. */

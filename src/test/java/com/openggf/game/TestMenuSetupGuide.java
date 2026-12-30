@@ -190,7 +190,7 @@ class TestMenuSetupGuide {
             ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9",
                     SonicConfiguration.LAUNCH_S2_ASPECT, "WIDE_16_10"));
             var guide = atStyle(new SetupGuideSession(false));
-            assertTrue(draw(guide).texts.stream().anyMatch(t -> t.text().startsWith("21:9 picture")));
+            assertTrue(draw(guide).texts.stream().anyMatch(t -> t.text().startsWith("2391 × 1080 picture")));
             key(guide, input, GLFW_KEY_ENTER);
             assertEquals(MenuSetupGuide.Step.ASPECT, guide.step());
             var page = draw(guide);
@@ -198,21 +198,51 @@ class TestMenuSetupGuide {
             assertTrue(page.texts.stream().anyMatch(t -> t.text().equals("BEST FIT")));
             key(guide, input, GLFW_KEY_ENTER);
             assertEquals(MenuSetupGuide.Step.READY, guide.step());
-            assertTrue(draw(guide).texts.stream().anyMatch(t -> t.text().equals("ULTRA-WIDE 21:9")));
+            assertTrue(draw(guide).texts.stream().anyMatch(t -> t.text().equals("FILL THE SCREEN")));
             assertEquals("WIDE_16_9", saved().getString(SonicConfiguration.DISPLAY_ASPECT));
             key(guide, input, GLFW_KEY_ENTER);
             var file = saved();
-            assertEquals("ULTRA_21_9", file.getString(SonicConfiguration.DISPLAY_ASPECT));
-            assertEquals(528, file.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
+            assertEquals("FILL_SCREEN", file.getString(SonicConfiguration.DISPLAY_ASPECT));
+            assertEquals(496, file.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
             assertEquals("NATIVE", file.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
             assertEquals("WIDE_16_10", file.getString(SonicConfiguration.LAUNCH_S2_ASPECT));
             assertEquals(SetupGuidePreset.DONE, file.getString(SonicConfiguration.SETUP_GUIDE));
 
             var launch = new MasterTitleLaunchCoordinator(config);
             launch.prepareExit("s1", false);
-            assertEquals(528, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "first launch uses the new default");
+            assertEquals(496, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "first launch uses the new default");
             launch.prepareExit("s2", false);
             assertEquals(352, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "per-game aspect still wins");
+        }
+
+        @Test void fillKeepsTheWorldAtNativeWidthAndRefitsOnlyWhereAResumeCanResize() {
+            config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "FILL_SCREEN");
+            config.setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+            when(window.safeArea()).thenReturn(new HostWindow.Insets(100, 0, 100, 0));
+            var launch = new MasterTitleLaunchCoordinator(config);
+            launch.prepareExit("s2", false);
+            var game = MasterTitleScreen.GameEntry.SONIC_2;
+            assertEquals(496, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "edge-to-edge includes cutouts");
+            assertEquals(320, com.openggf.configuration.SimulationViewport.width(config));
+            var paused = com.openggf.game.launch.SuspendedSettings.suspend(config);
+            when(window.framebufferSize()).thenReturn(new HostWindow.Size(1340, 800));
+            paused.resume(config, game, false);
+            assertEquals(496, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "special stage stays the same");
+            paused = com.openggf.game.launch.SuspendedSettings.suspend(config);
+            paused.resume(config, game, true);
+            assertEquals(368, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "level refits the folded screen");
+            assertEquals(320, com.openggf.configuration.SimulationViewport.width(config));
+            when(window.edgeToEdge()).thenReturn(false);
+            when(window.framebufferSize()).thenReturn(new HostWindow.Size(1800, 720));
+            launch.prepareExit("s2", false);
+            assertEquals(496, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "use safe desktop dimensions");
+            config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9");
+            launch.prepareExit("s2", false);
+            assertEquals(400, com.openggf.configuration.SimulationViewport.width(config), "fixed Edge is unchanged");
+            config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "FILL_SCREEN");
+            config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, true);
+            config.resolveDisplayAspect();
+            assertEquals(320, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "trace playback keeps its size");
         }
 
         @Test void backingOutAndSkippingDiscardsThePendingAspect() throws Exception {
@@ -275,8 +305,11 @@ class TestMenuSetupGuide {
             key(guide, input, GLFW_KEY_ESCAPE);
             assertEquals(MenuSetupGuide.Step.ASPECT, guide.step());
             assertEquals("WIDE_16_9", saved().getString(SonicConfiguration.DISPLAY_ASPECT));
-            key(guide, input, GLFW_KEY_UP);
-            key(guide, input, GLFW_KEY_UP);
+            assertEquals(WidescreenAspect.FILL_SCREEN.ordinal(), guide.focus());
+            for (int i = guide.focus(); i > WidescreenAspect.WIDE_16_10.ordinal(); i--) {
+                key(guide, input, GLFW_KEY_UP);
+            }
+            assertEquals(WidescreenAspect.WIDE_16_10.ordinal(), guide.focus());
             key(guide, input, GLFW_KEY_ENTER);
             assertTrue(guide.promptOpen());
             key(guide, input, GLFW_KEY_RIGHT);
@@ -311,6 +344,9 @@ class TestMenuSetupGuide {
         @Test void aManualHighlightStaysPutEvenWhenItBrieflyMatchesTheSuggestion() {
             var guide = atStyle(new SetupGuideSession(false));
             key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(WidescreenAspect.FILL_SCREEN.ordinal(), guide.focus());
+            key(guide, input, GLFW_KEY_UP);
+            key(guide, input, GLFW_KEY_UP);
             key(guide, input, GLFW_KEY_UP);
             assertEquals(WidescreenAspect.WIDE_16_9.ordinal(), guide.focus());
             when(window.framebufferSize()).thenReturn(new HostWindow.Size(1920, 1080));

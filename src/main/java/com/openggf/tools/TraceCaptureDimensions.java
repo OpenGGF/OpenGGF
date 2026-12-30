@@ -34,7 +34,7 @@ public record TraceCaptureDimensions(
         validateLogicalWidth(logicalWidth);
         int effectiveScale = scale <= 0 ? 1 : scale;
         WidescreenAspect aspect = Arrays.stream(WidescreenAspect.values())
-                .filter(candidate -> candidate.pixelWidth() == logicalWidth)
+                .filter(candidate -> candidate.matchesFixedWidth(logicalWidth))
                 .findFirst().orElseThrow();
         return new TraceCaptureDimensions(logicalWidth, LOGICAL_HEIGHT, effectiveScale,
                 Math.multiplyExact(logicalWidth, effectiveScale),
@@ -43,7 +43,7 @@ public record TraceCaptureDimensions(
 
     static void validateLogicalWidth(int logicalWidth) {
         boolean supported = Arrays.stream(WidescreenAspect.values())
-                .anyMatch(candidate -> candidate.pixelWidth() == logicalWidth);
+                .anyMatch(candidate -> candidate.matchesFixedWidth(logicalWidth));
         if (!supported) {
             throw new IllegalArgumentException(
                 "--width must be one of 320, 352, 400, 528, or 800 pixels: "
@@ -59,7 +59,7 @@ public record TraceCaptureDimensions(
         return switch (aspect) {
             case NATIVE_4_3, WIDE_16_10, WIDE_16_9 -> "SUPPORTED";
             case ULTRA_21_9 -> "SMOKE";
-            case SUPER_32_9 -> "EXPLORATORY";
+            case SUPER_32_9, FILL_SCREEN -> "EXPLORATORY";
         };
     }
 }

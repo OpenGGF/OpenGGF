@@ -738,6 +738,53 @@ class TestEngine {
     }
 
     @Test
+    void fillFitsTheActualFramebufferWithoutResizingTheWindowOrCamera() throws Exception {
+        TestEnvironment.configureGameModuleFixture(new Sonic2GameModule());
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "FILL_SCREEN");
+        config.setConfigValue(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE, true);
+        config.setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+        config.setConfigValue(SonicConfiguration.DISPLAY_SCALING, "FIT");
+        var graphics = new GraphicsManager();
+        var tiles = new TilemapGpuRenderer(320);
+        setPrivateField(graphics, "tilemapGpuRenderer", tiles);
+        var engine = newTestEngine(config, graphics);
+        var window = mock(HostWindow.class);
+        when(window.windowed()).thenReturn(true);
+        when(window.size()).thenReturn(new HostWindow.Size(800, 360));
+        when(window.framebufferSize()).thenReturn(new HostWindow.Size(1600, 720));
+        when(window.safeArea()).thenReturn(HostWindow.Insets.NONE);
+        setPrivateField(engine, "window", window);
+        setPrivateField(engine, "surfaceAvailable", true);
+        var previous = PlatformRuntime.window();
+        PlatformRuntime.attachWindow(window);
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(
+                1600, 720, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            config.resolveDisplayAspect();
+            engine.applyResolvedDisplayDimensions();
+            assertEquals(496, graphics.getProjectionWidth());
+            assertEquals(31, tiles.getVScrollColumnCapacity());
+            assertEquals(3, graphics.getViewportX());
+            assertEquals(1594, graphics.getViewportWidth());
+            assertEquals(720, graphics.getViewportHeight());
+            var camera = SessionManager.getCurrentGameplayMode().getCamera();
+            assertEquals(320, camera.getWidth());
+
+            config.setConfigValue(SonicConfiguration.DISPLAY_SCALING, "INTEGER");
+            config.resolveDisplayAspect();
+            engine.applyResolvedDisplayDimensions();
+            assertEquals(528, graphics.getProjectionWidth());
+            assertEquals(1584, graphics.getViewportWidth());
+            assertEquals(672, graphics.getViewportHeight());
+            assertEquals(320, camera.getWidth());
+            org.mockito.Mockito.verify(window, org.mockito.Mockito.never())
+                    .resize(org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyInt());
+        } finally {
+            PlatformRuntime.attachWindow(previous);
+        }
+    }
+
+    @Test
     void applyResolvedDisplayDimensionsPreservesCurrentWindowDuringModeTransitions() throws Exception {
         SonicConfigurationService config = SonicConfigurationService.createStandalone(tempDir);
         GraphicsManager graphics = new GraphicsManager();

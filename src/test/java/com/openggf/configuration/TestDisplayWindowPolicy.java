@@ -12,12 +12,29 @@ class TestDisplayWindowPolicy {
         assertEquals(WidescreenAspect.NATIVE_4_3, DisplayWindowPolicy.bestFit(900, 1200, false));
         assertEquals(WidescreenAspect.WIDE_16_10, DisplayWindowPolicy.bestFit(2560, 1600, false));
         assertEquals(WidescreenAspect.WIDE_16_9, DisplayWindowPolicy.bestFit(1920, 1080, false));
-        assertEquals(WidescreenAspect.WIDE_16_9, DisplayWindowPolicy.bestFit(2160, 1080, false));
-        assertEquals(WidescreenAspect.ULTRA_21_9, DisplayWindowPolicy.bestFit(2340, 1080, false));
-        assertEquals(WidescreenAspect.ULTRA_21_9, DisplayWindowPolicy.bestFit(2400, 1080, false));
+        assertEquals(WidescreenAspect.FILL_SCREEN, DisplayWindowPolicy.bestFit(2160, 1080, false));
+        assertEquals(WidescreenAspect.FILL_SCREEN, DisplayWindowPolicy.bestFit(2340, 1080, false));
+        assertEquals(WidescreenAspect.FILL_SCREEN, DisplayWindowPolicy.bestFit(2400, 1080, false));
         assertEquals(WidescreenAspect.SUPER_32_9, DisplayWindowPolicy.bestFit(3840, 1080, false));
         assertEquals(WidescreenAspect.NATIVE_4_3, DisplayWindowPolicy.bestFit(1200, 900, false));
         assertEquals(WidescreenAspect.WIDE_16_9, DisplayWindowPolicy.bestFit(1200, 900, true));
+    }
+
+    @Test
+    void fillUsesTheAvailablePictureWithoutChangingTheWindow() {
+        var fill = WidescreenAspect.FILL_SCREEN;
+        assertEquals(new DisplayWindowPolicy.Resolved(496, 1600, 720),
+                DisplayWindowPolicy.resolve(fill, true, 1600, 720));
+        assertEquals(new com.openggf.DisplayViewport.Bounds(3, 0, 1594, 720),
+                DisplayWindowPolicy.gameplayBounds(1600, 720, fill, false));
+        assertEquals(496, DisplayWindowPolicy.fillWidth(2400, 1080, false));
+        assertEquals(368, DisplayWindowPolicy.fillWidth(1300, 800, false));
+        assertEquals(368, DisplayWindowPolicy.fillWidth(1340, 800, false));
+        assertEquals(320, DisplayWindowPolicy.fillWidth(720, 1600, false));
+        assertEquals(800, DisplayWindowPolicy.fillWidth(5000, 900, false));
+        assertEquals(320, DisplayWindowPolicy.fillWidth(1920, 0, false));
+        assertEquals(528, DisplayWindowPolicy.fillWidth(1600, 720, true));
+        assertEquals(400, DisplayWindowPolicy.fillWidth(1200, 900, true));
     }
 
     @Test

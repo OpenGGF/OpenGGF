@@ -20,7 +20,7 @@
   "@settings.key.display_aspect.label": {
     "description": "Settings label for stable configuration key DISPLAY_ASPECT (display.aspect)."
   },
-  "settings.key.display_aspect.help": "Choose the shape of the game screen.",
+  "settings.key.display_aspect.help": "Fill the screen fits the window when you start a game or resume a level. Only the view widens.",
   "@settings.key.display_aspect.help": {
     "description": "Settings help for stable configuration key DISPLAY_ASPECT. Technical YAML documentation remains separate."
   },
@@ -1855,6 +1855,10 @@
   "settings.value.SUPER_32_9": "Super-wide 32:9",
   "@settings.value.SUPER_32_9": {
     "description": "OpenGGF host UI: settings.value.SUPER_32_9. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.FILL_SCREEN": "Fill the screen",
+  "@settings.value.FILL_SCREEN": {
+    "description": "Aspect ratio option. Match the picture to the available display without stretching it."
   },
   "settings.value.unbound": "Unbound",
   "@settings.value.unbound": {

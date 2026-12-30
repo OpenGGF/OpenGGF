@@ -83,7 +83,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         this.outputWidth = outputWidth;
         this.width = settings.width();
         WidescreenAspect aspect = Arrays.stream(WidescreenAspect.values())
-                .filter(candidate -> candidate.pixelWidth() == settings.width())
+                .filter(candidate -> candidate.matchesFixedWidth(settings.width()))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Unsupported capture width "
                         + settings.width() + "; supported: " + Arrays.toString(WidescreenAspect.values())));

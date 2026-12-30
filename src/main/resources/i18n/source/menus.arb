@@ -2460,7 +2460,7 @@
   "@launch.ui.use_stock_caps": {
     "description": "OpenGGF host UI: launch.ui.use_stock_caps. Translate the complete message; preserve named arguments."
   },
-  "launch.ui.21_9_and_32_9_are_experimental": "21:9 and 32:9 are EXPERIMENTAL.",
+  "launch.ui.21_9_and_32_9_are_experimental": "Fill the screen, 21:9 and 32:9 are experimental.",
   "@launch.ui.21_9_and_32_9_are_experimental": {
     "description": "OpenGGF host UI: launch.ui.21_9_and_32_9_are_experimental. Translate the complete message; preserve named arguments."
   },
