@@ -195,6 +195,29 @@ class Levels(unittest.TestCase):
         self.assertEqual(damaged["status"], "incomplete")
         self.assertIn("upload log checksum changed", damaged["errors"][0])
 
+    def test_task_report_checks_sample_identity_checksum_and_diagnostic_settings(self):
+        samples = [frame(i, epoch_us=20_000 * i) for i in range(4)]
+        self.batch(samples, samples)
+        path = self.root / "suite.json"
+        data = json.loads(path.read_text())
+        data["tasks"] = dict(frame=0, delay=0, names="java")
+        counts = {"7": ("java", [120000, 121000, 3, 0, 1, 2, 0, 840000, 841000, 8, 0, 2, 3, 4])}
+        for item in data["runs"]:
+            log = self.root / (item["name"] + ".tasks.json")
+            suite.write_json(log, suite.frame_tasks.window(counts, samples, 0))
+            item["tasks_sha256"] = suite.sha256(log)
+        suite.write_json(path, data)
+        result = self.analyse()
+        self.assertEqual(result["status"], "matched")
+        self.assertEqual(result["runs"][1]["tasks"][0]["major"], 4)
+        log.write_text("{}")
+        damaged = self.analyse("changed")
+        self.assertEqual(damaged["status"], "incomplete")
+        self.assertIn("checksum changed", damaged["errors"][0])
+        del data["tasks"]
+        suite.write_json(path, data)
+        self.assertIn("unlabelled task diagnostic", self.analyse("hidden")["errors"][0])
+
     def test_separates_jumps_cost_and_pacing_with_missing_final_interval(self):
         rows = [frame(0), frame(1, work_ns=19_000_000, thread_ns=3_000_000, buffer_bytes=150_000,
                                unpack_bytes=150_000, upload_ns=2_000_000, upload_max_ns=1_990_000),
@@ -389,6 +412,10 @@ class Levels(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.comparison(left, right, csv_out)
         del right["settings"]["gpu_frame"]
+        right["settings"]["tasks"] = dict(frame=0, delay=0, names="java")
+        with self.assertRaises(ValueError):
+            report.comparison(left, right, csv_out)
+        del right["settings"]["tasks"]
         right["cases"][0]["runs"][0]["drive_sha256"] = "other-input"
         self.assertEqual(1, report.comparison(left, right, csv_out))
         self.assertIn("different workload", csv_out.getvalue())

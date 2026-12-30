@@ -17,6 +17,7 @@ import subprocess
 import sys
 import time
 
+import frame_tasks
 import level_sweep as sweep
 
 TOOLS = Path(__file__).resolve().parents[1]
@@ -270,7 +271,7 @@ def upload_csv(log, frame, rows):
     return "\n".join(lines) + "\n"
 
 
-def result(case, dest, log, limit=None, gpu_frame=None):
+def result(case, dest, log, limit=None, gpu_frame=None, sampled=None):
     frames = int(field(log, "Benchmark frames"))
     if case["kind"] == "opening" and frames != case["frames"]:
         raise ValueError("short opening")
@@ -296,6 +297,11 @@ def result(case, dest, log, limit=None, gpu_frame=None):
     rows = checked_frames(dest, frames)
     if ("trace_index" in rows[0]) != (case["kind"] == "trace"):
         raise ValueError("wrong benchmark frame layout")
+    if sampled is not None:
+        frame, series = sampled
+        data = frame_tasks.window(series, rows, frame)
+        frame_tasks.summarize(data, rows[frame], frame)
+        write_json(dest.with_suffix(".tasks.json"), data)
     uploads = upload_csv(log, gpu_frame, rows)
     if uploads is not None:
         with dest.with_suffix(".uploads.csv").open("x") as out:
@@ -306,6 +312,7 @@ def result(case, dest, log, limit=None, gpu_frame=None):
 
 
 def run(args, selected, part=None):
+    tasks = frame_tasks.settings(args, len(selected))
     out = args.out
     # Never treat a stale CSV from another revision or an interrupted process as a pass.
     if not Path("target/classes/com/openggf/tools/BenchmarkFrameDetails.class").is_file() or not Path("target/cp.txt").is_file():
@@ -322,6 +329,8 @@ def run(args, selected, part=None):
                     repeat=args.repeat, limit=args.limit, rewind=args.rewind, audio=args.audio, paced=args.paced,
                     jfr=args.jfr, method_trace=args.method_trace, class_loads=args.class_loads,
                     gpu_frame=args.gpu_frame, cases=selected, completed=False, runs=[])
+    if tasks is not None:
+        manifest["tasks"] = tasks
     if part is not None:
         manifest["shard"] = part
     manifest["java"] = java_version(subprocess.check_output([sweep.JAVA, "-version"], env=environment,
@@ -338,12 +347,18 @@ def run(args, selected, part=None):
             start = time.monotonic()
             try:
                 cmd = command(case, dest, args, disc)
+                sampled = None
                 with log.open("x") as output:
-                    process = subprocess.run(cmd, env=environment, stdout=output,
-                                             stderr=subprocess.STDOUT, timeout=args.timeout)
-                if process.returncode:
-                    raise ValueError(f"probe exited {process.returncode}, see {log.name}")
-                row.update(result(case, dest, log.read_text(errors="replace"), args.limit, args.gpu_frame))
+                    launch = dict(env=environment, stdout=output, stderr=subprocess.STDOUT, timeout=args.timeout)
+                    if tasks is None:
+                        code = subprocess.run(cmd, **launch).returncode
+                    else:
+                        code, sampled = frame_tasks.measure(cmd, tasks, **launch)
+                if code:
+                    raise ValueError(f"probe exited {code}, see {log.name}")
+                row.update(result(case, dest, log.read_text(errors="replace"), args.limit, args.gpu_frame, sampled))
+                if tasks is not None:
+                    row["tasks_sha256"] = sha256(dest.with_suffix(".tasks.json"))
                 if args.gpu_frame is not None:
                     row["uploads_sha256"] = sha256(dest.with_suffix(".uploads.csv"))
                 if args.jfr and not dest.with_suffix(".jfr").stat().st_size:
@@ -382,6 +397,9 @@ def main():
         cmd.add_argument("--frames", type=positive, default=3600, help="updates per opening")
     cmd.add_argument("--out", type=Path, required=True, help="new directory")
     cmd.add_argument("--gpu-frame", type=int, help="record GL timestamps around each upload of one zero-based frame")
+    cmd.add_argument("--task-frame", type=int, help="sample Linux thread scheduling and page faults on one frame")
+    cmd.add_argument("--task-delay", type=int, help="start the 30 s sampling window this many seconds after launch")
+    cmd.add_argument("--task-name", help=f"full Linux thread name regex (default {frame_tasks.DEFAULT_NAMES})")
     cmd.add_argument("--jfr", action="store_true", help="record a separate Flight Recorder profile per run")
     cmd.add_argument("--class-loads", action="store_true", help="include class loading stacks, requires --jfr")
     cmd.add_argument("--method-trace", help="JDK 25 method filters separated by semicolons, requires --jfr")

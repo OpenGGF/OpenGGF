@@ -96,7 +96,8 @@ const tag=(parent,name,text,cls="")=>{
 el("setup").textContent=[settings.revision.slice(0,10)+(settings.dirty?" + local changes":""),
   settings.paced?"60 Hz pacing":"Unpaced",settings.class_loads?"JFR with class loads":settings.jfr?"JFR sampling":"No JFR",
   settings.audio?"Audio on":"Audio off",settings.rewind?"Rewind on":"Rewind off",
-  fmt(report.warmup)+" warm-up frames",settings.gpu_frame!=null?"GL timestamps on frame "+fmt(settings.gpu_frame):""].filter(Boolean).join("  ·  ");
+  fmt(report.warmup)+" warm-up frames",settings.gpu_frame!=null?"GL timestamps on frame "+fmt(settings.gpu_frame):"",
+  settings.tasks?"Linux threads on frame "+fmt(settings.tasks.frame):""].filter(Boolean).join("  ·  ");
 // Search labels only. The suite ID remains the reproducible command argument.
 const places={
   ghz:"Green Hill",mz:"Marble",syz:"Spring Yard",lz:"Labyrinth",slz:"Star Light",sbz:"Scrap Brain",fz:"Final Zone",
@@ -213,6 +214,20 @@ function details(c){
         const tr=tag(table,"tr","");
         for(const x of [r.run,u.call,u.source,fmt(+u.bytes),u.source==="buffer"?"—":u.width,
                         u.source==="buffer"?"—":u.height,fmt(u.host_ns/1000),fmt(u.gl_span_ns/1000)])tag(tr,"td",x);
+      }
+    }
+  }
+  if(settings.tasks){
+    tag(box,"p","Diagnostic run · Each row covers the samples inside that update, with 100 µs trimmed at either end. Threads overlap. Kernel counters can update late. Sampling can change timing.","warn");
+    for(const r of c.runs){
+      const table=tag(tag(box,"div","","table"),"table","");
+      tag(table,"caption","Run "+r.run+" · Frame "+fmt(settings.tasks.frame)+" · "+fmt(r.task_work_ns/1e6)+" ms work · Linux task counters");
+      const header=tag(table,"tr","");
+      for(const key of ["Thread","TID","Samples","From µs","To µs","Max gap µs","CPU µs","Runnable wait µs","Slices","Minor faults","Major faults"])tag(header,"th",key);
+      for(const t of r.tasks){
+        const tr=tag(table,"tr","");
+        for(const x of [t.name,t.tid,fmt(t.samples),fmt(t.begin_ns/1000),fmt(t.end_ns/1000),fmt(t.max_gap_ns/1000),
+                        fmt(t.cpu_ns/1000),fmt(t.runnable_ns/1000),fmt(t.slices),fmt(t.minor),fmt(t.major)])tag(tr,"td",x);
       }
     }
   }

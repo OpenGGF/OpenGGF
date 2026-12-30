@@ -16,6 +16,7 @@ import re
 import subprocess
 import sys
 
+import frame_tasks
 import level_suite as suite
 import level_sweep as sweep
 
@@ -342,6 +343,15 @@ def analyse_case(directory, case, runs, options, warmup, writer):
                     report["uploads"] = list(csv.DictReader(stream, strict=True))
             elif "uploads_sha256" in item:
                 raise ValueError("unlabelled GPU diagnostic")
+            if options.get("tasks") is not None:
+                frame = options["tasks"]["frame"]
+                path = directory / (item["name"] + ".tasks.json")
+                if not 0 <= frame < len(rows) or item["tasks_sha256"] != suite.sha256(path):
+                    raise ValueError("task frame missing or recording checksum changed")
+                report["tasks"] = frame_tasks.summarize(json.loads(path.read_text()), rows[frame], frame)
+                report["task_work_ns"] = int(rows[frame]["work_ns"])
+            elif "tasks_sha256" in item:
+                raise ValueError("unlabelled task diagnostic")
             # Include missing leaders and skipped input rows in the repeat check.
             drive = hashlib.sha256(json.dumps(case, sort_keys=True).encode())
             if case["kind"] != "opening":
@@ -350,7 +360,7 @@ def analyse_case(directory, case, runs, options, warmup, writer):
                 drive.update((row["has_player"] + "," + row.get("trace_index", "") + "\n").encode())
             controls.add((item["state_sha256"], drive.digest(), item["renderer"], item["module"]))
             del rows
-        except (ValueError, OSError, csv.Error, KeyError) as error:
+        except (ValueError, TypeError, OSError, csv.Error, KeyError) as error:
             entry["errors"].append(f"run {rep} — {error}")
             continue
         report.update(state_sha256=item["state_sha256"], drive_sha256=drive.hexdigest(),
@@ -415,6 +425,7 @@ def analyse(sources, out, warmup):
         settings["java"] = suite.java_version(settings["java"])
         settings["jfr"] = manifest.get("jfr", False)
         settings["gpu_frame"] = manifest.get("gpu_frame")
+        settings["tasks"] = manifest.get("tasks")
         settings["class_loads"] = manifest.get("class_loads", False)
         settings["method_trace"] = manifest.get("method_trace")
         if common is not None and settings != common:
@@ -452,6 +463,7 @@ def comparison(before, after, output):
     keys = ("audio", "rewind", "paced", "limit", "java", "jfr")
     if (before["warmup"] != after["warmup"]
             or before["settings"].get("gpu_frame") != after["settings"].get("gpu_frame")
+            or before["settings"].get("tasks") != after["settings"].get("tasks")
             or before["settings"].get("method_trace") != after["settings"].get("method_trace")
             or before["settings"].get("class_loads", False) != after["settings"].get("class_loads", False)
             or any(before["settings"][k] != after["settings"][k] for k in keys)):
