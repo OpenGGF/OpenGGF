@@ -124,6 +124,12 @@ Deck under the same MIT licence. **Thirteen O’Clock** opens with a four-note
 question on the clock in three beats. In **Everything Comes Loose** the
 same phrase slips into four beats and the bass answers it.
 
+In the kitchen, **Two Lumps for the Ghost** lets the answer go first.
+Listen for the clock replying between clinks of the cups. The brass
+passes the question back and forth at double speed in **Hands off
+the Clock!** At supper the two voices come together in E major for
+**A Seat for Everyone**.
+
 [The editable projects](tools/music) contain the original note events and
 references to the player's S3K instruments. Each portable export includes a
 manifest and an encoded sequence in hex with empty instrument slots.

@@ -11,7 +11,7 @@ import zipfile
 
 PROJECT = Path(__file__).resolve().parent
 MUSIC = PROJECT / "tools/music"
-SONGS = ("thirteen", "loose")
+SONGS = ("thirteen", "loose", "kettle", "mainspring", "supper")
 
 
 def check(song, manifest, score, bank):

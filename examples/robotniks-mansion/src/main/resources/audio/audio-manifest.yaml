@@ -8,3 +8,15 @@ tracks:
     smpsPackage: audio/smps/loose/
     gain: 0.91
     tempoEffects: false
+  - id: kettle
+    smpsPackage: audio/smps/kettle/
+    gain: 1.0
+    tempoEffects: false
+  - id: mainspring
+    smpsPackage: audio/smps/mainspring/
+    gain: 0.9
+    tempoEffects: false
+  - id: supper
+    smpsPackage: audio/smps/supper/
+    gain: 0.95
+    tempoEffects: false

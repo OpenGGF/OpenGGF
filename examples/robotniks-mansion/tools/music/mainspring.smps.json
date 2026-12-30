@@ -1,0 +1,6031 @@
+{
+  "formatVersion": 4,
+  "name": "Hands off the Clock!",
+  "mode": "S3K",
+  "ticksPerBeat": 24,
+  "tempo": 17,
+  "voices": [
+    {
+      "id": "slap",
+      "name": "Slap",
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "global-fm",
+          "slot": 2,
+          "sha256": "a1c652a7fe7c0df6cd91c7446139c39125ba68cf05475c08e7dae4c4bba41710"
+        }
+      }
+    },
+    {
+      "id": "trumpet",
+      "name": "Trumpet",
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "global-fm",
+          "slot": 1,
+          "sha256": "4a31e141a6dee0effe51dadd2b2084170cd2f34401be92af4fe8de99da742b81"
+        }
+      }
+    },
+    {
+      "id": "lead",
+      "name": "Lead",
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "global-fm",
+          "slot": 32,
+          "sha256": "ac7fa6d3eeda2e051cd5961457d9216f4803f44eec770806e69bc9c6a54e55d2"
+        }
+      }
+    },
+    {
+      "id": "organ",
+      "name": "Organ",
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "global-fm",
+          "slot": 24,
+          "sha256": "d0c0786ce1534f3ab0fcf22224c9d31dfc9e1acb2c07642fecdec02e349ef039"
+        }
+      }
+    },
+    {
+      "id": "brass2",
+      "name": "Brass2",
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "global-fm",
+          "slot": 17,
+          "sha256": "922d9c9975667b34c45680e769505106093f4cf463aaa948b508abb6b1609ce6"
+        }
+      }
+    }
+  ],
+  "sequences": [
+    {
+      "id": "gear-1",
+      "name": "The great gear · 1",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "slap",
+      "volume": 117,
+      "notes": [
+        {
+          "id": "gear-1-n1",
+          "tick": 0,
+          "duration": 23,
+          "pitch": 37
+        },
+        {
+          "id": "gear-1-n2",
+          "tick": 36,
+          "duration": 11,
+          "pitch": 44
+        },
+        {
+          "id": "gear-1-n3",
+          "tick": 48,
+          "duration": 17,
+          "pitch": 49
+        },
+        {
+          "id": "gear-1-n4",
+          "tick": 84,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-1-n5",
+          "tick": 96,
+          "duration": 23,
+          "pitch": 45
+        },
+        {
+          "id": "gear-1-n6",
+          "tick": 132,
+          "duration": 11,
+          "pitch": 52
+        },
+        {
+          "id": "gear-1-n7",
+          "tick": 144,
+          "duration": 17,
+          "pitch": 57
+        },
+        {
+          "id": "gear-1-n8",
+          "tick": 180,
+          "duration": 5,
+          "pitch": 52
+        },
+        {
+          "id": "gear-1-n9",
+          "tick": 192,
+          "duration": 23,
+          "pitch": 42
+        },
+        {
+          "id": "gear-1-n10",
+          "tick": 228,
+          "duration": 11,
+          "pitch": 49
+        },
+        {
+          "id": "gear-1-n11",
+          "tick": 240,
+          "duration": 17,
+          "pitch": 54
+        },
+        {
+          "id": "gear-1-n12",
+          "tick": 276,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-1-n13",
+          "tick": 288,
+          "duration": 23,
+          "pitch": 44
+        },
+        {
+          "id": "gear-1-n14",
+          "tick": 324,
+          "duration": 11,
+          "pitch": 51
+        },
+        {
+          "id": "gear-1-n15",
+          "tick": 336,
+          "duration": 17,
+          "pitch": 56
+        },
+        {
+          "id": "gear-1-n16",
+          "tick": 372,
+          "duration": 5,
+          "pitch": 51
+        }
+      ],
+      "commands": [
+        {
+          "id": "gear-1-c1",
+          "tick": 0,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-1-c2",
+          "tick": 36,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-1-c3",
+          "tick": 48,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-1-c4",
+          "tick": 84,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-1-c5",
+          "tick": 96,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-1-c6",
+          "tick": 132,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-1-c7",
+          "tick": 144,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-1-c8",
+          "tick": 180,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-1-c9",
+          "tick": 192,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-1-c10",
+          "tick": 228,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-1-c11",
+          "tick": 240,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-1-c12",
+          "tick": 276,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-1-c13",
+          "tick": 288,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-1-c14",
+          "tick": 324,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-1-c15",
+          "tick": 336,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-1-c16",
+          "tick": 372,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "gear-5",
+      "name": "The great gear · 5",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "slap",
+      "volume": 117,
+      "notes": [
+        {
+          "id": "gear-5-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 37
+        },
+        {
+          "id": "gear-5-n2",
+          "tick": 18,
+          "duration": 5,
+          "pitch": 37
+        },
+        {
+          "id": "gear-5-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-5-n4",
+          "tick": 36,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-5-n5",
+          "tick": 48,
+          "duration": 11,
+          "pitch": 37
+        },
+        {
+          "id": "gear-5-n6",
+          "tick": 66,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-5-n7",
+          "tick": 78,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-5-n8",
+          "tick": 90,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-5-n9",
+          "tick": 96,
+          "duration": 11,
+          "pitch": 45
+        },
+        {
+          "id": "gear-5-n10",
+          "tick": 114,
+          "duration": 5,
+          "pitch": 45
+        },
+        {
+          "id": "gear-5-n11",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 52
+        },
+        {
+          "id": "gear-5-n12",
+          "tick": 132,
+          "duration": 5,
+          "pitch": 57
+        },
+        {
+          "id": "gear-5-n13",
+          "tick": 144,
+          "duration": 11,
+          "pitch": 45
+        },
+        {
+          "id": "gear-5-n14",
+          "tick": 162,
+          "duration": 5,
+          "pitch": 52
+        },
+        {
+          "id": "gear-5-n15",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 57
+        },
+        {
+          "id": "gear-5-n16",
+          "tick": 186,
+          "duration": 5,
+          "pitch": 36
+        },
+        {
+          "id": "gear-5-n17",
+          "tick": 192,
+          "duration": 11,
+          "pitch": 37
+        },
+        {
+          "id": "gear-5-n18",
+          "tick": 210,
+          "duration": 5,
+          "pitch": 37
+        },
+        {
+          "id": "gear-5-n19",
+          "tick": 222,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-5-n20",
+          "tick": 228,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-5-n21",
+          "tick": 240,
+          "duration": 11,
+          "pitch": 37
+        },
+        {
+          "id": "gear-5-n22",
+          "tick": 258,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-5-n23",
+          "tick": 270,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-5-n24",
+          "tick": 282,
+          "duration": 5,
+          "pitch": 43
+        },
+        {
+          "id": "gear-5-n25",
+          "tick": 288,
+          "duration": 11,
+          "pitch": 44
+        },
+        {
+          "id": "gear-5-n26",
+          "tick": 306,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-5-n27",
+          "tick": 318,
+          "duration": 5,
+          "pitch": 51
+        },
+        {
+          "id": "gear-5-n28",
+          "tick": 324,
+          "duration": 5,
+          "pitch": 56
+        },
+        {
+          "id": "gear-5-n29",
+          "tick": 336,
+          "duration": 11,
+          "pitch": 44
+        },
+        {
+          "id": "gear-5-n30",
+          "tick": 348,
+          "duration": 5,
+          "pitch": 56
+        },
+        {
+          "id": "gear-5-n31",
+          "tick": 360,
+          "duration": 5,
+          "pitch": 51
+        },
+        {
+          "id": "gear-5-n32",
+          "tick": 372,
+          "duration": 5,
+          "pitch": 40
+        },
+        {
+          "id": "gear-5-n33",
+          "tick": 378,
+          "duration": 5,
+          "pitch": 41
+        }
+      ],
+      "commands": [
+        {
+          "id": "gear-5-c1",
+          "tick": 0,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-5-c2",
+          "tick": 18,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c3",
+          "tick": 30,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c4",
+          "tick": 36,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c5",
+          "tick": 48,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-5-c6",
+          "tick": 66,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c7",
+          "tick": 78,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c8",
+          "tick": 90,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c9",
+          "tick": 96,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-5-c10",
+          "tick": 114,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c11",
+          "tick": 126,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c12",
+          "tick": 132,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c13",
+          "tick": 144,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-5-c14",
+          "tick": 162,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c15",
+          "tick": 174,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c16",
+          "tick": 186,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c17",
+          "tick": 192,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-5-c18",
+          "tick": 210,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c19",
+          "tick": 222,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c20",
+          "tick": 228,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c21",
+          "tick": 240,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-5-c22",
+          "tick": 258,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c23",
+          "tick": 270,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c24",
+          "tick": 282,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c25",
+          "tick": 288,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-5-c26",
+          "tick": 306,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c27",
+          "tick": 318,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c28",
+          "tick": 324,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c29",
+          "tick": 336,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-5-c30",
+          "tick": 348,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c31",
+          "tick": 360,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c32",
+          "tick": 372,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-5-c33",
+          "tick": 378,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "gear-9",
+      "name": "The great gear · 9",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "slap",
+      "volume": 117,
+      "notes": [
+        {
+          "id": "gear-9-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 42
+        },
+        {
+          "id": "gear-9-n2",
+          "tick": 18,
+          "duration": 5,
+          "pitch": 42
+        },
+        {
+          "id": "gear-9-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-9-n4",
+          "tick": 36,
+          "duration": 5,
+          "pitch": 54
+        },
+        {
+          "id": "gear-9-n5",
+          "tick": 48,
+          "duration": 11,
+          "pitch": 42
+        },
+        {
+          "id": "gear-9-n6",
+          "tick": 66,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-9-n7",
+          "tick": 78,
+          "duration": 5,
+          "pitch": 54
+        },
+        {
+          "id": "gear-9-n8",
+          "tick": 90,
+          "duration": 5,
+          "pitch": 37
+        },
+        {
+          "id": "gear-9-n9",
+          "tick": 96,
+          "duration": 11,
+          "pitch": 38
+        },
+        {
+          "id": "gear-9-n10",
+          "tick": 114,
+          "duration": 5,
+          "pitch": 38
+        },
+        {
+          "id": "gear-9-n11",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 45
+        },
+        {
+          "id": "gear-9-n12",
+          "tick": 132,
+          "duration": 5,
+          "pitch": 50
+        },
+        {
+          "id": "gear-9-n13",
+          "tick": 144,
+          "duration": 11,
+          "pitch": 38
+        },
+        {
+          "id": "gear-9-n14",
+          "tick": 162,
+          "duration": 5,
+          "pitch": 45
+        },
+        {
+          "id": "gear-9-n15",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 50
+        },
+        {
+          "id": "gear-9-n16",
+          "tick": 186,
+          "duration": 5,
+          "pitch": 43
+        },
+        {
+          "id": "gear-9-n17",
+          "tick": 192,
+          "duration": 11,
+          "pitch": 44
+        },
+        {
+          "id": "gear-9-n18",
+          "tick": 210,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-9-n19",
+          "tick": 222,
+          "duration": 5,
+          "pitch": 51
+        },
+        {
+          "id": "gear-9-n20",
+          "tick": 228,
+          "duration": 5,
+          "pitch": 56
+        },
+        {
+          "id": "gear-9-n21",
+          "tick": 240,
+          "duration": 11,
+          "pitch": 44
+        },
+        {
+          "id": "gear-9-n22",
+          "tick": 258,
+          "duration": 5,
+          "pitch": 51
+        },
+        {
+          "id": "gear-9-n23",
+          "tick": 270,
+          "duration": 5,
+          "pitch": 56
+        },
+        {
+          "id": "gear-9-n24",
+          "tick": 282,
+          "duration": 5,
+          "pitch": 36
+        },
+        {
+          "id": "gear-9-n25",
+          "tick": 288,
+          "duration": 11,
+          "pitch": 37
+        },
+        {
+          "id": "gear-9-n26",
+          "tick": 306,
+          "duration": 5,
+          "pitch": 37
+        },
+        {
+          "id": "gear-9-n27",
+          "tick": 318,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-9-n28",
+          "tick": 324,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-9-n29",
+          "tick": 336,
+          "duration": 11,
+          "pitch": 37
+        },
+        {
+          "id": "gear-9-n30",
+          "tick": 348,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-9-n31",
+          "tick": 360,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-9-n32",
+          "tick": 372,
+          "duration": 5,
+          "pitch": 40
+        },
+        {
+          "id": "gear-9-n33",
+          "tick": 378,
+          "duration": 5,
+          "pitch": 41
+        }
+      ],
+      "commands": [
+        {
+          "id": "gear-9-c1",
+          "tick": 0,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-9-c2",
+          "tick": 18,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c3",
+          "tick": 30,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c4",
+          "tick": 36,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c5",
+          "tick": 48,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-9-c6",
+          "tick": 66,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c7",
+          "tick": 78,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c8",
+          "tick": 90,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c9",
+          "tick": 96,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-9-c10",
+          "tick": 114,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c11",
+          "tick": 126,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c12",
+          "tick": 132,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c13",
+          "tick": 144,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-9-c14",
+          "tick": 162,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c15",
+          "tick": 174,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c16",
+          "tick": 186,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c17",
+          "tick": 192,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-9-c18",
+          "tick": 210,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c19",
+          "tick": 222,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c20",
+          "tick": 228,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c21",
+          "tick": 240,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-9-c22",
+          "tick": 258,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c23",
+          "tick": 270,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c24",
+          "tick": 282,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c25",
+          "tick": 288,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-9-c26",
+          "tick": 306,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c27",
+          "tick": 318,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c28",
+          "tick": 324,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c29",
+          "tick": 336,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-9-c30",
+          "tick": 348,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c31",
+          "tick": 360,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c32",
+          "tick": 372,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-9-c33",
+          "tick": 378,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "gear-13",
+      "name": "The great gear · 13",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "slap",
+      "volume": 117,
+      "notes": [
+        {
+          "id": "gear-13-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 42
+        },
+        {
+          "id": "gear-13-n2",
+          "tick": 18,
+          "duration": 5,
+          "pitch": 42
+        },
+        {
+          "id": "gear-13-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-13-n4",
+          "tick": 36,
+          "duration": 5,
+          "pitch": 54
+        },
+        {
+          "id": "gear-13-n5",
+          "tick": 48,
+          "duration": 11,
+          "pitch": 42
+        },
+        {
+          "id": "gear-13-n6",
+          "tick": 66,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-13-n7",
+          "tick": 78,
+          "duration": 5,
+          "pitch": 54
+        },
+        {
+          "id": "gear-13-n8",
+          "tick": 90,
+          "duration": 5,
+          "pitch": 37
+        },
+        {
+          "id": "gear-13-n9",
+          "tick": 96,
+          "duration": 11,
+          "pitch": 38
+        },
+        {
+          "id": "gear-13-n10",
+          "tick": 114,
+          "duration": 5,
+          "pitch": 38
+        },
+        {
+          "id": "gear-13-n11",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 45
+        },
+        {
+          "id": "gear-13-n12",
+          "tick": 132,
+          "duration": 5,
+          "pitch": 50
+        },
+        {
+          "id": "gear-13-n13",
+          "tick": 144,
+          "duration": 11,
+          "pitch": 38
+        },
+        {
+          "id": "gear-13-n14",
+          "tick": 162,
+          "duration": 5,
+          "pitch": 45
+        },
+        {
+          "id": "gear-13-n15",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 50
+        },
+        {
+          "id": "gear-13-n16",
+          "tick": 186,
+          "duration": 5,
+          "pitch": 46
+        },
+        {
+          "id": "gear-13-n17",
+          "tick": 192,
+          "duration": 11,
+          "pitch": 47
+        },
+        {
+          "id": "gear-13-n18",
+          "tick": 210,
+          "duration": 5,
+          "pitch": 47
+        },
+        {
+          "id": "gear-13-n19",
+          "tick": 222,
+          "duration": 5,
+          "pitch": 54
+        },
+        {
+          "id": "gear-13-n20",
+          "tick": 228,
+          "duration": 5,
+          "pitch": 59
+        },
+        {
+          "id": "gear-13-n21",
+          "tick": 240,
+          "duration": 11,
+          "pitch": 47
+        },
+        {
+          "id": "gear-13-n22",
+          "tick": 258,
+          "duration": 5,
+          "pitch": 54
+        },
+        {
+          "id": "gear-13-n23",
+          "tick": 270,
+          "duration": 5,
+          "pitch": 59
+        },
+        {
+          "id": "gear-13-n24",
+          "tick": 282,
+          "duration": 5,
+          "pitch": 43
+        },
+        {
+          "id": "gear-13-n25",
+          "tick": 288,
+          "duration": 11,
+          "pitch": 44
+        },
+        {
+          "id": "gear-13-n26",
+          "tick": 306,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-13-n27",
+          "tick": 318,
+          "duration": 5,
+          "pitch": 51
+        },
+        {
+          "id": "gear-13-n28",
+          "tick": 324,
+          "duration": 5,
+          "pitch": 56
+        },
+        {
+          "id": "gear-13-n29",
+          "tick": 336,
+          "duration": 11,
+          "pitch": 44
+        },
+        {
+          "id": "gear-13-n30",
+          "tick": 348,
+          "duration": 5,
+          "pitch": 56
+        },
+        {
+          "id": "gear-13-n31",
+          "tick": 360,
+          "duration": 5,
+          "pitch": 51
+        },
+        {
+          "id": "gear-13-n32",
+          "tick": 372,
+          "duration": 5,
+          "pitch": 35
+        },
+        {
+          "id": "gear-13-n33",
+          "tick": 378,
+          "duration": 5,
+          "pitch": 36
+        }
+      ],
+      "commands": [
+        {
+          "id": "gear-13-c1",
+          "tick": 0,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-13-c2",
+          "tick": 18,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c3",
+          "tick": 30,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c4",
+          "tick": 36,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c5",
+          "tick": 48,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-13-c6",
+          "tick": 66,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c7",
+          "tick": 78,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c8",
+          "tick": 90,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c9",
+          "tick": 96,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-13-c10",
+          "tick": 114,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c11",
+          "tick": 126,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c12",
+          "tick": 132,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c13",
+          "tick": 144,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-13-c14",
+          "tick": 162,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c15",
+          "tick": 174,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c16",
+          "tick": 186,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c17",
+          "tick": 192,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-13-c18",
+          "tick": 210,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c19",
+          "tick": 222,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c20",
+          "tick": 228,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c21",
+          "tick": 240,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-13-c22",
+          "tick": 258,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c23",
+          "tick": 270,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c24",
+          "tick": 282,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c25",
+          "tick": 288,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-13-c26",
+          "tick": 306,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c27",
+          "tick": 318,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c28",
+          "tick": 324,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c29",
+          "tick": 336,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-13-c30",
+          "tick": 348,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c31",
+          "tick": 360,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c32",
+          "tick": 372,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-13-c33",
+          "tick": 378,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "gear-17",
+      "name": "The great gear · 17",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "slap",
+      "volume": 117,
+      "notes": [
+        {
+          "id": "gear-17-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 37
+        },
+        {
+          "id": "gear-17-n2",
+          "tick": 18,
+          "duration": 5,
+          "pitch": 37
+        },
+        {
+          "id": "gear-17-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-17-n4",
+          "tick": 36,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-17-n5",
+          "tick": 48,
+          "duration": 11,
+          "pitch": 37
+        },
+        {
+          "id": "gear-17-n6",
+          "tick": 66,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-17-n7",
+          "tick": 78,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-17-n8",
+          "tick": 90,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-17-n9",
+          "tick": 96,
+          "duration": 11,
+          "pitch": 45
+        },
+        {
+          "id": "gear-17-n10",
+          "tick": 114,
+          "duration": 5,
+          "pitch": 45
+        },
+        {
+          "id": "gear-17-n11",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 52
+        },
+        {
+          "id": "gear-17-n12",
+          "tick": 132,
+          "duration": 5,
+          "pitch": 57
+        },
+        {
+          "id": "gear-17-n13",
+          "tick": 144,
+          "duration": 11,
+          "pitch": 45
+        },
+        {
+          "id": "gear-17-n14",
+          "tick": 162,
+          "duration": 5,
+          "pitch": 52
+        },
+        {
+          "id": "gear-17-n15",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 57
+        },
+        {
+          "id": "gear-17-n16",
+          "tick": 186,
+          "duration": 5,
+          "pitch": 43
+        },
+        {
+          "id": "gear-17-n17",
+          "tick": 192,
+          "duration": 11,
+          "pitch": 44
+        },
+        {
+          "id": "gear-17-n18",
+          "tick": 210,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-17-n19",
+          "tick": 222,
+          "duration": 5,
+          "pitch": 51
+        },
+        {
+          "id": "gear-17-n20",
+          "tick": 228,
+          "duration": 5,
+          "pitch": 56
+        },
+        {
+          "id": "gear-17-n21",
+          "tick": 240,
+          "duration": 11,
+          "pitch": 44
+        },
+        {
+          "id": "gear-17-n22",
+          "tick": 258,
+          "duration": 5,
+          "pitch": 51
+        },
+        {
+          "id": "gear-17-n23",
+          "tick": 270,
+          "duration": 5,
+          "pitch": 56
+        },
+        {
+          "id": "gear-17-n24",
+          "tick": 282,
+          "duration": 5,
+          "pitch": 36
+        },
+        {
+          "id": "gear-17-n25",
+          "tick": 288,
+          "duration": 11,
+          "pitch": 37
+        },
+        {
+          "id": "gear-17-n26",
+          "tick": 306,
+          "duration": 5,
+          "pitch": 37
+        },
+        {
+          "id": "gear-17-n27",
+          "tick": 318,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-17-n28",
+          "tick": 324,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-17-n29",
+          "tick": 336,
+          "duration": 11,
+          "pitch": 37
+        },
+        {
+          "id": "gear-17-n30",
+          "tick": 348,
+          "duration": 5,
+          "pitch": 49
+        },
+        {
+          "id": "gear-17-n31",
+          "tick": 360,
+          "duration": 5,
+          "pitch": 44
+        },
+        {
+          "id": "gear-17-n32",
+          "tick": 372,
+          "duration": 5,
+          "pitch": 35
+        },
+        {
+          "id": "gear-17-n33",
+          "tick": 378,
+          "duration": 5,
+          "pitch": 36
+        }
+      ],
+      "commands": [
+        {
+          "id": "gear-17-c1",
+          "tick": 0,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-17-c2",
+          "tick": 18,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c3",
+          "tick": 30,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c4",
+          "tick": 36,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c5",
+          "tick": 48,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-17-c6",
+          "tick": 66,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c7",
+          "tick": 78,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c8",
+          "tick": 90,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c9",
+          "tick": 96,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-17-c10",
+          "tick": 114,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c11",
+          "tick": 126,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c12",
+          "tick": 132,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c13",
+          "tick": 144,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-17-c14",
+          "tick": 162,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c15",
+          "tick": 174,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c16",
+          "tick": 186,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c17",
+          "tick": 192,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-17-c18",
+          "tick": 210,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c19",
+          "tick": 222,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c20",
+          "tick": 228,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c21",
+          "tick": 240,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-17-c22",
+          "tick": 258,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c23",
+          "tick": 270,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c24",
+          "tick": 282,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c25",
+          "tick": 288,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-17-c26",
+          "tick": 306,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c27",
+          "tick": 318,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c28",
+          "tick": 324,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c29",
+          "tick": 336,
+          "command": "VOLUME",
+          "arguments": [
+            119
+          ]
+        },
+        {
+          "id": "gear-17-c30",
+          "tick": 348,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c31",
+          "tick": 360,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c32",
+          "tick": 372,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        },
+        {
+          "id": "gear-17-c33",
+          "tick": 378,
+          "command": "VOLUME",
+          "arguments": [
+            114
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "brass-1",
+      "name": "The clock calls · 1",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "trumpet",
+      "volume": 114,
+      "notes": [
+        {
+          "id": "brass-1-n1",
+          "tick": 0,
+          "duration": 17,
+          "pitch": 69
+        },
+        {
+          "id": "brass-1-n2",
+          "tick": 24,
+          "duration": 11,
+          "pitch": 68
+        },
+        {
+          "id": "brass-1-n3",
+          "tick": 60,
+          "duration": 11,
+          "pitch": 63
+        },
+        {
+          "id": "brass-1-n4",
+          "tick": 72,
+          "duration": 23,
+          "pitch": 64
+        },
+        {
+          "id": "brass-1-n5",
+          "tick": 144,
+          "duration": 11,
+          "pitch": 64
+        },
+        {
+          "id": "brass-1-n6",
+          "tick": 162,
+          "duration": 5,
+          "pitch": 66
+        },
+        {
+          "id": "brass-1-n7",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "brass-1-n8",
+          "tick": 180,
+          "duration": 11,
+          "pitch": 73
+        },
+        {
+          "id": "brass-1-n9",
+          "tick": 192,
+          "duration": 17,
+          "pitch": 74
+        },
+        {
+          "id": "brass-1-n10",
+          "tick": 216,
+          "duration": 11,
+          "pitch": 73
+        },
+        {
+          "id": "brass-1-n11",
+          "tick": 252,
+          "duration": 11,
+          "pitch": 68
+        },
+        {
+          "id": "brass-1-n12",
+          "tick": 264,
+          "duration": 17,
+          "pitch": 69
+        },
+        {
+          "id": "brass-1-n13",
+          "tick": 288,
+          "duration": 11,
+          "pitch": 68
+        },
+        {
+          "id": "brass-1-n14",
+          "tick": 306,
+          "duration": 5,
+          "pitch": 72
+        },
+        {
+          "id": "brass-1-n15",
+          "tick": 318,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "brass-1-n16",
+          "tick": 324,
+          "duration": 17,
+          "pitch": 78
+        },
+        {
+          "id": "brass-1-n17",
+          "tick": 360,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "brass-1-n18",
+          "tick": 366,
+          "duration": 5,
+          "pitch": 69
+        },
+        {
+          "id": "brass-1-n19",
+          "tick": 372,
+          "duration": 5,
+          "pitch": 71
+        },
+        {
+          "id": "brass-1-n20",
+          "tick": 378,
+          "duration": 5,
+          "pitch": 72
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "brass-5",
+      "name": "The clock calls · 5",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "trumpet",
+      "volume": 114,
+      "notes": [
+        {
+          "id": "brass-5-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 81
+        },
+        {
+          "id": "brass-5-n2",
+          "tick": 12,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "brass-5-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "brass-5-n4",
+          "tick": 36,
+          "duration": 17,
+          "pitch": 76
+        },
+        {
+          "id": "brass-5-n5",
+          "tick": 144,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "brass-5-n6",
+          "tick": 156,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "brass-5-n7",
+          "tick": 162,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "brass-5-n8",
+          "tick": 174,
+          "duration": 11,
+          "pitch": 85
+        },
+        {
+          "id": "brass-5-n9",
+          "tick": 192,
+          "duration": 11,
+          "pitch": 81
+        },
+        {
+          "id": "brass-5-n10",
+          "tick": 204,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "brass-5-n11",
+          "tick": 222,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "brass-5-n12",
+          "tick": 228,
+          "duration": 17,
+          "pitch": 76
+        },
+        {
+          "id": "brass-5-n13",
+          "tick": 336,
+          "duration": 11,
+          "pitch": 80
+        },
+        {
+          "id": "brass-5-n14",
+          "tick": 354,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "brass-5-n15",
+          "tick": 366,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "brass-5-n16",
+          "tick": 372,
+          "duration": 11,
+          "pitch": 75
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "brass-9",
+      "name": "The clock calls · 9",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "trumpet",
+      "volume": 114,
+      "notes": [
+        {
+          "id": "brass-9-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 74
+        },
+        {
+          "id": "brass-9-n2",
+          "tick": 12,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "brass-9-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "brass-9-n4",
+          "tick": 36,
+          "duration": 17,
+          "pitch": 69
+        },
+        {
+          "id": "brass-9-n5",
+          "tick": 144,
+          "duration": 5,
+          "pitch": 69
+        },
+        {
+          "id": "brass-9-n6",
+          "tick": 156,
+          "duration": 5,
+          "pitch": 71
+        },
+        {
+          "id": "brass-9-n7",
+          "tick": 162,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "brass-9-n8",
+          "tick": 174,
+          "duration": 11,
+          "pitch": 78
+        },
+        {
+          "id": "brass-9-n9",
+          "tick": 192,
+          "duration": 11,
+          "pitch": 72
+        },
+        {
+          "id": "brass-9-n10",
+          "tick": 204,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "brass-9-n11",
+          "tick": 222,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "brass-9-n12",
+          "tick": 228,
+          "duration": 11,
+          "pitch": 81
+        },
+        {
+          "id": "brass-9-n13",
+          "tick": 252,
+          "duration": 11,
+          "pitch": 80
+        },
+        {
+          "id": "brass-9-n14",
+          "tick": 288,
+          "duration": 11,
+          "pitch": 80
+        },
+        {
+          "id": "brass-9-n15",
+          "tick": 306,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "brass-9-n16",
+          "tick": 318,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "brass-9-n17",
+          "tick": 324,
+          "duration": 35,
+          "pitch": 73
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "brass-13",
+      "name": "The clock calls · 13",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "trumpet",
+      "volume": 114,
+      "notes": [
+        {
+          "id": "brass-13-n1",
+          "tick": 48,
+          "duration": 11,
+          "pitch": 74
+        },
+        {
+          "id": "brass-13-n2",
+          "tick": 60,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "brass-13-n3",
+          "tick": 78,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "brass-13-n4",
+          "tick": 84,
+          "duration": 11,
+          "pitch": 69
+        },
+        {
+          "id": "brass-13-n5",
+          "tick": 96,
+          "duration": 5,
+          "pitch": 69
+        },
+        {
+          "id": "brass-13-n6",
+          "tick": 114,
+          "duration": 5,
+          "pitch": 71
+        },
+        {
+          "id": "brass-13-n7",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "brass-13-n8",
+          "tick": 132,
+          "duration": 17,
+          "pitch": 66
+        },
+        {
+          "id": "brass-13-n9",
+          "tick": 240,
+          "duration": 11,
+          "pitch": 79
+        },
+        {
+          "id": "brass-13-n10",
+          "tick": 252,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "brass-13-n11",
+          "tick": 270,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "brass-13-n12",
+          "tick": 276,
+          "duration": 11,
+          "pitch": 74
+        },
+        {
+          "id": "brass-13-n13",
+          "tick": 288,
+          "duration": 11,
+          "pitch": 74
+        },
+        {
+          "id": "brass-13-n14",
+          "tick": 306,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "brass-13-n15",
+          "tick": 318,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "brass-13-n16",
+          "tick": 324,
+          "duration": 17,
+          "pitch": 71
+        },
+        {
+          "id": "brass-13-n17",
+          "tick": 348,
+          "duration": 11,
+          "pitch": 75
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "brass-17",
+      "name": "The clock calls · 17",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "trumpet",
+      "volume": 114,
+      "notes": [
+        {
+          "id": "brass-17-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 81
+        },
+        {
+          "id": "brass-17-n2",
+          "tick": 12,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "brass-17-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "brass-17-n4",
+          "tick": 36,
+          "duration": 17,
+          "pitch": 76
+        },
+        {
+          "id": "brass-17-n5",
+          "tick": 144,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "brass-17-n6",
+          "tick": 156,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "brass-17-n7",
+          "tick": 162,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "brass-17-n8",
+          "tick": 174,
+          "duration": 11,
+          "pitch": 85
+        },
+        {
+          "id": "brass-17-n9",
+          "tick": 192,
+          "duration": 5,
+          "pitch": 81
+        },
+        {
+          "id": "brass-17-n10",
+          "tick": 204,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "brass-17-n11",
+          "tick": 222,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "brass-17-n12",
+          "tick": 228,
+          "duration": 11,
+          "pitch": 76
+        },
+        {
+          "id": "brass-17-n13",
+          "tick": 246,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "brass-17-n14",
+          "tick": 258,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "brass-17-n15",
+          "tick": 270,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "brass-17-n16",
+          "tick": 282,
+          "duration": 5,
+          "pitch": 72
+        },
+        {
+          "id": "brass-17-n17",
+          "tick": 288,
+          "duration": 35,
+          "pitch": 73
+        },
+        {
+          "id": "brass-17-n18",
+          "tick": 336,
+          "duration": 5,
+          "pitch": 85
+        },
+        {
+          "id": "brass-17-n19",
+          "tick": 348,
+          "duration": 5,
+          "pitch": 83
+        },
+        {
+          "id": "brass-17-n20",
+          "tick": 366,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "brass-17-n21",
+          "tick": 372,
+          "duration": 11,
+          "pitch": 76
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "imp-1",
+      "name": "A rude reply · 1",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "lead",
+      "volume": 114,
+      "notes": [
+        {
+          "id": "imp-1-n1",
+          "tick": 96,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "imp-1-n2",
+          "tick": 114,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "imp-1-n3",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "imp-1-n4",
+          "tick": 132,
+          "duration": 11,
+          "pitch": 73
+        },
+        {
+          "id": "imp-1-n5",
+          "tick": 348,
+          "duration": 11,
+          "pitch": 72
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "imp-5",
+      "name": "A rude reply · 5",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "lead",
+      "volume": 114,
+      "notes": [
+        {
+          "id": "imp-5-n1",
+          "tick": 54,
+          "duration": 5,
+          "pitch": 69
+        },
+        {
+          "id": "imp-5-n2",
+          "tick": 60,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "imp-5-n3",
+          "tick": 78,
+          "duration": 5,
+          "pitch": 63
+        },
+        {
+          "id": "imp-5-n4",
+          "tick": 84,
+          "duration": 11,
+          "pitch": 64
+        },
+        {
+          "id": "imp-5-n5",
+          "tick": 96,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "imp-5-n6",
+          "tick": 114,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "imp-5-n7",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "imp-5-n8",
+          "tick": 132,
+          "duration": 17,
+          "pitch": 73
+        },
+        {
+          "id": "imp-5-n9",
+          "tick": 246,
+          "duration": 5,
+          "pitch": 69
+        },
+        {
+          "id": "imp-5-n10",
+          "tick": 252,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "imp-5-n11",
+          "tick": 270,
+          "duration": 5,
+          "pitch": 63
+        },
+        {
+          "id": "imp-5-n12",
+          "tick": 276,
+          "duration": 11,
+          "pitch": 64
+        },
+        {
+          "id": "imp-5-n13",
+          "tick": 288,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "imp-5-n14",
+          "tick": 306,
+          "duration": 5,
+          "pitch": 72
+        },
+        {
+          "id": "imp-5-n15",
+          "tick": 318,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "imp-5-n16",
+          "tick": 324,
+          "duration": 11,
+          "pitch": 78
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "imp-9",
+      "name": "A rude reply · 9",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "lead",
+      "volume": 114,
+      "notes": [
+        {
+          "id": "imp-9-n1",
+          "tick": 54,
+          "duration": 5,
+          "pitch": 62
+        },
+        {
+          "id": "imp-9-n2",
+          "tick": 60,
+          "duration": 5,
+          "pitch": 61
+        },
+        {
+          "id": "imp-9-n3",
+          "tick": 78,
+          "duration": 5,
+          "pitch": 56
+        },
+        {
+          "id": "imp-9-n4",
+          "tick": 84,
+          "duration": 11,
+          "pitch": 57
+        },
+        {
+          "id": "imp-9-n5",
+          "tick": 96,
+          "duration": 5,
+          "pitch": 69
+        },
+        {
+          "id": "imp-9-n6",
+          "tick": 114,
+          "duration": 5,
+          "pitch": 71
+        },
+        {
+          "id": "imp-9-n7",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "imp-9-n8",
+          "tick": 132,
+          "duration": 17,
+          "pitch": 66
+        },
+        {
+          "id": "imp-9-n9",
+          "tick": 240,
+          "duration": 5,
+          "pitch": 63
+        },
+        {
+          "id": "imp-9-n10",
+          "tick": 252,
+          "duration": 5,
+          "pitch": 66
+        },
+        {
+          "id": "imp-9-n11",
+          "tick": 270,
+          "duration": 5,
+          "pitch": 64
+        },
+        {
+          "id": "imp-9-n12",
+          "tick": 276,
+          "duration": 11,
+          "pitch": 60
+        },
+        {
+          "id": "imp-9-n13",
+          "tick": 360,
+          "duration": 5,
+          "pitch": 64
+        },
+        {
+          "id": "imp-9-n14",
+          "tick": 366,
+          "duration": 5,
+          "pitch": 66
+        },
+        {
+          "id": "imp-9-n15",
+          "tick": 372,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "imp-9-n16",
+          "tick": 378,
+          "duration": 5,
+          "pitch": 73
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "imp-13",
+      "name": "A rude reply · 13",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "lead",
+      "volume": 114,
+      "notes": [
+        {
+          "id": "imp-13-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 74
+        },
+        {
+          "id": "imp-13-n2",
+          "tick": 12,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "imp-13-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "imp-13-n4",
+          "tick": 36,
+          "duration": 17,
+          "pitch": 69
+        },
+        {
+          "id": "imp-13-n5",
+          "tick": 144,
+          "duration": 5,
+          "pitch": 69
+        },
+        {
+          "id": "imp-13-n6",
+          "tick": 162,
+          "duration": 5,
+          "pitch": 71
+        },
+        {
+          "id": "imp-13-n7",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "imp-13-n8",
+          "tick": 180,
+          "duration": 11,
+          "pitch": 66
+        },
+        {
+          "id": "imp-13-n9",
+          "tick": 192,
+          "duration": 11,
+          "pitch": 67
+        },
+        {
+          "id": "imp-13-n10",
+          "tick": 204,
+          "duration": 5,
+          "pitch": 66
+        },
+        {
+          "id": "imp-13-n11",
+          "tick": 222,
+          "duration": 5,
+          "pitch": 61
+        },
+        {
+          "id": "imp-13-n12",
+          "tick": 228,
+          "duration": 11,
+          "pitch": 62
+        },
+        {
+          "id": "imp-13-n13",
+          "tick": 342,
+          "duration": 5,
+          "pitch": 59
+        },
+        {
+          "id": "imp-13-n14",
+          "tick": 354,
+          "duration": 5,
+          "pitch": 63
+        },
+        {
+          "id": "imp-13-n15",
+          "tick": 366,
+          "duration": 5,
+          "pitch": 66
+        },
+        {
+          "id": "imp-13-n16",
+          "tick": 372,
+          "duration": 11,
+          "pitch": 68
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "imp-17",
+      "name": "A rude reply · 17",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "lead",
+      "volume": 114,
+      "notes": [
+        {
+          "id": "imp-17-n1",
+          "tick": 54,
+          "duration": 5,
+          "pitch": 69
+        },
+        {
+          "id": "imp-17-n2",
+          "tick": 60,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "imp-17-n3",
+          "tick": 78,
+          "duration": 5,
+          "pitch": 63
+        },
+        {
+          "id": "imp-17-n4",
+          "tick": 84,
+          "duration": 11,
+          "pitch": 64
+        },
+        {
+          "id": "imp-17-n5",
+          "tick": 96,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "imp-17-n6",
+          "tick": 114,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "imp-17-n7",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "imp-17-n8",
+          "tick": 132,
+          "duration": 17,
+          "pitch": 73
+        },
+        {
+          "id": "imp-17-n9",
+          "tick": 288,
+          "duration": 17,
+          "pitch": 68
+        },
+        {
+          "id": "imp-17-n10",
+          "tick": 312,
+          "duration": 17,
+          "pitch": 64
+        },
+        {
+          "id": "imp-17-n11",
+          "tick": 336,
+          "duration": 17,
+          "pitch": 61
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "pipe-1",
+      "name": "Low pipes · 1",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "organ",
+      "volume": 103,
+      "notes": [
+        {
+          "id": "pipe-1-n1",
+          "tick": 0,
+          "duration": 16,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-1-n2",
+          "tick": 24,
+          "duration": 10,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-1-n3",
+          "tick": 60,
+          "duration": 10,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-1-n4",
+          "tick": 72,
+          "duration": 16,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-1-n5",
+          "tick": 96,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "pipe-1-n6",
+          "tick": 132,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "pipe-1-n7",
+          "tick": 192,
+          "duration": 16,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-1-n8",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-1-n9",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-1-n10",
+          "tick": 264,
+          "duration": 16,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-1-n11",
+          "tick": 288,
+          "duration": 10,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-1-n12",
+          "tick": 324,
+          "duration": 10,
+          "pitch": 60
+        }
+      ],
+      "commands": [
+        {
+          "id": "pipe-1-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            128
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "pipe-5",
+      "name": "Low pipes · 5",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "organ",
+      "volume": 103,
+      "notes": [
+        {
+          "id": "pipe-5-n1",
+          "tick": 12,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-5-n2",
+          "tick": 30,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-5-n3",
+          "tick": 48,
+          "duration": 10,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-5-n4",
+          "tick": 66,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-5-n5",
+          "tick": 84,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-5-n6",
+          "tick": 114,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pipe-5-n7",
+          "tick": 132,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "pipe-5-n8",
+          "tick": 156,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pipe-5-n9",
+          "tick": 174,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pipe-5-n10",
+          "tick": 204,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-5-n11",
+          "tick": 222,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-5-n12",
+          "tick": 240,
+          "duration": 10,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-5-n13",
+          "tick": 258,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-5-n14",
+          "tick": 276,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-5-n15",
+          "tick": 306,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-5-n16",
+          "tick": 324,
+          "duration": 10,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-5-n17",
+          "tick": 348,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-5-n18",
+          "tick": 366,
+          "duration": 4,
+          "pitch": 60
+        }
+      ],
+      "commands": [
+        {
+          "id": "pipe-5-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            128
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "pipe-9",
+      "name": "Low pipes · 9",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "organ",
+      "volume": 103,
+      "notes": [
+        {
+          "id": "pipe-9-n1",
+          "tick": 12,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-9-n2",
+          "tick": 30,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-9-n3",
+          "tick": 48,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-9-n4",
+          "tick": 66,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-9-n5",
+          "tick": 84,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-9-n6",
+          "tick": 114,
+          "duration": 4,
+          "pitch": 54
+        },
+        {
+          "id": "pipe-9-n7",
+          "tick": 132,
+          "duration": 10,
+          "pitch": 54
+        },
+        {
+          "id": "pipe-9-n8",
+          "tick": 156,
+          "duration": 4,
+          "pitch": 54
+        },
+        {
+          "id": "pipe-9-n9",
+          "tick": 174,
+          "duration": 4,
+          "pitch": 54
+        },
+        {
+          "id": "pipe-9-n10",
+          "tick": 204,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-9-n11",
+          "tick": 222,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-9-n12",
+          "tick": 240,
+          "duration": 10,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-9-n13",
+          "tick": 258,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-9-n14",
+          "tick": 276,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-9-n15",
+          "tick": 288,
+          "duration": 28,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-9-n16",
+          "tick": 336,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-9-n17",
+          "tick": 348,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-9-n18",
+          "tick": 372,
+          "duration": 4,
+          "pitch": 52
+        }
+      ],
+      "commands": [
+        {
+          "id": "pipe-9-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            128
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "pipe-13",
+      "name": "Low pipes · 13",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "organ",
+      "volume": 103,
+      "notes": [
+        {
+          "id": "pipe-13-n1",
+          "tick": 12,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-13-n2",
+          "tick": 30,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-13-n3",
+          "tick": 48,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-13-n4",
+          "tick": 66,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-13-n5",
+          "tick": 84,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pipe-13-n6",
+          "tick": 114,
+          "duration": 4,
+          "pitch": 54
+        },
+        {
+          "id": "pipe-13-n7",
+          "tick": 132,
+          "duration": 10,
+          "pitch": 54
+        },
+        {
+          "id": "pipe-13-n8",
+          "tick": 156,
+          "duration": 4,
+          "pitch": 54
+        },
+        {
+          "id": "pipe-13-n9",
+          "tick": 174,
+          "duration": 4,
+          "pitch": 54
+        },
+        {
+          "id": "pipe-13-n10",
+          "tick": 204,
+          "duration": 4,
+          "pitch": 62
+        },
+        {
+          "id": "pipe-13-n11",
+          "tick": 222,
+          "duration": 4,
+          "pitch": 62
+        },
+        {
+          "id": "pipe-13-n12",
+          "tick": 240,
+          "duration": 10,
+          "pitch": 62
+        },
+        {
+          "id": "pipe-13-n13",
+          "tick": 258,
+          "duration": 4,
+          "pitch": 62
+        },
+        {
+          "id": "pipe-13-n14",
+          "tick": 276,
+          "duration": 4,
+          "pitch": 62
+        },
+        {
+          "id": "pipe-13-n15",
+          "tick": 306,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-13-n16",
+          "tick": 324,
+          "duration": 10,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-13-n17",
+          "tick": 348,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-13-n18",
+          "tick": 366,
+          "duration": 4,
+          "pitch": 60
+        }
+      ],
+      "commands": [
+        {
+          "id": "pipe-13-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            128
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "pipe-17",
+      "name": "Low pipes · 17",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "organ",
+      "volume": 103,
+      "notes": [
+        {
+          "id": "pipe-17-n1",
+          "tick": 12,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-17-n2",
+          "tick": 30,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-17-n3",
+          "tick": 48,
+          "duration": 10,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-17-n4",
+          "tick": 66,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-17-n5",
+          "tick": 84,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-17-n6",
+          "tick": 114,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pipe-17-n7",
+          "tick": 132,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "pipe-17-n8",
+          "tick": 156,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pipe-17-n9",
+          "tick": 174,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pipe-17-n10",
+          "tick": 204,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-17-n11",
+          "tick": 222,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-17-n12",
+          "tick": 240,
+          "duration": 10,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-17-n13",
+          "tick": 258,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-17-n14",
+          "tick": 276,
+          "duration": 4,
+          "pitch": 60
+        },
+        {
+          "id": "pipe-17-n15",
+          "tick": 288,
+          "duration": 28,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-17-n16",
+          "tick": 336,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-17-n17",
+          "tick": 348,
+          "duration": 4,
+          "pitch": 52
+        },
+        {
+          "id": "pipe-17-n18",
+          "tick": 372,
+          "duration": 4,
+          "pitch": 52
+        }
+      ],
+      "commands": [
+        {
+          "id": "pipe-17-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            128
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "pump-1",
+      "name": "Bellows · 1",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "brass2",
+      "volume": 102,
+      "notes": [
+        {
+          "id": "pump-1-n1",
+          "tick": 0,
+          "duration": 16,
+          "pitch": 56
+        },
+        {
+          "id": "pump-1-n2",
+          "tick": 24,
+          "duration": 10,
+          "pitch": 56
+        },
+        {
+          "id": "pump-1-n3",
+          "tick": 60,
+          "duration": 10,
+          "pitch": 56
+        },
+        {
+          "id": "pump-1-n4",
+          "tick": 72,
+          "duration": 16,
+          "pitch": 56
+        },
+        {
+          "id": "pump-1-n5",
+          "tick": 96,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "pump-1-n6",
+          "tick": 132,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "pump-1-n7",
+          "tick": 192,
+          "duration": 16,
+          "pitch": 61
+        },
+        {
+          "id": "pump-1-n8",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "pump-1-n9",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "pump-1-n10",
+          "tick": 264,
+          "duration": 16,
+          "pitch": 61
+        },
+        {
+          "id": "pump-1-n11",
+          "tick": 288,
+          "duration": 10,
+          "pitch": 66
+        },
+        {
+          "id": "pump-1-n12",
+          "tick": 324,
+          "duration": 10,
+          "pitch": 66
+        }
+      ],
+      "commands": [
+        {
+          "id": "pump-1-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            64
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "pump-5",
+      "name": "Bellows · 5",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "brass2",
+      "volume": 102,
+      "notes": [
+        {
+          "id": "pump-5-n1",
+          "tick": 12,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-5-n2",
+          "tick": 30,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-5-n3",
+          "tick": 48,
+          "duration": 10,
+          "pitch": 56
+        },
+        {
+          "id": "pump-5-n4",
+          "tick": 66,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-5-n5",
+          "tick": 84,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-5-n6",
+          "tick": 114,
+          "duration": 4,
+          "pitch": 64
+        },
+        {
+          "id": "pump-5-n7",
+          "tick": 132,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "pump-5-n8",
+          "tick": 156,
+          "duration": 4,
+          "pitch": 64
+        },
+        {
+          "id": "pump-5-n9",
+          "tick": 174,
+          "duration": 4,
+          "pitch": 64
+        },
+        {
+          "id": "pump-5-n10",
+          "tick": 204,
+          "duration": 4,
+          "pitch": 59
+        },
+        {
+          "id": "pump-5-n11",
+          "tick": 222,
+          "duration": 4,
+          "pitch": 59
+        },
+        {
+          "id": "pump-5-n12",
+          "tick": 240,
+          "duration": 10,
+          "pitch": 59
+        },
+        {
+          "id": "pump-5-n13",
+          "tick": 258,
+          "duration": 4,
+          "pitch": 59
+        },
+        {
+          "id": "pump-5-n14",
+          "tick": 276,
+          "duration": 4,
+          "pitch": 59
+        },
+        {
+          "id": "pump-5-n15",
+          "tick": 306,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-5-n16",
+          "tick": 324,
+          "duration": 10,
+          "pitch": 66
+        },
+        {
+          "id": "pump-5-n17",
+          "tick": 348,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-5-n18",
+          "tick": 366,
+          "duration": 4,
+          "pitch": 66
+        }
+      ],
+      "commands": [
+        {
+          "id": "pump-5-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            64
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "pump-9",
+      "name": "Bellows · 9",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "brass2",
+      "volume": 102,
+      "notes": [
+        {
+          "id": "pump-9-n1",
+          "tick": 12,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pump-9-n2",
+          "tick": 30,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pump-9-n3",
+          "tick": 48,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "pump-9-n4",
+          "tick": 66,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pump-9-n5",
+          "tick": 84,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pump-9-n6",
+          "tick": 114,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pump-9-n7",
+          "tick": 132,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "pump-9-n8",
+          "tick": 156,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pump-9-n9",
+          "tick": 174,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pump-9-n10",
+          "tick": 204,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-9-n11",
+          "tick": 222,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-9-n12",
+          "tick": 240,
+          "duration": 10,
+          "pitch": 66
+        },
+        {
+          "id": "pump-9-n13",
+          "tick": 258,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-9-n14",
+          "tick": 276,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-9-n15",
+          "tick": 288,
+          "duration": 28,
+          "pitch": 56
+        },
+        {
+          "id": "pump-9-n16",
+          "tick": 336,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-9-n17",
+          "tick": 348,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-9-n18",
+          "tick": 372,
+          "duration": 4,
+          "pitch": 56
+        }
+      ],
+      "commands": [
+        {
+          "id": "pump-9-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            64
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "pump-13",
+      "name": "Bellows · 13",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "brass2",
+      "volume": 102,
+      "notes": [
+        {
+          "id": "pump-13-n1",
+          "tick": 12,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pump-13-n2",
+          "tick": 30,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pump-13-n3",
+          "tick": 48,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "pump-13-n4",
+          "tick": 66,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pump-13-n5",
+          "tick": 84,
+          "duration": 4,
+          "pitch": 61
+        },
+        {
+          "id": "pump-13-n6",
+          "tick": 114,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pump-13-n7",
+          "tick": 132,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "pump-13-n8",
+          "tick": 156,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pump-13-n9",
+          "tick": 174,
+          "duration": 4,
+          "pitch": 57
+        },
+        {
+          "id": "pump-13-n10",
+          "tick": 204,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-13-n11",
+          "tick": 222,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-13-n12",
+          "tick": 240,
+          "duration": 10,
+          "pitch": 66
+        },
+        {
+          "id": "pump-13-n13",
+          "tick": 258,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-13-n14",
+          "tick": 276,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-13-n15",
+          "tick": 306,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-13-n16",
+          "tick": 324,
+          "duration": 10,
+          "pitch": 66
+        },
+        {
+          "id": "pump-13-n17",
+          "tick": 348,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-13-n18",
+          "tick": 366,
+          "duration": 4,
+          "pitch": 66
+        }
+      ],
+      "commands": [
+        {
+          "id": "pump-13-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            64
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "pump-17",
+      "name": "Bellows · 17",
+      "type": "FM",
+      "lengthTicks": 384,
+      "voiceId": "brass2",
+      "volume": 102,
+      "notes": [
+        {
+          "id": "pump-17-n1",
+          "tick": 12,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-17-n2",
+          "tick": 30,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-17-n3",
+          "tick": 48,
+          "duration": 10,
+          "pitch": 56
+        },
+        {
+          "id": "pump-17-n4",
+          "tick": 66,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-17-n5",
+          "tick": 84,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-17-n6",
+          "tick": 114,
+          "duration": 4,
+          "pitch": 64
+        },
+        {
+          "id": "pump-17-n7",
+          "tick": 132,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "pump-17-n8",
+          "tick": 156,
+          "duration": 4,
+          "pitch": 64
+        },
+        {
+          "id": "pump-17-n9",
+          "tick": 174,
+          "duration": 4,
+          "pitch": 64
+        },
+        {
+          "id": "pump-17-n10",
+          "tick": 204,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-17-n11",
+          "tick": 222,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-17-n12",
+          "tick": 240,
+          "duration": 10,
+          "pitch": 66
+        },
+        {
+          "id": "pump-17-n13",
+          "tick": 258,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-17-n14",
+          "tick": 276,
+          "duration": 4,
+          "pitch": 66
+        },
+        {
+          "id": "pump-17-n15",
+          "tick": 288,
+          "duration": 28,
+          "pitch": 56
+        },
+        {
+          "id": "pump-17-n16",
+          "tick": 336,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-17-n17",
+          "tick": 348,
+          "duration": 4,
+          "pitch": 56
+        },
+        {
+          "id": "pump-17-n18",
+          "tick": 372,
+          "duration": 4,
+          "pitch": 56
+        }
+      ],
+      "commands": [
+        {
+          "id": "pump-17-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            64
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "dust-1",
+      "name": "Springs flying · 1",
+      "type": "PSG",
+      "lengthTicks": 384,
+      "voiceId": null,
+      "volume": 57,
+      "notes": [
+        {
+          "id": "dust-1-n1",
+          "tick": 360,
+          "duration": 2,
+          "pitch": 72
+        },
+        {
+          "id": "dust-1-n2",
+          "tick": 366,
+          "duration": 2,
+          "pitch": 78
+        },
+        {
+          "id": "dust-1-n3",
+          "tick": 372,
+          "duration": 2,
+          "pitch": 84
+        },
+        {
+          "id": "dust-1-n4",
+          "tick": 378,
+          "duration": 2,
+          "pitch": 78
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "dust-5",
+      "name": "Springs flying · 5",
+      "type": "PSG",
+      "lengthTicks": 384,
+      "voiceId": null,
+      "volume": 57,
+      "notes": [
+        {
+          "id": "dust-5-n1",
+          "tick": 360,
+          "duration": 2,
+          "pitch": 72
+        },
+        {
+          "id": "dust-5-n2",
+          "tick": 366,
+          "duration": 2,
+          "pitch": 78
+        },
+        {
+          "id": "dust-5-n3",
+          "tick": 372,
+          "duration": 2,
+          "pitch": 84
+        },
+        {
+          "id": "dust-5-n4",
+          "tick": 378,
+          "duration": 2,
+          "pitch": 78
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "dust-9",
+      "name": "Springs flying · 9",
+      "type": "PSG",
+      "lengthTicks": 384,
+      "voiceId": null,
+      "volume": 57,
+      "notes": [
+        {
+          "id": "dust-9-n1",
+          "tick": 360,
+          "duration": 2,
+          "pitch": 64
+        },
+        {
+          "id": "dust-9-n2",
+          "tick": 366,
+          "duration": 2,
+          "pitch": 68
+        },
+        {
+          "id": "dust-9-n3",
+          "tick": 372,
+          "duration": 2,
+          "pitch": 76
+        },
+        {
+          "id": "dust-9-n4",
+          "tick": 378,
+          "duration": 2,
+          "pitch": 68
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "dust-13",
+      "name": "Springs flying · 13",
+      "type": "PSG",
+      "lengthTicks": 384,
+      "voiceId": null,
+      "volume": 57,
+      "notes": [
+        {
+          "id": "dust-13-n1",
+          "tick": 360,
+          "duration": 2,
+          "pitch": 72
+        },
+        {
+          "id": "dust-13-n2",
+          "tick": 366,
+          "duration": 2,
+          "pitch": 78
+        },
+        {
+          "id": "dust-13-n3",
+          "tick": 372,
+          "duration": 2,
+          "pitch": 84
+        },
+        {
+          "id": "dust-13-n4",
+          "tick": 378,
+          "duration": 2,
+          "pitch": 78
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "dust-17",
+      "name": "Springs flying · 17",
+      "type": "PSG",
+      "lengthTicks": 384,
+      "voiceId": null,
+      "volume": 57,
+      "notes": [
+        {
+          "id": "dust-17-n1",
+          "tick": 360,
+          "duration": 2,
+          "pitch": 64
+        },
+        {
+          "id": "dust-17-n2",
+          "tick": 366,
+          "duration": 2,
+          "pitch": 68
+        },
+        {
+          "id": "dust-17-n3",
+          "tick": 372,
+          "duration": 2,
+          "pitch": 76
+        },
+        {
+          "id": "dust-17-n4",
+          "tick": 378,
+          "duration": 2,
+          "pitch": 68
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "kit-1",
+      "name": "Percussion · 1",
+      "type": "DAC",
+      "lengthTicks": 384,
+      "voiceId": null,
+      "volume": 127,
+      "notes": [],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": [
+        {
+          "id": "kit-1-p1",
+          "tick": 0,
+          "sampleId": "q"
+        },
+        {
+          "id": "kit-1-p2",
+          "tick": 24,
+          "sampleId": "p"
+        },
+        {
+          "id": "kit-1-p3",
+          "tick": 60,
+          "sampleId": "p"
+        },
+        {
+          "id": "kit-1-p4",
+          "tick": 72,
+          "sampleId": "q"
+        },
+        {
+          "id": "kit-1-p5",
+          "tick": 96,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-1-p6",
+          "tick": 114,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-1-p7",
+          "tick": 120,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-1-p8",
+          "tick": 132,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-1-p9",
+          "tick": 144,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-1-p10",
+          "tick": 162,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-1-p11",
+          "tick": 168,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-1-p12",
+          "tick": 180,
+          "sampleId": "h"
+        },
+        {
+          "id": "kit-1-p13",
+          "tick": 192,
+          "sampleId": "q"
+        },
+        {
+          "id": "kit-1-p14",
+          "tick": 216,
+          "sampleId": "p"
+        },
+        {
+          "id": "kit-1-p15",
+          "tick": 252,
+          "sampleId": "p"
+        },
+        {
+          "id": "kit-1-p16",
+          "tick": 264,
+          "sampleId": "q"
+        },
+        {
+          "id": "kit-1-p17",
+          "tick": 282,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-1-p18",
+          "tick": 288,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-1-p19",
+          "tick": 306,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-1-p20",
+          "tick": 324,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-1-p21",
+          "tick": 348,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-1-p22",
+          "tick": 354,
+          "sampleId": "h"
+        },
+        {
+          "id": "kit-1-p23",
+          "tick": 360,
+          "sampleId": "l"
+        },
+        {
+          "id": "kit-1-p24",
+          "tick": 372,
+          "sampleId": "f"
+        },
+        {
+          "id": "kit-1-p25",
+          "tick": 378,
+          "sampleId": "t"
+        }
+      ]
+    },
+    {
+      "id": "kit-5",
+      "name": "Percussion · 5",
+      "type": "DAC",
+      "lengthTicks": 384,
+      "voiceId": null,
+      "volume": 127,
+      "notes": [],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": [
+        {
+          "id": "kit-5-p1",
+          "tick": 0,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p2",
+          "tick": 18,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p3",
+          "tick": 24,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-5-p4",
+          "tick": 36,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p5",
+          "tick": 48,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p6",
+          "tick": 60,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p7",
+          "tick": 72,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-5-p8",
+          "tick": 90,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p9",
+          "tick": 96,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p10",
+          "tick": 114,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p11",
+          "tick": 120,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-5-p12",
+          "tick": 132,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p13",
+          "tick": 138,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p14",
+          "tick": 156,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p15",
+          "tick": 168,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-5-p16",
+          "tick": 180,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p17",
+          "tick": 192,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p18",
+          "tick": 204,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p19",
+          "tick": 216,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-5-p20",
+          "tick": 228,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p21",
+          "tick": 240,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p22",
+          "tick": 258,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p23",
+          "tick": 264,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-5-p24",
+          "tick": 282,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p25",
+          "tick": 288,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p26",
+          "tick": 306,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p27",
+          "tick": 312,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-5-p28",
+          "tick": 324,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p29",
+          "tick": 336,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p30",
+          "tick": 348,
+          "sampleId": "h"
+        },
+        {
+          "id": "kit-5-p31",
+          "tick": 354,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-5-p32",
+          "tick": 360,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-5-p33",
+          "tick": 366,
+          "sampleId": "l"
+        },
+        {
+          "id": "kit-5-p34",
+          "tick": 372,
+          "sampleId": "l"
+        },
+        {
+          "id": "kit-5-p35",
+          "tick": 378,
+          "sampleId": "f"
+        }
+      ]
+    },
+    {
+      "id": "kit-9",
+      "name": "Percussion · 9",
+      "type": "DAC",
+      "lengthTicks": 384,
+      "voiceId": null,
+      "volume": 127,
+      "notes": [],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": [
+        {
+          "id": "kit-9-p1",
+          "tick": 0,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p2",
+          "tick": 18,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p3",
+          "tick": 24,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-9-p4",
+          "tick": 36,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p5",
+          "tick": 48,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p6",
+          "tick": 60,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p7",
+          "tick": 72,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-9-p8",
+          "tick": 90,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p9",
+          "tick": 96,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p10",
+          "tick": 114,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p11",
+          "tick": 120,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-9-p12",
+          "tick": 132,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p13",
+          "tick": 138,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p14",
+          "tick": 156,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p15",
+          "tick": 168,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-9-p16",
+          "tick": 180,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p17",
+          "tick": 192,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p18",
+          "tick": 204,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p19",
+          "tick": 216,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-9-p20",
+          "tick": 228,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p21",
+          "tick": 240,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p22",
+          "tick": 258,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p23",
+          "tick": 264,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-9-p24",
+          "tick": 282,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p25",
+          "tick": 288,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p26",
+          "tick": 306,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p27",
+          "tick": 312,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-9-p28",
+          "tick": 324,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p29",
+          "tick": 336,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p30",
+          "tick": 348,
+          "sampleId": "h"
+        },
+        {
+          "id": "kit-9-p31",
+          "tick": 354,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-9-p32",
+          "tick": 360,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-9-p33",
+          "tick": 366,
+          "sampleId": "l"
+        },
+        {
+          "id": "kit-9-p34",
+          "tick": 372,
+          "sampleId": "l"
+        },
+        {
+          "id": "kit-9-p35",
+          "tick": 378,
+          "sampleId": "f"
+        }
+      ]
+    },
+    {
+      "id": "kit-13",
+      "name": "Percussion · 13",
+      "type": "DAC",
+      "lengthTicks": 384,
+      "voiceId": null,
+      "volume": 127,
+      "notes": [],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": [
+        {
+          "id": "kit-13-p1",
+          "tick": 0,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p2",
+          "tick": 18,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p3",
+          "tick": 24,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-13-p4",
+          "tick": 36,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p5",
+          "tick": 48,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p6",
+          "tick": 60,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p7",
+          "tick": 72,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-13-p8",
+          "tick": 90,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p9",
+          "tick": 96,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p10",
+          "tick": 114,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p11",
+          "tick": 120,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-13-p12",
+          "tick": 132,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p13",
+          "tick": 138,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p14",
+          "tick": 156,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p15",
+          "tick": 168,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-13-p16",
+          "tick": 180,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p17",
+          "tick": 192,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p18",
+          "tick": 204,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p19",
+          "tick": 216,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-13-p20",
+          "tick": 228,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p21",
+          "tick": 240,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p22",
+          "tick": 258,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p23",
+          "tick": 264,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-13-p24",
+          "tick": 282,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p25",
+          "tick": 288,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p26",
+          "tick": 306,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p27",
+          "tick": 312,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-13-p28",
+          "tick": 324,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p29",
+          "tick": 336,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p30",
+          "tick": 348,
+          "sampleId": "h"
+        },
+        {
+          "id": "kit-13-p31",
+          "tick": 354,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-13-p32",
+          "tick": 360,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-13-p33",
+          "tick": 366,
+          "sampleId": "l"
+        },
+        {
+          "id": "kit-13-p34",
+          "tick": 372,
+          "sampleId": "l"
+        },
+        {
+          "id": "kit-13-p35",
+          "tick": 378,
+          "sampleId": "f"
+        }
+      ]
+    },
+    {
+      "id": "kit-17",
+      "name": "Percussion · 17",
+      "type": "DAC",
+      "lengthTicks": 384,
+      "voiceId": null,
+      "volume": 127,
+      "notes": [],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": [
+        {
+          "id": "kit-17-p1",
+          "tick": 0,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p2",
+          "tick": 18,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p3",
+          "tick": 24,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-17-p4",
+          "tick": 36,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p5",
+          "tick": 48,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p6",
+          "tick": 60,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p7",
+          "tick": 72,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-17-p8",
+          "tick": 90,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p9",
+          "tick": 96,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p10",
+          "tick": 114,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p11",
+          "tick": 120,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-17-p12",
+          "tick": 132,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p13",
+          "tick": 138,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p14",
+          "tick": 156,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p15",
+          "tick": 168,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-17-p16",
+          "tick": 180,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p17",
+          "tick": 192,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p18",
+          "tick": 204,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p19",
+          "tick": 216,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-17-p20",
+          "tick": 228,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p21",
+          "tick": 240,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p22",
+          "tick": 258,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p23",
+          "tick": 264,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-17-p24",
+          "tick": 282,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p25",
+          "tick": 288,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p26",
+          "tick": 306,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p27",
+          "tick": 312,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-17-p28",
+          "tick": 324,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p29",
+          "tick": 336,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p30",
+          "tick": 348,
+          "sampleId": "h"
+        },
+        {
+          "id": "kit-17-p31",
+          "tick": 354,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-17-p32",
+          "tick": 360,
+          "sampleId": "t"
+        },
+        {
+          "id": "kit-17-p33",
+          "tick": 366,
+          "sampleId": "l"
+        },
+        {
+          "id": "kit-17-p34",
+          "tick": 372,
+          "sampleId": "l"
+        },
+        {
+          "id": "kit-17-p35",
+          "tick": 378,
+          "sampleId": "f"
+        }
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "id": "p-gear-1",
+      "sequenceId": "gear-1",
+      "lane": "FM1",
+      "startTick": 0,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-gear-5",
+      "sequenceId": "gear-5",
+      "lane": "FM1",
+      "startTick": 384,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-gear-9",
+      "sequenceId": "gear-9",
+      "lane": "FM1",
+      "startTick": 768,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-gear-13",
+      "sequenceId": "gear-13",
+      "lane": "FM1",
+      "startTick": 1152,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-gear-17",
+      "sequenceId": "gear-17",
+      "lane": "FM1",
+      "startTick": 1536,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-brass-1",
+      "sequenceId": "brass-1",
+      "lane": "FM2",
+      "startTick": 0,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-brass-5",
+      "sequenceId": "brass-5",
+      "lane": "FM2",
+      "startTick": 384,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-brass-9",
+      "sequenceId": "brass-9",
+      "lane": "FM2",
+      "startTick": 768,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-brass-13",
+      "sequenceId": "brass-13",
+      "lane": "FM2",
+      "startTick": 1152,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-brass-17",
+      "sequenceId": "brass-17",
+      "lane": "FM2",
+      "startTick": 1536,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-imp-1",
+      "sequenceId": "imp-1",
+      "lane": "FM3",
+      "startTick": 0,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-imp-5",
+      "sequenceId": "imp-5",
+      "lane": "FM3",
+      "startTick": 384,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-imp-9",
+      "sequenceId": "imp-9",
+      "lane": "FM3",
+      "startTick": 768,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-imp-13",
+      "sequenceId": "imp-13",
+      "lane": "FM3",
+      "startTick": 1152,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-imp-17",
+      "sequenceId": "imp-17",
+      "lane": "FM3",
+      "startTick": 1536,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-pipe-1",
+      "sequenceId": "pipe-1",
+      "lane": "FM4",
+      "startTick": 0,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-pipe-5",
+      "sequenceId": "pipe-5",
+      "lane": "FM4",
+      "startTick": 384,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-pipe-9",
+      "sequenceId": "pipe-9",
+      "lane": "FM4",
+      "startTick": 768,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-pipe-13",
+      "sequenceId": "pipe-13",
+      "lane": "FM4",
+      "startTick": 1152,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-pipe-17",
+      "sequenceId": "pipe-17",
+      "lane": "FM4",
+      "startTick": 1536,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-pump-1",
+      "sequenceId": "pump-1",
+      "lane": "FM5",
+      "startTick": 0,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-pump-5",
+      "sequenceId": "pump-5",
+      "lane": "FM5",
+      "startTick": 384,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-pump-9",
+      "sequenceId": "pump-9",
+      "lane": "FM5",
+      "startTick": 768,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-pump-13",
+      "sequenceId": "pump-13",
+      "lane": "FM5",
+      "startTick": 1152,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-pump-17",
+      "sequenceId": "pump-17",
+      "lane": "FM5",
+      "startTick": 1536,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-dust-1",
+      "sequenceId": "dust-1",
+      "lane": "PSG1",
+      "startTick": 0,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-dust-5",
+      "sequenceId": "dust-5",
+      "lane": "PSG1",
+      "startTick": 384,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-dust-9",
+      "sequenceId": "dust-9",
+      "lane": "PSG1",
+      "startTick": 768,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-dust-13",
+      "sequenceId": "dust-13",
+      "lane": "PSG1",
+      "startTick": 1152,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-dust-17",
+      "sequenceId": "dust-17",
+      "lane": "PSG1",
+      "startTick": 1536,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-kit-1",
+      "sequenceId": "kit-1",
+      "lane": "DAC",
+      "startTick": 0,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-kit-5",
+      "sequenceId": "kit-5",
+      "lane": "DAC",
+      "startTick": 384,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-kit-9",
+      "sequenceId": "kit-9",
+      "lane": "DAC",
+      "startTick": 768,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-kit-13",
+      "sequenceId": "kit-13",
+      "lane": "DAC",
+      "startTick": 1152,
+      "lengthTicks": 384
+    },
+    {
+      "id": "p-kit-17",
+      "sequenceId": "kit-17",
+      "lane": "DAC",
+      "startTick": 1536,
+      "lengthTicks": 384
+    }
+  ],
+  "envelopes": [],
+  "samples": [
+    {
+      "id": "c",
+      "name": "Click",
+      "rate": 10,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 156,
+          "sha256": "9c9ceb8a9bd41aad4906e8fede194a3e27aecdaa25c7be4cf7b24724fc5df810"
+        }
+      }
+    },
+    {
+      "id": "f",
+      "name": "Floor tom",
+      "rate": 32,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 133,
+          "sha256": "36ba4d06e230036234e6b377d2ba01cdefe8f9f4c92348fc80e45564a396e388"
+        }
+      }
+    },
+    {
+      "id": "h",
+      "name": "High tom",
+      "rate": 14,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 130,
+          "sha256": "36ba4d06e230036234e6b377d2ba01cdefe8f9f4c92348fc80e45564a396e388"
+        }
+      }
+    },
+    {
+      "id": "k",
+      "name": "Low kick",
+      "rate": 4,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 134,
+          "sha256": "0565c02299dba433faeb87d72c0814c002f792d28314a44684abb91287122160"
+        }
+      }
+    },
+    {
+      "id": "l",
+      "name": "Low tom",
+      "rate": 26,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 132,
+          "sha256": "36ba4d06e230036234e6b377d2ba01cdefe8f9f4c92348fc80e45564a396e388"
+        }
+      }
+    },
+    {
+      "id": "p",
+      "name": "High timpani",
+      "rate": 11,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 152,
+          "sha256": "9c25777acbc323cc09706afcbc3b123db94d18f79660d732d2df0a7d08aa7782"
+        }
+      }
+    },
+    {
+      "id": "q",
+      "name": "Low timpani",
+      "rate": 19,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 153,
+          "sha256": "9c25777acbc323cc09706afcbc3b123db94d18f79660d732d2df0a7d08aa7782"
+        }
+      }
+    },
+    {
+      "id": "s",
+      "name": "Muffled snare",
+      "rate": 4,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 135,
+          "sha256": "c0be4054940bd1b243734844f8e536666921c05d3658753e6591a5014048566d"
+        }
+      }
+    },
+    {
+      "id": "t",
+      "name": "Tight snare",
+      "rate": 6,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 148,
+          "sha256": "ff4bd2cdc7a33063cfce59f7fa1ee27feb86c9037eb4792f1eb60d96e183c440"
+        }
+      }
+    }
+  ],
+  "loop": {
+    "startTick": 384,
+    "endTick": 1920
+  }
+}

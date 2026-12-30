@@ -16,7 +16,7 @@ final class MansionScene implements ModScene {
     private Pages menus;
     // Use the cartridge’s stage and battle slots. The audio manifest
     // binds them to redacted portable scores in the current mod session.
-    private static final int EXPLORE = 18, TUG = 24;
+    private static final int EXPLORE = 18, TUG = 24, BOSS = 25, LAB = 47, SUPPER = 50;
     private int track = -1, volume = -1;
 
     MansionScene(Art.Source source) { this.source = source; }
@@ -56,10 +56,20 @@ final class MansionScene implements ModScene {
             case POP -> t.age < 34;
             default -> true;
         };
+        // Keep a phrase running under the book, map and dialogue. A new
+        // tune starts only with a change in the action or location.
         int next = switch (house.page) {
-            case TITLE, REPLACE, LEAVE, LAB, RESULTS -> EXPLORE;
-            case ENCORE, ROOM -> fighting ? TUG : EXPLORE;
-            case STORY -> EXPLORE;
+            case TITLE, REPLACE, LEAVE -> EXPLORE;
+            case LAB -> LAB;
+            case PHOTO, RESULTS -> SUPPER;
+            case ENCORE, ROOM -> {
+                if (fighting) yield t.guest.pulls == 4 ? BOSS : TUG;
+                if (house.page == House.Page.ROOM && (house.lit() || t.phase == Tug.Phase.POP
+                        && house.journal.step + 1 == house.place().end))
+                    yield house.place() == Room.TOWER ? SUPPER : LAB;
+                yield EXPLORE;
+            }
+            case STORY -> house.journal.finished() ? SUPPER : house.journal.inLab ? LAB : track;
             default -> track;
         };
         int level = switch (house.page) {
