@@ -120,6 +120,11 @@ stickers and gold ribbons, even if you already finished that wing.
   keeps a fixed pool of loose objects. A faint draught gives away a hiding
   guest. The fight lifts the china and pulls the curtains. Each room settles
   again as the lights come on.
+- [Dust](src/main/java/mansion/Dust.java) keeps a fixed pool of motes
+  drifting in three dimensions. [Light](src/main/java/mansion/Light.java)
+  tests the depth of each one against the cone of the torch. A fleck can
+  pass in front of the light or carry its glow away. The furniture
+  hides distant specks. The nearest ones drift in front of Sonic.
 - [MenuLayout](src/main/java/mansion/MenuLayout.java) keeps the menu art
   and the tap targets together. With the touch controls on a narrow display,
   the map and album sit above the pad. The boss portrait hangs below the
@@ -178,7 +183,7 @@ studies only. No concept pixels are included.
 | `company.png` | Drew the upper floors’ guests, their expressions, outfits, key, new souvenirs, clockwork, steam, family portraits, flying objects, motion cues and fittings by hand on the grid. Matched proportions against enlarged local poses. |
 | `guests.png` | Drew the bellhop, scarf attendant, cook and lid in 64-pixel cells. Used enlarged local poses as a guide to proportions, then drew the outfits, tails, whiskers and expressions from scratch. |
 | `cards.png` | Drew enamel watch faces, chain links, brass trim, a ribbon, target marks and warning sparks on the same grid. The game adds portraits from the guest sheets and sets the gold lettering in the player's language. |
-| `kit.png`, `details.png` | Drew the horn, wheels, coupling, invitation, sparkles, beam stipple, trinkets and catch effects. Aligned the horn to enlarged native hand positions in a local preview. |
+| `kit.png`, `details.png` | Drew the horn, wheels, coupling, invitation, sparkles, trinkets and catch effects. Aligned the horn to enlarged native hand positions in a local preview. The game packs eight tiny dust shapes into the space the stippled beam used to occupy. |
 | `props.png` | Drew the letters, cups, hats, clock parts, paintings, curtain hems, control symbols, three sizes of a temple mark and wind strokes. Drew and inspected the rotations on the same grid. |
 | `kitchen.png` | Drew a copper stove, crockery and workbench around a chalk drawing of the horn. |
 | `manor.png` | Drew the moonlit house, trees, clouds and ironwork in layers on the pixel grid. |

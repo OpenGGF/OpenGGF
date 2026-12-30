@@ -172,14 +172,45 @@ class HouseTest {
         assertTrue(letter.y < shelf);
         int y = letter.y;
         int x = trail.x;
+        int z = trail.z;
         p.press(B);
         p.waitFor(100);
         assertEquals(y, letter.y);
         assertEquals(x, trail.x);
+        assertEquals(z, trail.z);
         p.press(B);
         p.waitFor(28);
         assertNotEquals(y, letter.y);
         assertNotEquals(x, trail.x);
+        assertNotEquals(z, trail.z);
+    }
+
+    @Test void aTurnOfTheLampLeavesItsLightInTheAir() {
+        p.press(START);
+        p.press(START);
+        var h = p.h;
+        var air = h.props.dust;
+        // Two specks in line with the lamp, one near the viewer and one
+        // at the horn's depth. Only the second passes through the cone.
+        Dust.Mote near = air.motes[0], middle = air.motes[1];
+        int litX = h.x + Light.offset(h) + 58;
+        near.x = middle.x = litX * 32;
+        near.y = middle.y = (Light.height(h) - 19) * 32;
+        near.z = 42 * 32;
+        middle.z = 0;
+        p.waitFor(1);
+        assertEquals(Dust.GOLD, middle.hue);
+        assertTrue(near.light < middle.light / 2);
+        assertTrue(near.project(near.x, 160) > middle.project(middle.x, 160));
+        int light = middle.light;
+        p.hold(LEFT, 8);
+        assertEquals(-1, h.face);
+        assertEquals(0, Light.exposure(h, middle.x >> 5, middle.y >> 5, middle.z >> 5));
+        assertEquals(Dust.GOLD, middle.hue);
+        assertTrue(middle.light < light && middle.light > light / 2);
+        assertTrue(Math.abs((middle.x >> 5) - litX) < 5);
+        p.waitFor(65);
+        assertTrue(middle.light < light / 2);
     }
 
     @Test void aNightFromTheTitleToTheLastStickerWithOneThumbButton() {

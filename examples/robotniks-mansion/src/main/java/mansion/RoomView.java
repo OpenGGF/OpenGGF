@@ -103,15 +103,17 @@ final class RoomView {
             return;
         }
         light(c, left);
+        dust(c, left, Dust.BACK);
         props.draw(c, left);
         if (h.arrival.beat != Arrival.Beat.OFF) arrival.scene(c, left);
         wind.room(c, left);
-        dust(c, left);
+        dust(c, left, Dust.MIDDLE);
         int x = h.x - left;
         if (!h.arrival.staged()) details(c, left);
         a.icon(c, 10, x, 185);
         if (!h.lit() && !h.arrival.bare()) haunt(c, left);
         hero(c, x);
+        dust(c, left, Dust.FRONT);
         if (h.arrival.staged()) {
             if (t.phase == DODGE) volley.draw(c, h, left);
             arrival.foreground(c, left, letters, hud);
@@ -161,28 +163,25 @@ final class RoomView {
         }
     }
 
-    private void dust(SceneCanvas c, int left) {
+    private void dust(SceneCanvas c, int left, int layer) {
         Dust.Mote[] motes = h.props.dust.motes;
         for (int i = 0; i < motes.length; i++) {
             var p = motes[i];
-            if (p.life == 0) continue;
-            int x = (p.x >> 5) - left, y = p.y >> 5;
+            if (p.life == 0 || p.layer() != layer) continue;
+            int x = p.project(p.x, left + c.width() / 2) - left, y = p.project(p.y, 108);
             if (x < 0 || x >= c.width()) continue;
-            int level = Math.clamp((p.light + wave(h.clock + i * 7, 56, 16)) / 26, 0, 5);
+            int spin = wave(h.clock + i * 7, 73 + i % 37, 17);
+            int level = Math.clamp((p.light + spin) / 26, 0, 5);
             if (level == 0 && i % 3 != 0) continue;
-            int size = level >= 2 && i % 4 != 0 ? 2 : 1;
-            SceneDraw colour = dustPaint[p.hue][level];
-            if (p.glint > 0) {
-                a.solid(c, x - 2, y, 5, 1, colour);
-                a.solid(c, x, y - 2, 1, 5, colour);
-            } else a.solid(c, x, y, size, i % 2 == 0 ? size : 1, colour);
+            int fleck = layer == Dust.BACK ? 0 : layer == Dust.FRONT ? (i % 3 == 0 ? 6 : 5)
+                    : spin < -6 ? 1 : spin < 4 ? 2 : 3 + (i & 1);
+            if (p.glint > 0 && layer != Dust.FRONT) fleck = 7;
+            a.mote(c, fleck, x, y, dustPaint[p.hue][level]);
         }
     }
 
     private void details(SceneCanvas c, int left) {
         int time = h.clock;
-        if (!h.lit() && h.missTime == 0 && t.phase == HIDDEN)
-            a.beam(c, h.x - left + h.face * (Light.offset(h) - 1), Light.height(h), h.face, h.journal.hose());
         Room room = h.place();
         int sx = room.secretX - left;
         if (!h.journal.found(room) && h.lit()) {

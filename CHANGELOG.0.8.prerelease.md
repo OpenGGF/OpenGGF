@@ -14,6 +14,10 @@ under the matching area heading; see the
 
 ## Mods
 
+- In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), dust
+  drifts through the moonlight. Turn the torch away and the specks keep
+  glowing as they float past.
+
 - The hills and water on **Putt Putt Paradise**'s title screen now move
   smoothly. They used to jump along eight pixels at a time. Thanks to
   Raiscan for spotting this!

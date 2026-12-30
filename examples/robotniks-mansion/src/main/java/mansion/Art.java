@@ -69,9 +69,10 @@ final class Art {
         copy(pixels, 0, 256, kit);
         copy(pixels, 0, DETAILS, details);
         copy(pixels, 0, PROPS, props);
+        motes(pixels);
         copy(pixels, 512, 0, company);
         looseHorn(pixels, details);
-        // The stove through the kitchen door, between the torch beams.
+        // The stove through the kitchen door, beside the dust masks.
         for (int y = 0; y < 84; y++) {
             for (int x = 0; x < 32; x++) {
                 int at = (DETAILS + 64 + y) * WIDTH + 128 + x;
@@ -145,6 +146,29 @@ final class Art {
 
     void doorway(SceneCanvas c, int x, int opening, boolean leaving) {
         c.drawRegion(sheet, 128, DETAILS + 64, opening, 84, x, 80, opening, 84, leaving ? plain : velvet);
+    }
+
+    /** Tiny alpha masks in the old beam's space. A tilted flake, a soft
+     * speck near the lens and a glint each cost just one quad. */
+    private static void motes(int[] pixels) {
+        String[] rows = {
+                "..... ..... ..... ..... ..... ..... ..2.. ..4..",
+                "..... ..... ..3.. ...4. .4... ..21. .262. ..8..",
+                "..9.. .293. .392. ..96. .69.. .2962 26962 48984",
+                "..... ..... ..2.. .45.. ..54. .1681 .262. ..8..",
+                "..... ..... ..... ..... ..... ..21. ..2.. ..4.."
+        };
+        for (int y = 0; y < rows.length; y++) {
+            for (int x = 0; x < 40; x++) {
+                char ink = rows[y].charAt(x + x / 5);
+                int alpha = ink == '.' ? 0 : (ink - '0') * 255 / 9;
+                pixels[(DETAILS + 64 + y) * WIDTH + x] = alpha << 24 | 0xffffff;
+            }
+        }
+    }
+
+    void mote(SceneCanvas c, int n, int x, int y, SceneDraw colour) {
+        c.drawRegion(sheet, n * 5, DETAILS + 64, 5, 5, x - 2, y - 2, 5, 5, colour);
     }
 
     private void put(int[] pixels, SceneSprite sprite, int index) {
@@ -310,12 +334,6 @@ final class Art {
 
     void coupling(SceneCanvas c, int x, int y, int facing) {
         c.drawRegion(sheet, 86, DETAILS + 26, 20, 12, x - 10, y - 6, 20, 12, facing < 0 ? flip : plain);
-    }
-
-    void beam(SceneCanvas c, int x, int y, int facing, boolean extended) {
-        int w = extended ? 165 : 114;
-        c.drawRegion(sheet, extended ? 192 : 0, DETAILS + 64, w, 96,
-                x - (facing < 0 ? w : 0), y - 79, w, 96, facing < 0 ? flip : plain);
     }
 
     void workbench(SceneCanvas c, int x, int y, boolean extended) {
