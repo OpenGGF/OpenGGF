@@ -57,7 +57,7 @@ public final class ArtFeasibilityProbe {
         if (audio) config.setSessionOverride(SonicConfiguration.AUDIO_FM_CORE, fm);
         config.setSessionOverride(SonicConfiguration.REWIND_HISTORY_SECONDS, REWIND_SECONDS);
         config.setSessionOverride(SonicConfiguration.REWIND_BUDGET_SCOPE, "never");
-        try (var boot = new HeadlessGameBoot(320, 224, services, new NoGraphics(services))) {
+        try (var boot = openHeadless(services)) {
             GameLoop loop = boot.boot(rom, 0, 0, 0L);
             String actualGame = GameServices.module().getGameId().code();
             require(game.equals(actualGame), "ROM resolved to " + actualGame);
@@ -66,6 +66,11 @@ public final class ArtFeasibilityProbe {
                 return measure(output, game, fm, rewind, frames, runtimeStat, frameWindow, loop, capture);
             }
         }
+    }
+
+    // The iOS startup check stops before loading a cartridge, with the same graphics lifecycle.
+    static HeadlessGameBoot openHeadless(EngineContext services) {
+        return new HeadlessGameBoot(320, 224, services, new NoGraphics(services));
     }
 
     private static String measure(Path output, String game, String fm, boolean rewind, int frames,
@@ -179,7 +184,7 @@ public final class ArtFeasibilityProbe {
                 GameServices.rng().getSeed(), player.getRingCount(), GameServices.gameState().getScore());
     }
 
-    private static void checkPersistence(Path output) throws Exception {
+    static void checkPersistence(Path output) throws Exception {
         Path configDir = Files.createDirectories(output.resolve("config-check"));
         Files.write(configDir.resolve("config.yaml"), "audio:\n  fmCore: accurate\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         var config = SonicConfigurationService.createStandalone(configDir);
