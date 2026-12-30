@@ -64,7 +64,8 @@ final class Soundtrack {
 
         int target = switch (h.page) {
             case ROOM, ENCORE -> level(h, pulling);
-            case PAUSE, STORY, HOW, BOOK, MAP, SAVE_ERROR -> 62;
+            case STORY -> h.line == House.Line.INVITATION ? 0 : 62;
+            case PAUSE, HOW, BOOK, MAP, SAVE_ERROR -> 62;
             default -> 92;
         };
         // Leave room for the shutter and the catch sound without a hard mute.
@@ -76,6 +77,10 @@ final class Soundtrack {
 
     private int level(House h, boolean pulling) {
         Tug t = h.tug;
+        if (h.arrival.beat == Arrival.Beat.WALK) return 0;
+        if (h.arrival.beat == Arrival.Beat.BUILD) return 66;
+        if (h.arrival.beat == Arrival.Beat.TOSS) return h.arrival.time < Arrival.RECEIVE ? 15 : 48;
+        if (h.arrival.beat == Arrival.Beat.EXIT) return 53;
         if (t.phase == PEEK) return h.place().boss() ? 74 : 48;
         if (t.phase == POP && pulling) {
             // A first-stage catch is a breath in the middle of the march.

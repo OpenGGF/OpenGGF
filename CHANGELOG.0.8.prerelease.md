@@ -118,8 +118,11 @@ under the matching area heading; see the
   The engine also groups the tiles in the title artwork. On Android the menu
   now says “Tap to select”. Thanks to Q's Stuff for reporting the slowdown!
 
-- In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), shade the lamp,
-  wait for a pair of eyes and pull the other way. The guests tug you across
+- In [Robotnik’s Mansion](examples/robotniks-mansion/README.md), Sonic and
+  Tails arrive together. Dodge the flying furniture while Tails builds a
+  gadget from whatever he can find. The first guest gives you time to
+  experiment, with hints if you get stuck. Shade the lamp, wait for a
+  pair of eyes and pull the other way. The guests tug you across
   the rug and send the china flying. When a teapot turns red, watch for
   the cross on the rug and run. If you get hit, you can still catch your
   bouncing ring. Each boss gets a turn in the spotlight on a golden

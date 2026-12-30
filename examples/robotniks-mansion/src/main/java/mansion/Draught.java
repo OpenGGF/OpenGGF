@@ -37,7 +37,7 @@ final class Draught {
             return;
         }
         beat++;
-        if (t.phase == PEEK) eye = t.x;
+        if (t.phase == PEEK || t.phase == DODGE && t.lesson) eye = t.x;
         else if (t.phase != POP) eye = t.nozzle();
         if (t.phase == FLASH && t.age == 1 || t.phase == HEAVE && t.age == 5 || t.phase == POP && t.age == 1)
             blast = 20;

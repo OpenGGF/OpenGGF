@@ -21,6 +21,7 @@
   "ui.later": "계속하기",
   "ui.pause": "일시 정지",
   "ui.return": "계속하기",
+  "ui.skip": "장면 건너뛰기",
   "ui.map": "저택 지도",
   "ui.book": "스티커북",
   "ui.lab": "부엌 연구실",
@@ -104,6 +105,7 @@
   "who.robotnik": "로보트닉",
   "who.sonic": "소닉",
   "who.tails": "테일즈",
+  "who.call": "테일즈 (부엌)",
   "who.porter": "핍",
   "who.scarf": "휘리릭",
   "who.service": "킨토르 로보트닉 주방장",
@@ -113,10 +115,16 @@
   "who.mirror": "거품이",
   "who.stoker": "불씨",
   "story.aunt": "유지니아 고모",
-  "story.invitation": "소닉에게. 저녁 먹으러 오렴. 손전등도 가져오고. 안부를 전하며,",
-  "story.sonic": "로보트닉한테 고모가 있어? 그런데 날 저녁에 초대했다고? 이상한데.",
-  "story.tails": "저 눈 보여? 버튼을 꾹 눌러 빛을 가려 봐. 금빛이 보이면 손을 떼!",
-  "story.porter": "한 분이신가요? 저랑 가시가 똑같은 손님은 처음이네요.",
+  "story.invitation": "소닉, 테일즈랑 저녁 먹으러 오렴. 네 이름이 들려도 대답하지 마.",
+  "story.whisper": "소닉…",
+  "story.sonic": "응, 테일즈?",
+  "story.tails": "난 아무 말도 안 했어.",
+  "story.count": "소닉… 우리 그림자를 세어 봐.",
+  "story.three": "셋.",
+  "story.idea": "계속 움직여! 좋은 생각이 났어!",
+  "story.catch": "소닉! 받아!",
+  "story.bench": "난 부엌에 있을게. 나팔이 울리면 나야.",
+  "story.porter": "손님, 외투를 맡아 드릴까요? 그림자는 벌써 맡아 뒀습니다.",
   "story.scarf": "꼬리가 두 개야? 나도 두 개야. 양쪽 먼지를 한꺼번에 털 수 있지.",
   "story.part": "황동 너트가 다섯 개야! 더 긴 호스를 달 수 있어. 부엌에서 보자.",
   "story.hose": "다 달았어! 식당에 있는 커다란 은색 뚜껑에 써 봐.",
@@ -973,28 +981,28 @@
   "@story.invitation": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9f6a06cbdbd5357fac4526bb911269038b33d2f7d5bc28d42c42522803244d94",
+      "sourceHash": "35a2230b2ed183bf80bd5e845a0afc24dcde72d932390dfc7dcd9df18761fba9",
       "reviewed": false
     }
   },
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
+      "sourceHash": "54987a5d509d71ea00e942cad33d753e94090de45d3b41a1112d57c95b6fad4f",
       "reviewed": false
     }
   },
   "@story.tails": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c6c1e96eaf12963985d862ddfbcee6e251f076b78aef3ab7d80622dade394866",
+      "sourceHash": "542b06edb426208338ccb4cff0a2528092da2caed6e360028651c16dfbe0b50e",
       "reviewed": false
     }
   },
   "@story.porter": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "4a79694ad35431bd82e248e15154511b308e2b1e7f09e4e2fae85973fad25403",
+      "sourceHash": "8a8db88e19ad209c9344287f316196e8d060eaa6ecd26f7247599602800eb619",
       "reviewed": false
     }
   },
@@ -1730,6 +1738,62 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "7e77356edf0766686fb9d854e30075db07cc61613a36062f0562b47e15e2908c",
+      "reviewed": false
+    }
+  },
+  "@ui.skip": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fabaec9160129ab0e39e9062e15d744915dd4c6d5448ccb46bc6a74269f6cb6f",
+      "reviewed": false
+    }
+  },
+  "@who.call": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6244afc79af8d517e05348df40cf80a3d777a90545e9a7726937924ef44fbdc1",
+      "reviewed": false
+    }
+  },
+  "@story.whisper": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d130b49ff53243d24f8272b87c7e04749f26f435c6dbe06ea02c627523f0b9fa",
+      "reviewed": false
+    }
+  },
+  "@story.count": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7da4e210964a5fee74e109244415d80167bd92688c9e52c2842da99da98451e6",
+      "reviewed": false
+    }
+  },
+  "@story.three": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "301963896d4c8b7e5cf17b22854ba7c23fc96bfe8e31c91cd4736ae159892d02",
+      "reviewed": false
+    }
+  },
+  "@story.idea": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5e4969c1f81b6a7b3a9c5af7e208a11913ff7675e1ab02d4bb77b3e0ec162c1a",
+      "reviewed": false
+    }
+  },
+  "@story.catch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b45e0e6c6f73ab1c9204468b51adde23f39b0ff822b971b6fe58021aa2134d8",
+      "reviewed": false
+    }
+  },
+  "@story.bench": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "48a51a0e278a3fe796d3081c77c9ee356f1c0538755836b608ead0fbf1cd48c0",
       "reviewed": false
     }
   }

@@ -28,9 +28,10 @@ final class Lettering {
     private final SceneImage badges;
     private final Badge[] tips = new Badge[House.Tip.values().length];
     private final Badge[] cues = new Badge[Prompt.Cue.values().length];
+    private final Badge[] speech = new Badge[Arrival.Speech.values().length];
     private final Badge[] rooms = new Badge[Room.values().length];
     private final Badge[] names = new Badge[rooms.length], titles = new Badge[rooms.length];
-    private final Badge saved, unsaved, practice;
+    private final Badge saved, unsaved, practice, tails, next;
     private final Badge[] numbers = new Badge[10];
 
     Lettering(ModMessages messages, String key, String back) {
@@ -67,6 +68,20 @@ final class Lettering {
             }
         }
         practice = badge(strip, messages.text("ui.practice"), "", GOLD);
+        tails = badge(strip, messages.text("who.tails"), "", GOLD);
+        // Sharing the page-turn hint keeps the caption sheet resident
+        // even when the player takes their time reading a story page.
+        next = badge(strip, messages.text("ui.more"), key, TEXT);
+        for (Arrival.Speech line : Arrival.Speech.values()) {
+            String text = messages.text("story." + line.name().toLowerCase(Locale.ROOT));
+            Arrays.fill(paper.pixels, 0);
+            paper.right = rightToLeft ? 184 : 0;
+            int h = SceneMenuChrome.paragraph(paper, text, 0, 0, 184, TEXT);
+            paper.right = 0;
+            h = paper.trimLeading(h);
+            if (rightToLeft) paper.trimLeft(h);
+            speech[line.ordinal()] = strip.add(paper.pixels, paper.inkWidth(0, h), h);
+        }
         saved = badge(strip, messages.text("save.saved"), "", GREEN);
         unsaved = badge(strip, messages.text("save.warning"), "", RED);
         for (int i = 0; i < numbers.length; i++) numbers[i] = badge(strip, Integer.toString(i), "", GOLD);
@@ -156,6 +171,14 @@ final class Lettering {
     void tip(SceneCanvas c, House.Tip tip, int x, int y) { stamp(c, tips[tip.ordinal()], x, y, 184); }
     void room(SceneCanvas c, Room room, int x, int y) { stamp(c, rooms[room.ordinal()], x, y, 120); }
     void practice(SceneCanvas c, int x, int y) { stamp(c, practice, x, y, 60); }
+    void builder(SceneCanvas c, int x, int y) { stamp(c, tails, x, y, 57); }
+    void next(SceneCanvas c, int x, int y) { stamp(c, next, x, y, 178); }
+    int width(Arrival.Speech line) { return speech[line.ordinal()].width; }
+    void speak(SceneCanvas c, Arrival.Speech line, int x, int y, SceneDraw ink) {
+        Badge b = speech[line.ordinal()];
+        int h = Math.min(40, b.height);
+        c.drawRegion(badges, b.x, b.y, b.width, b.height, x - b.width / 2, y - h / 2, b.width, h, ink);
+    }
     void number(SceneCanvas c, int n, int x, int y) {
         if (n >= 10) stamp(c, numbers[n / 10], x - 4, y, 9);
         stamp(c, numbers[n % 10], n >= 10 ? x + 4 : x, y, 9);
@@ -250,6 +273,22 @@ final class Lettering {
             for (int i = Math.max(0, y); i < Math.min(h, y + height); i++)
                 Arrays.fill(pixels, w * i + left, w * i + right, argb);
         }
+        // Keep the alignment between lines but remove the empty area
+        // before the longest right-aligned line in a centred balloon.
+        void trimLeft(int height) {
+            int left = w;
+            for (int y = 0; y < height; y++) {
+                int x = 0;
+                while (x < left && pixels[y * w + x] == 0) x++;
+                left = x;
+            }
+            for (int y = 0; y < height && left > 0; y++) {
+                int offset = y * w;
+                System.arraycopy(pixels, offset + left, pixels, offset, w - left);
+                Arrays.fill(pixels, offset + w - left, offset + w, 0);
+            }
+        }
+
         int inkWidth(int y, int height) {
             int width = 1;
             for (int j = y; j < y + height; j++) {

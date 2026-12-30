@@ -65,6 +65,10 @@
   "@ui.return": {
     "description": "Short menu label. About 18 characters at most."
   },
+  "ui.skip": "Skip scene",
+  "@ui.skip": {
+    "description": "Opening pause menu. Go directly to the first catch, or skip the farewell."
+  },
   "ui.map": "House map",
   "@ui.map": {
     "description": "Short menu label. About 18 characters at most."
@@ -397,6 +401,10 @@
   "@who.tails": {
     "description": "Name above a line of dialogue."
   },
+  "who.call": "Tails (kitchen)",
+  "@who.call": {
+    "description": "Name and location of the speaker on the other end of the horn."
+  },
   "who.porter": "Pip",
   "@who.porter": {
     "description": "Name above a line of dialogue."
@@ -433,19 +441,43 @@
   "@story.aunt": {
     "description": "Name signed on the invitation. Robotnik’s aunt. Use the same word for aunt as in the story."
   },
-  "story.invitation": "Dear Sonic, do come for supper. Bring a torch. Kind regards,",
+  "story.invitation": "Sonic, bring Tails to supper. If you hear your name, don’t answer.",
   "@story.invitation": {
-    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+    "description": "A handwritten warning, signed below. Supper is for both friends. Keep the warning short and unsettling."
   },
-  "story.sonic": "Robotnik has an aunt? And she’s inviting ME to supper? Weird.",
+  "story.whisper": "Sonic…",
+  "@story.whisper": {
+    "description": "A voice in an empty hall, calling Sonic by name."
+  },
+  "story.sonic": "Yeah, Tails?",
   "@story.sonic": {
-    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+    "description": "Sonic answers the voice without thinking. He thinks it was Tails."
   },
-  "story.tails": "See those eyes? Hold the button to hide the light. Let go when you see gold!",
+  "story.tails": "I didn’t say anything.",
   "@story.tails": {
-    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+    "description": "Tails is quietly frightened. It was someone else."
   },
-  "story.porter": "A room for one, sir? First time I’ve seen my own quills on a guest.",
+  "story.count": "Sonic… count our shadows.",
+  "@story.count": {
+    "description": "Tails whispers to Sonic. A third shadow is leaving the pair."
+  },
+  "story.three": "Three.",
+  "@story.three": {
+    "description": "The voice answers for Sonic. Count of shadows."
+  },
+  "story.idea": "Keep moving! I’ve got an idea!",
+  "@story.idea": {
+    "description": "Tails, as the furniture rises and the player takes control. Short and urgent."
+  },
+  "story.catch": "Sonic! Catch!",
+  "@story.catch": {
+    "description": "Tails is throwing the gadget to Sonic. Catch the object with your hands."
+  },
+  "story.bench": "I’ll be in the kitchen. If the horn rings, it’s me.",
+  "@story.bench": {
+    "description": "Tails heads to his workbench. The brass horn doubles as a telephone."
+  },
+  "story.porter": "Your coat, sir? I’ve already taken your shadow.",
   "@story.porter": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },

@@ -38,6 +38,8 @@ final class Prompt {
 
     static Cue cue(House h, int direction) {
         Tug t = h.tug;
+        if (h.arrival.staged()) return null;
+        if (t.lesson) return h.lesson.hint();
         return switch (t.phase) {
             case HIDDEN -> {
                 if (h.missTime > 0) yield null;

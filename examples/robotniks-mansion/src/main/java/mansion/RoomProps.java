@@ -161,9 +161,9 @@ final class RoomProps {
                 put(Kind.QUILL, 136, 114);
                 put(Kind.COG, 220, 53);
                 put(Kind.BELL, 220, 53);
-                put(Kind.BOOK, 346, 121);
-                put(Kind.VASE, 325, 118);
-                put(Kind.ROSES, 325, 94);
+                put(Kind.BOOK, 335, 121).aim(0);
+                put(Kind.VASE, 312, 118).aim(2);
+                put(Kind.ROSES, 312, 94).aim(1);
             }
             case CLOAK -> {
                 put(Kind.HAT, 99, 47);
@@ -273,6 +273,16 @@ final class RoomProps {
                 continue;
             }
             boolean clock = p.fromClock();
+            // During the first catch the room still breathes, but the
+            // furniture stays put. Nothing else crosses the new line.
+            if (t.lesson && !calm && t.phase != DODGE) {
+                int rise = t.phase == POP ? Math.max(0, 10 - age) : 5 + RoomView.wave(clockTick + i * 9, 50, 3);
+                if (!clock) {
+                    p.y = p.homeY - rise;
+                    p.angle = 0;
+                }
+                continue;
+            }
             if (!p.loose && !clock) {
                 // A small levitation before the shutter opens. Even the china
                 // lifts. On release the impulse starts at the floating position.

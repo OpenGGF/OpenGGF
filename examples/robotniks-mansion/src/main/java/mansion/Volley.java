@@ -8,6 +8,7 @@ package mansion;
 final class Volley {
     static final int LIFT = 22, WARN = 36, THROW = LIFT + WARN, FLIGHT = 15;
     static final int RADIUS = 20, HURT = 25, BOUNCE = 104;
+    static final int FIRST = 44, INTERVAL = 124;
 
     static final class Shot {
         int age, target, x, y, angle, windup;
@@ -59,6 +60,30 @@ final class Volley {
     int count, speed, feet, hurt, ringX, ringY, reclaimed;
     boolean lock, launch, crash;
     private int origin, low, high, last, velocity, position, knock, ringSide;
+    private boolean unarmed;
+
+    /** Three singles while the horn is being assembled. The whole strip
+     * fits between the two touch pads. Even at a wall, the player can
+     * clear the mark in either the first or the last half of the warning. */
+    void hall(int player) {
+        reset(player, 142, 256, true);
+        count = 3;
+        for (int i = 0; i < count; i++) {
+            shots[i].set(i == 1 ? -46 : 47, 0, FIRST + INTERVAL * i);
+            shots[i].aim(0, player);
+        }
+        last = FIRST + INTERVAL * (count - 1) + THROW + FLIGHT;
+    }
+
+    private void reset(int player, int left, int right, boolean bare) {
+        unarmed = bare;
+        origin = player;
+        low = left;
+        high = right;
+        position = player * 16;
+        speed = velocity = feet = hurt = reclaimed = 0;
+        lock = launch = crash = false;
+    }
 
     boolean start(Tug t, int length) {
         int hit = t.hits;
@@ -70,13 +95,10 @@ final class Volley {
             case CLOCK -> hit == (t.key ? 1 : 0) ? (t.key ? 2 : 3) : 0;
         };
         if (count == 0) return false;
-        origin = t.sonic;
         // Leave enough room for the guest to make its next run. The
         // player can always run at least one safe lane from either wall.
-        low = Math.max(origin - 108, t.side > 0 ? 32 : 34 + length + 15);
-        high = Math.min(origin + 108, t.side > 0 ? 446 - length - 15 : 448);
-        position = origin * 16;
-        speed = velocity = feet = hurt = reclaimed = 0;
+        reset(t.sonic, Math.max(t.sonic - 108, t.side > 0 ? 32 : 34 + length + 15),
+                Math.min(t.sonic + 108, t.side > 0 ? 446 - length - 15 : 448), false);
         // The chef covers two adjacent places at once. The dancers trade
         // solos, taking fresh aim on each entry. The tower sweeps the rug.
         int open = high - origin >= origin - low ? 1 : -1;
@@ -91,11 +113,10 @@ final class Volley {
             shot.aim(0, origin);
         }
         last = THROW + FLIGHT + interval * (count - 1);
-        lock = launch = crash = false;
         return true;
     }
 
-    boolean loose() { return hurt != 0 && reclaimed == 0; }
+    boolean loose() { return !unarmed && hurt != 0 && reclaimed == 0; }
     boolean stunned() { return hurt > 0 && hurt <= HURT; }
     boolean aiming(int time) { return time < last; }
 
@@ -120,7 +141,10 @@ final class Volley {
         t.sonic = position >> 4;
         speed = t.sonic - before;
         feet += Math.abs(speed);
-        if (hurt > 0) return recover(t.sonic);
+        if (hurt > 0) {
+            if (!unarmed) return recover(t.sonic);
+            if (++hurt > HURT) hurt = 0;
+        }
 
         for (int i = 0; i < count; i++) {
             Shot shot = shots[i];
@@ -128,7 +152,15 @@ final class Volley {
             lock |= shot.age == LIFT;
             launch |= shot.age == THROW;
             crash |= shot.age == THROW + FLIGHT;
-            if (shot.strikes(t.sonic)) {
+            if (hurt == 0 && shot.strikes(t.sonic)) {
+                if (unarmed) {
+                    // The next piece still gets its entire wind-up. No ring
+                    // loss and no change to the time left on Tails' build.
+                    hurt = 1;
+                    ringX = t.sonic;
+                    ringSide = t.sonic < (low + high) / 2 ? -1 : 1;
+                    continue;
+                }
                 // Only one ring is ever in play. The shock breaks the spell
                 // on the remaining objects, including a dancer's second shot.
                 hurt = 1;
@@ -140,7 +172,7 @@ final class Volley {
                 return false;
             }
         }
-        return t.age >= last + 21;
+        return t.age >= last + (unarmed ? HURT + 1 : 21);
     }
 
     private boolean recover(int player) {

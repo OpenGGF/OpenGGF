@@ -32,6 +32,24 @@ class TugTest {
         assertEquals(HEAVE, tug.phase);
     }
 
+    @Test void everyMarkInTheUnarmedHallLeavesTimeToRunEvenWithALateReversal() {
+        for (int x = 142; x <= 256; x++) {
+            tug.sonic = x;
+            Volley v = tug.volley;
+            v.hall(x);
+            int safe = 0;
+            for (tug.age = 1; tug.age < 400; tug.age++) {
+                if (v.step(tug, safe)) break;
+                for (var shot : v.shots) {
+                    if (shot.age == Volley.LIFT + 20) safe = shot.target > 199 ? -1 : 1;
+                    if (shot.age == Volley.THROW) assertTrue(Math.abs(shot.target - tug.sonic) > Volley.RADIUS);
+                }
+                assertFalse(v.stunned());
+            }
+            assertTrue(tug.age < 400);
+        }
+    }
+
     @Test void firstGuestWaitsForThePlayerButStillNeedsAReversalOfForceAndAFreshPress() {
         start(PORTER, true, 180);
         until(PULL);

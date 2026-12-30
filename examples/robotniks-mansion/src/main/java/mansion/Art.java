@@ -20,6 +20,8 @@ final class Art {
 
     static final int WALK = 0, RUN = 8, PUSH = 12, SKID = 16, IDLE = 20, LOOK = 25, HURT = 26,
             SPIN = 27, TAILS = 32, TAIL = 35, RING = 40, DOCTOR = 44, SHIP = 54, DUCK = 55;
+    static final int FOX_WALK = 56, BEND = 64, FIT = 65, RAISE = 69, POINT = 70,
+            JUMP = 71, RECEIVE = 72, HANDS = 73;
     static final int LID = 8, PARTNER = 9, KEY = 10;
     private static final int WIDTH = 768, ACTORS = 448, DETAILS = ACTORS + 6 * 64, PROPS = DETAILS + 160, HEIGHT = PROPS + 1056;
     final SceneImage[] rooms;
@@ -38,6 +40,8 @@ final class Art {
     final SceneDraw dim = plain.withTint(0xff9292b6);
     final SceneDraw shadow = plain.withFlash(0xff242449);
     final SceneDraw faint = plain.withTint(0x70ffffff);
+    private record Cell(int u, int v, int size) { }
+    private final Cell[] actors = new Cell[HANDS + 1];
 
     Art(SceneArt decoder, Source source) {
         rooms = new SceneImage[source.rooms.length];
@@ -65,6 +69,14 @@ final class Art {
         copy(pixels, 0, DETAILS, details);
         copy(pixels, 0, PROPS, props);
         copy(pixels, 512, 0, company);
+        looseHorn(pixels, details);
+        // The stove through the kitchen door, between the torch beams.
+        for (int y = 0; y < 84; y++) {
+            for (int x = 0; x < 32; x++) {
+                int at = (DETAILS + 64 + y) * WIDTH + 128 + x;
+                pixels[at] = kitchen.pixel(476 + 2 * x, 7 + 3 * y / 2);
+            }
+        }
         // The last inset of the entrance strip has the 128x96 projectile
         // effects. Pack them next to the lamp so a volley never swaps sheets.
         for (int y = 0; y < 96; y++)
@@ -82,10 +94,16 @@ final class Art {
                 157, 158, 159, 160, 186, 187, 188, 189, 190, 196, 141, 150, 151, 152, 153, 154};
         for (int i = 0; i < ids.length; i++) put(pixels, sonic.frame(ids[i]), i);
         put(pixels, sonic.frame(156), DUCK);
+        put(pixels, sonic.frame(149), RECEIVE);
+        put(pixels, sonic.frame(166), HANDS);
         var tails = rom.character("tails");
         var tail = rom.characterAccessory("tails");
         for (int i = 0; i < 3; i++) put(pixels, tails.frame(173 + i), TAILS + i);
         for (int i = 0; i < 5; i++) put(pixels, tail.frame(0x22 + i), TAIL + i);
+        // The walking frames already include both tails. Standing and
+        // working use the separate tail object, as in the kitchen.
+        int[] fox = {7, 8, 1, 2, 3, 4, 5, 6, 153, 160, 161, 163, 164, 149, 155, 129};
+        for (int i = 0; i < fox.length; i++) put(pixels, tails.frame(fox[i]), FOX_WALK + i);
         // Pal_Sonic and the shared stock object lines.
         int[] palette = new PaletteAssembly().rom(rom, 0x0A8A3C, 0, 16).rom(rom, 0x0A8B7C, 16, 48).build();
         try (var cache = new SceneArtCache(rom, 2)) {
@@ -100,14 +118,46 @@ final class Art {
         return new SceneImage(WIDTH, HEIGHT, pixels);
     }
 
+    /** Turn the workbench horn, without its plinth or Sonic's glove.
+     * Eight poses fit beside the last two rows of loose objects. */
+    private void looseHorn(int[] pixels, SceneImage details) {
+        int[] sine = {0, 12, 16, 12, 0, -12, -16, -12};
+        for (int i = 0; i < 8; i++) {
+            int u = 384 + i % 4 * 32, v = PROPS + 512 + i / 4 * 32;
+            int sin = sine[i], cos = sine[(i + 2) % 8];
+            for (int y = -16; y < 16; y++) {
+                for (int x = -16; x < 16; x++) {
+                    int a = 164 + ((x * cos + y * sin + 8) >> 4);
+                    int b = 32 + ((y * cos - x * sin + 8) >> 4);
+                    if (a >= 150 && a < 178 && b >= 21 && b < 44)
+                        pixels[(v + 16 + y) * WIDTH + u + 16 + x] = details.pixel(a, b);
+                }
+            }
+        }
+    }
+
+    void airborne(SceneCanvas c, int frame, int x, int y, SceneDraw style) {
+        prop(c, 384 + (frame & 3) * 32, 512 + (frame & 4) * 8, 32, x, y, style);
+    }
+
+    void doorway(SceneCanvas c, int x, int opening, boolean leaving) {
+        c.drawRegion(sheet, 128, DETAILS + 64, opening, 84, x, 80, opening, 84, leaving ? plain : velvet);
+    }
+
     private void put(int[] pixels, SceneSprite sprite, int index) {
-        int x0 = 32 - sprite.originX();
-        int y0 = 32 - sprite.originY() + (index == SHIP ? 14 : 0);
-        int start = (ACTORS + (index / 8) * 64) * WIDTH + index % 8 * 64;
+        // Fifty body poses fill the original 512 by 256 Sonic strip.
+        // Leave the larger ship, faces and long tail cells undisturbed.
+        int n = index < FOX_WALK ? index : index - FOX_WALK + TAILS;
+        Cell cell = actors[index] = index < TAILS || index >= FOX_WALK
+                ? new Cell(n % 10 * 50, ACTORS + n / 10 * 50, 50)
+                : new Cell(index % 8 * 64, ACTORS + index / 8 * 64, 64);
+        int x0 = cell.size / 2 - sprite.originX();
+        int y0 = cell.size / 2 - sprite.originY() + (index == SHIP ? 14 : 0);
+        int start = cell.v * WIDTH + cell.u;
         for (int y = 0; y < sprite.height(); y++) {
-            if (y0 + y < 0 || y0 + y >= 64) continue;
+            if (y0 + y < 0 || y0 + y >= cell.size) continue;
             for (int x = 0; x < sprite.width(); x++) {
-                if (x0 + x < 0 || x0 + x >= 64) continue;
+                if (x0 + x < 0 || x0 + x >= cell.size) continue;
                 pixels[start + (y0 + y) * WIDTH + x0 + x] = sprite.image().pixel(x, y);
             }
         }
@@ -119,8 +169,22 @@ final class Art {
     }
 
     void actor(SceneCanvas c, int id, int x, int y, int facing) {
-        c.drawRegion(sheet, id % 8 * 64, ACTORS + id / 8 * 64, 64, 64,
-                x - 32, y - 32, 64, 64, facing < 0 ? flip : plain);
+        actor(c, id, x, y, 1, facing < 0 ? flip : plain);
+    }
+
+    void actor(SceneCanvas c, int id, int x, int y, int scale, SceneDraw style) {
+        Cell cell = actors[id];
+        int size = cell.size * scale;
+        c.drawRegion(sheet, cell.u, cell.v, cell.size, cell.size,
+                x - size / 2, y - size / 2, size, size, style);
+    }
+
+    /** Profile in the speech ribbon, using the same frame as the actor. */
+    void speaker(SceneCanvas c, int id, int x, int y) {
+        Cell cell = actors[id];
+        int sx = cell.u + cell.size / 2 - (id == IDLE ? 16 : 11);
+        int sy = cell.v + cell.size / 2 - (id == IDLE ? 19 : 16);
+        c.drawRegion(sheet, sx, sy, 25, 19, x - 25, y - 19, 50, 38, plain);
     }
 
     void tails(SceneCanvas c, int x, int y, int time, int facing) {

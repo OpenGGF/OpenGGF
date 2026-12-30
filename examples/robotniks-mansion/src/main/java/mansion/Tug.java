@@ -39,6 +39,7 @@ final class Tug {
     static final int TURN = SWING + (CROSS - SWING) / 2;
     static final int SIP = 25;
     static final int POP = 66;
+    static final int FIRST_BOLT = 84;
     static final int STRIDE = 6 * 16;
 
     Guest guest;
@@ -60,6 +61,7 @@ final class Tug {
         home = x = hidingPlace;
         y = 123;
         lesson = gentle;
+        volley.count = 0;
         equipment = gear;
         reach = gear >= Journal.HOSE ? LONG_REACH : SHORT_REACH;
         charge = guest == Guest.CLOCK ? CLOSE + 12 : CLOSE;
@@ -260,7 +262,7 @@ final class Tug {
                 if (age >= SIP) enter(Phase.POP);
             }
             case POP -> {
-                if (age >= (guest.pulls == 4 && !obstacle() ? POP + 42 : POP)) enter(Phase.CAUGHT);
+                if (age >= (lesson || guest.pulls == 4 && !obstacle() ? POP + 42 : POP)) enter(Phase.CAUGHT);
             }
             default -> { }
         }

@@ -21,6 +21,7 @@
   "ui.later": "Graj dalej",
   "ui.pause": "Pauza",
   "ui.return": "Wznów",
+  "ui.skip": "Pomiń scenę",
   "ui.map": "Plan domu",
   "ui.book": "Album naklejek",
   "ui.lab": "Warsztat w kuchni",
@@ -104,6 +105,7 @@
   "who.robotnik": "Robotnik",
   "who.sonic": "Sonic",
   "who.tails": "Tails",
+  "who.call": "Tails (kuchnia)",
   "who.porter": "Pip",
   "who.scarf": "Świst",
   "who.service": "Szef kuchni Kintor Robotnik",
@@ -113,10 +115,16 @@
   "who.mirror": "Piana",
   "who.stoker": "Iskierka",
   "story.aunt": "Ciocia Eugenia",
-  "story.invitation": "Drogi Sonicu, zapraszam cię na kolację. Weź latarkę. Łączę pozdrowienia,",
-  "story.sonic": "Robotnik ma ciotkę? I zaprasza na kolację akurat MNIE? Dziwne.",
-  "story.tails": "Widzisz te oczy? Przytrzymaj przycisk, by zasłonić latarkę. Puść, gdy zabłyśnie złoto!",
-  "story.porter": "Pokój jednoosobowy? Pierwszy raz widzę u gościa takie same kolce jak u mnie.",
+  "story.invitation": "Sonicu, weź Tailsa na kolację. Gdy usłyszysz swoje imię, nie odpowiadaj.",
+  "story.whisper": "Sonic…",
+  "story.sonic": "Tak, Tails?",
+  "story.tails": "Nic nie mówiłem.",
+  "story.count": "Sonic… policz nasze cienie.",
+  "story.three": "Trzy.",
+  "story.idea": "Nie stój! Mam pomysł!",
+  "story.catch": "Sonic! Łap!",
+  "story.bench": "Będę w kuchni. Jeśli zadzwoni trąbka, to ja.",
+  "story.porter": "Płaszcz, proszę pana? Pański cień już odebrałem.",
   "story.scarf": "Dwa ogony? Też mam dwa. Moimi ścieram kurz z obu stron naraz.",
   "story.part": "Pięć mosiężnych nakrętek! Mogę założyć dłuższy wąż. Spotkajmy się w kuchni.",
   "story.hose": "Gotowe! Wypróbuj go na wielkiej srebrnej pokrywce w jadalni.",
@@ -973,28 +981,28 @@
   "@story.invitation": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9f6a06cbdbd5357fac4526bb911269038b33d2f7d5bc28d42c42522803244d94",
+      "sourceHash": "35a2230b2ed183bf80bd5e845a0afc24dcde72d932390dfc7dcd9df18761fba9",
       "reviewed": false
     }
   },
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
+      "sourceHash": "54987a5d509d71ea00e942cad33d753e94090de45d3b41a1112d57c95b6fad4f",
       "reviewed": false
     }
   },
   "@story.tails": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c6c1e96eaf12963985d862ddfbcee6e251f076b78aef3ab7d80622dade394866",
+      "sourceHash": "542b06edb426208338ccb4cff0a2528092da2caed6e360028651c16dfbe0b50e",
       "reviewed": false
     }
   },
   "@story.porter": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "4a79694ad35431bd82e248e15154511b308e2b1e7f09e4e2fae85973fad25403",
+      "sourceHash": "8a8db88e19ad209c9344287f316196e8d060eaa6ecd26f7247599602800eb619",
       "reviewed": false
     }
   },
@@ -1730,6 +1738,62 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "7e77356edf0766686fb9d854e30075db07cc61613a36062f0562b47e15e2908c",
+      "reviewed": false
+    }
+  },
+  "@ui.skip": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fabaec9160129ab0e39e9062e15d744915dd4c6d5448ccb46bc6a74269f6cb6f",
+      "reviewed": false
+    }
+  },
+  "@who.call": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6244afc79af8d517e05348df40cf80a3d777a90545e9a7726937924ef44fbdc1",
+      "reviewed": false
+    }
+  },
+  "@story.whisper": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d130b49ff53243d24f8272b87c7e04749f26f435c6dbe06ea02c627523f0b9fa",
+      "reviewed": false
+    }
+  },
+  "@story.count": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7da4e210964a5fee74e109244415d80167bd92688c9e52c2842da99da98451e6",
+      "reviewed": false
+    }
+  },
+  "@story.three": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "301963896d4c8b7e5cf17b22854ba7c23fc96bfe8e31c91cd4736ae159892d02",
+      "reviewed": false
+    }
+  },
+  "@story.idea": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5e4969c1f81b6a7b3a9c5af7e208a11913ff7675e1ab02d4bb77b3e0ec162c1a",
+      "reviewed": false
+    }
+  },
+  "@story.catch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b45e0e6c6f73ab1c9204468b51adde23f39b0ff822b971b6fe58021aa2134d8",
+      "reviewed": false
+    }
+  },
+  "@story.bench": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "48a51a0e278a3fe796d3081c77c9ee356f1c0538755836b608ead0fbf1cd48c0",
       "reviewed": false
     }
   }

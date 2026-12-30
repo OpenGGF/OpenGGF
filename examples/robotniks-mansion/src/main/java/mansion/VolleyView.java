@@ -25,6 +25,7 @@ final class VolleyView {
         if (v.hurt != 0) {
             int ring = v.ringX - left;
             if (v.hurt < 16) a.object(c, 8 + v.hurt / 2, ring, 158);
+            if (h.tug.lesson) return;
             if (v.reclaimed > 0) {
                 int r = v.reclaimed;
                 for (int d = -1; d <= 1; d += 2)

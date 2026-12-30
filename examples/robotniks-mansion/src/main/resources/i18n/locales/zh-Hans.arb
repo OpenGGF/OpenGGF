@@ -21,6 +21,7 @@
   "ui.later": "接着玩",
   "ui.pause": "暂停",
   "ui.return": "继续",
+  "ui.skip": "跳过剧情",
   "ui.map": "宅邸地图",
   "ui.book": "贴纸册",
   "ui.lab": "厨房实验室",
@@ -104,6 +105,7 @@
   "who.robotnik": "罗伯尼克",
   "who.sonic": "索尼克",
   "who.tails": "塔尔斯",
+  "who.call": "塔尔斯（厨房）",
   "who.porter": "皮普",
   "who.scarf": "嗖嗖",
   "who.service": "金托尔·罗伯尼克大厨",
@@ -113,10 +115,16 @@
   "who.mirror": "泡泡",
   "who.stoker": "小火苗",
   "story.aunt": "尤金妮娅姑妈",
-  "story.invitation": "亲爱的索尼克，请来家里吃晚餐吧。记得带上手电筒。谨致问候，",
-  "story.sonic": "罗伯尼克还有个姑妈？她居然请我来吃晚饭？真奇怪！",
-  "story.tails": "看见那双眼睛了吗？按住按钮遮住手电筒。看到金光就松手！",
-  "story.porter": "先生，您要单人房吗？我头一次见到身上的刺跟我一样的客人。",
+  "story.invitation": "索尼克，带塔尔斯来吃晚饭吧。听见有人叫你的名字，千万别答应。",
+  "story.whisper": "索尼克……",
+  "story.sonic": "怎么了，塔尔斯？",
+  "story.tails": "我什么都没说呀。",
+  "story.count": "索尼克……数数咱们的影子。",
+  "story.three": "三个。",
+  "story.idea": "别停！我有办法了！",
+  "story.catch": "索尼克！接住！",
+  "story.bench": "我去厨房了。要是喇叭响了，就是我在叫你。",
+  "story.porter": "先生，外套交给我吧。您的影子我已经收好了。",
   "story.scarf": "两条尾巴？我也有两条。一次就能把两边的灰尘都掸干净。",
   "story.part": "五颗黄铜螺母！我可以装一根更长的软管了。厨房见！",
   "story.hose": "装好了！快去餐厅，对着那个大银盖子试试吧。",
@@ -973,28 +981,28 @@
   "@story.invitation": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9f6a06cbdbd5357fac4526bb911269038b33d2f7d5bc28d42c42522803244d94",
+      "sourceHash": "35a2230b2ed183bf80bd5e845a0afc24dcde72d932390dfc7dcd9df18761fba9",
       "reviewed": false
     }
   },
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
+      "sourceHash": "54987a5d509d71ea00e942cad33d753e94090de45d3b41a1112d57c95b6fad4f",
       "reviewed": false
     }
   },
   "@story.tails": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c6c1e96eaf12963985d862ddfbcee6e251f076b78aef3ab7d80622dade394866",
+      "sourceHash": "542b06edb426208338ccb4cff0a2528092da2caed6e360028651c16dfbe0b50e",
       "reviewed": false
     }
   },
   "@story.porter": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "4a79694ad35431bd82e248e15154511b308e2b1e7f09e4e2fae85973fad25403",
+      "sourceHash": "8a8db88e19ad209c9344287f316196e8d060eaa6ecd26f7247599602800eb619",
       "reviewed": false
     }
   },
@@ -1730,6 +1738,62 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "7e77356edf0766686fb9d854e30075db07cc61613a36062f0562b47e15e2908c",
+      "reviewed": false
+    }
+  },
+  "@ui.skip": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fabaec9160129ab0e39e9062e15d744915dd4c6d5448ccb46bc6a74269f6cb6f",
+      "reviewed": false
+    }
+  },
+  "@who.call": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6244afc79af8d517e05348df40cf80a3d777a90545e9a7726937924ef44fbdc1",
+      "reviewed": false
+    }
+  },
+  "@story.whisper": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d130b49ff53243d24f8272b87c7e04749f26f435c6dbe06ea02c627523f0b9fa",
+      "reviewed": false
+    }
+  },
+  "@story.count": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7da4e210964a5fee74e109244415d80167bd92688c9e52c2842da99da98451e6",
+      "reviewed": false
+    }
+  },
+  "@story.three": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "301963896d4c8b7e5cf17b22854ba7c23fc96bfe8e31c91cd4736ae159892d02",
+      "reviewed": false
+    }
+  },
+  "@story.idea": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5e4969c1f81b6a7b3a9c5af7e208a11913ff7675e1ab02d4bb77b3e0ec162c1a",
+      "reviewed": false
+    }
+  },
+  "@story.catch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b45e0e6c6f73ab1c9204468b51adde23f39b0ff822b971b6fe58021aa2134d8",
+      "reviewed": false
+    }
+  },
+  "@story.bench": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "48a51a0e278a3fe796d3081c77c9ee356f1c0538755836b608ead0fbf1cd48c0",
       "reviewed": false
     }
   }

@@ -18,6 +18,7 @@ final class Pages {
     private final String[] story = new String[House.Line.values().length];
     private final String[] places, sticker, clue, note;
     private final String[] pause = {"ui.return", "ui.map", "ui.book", "ui.lab", "ui.how", "ui.title"};
+    private final String[] prologue = {"ui.return", "ui.skip", "ui.how", "ui.title"};
     private final String[] title = {"ui.continue", "ui.new", "ui.how", "ui.exit"};
     private final String[] lab = {"ui.map", "ui.fit", "ui.book", "ui.title"};
     private final String[] help = {"help.hide", "help.pull", "help.incoming", "help.seek"};
@@ -55,9 +56,10 @@ final class Pages {
             case STORY -> story(c, m, edge);
             case PAUSE -> {
                 room.draw(c, l, edge, false);
-                panel(c, m - 81, 19, 162, 173);
+                String[] options = h.arrival.staged() ? prologue : pause;
+                panel(c, m - 81, 19, 162, 41 + 22 * options.length);
                 header(c, "ui.pause", m, 36, 142);
-                for (int i = 0; i < pause.length; i++) choice(c, pause[i], i, layout.pause);
+                for (int i = 0; i < options.length; i++) choice(c, options[i], i, layout.pause);
                 footer(c, "ui.choose");
             }
             case MAP -> map(c, m);
@@ -136,17 +138,24 @@ final class Pages {
     }
 
     private void story(SceneCanvas c, int m, boolean edge) {
-        if (h.journal.finished()) supper(c, m);
+        boolean invitation = h.line == House.Line.INVITATION;
+        boolean call = h.line == House.Line.PART || h.line == House.Line.SECOND;
+        if (invitation) a.plate(c, a.manor);
+        else if (h.journal.finished()) supper(c, m);
         else if (h.journal.inLab()) kitchen(c, m, false);
         else room.draw(c, l, edge, false);
-        boolean invitation = h.line == House.Line.INVITATION;
-        int top = invitation && !(room.touch && c.width() < 384) ? 65 : 11;
-        panel(c, m - 151, top, 302, 86);
-        panel(c, m - 144, top + 8, 60, 66);
-        int x = m - 114, y = top + 42;
+        boolean compact = room.touch && c.width() < 384;
+        int wrap = compact ? 184 : 209;
+        var body = l.words(story[h.line.ordinal()], wrap);
+        int extra = invitation ? Math.clamp(body.image().height() - 37, 0, 22) : 0;
+        int top = invitation && !compact ? 65 - extra / 2 : 11;
+        panel(c, m - 151, top, 302, 86 + extra);
+        panel(c, m - 144, top + 8 + extra / 2, 60, 66);
+        int x = m - 114, y = top + 42 + extra / 2;
         String who = switch (h.line) {
             case INVITATION -> "who.letter";
-            case SONIC, GOGGLES, KIND -> "who.sonic";
+            case GOGGLES, KIND -> "who.sonic";
+            case PART, SECOND -> "who.call";
             case PORTER -> "who.porter";
             case SCARF -> "who.scarf";
             case LID, SUPPER -> "who.service";
@@ -160,7 +169,7 @@ final class Pages {
         };
         switch (h.line) {
             case INVITATION -> a.letter(c, x, y);
-            case SONIC, GOGGLES, KIND -> a.actor(c, Art.IDLE + h.tick / 12 % 2, x, y, 1);
+            case GOGGLES, KIND -> a.actor(c, Art.IDLE + h.tick / 12 % 2, x, y, 1);
             case KEY, DOCTOR, BOAST -> a.pilot(c, x, y + 12, h.line == House.Line.KEY ? 2 : 0);
             case REBUKE, DISHES -> a.panel(c, 1024, h.line == House.Line.REBUKE ? 2 : 1, x, y, 62, a.flip);
             case PORTER, SCARF, LID, SUPPER, FOLIO, DUET, MIRROR, STOKER -> {
@@ -177,12 +186,24 @@ final class Pages {
             }
             default -> a.tails(c, x + 4, y, h.tick, 1);
         }
-        l.words(who).paragraph(c, m - 74, top + 7, 185, 16, l.gold);
-        l.words(story[h.line.ordinal()], 209).paragraph(c, m - 74, top + 25, 209, invitation ? 37 : 53, l.normal);
-        if (invitation) centre(c, "story.aunt", m + 47, top + 70, 171, l.blue);
-        a.icon(c, 15, m + 136 + wave(h.tick, 32, 2), top + 13);
+        if (call) {
+            // Tails is at the kitchen bench. The two horns ring in time,
+            // one by his portrait and the other in Sonic's hand.
+            int bell = h.x - RoomView.camera(h, c.width(), room.touch) + h.face * 12;
+            a.horn(c, x + 6, y + 14, 1, h.tick / 5 % 4);
+            a.horn(c, bell, 166, h.face, h.tick / 5 % 4);
+            for (int i = 0; i < 2; i++) {
+                int d = (h.tick + 13 * i) % 26;
+                a.icon(c, 19, bell + h.face * (17 + d / 2), 148 - d);
+                a.icon(c, 19, x + 22, y - d);
+            }
+        }
+        l.words(who).paragraph(c, m - 74, top + 7, compact ? 169 : 185, 16, l.gold);
+        body.paragraph(c, m - 74, top + 25, wrap, invitation ? 37 + extra : 53, l.normal);
+        if (invitation) centre(c, "story.aunt", m + (compact ? 23 : 47), top + 70 + extra, 171, l.blue);
+        a.icon(c, 15, m + (compact ? 116 : 136) + wave(h.tick, 32, 2), top + 13);
         if (h.journal.finished() && h.line != House.Line.DOCTOR) footer(c, "ui.more");
-        else cap(c, m, 208, l.key, "ui.more", 178);
+        else l.next(c, m, 208);
     }
 
     private void supper(SceneCanvas c, int m) {

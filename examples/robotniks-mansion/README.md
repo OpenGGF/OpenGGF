@@ -1,8 +1,8 @@
 # Robotnik's Mansion
 
-Sonic has an invitation to supper at Robotnik’s family mansion. It says
-to bring a torch. Something in the cloakroom has tried on every hat in
-the house.
+Sonic and Tails are invited to supper at Robotnik’s family mansion.
+There’s one odd instruction at the bottom of the invitation. If you
+hear your name, don’t answer.
 
 Ten rooms lead from the front door to the clock tower. Eight kinds of
 guest are waiting, including three bosses. Each room hides a souvenir.
@@ -37,20 +37,30 @@ use the arrows to change floors and tap a door to go there. In the sticker
 book, tap a guest to read the entry and tap the selected guest again for
 a rematch. The arrows beside the page number turn the pages.
 
+Read the invitation and press A, C or Space to walk in together. Once the
+furniture starts moving, run clear of the red crosses on the rug. Tails
+needs time to build something. Watch the three parts at the top of the
+screen. Getting hit here knocks you back a little and costs no rings.
+Sonic catches the gadget automatically.
+
+On a return visit, press Start or Enter on the invitation to begin with
+the gadget. You can also pause during the scene and choose **Skip scene**.
+
 Walk towards the eyes. Hold the lamp button to shade the light, then let go
 when the guest peeks out. Wait for the gold glint for extra time. Wait too
 long and the guest gets to say boo first.
 
-Once the horn catches hold, lean away from the guest. The little pad above
-Sonic shows which way to pull. It turns green when you have it right.
-Watch the carpet. You can lose ground if you let go. Keep leaning and tap
-the lamp button each time the line fills with gold. A flying scarf can
-take the line right over your head. Follow the arrow to change sides.
+Once the horn catches hold, lean away from the guest. Watch the carpet.
+You can lose ground if you let go. Keep leaning and tap the lamp button
+each time the line fills with gold. Nothing flies at you during the first
+catch. Take as long as you like. If you get stuck, a hint appears above
+Sonic for just the action you need.
 
-The first guest waits while you get the hang of it. You can practise
-with the same buttons on a keyboard, a pad or the touch overlay.
-A palm means to let go of the controls. A down arrow during a fight
-means to duck. Watch the little gold bar to see how long to hold still.
+Later guests put up more of a fight. The little pad above Sonic shows
+which way to pull. It turns green when you have it right. A flying scarf
+can take the line right over your head. Follow the arrow to change sides.
+A palm means to let go of the controls. A down arrow means to duck.
+Watch the little gold bar to see how long to hold still.
 
 If a hat or a teapot turns red and starts to rattle, the line goes slack.
 Watch for crosses on the rug. As soon as they appear, run clear. The
@@ -64,7 +74,7 @@ lamp button to skip it, or visit the sticker book for a repeat performance.
 Every five brass nuts buys an upgrade at the kitchen workbench. The
 long hose reaches further. The twin reel catches a pair in one flash.
 The flywheel takes a little longer to wind up. Use the same lamp button
-for all three. Tails will let you know when each one is ready.
+for all three. When the horn rings, it’s Tails calling from the kitchen.
 
 A gold ribbon takes a close startle and quick pulls. Select a guest in the
 book for a free rematch, even in the middle of another catch. Once a room lights
@@ -78,7 +88,8 @@ still explore, practise and hunt for the last of the 18 stickers.
 The mod uses its own storage under `mods/robotniks-mansion/`. It writes
 `night.sav` after a catch, secret, purchase or change of room. The previous
 valid entry goes into `night.bak`. Continue returns to the last safe point
-in the room. If you left during supper, it starts the conversation again.
+in the room. If you left during the opening, you’ll have the gadget ready
+for your first catch. If you left during supper, the conversation starts again.
 Use Back to reread a line. A broken entry can recover from the spare copy.
 A newer save stays untouched until you explicitly choose to start over.
 The second save format reads the first wing's checkpoints. You keep your hose,
@@ -86,13 +97,18 @@ stickers and gold ribbons, even if you already finished that wing.
 
 ## How it works
 
+- [Arrival](src/main/java/mansion/Arrival.java) times the walk, the assembly
+  of the horn and the throw. The player moves Sonic through three single throws
+  using the same [Volley](src/main/java/mansion/Volley.java) as later fights.
+  [FirstCatch](src/main/java/mansion/FirstCatch.java) watches for missed
+  inputs. Only time spent playing counts towards a hint.
 - [Tug](src/main/java/mansion/Tug.java) handles a single catch in 60 Hz ticks.
   [Tow](src/main/java/mansion/Tow.java) models a loose line under tension,
   shoe grip and two independent velocities. The reel measures the distance
   won back from the guest. [House](src/main/java/mansion/House.java) owns
   the controls, rooms and pages. [Prompt](src/main/java/mansion/Prompt.java)
   reads the same state to show the next input and acknowledge a held direction.
-- [Volley](src/main/java/mansion/Volley.java) takes over the line between
+- Volley takes over the line between
   pulls. It marks up to three places on the rug and tracks one loose ring.
   [VolleyView](src/main/java/mansion/VolleyView.java) shows which pieces of
   furniture are dangerous. Everything else can bounce off you harmlessly.
@@ -135,11 +151,16 @@ javac --release 25 -cp "$cp" -d "$out/tests" "$mod"/src/{main,test}/java/mansion
 java -cp "$out/tests:$cp:$mod/src/main/resources" mansion.NightWalk > "$out/night.csv"
 java --enable-native-access=ALL-UNNAMED -Dopenggf.headless.gl=surfaceless-egl -cp "$cp" \
   com.openggf.mods.code.ExampleModCapture --rom s3k.gen --mod "$mod" --out "$out" \
-  --input-csv "$out/night.csv" --ticks "$(tail -1 "$out/night.csv" | cut -d, -f1)" --every 3000 --width 400
+  --input-csv "$out/night.csv" --ticks "$(tail -1 "$out/night.csv" | cut -d, -f1)" \
+  --every 3000 --width 400 --audio "$out/mix.wav"
 ```
 
-This saves a frame every 50 seconds and one at the end. Change `--width`
-to 320, 352, 528 or 800 to check another display size with the same inputs.
+This saves the sound, a frame every 50 seconds and one at the end.
+For just the opening, pass `quick` or `hints` after `mansion.NightWalk`.
+The first run clears the hall without help. The second takes a hit and
+waits for each hint. Replace `--every 3000` with `--every 0 --frames "$out/frames"`
+to keep all 60 frames per second. Change `--width` to 320, 352, 528 or
+800 to check another display size with the same inputs.
 
 ## Art and sound
 
@@ -163,6 +184,12 @@ studies only. No concept pixels are included.
 | `manor.png` | Drew the moonlit house, trees, clouds and ironwork in layers on the pixel grid. |
 | `lettering.png` | Drew each capital and its bevel as an original outline, then finished the highlights, eyes and ruby in [Aseprite](tools/art/lettering.aseprite). The 224 × 98 sign uses 15 opaque colours. Export the visible layers at 1× to keep the blink inside the O. |
 | `album.png` | Drew a stitched album, brass clasps and ribbons, then made miniature versions of the rooms for the cutaway map. |
+
+[ArrivalView](src/main/java/mansion/ArrivalView.java) uses the same artwork
+for the parts on the desk and the kitchen doorway. The cord and the shaft
+of moonlight are strips of colour. On entry, the game turns the workbench
+horn through eight angles and packs them into the actor sheet. The shadows
+follow the walking poses from the player’s ROM and the guest sheet.
 
 The [shelf picture](../../tools/modding/marketplace/covers/robotniks-mansion.png)
 uses the same licence. For this 104 × 60 picture we drew the house and
