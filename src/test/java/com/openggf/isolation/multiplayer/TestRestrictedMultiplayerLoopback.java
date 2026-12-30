@@ -271,9 +271,9 @@ class TestRestrictedMultiplayerLoopback {
                 assertEquals(-1, raw.getInputStream().read(), "unauthenticated probe must receive EOF with zero oracle");
             }
 
-            awaitCondition(() -> host.status().rejectedConnections() >= 1L, 2_000);
+            assertRejectionComplete(host, MultiplayerRejectionReason.AUTHENTICATION_FAILED);
+            assertTrue(host.status().rejectedConnections() >= 1L);
             assertEquals(0, consentPrompts.get(), "unauthenticated peer must never trigger user consent");
-            assertEquals(MultiplayerRejectionReason.AUTHENTICATION_FAILED, host.status().lastDisconnectReason());
 
             // The real invited peer must still be able to connect cleanly!
             try (RestrictedMultiplayerClient validGuest = RestrictedMultiplayerClient.builder(
@@ -382,8 +382,8 @@ class TestRestrictedMultiplayerLoopback {
                     invite.copySharedKey(), invite.sessionId(), CONTENT_A,
                     MultiplayerMode.REMOTE_SECOND_CONTROLLER, fixedNonce);
 
-            assertRawHelloReply(host.boundPort(), helloBytes, MultiplayerRejectionReason.CONSENT_DENIED);
-            assertRawHelloReply(host.boundPort(), helloBytes, MultiplayerRejectionReason.REPLAY_DETECTED);
+            assertRawHelloReply(host, helloBytes, MultiplayerRejectionReason.CONSENT_DENIED);
+            assertRawHelloReply(host, helloBytes, MultiplayerRejectionReason.REPLAY_DETECTED);
 
             // Advance clock past TTL -> server rejects with INVITATION_EXPIRED.
             now.set(now.get().plusSeconds(11));
@@ -399,6 +399,7 @@ class TestRestrictedMultiplayerLoopback {
                     .limits(fastLimits())
                     .build()) {
                 assertThrows(IOException.class, guest::connect);
+                assertRejectionComplete(host, MultiplayerRejectionReason.INVITATION_REVOKED);
             }
         }
     }
@@ -797,15 +798,17 @@ class TestRestrictedMultiplayerLoopback {
             byte[] sessionId,
             ContentHash contentHash,
             MultiplayerMode mode,
-            MultiplayerRejectionReason expected) throws IOException {
+            MultiplayerRejectionReason expected) throws IOException, InterruptedException {
         byte[] guestNonce = MultiplayerCrypto.randomBytes(MultiplayerCrypto.NONCE_BYTES);
         byte[] hello = WireProtocol.encodeClientHello(sharedKey, sessionId, contentHash, mode, guestNonce);
-        assertRawHelloReply(host.boundPort(), hello, expected);
+        assertRawHelloReply(host, hello, expected);
     }
 
-    private static void assertRawHelloReply(int port, byte[] helloBytes, MultiplayerRejectionReason expected)
-            throws IOException {
-        try (Socket raw = new Socket("127.0.0.1", port)) {
+    private static void assertRawHelloReply(
+            RestrictedMultiplayerHost host,
+            byte[] helloBytes,
+            MultiplayerRejectionReason expected) throws IOException, InterruptedException {
+        try (Socket raw = new Socket("127.0.0.1", host.boundPort())) {
             raw.setSoTimeout(2_000);
             raw.getOutputStream().write(helloBytes);
             raw.getOutputStream().flush();
@@ -813,6 +816,14 @@ class TestRestrictedMultiplayerLoopback {
             assertEquals(WireProtocol.MSG_SERVER_REJECT, reply.msgType());
             assertEquals(expected, MultiplayerRejectionReason.fromWireCode(reply.statusCode()));
         }
+        assertRejectionComplete(host, expected);
+    }
+
+    private static void assertRejectionComplete(
+            RestrictedMultiplayerHost host, MultiplayerRejectionReason expected) throws InterruptedException {
+        // The peer can receive the rejection or EOF before the worker releases its handshake slot.
+        awaitCondition(() -> !host.handshakeInProgress(), 2_000);
+        assertEquals(expected, host.status().lastDisconnectReason());
     }
 
     private static void awaitCondition(BooleanSupplier condition, long timeoutMillis) throws InterruptedException {
