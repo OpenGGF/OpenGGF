@@ -1,6 +1,7 @@
 package com.openggf.graphics.color;
 
 import com.openggf.control.InputHandler;
+import com.openggf.tests.InterpretedAllocationProbe;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicInteger;
@@ -8,7 +9,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_V;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
 import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
@@ -45,10 +45,12 @@ class TestDisplayColorProfileController {
 
     @Test
     void steadyStateSavedSettingSynchronizationAllocatesNothing() throws Exception {
-        var bean = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
-        org.junit.jupiter.api.Assumptions.assumeTrue(bean.isThreadAllocatedMemorySupported(),
-                "JVM cannot measure thread allocation");
-        if (!bean.isThreadAllocatedMemoryEnabled()) bean.setThreadAllocatedMemoryEnabled(true);
+        InterpretedAllocationProbe.run(TestDisplayColorProfileController.class, directory);
+    }
+
+    public static void main(String[] args) throws Exception {
+        var directory = java.nio.file.Path.of(System.getProperty("java.io.tmpdir"));
+        var bean = InterpretedAllocationProbe.allocationCounter();
         long thread = Thread.currentThread().threadId();
         var config = com.openggf.configuration.SonicConfigurationService.createStandalone(directory);
         var graphics = new com.openggf.graphics.GraphicsManager();
@@ -70,13 +72,9 @@ class TestDisplayColorProfileController {
         before = bean.getThreadAllocatedBytes(thread);
         readSavedSettings(config, 10_000);
         long reads = bean.getThreadAllocatedBytes(thread) - before;
-        // The two saved-string reads are 0 B in an ordinary JVM. Another test in a
-        // reused fork mocking SonicConfigurationService makes Mockito's inline mock
-        // maker instrument every instance (measured 96 B per frame for both reads),
-        // so the oracle is: the controller adds nothing beyond its own two reads.
-        assertTrue(allocated <= reads,
-                "an unchanged saved display setting must not parse or allocate per rendered frame: "
-                        + allocated + " B for sync vs " + reads + " B for its two config reads");
+        // The probe has no inline mocks on the config service and no JIT counter warm-up.
+        assertEquals(0L, reads, "the two cached setting reads must allocate nothing");
+        assertEquals(0L, allocated, "unchanged saved display settings must allocate nothing across 10,000 frames");
         assertEquals(DisplayColorExpansion.LIMITED, graphics.getDisplayColorExpansion());
         graphics.cleanup();
     }
