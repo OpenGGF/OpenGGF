@@ -3,6 +3,7 @@ package com.openggf.game.sonic1.scroll;
 import com.openggf.game.internal.CheckpointBackgroundScroll;
 
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.MovingBackgroundWindow;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.ScrollProjectionSource;
@@ -86,6 +87,11 @@ public final class UniformQuarterSpeedScroll extends AbstractZoneScrollHandler i
     @Override
     public int getBgCameraX() {
         return (int) (bgXPos >> 16);
+    }
+
+    @Override
+    public int getBgPeriodWidth() {
+        return MovingBackgroundWindow.width();
     }
 
     @Override

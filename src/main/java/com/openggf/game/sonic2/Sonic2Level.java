@@ -2,7 +2,9 @@ package com.openggf.game.sonic2;
 
 import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 
+import com.openggf.game.internal.BackgroundRowLayout;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.data.RomChannel;
 
 import com.openggf.data.Rom;
@@ -11,6 +13,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.*;
+import com.openggf.level.scroll.MovingBackgroundWindow;
 import com.openggf.level.resources.LevelResourcePlan;
 import com.openggf.level.resources.LoadOp;
 import com.openggf.level.resources.ResourceLoader;
@@ -26,7 +29,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.logging.Logger;
 
-public class Sonic2Level extends AbstractLevel {
+public class Sonic2Level extends AbstractLevel implements BackgroundRowLayout {
     private static final int MAP_LAYERS = 2;
     private static final int MAP_HEIGHT = 16;
     private static final int MAP_WIDTH = 128;
@@ -34,6 +37,19 @@ public class Sonic2Level extends AbstractLevel {
     private static final boolean KOS_DEBUG_LOG = false;
 
     private static final Logger LOG = Logger.getLogger(Sonic2Level.class.getName());
+
+    @Override
+    public int backgroundLayoutX(int sourceX, int sourceY, int windowWidth) {
+        // SwScrl_ARZ_RowHeights (s2.asm:17827-17843): rows 4-11 scroll
+        // independently of the foliage. A wider moving window can reach
+        // non-repeating mountain columns beyond the end of Act 1. Keep
+        // these rows on their native repeat, leaving both fast bands alone.
+        if (zoneIndex == Sonic2ZoneConstants.ROM_ZONE_ARZ && sourceY >= 336 && sourceY < 576
+                && windowWidth > MovingBackgroundWindow.PLANE_WIDTH) {
+            return Math.floorMod(sourceX, MovingBackgroundWindow.PLANE_WIDTH);
+        }
+        return sourceX;
+    }
 
     /**
      * Decompressed size in bytes of the zone's 8x8 tile art -- LoadZoneTiles' {@code d3}

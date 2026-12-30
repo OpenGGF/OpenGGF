@@ -44,7 +44,7 @@ import java.util.List;
  * So bit 0 SET keeps positive X velocity (fireball moves right), and bit 0 CLEAR negates
  * velocity (fireball moves left).
  * <p>
- * Reference: docs/s1disasm/_incObj/62 Gargoyle.asm
+ * Reference: docs/s1disasm/_incObj/62 LZ Gargoyle.asm
  */
 public class Sonic1GargoyleObjectInstance extends AbstractObjectInstance
         implements SpawnRewindRecreatable, ObjectVisualFacing.PlacementSource {
@@ -134,7 +134,7 @@ public class Sonic1GargoyleObjectInstance extends AbstractObjectInstance
         // move.b obDelayAni(a0),obTimeFrame(a0) ; reset timer
         timer = spitDelay;
 
-        // docs/s1disasm/s1disasm/_incObj/62 LZ Gargoyle.asm:38 calls
+        // Gar_MakeFire (_incObj/62 LZ Gargoyle.asm:37-42) calls
         // ChkObjectVisible, which uses exact screen bounds with no act-width margin.
         if (!isChkObjectVisible()) {
             return;
@@ -168,8 +168,6 @@ public class Sonic1GargoyleObjectInstance extends AbstractObjectInstance
 
         // Head uses frame 0. Gargoyle art is authored facing left by default, so apply
         // H-flip when obStatus bit 0 is set (facing right).
-        // ori.b #4,obRender(a0) -> bit 2 set = uses screen-space coords
-        // The render flag bit 0 in ROM controls X-flip for display.
         renderer.drawFrameIndex(HEAD_FRAME, spawn.x(), spawn.y(), facingRight, false);
     }
 
@@ -204,7 +202,7 @@ public class Sonic1GargoyleObjectInstance extends AbstractObjectInstance
      * Damages Sonic on contact (obColType = $98: HURT $80 | size $18).
      * Deleted when hitting a wall (ObjHitWallLeft / ObjHitWallRight returns negative).
      * <p>
-     * Reference: docs/s1disasm/_incObj/62 Gargoyle.asm, Gar_FireBall / Gar_AniFire
+     * Reference: docs/s1disasm/_incObj/62 LZ Gargoyle.asm, Gar_FireBall / Gar_AniFire
      */
     public static class Fireball extends AbstractObjectInstance
             implements TouchResponseProvider, RewindRecreatable {
@@ -379,14 +377,10 @@ public class Sonic1GargoyleObjectInstance extends AbstractObjectInstance
                 return;
             }
 
-            // Fireball has no directional flip in its rendering; it uses the same frame
-            // regardless of direction.
-            // The ROM copies obRender from the head, but only bit 2 (screen coords)
-            // is relevant. H-flip for the fireball sprite is not applied.
-            //
-            // ROM parity: Gar_FireBall sets obGfx to make_art_tile(..., 0, 0), so
-            // fireballs must render with palette line 0 (not the head's palette line 2).
-            renderer.drawFrameIndex(currentFrame, currentX, currentY, false, false, 0);
+            // Gar_MakeFire copies both flip and direction from the head. Gar_FireBall
+            // keeps the flip when setting camera mode and uses palette line 0
+            // (_incObj/62 LZ Gargoyle.asm:46-73).
+            renderer.drawFrameIndex(currentFrame, currentX, currentY, movingRight, false, 0);
         }
 
         @Override
