@@ -23,6 +23,8 @@ under the matching area heading; see the
 - In **widescreen**, Sonic and his teammates now run all the way off the
   screen at the end of an act. They used to run on the spot while the
   results came up. Thanks to EnGamer113 and SYM for reporting this!
+- In **Angel Island Act 1**, Knuckles now runs all the way off screen at the
+  end of the intro in widescreen. Thanks to Raiscan and Amar Aliji!
 - In **Sonic 1**, the shortcut raft in **Labyrinth Act 1** stays hidden
   until you press the switch. In **Sonic 1 and Sonic 2**, you no longer
   stop to take a breath from a bubble after drowning. Thanks to Jayden!

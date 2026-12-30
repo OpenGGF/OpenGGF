@@ -110,6 +110,15 @@ upgrades and land all six airship hits without dying. After the signpost
 and inspection, Act 2 began at level one. Other teams, wider views,
 ordinary checkpoint resets and later transitions remain separate.
 
+## Knuckles leaving the intro in NATIVE widescreen
+
+[`TestS3kAiz1IntroArtRewind.knucklesRunsThroughTheNativeMarginAfterHisSlotIsFreed`](../../../../src/test/java/com/openggf/tools/TestS3kAiz1IntroArtRewind.java)
+starts Sonic and Tails with an 800-pixel picture. It checks control returns
+at the 320-pixel camera boundary, the slot retires on the next dispatch,
+and sprite pixels follow the run into the right margin. The title card is
+hidden for the pixel comparison. Title card overlap and the other widths
+remain visual checks.
+
 ## Rewinding the intro terrain swap
 
 On a fresh Sonic start, `loc_1C4D0` (sonic3k.asm:38951-38968) queues
