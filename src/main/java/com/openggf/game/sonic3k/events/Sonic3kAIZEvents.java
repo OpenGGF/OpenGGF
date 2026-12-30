@@ -252,6 +252,8 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     private int runOffX;
     private int runOffY;
     private int runOffPhase;
+    @RewindTransient(reason = "uploaded walk poses for the picture; drawing checks them against the live atlas")
+    private AizIntroArtLoader.WalkArt runOffArt;
     /** One-shot guard: once AIZ intro minX is locked at $1308, stop rewriting minX each frame. */
     private boolean introMinXLocked;
     /** True once the AIZ intro has successfully released dormant CPU Tails. */
@@ -842,15 +844,16 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         aiz2ResizeRoutine = routine;
     }
 
-    public void startKnucklesRunOff(int x, int y, int phase) {
+    public void startKnucklesRunOff(AizIntroArtLoader.WalkArt art, int x, int y, int phase) {
+        runOffArt = art;
         runOffX = x;
         runOffY = y;
         runOffPhase = phase;
     }
 
     public void drawKnucklesRunOff(GraphicsManager graphics) {
-        if (runOffX != 0 && CameraPresentationAccess.hasMargin(camera())) {
-            AizIntroArtLoader.drawKnucklesRunOff(graphics, runOffX, runOffY, runOffPhase);
+        if (runOffX != 0 && runOffArt != null && CameraPresentationAccess.hasMargin(camera())) {
+            runOffArt.draw(graphics, runOffX, runOffY, runOffPhase);
         }
     }
 

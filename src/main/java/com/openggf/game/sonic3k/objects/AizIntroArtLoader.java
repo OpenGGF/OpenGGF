@@ -102,11 +102,22 @@ public class AizIntroArtLoader {
     private static PatternSpriteRenderer corkFloorRenderer;
     private static boolean renderersCached;
 
-    // The ordinary intro cache is freed on slot retirement. Only the already uploaded
-    // walk poses can outlive it, including a rewind into the same level's run-off.
-    private record WalkArt(PatternSpriteRenderer renderer, int[] frames, int ticksPerPose,
-                           Map<Integer, SpritePresentation.PatternVersion> tiles) {}
-    private static WalkArt walkArt;
+    /**
+     * Knuckles' already uploaded walk poses. The intro cache is freed when his slot
+     * retires, so the level's AIZ events keep these for the rest of the run-off.
+     */
+    public record WalkArt(PatternSpriteRenderer renderer, int[] frames, int ticksPerPose,
+                          Map<Integer, SpritePresentation.PatternVersion> tiles) {
+        /** Never reload or upload over another owner after the native slot is gone. */
+        public void draw(GraphicsManager graphics, int x, int y, int phase) {
+            if (!renderer.isReady()) return;
+            // Check the whole cycle so a reclaimed pose cannot make the runner blink.
+            for (var tile : tiles.entrySet()) {
+                if (!tile.getValue().equals(SpritePresentation.patternSample(graphics, tile.getKey()))) return;
+            }
+            renderer.drawFrameIndex(frames[(phase / ticksPerPose) % frames.length], x, y, false, false);
+        }
+    }
 
     private AizIntroArtLoader() {}
 
@@ -130,7 +141,6 @@ public class AizIntroArtLoader {
         ObjectServices previousServices = activeServices;
         activeServices = services;
         try {
-            walkArt = null;
             LOG.info("Loading AIZ1 intro art...");
 
             loadPlaneArt();
@@ -191,11 +201,6 @@ public class AizIntroArtLoader {
      * {@link #loadAllIntroArt()}. Intended for level transitions.
      */
     public static synchronized void reset() {
-        walkArt = null;
-        finishIntro();
-    }
-
-    static synchronized void finishIntro() {
         planePatterns = null;
         emeraldPatterns = null;
         introSpritesPatterns = null;
@@ -840,29 +845,17 @@ public class AizIntroArtLoader {
         return introSpritesRenderer;
     }
 
-    static void retainWalkArt(int[] frames, int ticksPerPose) {
-        walkArt = null;
+    /** @return the uploaded walk poses, or null when they were never drawn. */
+    static WalkArt walkArt(int[] frames, int ticksPerPose) {
         if (knucklesRenderer == null || !knucklesRenderer.isReady() || knucklesSheet == null
-                || frames == null || frames.length == 0) return;
+                || frames == null || frames.length == 0) return null;
         var tiles = new HashMap<Integer, SpritePresentation.PatternVersion>();
         for (int frame : frames) {
-            if (frame >= knucklesSheet.getFrameCount()) return;
+            if (frame >= knucklesSheet.getFrameCount()) return null;
             tiles.putAll(SpritePresentationRenderer.patternVersions(knucklesRenderer.getPatternBase(),
                     knucklesSheet.getPatterns(), knucklesSheet.getFrame(frame)));
         }
-        walkArt = new WalkArt(knucklesRenderer, frames.clone(), ticksPerPose, Map.copyOf(tiles));
-    }
-
-    /** Never reload or upload over another owner after the native slot is gone. */
-    public static void drawKnucklesRunOff(GraphicsManager graphics, int x, int y, int phase) {
-        var art = walkArt;
-        if (art == null || !art.renderer().isReady()) return;
-        // Check the whole cycle so a reclaimed pose cannot make the runner blink.
-        for (var tile : art.tiles().entrySet()) {
-            if (!tile.getValue().equals(SpritePresentation.patternSample(graphics, tile.getKey()))) return;
-        }
-        int frame = art.frames()[(phase / art.ticksPerPose()) % art.frames().length];
-        art.renderer().drawFrameIndex(frame, x, y, false, false);
+        return new WalkArt(knucklesRenderer, frames.clone(), ticksPerPose, Map.copyOf(tiles));
     }
 
     /** Returns the Knuckles renderer, lazily caching if needed. */
