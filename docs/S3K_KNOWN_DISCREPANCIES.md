@@ -916,11 +916,19 @@ positions, ring targets and palettes for Sonic and Knuckles on the 2 MiB
 S&K window and for Sonic on the locked-on image. The S&K layout bank does
 not imply a Super Emerald reward.
 
-The approach from the act start, successful clears and the six other
-return trips remain open. Loading Mushroom Hill on the S&K window also
-warns about the optional
-`cutscene_knuckles` sheet at `$382DC6` outside that cartridge. This entry
-check does not qualify the cutscene art.
+At 400 pixels, seven independent visits use the same ring. Each starts
+with no Emeralds and advances the stage index as if earlier attempts
+had failed. The controller polls from `ss_8` through `ss_14` of
+`s3k-knuckles-complete-superemeralds` clear the corresponding boards
+with solo Sonic. Only the inputs come from the movie. The S&K cartridge
+supplies the layout and the game awards exactly that board's Chaos
+Emerald. Each visit returns to the ring's centre with the ring collected.
+
+These visits do not cover a continuous route to seven rings or a saved
+campaign. The original entry check at `5bd02113e2` also exposed a read of
+the rival art at `$382DC6` beyond the S&K window. The
+[Mushroom Hill check](https://github.com/OpenGGF/OpenGGF/pull/1721)
+covers that resource separately.
 
 Original-cartridge [audio qualification](architecture/validation/2026-10-28-tas-support-audio.md)
 covers NTSC ROM resources, PCM output and restore/reused-boot identity. Live PAL
