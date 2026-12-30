@@ -954,3 +954,11 @@ loc_6310 (sonic3k.asm:7788-7796). The first stage object pass follows
 at loc_6468 (sonic3k.asm:7880-7885).
 The same test covers both Doomsday choices and Hydrocity Act 1.
 It stops before the fight ends and leaves the separate route checks in place.
+
+## Boss explosion art
+
+The fingers, the core and the escape sequence all use the same renderer.
+`TestS3kBossExplosionArt` loads the final arena and checks that the renderer
+tracks the patterns at `$500` when loc_7FEC6 (sonic3k.asm:171146-171151)
+loads them. A separate capture checked visible bursts in normal play and
+Boss Rush at 320 and 400 pixels, including a rewind in normal play.
