@@ -180,6 +180,10 @@ under the matching area heading; see the
 
 - **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
   Solo still picks up to seven matching ghosts to race alongside you.
+- **Time Attack** now groups ready updates when you join a room where everyone is ready.
+  In 0.8.20261229, those updates together with custom player colours could disconnect you
+  as you joined a large room. Relay joins also keep the player list ahead of ready
+  updates so other players show the correct ready status.
 
 ## Playback
 
