@@ -6,6 +6,7 @@ import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
+import com.openggf.game.sonic2.credits.Sonic2EndingArt;
 import com.openggf.game.sonic2.objects.TornadoObjectInstance;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.soniccd.CdTestMedia;
@@ -54,6 +55,18 @@ class TestSonic2HeroesPresentation {
                 () -> assertFalse(sameLetters(tails.card(), knuckles.card()), "distinct names"),
                 () -> assertTrue(hasOrange(tails.icons(), 130, 80, 60, 24), "Tails continues"),
                 () -> assertTrue(hasRed(knuckles.icons(), 130, 80, 60, 24), "Knuckles continues"));
+    }
+
+    @Test
+    void switchedTailsGetsHisOwnEndingEvenWithAllEmeralds() throws Exception {
+        try (var session = switchInEmeraldHill(1, "tails")) {
+            GameServices.level().loadZoneAndAct(Sonic2ZoneConstants.ZONE_DEZ, 0);
+            GameServices.level().skipPendingInitialTitleCardPresentation();
+            session.step(null);
+            assertEquals("tails", session.player().characterKey().persisted());
+            for (int i = 0; i < 7; i++) GameServices.gameState().markEmeraldCollected(i);
+            assertEquals(Sonic2EndingArt.EndingRoutine.TAILS, Sonic2EndingArt.determineEndingRoutine());
+        }
     }
 
     @Test

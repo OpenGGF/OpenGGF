@@ -185,7 +185,8 @@ you keep the one you started with.
 
 In Sonic 2 the signpost, act results and Continue icons also follow the leader.
 Sonic and Tails still appear together on the Continue screen. If Tails leads
-the team into Sky Chase, Sonic flies the plane.
+the team into Sky Chase, Sonic flies the plane. Finish Death Egg as Tails
+and you get his ending, even with all seven emeralds.
 
 In Sonic 3 & Knuckles, collect all seven emeralds with Sonic on the team
 to reach The Doomsday Zone. Everyone who can turn Super flies with you.
