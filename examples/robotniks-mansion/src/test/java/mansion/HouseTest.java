@@ -1,5 +1,8 @@
 package mansion;
 
+import com.openggf.mods.scene.SceneAudio;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import static com.openggf.mods.scene.SceneButtons.*;
 import static com.openggf.mods.state.ModSaveLoadResult.Status.*;
@@ -8,6 +11,25 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class HouseTest {
     private final NightWalk p = new NightWalk();
+
+    private static final class Speakers implements SceneAudio {
+        final List<Integer> starts = new ArrayList<>();
+        int tempo = 100, volume = 100;
+
+        @Override public void playMusic(int id) { starts.add(id); }
+        @Override public void setMusicTempoPercent(int percent) { tempo = percent; }
+        @Override public void setMusicVolumePercent(int percent) { volume = percent; }
+        @Override public void stopMusic() { }
+        @Override public void fadeOutMusic() { }
+        @Override public void playSfx(int id) { }
+    }
+
+    private final Soundtrack score = new Soundtrack();
+    private final Speakers audio = new Speakers();
+
+    private void listen() {
+        p.record = ignored -> score.update(p.h, audio);
+    }
 
     @Test void steadyTugAndWalkingDoNotAllocatePerTick() {
         var threads = (com.sun.management.ThreadMXBean) java.lang.management.ManagementFactory.getThreadMXBean();
@@ -30,6 +52,7 @@ class HouseTest {
                     int held = (i & 63) < 32 ? LEFT : RIGHT;
                     p.h.step(held, 0, 0);
                     p.h.tip();
+                    score.update(p.h, audio);
                 }
                 least = Math.min(least, threads.getThreadAllocatedBytes(thread) - start);
             }
@@ -98,7 +121,13 @@ class HouseTest {
     }
 
     @Test void aNightFromTheTitleToTheLastStickerWithOneThumbButton() {
+        listen();
         p.finishNight();
+        // One chase per wing and one song per boss, including multi-stage catches.
+        // Each return to the hall, chase or kitchen enters on a different phrase.
+        assertEquals(List.of(18, 24, 47, 25,
+                             19, 22, 34, 26,
+                             20, 23, 35, 48, 50), audio.starts);
         assertEquals(ROOM, p.h.page);
         assertEquals(3, p.h.journal.courage);
         p.press(START);
@@ -126,6 +155,30 @@ class HouseTest {
         assertEquals(RESULTS, p.h.page);
         p.press(A);
         assertEquals(PHOTO, p.h.page);
+    }
+
+    @Test void searchingSoftensTheSameTuneUntilSonicTakesALongBreak() {
+        listen();
+        p.enter();
+        p.catchOne();
+        p.next();
+        p.hold(A, 104); // Miss the flash, then have another go.
+        p.waitFor(50);
+        assertEquals(2, p.h.journal.courage);
+        assertTrue(audio.tempo < 100);
+        int soft = audio.volume;
+        p.press(START);
+        p.waitFor(60 * 30);
+        p.press(B);
+        p.hold(A, 63);
+        p.waitFor(50);
+        assertEquals(Tug.Phase.PULL, p.h.tug.phase);
+        assertEquals(100, audio.tempo);
+        assertTrue(audio.volume > soft);
+        assertEquals(List.of(18, 24), audio.starts);
+        p.waitFor(60 * 40);
+        assertEquals(List.of(18, 24, 19), audio.starts);
+        assertEquals(100, audio.tempo);
     }
 
     @Test void aMissedHushAndALateHeaveTeachDifferentRetries() {

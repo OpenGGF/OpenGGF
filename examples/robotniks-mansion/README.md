@@ -154,13 +154,22 @@ only. No cartridge art, audio, song data or recordings are distributed here.
 The OpenGGF contributors composed the music for this example with OpenSMPS
 Deck under the same MIT licence. **Thirteen O’Clock** opens with a four-note
 question on the clock in three beats. In **Everything Comes Loose** the
-same phrase slips into four beats and the bass answers it.
+same phrase slips into four beats and the bass answers it. The chase
+continues through doors and missed catches. Listen to it slow down as
+you look for the next guest. After 16 seconds of searching the hall
+clock takes over again.
 
 In the kitchen, **Two Lumps for the Ghost** lets the answer go first.
-Listen for the clock replying between clinks of the cups. The brass
-passes the question back and forth at double speed in **Hands off
-the Clock!** At supper the two voices come together in E major for
-**A Seat for Everyone**.
+Listen for the clock replying between clinks of the cups. At supper
+the two voices come together in E major for **A Seat for Everyone**.
+
+In **Hands off the Clock!** the trumpet climbs from C♯ to E and leaps
+to the C♯ above. Timpani answer on C♯ and G♯. The clock still asks its
+question, quietly, on celesta. Each boss starts on a different eight-bar
+phrase of this march in C♯ minor. The dining hall opens with the brass
+call. In the music room the organ and trumpet trade the call over a
+descending bass. In the tower the horns double the tune an octave below.
+The music plays right through the fight, even when a guest stops for a chat.
 
 [The editable projects](tools/music) contain the original note events and
 references to the player's S3K instruments. Each portable export includes a
@@ -172,4 +181,27 @@ existing ID and run the importer from this directory.
 
 ```sh
 python3 generate_resources.py --import-songs /path/to/thirteen.smps.zip
+```
+
+[Soundtrack](src/main/java/mansion/Soundtrack.java) cycles through different
+openings when you return to the hall, the chase or the kitchen. The driver
+starts each song at the beginning, so we rotate whole clips in Deck projects
+before export. A suffix such as `-9` means the first bar you hear is bar 9.
+Only the five original scores need editing.
+
+After importing a change to any loop with alternate openings, regenerate
+its packages. For example, with the OpenSMPS Deck headless JAR in `$deck`
+and the path to your S3&K game in `$rom`, refresh the two hall openings
+as follows. Use the next package version for your edit.
+
+```bash
+dir=$(mktemp -d)
+python3 generate_resources.py --entrances "$dir"
+for id in thirteen-9 thirteen-21
+do
+  java -jar "$deck" compile-package "$dir/$id.smps.json" "$dir/$id.smps.zip" \
+    --portable --driver s3k --rom "$rom" --package-id "$id" --package-version 1.1.1 \
+    --license MIT --author "OpenGGF contributors"
+  python3 generate_resources.py --import-songs "$dir/$id.smps.zip"
+done
 ```
