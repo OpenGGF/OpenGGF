@@ -124,6 +124,9 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Flappy Tails 1.0.2** now shows the whole Egg Robo in Sky Sanctuary
+  instead of just a flashing gun. Thanks to Amar Aliji for spotting it!
+
 - **Putt Putt Paradise 0.1.2** draws its menu and score display in batches.
   The engine groups the title tiles and spends less time drawing the course
   while you line up a shot and watch it roll. On Android the menu
