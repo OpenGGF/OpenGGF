@@ -1563,6 +1563,11 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
 
 
 
+    /** loc_5569E keeps writing the bounds after the forest has been restored. */
+    public boolean isEndBossAutoScrollActive() {
+        return specialEventsRoutine == ACT2_BG_END_BOSS_SPECIAL_EVENTS_ROUTINE;
+    }
+
     public boolean isEndBossArenaBackgroundActive() {
         return endBossArenaBackgroundActive;
     }
