@@ -10,7 +10,7 @@
   "mod.description": "Esplora la villa in punta di piedi con Sonic. Acchiappa gli ospiti, potenzia gli attrezzi da Tails e scopri chi ha spedito l’invito.",
   "ui.continue": "Continua",
   "ui.new": "Nuova partita",
-  "ui.how": "A caccia di fantasmi",
+  "ui.how": "Cattura fantasmi",
   "ui.exit": "Esci",
   "ui.back": "Indietro",
   "ui.choose": "Scegli",
@@ -18,13 +18,13 @@
   "ui.cancel": "Tieni i dati",
   "ui.replace": "Ricomincia",
   "ui.retry": "Riprova",
-  "ui.later": "Gioca ancora",
+  "ui.later": "Continua a giocare",
   "ui.pause": "Pausa",
   "ui.return": "Riprendi",
   "ui.map": "Mappa",
-  "ui.book": "Album di figurine",
+  "ui.book": "Album",
   "ui.lab": "Cucina-laboratorio",
-  "ui.title": "Schermata iniziale",
+  "ui.title": "Titolo",
   "ui.fit": "Tubo lungo",
   "ui.reel": "Doppio rullo",
   "ui.wheel": "Volano",
@@ -65,7 +65,7 @@
   "cue.switch": "Cambia",
   "cue.tap": "Premi!",
   "cue.lift": "Rilascia",
-  "cue.still": "Mani via",
+  "cue.still": "Lascia tutto",
   "cue.duck": "Giù",
   "cue.open": "Entra",
   "cue.search": "Cerca",
@@ -79,8 +79,8 @@
   "tip.dig": "Resisti allo strattone",
   "tip.keep": "Fai dorare tutta la corda",
   "tip.tap": "Continua a tirare e premi!",
-  "tip.turn": "Inverti la presa!",
-  "tip.again": "Aspetta la corda dorata",
+  "tip.turn": "Tira dall’altra parte!",
+  "tip.again": "Premi quando è dorata!",
   "tip.secret": "Figurina trovata!",
   "tip.search": "Cerca",
   "tip.sparkle": "Cerca lo scintillio",
@@ -99,7 +99,7 @@
   "tip.charge": "Carica fino all’oro",
   "tip.both": "Aspetta entrambi i ballerini",
   "tip.help": "Tutti insieme, tirate!",
-  "tip.glass": "Gli occhi veri si chiudono",
+  "tip.glass": "Gli occhi veri battono le palpebre",
   "tip.key": "Chiave estratta!",
   "who.robotnik": "Robotnik",
   "who.sonic": "Sonic",
@@ -114,7 +114,7 @@
   "who.stoker": "Favilla",
   "story.aunt": "Zia Eugenia",
   "story.invitation": "Caro Sonic, ti aspetto a cena. Porta una torcia. Cordiali saluti,",
-  "story.sonic": "Robotnik dice di averlo scritto lui. Da quando dice «cordiali saluti»?",
+  "story.sonic": "Robotnik ha una zia? E invita a cena proprio ME? Strano.",
   "story.tails": "Vedi quegli occhi? Tieni premuto per coprire la torcia. Lascia quando vedi l’oro!",
   "story.porter": "Una singola, signore? È il primo ospite con gli aculei uguali ai miei.",
   "story.scarf": "Due code? Anch’io! Con le mie spolvero da entrambe le parti in un colpo solo.",
@@ -125,7 +125,7 @@
   "story.folio": "Ssst! Questo albero genealogico andava reso. Il ragazzo con gli occhialoni mi deve un libro.",
   "story.goggles": "Quei guanti mi ricordano qualcuno… Ehi! È un albero genealogico o la lista degli ospiti?",
   "story.second": "L’organo suona da solo! Porta in cucina cinque dadi per il doppio rullo.",
-  "story.reel": "Un rullo a testa! Aspetta che la luce colpisca entrambi i ballerini, poi lascia.",
+  "story.reel": "Un rullo a testa! Aspetta che appaiano entrambi i ballerini, poi lascia.",
   "story.duet": "Ci ha dato la carica per un’ora. Era martedì scorso.",
   "story.mirror": "Nella sua macchina del tempo ho visto il domani. Il bucato era ancora lì.",
   "story.stoker": "La sua macchina bolle! Presto, porta quei dadi in cucina.",
@@ -172,7 +172,7 @@
   "sticker.cloak": "Cilindro rosso",
   "sticker.parlour": "Teiera",
   "sticker.banquet": "Ultima fetta",
-  "sticker.gallery": "Un lontano parente",
+  "sticker.gallery": "Un parente molto antico",
   "sticker.library": "Bussola smarrita",
   "sticker.music": "Diapason",
   "sticker.laundry": "Calzino spaiato",
@@ -183,7 +183,7 @@
   "clue.service": "Che profumino in sala da pranzo!",
   "clue.folio": "Lascia tutti i comandi quando il libro si chiude.",
   "clue.duet": "Aspetta entrambi i ballerini. Chi guida?",
-  "clue.mirror": "Gli occhi veri si chiudono. Prova l’altro specchio.",
+  "clue.mirror": "Gli occhi veri battono le palpebre. Prova l’altro specchio.",
   "clue.stoker": "Tieni premuto giù quando esce il vapore.",
   "clue.clock": "Carica fino all’oro. Occhio al vapore e al silenzio.",
   "clue.hall": "Prova le tende lunghe vicino alla porta d’ingresso.",
@@ -201,7 +201,7 @@
   "note.service": "Ti porta volentieri la colazione a letto. Letto compreso.",
   "note.folio": "Gira le pagine senza toccarle. Si lecca il dito lo stesso.",
   "note.duet": "Due Badnik in pensione. Anche quando litigano vanno a tempo.",
-  "note.mirror": "Lavorava in un autolavaggio. Ora fa il bagno.",
+  "note.mirror": "Lavorava in un autolavaggio. Ora prepara i bagni.",
   "note.stoker": "Il primo motore a vapore a fare una pausa tè.",
   "note.clock": "Suona a ogni ora. La domenica ti lascia dormire fino a mezzogiorno.",
   "note.hall": "Apre tutto tranne la scatola con su scritto CHIAVI DI SCORTA.",
@@ -735,14 +735,14 @@
   "@tip.turn": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c81feea3cf111616ea37b743ca42297915c1520a91c4faaf079f09f8366cf99e",
+      "sourceHash": "b45177503699a591bdfe90b331beae3ad38f8c7804618292ac46dd42e83d6b36",
       "reviewed": false
     }
   },
   "@tip.again": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9e98ecc4ee38f3f16678c5ffdd21e42c8a88274743a5cd46b454a514cd9aff5f",
+      "sourceHash": "46eb28c26d59f8d384aa0d30e6633b0a22212074f440017a9b72345c4b0e9cae",
       "reviewed": false
     }
   },
@@ -980,7 +980,7 @@
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "45ef226aefe38f8950386d24f026c229bc3645704d81252eaa7c7930c4d52878",
+      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
       "reviewed": false
     }
   },
@@ -1057,7 +1057,7 @@
   "@story.reel": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "62adce4892c0dcd35b01ce5dcb2a082a9ecbe618ff5b8e00fffcfb66c0587f60",
+      "sourceHash": "322674148682eef4d06328add83177970d05e315d796ae1fe1c3be5c14675f15",
       "reviewed": false
     }
   },

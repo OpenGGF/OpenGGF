@@ -10,7 +10,7 @@
   "mod.description": "Explore le manoir avec Sonic. Attrape les invités, équipe-toi chez Tails et découvre qui t’a écrit.",
   "ui.continue": "Continuer",
   "ui.new": "Nouvelle partie",
-  "ui.how": "Chasse aux fantômes",
+  "ui.how": "Comment jouer",
   "ui.exit": "Quitter",
   "ui.back": "Retour",
   "ui.choose": "Choisir",
@@ -58,12 +58,12 @@
   "place.laundry": "Buanderie",
   "place.boiler": "Chaufferie",
   "place.tower": "Tour de l’horloge",
-  "cue.hold": "Garde",
+  "cue.hold": "Maintiens",
   "cue.release": "Lâche !",
   "cue.pull": "Tire",
   "cue.brace": "Tiens",
   "cue.switch": "Inverse",
-  "cue.tap": "Vite !",
+  "cue.tap": "Appuie !",
   "cue.lift": "Lâche",
   "cue.still": "Lâche tout",
   "cue.duck": "Baisse-toi",
@@ -80,7 +80,7 @@
   "tip.keep": "Dore tout le fil",
   "tip.tap": "Tiens bon et appuie !",
   "tip.turn": "Change de sens !",
-  "tip.again": "Attends le fil doré",
+  "tip.again": "Fil doré ? Appuie !",
   "tip.secret": "Autocollant trouvé !",
   "tip.search": "Fouille",
   "tip.sparkle": "Cherche l’étincelle",
@@ -95,7 +95,7 @@
   "tip.flee": "Il a filé !",
   "tip.roll": "Bien tiré !",
   "tip.still": "Lâche les commandes",
-  "tip.duck": "Garde le bas enfoncé",
+  "tip.duck": "Maintiens la touche bas",
   "tip.charge": "Remonte jusqu’à l’or",
   "tip.both": "Attends le duo",
   "tip.help": "Tous ensemble, tirez !",
@@ -114,7 +114,7 @@
   "who.stoker": "Tison",
   "story.aunt": "Tante Eugénie",
   "story.invitation": "Cher Sonic, viens dîner. Apporte une lampe de poche. Bien à toi,",
-  "story.sonic": "Robotnik dit avoir écrit ça. Depuis quand il dit « bien à toi » ?",
+  "story.sonic": "Robotnik a une tante ? Et elle m’invite à dîner, MOI ? Bizarre…",
   "story.tails": "Ces yeux, là ! Maintiens le bouton pour cacher la lampe. Lâche à l’éclat doré !",
   "story.porter": "Une chambre simple ? C’est le premier client qui a les mêmes piquants que moi.",
   "story.scarf": "Deux queues ? Moi aussi ! Pour épousseter les deux côtés à la fois.",
@@ -125,7 +125,7 @@
   "story.folio": "Chut ! Cet arbre généalogique est en retard. Le garçon à lunettes me doit un livre.",
   "story.goggles": "Ces gants me disent quelque chose… C’est un arbre généalogique ou la liste des invités ?",
   "story.second": "L’orgue joue tout seul ! Apporte cinq écrous à la cuisine pour la double bobine.",
-  "story.reel": "Une bobine chacun ! Attends que le duo soit dans la lumière et lâche.",
+  "story.reel": "Une bobine chacun ! Attends que les deux danseurs se montrent et lâche.",
   "story.duet": "Il nous a remontés pour une heure. C’était mardi dernier.",
   "story.mirror": "Sa machine à voyager dans le temps m’a montré demain. Toujours autant de linge.",
   "story.stoker": "Sa machine déborde ! Vite, apporte les écrous à la cuisine.",
@@ -184,7 +184,7 @@
   "clue.folio": "Lâche tout quand le livre se ferme.",
   "clue.duet": "Attends les deux danseurs. Qui mène ?",
   "clue.mirror": "Les vrais yeux clignent. Essaie l’autre miroir.",
-  "clue.stoker": "Garde le bas enfoncé sous la vapeur.",
+  "clue.stoker": "Maintiens la touche bas sous la vapeur.",
   "clue.clock": "Remonte jusqu’à l’or. Gare à la vapeur et au silence.",
   "clue.hall": "Regarde derrière les rideaux de l’entrée.",
   "clue.cloak": "Fouille la commode du vestiaire.",
@@ -735,14 +735,14 @@
   "@tip.turn": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c81feea3cf111616ea37b743ca42297915c1520a91c4faaf079f09f8366cf99e",
+      "sourceHash": "b45177503699a591bdfe90b331beae3ad38f8c7804618292ac46dd42e83d6b36",
       "reviewed": false
     }
   },
   "@tip.again": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9e98ecc4ee38f3f16678c5ffdd21e42c8a88274743a5cd46b454a514cd9aff5f",
+      "sourceHash": "46eb28c26d59f8d384aa0d30e6633b0a22212074f440017a9b72345c4b0e9cae",
       "reviewed": false
     }
   },
@@ -980,7 +980,7 @@
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "45ef226aefe38f8950386d24f026c229bc3645704d81252eaa7c7930c4d52878",
+      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
       "reviewed": false
     }
   },
@@ -1057,7 +1057,7 @@
   "@story.reel": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "62adce4892c0dcd35b01ce5dcb2a082a9ecbe618ff5b8e00fffcfb66c0587f60",
+      "sourceHash": "322674148682eef4d06328add83177970d05e315d796ae1fe1c3be5c14675f15",
       "reviewed": false
     }
   },

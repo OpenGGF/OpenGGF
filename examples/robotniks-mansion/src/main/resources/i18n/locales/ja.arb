@@ -50,7 +50,7 @@
   "save.saved": "記録したよ",
   "place.hall": "玄関ホール",
   "place.cloak": "衣装室",
-  "place.parlour": "お茶の間",
+  "place.parlour": "ティールーム",
   "place.banquet": "食堂",
   "place.gallery": "肖像画の間",
   "place.library": "図書室",
@@ -80,7 +80,7 @@
   "tip.keep": "ロープ全部を金色に",
   "tip.tap": "引いたままポン！",
   "tip.turn": "反対に引け！",
-  "tip.again": "金色になるまで待とう",
+  "tip.again": "金色になったら押そう！",
   "tip.secret": "シール発見！",
   "tip.search": "調べる",
   "tip.sparkle": "キラキラを探そう",
@@ -114,7 +114,7 @@
   "who.stoker": "タキビー",
   "story.aunt": "ユージニアおばさん",
   "story.invitation": "ソニックへ。ばんごはんを食べにいらして。懐中電灯も忘れずにね。かしこ",
-  "story.sonic": "これを書いたのはロボトニックだって？ あいつ、いつから「かしこ」なんて書くんだ？",
+  "story.sonic": "ロボトニックにおばさんが？ しかも、このオレを夕食にご招待？ こりゃヘンだな。",
   "story.tails": "目が見える？ ボタンを押しつづけて明かりをかくすんだ。金色に光ったら、はなして！",
   "story.porter": "お一人様ですか？ ぼくと同じトゲのお客さんは初めてです。",
   "story.scarf": "しっぽが２本？ ぼくもだよ。両側のほこりが一度に取れるんだ。",
@@ -125,7 +125,7 @@
   "story.folio": "シーッ！ この家系図、返す日が過ぎてるよ。ゴーグルの子ったら、本を借りっぱなしだ。",
   "story.goggles": "その手ぶくろ、見覚えが… おい、これって家系図か？ それとも招待客のリストか？",
   "story.second": "オルガンが勝手に鳴ってる！ ナットを５個、台所に持ってきて。ダブルリールを作るよ。",
-  "story.reel": "１人に１つずつだ。ダンサーが２人とも光の中に入ったら、はなしてね。",
+  "story.reel": "１人に１つずつだ。ダンサーが２人とも出てきたら、はなしてね。",
   "story.duet": "１時間だけって、ぜんまいを巻かれたんだ。先週の火曜日にね。",
   "story.mirror": "あの人のタイムマシンで明日を見たの。洗濯物がまだ残ってたわ。",
   "story.stoker": "機械がふきこぼれそうだ！ 急いでナットを台所へ！",
@@ -188,7 +188,7 @@
   "clue.clock": "金色まで巻いて。湯気と静かな時間に気をつけて。",
   "clue.hall": "玄関の長いカーテンを調べよう。",
   "clue.cloak": "衣装室のたんすを調べよう。",
-  "clue.parlour": "お茶の間のふかふかのイスの下を見て。",
+  "clue.parlour": "ティールームのふかふかのイスの下を見て。",
   "clue.banquet": "食堂のケーキの下を見て。",
   "clue.gallery": "お城の絵の下の引き出しを見て。",
   "clue.library": "小さな地球をくるっと回そう。",
@@ -735,14 +735,14 @@
   "@tip.turn": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c81feea3cf111616ea37b743ca42297915c1520a91c4faaf079f09f8366cf99e",
+      "sourceHash": "b45177503699a591bdfe90b331beae3ad38f8c7804618292ac46dd42e83d6b36",
       "reviewed": false
     }
   },
   "@tip.again": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9e98ecc4ee38f3f16678c5ffdd21e42c8a88274743a5cd46b454a514cd9aff5f",
+      "sourceHash": "46eb28c26d59f8d384aa0d30e6633b0a22212074f440017a9b72345c4b0e9cae",
       "reviewed": false
     }
   },
@@ -980,7 +980,7 @@
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "45ef226aefe38f8950386d24f026c229bc3645704d81252eaa7c7930c4d52878",
+      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
       "reviewed": false
     }
   },
@@ -1057,7 +1057,7 @@
   "@story.reel": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "62adce4892c0dcd35b01ce5dcb2a082a9ecbe618ff5b8e00fffcfb66c0587f60",
+      "sourceHash": "322674148682eef4d06328add83177970d05e315d796ae1fe1c3be5c14675f15",
       "reviewed": false
     }
   },

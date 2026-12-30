@@ -10,7 +10,7 @@
   "mod.description": "Explore a mansão com Sonic. Pegue os hóspedes, melhore seu equipamento com Tails e descubra quem enviou o convite.",
   "ui.continue": "Continuar",
   "ui.new": "Novo jogo",
-  "ui.how": "Caça-fantasmas",
+  "ui.how": "Como capturar",
   "ui.exit": "Sair",
   "ui.back": "Voltar",
   "ui.choose": "Escolher",
@@ -80,7 +80,7 @@
   "tip.keep": "Doure a linha toda",
   "tip.tap": "Segure e toque!",
   "tip.turn": "Inverta o lado!",
-  "tip.again": "Espere a linha dourar",
+  "tip.again": "Aperte quando dourar!",
   "tip.secret": "Achou uma figurinha!",
   "tip.search": "Procurar",
   "tip.sparkle": "Procure o brilho",
@@ -114,7 +114,7 @@
   "who.stoker": "Faísca",
   "story.aunt": "Tia Eugênia",
   "story.invitation": "Querido Sonic, venha jantar. Traga uma lanterna. Atenciosamente,",
-  "story.sonic": "O Robotnik diz que escreveu isso. Desde quando ele diz “atenciosamente”?",
+  "story.sonic": "O Robotnik tem uma tia? E ela ME convidou para jantar? Que estranho.",
   "story.tails": "Viu os olhos? Segure o botão para esconder a luz. Solte quando brilhar em ouro!",
   "story.porter": "Quarto de solteiro? É o primeiro hóspede com espinhos iguais aos meus.",
   "story.scarf": "Duas caudas? Eu também tenho! Tiro o pó dos dois lados de uma vez.",
@@ -125,8 +125,8 @@
   "story.folio": "Psiu! A devolução desta árvore genealógica atrasou. O garoto de óculos me deve um livro.",
   "story.goggles": "Conheço essas luvas… Isso é uma árvore genealógica ou uma lista de hóspedes?",
   "story.second": "O órgão toca sozinho! Traga cinco porcas à cozinha para o carretel duplo.",
-  "story.reel": "Um carretel para cada um! Espere os dois dançarinos na luz e solte.",
-  "story.duet": "Ele deu corda para uma hora. Foi na terça passada.",
+  "story.reel": "Um carretel para cada um! Espere os dois dançarinos aparecerem e solte.",
+  "story.duet": "Ele nos deu corda para uma hora. Foi na terça passada.",
   "story.mirror": "Vi o amanhã na máquina do tempo dele. A roupa ainda estava lá.",
   "story.stoker": "A máquina dele está fervendo! Rápido, leve as porcas à cozinha.",
   "story.wheel": "Uma volta completa do volante tira a chave. Espere o brilho dourado!",
@@ -136,7 +136,7 @@
   "story.rebuke": "Você roubou o tempo dos meus hóspedes, fez deles fantasmas E assinou meu nome?",
   "story.dishes": "Fique com sua hora extra, querido. A louça está na cozinha.",
   "story.kind": "Eu seco. Aposto que acabo primeiro!",
-  "story.tea": "Tome um chá. Quem você pegou está bem aqui. Vamos tentar de novo.",
+  "story.tea": "Tome um chá. Quem você pegou está a salvo aqui. Vamos tentar de novo.",
   "desk.map": "Escolha uma sala aberta. Anéis completos!",
   "desk.buy": "Cinco porcas para alcançar a tampa.",
   "desk.need": "Pegue mais hóspedes. Precisamos de cinco porcas.",
@@ -735,14 +735,14 @@
   "@tip.turn": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c81feea3cf111616ea37b743ca42297915c1520a91c4faaf079f09f8366cf99e",
+      "sourceHash": "b45177503699a591bdfe90b331beae3ad38f8c7804618292ac46dd42e83d6b36",
       "reviewed": false
     }
   },
   "@tip.again": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9e98ecc4ee38f3f16678c5ffdd21e42c8a88274743a5cd46b454a514cd9aff5f",
+      "sourceHash": "46eb28c26d59f8d384aa0d30e6633b0a22212074f440017a9b72345c4b0e9cae",
       "reviewed": false
     }
   },
@@ -980,7 +980,7 @@
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "45ef226aefe38f8950386d24f026c229bc3645704d81252eaa7c7930c4d52878",
+      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
       "reviewed": false
     }
   },
@@ -1057,7 +1057,7 @@
   "@story.reel": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "62adce4892c0dcd35b01ce5dcb2a082a9ecbe618ff5b8e00fffcfb66c0587f60",
+      "sourceHash": "322674148682eef4d06328add83177970d05e315d796ae1fe1c3be5c14675f15",
       "reviewed": false
     }
   },

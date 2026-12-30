@@ -80,7 +80,7 @@
   "tip.keep": "줄 전체를 금빛으로",
   "tip.tap": "계속 당기면서 톡!",
   "tip.turn": "반대로 당겨!",
-  "tip.again": "금빛 줄을 기다려",
+  "tip.again": "줄이 금빛이면 눌러!",
   "tip.secret": "스티커 발견!",
   "tip.search": "조사",
   "tip.sparkle": "반짝임을 찾아봐",
@@ -114,7 +114,7 @@
   "who.stoker": "불씨",
   "story.aunt": "유지니아 고모",
   "story.invitation": "소닉에게. 저녁 먹으러 오렴. 손전등도 가져오고. 안부를 전하며,",
-  "story.sonic": "로보트닉이 자기가 썼다던데. 언제부터 그 녀석이 안부를 전했지?",
+  "story.sonic": "로보트닉한테 고모가 있어? 그런데 날 저녁에 초대했다고? 이상한데.",
   "story.tails": "저 눈 보여? 버튼을 꾹 눌러 빛을 가려 봐. 금빛이 보이면 손을 떼!",
   "story.porter": "한 분이신가요? 저랑 가시가 똑같은 손님은 처음이네요.",
   "story.scarf": "꼬리가 두 개야? 나도 두 개야. 양쪽 먼지를 한꺼번에 털 수 있지.",
@@ -125,7 +125,7 @@
   "story.folio": "쉿! 이 족보는 반납일이 지났어요. 저 고글 쓴 애가 책을 안 돌려줬거든요.",
   "story.goggles": "어디서 많이 본 장갑인데… 잠깐! 이거 족보야, 손님 명단이야?",
   "story.second": "오르간이 혼자 연주해! 부엌에 너트 다섯 개를 가져와. 쌍둥이 릴을 달자.",
-  "story.reel": "한 명에 릴 하나씩! 두 무용수가 다 불빛 안에 들어오면 놓아.",
+  "story.reel": "한 명에 릴 하나씩! 두 무용수가 다 나타나면 놓아.",
   "story.duet": "그 사람이 딱 한 시간만 돌라고 태엽을 감아 줬어. 지난 화요일에 말이야.",
   "story.mirror": "그 사람 타임머신으로 내일을 봤어. 빨래는 그대로더라.",
   "story.stoker": "저 기계가 끓어 넘치고 있어! 빨리 부엌에 너트를 가져다줘.",
@@ -148,7 +148,7 @@
   "desk.key": "금빛까지 감아야 열쇠가 느슨해져.",
   "desk.meal": "네 자리도 식탁에 마련해 뒀어.",
   "desk.photo": "다 모였다! 더 붙어 봐. 자, 웃어!",
-  "desk.book": "손님들이 책에 서명 중이야. 누가 왔는지 봐!",
+  "desk.book": "손님들이 스티커북에 서명 중이야. 누가 왔는지 봐!",
   "desk.title": "언제든 놀러 와. 차 끓여 놓을게.",
   "desk.hint": "부엌에서 긴 호스를 달자.",
   "desk.lid": "큰 은색 뚜껑에 긴 호스를 써 보자.",
@@ -185,7 +185,7 @@
   "clue.duet": "두 무용수를 기다려. 누가 이끄는지 봐!",
   "clue.mirror": "진짜 눈은 깜빡여. 다른 거울을 봐.",
   "clue.stoker": "김이 나오면 아래를 꾹 눌러.",
-  "clue.clock": "금빛까지 감아. 김과 조용히 할 때를 조심해.",
+  "clue.clock": "금빛까지 감아. 증기와 조용히 할 때를 조심해.",
   "clue.hall": "현관 옆 긴 커튼을 살펴봐.",
   "clue.cloak": "옷방 서랍장을 열어 봐.",
   "clue.parlour": "다실의 푹신한 의자 밑을 봐.",
@@ -210,7 +210,7 @@
   "note.banquet": "마지막 한 조각. 오늘만 벌써 열네 번째야.",
   "note.gallery": "최초의 배드닉? 숟가락으로 태엽을 감아야 했어.",
   "note.library": "언제나 가장 가까운 과자를 가리켜.",
-  "note.music": "음은 정확해. 수프는 전부 바닥에 쏟았어.",
+  "note.music": "음은 정확한데 수프를 뜨면 다 흘리는 포크야.",
   "note.laundry": "오른쪽 양말이야. 왼쪽은 먼저 떠났어.",
   "note.boiler": "아주 작은 찻잔 한 잔 분량만 끓여.",
   "note.tower": "소원을 빌어 봐! 한 시간 더 달라는 건 안 돼.",
@@ -735,14 +735,14 @@
   "@tip.turn": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c81feea3cf111616ea37b743ca42297915c1520a91c4faaf079f09f8366cf99e",
+      "sourceHash": "b45177503699a591bdfe90b331beae3ad38f8c7804618292ac46dd42e83d6b36",
       "reviewed": false
     }
   },
   "@tip.again": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9e98ecc4ee38f3f16678c5ffdd21e42c8a88274743a5cd46b454a514cd9aff5f",
+      "sourceHash": "46eb28c26d59f8d384aa0d30e6633b0a22212074f440017a9b72345c4b0e9cae",
       "reviewed": false
     }
   },
@@ -980,7 +980,7 @@
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "45ef226aefe38f8950386d24f026c229bc3645704d81252eaa7c7930c4d52878",
+      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
       "reviewed": false
     }
   },
@@ -1057,7 +1057,7 @@
   "@story.reel": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "62adce4892c0dcd35b01ce5dcb2a082a9ecbe618ff5b8e00fffcfb66c0587f60",
+      "sourceHash": "322674148682eef4d06328add83177970d05e315d796ae1fe1c3be5c14675f15",
       "reviewed": false
     }
   },

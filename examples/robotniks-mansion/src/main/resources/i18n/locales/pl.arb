@@ -46,7 +46,7 @@
   "save.damaged": "Nie można odczytać zapisu. Zacząć od początku i go zastąpić?",
   "save.replace": "Nowa gra zastąpi cały album i wszystkie postępy. Zaczynamy od początku?",
   "save.failed": "Błąd zapisu. Spróbuj ponownie lub graj dalej. Po złapaniu kolejnego gościa znów zapiszę grę.",
-  "save.warning": "Brak zapisu",
+  "save.warning": "Nie zapisano",
   "save.saved": "Zapisano",
   "place.hall": "Hol",
   "place.cloak": "Szatnia",
@@ -65,7 +65,7 @@
   "cue.switch": "Zmień",
   "cue.tap": "Wciśnij!",
   "cue.lift": "Puść",
-  "cue.still": "Ręce precz",
+  "cue.still": "Puść wszystko",
   "cue.duck": "Kucnij",
   "cue.open": "Wejdź",
   "cue.search": "Szukaj",
@@ -80,7 +80,7 @@
   "tip.keep": "Niech cała lina lśni złotem",
   "tip.tap": "Ciągnij i wciśnij!",
   "tip.turn": "Zmień kierunek!",
-  "tip.again": "Czekaj na złotą linę",
+  "tip.again": "Złota lina? Naciśnij!",
   "tip.secret": "Masz naklejkę!",
   "tip.search": "Szukaj",
   "tip.sparkle": "Wypatruj iskierki",
@@ -114,7 +114,7 @@
   "who.stoker": "Iskierka",
   "story.aunt": "Ciocia Eugenia",
   "story.invitation": "Drogi Sonicu, zapraszam cię na kolację. Weź latarkę. Łączę pozdrowienia,",
-  "story.sonic": "Robotnik mówi, że to on napisał. Od kiedy on „łączy pozdrowienia”?",
+  "story.sonic": "Robotnik ma ciotkę? I zaprasza na kolację akurat MNIE? Dziwne.",
   "story.tails": "Widzisz te oczy? Przytrzymaj przycisk, by zasłonić latarkę. Puść, gdy zabłyśnie złoto!",
   "story.porter": "Pokój jednoosobowy? Pierwszy raz widzę u gościa takie same kolce jak u mnie.",
   "story.scarf": "Dwa ogony? Też mam dwa. Moimi ścieram kurz z obu stron naraz.",
@@ -122,12 +122,12 @@
   "story.hose": "Gotowe! Wypróbuj go na wielkiej srebrnej pokrywce w jadalni.",
   "story.lid": "Moja najlepsza pokrywka! Chcesz dokładkę? Najpierw musisz mnie złapać!",
   "story.supper": "Zegar wybił trzynastą! Przy każdym uderzeniu ktoś z nas robi się przezroczysty.",
-  "story.folio": "Ciii! Termin zwrotu tego rodowodu minął. Ten chłopak w goglach wisi mi książkę.",
+  "story.folio": "Ciii! To drzewo genealogiczne dawno trzeba było zwrócić. Chłopak w goglach wisi mi książkę.",
   "story.goggles": "Znam te rękawiczki… Hej! To drzewo genealogiczne czy lista gości?",
   "story.second": "Organy same grają! Przynieś do kuchni pięć nakrętek na dwie szpule.",
-  "story.reel": "Po szpuli na głowę! Poczekaj, aż światło padnie na oboje tancerzy, i puść.",
+  "story.reel": "Po szpuli dla każdego! Gdy zobaczysz oboje tancerzy, puść.",
   "story.duet": "Nakręcił nas na godzinę. To było w zeszły wtorek.",
-  "story.mirror": "W jego wehikule czasu widzę jutro. Pranie nadal czeka.",
+  "story.mirror": "W jego wehikule czasu widziałam jutro. Pranie wciąż czekało.",
   "story.stoker": "Z jego maszyny kipi! Szybko, zanieś nakrętki do kuchni.",
   "story.wheel": "Pełny obrót koła zamachowego wyciągnie klucz. Czekaj na złoto!",
   "story.key": "Nakręciłem zegar, a on nakręcił MNIE! Wyciągnij mnie stąd!",
@@ -210,7 +210,7 @@
   "note.banquet": "Ostatni kawałek. Dziś było ich już czternaście.",
   "note.gallery": "Pierwszy Badnik? Trzeba go było nakręcać łyżką.",
   "note.library": "Zawsze wskazuje najbliższe ciastko.",
-  "note.music": "Widelec idealnie nastrojony. Cała zupa na podłodze.",
+  "note.music": "Idealnie nastrojony, ale zupy nim nie zjesz.",
   "note.laundry": "To prawa skarpetka. Z lewą coś poszło nie tak.",
   "note.boiler": "Parzy herbatę w sam raz do malutkiej filiżanki.",
   "note.tower": "Pomyśl życzenie! Nie, kolejnej godziny nie dostaniesz.",
@@ -735,14 +735,14 @@
   "@tip.turn": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c81feea3cf111616ea37b743ca42297915c1520a91c4faaf079f09f8366cf99e",
+      "sourceHash": "b45177503699a591bdfe90b331beae3ad38f8c7804618292ac46dd42e83d6b36",
       "reviewed": false
     }
   },
   "@tip.again": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9e98ecc4ee38f3f16678c5ffdd21e42c8a88274743a5cd46b454a514cd9aff5f",
+      "sourceHash": "46eb28c26d59f8d384aa0d30e6633b0a22212074f440017a9b72345c4b0e9cae",
       "reviewed": false
     }
   },
@@ -980,7 +980,7 @@
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "45ef226aefe38f8950386d24f026c229bc3645704d81252eaa7c7930c4d52878",
+      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
       "reviewed": false
     }
   },
@@ -1057,7 +1057,7 @@
   "@story.reel": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "62adce4892c0dcd35b01ce5dcb2a082a9ecbe618ff5b8e00fffcfb66c0587f60",
+      "sourceHash": "322674148682eef4d06328add83177970d05e315d796ae1fe1c3be5c14675f15",
       "reviewed": false
     }
   },

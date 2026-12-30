@@ -297,11 +297,11 @@
   "@tip.tap": {
     "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
-  "tip.turn": "Reverse your grip!",
+  "tip.turn": "Pull the other way!",
   "@tip.turn": {
     "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
-  "tip.again": "Wait for the gold line",
+  "tip.again": "Tap when the line is gold!",
   "@tip.again": {
     "description": "Brief hint at the foot of the screen. Aim for under 24 letters."
   },
@@ -437,7 +437,7 @@
   "@story.invitation": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.sonic": "Robotnik says he wrote this. Since when does he say “kind regards”?",
+  "story.sonic": "Robotnik has an aunt? And she’s inviting ME to supper? Weird.",
   "@story.sonic": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -481,7 +481,7 @@
   "@story.second": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.reel": "One reel each! Wait for both dancers in the light, then let go.",
+  "story.reel": "One reel each! Wait till you see both dancers, then let go.",
   "@story.reel": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },

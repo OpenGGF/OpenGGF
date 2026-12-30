@@ -1,7 +1,8 @@
 # Robotnik's Mansion
 
-Robotnik has invited Sonic for the night. Something in the cloakroom has
-tried on every hat in the house.
+Sonic has an invitation to supper at Robotnik’s family mansion. It says
+to bring a torch. Something in the cloakroom has tried on every hat in
+the house.
 
 Ten rooms lead from the front door to the clock tower. Eight kinds of
 guest are waiting, including three bosses. Each room hides a souvenir.
@@ -61,10 +62,11 @@ still explore, practise and hunt for the last of the 18 stickers.
 
 The mod uses its own storage under `mods/robotniks-mansion/`. It writes
 `night.sav` after a catch, secret, purchase or change of room. The previous
-valid entry goes into `night.bak`. Resume returns to the last safe point
-in the room. A broken entry can recover from the spare copy. A newer save
-stays untouched until you explicitly choose to start over. The second
-save format reads the first wing's checkpoints. You keep your hose,
+valid entry goes into `night.bak`. Continue returns to the last safe point
+in the room. If you left during supper, it starts the conversation again.
+Use Back to reread a line. A broken entry can recover from the spare copy.
+A newer save stays untouched until you explicitly choose to start over.
+The second save format reads the first wing's checkpoints. You keep your hose,
 stickers and gold ribbons, even if you already finished that wing.
 
 ## How it works

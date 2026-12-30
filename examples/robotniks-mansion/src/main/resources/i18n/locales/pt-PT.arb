@@ -25,7 +25,7 @@
   "ui.book": "Caderneta",
   "ui.lab": "Cozinha",
   "ui.title": "Título",
-  "ui.fit": "Tubo longo",
+  "ui.fit": "Tubo comprido",
   "ui.reel": "Bobina dupla",
   "ui.wheel": "Volante",
   "ui.fitted": "Tudo pronto",
@@ -80,7 +80,7 @@
   "tip.keep": "Doura a linha toda",
   "tip.tap": "Aguenta e prime!",
   "tip.turn": "Troca de lado!",
-  "tip.again": "Espera pela linha dourada",
+  "tip.again": "Carrega quando dourar!",
   "tip.secret": "Cromo encontrado!",
   "tip.search": "Procurar",
   "tip.sparkle": "Procura o brilho",
@@ -106,7 +106,7 @@
   "who.tails": "Tails",
   "who.porter": "Pip",
   "who.scarf": "Zás",
-  "who.service": "Chefe Suflê",
+  "who.service": "Chef Suflé",
   "who.letter": "Convite",
   "who.folio": "Fólio",
   "who.duet": "Tique e Taque",
@@ -114,7 +114,7 @@
   "who.stoker": "Faísca",
   "story.aunt": "Tia Eugénia",
   "story.invitation": "Querido Sonic, vem jantar. Traz uma lanterna. Com os melhores cumprimentos,",
-  "story.sonic": "Foi o Robotnik que escreveu isto? Desde quando diz «melhores cumprimentos»?",
+  "story.sonic": "O Robotnik tem uma tia? E convidou-me a MIM para jantar? Que estranho.",
   "story.tails": "Vês os olhos? Mantém o botão premido para tapar a luz. Larga quando vires dourado!",
   "story.porter": "Quarto individual? É o primeiro hóspede com espinhos iguais aos meus.",
   "story.scarf": "Duas caudas? Eu também! Limpo o pó dos dois lados ao mesmo tempo.",
@@ -125,7 +125,7 @@
   "story.folio": "Chiu! Já deviam ter devolvido esta árvore genealógica. O rapaz dos óculos deve-me um livro.",
   "story.goggles": "Conheço essas luvas… É uma árvore genealógica ou a lista de hóspedes?",
   "story.second": "O órgão toca sozinho! Traz cinco porcas à cozinha para a bobina dupla.",
-  "story.reel": "Uma bobina para cada um! Espera que os dois estejam à luz e larga.",
+  "story.reel": "Uma bobina para cada um! Espera que os dois bailarinos apareçam e larga.",
   "story.duet": "Deu-nos corda para uma hora. Foi na terça passada.",
   "story.mirror": "Vi o dia de amanhã na máquina do tempo dele. A roupa ainda lá estava.",
   "story.stoker": "A máquina dele está a ferver! Depressa, leva as porcas à cozinha.",
@@ -162,7 +162,7 @@
   "help.seek_body": "Com a luz acesa, procura os brilhos com {key}. Cima à porta, baixo para abrir o mapa e pausa para a cozinha e a caderneta.",
   "sticker.porter": "Pip",
   "sticker.scarf": "Zás",
-  "sticker.service": "Chefe Suflê",
+  "sticker.service": "Chef Suflé",
   "sticker.folio": "Fólio",
   "sticker.duet": "Tique e Taque",
   "sticker.mirror": "Espuma",
@@ -191,7 +191,7 @@
   "clue.parlour": "Vê debaixo da poltrona da sala de chá.",
   "clue.banquet": "Vê debaixo do bolo da sala de jantar.",
   "clue.gallery": "Vê as gavetas debaixo do castelo.",
-  "clue.library": "Dá uma volta ao pequeno mundo.",
+  "clue.library": "Faz girar o pequeno mundo.",
   "clue.music": "Experimenta a estante de música da esquerda.",
   "clue.laundry": "Vê o tanque debaixo da janela.",
   "clue.boiler": "Vê o mostrador da direita.",
@@ -735,14 +735,14 @@
   "@tip.turn": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c81feea3cf111616ea37b743ca42297915c1520a91c4faaf079f09f8366cf99e",
+      "sourceHash": "b45177503699a591bdfe90b331beae3ad38f8c7804618292ac46dd42e83d6b36",
       "reviewed": false
     }
   },
   "@tip.again": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9e98ecc4ee38f3f16678c5ffdd21e42c8a88274743a5cd46b454a514cd9aff5f",
+      "sourceHash": "46eb28c26d59f8d384aa0d30e6633b0a22212074f440017a9b72345c4b0e9cae",
       "reviewed": false
     }
   },
@@ -980,7 +980,7 @@
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "45ef226aefe38f8950386d24f026c229bc3645704d81252eaa7c7930c4d52878",
+      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
       "reviewed": false
     }
   },
@@ -1057,7 +1057,7 @@
   "@story.reel": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "62adce4892c0dcd35b01ce5dcb2a082a9ecbe618ff5b8e00fffcfb66c0587f60",
+      "sourceHash": "322674148682eef4d06328add83177970d05e315d796ae1fe1c3be5c14675f15",
       "reviewed": false
     }
   },

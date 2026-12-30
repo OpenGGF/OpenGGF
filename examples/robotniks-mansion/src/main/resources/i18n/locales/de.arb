@@ -59,7 +59,7 @@
   "place.boiler": "Heizkeller",
   "place.tower": "Uhrturm",
   "cue.hold": "Halten",
-  "cue.release": "Los!",
+  "cue.release": "Loslassen!",
   "cue.pull": "Ziehen",
   "cue.brace": "Halten",
   "cue.switch": "Wechseln",
@@ -80,7 +80,7 @@
   "tip.keep": "Färb die Leine gold",
   "tip.tap": "Halten und tippen!",
   "tip.turn": "Richtung wechseln!",
-  "tip.again": "Warte auf die Goldleine",
+  "tip.again": "Bei Gold drücken!",
   "tip.secret": "Sticker gefunden!",
   "tip.search": "Suchen",
   "tip.sparkle": "Such das Funkeln",
@@ -114,7 +114,7 @@
   "who.stoker": "Funke",
   "story.aunt": "Tante Eugenia",
   "story.invitation": "Lieber Sonic, komm zum Essen und bring eine Taschenlampe mit. Herzlichst,",
-  "story.sonic": "Das soll von Robotnik sein? Seit wann schreibt der „Herzlichst“?",
+  "story.sonic": "Robotnik hat eine Tante? Und die lädt ausgerechnet MICH zum Essen ein? Komisch.",
   "story.tails": "Die Augen da! Halt die Taste, um das Licht zu verdecken. Bei Gold loslassen!",
   "story.porter": "Ein Einzelzimmer? Zum ersten Mal hat ein Gast dieselben Stacheln wie ich.",
   "story.scarf": "Zwei Schwänze? Hab ich auch. So staube ich beide Seiten zugleich ab.",
@@ -125,7 +125,7 @@
   "story.folio": "Pst! Der Stammbaum ist überfällig. Der Junge mit der Brille schuldet mir ein Buch.",
   "story.goggles": "Die Handschuhe kenn ich doch… Ist das ein Stammbaum oder die Gästeliste?",
   "story.second": "Die Orgel spielt von allein! Bring fünf Muttern für die Doppelrolle in die Küche.",
-  "story.reel": "Für jeden eine Rolle! Warte, bis beide Tänzer im Licht sind, und lass los.",
+  "story.reel": "Für jeden eine Rolle! Warte, bis beide Tänzer zu sehen sind, und lass los.",
   "story.duet": "Er hat uns für eine Stunde aufgezogen. Das war letzten Dienstag.",
   "story.mirror": "In seiner Zeitmaschine hab ich morgen gesehen. Die Wäsche lag noch da.",
   "story.stoker": "Seine Maschine kocht über! Schnell, bring die Muttern in die Küche.",
@@ -735,14 +735,14 @@
   "@tip.turn": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c81feea3cf111616ea37b743ca42297915c1520a91c4faaf079f09f8366cf99e",
+      "sourceHash": "b45177503699a591bdfe90b331beae3ad38f8c7804618292ac46dd42e83d6b36",
       "reviewed": false
     }
   },
   "@tip.again": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9e98ecc4ee38f3f16678c5ffdd21e42c8a88274743a5cd46b454a514cd9aff5f",
+      "sourceHash": "46eb28c26d59f8d384aa0d30e6633b0a22212074f440017a9b72345c4b0e9cae",
       "reviewed": false
     }
   },
@@ -980,7 +980,7 @@
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "45ef226aefe38f8950386d24f026c229bc3645704d81252eaa7c7930c4d52878",
+      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
       "reviewed": false
     }
   },
@@ -1057,7 +1057,7 @@
   "@story.reel": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "62adce4892c0dcd35b01ce5dcb2a082a9ecbe618ff5b8e00fffcfb66c0587f60",
+      "sourceHash": "322674148682eef4d06328add83177970d05e315d796ae1fe1c3be5c14675f15",
       "reviewed": false
     }
   },

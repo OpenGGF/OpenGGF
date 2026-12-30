@@ -14,7 +14,7 @@
   "ui.exit": "退出",
   "ui.back": "返回",
   "ui.choose": "选择",
-  "ui.more": "下一页",
+  "ui.more": "继续",
   "ui.cancel": "保留存档",
   "ui.replace": "重新开始",
   "ui.retry": "重试",
@@ -74,13 +74,13 @@
   "tip.hold": "遮住手电筒",
   "tip.wait": "等它一闪……",
   "tip.gold": "照亮它！",
-  "tip.left": "按住左键",
-  "tip.right": "按住右键",
+  "tip.left": "向左按住",
+  "tip.right": "向右按住",
   "tip.dig": "顶住拉力",
   "tip.keep": "让整条绳子变成金色",
   "tip.tap": "继续拉，点按按钮！",
   "tip.turn": "换个方向拉！",
-  "tip.again": "等绳子变成金色",
+  "tip.again": "绳子变金色就按！",
   "tip.secret": "找到贴纸了！",
   "tip.search": "调查",
   "tip.sparkle": "寻找闪光",
@@ -95,7 +95,7 @@
   "tip.flee": "跑掉了！",
   "tip.roll": "拉得好！",
   "tip.still": "松开所有按键",
-  "tip.duck": "蒸汽来了，按住下键",
+  "tip.duck": "蒸汽来了，向下按住",
   "tip.charge": "转到金色为止",
   "tip.both": "等两位舞者到齐",
   "tip.help": "大家一起拉！",
@@ -109,12 +109,12 @@
   "who.service": "舒芙蕾大厨",
   "who.letter": "请柬",
   "who.folio": "书页先生",
-  "who.duet": "滴答兄妹",
+  "who.duet": "滴答搭档",
   "who.mirror": "泡泡",
   "who.stoker": "小火苗",
   "story.aunt": "尤金妮娅姑妈",
   "story.invitation": "亲爱的索尼克，请来家里吃晚餐吧。记得带上手电筒。谨致问候，",
-  "story.sonic": "罗伯尼克说是他写的。他什么时候会说“谨致问候”了？",
+  "story.sonic": "罗伯尼克还有个姑妈？她居然请我来吃晚饭？真奇怪！",
   "story.tails": "看见那双眼睛了吗？按住按钮遮住手电筒。看到金光就松手！",
   "story.porter": "先生，您要单人房吗？我头一次见到身上的刺跟我一样的客人。",
   "story.scarf": "两条尾巴？我也有两条。一次就能把两边的灰尘都掸干净。",
@@ -125,7 +125,7 @@
   "story.folio": "嘘！这本家谱早该还了。那个戴护目镜的小子还欠我一本书。",
   "story.goggles": "那双手套好眼熟……喂！这到底是家谱，还是宾客名单？",
   "story.second": "管风琴自己弹起来了！带五颗螺母来厨房，我给你装双线轴。",
-  "story.reel": "一人一个线轴！等灯光照到两位舞者，再松手。",
+  "story.reel": "一人一个线轴！等两位舞者都现身，再松手。",
   "story.duet": "他给我们上了一小时的发条。那是上周二的事了。",
   "story.mirror": "我用他的时光机看到了明天。那堆衣服还没洗。",
   "story.stoker": "他的机器烧开了！快把螺母送到厨房去。",
@@ -159,12 +159,12 @@
   "help.pull": "站稳脚跟",
   "help.pull_body": "朝鬼的反方向拉。它会把你拖走！坚持拉到整条绳子变成金色，再点按{key}。要是它从头顶飞过去，就换个方向拉。",
   "help.seek": "客房服务",
-  "help.seek_body": "灯亮后，在闪光处按{key}调查。在门前按上键进门，按下键打开地图。按暂停可以去厨房或翻看贴纸册。",
+  "help.seek_body": "灯亮后，在闪光处按{key}调查。在门前按上进门，按下打开地图。按暂停可以去厨房或翻看贴纸册。",
   "sticker.porter": "皮普",
   "sticker.scarf": "嗖嗖",
   "sticker.service": "舒芙蕾大厨",
   "sticker.folio": "书页先生",
-  "sticker.duet": "滴答兄妹",
+  "sticker.duet": "滴答搭档",
   "sticker.mirror": "泡泡",
   "sticker.stoker": "小火苗",
   "sticker.clock": "铛铛",
@@ -184,7 +184,7 @@
   "clue.folio": "书一合上，就松开所有按键。",
   "clue.duet": "等两位舞者到齐。看谁领舞！",
   "clue.mirror": "真眼睛会眨眼。去另一面镜子试试。",
-  "clue.stoker": "蒸汽冒出来时按住下键。",
+  "clue.stoker": "蒸汽冒出来时向下按住。",
   "clue.clock": "转到金色。小心蒸汽，记得保持安静。",
   "clue.hall": "看看大门边的长窗帘。",
   "clue.cloak": "翻翻衣帽间的抽屉柜。",
@@ -735,14 +735,14 @@
   "@tip.turn": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c81feea3cf111616ea37b743ca42297915c1520a91c4faaf079f09f8366cf99e",
+      "sourceHash": "b45177503699a591bdfe90b331beae3ad38f8c7804618292ac46dd42e83d6b36",
       "reviewed": false
     }
   },
   "@tip.again": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9e98ecc4ee38f3f16678c5ffdd21e42c8a88274743a5cd46b454a514cd9aff5f",
+      "sourceHash": "46eb28c26d59f8d384aa0d30e6633b0a22212074f440017a9b72345c4b0e9cae",
       "reviewed": false
     }
   },
@@ -980,7 +980,7 @@
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "45ef226aefe38f8950386d24f026c229bc3645704d81252eaa7c7930c4d52878",
+      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
       "reviewed": false
     }
   },
@@ -1057,7 +1057,7 @@
   "@story.reel": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "62adce4892c0dcd35b01ce5dcb2a082a9ecbe618ff5b8e00fffcfb66c0587f60",
+      "sourceHash": "322674148682eef4d06328add83177970d05e315d796ae1fe1c3be5c14675f15",
       "reviewed": false
     }
   },

@@ -77,10 +77,10 @@
   "tip.left": "Mantén a la izquierda",
   "tip.right": "Mantén a la derecha",
   "tip.dig": "Resiste el tirón",
-  "tip.keep": "Dora toda la cuerda",
+  "tip.keep": "Dora todo el hilo",
   "tip.tap": "¡Resiste y toca!",
   "tip.turn": "¡Cambia de lado!",
-  "tip.again": "Espera al hilo dorado",
+  "tip.again": "¡Presiona al ver dorado!",
   "tip.secret": "¡Estampa encontrada!",
   "tip.search": "Buscar",
   "tip.sparkle": "Busca el destello",
@@ -114,7 +114,7 @@
   "who.stoker": "Chispa",
   "story.aunt": "Tía Eugenia",
   "story.invitation": "Querido Sonic, ven a cenar. Trae una linterna. Un cordial saludo,",
-  "story.sonic": "Robotnik dice que lo escribió él. ¿Desde cuándo dice «un cordial saludo»?",
+  "story.sonic": "¿Robotnik tiene una tía? ¿Y me invita a cenar a MÍ? Qué raro.",
   "story.tails": "¿Ves esos ojos? Mantén el botón para tapar la luz. ¡Suelta al ver oro!",
   "story.porter": "¿Habitación individual? Es el primer huésped con púas como las mías.",
   "story.scarf": "¿Dos colas? ¡Yo también! Las uso para quitar el polvo por ambos lados.",
@@ -189,7 +189,7 @@
   "clue.hall": "Mira tras las cortinas de la entrada.",
   "clue.cloak": "Prueba los cajones del guardarropa.",
   "clue.parlour": "Mira bajo el sillón del salón de té.",
-  "clue.banquet": "Mira bajo la pastel del comedor.",
+  "clue.banquet": "Mira bajo el pastel del comedor.",
   "clue.gallery": "Busca en los cajones bajo el castillo.",
   "clue.library": "Dale una vuelta al mundo en miniatura.",
   "clue.music": "Prueba el atril izquierdo.",
@@ -735,14 +735,14 @@
   "@tip.turn": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c81feea3cf111616ea37b743ca42297915c1520a91c4faaf079f09f8366cf99e",
+      "sourceHash": "b45177503699a591bdfe90b331beae3ad38f8c7804618292ac46dd42e83d6b36",
       "reviewed": false
     }
   },
   "@tip.again": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "9e98ecc4ee38f3f16678c5ffdd21e42c8a88274743a5cd46b454a514cd9aff5f",
+      "sourceHash": "46eb28c26d59f8d384aa0d30e6633b0a22212074f440017a9b72345c4b0e9cae",
       "reviewed": false
     }
   },
@@ -980,7 +980,7 @@
   "@story.sonic": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "45ef226aefe38f8950386d24f026c229bc3645704d81252eaa7c7930c4d52878",
+      "sourceHash": "e18ff4e61688b4f242b10bc842f2fb01a5b705492ad4daf3aebd3a57708e6717",
       "reviewed": false
     }
   },
@@ -1057,7 +1057,7 @@
   "@story.reel": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "62adce4892c0dcd35b01ce5dcb2a082a9ecbe618ff5b8e00fffcfb66c0587f60",
+      "sourceHash": "322674148682eef4d06328add83177970d05e315d796ae1fe1c3be5c14675f15",
       "reviewed": false
     }
   },
