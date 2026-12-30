@@ -512,6 +512,52 @@ class TestLiveFrameRuntime {
         assertEquals(120, screen.samples.size(), "the refused probe neither added nor dropped services");
     }
 
+    @ParameterizedTest @CsvSource({"50,false", "60,false", "60,true"})
+    void automaticRefreshChangesKeepOneSecondOfServicesAndPcm(int hz, boolean probe) throws Exception {
+        open(hz, hz);
+        config.setConfigValue(SonicConfiguration.FPS, "AUTO");
+        config.setConfigValue(SonicConfiguration.DISPLAY_PACING, "AUTO");
+        config.setConfigValue(SonicConfiguration.DISPLAY_INTERPOLATION, false);
+        regulated = probe;
+        output = new DisplayOutput(1, hz);
+        // Nonblocking driver with real work before every swap, including refused probes.
+        var runtime = runtime(picture -> now += 3_000_000L, () -> now += 500_000L);
+        try (var tap = audio.beginLiveCaptureAudio(hz)) {
+            var next = runtime.iterate();
+            for (int epoch = 2; epoch <= 5; epoch++) {
+                next = runUntil(runtime, next, (epoch - 1) * SECOND / 5).getLast();
+                output = new DisplayOutput(epoch, epoch % 2 == 0 ? 2 * hz : hz);
+            }
+            runUntil(runtime, next, SECOND);
+            assertEquals(hz, screen.samples.size(), "the display must not restart the region clock");
+            assertEquals("EXACT", runtime.statistics().cadence());
+            if (probe) assertEquals("NOT_BLOCKING", runtime.statistics().reason());
+            short[] packet = new short[2 * tap.maxStereoFramesPerPacket()];
+            for (int i = 0; i < hz; i++) tap.drainPresentationFrame(packet);
+            assertEquals(48_000, tap.totalStereoFrames());
+        }
+    }
+
+    @Test void changingOnlyThePanelPreservesPartialTimeButRegionChangesRebase() throws Exception {
+        var runtime = open(60, 60);
+        config.setConfigValue(SonicConfiguration.FPS, "AUTO");
+        output = new DisplayOutput(1, 60);
+        runtime.iterate();
+        iterate(runtime, 10_000_000);
+        output = new DisplayOutput(2, 120);
+        var retimed = iterate(runtime, 5_000_000);
+        assertEquals(0, retimed.services());
+        assertEquals(16_666_667, retimed.wakeAtNanos());
+        assertEquals(120, runtime.statistics().pictureCap());
+        assertEquals(1, iterate(runtime, 1_666_667).services());
+
+        config.setConfigValue(SonicConfiguration.REGION, "PAL");
+        output = new DisplayOutput(3, 100);
+        var changed = iterate(runtime, 30_000_000);
+        assertEquals(0, changed.services());
+        assertEquals(now + 20_000_000, changed.wakeAtNanos());
+    }
+
     @ParameterizedTest @CsvSource({"false", "true"})
     void fullRatePresentsEachServiceBeforeTheNextEvenBetweenRenderDeadlines(boolean interpolate) throws Exception {
         open(60, 75);
