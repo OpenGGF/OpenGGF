@@ -16,6 +16,13 @@ follows a hosted player picture from Sonic to the board and back.
 The [Doomsday flight check](../architecture/validation/levels/s3k-ddz.md#hosted-player-in-flight)
 covers changing player pictures, powered colours and scripted spins.
 
+[`TestS3kSpecialEventsDeath`](../../src/test/java/com/openggf/tools/TestS3kSpecialEventsDeath.java)
+checks campaign deaths during the [Angel Island ship loop](../architecture/validation/levels/s3k-aiz2.md),
+the [Mushroom Hill miniboss wrap](../architecture/validation/levels/s3k-mhz-act1.md),
+the [Act 2 chase](../architecture/validation/levels/s3k-mhz-act2.md) and the
+[Lava Reef boss scroll](../architecture/validation/levels/s3k-lrz-boss.md).
+These positioned deaths leave full routes and naturally timed hits to separate checks.
+
 The [Angel Island fire check](../architecture/validation/levels/s3k-aiz1-sonic.md#death-during-the-fire)
 covers stock deaths before and after the curtain starts accelerating.
 

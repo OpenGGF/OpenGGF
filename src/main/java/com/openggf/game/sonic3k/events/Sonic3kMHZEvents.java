@@ -309,6 +309,8 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
      * following player/object slots instead of publishing it from the post-camera handler.
      */
     public void updateSpecialEvents(int act) {
+        // Both loc_54CB0 and loc_5560C clear Level_repeat_offset inside the dispatch.
+        if (specialEventsRoutine != 0 && stockDeathHoldsSpecialEvents()) return;
         levelRepeatOffset = 0;
         // loc_54CB0 (sonic3k.asm:112402-112417) and
         // loc_5564A (sonic3k.asm:113350-113359) move the arena and players back $200.

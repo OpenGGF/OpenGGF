@@ -287,7 +287,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     // --- Battleship bombing sequence state ---
     /** True while the battleship auto-scroll loop is active. */
     private boolean battleshipAutoScrollActive;
-    /** True once AIZ2_DoShipLoop has run in this frame's pre-physics phase. */
+    /** True once pre-physics has dispatched or held AIZ2_DoShipLoop this frame. */
     private boolean battleshipAutoScrollRanPrePhysics;
     /** True when this event temporarily froze camera following for Scroll_lock. */
     private boolean battleshipCameraFrozenForScrollLock;
@@ -779,15 +779,22 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
      * {@code MoveSprite2} applies velocity
      * (docs/skdisasm/sonic3k.asm:104128-104137, 105246-105299).
      */
-    public void updatePrePhysics(int act) {
+    public void updatePrePhysics(int act, boolean dead) {
         if (act == 0) {
-            releaseAizIntroSidekickMarkerPrePhysics();
+            if (!dead) releaseAizIntroSidekickMarkerPrePhysics();
             return;
         }
         if (act != 1 || !battleshipAutoScrollActive) {
             battleshipAutoScrollRanPrePhysics = false;
             return;
         }
+        // Consume the dispatch even when held. Otherwise the post-camera
+        // fallback would advance the loop after the player slots ran.
+        if (stockDeathHoldsSpecialEvents()) {
+            battleshipAutoScrollRanPrePhysics = true;
+            return;
+        }
+        if (dead && hostedRun()) return; // Hosted deaths retain the post-camera fallback.
         updateBattleshipAutoScroll(true);
         Camera cam = camera();
         if (!battleshipCameraFrozenForScrollLock) {
@@ -2277,7 +2284,11 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         // Battleship auto-scroll loop: ended only by the battleship (pre-bombing) or the
         // small boss craft (post-bombing). If that driver is gone, the loop can never end,
         // so release it the same way onBossSmallComplete() does (unlock camera bounds).
-        if (battleshipAutoScrollActive) {
+        // AIZ2SE_ShipRefresh (sonic3k.asm:104957-104980) has a pending
+        // spawn for one pass. A widescreen presentation restore or a rewind
+        // here must leave the lock in place until the ship gets its slot.
+        boolean awaitingShip = battleshipSpawnRefreshPasses > 0 && !hostedRun();
+        if (battleshipAutoScrollActive && !awaitingShip) {
             // The ship's SST becomes the small craft before AIZ2SE_EndRefresh moves
             // the wrap to $46C0, so either occupant is a live loop driver.
             boolean driverLive = anyLiveObject(o -> o instanceof AizBossSmallInstance b && !b.isDestroyed())

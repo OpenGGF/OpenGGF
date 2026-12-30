@@ -120,6 +120,21 @@ public abstract class Sonic3kZoneEvents {
                 && NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(primary);
     }
 
+    /**
+     * SpecialEvents (sonic3k.asm:104133-104146) reads Player_1 before
+     * the player and object slots in LevelLoop (sonic3k.asm:7916-7927).
+     * A kill in a later slot takes effect on the next pass. A hosted run
+     * can request STOCK deaths too, but retains its own movement rules.
+     */
+    protected boolean stockDeathHoldsSpecialEvents() {
+        return stockDeathHoldsLevelEvent() && !hostedRun();
+    }
+
+    protected boolean hostedRun() {
+        var mode = SessionManager.getCurrentGameplayMode();
+        return mode != null && mode.getRunZone() >= 0;
+    }
+
     /** FBZ and SOZ already checked the dead flag on fast restarts. */
     protected boolean levelEventDying(AbstractPlayableSprite primary) {
         return usesStockDeathRestart()

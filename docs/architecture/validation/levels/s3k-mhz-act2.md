@@ -1,5 +1,11 @@
 # S3K Mushroom Hill Act 2 coverage matrix
 
+[Campaign death check](../../../../src/test/java/com/openggf/tools/TestS3kSpecialEventsDeath.java)
+
+The test runs Sonic and Tails into the chase and kills Sonic after it
+starts moving. `loc_5560C` (sonic3k.asm:113327-113386) must stop
+advancing the camera and pushing Sonic along with it.
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 EggRobo's head and the ship issue distinct art requests. Releasing the
 rolling bit leaves the current radii and animation alone until the next

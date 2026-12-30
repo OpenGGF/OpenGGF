@@ -1,5 +1,11 @@
 # S3K Lava Reef boss act coverage matrix
 
+[Campaign death check](../../../../src/test/java/com/openggf/tools/TestS3kSpecialEventsDeath.java)
+
+The test starts at the late entrance and waits for the diagonal scroll
+before killing Sonic. `loc_59E46` (sonic3k.asm:119749-119760) stops
+dispatching the camera movement on both axes and the player clamps.
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 The legacy movie carries 144 rings and 4 minutes, 19 seconds, 36 frames in
 the PreLevel bank. The one-time timer restore on the destination event

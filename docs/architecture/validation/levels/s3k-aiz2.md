@@ -1,5 +1,13 @@
 # S3K Angel Island Act 2 coverage matrix
 
+[Campaign death check](../../../../src/test/java/com/openggf/tools/TestS3kSpecialEventsDeath.java)
+
+The test enters the ship loop with Sonic and Tails and checks that death
+holds the camera, Sonic's X position and the smooth background scroll.
+At 800 pixels the presentation restore runs between arming the loop and
+allocating the ship. `AIZ2SE_ShipRefresh` (sonic3k.asm:104957-104980)
+still owes that allocation, so the camera lock must survive the restore.
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 The boss ship, arm, smoke and bomb each run in their own slot. Defeat
 transfers the live controls into the end sequence. Check both the last solid

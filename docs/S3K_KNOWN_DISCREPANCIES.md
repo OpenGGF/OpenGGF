@@ -177,9 +177,12 @@ continuous rumble. Flying Battery's normal foreground and background events
 and Sandopolis Act 2's wall and sand now read the stored player routine.
 Fast restarts retain their previous behaviour for recorded runs.
 
-The broader `SpecialEvents` check (sonic3k.asm:104133-104146) is still
-missing from the Angel Island ship loop, Mushroom Hill arena loops and
-Lava Reef boss scroll. Those handlers also move the camera or players.
+In the campaign, `SpecialEvents` (sonic3k.asm:104133-104146) holds the
+Angel Island ship loop, both Mushroom Hill arenas and the Lava Reef boss
+scroll. `LevelLoop` (sonic3k.asm:7916-7927) reads the lead player's routine
+before the player and object slots. A kill during those slots leaves the
+current scroll step intact and holds the next one. Hosted runs keep their
+existing behaviour, including those that request stock deaths.
 
 **AIZ handoff prerequisite (2026-10-12, candidate):** the runtime performance
 qualification repairs shipped-ROM boss/results/button/bridge ownership without
