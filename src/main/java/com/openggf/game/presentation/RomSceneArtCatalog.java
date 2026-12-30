@@ -53,8 +53,11 @@ public final class RomSceneArtCatalog {
     }
 
     static int pixel(PatternVersion version, int x, int y) {
-        int index = y * 8 + x;
-        long word = switch (index / 16) { case 0 -> version.a(); case 1 -> version.b(); case 2 -> version.c(); default -> version.d(); };
-        return (int) ((word >>> (4 * (index % 16))) & 15);
+        return (row(version, y) >>> (4 * x)) & 15;
+    }
+
+    static int row(PatternVersion version, int y) {
+        long word = switch (y / 2) { case 0 -> version.a(); case 1 -> version.b(); case 2 -> version.c(); default -> version.d(); };
+        return (int) (word >>> (32 * (y & 1)));
     }
 }
