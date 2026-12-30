@@ -8,7 +8,7 @@ import static com.openggf.platform.gl.GL.*;
 @com.openggf.game.ModApi
 public class ShaderProgram {
     private static final Logger LOGGER = Logger.getLogger(ShaderProgram.class.getName());
-    /** Fullscreen vertex shader path shared by tilemap, parallax, fade, and slot shaders. */
+    /** Fullscreen vertex shader path shared by tilemap, parallax and fade shaders. */
     public static final String FULLSCREEN_VERTEX_SHADER = "shaders/shader_fullscreen.vert";
 
     private int programId;
