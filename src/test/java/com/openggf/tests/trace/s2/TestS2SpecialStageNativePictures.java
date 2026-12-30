@@ -33,6 +33,7 @@ import static org.lwjgl.opengl.GL11.glClear;
 @RequiresRom(SonicGame.SONIC_2)
 class TestS2SpecialStageNativePictures {
     private static final Map<Integer, String> CONSOLE = new TreeMap<>(Map.of(
+            157, "3e98bea3",    // the first picture, once the fade from white is over
             520, "d24cd587",    // a straight: pattern 0 closes the studs
             617, "e066a4c3",    // into a turn, sky scrolling
             2246, "0fc15b69",   // a turn with rings
@@ -70,14 +71,21 @@ class TestS2SpecialStageNativePictures {
                 else if (lag) harness.stepLagRow();
                 else if (row >= entry) harness.stepFrame(row);
                 else harness.stepIdleRow(false);
-                if (CONSOLE.containsKey(row)) drawn.put(row, draw(grabber));
+                // The game also draws behind the white screen, where the level's palette is still loaded.
+                boolean behindWhite = row < 157 && !stage().isEntryFadeToWhiteActive();
+                String picture = behindWhite || CONSOLE.containsKey(row) ? draw(grabber) : null;
+                if (CONSOLE.containsKey(row)) drawn.put(row, picture);
             }
         }
         assertEquals(CONSOLE.toString(), drawn.toString());
     }
 
+    private static Sonic2SpecialStageProvider stage() {
+        return (Sonic2SpecialStageProvider) GameServices.module().getSpecialStageProvider();
+    }
+
     private static String draw(GlReadPixelsGrabber grabber) throws Exception {
-        var stage = (Sonic2SpecialStageProvider) GameServices.module().getSpecialStageProvider();
+        var stage = stage();
         GameServices.graphics().setViewport(0, 0, 320, 224);
         stage.setClearColor();
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
