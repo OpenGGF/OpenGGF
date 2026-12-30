@@ -367,6 +367,58 @@ class TestTwoEditors {
         assertTrue(first.hubIndex().listTrash().isEmpty());
     }
 
+    @Test
+    void trashChecksTheFileItActuallyTook() throws Exception {
+        String confirmed = EditorProjectStore.revision(file);
+        Path target = temp.resolve("trash.ogfproject");
+        // A sync program replaces the file after the hub checked the answer and prepared the receipt.
+        changeBehind(file, 2);
+        byte[] replacement = Files.readAllBytes(file);
+        Path taken = Files.move(file, folder.resolve("Recovered-1.ogfproject"));
+        var refused = assertThrows(ProjectChangedException.class,
+                () -> ProjectHubIndex.finishTrash(file, taken, target, confirmed));
+        assertEquals(changed(file), refused.getMessage());
+        assertArrayEquals(replacement, Files.readAllBytes(file));
+        assertFalse(Files.exists(target));
+        assertEquals(List.of(file), first.hubIndex().listProjects().stream().map(ProjectHubIndex.ProjectEntry::path).toList());
+    }
+
+    @Test
+    void aSecondSaveDuringRollbackLeavesBothProjectsInTheHub() throws Exception {
+        String confirmed = EditorProjectStore.revision(file);
+        changeBehind(file, 2);
+        Path taken = Files.move(file, folder.resolve("Recovered-2.ogfproject"));
+        byte[] earlierSave = Files.readAllBytes(taken);
+        new EditorProjectStore().save(file, TestProjectSafetyAndHub.samplePlayableDocument("Later save", GameId.S2));
+        byte[] laterSave = Files.readAllBytes(file);
+        Path target = temp.resolve("trash.ogfproject");
+        assertThrows(ProjectChangedException.class, () -> ProjectHubIndex.finishTrash(file, taken, target, confirmed));
+        assertArrayEquals(earlierSave, Files.readAllBytes(taken));
+        assertArrayEquals(laterSave, Files.readAllBytes(file));
+        assertFalse(Files.exists(target));
+        assertEquals(Set.of(file, taken), new HashSet<>(first.hubIndex().listProjects().stream()
+                .map(ProjectHubIndex.ProjectEntry::path).toList()));
+    }
+
+    @Test
+    void aFailedMovePutsTheProjectBackWithoutReplacingAnythingInTrash() throws Exception {
+        String confirmed = EditorProjectStore.revision(file);
+        Path target = Files.writeString(temp.resolve("trash.ogfproject"), "someone else's project");
+        Path taken = Files.move(file, folder.resolve("Recovered-3.ogfproject"));
+        assertThrows(java.nio.file.FileAlreadyExistsException.class,
+                () -> ProjectHubIndex.finishTrash(file, taken, target, confirmed));
+        assertEquals(confirmed, EditorProjectStore.revision(file));
+        assertEquals("someone else's project", Files.readString(target));
+
+        var index = first.hubIndex();
+        var moved = index.moveToTrash(index.listProjects().getFirst(), confirmed);
+        new EditorProjectStore().save(file, TestProjectSafetyAndHub.samplePlayableDocument("New hill", GameId.S2));
+        var restored = index.restoreFromTrash(moved);
+        assertNotEquals(file, restored.path());
+        assertEquals(confirmed, EditorProjectStore.revision(restored.path()));
+        assertEquals("New hill", new EditorProjectStore().open(file).metadata().name());
+    }
+
     /** The computer's window has asked about a file, but it is open in another editor. That one saves before the next try. */
     @Test
     void aYesInTheFileWindowOnlyHoldsForTheFileAsItWas() throws Exception {

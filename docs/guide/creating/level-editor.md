@@ -35,9 +35,10 @@ flowchart LR
 
 1. **Open the editor.** On the OpenGGF title, choose **Advanced**, then **Editor
    projects**. In a narrow window, **Advanced** is called **More**.
-2. **Pick a starting point.** Choose **New project**, then pick a game, a **Zone** you
-   like the look of, and **Flat ground**. Press `F2` if you want to change the name. Then
-   choose **Start building**.
+2. **Pick a starting point.** On your first visit, choose a game you have a ROM for
+   and open **Flat ground**. If the hub already lists your projects, choose **New
+   project** first. You can then pick a game and zone, choose **Flat ground** and
+   select **Start building**.
 3. **Follow the tour.** It shows one small step at a time and moves on when you've
    done it. You can pause or skip it, and start it again later from the menu (`F1`).
 4. **Draw some ground.** Press `G`. Hold the left mouse button and drag to draw.
@@ -254,6 +255,11 @@ Press `Ctrl+S` to save. Your level is one `.ogfproject` file. It shows up under
 Getting old work back never replaces your saved file until you save. Scenes you make in
 [Stageplay](stageplay.md) are backed up the same way, and Stageplay offers them when you
 open it again.
+
+If another program saves your project while you move it to **Trash**, OpenGGF
+checks the version you agreed to remove. If it can't put a changed file back,
+for example because a newer save already has that name, look for a project
+starting with `Recovered-` in the same folder.
 
 To leave, choose **Exit to title** in the menu. If you haven't saved, it asks first.
 
