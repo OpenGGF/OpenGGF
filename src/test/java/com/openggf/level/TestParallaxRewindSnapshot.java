@@ -1,12 +1,30 @@
 package com.openggf.level;
 
+import com.openggf.camera.Camera;
+import com.openggf.game.GameServices;
+import com.openggf.game.GameStateManager;
 import com.openggf.game.rewind.snapshot.ParallaxSnapshot;
 import com.openggf.game.sonic1.scroll.SwScrlEnd;
 import com.openggf.game.sonic1.scroll.SwScrlGhz;
+import com.openggf.game.sonic2.runtime.HtzRuntimeState;
+import com.openggf.game.sonic2.scroll.BackgroundCamera;
+import com.openggf.game.sonic2.scroll.ParallaxTables;
+import com.openggf.game.sonic2.scroll.SwScrlArz;
+import com.openggf.game.sonic2.scroll.SwScrlCpz;
+import com.openggf.game.sonic2.scroll.SwScrlDez;
+import com.openggf.game.sonic2.scroll.SwScrlHtz;
+import com.openggf.game.sonic2.scroll.SwScrlOoz;
+import com.openggf.game.sonic2.scroll.SwScrlWfz;
+import com.openggf.game.zone.ZoneRuntimeRegistry;
+import com.openggf.level.scroll.ZoneScrollHandler;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 class TestParallaxRewindSnapshot {
@@ -31,6 +49,94 @@ class TestParallaxRewindSnapshot {
         @Override public void rebuildOutput(int[] output, int x, int y, int frame, int act) {
             rebuilds++;
             java.util.Arrays.fill(output, ticks);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0x40, 0x1000}) // Death Egg Robot stomp and explosion
+    void deathEggShakeRewindsAcrossBothEnds(int duration) {
+        var tables = mock(ParallaxTables.class);
+        when(tables.getRippleSigned(anyInt())).thenReturn(2); // Even the last ripple is visible.
+        var dez = new SwScrlDez(tables);
+        var pm = new ParallaxManager();
+        pm.installContributedHandler(10, dez);
+        var camera = new Camera();
+        pm.update(10, 0, camera, 0);
+        var quiet = pm.capture();
+        dez.triggerScreenShake(duration);
+        for (int frame = 1; frame <= duration - 2; frame++) pm.update(10, 0, camera, frame);
+        var shaking = pm.capture();
+        assertEquals(2, pm.getShakeOffsetX());
+
+        for (int frame = duration - 1; frame <= duration + 2; frame++) pm.update(10, 0, camera, frame);
+        assertEquals(0, pm.getShakeOffsetX());
+        pm.restore(shaking);
+        for (int i = 0; i < 2; i++) pm.rebuildDerivedOutput(10, 0, camera, duration - 2, null);
+        assertEquals(2, pm.getShakeOffsetY());
+        assertEquals(shaking, pm.capture());
+        // Timer values 2, 1 and 0 all draw. The next tick must be quiet.
+        for (int frame = duration - 1; frame <= duration + 1; frame++) {
+            pm.update(10, 0, camera, frame);
+            assertEquals(2, pm.getShakeOffsetX());
+        }
+        var lastRipple = pm.capture();
+        pm.update(10, 0, camera, duration + 2);
+        assertEquals(0, pm.getShakeOffsetX());
+        pm.restore(lastRipple);
+        pm.rebuildDerivedOutput(10, 0, camera, duration + 1, null);
+        assertEquals(2, pm.getShakeOffsetX());
+        pm.update(10, 0, camera, duration + 2);
+        assertEquals(0, pm.getShakeOffsetX());
+
+        dez.triggerScreenShake(duration);
+        pm.update(10, 0, camera, duration + 3);
+        pm.restore(quiet);
+        pm.rebuildDerivedOutput(10, 0, camera, 0, null);
+        assertEquals(0, pm.getShakeOffsetX());
+        pm.update(10, 0, camera, 1);
+        assertEquals(0, pm.getShakeOffsetY());
+    }
+
+    @Test
+    void replayFromEntryAndMidScrollMatchesUninterruptedOutput() {
+        var tables = mock(ParallaxTables.class);
+        when(tables.getWfzNormalArray()).thenReturn(new byte[]{80, 8, 80, 12, 64, 16});
+        var registry = new ZoneRuntimeRegistry();
+        registry.install(mock(HtzRuntimeState.class));
+        var state = new GameStateManager();
+        var camera = new Camera();
+        try (var services = mockStatic(GameServices.class)) {
+            services.when(GameServices::zoneRuntimeRegistry).thenReturn(registry);
+            services.when(GameServices::gameState).thenReturn(state);
+            for (var handler : new ZoneScrollHandler[]{new SwScrlArz(null), new SwScrlCpz(null),
+                    new SwScrlDez(null), new SwScrlHtz(null, new BackgroundCamera()),
+                    new SwScrlOoz(null), new SwScrlWfz(tables, new BackgroundCamera())}) {
+                var name = handler.getClass().getSimpleName();
+                var pm = new ParallaxManager();
+                pm.installContributedHandler(37, handler);
+                camera.setX((short) 321);
+                var entry = pm.capture();
+                pm.update(37, 0, camera, 8);
+                var first = pm.getHScroll().clone();
+                var saved = pm.capture();
+                pm.update(37, 0, camera, 16);
+                var next = pm.getHScroll().clone();
+                camera.setX((short) 689);
+                pm.update(37, 0, camera, 32);
+                camera.setX((short) 321);
+                pm.restore(saved);
+                pm.restore(new ParallaxSnapshot()); // Legacy no-state marker is a no-op.
+                pm.rebuildDerivedOutput(37, 0, camera, 8, null);
+                assertArrayEquals(first, pm.getHScroll(), name);
+                pm.update(37, 0, camera, 16);
+                assertArrayEquals(next, pm.getHScroll(), name);
+
+                // Delay the first scroll by a multiple of eight, preserving the VInt phase.
+                pm.restore(entry);
+                pm.rebuildDerivedOutput(37, 0, camera, 7, null);
+                pm.update(37, 0, camera, 40);
+                assertArrayEquals(first, pm.getHScroll(), name + " inherited the discarded first sample");
+            }
         }
     }
 
