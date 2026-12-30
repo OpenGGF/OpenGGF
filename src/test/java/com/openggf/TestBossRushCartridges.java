@@ -1,11 +1,14 @@
 package com.openggf;
 
+import com.openggf.audio.AudioRequestObserver;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance.FalseFloorBlock;
+import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.BumperObjectInstance;
 import com.openggf.game.sonic2.objects.FlipperObjectInstance;
 import com.openggf.graphics.GraphicsManager;
@@ -21,6 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -294,6 +298,32 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         approach("DEZ1");
         assertEquals(rings, driver.handle.playerRings());
         assertEquals(carried, driver.handle.playerShield());
+    }
+
+    @Test
+    void linkedDeathEggStopKeepsTheBossTrackUntilTheRobotTakesOver() throws Exception {
+        boot(false, List.of("s2"));
+        open(new BossRushTestDriver("DEZ1", "DEZ2").withPitStops("EVERY_BOSS"));
+        var music = new ArrayList<Integer>();
+        GameServices.audio().setRequestObserver((kind, id) -> {
+            if (kind == AudioRequestObserver.RequestClass.MUSIC) music.add(id);
+        });
+        try {
+            approach("DEZ1");
+            resolve("DEZ1");
+            advanceUntil(driver::startsRunway, 400, "Mecha Sonic releases the arena");
+            assertEquals(List.of(Sonic2Music.DEATH_EGG.id, Sonic2Music.BOSS.id), music);
+            depart("DEZ1");
+            assertEquals(List.of(Sonic2Music.DEATH_EGG.id, Sonic2Music.BOSS.id), music);
+            approach("DEZ2");
+            assertTrue(GameServices.level().getObjectManager().getActiveObjects().stream()
+                    .noneMatch(object -> object.getSpawn() != null
+                            && object.getSpawn().objectId() == Sonic2ObjectIds.MECHA_SONIC), "first arena cleared");
+            advanceUntil(() -> vulnerableBoss() != null, 900, "robot takes over");
+            assertEquals(List.of(Sonic2Music.DEATH_EGG.id, Sonic2Music.BOSS.id, Sonic2Music.FINAL_BOSS.id), music);
+        } finally {
+            GameServices.audio().setRequestObserver(AudioRequestObserver.NONE);
+        }
     }
 
     @ParameterizedTest

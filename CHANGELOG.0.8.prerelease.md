@@ -17,6 +17,11 @@ under the matching area heading; see the
 - In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
   The conveyor belts in **Scrap Brain Act 2** carry them as well.
   Thanks to Wafi for reporting the fans!
+- In **Sonic 2**, Eggman’s window stays shut after you beat **Mecha Sonic**.
+  It used to disappear and leave a black hole in the wall. Thanks to MILES!
+- The boss music now carries on until you reach the **Death Egg Robot** in
+  **Sonic 2**. The stage music used to start up again partway through.
+  Thanks to MILES for spotting this!
 
 - In **Sonic 2**, the slot machine reels in **Casino Night** now fit inside
   the red frame in widescreen and stay visible when you pause.
