@@ -11,6 +11,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- The **performance overlay** (P) uses the menu lettering and colours. The pie
+  chart sits beside the timings so you can read all six rows, including the
+  full section names.
+
 - Borrow **Tails** from Sonic 2 or Sonic 3 & Knuckles in **Sonic 1** and his feet
   now touch the ground. He used to float four pixels above it. Thanks to Pumpkin Sonic!
 

@@ -1,13 +1,16 @@
 package com.openggf.debug;
 
+import com.openggf.game.MenuChrome;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.PixelFontTextRenderer;
-import com.openggf.platform.memory.MemoryUtil;
-import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.ShaderProgram;
+import com.openggf.platform.memory.MemoryUtil;
 
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -22,64 +25,38 @@ import static com.openggf.platform.gl.GL.*;
  */
 public class PerformancePanelRenderer {
 
-    static final float PERFORMANCE_TEXT_SCALE = 0.5f;
-
-    /** Colors for pie chart sections (distinct, easy to differentiate) */
+    private static final int MAX_ROWS = 6;
+    private static final int MARGIN = 5;
+    private static final int PAD = 5;
+    // Keep the chart still as the longest built-in identifiers trade places.
+    private static final int MIN_CONTENT_WIDTH = 180;
+    private static final int RADIUS = 20;
+    private static final int PIE_LANE = 2 * RADIUS + 7;
+    private static final int SWATCH_LANE = 8;
     private static final float[][] SECTION_COLORS = {
-            {0.2f, 0.6f, 1.0f},   // Blue
-            {1.0f, 0.4f, 0.4f},   // Red
-            {0.4f, 0.9f, 0.4f},   // Green
-            {1.0f, 0.8f, 0.2f},   // Yellow
-            {0.8f, 0.4f, 0.9f},   // Purple
-            {1.0f, 0.6f, 0.2f},   // Orange
-            {0.4f, 0.9f, 0.9f},   // Cyan
-            {0.9f, 0.6f, 0.8f},   // Pink
+            MenuChrome.CYAN, MenuChrome.GOLD, MenuChrome.GREEN,
+            MenuChrome.RED, MenuChrome.mix(MenuChrome.FOCUS_FILL, MenuChrome.CYAN, .50f), MenuChrome.WHITE
     };
 
-    /** Cached DebugColor objects for section colors to avoid per-frame allocations */
-    private static final DebugColor[] SECTION_COLOR_OBJECTS;
-    static {
-        SECTION_COLOR_OBJECTS = new DebugColor[SECTION_COLORS.length];
-        for (int i = 0; i < SECTION_COLORS.length; i++) {
-            SECTION_COLOR_OBJECTS[i] = new DebugColor(
-                (int)(SECTION_COLORS[i][0] * 255),
-                (int)(SECTION_COLORS[i][1] * 255),
-                (int)(SECTION_COLORS[i][2] * 255));
-        }
-    }
-
-    /**
-     * Gets a consistent color index for a section name (based on hash).
-     */
-    private int getColorIndexForSection(String name) {
-        // Use absolute value of hash to get consistent color per section name
-        return Math.abs(name.hashCode()) % SECTION_COLORS.length;
-    }
-
-    /** Target frame time at 60fps (16.67ms) */
-    private static final float TARGET_FRAME_MS = 16.67f;
+    private static final float[] OTHER_COLOR = MenuChrome.mix(MenuChrome.INK, MenuChrome.WHITE, .41f);
+    private static final float TARGET_FRAME_MS = 1000f / 60;
 
     private final PixelFontTextRenderer textRenderer;
-    private int viewportWidth;
-    private int viewportHeight;
-    private double scaleX = 1.0;
-    private double scaleY = 1.0;
-
-    /** Font size for performance stats (small for compact display) */
-    private static final FontSize PERF_FONT = FontSize.SMALL;
-
     private final GraphicsManager graphicsManager;
     private final PerformanceProfiler profiler;
-
-    /** Base dimensions (game screen size) */
     private final int baseWidth;
     private final int baseHeight;
-
-    /** Reusable StringBuilder for formatting stats text */
+    private final float[] projection = new float[16];
+    private int canvasWidth;
+    private int canvasHeight;
     private final StringBuilder perfBuilder = new StringBuilder(64);
+    private final List<SectionStats> legendSections = new ArrayList<>(MAX_ROWS);
+    private final String[] times = new String[MAX_ROWS];
+    private final List<String> allocationSizes = new ArrayList<>(5);
 
-    /** Reusable time-sorted section selection for the legend. */
-    private final List<SectionStats> legendSections = new ArrayList<>(6);
+    // Keep colours attached to a section through changes in rank. Only recycle a
+    // colour once its owner leaves the legend. The rest share one neutral slice.
+    private final List<String> colorOwners = new ArrayList<>(Collections.nCopies(MAX_ROWS, null));
 
     // VAO/VBO for primitive rendering
     private int vaoId;
@@ -100,40 +77,47 @@ public class PerformancePanelRenderer {
         this.textRenderer = Objects.requireNonNull(textRenderer, "textRenderer");
         this.graphicsManager = Objects.requireNonNull(graphicsManager, "graphicsManager");
         this.profiler = Objects.requireNonNull(profiler, "profiler");
+        updateViewport(baseWidth, baseHeight);
     }
 
     List<SectionStats> legendSections(ProfileSnapshot snapshot) {
-        List<SectionStats> sortedSections = snapshot.getSectionsSortedByTime();
+        List<SectionStats> sorted = snapshot.getSectionsSortedByTime();
         legendSections.clear();
-        int limit = Math.min(6, sortedSections.size());
-        int audioIndex = -1;
-        for (int i = 0; i < sortedSections.size(); i++) {
-            if ("audio".equals(sortedSections.get(i).name())) {
-                audioIndex = i;
-                break;
-            }
+        for (int i = 0; i < Math.min(MAX_ROWS, sorted.size()); i++) {
+            legendSections.add(sorted.get(i));
         }
-        if (audioIndex < 0 || audioIndex < limit || limit < 6) {
-            for (int i = 0; i < limit; i++) {
-                legendSections.add(sortedSections.get(i));
-            }
-            return legendSections;
+        SectionStats audio = snapshot.sections().get("audio");
+        if (audio != null && !legendSections.contains(audio)) {
+            legendSections.set(MAX_ROWS - 1, audio);
         }
-        for (int i = 0; i < 5; i++) {
-            legendSections.add(sortedSections.get(i));
-        }
-        legendSections.add(sortedSections.get(audioIndex));
         return legendSections;
     }
 
+    private void assignColors(ProfileSnapshot snapshot) {
+        for (int i = 0; i < MAX_ROWS; i++) {
+            String name = colorOwners.get(i);
+            if (name != null && !legendSections.contains(snapshot.sections().get(name))) {
+                colorOwners.set(i, null);
+            }
+        }
+        for (SectionStats section : legendSections) {
+            if (!colorOwners.contains(section.name())) {
+                colorOwners.set(colorOwners.indexOf(null), section.name());
+            }
+        }
+    }
+
     /**
-     * Updates the viewport dimensions for scaling.
+     * Keep the authored menu pixels on an integer grid. At larger window sizes a
+     * diagnostic pixel takes about half a game pixel, leaving the action visible.
+     * MenuPixelFont uses y=224 as the top edge even on a taller drawing surface.
      */
     public void updateViewport(int viewportWidth, int viewportHeight) {
-        this.viewportWidth = viewportWidth;
-        this.viewportHeight = viewportHeight;
-        this.scaleX = viewportWidth / (double) baseWidth;
-        this.scaleY = viewportHeight / (double) baseHeight;
+        int gameScale = Math.min(viewportWidth / baseWidth, viewportHeight / baseHeight);
+        int scale = Math.max(1, (gameScale + 1) / 2);
+        canvasWidth = Math.max(baseWidth, viewportWidth / scale);
+        canvasHeight = Math.max(baseHeight, viewportHeight / scale);
+        OrthoMatrix.ortho2D(projection, 0, canvasWidth, MenuChrome.SCREEN_H - canvasHeight, MenuChrome.SCREEN_H);
     }
 
     private void ensureBuffers() {
@@ -145,8 +129,7 @@ public class PerformancePanelRenderer {
     }
 
     private void setupShader() {
-        GraphicsManager gm = graphicsManager;
-        ShaderProgram debugShader = gm.getDebugShaderProgram();
+        ShaderProgram debugShader = graphicsManager.getDebugShaderProgram();
         if (debugShader == null) {
             return;
         }
@@ -163,10 +146,7 @@ public class PerformancePanelRenderer {
 
         // Set projection matrix
         if (cachedProjectionLoc != -1) {
-            float[] projMatrix = gm.getProjectionMatrixBuffer();
-            if (projMatrix != null) {
-                glUniformMatrix4fv(cachedProjectionLoc, false, projMatrix);
-            }
+            glUniformMatrix4fv(cachedProjectionLoc, false, projection);
         }
 
         // Set camera offset to zero - positions are in screen space
@@ -207,182 +187,182 @@ public class PerformancePanelRenderer {
     }
 
     /**
-     * Renders the performance panel.
-     * Must be called while in 2D overlay rendering mode.
-     *
-     * @param snapshot The profiling data snapshot to display
+     * All rectangles start at the top left. The chart and the legend occupy
+     * adjacent columns of one band. Only the two GL plots convert y at draw time.
      */
+    record Layout(int x, int width, int pitch, int graphHeight, int allocations, int liveLines, int others) {
+        int left() { return x + PAD; }
+        int right() { return x + width - PAD; }
+        int legendY() { return MARGIN + 20; }
+        int pieX() { return left() + RADIUS + 1; }
+        int pieY() { return legendY() + (MAX_ROWS * pitch - (others > 0 ? 10 : 0)) / 2; }
+        int swatchX() { return left() + PIE_LANE; }
+        int nameX() { return swatchX() + SWATCH_LANE; }
+        int graphY() { return legendY() + MAX_ROWS * pitch + 2; }
+        int heapY() { return graphY() + graphHeight + 3; }
+        int allocTitleY() { return heapY() + 2 * pitch + 2; }
+        int allocY() { return allocTitleY() + pitch + 1; }
+        int afterMemory() { return allocations == 0 ? heapY() + 2 * pitch : allocY() + allocations * pitch; }
+        int liveY() { return afterMemory() + 3; }
+        int bottom() { return (liveLines == 0 ? afterMemory() : liveY() + liveLines * pitch) + 3; }
+    }
+
+    private Layout layout(int contentWidth, int allocations, int liveLines, int others) {
+        int width = Math.max(MIN_CONTENT_WIDTH, contentWidth) + 2 * PAD;
+        int x = canvasWidth - MARGIN - width;
+        Layout regular = new Layout(x, width, 10, 24, allocations, liveLines, others);
+        // Pack the gaps, never the glyphs, when the live host adds its four rows.
+        return regular.bottom() <= canvasHeight - MARGIN ? regular
+                : new Layout(x, width, 9, 18, allocations, liveLines, others);
+    }
+
     public void render(ProfileSnapshot snapshot) {
-        float[] projectionMatrix = graphicsManager.getProjectionMatrixBuffer();
-        if (projectionMatrix != null) {
-            textRenderer.setProjectionMatrix(projectionMatrix);
-        }
-
-        // Panel position in game coordinates (right side, upper area)
-        // Game coords: (0,0) = bottom-left, Y increases upward
-        int panelRight = baseWidth - 8;    // 8 pixels from right edge
-        int panelTop = baseHeight - 8;     // 8 pixels from top (in screen terms, high Y in GL)
-
         if (!snapshot.hasData()) {
+            textRenderer.setProjectionMatrix(projection);
+            PixelFont font = textRenderer.font();
+            String waiting = "Perf: collecting...";
+            int w = MenuChrome.compactWidth(waiting) + 2 * PAD;
+            int x = canvasWidth - MARGIN - w;
             textRenderer.beginBatch();
-            drawTextBottomLeft("Perf: collecting...", panelRight - 80, panelTop - 10, DebugColor.WHITE);
+            MenuChrome.panel(font, x, MARGIN, w, 18);
+            MenuChrome.compact(font, waiting, x + PAD, MARGIN + PAD, MenuChrome.CYAN);
             textRenderer.endBatch();
             return;
         }
 
-        // Layout in game coordinates for GL primitives
-        int pieRadius = 16;
-        int pieCenterX = panelRight - 24;
-        int pieCenterY = panelTop - 50;  // Below the text stats
-
-        // Draw pie chart (uses game coordinates directly)
-        drawPieChart(pieCenterX, pieCenterY, pieRadius, snapshot);
-
-        // Draw frame history graph below pie chart
-        int graphWidth = 80;
-        int graphHeight = 25;
-        int graphX = panelRight - graphWidth - 4;
-        int graphY = panelTop - 115;  // Below the pie chart
-        drawFrameHistoryGraph(graphX, graphY, graphWidth, graphHeight, snapshot);
-
-        // Draw memory stats below the frame graph
-        MemoryStats.Snapshot memSnapshot = profiler.memoryStats().snapshot();
-
-        int textX = panelRight - 85;
-        int textY = panelTop - 10;
-        int lineHeight = lineHeight(PERF_FONT);
-        StringBuilder pb = perfBuilder;
-
-        // Batch all text into a single GL draw call
-        textRenderer.beginBatch();
-
-        // Header line - show work time and actual FPS
-        double workMs = snapshot.totalFrameTimeMs();
-        double budgetPct = (workMs / TARGET_FRAME_MS) * 100;
-        pb.setLength(0);
-        appendFixed1(pb, workMs).append("ms (");
-        appendFixed0(pb, budgetPct).append("%) ");
-        appendFixed1(pb, snapshot.fps()).append("fps");
-        drawTextBottomLeft(pb.toString(), textX, textY, DebugColor.WHITE);
-
-        // Section legend uses time-sorted sections, while the pie chart uses
-        // a cached name-sorted view for stable slice positions.
-        int legendY = textY - lineHeight;
-
-        for (SectionStats section : legendSections(snapshot)) {
-            int colorIndex = getColorIndexForSection(section.name());
-            DebugColor textColor = SECTION_COLOR_OBJECTS[colorIndex];
-
-            String name = section.name();
-            pb.setLength(0);
-            appendFixed1(pb, section.timeMs()).append(' ');
-            pb.append(name, 0, Math.min(name.length(), 10));
-            drawTextBottomLeft(pb.toString(), textX, legendY, textColor);
-
-            legendY -= lineHeight;
-        }
-
-        // Memory stats below the frame graph
-        int memY = graphY - 8;
-        drawTextBottomLeft(formatHeapLine(pb, memSnapshot.heapUsedMB(),
-                memSnapshot.heapMaxMB(), memSnapshot.heapPercentage()),
-                textX, memY, DebugColor.LIGHT_GRAY);
-
-        memY -= lineHeight;
-        drawTextBottomLeft(formatGcLine(pb, memSnapshot.gcCount(),
-                memSnapshot.gcTimeMs(), memSnapshot.allocationRateMBPerSec()),
-                textX, memY, DebugColor.LIGHT_GRAY);
-
-        // Top allocators
-        List<MemoryStats.SectionAllocation> topAllocators = memSnapshot.topAllocators();
-        if (!topAllocators.isEmpty()) {
-            memY -= lineHeight;
-            drawTextBottomLeft("Top Alloc:", textX, memY, DebugColor.ORANGE);
-
-            for (MemoryStats.SectionAllocation alloc : topAllocators) {
-                memY -= lineHeight;
-                String name = alloc.name();
-                pb.setLength(0);
-                appendFixed1(pb, alloc.kbPerFrame()).append("KB ");
-                pb.append(name, 0, Math.min(name.length(), 9));
-                drawTextBottomLeft(pb.toString(), textX, memY, DebugColor.ORANGE);
-            }
-        }
-
-        // Live window pacing: picture/service rates and whether pictures are blended.
-        for (String line : com.openggf.Engine.livePresentationPanelLines()) {
-            memY -= lineHeight;
-            drawTextBottomLeft(line, textX, memY, DebugColor.CYAN);
-        }
-
-        textRenderer.endBatch();
+        renderStats(snapshot, profiler.memoryStats().snapshot(), com.openggf.Engine.livePresentationPanelLines());
     }
 
-    /**
-     * Draws a pie chart showing the time distribution across sections.
-     * Uses game coordinates (0-320, 0-224 with Y=0 at bottom).
-     * Sections are drawn in alphabetical order for stable positioning.
-     */
-    private void drawPieChart(int centerX, int centerY, int radius, ProfileSnapshot snapshot) {
-        List<SectionStats> sections = snapshot.getSectionsSortedByName();
-        if (sections.isEmpty()) {
-            return;
+    Layout renderStats(ProfileSnapshot snapshot, MemoryStats.Snapshot memory, List<String> live) {
+        textRenderer.setProjectionMatrix(projection);
+        PixelFont font = textRenderer.font();
+        legendSections(snapshot);
+        assignColors(snapshot);
+        StringBuilder b = perfBuilder;
+        b.setLength(0);
+        String fps = appendFixed1(b, snapshot.fps()).append(" fps").toString();
+        b.setLength(0);
+        double workMs = snapshot.totalFrameTimeMs();
+        DebugRenderContext.appendFixed2(b, (float) workMs);
+        String work = b.append(" ms   ")
+                .append(Math.round(workMs * 100 / TARGET_FRAME_MS)).append('%').toString();
+        String heap = formatHeapLine(b, memory.heapUsedMB(), memory.heapMaxMB(), memory.heapPercentage());
+        String gc = formatGcLine(b, memory.gcCount(), memory.gcTimeMs(), memory.allocationRateMBPerSec());
+        int width = Math.max(MenuChrome.labelWidth(fps) + 6 + MenuChrome.compactWidth(work),
+                MenuChrome.compactWidth("Heap") + 4 + Math.max(MenuChrome.compactWidth(heap), MenuChrome.compactWidth(gc)));
+        for (int i = 0; i < legendSections.size(); i++) {
+            SectionStats section = legendSections.get(i);
+            b.setLength(0);
+            DebugRenderContext.appendFixed2(b, (float) section.timeMs());
+            times[i] = b.toString();
+            width = Math.max(width, PIE_LANE + SWATCH_LANE + MenuChrome.compactWidth(section.name())
+                    + 4 + MenuChrome.compactWidth(times[i]));
         }
+        for (String line : live) width = Math.max(width, MenuChrome.compactWidth(line));
+        List<MemoryStats.SectionAllocation> allocations = memory.topAllocators();
+        allocationSizes.clear();
+        for (MemoryStats.SectionAllocation alloc : allocations) {
+            b.setLength(0);
+            String size = appendFixed1(b, alloc.kbPerFrame()).append(" KB").toString();
+            allocationSizes.add(size);
+            width = Math.max(width, MenuChrome.compactWidth(alloc.name()) + 4 + MenuChrome.compactWidth(size));
+        }
+        Layout box = layout(width, allocations.size(), live.size(), snapshot.sections().size() - legendSections.size());
+        float graphMax = graphMaximum(snapshot.frameHistory());
+        b.setLength(0);
+        String ceiling = appendFixed1(b, graphMax).append(" ms").toString();
+        int graphX = box.left() + Math.max(36, MenuChrome.compactWidth(ceiling) + 4);
+        int graphWidth = box.right() - graphX;
+
+        textRenderer.beginBatch();
+        MenuChrome.panel(font, box.x(), MARGIN, box.width(), box.bottom() - MARGIN);
+        MenuChrome.fill(font, box.x() + 1, MARGIN + 1, box.width() - 2, 15, MenuChrome.HEAD);
+        MenuChrome.label(font, fps, box.left(), MARGIN + 3, MenuChrome.GOLD);
+        right(font, work, box.right(), MARGIN + 4, workMs > TARGET_FRAME_MS ? MenuChrome.RED : MenuChrome.TEXT);
+        MenuChrome.fill(font, box.x() + 1, MARGIN + 16, box.width() - 2, 1, MenuChrome.EDGE);
+
+        for (int i = 0; i < legendSections.size(); i++) {
+            String name = legendSections.get(i).name();
+            int y = box.legendY() + i * box.pitch();
+            float[] color = SECTION_COLORS[colorOwners.indexOf(name)];
+            MenuChrome.fill(font, box.swatchX(), y + 1, 5, 5, color);
+            MenuChrome.compact(font, name, box.nameX(), y, MenuChrome.TEXT);
+            right(font, times[i], box.right(), y, color);
+        }
+        if (box.others() > 0) {
+            String more = "+" + box.others();
+            int x = box.pieX() - (SWATCH_LANE + MenuChrome.compactWidth(more)) / 2;
+            int y = box.graphY() - box.pitch() - 2;
+            MenuChrome.fill(font, x, y + 1, 5, 5, OTHER_COLOR);
+            MenuChrome.compact(font, more, x + SWATCH_LANE, y, MenuChrome.MUTED);
+        }
+
+        right(font, ceiling, graphX - 4, box.graphY(), MenuChrome.MUTED);
+        right(font, "0", graphX - 4, box.graphY() + box.graphHeight() - 8, MenuChrome.MUTED);
+        // Batch the frame and guide with the plate. A GL line on the top
+        // boundary can land one pixel above it, in the legend's gutter.
+        MenuChrome.fill(font, graphX, box.graphY(), graphWidth, box.graphHeight(), MenuChrome.NAVY);
+        MenuChrome.outline(font, graphX, box.graphY(), graphWidth, box.graphHeight(), MenuChrome.EDGE, 1f, 1);
+        MenuChrome.fill(font, graphX + 1, box.graphY() + box.graphHeight() / 2,
+                graphWidth - 2, 1, MenuChrome.EDGE, .6f);
+        MenuChrome.compact(font, "Heap", box.left(), box.heapY(), MenuChrome.MUTED);
+        right(font, heap, box.right(), box.heapY(), MenuChrome.TEXT);
+        MenuChrome.compact(font, "GC", box.left(), box.heapY() + box.pitch(), MenuChrome.MUTED);
+        right(font, gc, box.right(), box.heapY() + box.pitch(), MenuChrome.TEXT);
+        if (!allocations.isEmpty()) {
+            MenuChrome.section(font, "ALLOC / FRAME", box.left(), box.allocTitleY(), box.right() - box.left());
+            for (int i = 0; i < allocations.size(); i++) {
+                MemoryStats.SectionAllocation alloc = allocations.get(i);
+                int y = box.allocY() + i * box.pitch();
+                MenuChrome.compact(font, alloc.name(), box.left(), y, MenuChrome.TEXT);
+                right(font, allocationSizes.get(i), box.right(), y, MenuChrome.GOLD);
+            }
+        }
+        for (int i = 0; i < live.size(); i++) {
+            MenuChrome.compact(font, live.get(i), box.left(), box.liveY() + i * box.pitch(), MenuChrome.CYAN);
+        }
+        textRenderer.endBatch();
 
         ensureBuffers();
         setupShader();
-
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-        vertexBuffer.clear();
-        int vertexCount = 0;
-        float startAngle = 90; // Start from top
-
-        for (SectionStats section : sections) {
-            float sweepAngle = (float) (section.percentage() * 360.0 / 100.0);
-            if (sweepAngle < 2.0f) {
-                continue; // Skip tiny slices
-            }
-
-            int colorIndex = getColorIndexForSection(section.name());
-            float[] color = SECTION_COLORS[colorIndex];
-
-            vertexCount += appendPieSliceTriangles(vertexBuffer, centerX, centerY, radius,
-                    startAngle, sweepAngle, color);
-            startAngle -= sweepAngle;
-        }
-
-        vertexBuffer.flip();
-        drawVertices(GL_TRIANGLES, vertexCount);
-
-        // Outline
-        vertexBuffer.clear();
-        int outlineVertices = 0;
-        for (int a = 0; a < 360; a += 15) {
-            float rad = (float) Math.toRadians(a);
-            putVertex(centerX + radius * (float) Math.cos(rad),
-                     centerY + radius * (float) Math.sin(rad),
-                     0.7f, 0.7f, 0.7f, 1.0f);
-            outlineVertices++;
-        }
-        vertexBuffer.flip();
-        drawVertices(GL_LINE_LOOP, outlineVertices);
-
+        drawPieChart(box.pieX(), MenuChrome.SCREEN_H - box.pieY(), snapshot);
+        drawFrameHistoryGraph(graphX, MenuChrome.SCREEN_H - box.graphY() - box.graphHeight(),
+                graphWidth, box.graphHeight(), graphMax, snapshot);
         glUseProgram(0);
+        return box;
     }
 
-    /**
-     * Draws a line graph showing recent frame time history.
-     * Uses game coordinates (0-320, 0-224 with Y=0 at bottom).
-     * Auto-scales based on actual data range.
-     */
-    private void drawFrameHistoryGraph(int x, int y, int width, int height,
-                                        ProfileSnapshot snapshot) {
-        float[] history = snapshot.frameHistory();
-        int currentIndex = snapshot.historyIndex();
-        int historySize = history.length;
+    private static void right(PixelFont font, String text, int x, int y, float[] color) {
+        MenuChrome.compact(font, text, x - MenuChrome.compactWidth(text), y, color);
+    }
 
+    private void drawPieChart(int centerX, int centerY, ProfileSnapshot snapshot) {
+        vertexBuffer.clear();
+        int vertexCount = 0;
+        float startAngle = 90;
+        // Draw in name order so swapping ranks doesn't move the sectors. Sum
+        // unlisted sections into a single slice, including sub-degree samples.
+        float remainder = 0;
+        for (SectionStats section : snapshot.getSectionsSortedByName()) {
+            float sweep = (float) (section.percentage() * 3.6);
+            int slot = colorOwners.indexOf(section.name());
+            if (slot < 0) {
+                remainder += sweep;
+            } else {
+                vertexCount += appendPieSliceTriangles(vertexBuffer, centerX, centerY, RADIUS,
+                        startAngle, sweep, SECTION_COLORS[slot]);
+                startAngle -= sweep;
+            }
+        }
+        vertexCount += appendPieSliceTriangles(vertexBuffer, centerX, centerY, RADIUS,
+                startAngle, remainder, OTHER_COLOR);
+        vertexBuffer.flip();
+        drawVertices(GL_TRIANGLES, vertexCount);
+    }
+
+    private static float graphMaximum(float[] history) {
         // Find max value for auto-scaling
         float maxVal = 0.1f; // Minimum scale of 0.1ms
         for (float val : history) {
@@ -400,44 +380,29 @@ public class PerformancePanelRenderer {
             graphMax = (float) Math.ceil(graphMax); // Round to 1ms
         }
 
-        ensureBuffers();
-        setupShader();
+        return graphMax;
+    }
 
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    private void drawFrameHistoryGraph(int x, int y, int width, int height,
+                                       float graphMax, ProfileSnapshot snapshot) {
+        float[] history = snapshot.frameHistory();
+        int currentIndex = snapshot.historyIndex();
+        int historySize = history.length;
 
-        // Background - two triangles forming a quad
+        // Map the oldest and newest samples to the centres of the first and
+        // last interior pixels. Both ends of the line stay inside the border.
         vertexBuffer.clear();
-        putVertex(x, y, 0.0f, 0.0f, 0.0f, 0.6f);
-        putVertex(x + width, y, 0.0f, 0.0f, 0.0f, 0.6f);
-        putVertex(x + width, y + height, 0.0f, 0.0f, 0.0f, 0.6f);
-        putVertex(x, y + height, 0.0f, 0.0f, 0.0f, 0.6f);
-        putVertex(x + width, y + height, 0.0f, 0.0f, 0.0f, 0.6f);
-        putVertex(x, y, 0.0f, 0.0f, 0.0f, 0.6f);
-        vertexBuffer.flip();
-        drawVertices(GL_TRIANGLES, 6);
-
-        vertexBuffer.clear();
-        int guideVertices = appendGraphLineBatch(vertexBuffer, x, y, width, height);
-        vertexBuffer.flip();
-        drawVertices(GL_LINES, guideVertices);
-
-        // Frame time line
-        vertexBuffer.clear();
-        int lineVertices = 0;
+        float step = (width - 3f) / Math.max(1, historySize - 1);
         for (int i = 0; i < historySize; i++) {
             int idx = (currentIndex + i) % historySize;
             float frameTime = history[idx];
-            float graphX = x + (float) i / historySize * width;
+            float graphX = x + 1.5f + i * step;
             float normalizedY = Math.min(frameTime / graphMax, 1.0f);
-            float graphY = y + normalizedY * height;
-            putVertex(graphX, graphY, 0.3f, 0.9f, 0.3f, 1.0f);
-            lineVertices++;
+            float graphY = y + 1.5f + normalizedY * (height - 3);
+            putVertex(graphX, graphY, MenuChrome.GREEN[0], MenuChrome.GREEN[1], MenuChrome.GREEN[2], 1.0f);
         }
         vertexBuffer.flip();
-        drawVertices(GL_LINE_STRIP, lineVertices);
-
-        glUseProgram(0);
+        drawVertices(GL_LINE_STRIP, historySize);
     }
 
     private static int appendPieSliceTriangles(FloatBuffer buffer, int centerX, int centerY, int radius,
@@ -465,50 +430,19 @@ public class PerformancePanelRenderer {
                 color[0], color[1], color[2], 1.0f);
     }
 
-    private static int appendGraphLineBatch(FloatBuffer buffer, int x, int y, int width, int height) {
-        float midY = y + 0.5f * height;
-        putVertex(buffer, x, midY, 0.3f, 0.3f, 0.3f, 1.0f);
-        putVertex(buffer, x + width, midY, 0.3f, 0.3f, 0.3f, 1.0f);
-
-        putVertex(buffer, x, y, 0.5f, 0.5f, 0.5f, 1.0f);
-        putVertex(buffer, x + width, y, 0.5f, 0.5f, 0.5f, 1.0f);
-        putVertex(buffer, x + width, y, 0.5f, 0.5f, 0.5f, 1.0f);
-        putVertex(buffer, x + width, y + height, 0.5f, 0.5f, 0.5f, 1.0f);
-        putVertex(buffer, x + width, y + height, 0.5f, 0.5f, 0.5f, 1.0f);
-        putVertex(buffer, x, y + height, 0.5f, 0.5f, 0.5f, 1.0f);
-        putVertex(buffer, x, y + height, 0.5f, 0.5f, 0.5f, 1.0f);
-        putVertex(buffer, x, y, 0.5f, 0.5f, 0.5f, 1.0f);
-        return 10;
-    }
-
-    private void drawTextBottomLeft(String text, int x, int y, DebugColor color) {
-        int topLeftY = baseHeight - y - PixelFont.scaledGlyphHeight(PERFORMANCE_TEXT_SCALE);
-        textRenderer.drawShadowedText(text, x, topLeftY, color, PERFORMANCE_TEXT_SCALE);
-    }
-
-    private static int lineHeight(FontSize fontSize) {
-        int baseHeight = switch (fontSize) {
-            case SMALL -> 10;
-            case MEDIUM -> 12;
-            case LARGE -> 14;
-        };
-        return Math.max(1, Math.round(baseHeight * PERFORMANCE_TEXT_SCALE));
-    }
-
-    private static String formatHeapLine(StringBuilder sb, double heapUsedMB, double heapMaxMB, int heapPercentage) {
+    static String formatHeapLine(StringBuilder sb, double heapUsedMB, double heapMaxMB, int heapPercentage) {
         sb.setLength(0);
-        sb.append("Heap ");
         appendFixed0(sb, heapUsedMB).append('/');
-        appendFixed0(sb, heapMaxMB).append(' ');
+        appendFixed0(sb, heapMaxMB).append(" MB  ");
         sb.append(heapPercentage).append('%');
         return sb.toString();
     }
 
-    private static String formatGcLine(StringBuilder sb, long gcCount, long gcTimeMs, double allocationRateMBPerSec) {
+    static String formatGcLine(StringBuilder sb, long gcCount, long gcTimeMs, double allocationRateMBPerSec) {
         sb.setLength(0);
-        sb.append("GC ").append(gcCount).append(' ')
-                .append(gcTimeMs).append("ms ");
-        appendFixed1(sb, allocationRateMBPerSec).append("M/s");
+        sb.append(gcCount).append(" / ")
+                .append(gcTimeMs).append(" ms   ");
+        appendFixed1(sb, allocationRateMBPerSec).append(" MB/s");
         return sb.toString();
     }
 
