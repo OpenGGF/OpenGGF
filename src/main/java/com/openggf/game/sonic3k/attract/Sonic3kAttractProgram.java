@@ -4,10 +4,15 @@ import com.openggf.configuration.FrameRateResolver;
 import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
 import com.openggf.data.RomByteReader;
+import com.openggf.data.RomFingerprint;
+import com.openggf.data.RomIdentity;
+import com.openggf.data.RomIdentityTable;
 import com.openggf.game.CharacterKey;
+import com.openggf.game.CheckpointState;
 import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
+import com.openggf.game.PlayerCharacter;
 import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.internal.AttractDemoPlayback;
 import com.openggf.game.internal.AttractDemoPlayback.ReturnTarget;
@@ -18,57 +23,89 @@ import com.openggf.graphics.PaletteFadePresentation;
 
 import java.util.List;
 
-/** The locked-on title's demo rotation and the cartridge's two controller formats. */
+/** The two S&K title rotations share the same cartridge tables. */
 public final class Sonic3kAttractProgram implements TitleAttractDemo {
     // DemoLevels (sonic3k.asm:5764-5771).
     // DemoPtrs (sonic3k.asm:9503-9510).
     private static final int LEVEL_TABLE = 0x4344;
     private static final int INPUT_TABLE = 0x75FA;
-    // LevelLoad_ActiveCharacter (sonic3k.asm:8117-8136) forces Player_mode=0
-    // on these locked-on entries. The unused Mushroom Hill row forces Knuckles.
+    // LevelLoad_ActiveCharacter (sonic3k.asm:8117-8136) selects the team from zone and cartridge.
     private static final GameplayLaunchTeam TEAM = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
+    private static final GameplayLaunchTeam SONIC = new GameplayLaunchTeam(CharacterKey.SONIC, List.of());
+    private static final GameplayLaunchTeam KNUCKLES = new GameplayLaunchTeam(CharacterKey.KNUCKLES, List.of());
 
     private final RomByteReader rom;
+    private final boolean standalone;
     private final Sonic3kSpecialStageProvider specialStage;
     private int titleWaits;
     private int nextDemo;
 
-    public Sonic3kAttractProgram(RomByteReader rom, Sonic3kSpecialStageProvider specialStage) {
-        this.rom = rom;
-        this.specialStage = specialStage;
+    /** Never follow a title pointer table in an unverified or patched image. */
+    public static Sonic3kAttractProgram forCartridge(RomByteReader rom, Sonic3kSpecialStageProvider specialStage) {
+        if (rom.size() != 0x200000 && rom.size() != 0x400000) return null;
+        RomIdentity id = rom.size() == 0x200000 ? RomIdentity.SK : RomIdentity.S3K;
+        if (RomIdentityTable.verify(id, RomFingerprint.of(rom.slice(0, rom.size()))).isEmpty()) return null;
+        return new Sonic3kAttractProgram(rom, id == RomIdentity.SK, specialStage);
     }
+
+    private Sonic3kAttractProgram(RomByteReader rom, boolean standalone, Sonic3kSpecialStageProvider specialStage) {
+        this.rom = rom;
+        this.standalone = standalone;
+        this.specialStage = specialStage;
+        nextDemo = firstDemo();
+    }
+
+    private int firstDemo() { return standalone ? 3 : 0; }
 
     @Override
     public void enterTitle() {
-        // loc_4040 (sonic3k.asm:5550-5568) arms the title timer.
-        // VInt_4 (sonic3k.asm:701-711) debits it.
-        titleWaits = 15 * FrameRateResolver.simulation(GameServices.configuration());
+        // loc_4040 (sonic3k.asm:5550-5568) and loc_52A6 (sonic3k.asm:6525-6535).
+        titleWaits = (standalone ? 18 : 15) * FrameRateResolver.simulation(GameServices.configuration());
     }
 
     @Override
     public Launch onTitleTick() {
         if (--titleWaits != 0) return null;
-        // loc_4278 / loc_42B6 (sonic3k.asm:5694-5731). SK_alone_flag is clear.
+        // loc_4278 (sonic3k.asm:5694-5731) skips MHZ on lock-on.
+        // loc_546C (sonic3k.asm:6655-6680) starts and wraps at MHZ on S&K.
         int demo = nextDemo;
         nextDemo = switch (demo) {
             case 2 -> 4;
-            case 6 -> 0;
+            case 6 -> firstDemo();
             default -> demo + 1;
         };
         int zoneAndAct = rom.readU16BE(LEVEL_TABLE + demo * 2);
         boolean special = zoneAndAct == 0xFFFF;
         Destination destination;
         if (special) {
-            // loc_42C8 (sonic3k.asm:5730-5743) selects the S&K bank, stage
-            // index 1. loc_842C (sonic3k.asm:10741-10753) retains Player_mode
-            // from the preceding Sandopolis demo, so CPU Tails is present.
-            specialStage.armTitleDemo();
+            // loc_42C8 (sonic3k.asm:5730-5743) and loc_54AE (sonic3k.asm:6679-6691)
+            // select S&K stage 1. loc_842C (sonic3k.asm:10741-10753) retains the
+            // preceding Sandopolis team. Only lock-on brings CPU Tails.
+            specialStage.armTitleDemo(standalone
+                    ? PlayerCharacter.SONIC_ALONE : PlayerCharacter.SONIC_AND_TAILS);
             destination = new Destination.SpecialStage(1, EmeraldRewardKind.SUPER_EMERALD);
+        } else if (zoneAndAct == 0x0700) {
+            // loc_54E0 (sonic3k.asm:6694-6697) enters the act at a prepared post.
+            destination = new Destination.Level(zoneAndAct >>> 8, 0, KNUCKLES, mushroomHillPost());
         } else {
-            destination = new Destination.Level(zoneAndAct >>> 8, zoneAndAct & 0xFF, TEAM);
+            destination = new Destination.Level(zoneAndAct >>> 8, zoneAndAct & 0xFF,
+                    standalone ? SONIC : TEAM);
         }
-        // loc_4306 resets level stats. Only the Special Stage clears emeralds.
+        // loc_4306 and loc_54F0 reset level stats. Only the Special Stage clears emeralds.
         return new Launch(destination, new AttractDemoPlayback(new Playback(demo, special)), !special);
+    }
+
+    private static CheckpointState mushroomHillPost() {
+        // Prep_MHZDemo (sonic3k.asm:6720-6738), before the normal Level load.
+        var post = new CheckpointState();
+        post.restoreFromSaved(0x6F4, 0x9EC, 0x680, 0x98C, 1);
+        post.restoreStarPostActivationMark(1);
+        post.saveSolidBits((byte) 0x0C, (byte) 0x0D);
+        post.saveRingState(0, 0);
+        post.saveActTimer(0);
+        post.saveS3kRuntimeState(0xAA0, 0);
+        post.saveWaterState(0x1000, 0);
+        return post;
     }
 
     private final class Playback implements AttractDemoPlayback.Program {
@@ -83,8 +120,9 @@ public final class Sonic3kAttractProgram implements TitleAttractDemo {
         private ReturnTarget closingTarget;
 
         Playback(int demo, boolean special) {
+            // GetDemoPtr (sonic3k.asm:9489-9499).
             stream = rom.readU32BE(INPUT_TABLE + demo * 4);
-            packed = demo >= 4;
+            packed = demo >= 3;
             this.special = special;
         }
 
@@ -105,7 +143,7 @@ public final class Sonic3kAttractProgram implements TitleAttractDemo {
             startPressed = p1.startPressed();
             int held = rom.readU8(cursor);
             // Demo_PlayRecord (sonic3k.asm:9521-9568): AIZ/HCZ/MGZ have a
-            // byte per wait. FBZ/SOZ/SS use [duration, buttons], with the
+            // byte per wait. MHZ/FBZ/SOZ/SS use [duration, buttons], with the
             // counter advancing on borrow. Only physical Start survives.
             if (!packed) {
                 cursor++;

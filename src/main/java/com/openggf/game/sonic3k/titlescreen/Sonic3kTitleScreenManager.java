@@ -607,7 +607,12 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
 
     @Override
     public void update(InputHandler input) {
-        if (standaloneTitle != null) { standaloneTitle.update(input); return; }
+        if (standaloneTitle != null) {
+            // loc_52A6 (sonic3k.asm:6525-6535) first waits after the logo and chant.
+            if (standaloneTitle.sceneStarted()) attractTitleTicks++;
+            standaloneTitle.update(input);
+            return;
+        }
         switch (phase) {
             case SEGA_FADE_TO_BLACK -> updateSegaFadeToBlack();
             case SEGA_FADE_IN -> updateSegaFadeIn();

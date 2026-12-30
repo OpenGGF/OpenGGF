@@ -248,6 +248,10 @@ check exact movement through the chase and capsule. The first movement
 differences after results, the team ring history and the distinct ship
 dispatch orders are recorded alongside the seven route checks.
 
+The [standalone S&K title demos](../architecture/validation/levels/s3k-mhz-act1.md#standalone-title-demos)
+enter Mushroom Hill at post 1, then play Flying Battery, Sandopolis and
+a Special Stage. The locked-on title keeps its own rotation.
+
 The [Mushroom Hill pollen burst](../architecture/validation/levels/s3k-mhz-act1.md#pollen-under-slot-pressure-2026-12-17)
 checks both acts' shared particle spawner with room for part of a burst.
 

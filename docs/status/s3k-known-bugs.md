@@ -92,13 +92,17 @@ coverage across the seven layouts.
 ## Standalone Sonic 3 and Sonic & Knuckles title attract demos
 
 The original Sonic 3 title cycles Angel Island, Hydrocity and Marble Garden
-without a Special Stage (loc_3978 and DemoLevels, s3.asm:5058-5093). The
-standalone Sonic & Knuckles title has its own timer and rotates through
-Mushroom Hill, Flying Battery, Sandopolis and the second S&K Special Stage
-(loc_546C, sonic3k.asm:6655-6703).
-Both standalone cartridges still remain on the title after the idle timeout.
-Remove this entry when the 0.9 standalone titles use their own cartridge
-tables, player selections and return paths.
+without a Special Stage (loc_3978 and DemoLevels, s3.asm:5058-5093).
+That cartridge still stays at the title. A local trial with its own demo
+tables reached Angel Island and failed core table validation. The level
+title loader then tried to decode the wrong Nemesis data. The fallback scan
+changed shared table offsets and the next S&K and lock-on loads failed
+in the same process. Qualify Sonic 3 level resources and switching cartridges
+before enabling its three demos. The test checks it never starts an S&K demo.
+
+The [standalone S&K rotation](../architecture/validation/levels/s3k-mhz-act1.md#standalone-title-demos)
+now plays from the S&K cartridge. Remove this entry when Sonic 3 also
+plays and returns from its own rotation.
 
 ## HCZ geyser child lifetimes and cleanup sound commands
 

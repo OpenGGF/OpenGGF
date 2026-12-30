@@ -434,7 +434,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     final LevelCheckpointCoordinator checkpointCoordinator;
     private final LevelActTransitionExecutor actTransitionExecutor;
     private final LevelSeamlessTransitionExecutor seamlessTransitionExecutor;
-    private final LevelZoneLoadExecutor zoneLoadExecutor;
+    final LevelZoneLoadExecutor zoneLoadExecutor;
     private EngineContext engineServices; private EditorSaveManager editorSaveManager;
 
     @EngineOnly
