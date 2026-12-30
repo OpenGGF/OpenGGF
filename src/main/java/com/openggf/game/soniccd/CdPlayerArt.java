@@ -59,6 +59,15 @@ public final class CdPlayerArt {
     }
 
     static SpriteArtSet load(CdStageImage image, CdStageCatalogue.Entry entry) throws IOException {
+        return load(image, entry, false);
+    }
+
+    static SpriteArtSet loadForDonation(CdStageImage image, CdStageCatalogue.Entry entry) throws IOException {
+        return load(image, entry, true);
+    }
+
+    private static SpriteArtSet load(CdStageImage image, CdStageCatalogue.Entry entry, boolean forDonation)
+            throws IOException {
         RomByteReader reader = image.reader();
         List<SpriteMappingFrame> mappings = CommonSpriteDataLoader.loadVer1MappingFrames(reader, entry.playerMappings());
         List<SpriteDplcFrame> dplcs = loadWordCountDplcs(reader, entry.playerDplc());
@@ -70,6 +79,19 @@ public final class CdPlayerArt {
                 Math.min(tiles * Pattern.PATTERN_SIZE_IN_ROM, image.size() - entry.playerArt()));
         int animationCount = reader.readU16BE(entry.playerAnimations()) / 2;
         SpriteAnimationSet animations = CommonSpriteDataLoader.loadAnimationSet(reader, entry.playerAnimations(), animationCount);
+        // CD has no end-over-end tumble. Its $5F is PlayerBubbleAnim (anims/player.asm:195-199).
+        int tumbleBase = ScriptedVelocityAnimationProfile.NO_TUMBLE_FRAMES;
+        if (forDonation) {
+            // Host turns index twelve consecutive poses. Repeat PlayerRollFastAnim's six
+            // pictures (anims/player.asm:85-89) without starting a roll or changing its timer.
+            var roll = animations.getScript(CdSonicAnimation.ROLL_FAST).frames();
+            tumbleBase = mappings.size();
+            for (int phase = 0; phase < 12; phase++) {
+                int frame = roll.get(phase % roll.size());
+                mappings.add(mappings.get(frame));
+                dplcs.add(dplcs.get(frame));
+            }
+        }
         // Ani_Sonic IDs $00-$1B follow Sonic 1's order (Level/_Objects/Sonic/Data/Animations.asm:1-29).
         var profile = new ScriptedVelocityAnimationProfile()
                 .setIdleAnimId(CdSonicAnimation.IDLE)
@@ -105,6 +127,7 @@ public final class CdPlayerArt {
                 // 2819-2830; Animations.asm:55-56).
                 .setPseudo3dRampRunAnimId(com.openggf.game.soniccd.player.CdAnimationIds.RUN_3D)
                 .setPseudo3dRampRollAnimId(com.openggf.game.soniccd.player.CdAnimationIds.ROLL_3D)
+                .setTumbleFrameBase(tumbleBase)
                 .setWalkSpeedThreshold(0x40)
                 .setRunSpeedThreshold(0x600)
                 // ObjSonic_Animate selects SonAni_Peelout at |ground speed| >= $A00, still

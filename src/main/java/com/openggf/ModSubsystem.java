@@ -697,11 +697,12 @@ public final class ModSubsystem implements AutoCloseable {
         return preparedAudioFactory(preparer, effective, registry, sfxRegistry, () -> null);
     }
 
-    private static SessionViewFactory preparedAudioFactory(ModAudioPreparer preparer,
-                                                            EffectiveModCatalog effective,
-                                                            ModTrackRegistry registry,
-                                                            ModSfxRegistry sfxRegistry,
-                                                            Supplier<Rom> loadedRom) {
+    /** Uses the session's already-open cartridge for portable SMPS stock references. */
+    public static SessionViewFactory preparedAudioFactory(ModAudioPreparer preparer,
+                                                          EffectiveModCatalog effective,
+                                                          ModTrackRegistry registry,
+                                                          ModSfxRegistry sfxRegistry,
+                                                          Supplier<Rom> loadedRom) {
         Objects.requireNonNull(preparer, "preparer");
         Objects.requireNonNull(effective, "effective");
         Objects.requireNonNull(registry, "registry");

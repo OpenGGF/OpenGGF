@@ -139,7 +139,8 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         // LevelStart (scddisasm/src/Level/Main.asm:156-165),
         // BGCameraSectIDs (scddisasm/src/Level/Palmtree Panic/Scroll (Act 1 Present).asm:1123-1156).
         if (payload.stage().zone() == com.openggf.game.soniccd.CdZone.PALMTREE_PANIC) {
-            backgroundRows = com.openggf.game.soniccd.zones.ppz.PpzBackgroundRows.read(objectImage)::layoutX;
+            var rows = com.openggf.game.soniccd.zones.ppz.PpzBackgroundRows.read(objectImage);
+            backgroundRows = (x, y, width) -> rows.layoutX(x, y);
         } else if (payload.stage().zone() == com.openggf.game.soniccd.CdZone.COLLISION_CHAOS) {
             // loc_2033AC (r3/stage_draw_1b.asm:542-553) skips the offscreen selector.
             // sub_203418 (r3/stage_draw_1b.asm:617-638) streams moving rows from their layer X.
@@ -222,8 +223,8 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
     }
 
     @Override
-    public int backgroundLayoutX(int sourceX, int sourceY) {
-        return backgroundRows == null ? sourceX : backgroundRows.backgroundLayoutX(sourceX, sourceY);
+    public int backgroundLayoutX(int sourceX, int sourceY, int windowWidth) {
+        return backgroundRows == null ? sourceX : backgroundRows.backgroundLayoutX(sourceX, sourceY, windowWidth);
     }
 
     private static com.openggf.game.internal.BackgroundRowLayout readWwzBackgroundRows(
@@ -239,7 +240,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
 
     private static com.openggf.game.internal.BackgroundRowLayout staticBackgroundRows(byte[] selectors) {
         // Selector zero fills the whole 32-block row from layout X=0.
-        return (sourceX, sourceY) -> {
+        return (sourceX, sourceY, windowWidth) -> {
             int row = Math.floorDiv(sourceY, 16) + 1;
             return row > 0 && row < selectors.length && selectors[row] == 0
                     ? Math.floorMod(sourceX, 512) : sourceX;

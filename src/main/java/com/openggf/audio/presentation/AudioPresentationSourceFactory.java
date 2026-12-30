@@ -1072,6 +1072,12 @@ public final class AudioPresentationSourceFactory
                 streamedRestorePolicy);
     }
 
+    AudioPresentationCommand.SampleVoiceDescriptor sampledEffect(long id, DecodedPcm pcm, float pitch, int priority) {
+        var voice = new SampleBackedVoice(id, priority, settings.pcmCache().register(pcm),
+                roundedOutputSampleRate(), pitch, 1 << 16, pcm.loopStart() != 0);
+        return AudioPresentationCommand.SampleVoiceDescriptor.fromVoice(voice);
+    }
+
     public SampleBackedVoice fallbackSfx(
             long voiceId,
             String name,

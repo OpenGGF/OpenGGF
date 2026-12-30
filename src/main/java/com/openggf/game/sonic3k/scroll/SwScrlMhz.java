@@ -23,6 +23,9 @@ import com.openggf.level.scroll.compose.ScrollEffectComposer;
 public class SwScrlMhz extends AbstractZoneScrollHandler
         implements com.openggf.level.scroll.ScrollProjectionSource {
 
+    /** sub_5550C replaces the top $30 Plane A words with the forest scroll. */
+    public static final int CANOPY_LINES = 0x30;
+
     private final ScrollEffectComposer composer;
 
     public SwScrlMhz() {
@@ -98,7 +101,7 @@ public class SwScrlMhz extends AbstractZoneScrollHandler
             return;
         }
         short bgCameraScroll = negWord(bgCameraX);
-        int lineCount = Math.min(VISIBLE_LINES, 0x30);
+        int lineCount = Math.min(VISIBLE_LINES, CANOPY_LINES);
         for (int line = 0; line < lineCount; line++) {
             short bgScroll = (short) composer.packedScrollWordAt(line);
             composer.writePackedScrollWord(line, bgCameraScroll, bgScroll);
@@ -117,7 +120,7 @@ public class SwScrlMhz extends AbstractZoneScrollHandler
         int inset = state.centerNativeArenaCamera()
                 ? NativeViewportFraming.inset(GameServices.camera().getWidth()) : 0;
         int nativeCameraX = (cameraXCopy + inset) & 0xFFFF;
-        int lineCount = Math.min(VISIBLE_LINES, 0x30);
+        int lineCount = Math.min(VISIBLE_LINES, CANOPY_LINES);
         if ((short) (nativeCameraX - 0x4180) < -0x140) {
             // loc_555FC clears the BG words and leaves helper positions alone.
             for (int line = 0; line < lineCount; line++) {
@@ -168,7 +171,7 @@ public class SwScrlMhz extends AbstractZoneScrollHandler
             scratch.composer.setVscrollFactorBG(outputs.bgCameraY());
             scratch.composer.fillPackedScrollWords(
                     0, view.height(), negWord(view.cameraX()), negWord(outputs.bgCameraX()));
-            int lines = Math.min(view.height(), ship ? shipLines : arena ? 0x30 : 0);
+            int lines = Math.min(view.height(), ship ? shipLines : arena ? CANOPY_LINES : 0);
             for (int line = 0; line < lines; line++) {
                 short background = (short) scratch.composer.packedScrollWordAt(line);
                 scratch.composer.writePackedScrollWord(
@@ -182,7 +185,7 @@ public class SwScrlMhz extends AbstractZoneScrollHandler
                 int accumulator = (negWord(nativeX - 0x80) & 0xffff) << 16;
                 int step = computeEndBossPillarRampStep(nativeX);
                 boolean clear = (short) (nativeX - 0x4180) < -0x140;
-                for (int line = 0; line < Math.min(view.height(), 0x30); line++) {
+                for (int line = 0; line < Math.min(view.height(), CANOPY_LINES); line++) {
                     short foreground = (short) (scratch.composer.packedScrollWordAt(line) >>> 16);
                     scratch.composer.writePackedScrollWord(
                             line,

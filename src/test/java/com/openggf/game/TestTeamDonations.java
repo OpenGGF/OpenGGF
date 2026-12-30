@@ -171,6 +171,22 @@ class TestTeamDonations {
                 .request(GameId.S1, CharacterKey.SONIC).get(30, java.util.concurrent.TimeUnit.SECONDS);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"s2", "s3k"})
+    void borrowedTailsStandsOnGreenHillGrass(String donor) {
+        var fixture = boot(List.of("tails"), donor);
+        for (int i = 0; i < 40; i++) fixture.stepFrame(false, false, false, true, false);
+        fixture.stepIdleFrames(150);
+
+        var tails = fixture.sprite();
+        assertFalse(tails.getAir());
+        assertEquals(118, tails.getCentreX());
+        var pose = PlayerResidentBanks.displayedBounds(tails.getSpriteRenderer(),
+                PlayableSpriteInternalAccess.drawnMappingFrame(tails), false, false);
+        // Green Hill 1 at X=118 has its floor at Y=961 (Sonic stands at 942).
+        assertEquals(961, tails.getCentreY() + pose.maxY());
+    }
+
     @Test
     void tailsAndKnucklesKeepTheirOwnArtAndAbilitiesOnTheSameTeam() {
         var fixture = boot(List.of("tails", "knuckles"), "s2,s3k;save=s3k");
@@ -344,6 +360,36 @@ class TestTeamDonations {
     }
 
     @Test
+    void borrowedPeelOutStopsOnceOnCancellationAndLeavesIdleMusicAlone() throws Exception {
+        CdTestMedia.usaCue();
+        var fixture = boot(List.of("sonic"), "s1+charge=scd");
+        var audio = GameServices.audio();
+        var module = GameServices.module();
+        AudioManagerInternalAccess.installMatchedSource(audio, GameServices.rom().getRom(),
+                module.getAudioProfile(), module.getPolicies().audio());
+        fixture.stepIdleFrames(60);
+        var timeline = audio.commandTimeline();
+        int start = timeline.entryCount();
+        fixture.stepIdleFrames(3);
+        fixture.stepFrame(true, false, false, false, false);
+        fixture.stepFrame(true, false, false, false, true);
+        fixture.stepFrame(true, false, false, false, false);
+        audio.presentFrame(PresentationMode.FORWARD);
+        var held = audio.captureLogicalSnapshot().presentation();
+        fixture.stepIdleFrames(4);
+        audio.presentFrame(PresentationMode.FORWARD);
+        assertEquals(List.of(0x9C, 0xAB), timeline.entries().stream().skip(start)
+                .map(entry -> entry.command()).filter(AudioCommand.PlaySfx.class::isInstance)
+                .map(AudioCommand.PlaySfx.class::cast).filter(effect -> "scd".equals(effect.donorGameId()))
+                .map(AudioCommand.PlaySfx::sfxId).toList());
+        assertTrue(held.voices().stream().anyMatch(voice -> voice instanceof
+                com.openggf.audio.presentation.PresentationVoiceSnapshot.Sample sample && sample.looping()));
+        assertTrue(held.smpsLogical().sequencers().stream().noneMatch(entry -> entry.sfx()),
+                "The charge must leave cartridge music channels alone");
+        assertTrue(audio.captureLogicalSnapshot().presentation().voices().isEmpty());
+    }
+
+    @Test
     void nativeSonicCanChargeAndReleaseACdPeelOutWithoutBorrowingCdArt() throws Exception {
         CdTestMedia.usaCue();
         var fixture = boot(List.of("sonic"), "s1+charge=scd");
@@ -469,6 +515,27 @@ class TestTeamDonations {
             assertEquals(com.openggf.sprites.playable.SuperState.SUPER, controller.getState());
             assertEquals(scripts.getScriptCount(), player.getAnimationSet().getScriptCount());
         }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void soloSonicKeepsHisBluesWhenTransformingAgainMidFade() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"),
+                "s3k", Sonic3kZoneIds.ZONE_CNZ, 1);
+        fixture.stepIdleFrames(120);
+        var normal = sonicBlues();
+        var form = fixture.sprite().getSuperStateController();
+        form.debugActivate();
+        fixture.stepIdleFrames(60);
+        form.debugDeactivate();
+        fixture.stepIdleFrames(16);
+        assertNotEquals(normal, sonicBlues());
+
+        form.debugActivate();
+        fixture.stepIdleFrames(60);
+        form.debugDeactivate();
+        fixture.stepIdleFrames(40);
+        assertEquals(normal, sonicBlues());
     }
 
     @Test
@@ -1213,6 +1280,30 @@ class TestTeamDonations {
         fixture.stepIdleFrames(5);
         assertFalse(SpinDashState.isCharging(sonic));
         assertTrue(level.getObjectManager().isRemembered(monitor), "release breaks the monitor");
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void borrowedCdSonicShowsHisBallThroughoutASpinningSpringLaunch() throws Exception {
+        CdTestMedia.usaCue();
+        var sonic = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"), "scd").sprite();
+        var art = PlayerResidentBanks.presentationArt(sonic.getSpriteRenderer());
+        var roll = sonic.getAnimationSet().getScript(CdSonicAnimation.ROLL).frames();
+        // Spinning springs launch in Walk. Only the picture should change.
+        sonic.setAir(true);
+        sonic.setAnimationId(CdSonicAnimation.WALK);
+        sonic.setGSpeed((short) 1);
+        for (int angle = 1; angle < 256; angle += 4) {
+            sonic.setFlipAngle(angle);
+            sonic.getAnimationManager().update(angle / 4);
+            int drawn = PlayableSpriteInternalAccess.drawnMappingFrame(sonic);
+            assertTrue(roll.stream().anyMatch(frame ->
+                    art.mappingFrames().get(frame).equals(art.mappingFrames().get(drawn))
+                            && art.dplcFrames().get(frame).equals(art.dplcFrames().get(drawn))),
+                    "Expected a CD ball frame, got 0x" + Integer.toHexString(drawn));
+            assertEquals(CdSonicAnimation.WALK.id(), sonic.getAnimationId());
+            assertFalse(sonic.getRolling());
+        }
     }
 
     @Test

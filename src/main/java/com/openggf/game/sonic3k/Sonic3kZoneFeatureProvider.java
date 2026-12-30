@@ -19,6 +19,7 @@ import com.openggf.game.render.SpecialRenderEffect;
 import com.openggf.game.render.SpecialRenderEffectRegistry;
 import com.openggf.game.sonic3k.features.AizBattleshipRenderFeature;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.scroll.SwScrlMhz;
 import com.openggf.game.sonic3k.scroll.SwScrlSsz;
 import com.openggf.game.sonic3k.features.AizTransitionRenderFeature;
 import com.openggf.game.sonic3k.render.HczBgHighPriorityForegroundOverlayEffect;
@@ -36,6 +37,7 @@ import com.openggf.game.sonic3k.runtime.AizZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.CnzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.HczZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
+import com.openggf.game.sonic3k.runtime.MhzZoneRuntimeState;
 import com.openggf.game.sonic3k.events.Sonic3kCNZEvents;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GraphicsManager;
@@ -245,16 +247,25 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState;
     }
 
-    /**
-     * AIZ2_DoShipLoop (sonic3k.asm:105251-105272) writes Camera_X_pos + 4 to both
-     * Camera_min_X_pos and Camera_max_X_pos every frame of the battleship loop, and
-     * subtracts the $200 loop distance once it reaches Events_bg+$02. Those bounds are the
-     * moving screen, so a wide picture's margins show the scenery about to scroll in.
-     */
+    /** Only the events that carry both bounds along with the scrolling scene. */
     @Override public boolean nativeBoundsFollowAutoScroll() {
-        if (getFeatureZoneId() != Sonic3kZoneIds.ZONE_AIZ || !GameServices.hasRuntime()) return false;
-        AizZoneRuntimeState aizState = getAizState();
-        return aizState != null && aizState.isBattleshipAutoScrollActive();
+        if (!GameServices.hasRuntime()) return false;
+        return switch (getFeatureZoneId()) {
+            // AIZ2_DoShipLoop (sonic3k.asm:105251-105272) advances both limits
+            // by four pixels and wraps them with the camera every $200 pixels.
+            case Sonic3kZoneIds.ZONE_AIZ -> {
+                AizZoneRuntimeState aiz = getAizState();
+                yield aiz != null && aiz.isBattleshipAutoScrollActive();
+            }
+            case Sonic3kZoneIds.ZONE_MHZ -> GameServices.zoneRuntimeState() instanceof MhzZoneRuntimeState mhz
+                    && mhz.isEndBossAutoScrollActive();
+            // loc_59F3C advances both limits with the camera. Keep the checkpoint
+            // delay and the final room's restored bounds outside this exception.
+            case Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ -> getFeatureActId() == 0
+                    && GameServices.zoneRuntimeState() instanceof LrzZoneRuntimeState lrz
+                    && lrz.bossAct().autoscrollRoutine() >= 0 && GameServices.camera().getFrozen();
+            default -> false;
+        };
     }
 
     /**
@@ -573,6 +584,15 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 && state.isEndBossArenaBackgroundActive() ? state : null;
     }
 
+    @Override public int foregroundLinesFollowingBackground() {
+        var mhz = mhzChasePlaneState();
+        // sub_5550C puts the forest scroll on Plane A. Plane B's own top
+        // lines can already contain the independent pillar ramp.
+        return mhz != null && !mhz.isShipSequenceActive()
+                && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())
+                ? SwScrlMhz.CANOPY_LINES : 0;
+    }
+
     @Override public long foregroundDescriptorRevision() {
         if(!GameServices.hasRuntime())return 0;
         var mhz = mhzChasePlaneState();
@@ -625,7 +645,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             // loc_55380 streams the $180..$1AF canopy at layout X=$4000
             // into Plane A's $80..$AF ring rows. Camera Y=$280 exposes it
             // above the chase; sub_5550C scrolls that band with the forest.
-            boolean canopy = sourceY >= 0x280 && sourceY < 0x2B0;
+            boolean canopy = sourceY >= 0x280 && sourceY < 0x280 + SwScrlMhz.CANOPY_LINES;
             return GameServices.level().getForegroundTileDescriptorAtWorld(
                     canopy ? 0x4000 + (sourceX & 0x1FF) : sourceX,
                     canopy ? sourceY - 0x100 : sourceY);

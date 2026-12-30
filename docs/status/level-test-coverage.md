@@ -1,5 +1,10 @@
 # Level test coverage backlog
 
+`TestSonic1Gargoyle` checks both directions of fireball travel and the
+sprite flip before and after rewind reconstruction. It covers the object
+shared by Labyrinth and Scrap Brain Act 3. Full routes, donor characters
+and widescreen captures remain outside this check.
+
 The [Chemical Plant openings](../architecture/validation/levels/s2-cpz.md)
 check the displayed slope, steelwork and skyline in both Sonic 2 acts. Act 1
 also checks the ripple through Emerald Hill, the title screen and Level Select,

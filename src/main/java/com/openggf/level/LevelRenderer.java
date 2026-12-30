@@ -1495,13 +1495,22 @@ public final class LevelRenderer {
         if (!CameraPresentationAccess.hasMargin(lm.camera) || nativeCompetitionScroll != null || cinematicDraw) return;
         var base = currentScrollPresentation != null ? currentScrollPresentation
                 : LevelScrollPresentation.capture(lm, currentAdvancedRenderFrameState);
+        currentScrollPresentation = nativePresentation(base);
+        if (currentScrollPresentation.registers().perLineForeground() && !base.registers().perLineForeground()) {
+            currentAdvancedRenderFrameState = currentScrollPresentation.renderMode();
+        }
+    }
+
+    LevelScrollPresentation nativePresentation(LevelScrollPresentation base) {
         // The frozen or interpolated picture can precede the live camera. Framing
         // must use that picture's camera or a held background oscillates each tick.
         int inset = CameraPresentationAccess.inset(lm.camera, base.registers().cameraX());
         var sampled = boundsMask.sample();
-        currentScrollPresentation = base.insetForPresentation(inset, CameraPresentationAccess.centredInset(lm.camera),
+        int linkedLines = lm.zoneFeatureProvider instanceof com.openggf.game.internal.ForegroundDescriptorOverride owner
+                ? owner.foregroundLinesFollowingBackground() : 0;
+        return base.insetForPresentation(inset, CameraPresentationAccess.centredInset(lm.camera),
                 lm.camera.getWidth(), CameraPresentationAccess.width(lm.camera),
-                sampled != null ? sampled : LevelScrollPresentation.captureArenaMask(lm));
+                sampled != null ? sampled : LevelScrollPresentation.captureArenaMask(lm), linkedLines);
     }
 
     private LevelScrollPresentation scrollForDraw() {
@@ -1825,7 +1834,7 @@ public final class LevelRenderer {
      * otherwise silently drop registry-submitted writes such as the shared
      * boss hit-flash. No-op when the registry already resolved this frame.
      */
-    private void resolvePendingPaletteOwnershipWrites() {
+    void resolvePendingPaletteOwnershipWrites() {
         PaletteOwnershipRegistry registry = GameServices.paletteOwnershipRegistryOrNull();
         if (registry == null || lm.level == null) {
             return;

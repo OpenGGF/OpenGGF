@@ -11,6 +11,35 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 1**, fireballs from right-facing gargoyles in **Labyrinth Act 3**
+  and **Scrap Brain Act 3** now face the way they travel. Thanks to MILES!
+- With **Debug tools** on, pressing **E** or **Shift+E** to get the emeralds
+  now plays the checkpoint chime and keeps the music going, including in
+  Boss Rush. Thanks to MILES!
+- **Sonic CD’s Sonic** now curls into a ball when a spinning spring or ramp
+  sends him tumbling in Sonic 2 or Sonic 3 & Knuckles. He used to cycle through
+  unrelated poses, including drowning. Thanks to Q's Stuff!
+- In **Sonic 2**, the bushes in both acts of **Aquatic Ruin** no longer
+  cut off and pop back into view as you run in 21:9 or 32:9. The same fix
+  keeps the backgrounds scrolling smoothly in **Final Zone** and the original
+  revision of **Sonic 1**, and in **Hydrocity Act 2** and **IceCap Act 1**
+  in **Sonic 3 & Knuckles**.
+
+- Borrow **Tails** from Sonic 2 or Sonic 3 & Knuckles in **Sonic 1** and his feet
+  now touch the ground. He used to float four pixels above it. Thanks to Pumpkin Sonic!
+
+- In **Sonic 3 & Knuckles**, Sonic could stay grey or white if you went Super
+  or Hyper again while he was fading back to blue. He now gets his colours back.
+  Thanks to MILES!
+- The treetops line up with the trunks in **Mushroom Hill Act 2** during the
+  boss chase in Native widescreen. Thanks to TBirdMcG for spotting it! The dark
+  static at the edges of the screen also stays out of the chase in both
+  widescreen modes, including when the forest loops. The same fix applies
+  to the scrolling section before the Lava Reef boss.
+- Playing as **Sonic CD’s Sonic** in Sonic 1, Sonic 2 or Sonic 3 & Knuckles
+  no longer cuts parts out of the music when you stand still, spin dash or
+  use the Super Peel-Out. Thanks to HunterG-g7u for reporting it!
+
 - In **Sonic 3 & Knuckles**, you can now end a game while Angel Island is on fire
   and start Act 2 from Level Select without a crash. Thanks to Ralsei peluche!
 
@@ -72,6 +101,17 @@ under the matching area heading; see the
   brass nuts back to Tails for three upgrades and look for a hidden
   sticker in each of ten rooms. The original score uses instruments
   from your Sonic 3 & Knuckles game.
+
+- **Example mod captures** now use the loaded ROM for SMPS tracks that borrow
+  instruments from the game. If a track fails to prepare, the capture stops
+  before it can record the stock music by mistake.
+
+- In **Tractor Factor**, holding nitro against a wall in mid-air no longer sends
+  you through the floor or ceiling. Thanks to MILES for reporting it!
+- In **Boss Rush**, Super and Hyper colours keep cycling through pit stops between
+  bosses in the same act. If you transform during the stop, you finish changing
+  there too. Thanks to MILES!
+
 - In **Boss Rush**, you can keep jumping on the way out of Hydrocity and still reach
   the next boss. A Bubble Shield could make the same stretch last forever in Marble
   Garden too. Thanks to MILES for reporting the endless floor in Hydrocity!

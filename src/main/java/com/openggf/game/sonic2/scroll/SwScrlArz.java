@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.scroll;
 
 import com.openggf.game.GameServices;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.MovingBackgroundWindow;
 import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
@@ -109,6 +110,11 @@ public class SwScrlArz extends AbstractZoneScrollHandler implements ScrollProjec
         // and rows relative to the visible camera. Repeating the first
         // 512 pixels puts the opening bushes over unrelated paths.
         return getBgXActual();
+    }
+
+    @Override
+    public int getBgPeriodWidth() {
+        return MovingBackgroundWindow.width();
     }
 
     @Override
