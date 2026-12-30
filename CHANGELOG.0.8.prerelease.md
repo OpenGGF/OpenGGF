@@ -84,6 +84,10 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Example mod captures** now use the loaded ROM for SMPS tracks that borrow
+  instruments from the game. If a track fails to prepare, the capture stops
+  before it can record the stock music by mistake.
+
 - In **Tractor Factor**, holding nitro against a wall in mid-air no longer sends
   you through the floor or ceiling. Thanks to MILES for reporting it!
 - In **Boss Rush**, Super and Hyper colours keep cycling through pit stops between
