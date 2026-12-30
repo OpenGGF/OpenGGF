@@ -704,9 +704,8 @@ public class Sonic2SpecialStageRenderer {
                 && DEBUG_STRIP_X_OFFSETS[0] == 0 && DEBUG_STRIP_X_OFFSETS[1] == 0
                 && DEBUG_STRIP_X_OFFSETS[2] == 0 && DEBUG_STRIP_X_OFFSETS[3] == 0) {
             if (trackGrid == null) trackGrid = new StripGrid();
-            int shadow = Math.max(nativeIntensityPaletteBase, 0);
             if (trackGrid.append(graphicsManager, frameTiles, H32_TILES_X, SCREEN_CENTER_OFFSET,
-                    trackPatternBase, shadow, allTerrainShadow ? shadow : 0)) {
+                    trackPatternBase, allTerrainShadow ? nativeIntensityPaletteBase : 0)) {
                 graphicsManager.flushPatternBatch();
                 return;
             }
