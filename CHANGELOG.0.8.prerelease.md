@@ -31,9 +31,6 @@ under the matching area heading; see the
 - In **Angel Island Act 1** and **Boss Rush**, you and Fire Breath can
   only hit each other once it starts to drop. Thanks to MILES!
   Time Attack and online races keep the previous behaviour for all three fixes.
-  The sky is back to full brightness, moves in step with the track and has its
-  own colours from the first picture. The orange studs lost their small gaps.
-  **Sonic 1's** special stage background was one pixel off, and that is fixed too.
 
 - In **Sonic 3 & Knuckles**, dying as the forest catches fire in **Angel
   Island Act 1** no longer crashes the game when the title card comes back.
