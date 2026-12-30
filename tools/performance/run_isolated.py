@@ -130,6 +130,7 @@ def main(argv=None):
     parser.add_argument('--estimate-seconds', type=float, default=1800)
     parser.add_argument('--cores', type=int, default=4)
     parser.add_argument('--mem', default='4G')
+    parser.add_argument('--vram', help='GPU memory estimate for the rendered measurement only')
     for flag in ('--prepare', '--analyse'):
         parser.add_argument(flag, nargs=2, metavar=('SECONDS', 'COMMAND'),
                             help='Shared stage with its own estimate. Quote the command as one argument, no shell.')
@@ -160,7 +161,7 @@ def main(argv=None):
                 if status:
                     return status
             status = run_admitted(measure, str(root), str(args.cwd), str(args.audit_report), *command,
-                                  label='runtime-performance-measurement', exclusive=True,
+                                  label='runtime-performance-measurement', exclusive=True, vram=args.vram,
                                   est=f'{math.ceil(args.estimate_seconds)}s', **resources)
             if status or not analyse:
                 return status
