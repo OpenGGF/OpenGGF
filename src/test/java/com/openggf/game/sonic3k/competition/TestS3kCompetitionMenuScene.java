@@ -46,6 +46,19 @@ class TestS3kCompetitionMenuScene {
         records = new S3kCompetitionRecords(block);
     }
 
+    @Test void competitionVerifiesTheWholeCartridgeIncludingTheLastByte() throws IOException {
+        int last = reader.size() - 1;
+        RomByteReader prefix = reader.window(0, last);
+        RomByteReader changed = RomByteReader.fromBytes(new byte[] { (byte) (reader.readU8(last) ^ 1) });
+        try (Rom original = Rom.fromReader(reader.window(0x200000, 0x200000), "S3");
+             Rom joined = Rom.fromReader(RomByteReader.concat(prefix, reader.window(last, 1)), "lock-on");
+             Rom altered = Rom.fromReader(RomByteReader.concat(prefix, changed), "lock-on")) {
+            assertEquals(S3kCompetitionResources.ORIGINAL_S3, S3kCompetitionResources.identify(original));
+            assertEquals(S3kCompetitionResources.LOCKED_ON, S3kCompetitionResources.identify(joined));
+            assertThrows(IOException.class, () -> S3kCompetitionResources.identify(altered));
+        }
+    }
+
     @Test void owningRoutineOperandsAndEntireNativeCopyAndObjectRecordsAreVerified() throws Exception {
         int[][] lea = {{0xA982,0xAB48},{0xAC86,0xB0F4},{0xAD1C,0xB1F0},{0xAD26,0xB282},
                 {0xB400,0xB6C8},{0xB80C,0xBBAC},{0xB8AE,0xBB4A},{0xBCAE,0xBF96},
