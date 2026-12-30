@@ -8,11 +8,25 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
+  Thanks to MILES for spotting this!
+- In **Sonic 2**, rewinding to before the Death Egg Robot stomps or explodes
+  now stops the screen shaking. Rewind partway through and the shake lasts
+  just as long as it did the first time. Thanks to MILES for reporting this!
 - In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
   The conveyor belts in **Scrap Brain Act 2** carry them as well.
   Thanks to Wafi for reporting the fans!
+- In **Sonic 2**, Eggman’s window stays shut after you beat **Mecha Sonic**.
+  It used to disappear and leave a black hole in the wall. Thanks to MILES!
+- The boss music now carries on until you reach the **Death Egg Robot** in
+  **Sonic 2**. The stage music used to start up again partway through.
+  Thanks to MILES for spotting this!
 - In **Palmtree Panic**, changes in how far the scenery scrolls no longer make
   the engine send the same background to the graphics chip again.
+- In **Sonic 2**, the slot machine reels in **Casino Night** now fit inside
+  the red frame in widescreen and stay visible when you pause.
+  In two-player mode, you no longer see a second set of reels below the machine.
+  Thanks to Ralsei peluche for reporting this!
 
 ## Mods
 
@@ -23,6 +37,9 @@ under the matching area heading; see the
 ## Setup
 
 ## Android
+
+- You can now enter title screen codes by touch, including Level Select in
+  **Sonic 1** and **Sonic 2**. Thanks to Jayden for reporting this!
 
 ## Multiplayer
 

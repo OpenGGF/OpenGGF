@@ -753,6 +753,12 @@ The standalone Act 2 replay compares the later conveyor contact with the
 resulting object slot allocation. More player configurations and rewind at
 the range boundary remain open.
 
+The [S2 Mecha Sonic check](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestS2MechaSonicGraphRewind.java)
+starts in Death Egg, supplies the final hit and checks the music request and
+window slot through defeat, scrolling away, restoring the cleared room and
+replaying the fight. It also checks the published solo race exception.
+Other teams, donors, widths and a full timed attempt remain open.
+
 The S2 Death Egg Robot ($C7) has an
 [initial head contact check](../../src/test/java/com/openggf/tests/TestDEZDeathEggRobot.java),
 and complete-emerald campaign replay coverage for the ordinary fight route
