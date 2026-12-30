@@ -69,6 +69,33 @@ restored them in reverse and shuffled order and drew each twice per
 order. All 364 pictures matched the original forward renders and the
 control. This exercises the stage adapter separately from live rewind.
 
+## Avoiding redundant terrain setup
+
+Both the native fill and the projected backdrop check the same terrain
+resources. When the shader, quad, background and projected target are
+ready, there is no setup that needs a GL state save. Validate the
+context and atlas first, and retry any failed restoration. Preserve the
+pattern binding reset on both paths. The two palette preparations and
+the state protection around real drawing still run.
+
+I compared this change with the CPU grid alone at `a5ab9b70eb` on
+desktop GLES. After the first 440 ticks, each of the 520 Stage 1 and
+1,600 Stage 5 pictures saved two state captures, reducing six to four.
+The driver below the state cache received 62 fewer calls per picture,
+including 24 fewer queries. Mean calls fell from 372.8 to 310.8 and
+374.5 to 312.5 respectively. Draws and upload totals stayed identical.
+All seven recording comparisons, both scripted cadences and all 364
+pictures after snapshot restores matched the grid.
+
+[The resource tests](../../../../src/test/java/com/openggf/game/sonic2/specialstage/TestSonic2TerrainResourceReuse.java)
+exercise a failed sampler restoration, a replacement context identity,
+a logical width change from 320 to 400, retirement of only the projected
+framebuffer and caller state on both paths. I also switched to a second,
+unshared EGL context in a separate probe. It rejected submission and
+cleanup there and allowed both on returning to the original context.
+Both checks passed on GLES and desktop GL. Physical Android context loss
+and tablet performance still need device tests.
+
 ## Recheck
 
 Use the [deterministic instance comparison](../../../../src/test/java/com/openggf/graphics/TestGraphicsManagerPatternAtlasPageOrdering.java)
@@ -79,9 +106,9 @@ exactly once. Run the two render backends in separate JVMs.
 
 ```bash
 python3 tools/testing/maven_queue.py -Dmse=off -Dopenggf.headless.egl.api=es \
-  -Dtest=TestGraphicsManagerPatternAtlasPageOrdering,TestInstancedPatternRenderer,TestPatternRendererIngress test
+  -Dtest=TestSonic2TerrainResourceReuse,TestGraphicsManagerPatternAtlasPageOrdering,TestInstancedPatternRenderer,TestPatternRendererIngress test
 python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay \
-  -Dtest=TestSonic2SpecialStageTerrainPass,TestS2SpecialStage1TraceReplay,TestS2SpecialStage5TraceReplay,TestS2EhzHalfpipeRoundTripChain test
+  -Dtest=TestSonic2TerrainResourceReuse,TestSonic2SpecialStageTerrainPass,TestS2SpecialStage1TraceReplay,TestS2SpecialStage5TraceReplay,TestS2EhzHalfpipeRoundTripChain test
 ```
 
 For hardware comparisons, set the [diagnostic property](../../../../CONFIGURATION.md#strip-rendering-diagnostics)
