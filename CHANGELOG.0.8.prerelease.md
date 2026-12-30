@@ -12,6 +12,10 @@ under the matching area heading; see the
   The conveyor belts in **Scrap Brain Act 2** carry them as well.
   Thanks to Wafi for reporting the fans!
 
+- In **Sonic 2**, the slot machine reels in **Casino Night** now fit inside
+  the red frame in widescreen and stay visible when you pause.
+  Thanks to Ralsei peluche for reporting this!
+
 ## Mods
 
 - The hills and water on **Putt Putt Paradise**'s title screen now move

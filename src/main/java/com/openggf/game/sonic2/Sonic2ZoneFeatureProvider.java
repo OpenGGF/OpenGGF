@@ -3,6 +3,7 @@ package com.openggf.game.sonic2;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.level.objects.NativeSstSlotAccess;
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.ZoneFeatureProvider;
@@ -36,7 +37,7 @@ import com.openggf.game.sonic2.bumpers.CNZBumperManager;
 import com.openggf.game.sonic2.bumpers.CNZBumperSpawn;
 import com.openggf.game.sonic2.slotmachine.CNZSlotMachineManager;
 import com.openggf.game.sonic2.slotmachine.CNZSlotMachineRenderer;
-import com.openggf.graphics.GLCommandable;
+import com.openggf.graphics.SlotWindowGpuPass;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -125,11 +126,11 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
     private boolean wfzWindTunnelActive;
     private boolean wfzWindTunnelHolding;
 
-    // Deferred slot machine renders (queued during object phase, rendered after tilemap)
-    // Each entry: {worldX, worldY, offsetX, offsetY} - offset values are from cage to display
-    private static final int SLOT_RENDER_STRIDE = 4;
-    private int[] pendingSlotRenders = new int[16];
-    private int pendingSlotRenderCount;
+    // The windows are part of the foreground. Sprite preparation can be skipped,
+    // repeated or run well ahead of drawing (including for Native's side margins).
+    private record SlotDisplay(int x, int y) {}
+    private final List<SlotDisplay> slotDisplays = new java.util.ArrayList<>();
+    private com.openggf.level.Level slotLayout;
     private final SpecialRenderEffect cnzSlotOverlayEffect = new SpecialRenderEffect() {
         @Override
         public SpecialRenderEffectStage stage() {
@@ -138,7 +139,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
 
         @Override
         public void render(SpecialRenderEffectContext context) {
-            renderCnzSlotOverlay(context.camera());
+            renderCnzSlotOverlay(context);
         }
     };
     // The near bushes scroll on the rear plane (SwScrl_ARZ, s2.asm:17676-17712).
@@ -281,7 +282,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
             if (cnzSlotsShaderProgram == null) {
                 try {
                     cnzSlotsShaderProgram = new ShaderProgram(
-                            ShaderProgram.FULLSCREEN_VERTEX_SHADER, CNZ_SLOTS_SHADER_PATH);
+                            SlotWindowGpuPass.VERTEX_SHADER, CNZ_SLOTS_SHADER_PATH);
                     cnzSlotMachineRenderer.setShader(cnzSlotsShaderProgram);
                 } catch (IOException failure) {
                     throw new UncheckedIOException("Failed to load CNZ slot shader", failure);
@@ -385,31 +386,27 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         objects.addDynamicObjectAtSlot(new WaterSurfaceObjectInstance(second), SECOND_WATER_SURFACE_SLOT);
     }
 
-    /**
-     * Request a slot machine display render at the given world position.
-     * Called by PointPokey objects during the object render phase.
-     * Actual rendering is deferred to render() which runs after the tilemap.
-     *
-     * @param worldX  Cage center X position (world coordinates)
-     * @param worldY  Cage center Y position (world coordinates)
-     * @param offsetX X offset from cage center to slot display center
-     * @param offsetY Y offset from cage center to slot display top-left
-     */
-    public void requestSlotRender(int worldX, int worldY, int offsetX, int offsetY) {
-        int offset = pendingSlotRenderCount * SLOT_RENDER_STRIDE;
-        if (offset + SLOT_RENDER_STRIDE > pendingSlotRenders.length) {
-            pendingSlotRenders = java.util.Arrays.copyOf(pendingSlotRenders, pendingSlotRenders.length * 2);
-        }
-        pendingSlotRenders[offset] = worldX;
-        pendingSlotRenders[offset + 1] = worldY;
-        pendingSlotRenders[offset + 2] = offsetX;
-        pendingSlotRenders[offset + 3] = offsetY;
-        pendingSlotRenderCount++;
+    /** Register a foreground window at its top-left world pixel for this layout. */
+    public void registerSlotDisplay(int x, int y) {
+        slotDisplays.add(new SlotDisplay(x, y));
     }
 
-    int[] pendingSlotRenderStorage() { return pendingSlotRenders; }
-    int pendingSlotRenderCount() { return pendingSlotRenderCount; }
-    void clearPendingSlotRenders() { pendingSlotRenderCount = 0; }
+    private void locateSlotDisplays(LevelManager level) {
+        var layout = level.getCurrentLevel();
+        if (layout == slotLayout) return;
+        if (slotLayout != null) slotDisplays.clear();
+        slotLayout = layout;
+        if (layout == null) return;
+        for (var cage : layout.getObjects()) {
+            if (cage.objectId() != Sonic2ObjectIds.POINT_POKEY || cage.subtype() != 1) continue;
+            // The display can be above or below ObjD6. The locator returns the
+            // centre of its first 8x8 pattern, four pixels in from either edge.
+            int[] offset = level.findPatternOffset(cage.x(), cage.y(),
+                    CNZSlotMachineRenderer.SLOT_TILE_MIN, CNZSlotMachineRenderer.SLOT_TILE_MAX, 128);
+            registerSlotDisplay(cage.x() + (offset == null ? CNZSlotMachineRenderer.DEFAULT_OFFSET_X : offset[0] - 4),
+                    cage.y() + (offset == null ? CNZSlotMachineRenderer.DEFAULT_OFFSET_Y : offset[1] - 4));
+        }
+    }
 
     @Override
     public void render(Camera camera, int frameCounter) {
@@ -446,39 +443,26 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         }
     }
 
-    private void renderCnzSlotOverlay(Camera camera) {
-        if (pendingSlotRenderCount == 0) {
-            return;
-        }
-        try {
+    private void renderCnzSlotOverlay(SpecialRenderEffectContext context) {
+        var graphics = context.graphicsManager();
+        if (graphics.isHeadlessMode() || cnzSlotMachineManager == null) return;
+        var level = context.levelManager();
+        locateSlotDisplays(level);
+        int left = LevelArtInternalAccess.foregroundLeft(level);
+        int top = LevelArtInternalAccess.foregroundTop(level);
+        int width = CameraPresentationAccess.width(context.camera());
+        for (int i = 0; i < slotDisplays.size(); i++) {
+            SlotDisplay display = slotDisplays.get(i);
+            int x = display.x() - left;
+            int y = display.y() - top;
+            if (x <= -SlotWindowGpuPass.WIDTH || x >= width
+                    || y <= -SlotWindowGpuPass.HEIGHT || y >= context.camera().getHeight()) continue;
+
             initializeSlotDisplay();
-            if (cnzSlotMachineRenderer == null || !cnzSlotMachineRenderer.isInitialized()) return;
-            GraphicsManager graphicsManager = GameServices.graphics();
-            if (!graphicsManager.isHeadlessMode() && cnzSlotMachineManager != null) {
-                Integer paletteTextureId = graphicsManager.getCombinedPaletteTextureId();
-                if (paletteTextureId != null) {
-                    for (int i = 0; i < pendingSlotRenderCount; i++) {
-                        int pos = i * SLOT_RENDER_STRIDE;
-                        int screenX = pendingSlotRenders[pos] - camera.getX();
-                        int screenY = pendingSlotRenders[pos + 1] - camera.getY();
-                        int offsetX = pendingSlotRenders[pos + 2];
-                        int offsetY = pendingSlotRenders[pos + 3];
-                        GLCommandable cmd = cnzSlotMachineRenderer.createRenderCommand(
-                                cnzSlotMachineManager,
-                                screenX,
-                                screenY,
-                                paletteTextureId,
-                                offsetX,
-                                offsetY
-                        );
-                        if (cmd != null) {
-                            graphicsManager.registerCommand(cmd);
-                        }
-                    }
-                }
-            }
-        } finally {
-            clearPendingSlotRenders();
+            Integer palette = graphics.getCombinedPaletteTextureId();
+            if (palette == null) return;
+            var command = cnzSlotMachineRenderer.createRenderCommand(cnzSlotMachineManager, x, y, palette, 0, 0);
+            if (command != null) graphics.registerCommand(command);
         }
     }
 
@@ -620,7 +604,8 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
         cnzBumperManager = null;
         cnzSlotMachineManager = null;
         pendingSlotArt = null;
-        clearPendingSlotRenders();
+        slotLayout = null;
+        slotDisplays.clear();
         if (cnzSlotMachineRenderer != null) {
             cnzSlotMachineRenderer.cleanup();
             cnzSlotMachineRenderer = null;

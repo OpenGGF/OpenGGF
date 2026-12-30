@@ -18,11 +18,7 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.lwjgl.opengl.GL11.*;
-import static org.lwjgl.opengl.GL13.*;
-import static org.lwjgl.opengl.GL15.*;
-import static org.lwjgl.opengl.GL20.*;
-import static org.lwjgl.opengl.GL30.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.mockito.Mockito.*;
 
 /** Opt-in native ROM rendering: requires a core context and absolute S2/S3K ROM properties. */
@@ -65,7 +61,7 @@ class TestSlotWindowGpuPassNative {
                             slots.init(rom);
                             assertTrue(slots.isInitialized());
                         } else {
-                            shader = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER,
+                            shader = new ShaderProgram(SlotWindowGpuPass.VERTEX_SHADER,
                                     "shaders/shader_cnz_slots.glsl");
                             cnz.setShader(shader);
                             cnz.init(rom);
