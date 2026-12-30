@@ -8,7 +8,7 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
 /** Desktop GL binding. LWJGL holds the capabilities of the current context. */
-public final class LwjglGlDriver implements GlDriver {
+public class LwjglGlDriver implements GlDriver {
     @Override public void initializeContext() {
         GL.createCapabilities();
     }

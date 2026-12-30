@@ -76,7 +76,7 @@ TRACE_GAMES = {
                      "lz1", "lz2", "lz3", "slz1", "slz2", "slz3", "sbz1", "sbz2", "sbz3", "fz"]),
     "s2": ("Sonic 2", ["ehz1_fullrun", "cpz", "cpz2", "arz", "arz2", "cnz", "cnz2", "htz", "htz2",
                      "mcz", "mcz2", "ooz", "ooz2", "mtz", "mtz2", "mtz3", "scz", "wfz",
-                     "dez_ending", "special_stage"]),
+                     "dez_ending"]),  # Special stages have their own reader. See level_suite.py.
     "s3k": ("Sonic 3 & Knuckles", ["aiz", "hcz", "mgz", "cnz", "fbz", "icz", "lbz", "mhz", "soz", "lrz",
                                   "hpz", "hpz22", "ssz", "dez", "ddz"]),
 }
@@ -131,12 +131,17 @@ def java_command(case, csv_path, jfr_path, jfc, method_trace=None):
         trace = f",method-trace={method_trace}" if method_trace else ""
         cmd.append(f"-XX:StartFlightRecording=settings={jfc},filename={jfr_path},dumponexit=true{trace}")
     cmd += ["-cp", cp]
-    if case["kind"] == "trace":
+    if case["kind"] == "opening":
+        cmd += ["com.openggf.tools.RouteFrameBudgetProbe", "--game", case["game"], "--opening",
+                "--zone", str(case["zone"]), "--act", str(case["act"]), "--main", case["main"],
+                "--sidekick", "", "--rewind", "--audio", "--frames", str(case["frames"]),
+                "--frame-log", str(csv_path)] + case["extra"]
+    elif case["kind"] == "trace":
         cmd += ["com.openggf.tools.TraceBenchmarkTool", "--trace", case["path"], "--mode", "full",
                 "--warmup-frames", "0", "--measure-frames", "200000", "--iterations", "1",
                 "--rewind", "--frame-log", str(csv_path)]
     else:
-        cmd += ["com.openggf.tools.RouteFrameBudgetProbe", "--game", "s3k", "--route", case["path"],
+        cmd += ["com.openggf.tools.RouteFrameBudgetProbe", "--game", case["game"], "--route", case["path"],
                 "--zone", str(case["zone"]), "--act", str(case["act"]),
                 "--main", case["main"], "--sidekick", case["sidekick"],
                 "--rewind", "--audio", "--frame-log", str(csv_path)] + case["extra"]
@@ -201,6 +206,11 @@ def cmd_run(args):
 
 # ---------------------------------------------------------------- summarise
 
+# Optional probe columns are measurements or observations, never profiler sections.
+DETAIL_COLUMNS = set("""start_ns work_ns thread_ns step_ns step_cpu_ns paint_ns finish_ns upload_ns
+    upload_max_ns upload_calls texture_bytes buffer_bytes unpack_bytes draw_calls mode level_tick
+    main_x main_y x_speed y_speed ground_speed rng rings score has_player""".split())
+
 BASE_TRACE = {"measured_frame", "trace_index", "act", "frame_ms", "epoch_us", "wall_ms", "alloc_kb", "gc_count", "gc_ms",
               "zone", "player_x", "trace_x", "player_y", "trace_y", "camera_x", "camera_y"}
 BASE_ROUTE = {"frame", "epoch_us", "wall_ms", "step_ms", "render_ms", "alloc_kb", "gc_count", "gc_ms",
@@ -222,7 +232,7 @@ def load_csv(path):
         rows = [r for r in reader if r]
     cols = {name: i for i, name in enumerate(header)}
     kind = "trace" if "trace_index" in cols else "route"
-    base = BASE_TRACE if kind == "trace" else BASE_ROUTE
+    base = (BASE_TRACE if kind == "trace" else BASE_ROUTE) | DETAIL_COLUMNS
     sections = [h for h in header if h not in base]
     return kind, cols, sections, rows
 

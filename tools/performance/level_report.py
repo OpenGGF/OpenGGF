@@ -1,0 +1,473 @@
+#!/usr/bin/env python3
+"""Find frame-budget misses and repeated spikes in one or more level_suite batches.
+
+Origin: December 2026 Android hitch investigation and iOS headless benchmark.
+Inputs: the suite.json manifests, their frame logs and probe logs. No game media
+or GL context is required for reporting. See docs/guide/contributing/testing.md#reproducing-a-slow-frame.
+"""
+import argparse
+from collections import Counter, defaultdict
+import csv
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import sys
+
+import level_suite as suite
+import level_sweep as sweep
+
+# A budget applies to measured work. Start gaps include waiting between steps.
+NS = 1_000_000
+KIB = 1024
+TIMES = ("work", "thread", "step", "step_cpu", "paint", "finish", "upload", "upload_max")
+BYTES = ("texture", "buffer", "unpack")
+# Absolute increase from the previous frame AND at least a doubling. Use raw
+# units so a formatted value at the boundary cannot change classification.
+JUMPS = {"thread": 2 * NS, "step_cpu": 2 * NS, "upload": NS, "finish": 2 * NS,
+         "client": 128 * KIB, "texture": 128 * KIB, "buffer": 128 * KIB, "unpack": 128 * KIB}
+EVENT_FIELDS = ("id run frame trace_index phase scene previous_mode zone act mode level_tick main_x main_y flags "
+                "work_ms thread_ms step_ms step_cpu_ms paint_ms finish_ms upload_ms upload_max_ms "
+                "upload_calls draw_calls texture_bytes buffer_bytes client_bytes unpack_bytes "
+                "alloc_kb gc_count gc_ms next_start_ms between_ms top_section section_ms").split()
+RECUR_FIELDS = "id phase scene signal frame runs low high unit previous_mode zone act mode level_tick main_x main_y top_section".split()
+
+
+def distribution(values, divisor=1):
+    if not values:
+        return None
+    v = sorted(values)
+    return {label: round(v[math.ceil(len(v) * fraction) - 1] / divisor, 4)
+            for label, fraction in (("p50", .50), ("p95", .95), ("p99", .99), ("max", 1))}
+
+
+def longest_streak(values):
+    peak = current = 0
+    for hit in values:
+        current = current + 1 if hit else 0
+        peak = max(current, peak)
+    return peak
+
+
+def window(series, begin, end, paced):
+    if begin >= end:
+        return None
+    work = series["work"][begin:end]
+    # Attribute a gap to the preceding frame, including the one crossing the cut.
+    gaps = series["gap"][begin:end]
+    misses = [t * 60 > 10**9 for t in work]
+    result = dict(frames=len(work), over60=sum(misses), over120=sum(t * 120 > 10**9 for t in work),
+                  longest_over60=longest_streak(misses), intervals=len(gaps),
+                  next_start_ms=distribution(gaps, NS),
+                  between_ms=distribution(series["between"][begin:end], NS),
+                  uneven=sum(abs(t * 60 - 10**9) > 180 * NS for t in gaps) if paced else None)
+    for k in TIMES:
+        result[k + "_ms"] = distribution(series[k][begin:end], NS)
+    for k in (*BYTES, "client"):
+        result[k + "_kib"] = distribution(series[k][begin:end], KIB)
+    for k in ("upload_calls", "draw_calls", "alloc_kb"):
+        result[k] = distribution(series[k][begin:end])
+    result["gc_frames"] = sum(x > 0 for x in series["gc_count"][begin:end])
+    return result
+
+
+def signals(series, i, paced):
+    if series["work"][i] * 60 > 10**9:
+        yield "work"
+    if series["gc_count"][i]:
+        yield "gc"
+    if series["alloc_kb"][i] >= sweep.RELOAD_KB:
+        yield "allocation"
+    if i < len(series["gap"]):
+        if paced and abs(series["gap"][i] * 60 - 10**9) > 180 * NS:
+            yield "cadence"
+        if not paced and series["between"][i] >= 2 * NS:
+            yield "between"
+    if i:
+        for name, increase in JUMPS.items():
+            now, before = series[name][i], series[name][i - 1]
+            if now >= 2 * before and now - before >= increase:
+                yield name
+
+
+def scenes(rows):
+    """A held direction can lead back to the title and then an unrelated demo."""
+    last = None
+    returned = False
+    for row in rows:
+        mode = row["mode"]
+        if returned:
+            label = "after-title"
+        elif last is None:
+            label = "initial"
+        elif (mode != last["mode"] or row["zone"] != last["zone"] or row["act"] != last["act"]
+              or (mode == "LEVEL" and int(row["level_tick"]) < int(last["level_tick"]))):
+            label = "change"
+        elif mode == "LEVEL":
+            label = "level"
+        elif mode in ("SPECIAL_STAGE", "BONUS_STAGE"):
+            label = "stage"
+        else:
+            label = "other"
+        yield label
+        returned |= mode in ("TITLE_SCREEN", "MASTER_TITLE_SCREEN")
+        last = row
+
+
+def scene_counts(labels, work, cut):
+    by_scene = defaultdict(list)
+    for label, value in zip(labels[cut:], work[cut:]):
+        by_scene[label].append(value)
+    return {name: dict(frames=len(values), over60=sum(v * 60 > 10**9 for v in values),
+                       work_ms=distribution(values, NS)) for name, values in by_scene.items()}
+
+
+def peaks(series, cut):
+    """Envelope of actual measured maxima and their frame numbers for the offline chart."""
+    end = len(series["work"])
+    size = max(1, math.ceil((end - cut) / 96))
+    result = {"width": size}
+    for k in ("work", "thread", "step_cpu", "finish", "upload", "client"):
+        values = series[k]
+        result[k] = []
+        for first in range(cut, end, size):
+            peak = max(range(first, min(end, first + size)), key=values.__getitem__)
+            result[k].append([peak, round(values[peak] / (KIB if k == "client" else NS), 4)])
+    return result
+
+
+def observations(case, item, rows, warmup, paced):
+    """Keep detailed rows only for leads. Profiler sections may overlap the GL timings."""
+    kind = case["kind"]
+    header = list(rows[0])
+    base = sweep.BASE_TRACE if kind == "trace" else sweep.BASE_ROUTE
+    sections = [k for k in header if k not in base | sweep.DETAIL_COLUMNS]
+    progress = sweep.progress(kind, {k: i for i, k in enumerate(header)}, [list(row.values()) for row in rows])
+    if "on_route_pct" in progress:
+        progress["on_route_pct"] = round(progress["on_route_pct"], 3)
+    if kind == "trace":
+        start_row = int(rows[0]["trace_index"])
+        progress["first_trace_index"] = start_row
+        progress["unlogged_rows_between_steps"] = int(rows[-1]["trace_index"]) - start_row + 1 - len(rows)
+    progress["modes"] = dict(Counter(row["mode"] for row in rows))
+    progress["absent_player"] = sum(row["has_player"] != "1" for row in rows)
+    series = {k: [int(row[k + "_ns"]) for row in rows] for k in ("start", *TIMES)}
+    for k in BYTES:
+        series[k] = [int(row[k + "_bytes"]) for row in rows]
+    for k in ("gc_count", "draw_calls", "upload_calls"):
+        series[k] = [int(row[k]) for row in rows]
+    series["alloc_kb"] = [float(row["alloc_kb"]) for row in rows]
+    series["client"] = [t + b for t, b in zip(series["texture"], series["buffer"])]
+    series["gap"] = [b - a for a, b in zip(series["start"], series["start"][1:])]
+    series["between"] = [g - w for g, w in zip(series["gap"], series["work"])]
+    cut = min(len(rows), warmup)
+    labels = list(scenes(rows))
+    # Count cells reached by the leader during live level play. Menus,
+    # absent players and later title demos must not increase this measure.
+    cells = {(row["zone"], row["act"], int(row["main_x"]) // 16, int(row["main_y"]) // 16)
+             for row, label in zip(rows, labels) if label == "level" and row["has_player"] == "1"}
+    progress["level_cells"] = len(cells)
+    report = dict(run=item["repeat"], frames=len(rows), progress=progress,
+                  scenes=scene_counts(labels, series["work"], cut), peaks=peaks(series, cut),
+                  initial_offset_ms=round(series["start"][0] / NS, 4),
+                  cold=window(series, 0, cut, paced), steady=window(series, cut, len(rows), paced))
+    events = []
+    for i, row in enumerate(rows):
+        flags = list(signals(series, i, paced))
+        if not flags:
+            continue
+        event = {k: row[k] for k in EVENT_FIELDS if k in row}
+        top = max(sections, key=lambda k: float(row[k]), default=None)
+        event.update(id=case["id"], run=item["repeat"], frame=i, phase="cold" if i < cut else "steady",
+                     scene=labels[i], previous_mode=rows[i - 1]["mode"] if i else None,
+                     flags=" ".join(flags), top_section=top, section_ms=row[top] if top else None,
+                     client_bytes=series["client"][i])
+        for k in TIMES:
+            event[k + "_ms"] = round(series[k][i] / NS, 6)
+        if i < len(series["gap"]):
+            event.update(next_start_ms=series["gap"][i] / NS, between_ms=series["between"][i] / NS)
+        events.append(event)
+    return report, events
+
+
+def signal_value(event, signal):
+    if signal in ("client", *BYTES):
+        return int(event[signal + "_bytes"]) / KIB, "KiB"
+    if signal == "allocation":
+        return float(event["alloc_kb"]), "KiB"
+    if signal == "gc":
+        return int(event["gc_count"]), "collections"
+    field = "next_start_ms" if signal == "cadence" else signal + "_ms"
+    return event[field], "ms"
+
+
+def recurring(events, tolerance=2):
+    """Match a signal once per run within a two-frame window, never across the warmup cut."""
+    groups = defaultdict(list)
+    for event in events:
+        for signal in event["flags"].split():
+            groups[(event["phase"], event["scene"], signal)].append(event)
+    for (phase, scene, signal), hits in groups.items():
+        hits.sort(key=lambda x: x["frame"])
+        i = 0
+        while i < len(hits):
+            first = hits[i]
+            j = i
+            values = {}
+            while j < len(hits) and hits[j]["frame"] <= first["frame"] + tolerance:
+                value, unit = signal_value(hits[j], signal)
+                run = hits[j]["run"]
+                values[run] = max(values.get(run, 0), value)
+                j += 1
+            if len(values) < 2:
+                i += 1
+                continue
+            row = {k: first[k] for k in ("id", "frame", "zone", "act", "mode", "level_tick",
+                                         "previous_mode", "main_x", "main_y", "top_section")}
+            row.update(phase=phase, scene=scene, signal=signal, runs=len(values), low=round(min(values.values()), 4),
+                       high=round(max(values.values()), 4), unit=unit)
+            yield row
+            i = j
+
+
+def read_batch(directory):
+    data = json.loads((directory / "suite.json").read_text())
+    ids = [c["id"] for c in data["cases"]]
+    if (data["version"] != 1 or data["repeat"] < 1 or not ids or len(set(ids)) != len(ids)
+            or not all(re.fullmatch("[a-z0-9_-]+", name) for name in ids)):
+        raise ValueError(f"invalid suite manifest in {directory}")
+    runs = {}
+    for item in data["runs"]:
+        key = item["id"], item["repeat"]
+        if (key[0] not in ids or not 1 <= key[1] <= data["repeat"]
+                or key in runs or item["name"] != "%s-r%d" % key):
+            raise ValueError(f"unexpected or duplicate run in {directory}")
+        runs[key] = item
+    return data, runs
+
+
+def read_frames(directory, case, item):
+    if item["status"] != "ok":
+        raise ValueError(item.get("error", "unsuccessful probe"))
+    path = directory / (item["name"] + ".csv")
+    if item["sha256"] != suite.sha256(path):
+        raise ValueError("frame log checksum changed")
+    rows = suite.checked_frames(path, item["frames"])
+    if ((case["kind"] == "opening" and len(rows) != case["frames"])
+            or (case["kind"] == "trace") != ("trace_index" in rows[0])):
+        raise ValueError("unexpected capture length or layout")
+    if hashlib.sha256(suite.state_bytes(rows)).hexdigest() != item["state_sha256"]:
+        raise ValueError("state checksum changed")
+    return rows
+
+
+def analyse_case(directory, case, runs, options, warmup, writer):
+    entry = dict(id=case["id"], kind=case["kind"], runs=[], errors=[], recurring={})
+    controls = set()
+    events = []
+    for rep in range(1, options["repeat"] + 1):
+        item = runs.get((case["id"], rep))
+        try:
+            if item is None:
+                raise ValueError("missing run")
+            rows = read_frames(directory, case, item)
+            report, hits = observations(case, item, rows, warmup, options["paced"])
+            # Include missing leaders and skipped input rows in the repeat check.
+            drive = hashlib.sha256(json.dumps(case, sort_keys=True).encode())
+            if case["kind"] != "opening":
+                drive.update(item["movie_sha256"].encode())
+            for row in rows:
+                drive.update((row["has_player"] + "," + row.get("trace_index", "") + "\n").encode())
+            controls.add((item["state_sha256"], drive.digest(), item["renderer"], item["module"]))
+            del rows
+        except (ValueError, OSError, csv.Error, KeyError) as error:
+            entry["errors"].append(f"run {rep} — {error}")
+            continue
+        report.update(state_sha256=item["state_sha256"], drive_sha256=drive.hexdigest(),
+                      renderer=item["renderer"], module=item["module"])
+        writer.writerows(hits)
+        events.extend(hits)
+        entry["runs"].append(report)
+    if entry["errors"] or not options["completed"]:
+        status = "incomplete"
+    elif len(controls) != 1:
+        status = "different"
+    elif options["repeat"] == 1:
+        status = "single"
+    else:
+        status = "matched"
+    entry["status"] = status
+    leads = list(recurring(events)) if status == "matched" else []
+    steady = [hit for hit in leads if hit["phase"] == "steady"]
+    entry["recurring"] = dict(Counter(hit["signal"] for hit in steady))
+    entry["by_scene"] = dict(Counter(hit["scene"] for hit in steady if hit["signal"] == "work"))
+    entry["repeated_work_ms"] = max((hit["low"] for hit in steady if hit["signal"] == "work"), default=None)
+    # Keep a small, navigable sample in the page. The CSV retains every match.
+    examples = {}
+    for hit in steady:
+        key = (hit["signal"], hit["scene"] if hit["signal"] == "work" else "")
+        if key not in examples or hit["low"] > examples[key]["low"]:
+            examples[key] = hit
+    entry["examples"] = list(examples.values())
+    return entry, leads
+
+
+def analyse(sources, out, warmup):
+    batches = []
+    names = set()
+    common = None
+    for folder in sources:
+        manifest, runs = read_batch(folder)
+        settings = {k: manifest[k] for k in ("revision", "dirty", "audio", "rewind", "paced", "repeat", "limit", "java")}
+        settings["java"] = suite.java_version(settings["java"])
+        settings["jfr"] = manifest.get("jfr", False)
+        if common is not None and settings != common:
+            raise ValueError("run settings or revisions differ, report the batches separately")
+        common = settings
+        ids = {c["id"] for c in manifest["cases"]}
+        if ids & names:
+            raise ValueError("each case must come from a single batch")
+        names.update(ids)
+        batches.append((folder, manifest, runs))
+    result = dict(settings=common, warmup=warmup, cases=[])
+    out.mkdir(parents=True, exist_ok=False)
+    with (out / "events.csv").open("w", newline="") as all_hits, (out / "repeated.csv").open("w", newline="") as repeat:
+        writer = csv.DictWriter(all_hits, fieldnames=EVENT_FIELDS)
+        repeats = csv.DictWriter(repeat, fieldnames=RECUR_FIELDS)
+        writer.writeheader()
+        repeats.writeheader()
+        for folder, manifest, runs in batches:
+            for case in manifest["cases"]:
+                summary, leads = analyse_case(folder, case, runs, manifest, warmup, writer)
+                result["cases"].append(summary)
+                repeats.writerows(leads)
+    result["counts"] = dict(Counter(c["status"] for c in result["cases"]))
+    result["frames"] = sum(r["frames"] for c in result["cases"] for r in c["runs"])
+    suite.write_json(out / "report.json", result)
+    template = Path(__file__).with_name("level_report.html").read_text()
+    payload = json.dumps(result, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
+    (out / "index.html").write_text(template.replace("/*REPORT*/", payload))
+    return result
+
+
+def comparison(before, after, output):
+    """Write repeat ranges. A non-overlapping range is a lead to check, not a significance test."""
+    keys = ("audio", "rewind", "paced", "limit", "java", "jfr")
+    if before["warmup"] != after["warmup"] or any(before["settings"][k] != after["settings"][k] for k in keys):
+        raise ValueError("different measurement settings or Java runtime")
+    a, b = ({c["id"]: c for c in d["cases"]} for d in (before, after))
+    writer = csv.writer(output)
+    writer.writerow(["id", "metric", "before_low", "before_high", "after_low", "after_high", "range"])
+    skipped = 0
+    for name in sorted(a.keys() | b.keys()):
+        reason = ""
+        if name not in a or name not in b:
+            reason = "missing case"
+        elif a[name]["status"] != "matched" or b[name]["status"] != "matched":
+            reason = "unmatched repeats"
+        else:
+            old, new = a[name]["runs"], b[name]["runs"]
+            controls = {(r["state_sha256"], r["drive_sha256"], r["renderer"], r["module"]) for r in old + new}
+            if len(controls) != 1:
+                reason = "different workload or renderer"
+            elif any(r["steady"] is None for r in old + new):
+                reason = "no post-warmup frames"
+        if reason:
+            writer.writerow([name, "", "", "", "", "", reason])
+            skipped += 1
+            continue
+
+        def metrics(run):
+            steady = run["steady"]
+            live = sum(x["over60"] for k, x in run["scenes"].items() if k in ("level", "stage"))
+            values = {"in_play_misses": live, "all_misses": steady["over60"],
+                      "client_kib_max": steady["client_kib"]["max"]}
+            for k in ("work_ms", "thread_ms", "step_cpu_ms", "paint_ms", "finish_ms", "upload_ms"):
+                values[k + "_p99"] = steady[k]["p99"]
+            if steady["uneven"] is not None:
+                values["uneven"] = steady["uneven"]
+            return values
+
+        left, right = ([metrics(r) for r in runs] for runs in (old, new))
+        for key in left[0]:
+            x, y = sorted(r[key] for r in left), sorted(r[key] for r in right)
+            change = "higher" if y[0] > x[-1] else "lower" if y[-1] < x[0] else "overlap"
+            writer.writerow([name, key, x[0], x[-1], y[0], y[-1], change])
+    return skipped
+
+
+def timing(path, warmup):
+    """Read the one-based frame,ns,workNs recording from the rendered benchmark."""
+    with path.open(newline="") as stream:
+        rows = list(csv.DictReader(stream, strict=True))
+    if len(rows) < 2:
+        raise ValueError("need at least two timing rows")
+    start, work = [], []
+    for i, row in enumerate(rows, 1):
+        t, w = int(row["ns"]), int(row["workNs"])
+        if int(row["frame"]) != i or w <= 0 or t < (start[-1] + work[-1] if start else 0):
+            raise ValueError(f"invalid start or duration at frame {i}")
+        start.append(t)
+        work.append(w)
+
+    def span(begin, end):
+        if begin >= end:
+            return None
+        gaps = [start[j+1] - start[j] for j in range(begin, min(end, len(start)-1))]
+        return dict(frames=end - begin, work_ms=distribution(work[begin:end], NS),
+                    next_start_ms=distribution(gaps, NS),
+                    between_ms=distribution([gap - work[begin + k] for k, gap in enumerate(gaps)], NS),
+                    over60_frames=[j + 1 for j in range(begin, end) if work[j] * 60 > 10**9],
+                    long_gap_after=[begin + k + 1 for k, g in enumerate(gaps) if g > 25 * NS])
+    cut = min(len(rows), warmup)
+    return dict(file=path.name, cold=span(0, cut), steady=span(cut, len(rows)))
+
+
+def surface(path, window=None):
+    """Keep display evidence separate. Require overlapping dumps for one layer and refresh rate."""
+    sys.path.insert(0, str(suite.TOOLS / "android"))
+    import surface_timing
+    packets = [json.loads(s) for s in path.read_text().splitlines() if s.strip()]
+    if not packets or not all(isinstance(p, list) and all(isinstance(s, str) for s in p) for p in packets):
+        raise ValueError("expected a JSON array of SurfaceFlinger lines per dump")
+    return surface_timing.measure(packets[0], following=packets[1:], stages=True, window_ns=window)
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    commands = cli.add_subparsers(dest="action", required=True)
+    run = commands.add_parser("report", help="rank comparable repeats and export individual spikes")
+    run.add_argument("batches", type=Path, nargs="+")
+    run.add_argument("--out", type=Path, required=True)
+    run.add_argument("--warmup", type=int, default=600, help="first N measured rows reported separately")
+    diff = commands.add_parser("compare", help="compare repeat ranges in two report.json files")
+    diff.add_argument("baseline", type=Path)
+    diff.add_argument("candidate", type=Path)
+    stamps = commands.add_parser("timing", help="read an existing frame,ns,workNs capture")
+    stamps.add_argument("csv", type=Path)
+    stamps.add_argument("--warmup", type=int, default=600)
+    display = commands.add_parser("surface", help="read a fixed-refresh Android surface history")
+    display.add_argument("jsonl", type=Path)
+    display.add_argument("--window-ns", nargs=2, type=int, metavar=("FIRST", "LAST"),
+                         help="inclusive monotonic timestamps inside the recorded history")
+    args = cli.parse_args()
+    try:
+        if getattr(args, "warmup", 0) < 0:
+            raise ValueError("warmup must be nonnegative")
+        if args.action == "compare":
+            left, right = (json.loads(path.read_text()) for path in (args.baseline, args.candidate))
+            return int(comparison(left, right, sys.stdout) > 0)
+        if args.action == "report":
+            r = analyse(args.batches, args.out, args.warmup)
+            print(json.dumps(dict(counts=r["counts"], frames=r["frames"])))
+            return int("incomplete" in r["counts"] or "different" in r["counts"])
+        data = timing(args.csv, args.warmup) if args.action == "timing" else surface(args.jsonl, args.window_ns)
+        print(json.dumps(data, indent=2, allow_nan=False))
+        return 0
+    except (OSError, csv.Error, ValueError, TypeError, KeyError) as error:
+        cli.error(str(error))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

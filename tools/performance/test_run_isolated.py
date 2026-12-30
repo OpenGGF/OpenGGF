@@ -117,6 +117,10 @@ boundary = sys.argv.index('--')
 options = sys.argv[1:boundary]
 stage = options[options.index('--label')+1].removeprefix('runtime-performance-')
 assert ('--exclusive' in options) == (stage == 'measurement')
+if stage == 'measurement':
+    assert options[options.index('--vram')+1] == '128M'
+else:
+    assert '--vram' not in options
 assert '--java-cores' not in options
 estimate = {'prepare': '3s', 'measurement': '2s', 'analyse': '4s'}[stage]
 for name, expected in [('--cores','2'), ('--mem','1G'), ('--est',estimate)]:
@@ -150,7 +154,7 @@ module.measure = controlled_measurement
 raise SystemExit(module.main())
 """
         proc = subprocess.Popen([sys.executable, '-Bu', '-c', script, '--audit-report', str(self.audit),
-                                 '--cores', '2', '--mem', '1G', '--estimate-seconds', '1.3',
+                                 '--cores', '2', '--mem', '1G', '--vram', '128M', '--estimate-seconds', '1.3',
                                  *options, '--', sys.executable, '-c', payload],
                                 cwd=self.root, env=self.env, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True)

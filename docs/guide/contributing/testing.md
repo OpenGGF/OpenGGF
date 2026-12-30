@@ -157,6 +157,151 @@ baseline changes require explicit review; an audit failure is never ignored.
 
 </details>
 
+## Reproducing a slow frame
+
+Use the [level suite](../../../tools/performance/level_suite.py) to find frames
+worth investigating. It runs each case in a fresh JVM, renders offscreen and
+records the game state after each measured step. The second pass reverses the
+order. The default workload includes audio synthesis and rewind recording.
+It has no speaker, display queue or touch input.
+
+### Run a small sample
+
+From the worktree root, use Java 25 and the [queued build](../../../tools/testing/README.md).
+Keep both the benchmark and its output off the shared desktop. The Linux
+measurement wrapper waits for an exclusive slot and checks for competing
+builds. Run it directly. It handles its own queue reservation.
+
+```bash
+work=$(mktemp -d "${BENCH_ROOT:?choose a disk-backed scratch directory}/level-suite-XXXXXXXX")
+export TMPDIR="$work"
+python3 tools/testing/maven_queue.py -Dmse=off "-Djava.io.tmpdir=$work" \
+    compile dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+python3 tools/performance/level_suite.py list --only '^s2-ehz1'
+python3 tools/performance/run_isolated.py --audit-report "$work/timing.json" \
+    --estimate-seconds 40 --cores 4 --mem 1600M --vram 128M -- \
+    python3 tools/performance/level_suite.py run --only '^s2-ehz1' --out "$work/ehz"
+python3 tools/performance/level_report.py report "$work/ehz" --out "$work/report"
+```
+
+Open `report/index.html` in a browser. Pick a level, select a metric and
+point to a bar for the original zero-based frame number. Each bar shows the
+highest observed value in that block. The two runs use the same scale.
+`events.csv` keeps the individual events and `repeated.csv` groups nearby
+events that recur. `report.json` includes percentiles and coverage by run.
+Use a fresh directory for each command that takes `--out`.
+
+### Choose a workload
+
+- `--group openings` covers the cartridge acts, all stage codes from the
+  [Sonic CD catalogue](../../../src/main/resources/soniccd/stage-catalogue.tsv),
+  plus first special stages and the three S3K bonus types. Ordinary openings
+  hold Right for 3,600 steps with a solo player. `--frames` changes this length.
+  The stage tests start with one second of neutral input and exercise the
+  game's own entry code. A missing target mode fails the run.
+- For a wall or a ledge, try `--group openings --jump --only '^s1-ghz2-jump$'`.
+  This adds the repeating jump from the Android gameplay profile. It doesn't
+  use player position. The case has a separate name and state control.
+- `--group routes` uses the standalone cartridge trace reader and selected
+  engine routes with their own launch settings. A trace consumes setup and
+  non-gameplay rows without counting them as rendered updates. The CSV records
+  the source row in `trace_index`. A movie drives the normal game loop.
+  `--limit` caps measured route frames for a smoke test. Multi-segment runs
+  and special-stage traces require their own readers.
+- Without a filter, the suite runs openings and routes twice. List the selection
+  first. The full matrix needs the verified local cartridge images and Sonic CD
+  media, including lock-on support. See [media setup](../../../tools/testing/README.md).
+  A missing input is a failed case. Keep logs and CSVs on a disk with a few
+  GiB free. On shared hosts use `--only` to split the work into short batches.
+  Use background priority for deferrable sweeps on an otherwise idle host.
+  One report can take multiple directories
+  with the same settings and disjoint case IDs.
+- `--paced` waits after each step to target 60 Hz. This lets background work
+  run at a different cadence. `--no-audio` and `--no-rewind` isolate costs.
+  Each JVM has its own `--timeout` in seconds. Use `--repeat 1` to check a
+  launch. Only a repeated workload can confirm an event.
+
+### Interpret the results
+
+Frame work runs from the beginning of the step through rendering and enabled
+audio and rewind work. `next_start_ms` measures the start-to-start interval.
+`between_ms` includes waiting, logging and any intervening unmeasured work.
+An interval belongs to the earlier row, even at the warm-up boundary. The
+final row has no following interval. Only paced runs count intervals more
+than 3 ms either side of the 60 Hz target as uneven. On an unpaced run the
+report flags 2 ms or more between steps. Neither count measures display lag.
+
+The report keeps the first 600 rows separate. Change this with `--warmup`.
+These are cold gameplay samples. Boot happens earlier. The table uses the
+worst run after warm-up. A miss means work above 1/60 second. The JSON also
+counts frames above 1/120 second and the longest run of 60 Hz misses. The
+percentiles use nearest rank.
+
+- `thread_ns` and `step_cpu_ns` measure CPU time on the thread driving the game.
+  A large wall time with little CPU time is a reason to check scheduling or
+  blocking. Other threads and GPU execution have separate clocks.
+- `paint_ns` includes work inside the renderer. `finish_ns` measures the
+  existing `glFinish` calls. `upload_ns` times the calls that supply data to GL.
+  Those times can overlap the profiler sections. Don't add them together.
+  The largest named section can cover only a fraction of the frame.
+- Client bytes count texture payloads and buffer writes once. Texture sizes
+  use the submitted rectangle and pixel format. `unpack_bytes` measures texture
+  transfers from a pixel buffer, whose original write is already counted.
+  Empty storage allocations don't count. The counters measure requested
+  data and time in GL calls. Measuring physical bus traffic or GPU execution
+  requires device-specific tools.
+- A jump requires at least twice the preceding frame's value and an increase
+  of at least 2 ms of CPU or finish time, 1 ms of upload time, or 128 KiB
+  of client, texture, buffer or unpack payload. GC observations and allocations
+  of at least 40 MiB are also flagged. Allocation covers the game thread.
+- A repeat needs the same signal within two frames in distinct runs with matching
+  observed states, recording, input order and renderer. Each run counts once
+  per cluster. The low and high columns bound the per-run peaks. The report
+  separates scene changes, level clock resets and everything after a return to
+  the title screen from in-play misses. A stopped player or a trace more than
+  16 pixels away on either axis for 60 consecutive steps warrants investigation.
+  Identical repeats can take the same wrong route. Counts of distinct 16-pixel
+  cells visited by the leader help check how much of a level was exercised.
+
+### Follow a lead
+
+Rerun just the suspect case with `--jfr --repeat 1`. Use
+`python3 tools/performance/level_sweep.py attribute --csv CASE.csv --jfr CASE.jfr`
+to match sample stacks to slow frames. Check the original times again without
+recording. To compare two builds, run the same workload in each worktree.
+
+```bash
+python3 tools/performance/level_report.py compare before/report.json after/report.json > changes.csv
+```
+
+The comparison lists the observed ranges. A shift outside the earlier range
+is a lead to reproduce. The command returns a nonzero status for an invalid
+comparison, including a missing case or different controls. A report also
+returns nonzero if a batch was incomplete or its repeats differed. It keeps
+the usable individual samples.
+
+### Cross-check the other clocks
+
+The [ART workload](../../../android/art-feasibility/src/com/openggf/tools/ArtFeasibilityProbe.java)
+and the JVM and native feasibility probes export 14 fields per update. Use
+`--no-audio` for the matching 3,600-step opening, with the same rewind setting.
+The state command reports the first mismatch using the reference's one-based
+row number. The timing reader takes the existing one-based `frame,ns,workNs`
+capture format and reports the work and the interval to the next start.
+
+```bash
+python3 tools/performance/level_suite.py state s2-ehz1-open-r1.csv s2-off-true.csv
+python3 tools/performance/level_report.py timing benchmark-timing.csv
+python3 tools/performance/level_report.py surface surface.jsonl --window-ns FIRST LAST
+```
+
+For Android, save successive `dumpsys SurfaceFlinger --latency` results from
+one layer as one JSON array of lines per dump. Use overlapping samples at
+one refresh rate. The optional window uses inclusive monotonic nanoseconds.
+The [display reader](../../../tools/android/surface_timing.py) rejects gaps
+between histories and identifies where an interval first exceeded 25 ms.
+Keep measured presentations separate from the offscreen frame budget.
+
 ## Rewind Tests And Benchmark
 
 The rewind system has both ordinary regression tests and an opt-in benchmark. See
