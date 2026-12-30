@@ -126,9 +126,9 @@ final class LiveFrameRuntime {
         long now = clock.getAsLong();
         HostState host = owner.hostState();
         boolean first = scheduler == null;
-        boolean changed = configure(host);
         // Load history belongs to one output; a new monitor, mode or rate starts fresh even at a fixed cap.
         boolean outputChanged = output != null && !output.equals(host.output());
+        boolean changed = configure(host, outputChanged);
         output = host.output();
         if (changed || outputChanged || !host.interpolation()) load.reset();
         long elapsed = first || changed ? 0 : now - anchor;
@@ -343,7 +343,10 @@ final class LiveFrameRuntime {
                 return new Step(completed, true, returned, NO_REANCHOR);
             }
             case EXACT -> {
-                return rebaseExact(completed, returned);
+                // Probing never left the host clock. The draw and swap still count
+                // towards its next service, including the corresponding audio packet.
+                toExact();
+                return new Step(completed, true, wake, reanchorDelay);
             }
             default -> { }
         }
@@ -503,22 +506,31 @@ final class LiveFrameRuntime {
 
     private void toExact() {
         if (cadence instanceof Exact) return;
+        if (cadence instanceof Locked) {
+            scheduler.reset();
+            pendingTicks = 0;
+        }
         cadence = EXACT;
         lastWindowDrawNanos = 0;
         policy.release();
         applySwapInterval(1);
-        scheduler.reset();
-        pendingTicks = 0;
     }
 
-    private boolean configure(HostState host) {
+    private boolean configure(HostState host, boolean outputChanged) {
         int hz = host.regionHz(), cap = host.pictureCap();
         int refresh = host.output().advertisedRefreshHz();
         // A known slower panel limits blocking swaps even with a higher configured cap.
         boolean fullRate = cap >= hz
                 && (refresh <= 0 || refresh >= hz - DisplayCadencePolicy.REFRESH_TOLERANCE_HZ);
-        if (scheduler != null && hz == regionHz && cap == pictureCap && scheduler.fullPictureRate() == fullRate) {
-            return false;
+        if (scheduler != null && hz == regionHz && scheduler.fullPictureRate() == fullRate) {
+            if (cap == pictureCap) return false;
+            // With Auto the cap follows the panel. Changing between full-rate
+            // outputs must not drop the service due at the current poll.
+            if (outputChanged && host.automaticPictureCap() && fullRate && !(cadence instanceof Locked)) {
+                scheduler.resetPresentationRate(cap);
+                pictureCap = cap;
+                return false;
+            }
         }
         regionHz = hz;
         pictureCap = cap;

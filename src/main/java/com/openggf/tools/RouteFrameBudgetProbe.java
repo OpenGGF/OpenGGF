@@ -2,12 +2,17 @@ package com.openggf.tools;
 
 import com.openggf.bench.SectionTimeline;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.control.InputActionMasks;
 import com.openggf.debug.PerformanceProfiler;
+import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.game.BonusStageType;
 import com.openggf.game.GameDataSource;
+import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.HostedGameMedia;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
@@ -17,7 +22,7 @@ import java.util.List;
 import java.util.Locale;
 
 import static org.lwjgl.opengl.GL11.GL_RENDERER;
-import static org.lwjgl.opengl.GL11.glFinish;
+import static com.openggf.platform.gl.GL.glFinish;
 import static org.lwjgl.opengl.GL11.glGetString;
 
 /**
@@ -33,7 +38,12 @@ import static org.lwjgl.opengl.GL11.glGetString;
  * thread allocated, garbage collections that completed and the player's zone,
  * act and position, so a spike can be placed on the route.
  *
- * <p>Inputs: {@code --route <bk2-or-input-log>} (required),
+ * <p>Inputs: {@code --route <bk2-or-input-log>} or {@code --opening --zone Z --frames N}
+ * (the solo hold-Right workload used by the ART and iOS benchmark, with drawing).
+ * Add {@code --jump} for the repeating jump pattern from GameplayProfileScenes.
+ * Use {@code --enter SPECIAL_STAGE} or a bonus type with an opening to exercise a
+ * real stage transition after one second of neutral input, as in GameplayProfileScenes.
+ * {@code --frame-details} adds per-frame CPU time, GL counters and observable state.
  * {@code --game s1|s2|s3k|scd} (default s3k), {@code --zone}/{@code --act}
  * (zero-based boot level, default LRZ1 for cartridge games).
  * Sonic CD uses the configured disc ({@code -Dsoniccd.disc.path}), defaults to
@@ -71,6 +81,10 @@ public final class RouteFrameBudgetProbe {
         boolean rewind = false;
         boolean audio = false;
         boolean paced = false;
+        boolean opening = false;
+        boolean jump = false;
+        String enter = null;
+        boolean frameDetails = false;
         String game = "s3k";
         int width = 320;
         boolean titleCard = false;
@@ -91,6 +105,10 @@ public final class RouteFrameBudgetProbe {
                 case "--rewind" -> rewind = true;
                 case "--audio" -> audio = true;
                 case "--paced" -> paced = true;
+                case "--opening" -> opening = true;
+                case "--jump" -> jump = true;
+                case "--enter" -> enter = argv[++i];
+                case "--frame-details" -> frameDetails = true;
                 case "--game" -> game = argv[++i];
                 case "--width" -> width = Integer.parseInt(argv[++i]);
                 case "--title-card" -> titleCard = true;
@@ -102,16 +120,28 @@ public final class RouteFrameBudgetProbe {
                 default -> throw new IllegalArgumentException("Unknown argument: " + argv[i]);
             }
         }
-        if (route == null || frameLog == null) {
-            throw new IllegalArgumentException("--route <bk2-or-input-log> and --frame-log <csv> are required");
+        if (opening == (route != null) || frameLog == null) {
+            throw new IllegalArgumentException("Supply --frame-log and exactly one of --route or --opening");
         }
+        if (opening && (zone == null || frames < 1 || inputStart != 0)) {
+            throw new IllegalArgumentException("--opening requires --zone, a positive --frames and no input offset");
+        }
+        if (jump && (!opening || enter != null)) {
+            throw new IllegalArgumentException("--jump requires an ordinary level opening");
+        }
+        if (enter != null && (!opening || frames <= 60)) {
+            throw new IllegalArgumentException("--enter requires an opening longer than 60 frames");
+        }
+        BonusStageType bonus = enter == null || enter.equals("SPECIAL_STAGE") ? null : BonusStageType.valueOf(enter);
+        GameMode target = enter == null ? null : bonus == null ? GameMode.SPECIAL_STAGE : GameMode.BONUS_STAGE;
         var hostedModule = HostedTraceCapture.hostedModule(game);
         var hostedMedia = HostedGameMedia.of(hostedModule);
         var levelToBoot = hostedMedia == null
                 ? new HostedGameMedia.Level(zone == null ? 9 : Integer.parseInt(zone), act)
                 : hostedMedia.levelNamed(zone == null ? "0" : zone, act + 1);
-        Bk2Movie movie = new Bk2MovieLoader().loadMovieOrInputLog(route);
-        int available = Math.max(0, movie.getFrameCount() - inputStart);
+        Bk2Movie movie = opening ? null : new Bk2MovieLoader().loadMovieOrInputLog(route);
+        if (frameDetails && !opening) BenchmarkFrameDetails.identifyMovie(route);
+        int available = opening ? frames : Math.max(0, movie.getFrameCount() - inputStart);
         int count = frames < 0 ? available : Math.min(frames, available);
         var settings = new GameplayCaptureSession.Settings(width, main, sidekick, "off", null, null, null,
                 emeralds, titleCard, false, vIntRunCount, null, false, null, false);
@@ -130,8 +160,13 @@ public final class RouteFrameBudgetProbe {
         int[][] where = new int[count][6];
 
         GameDataSource source = hostedMedia == null ? null : hostedMedia.openConfiguredMedia();
+        BenchmarkFrameDetails details;
         try (AutoCloseable closeSource = () -> { if (source instanceof AutoCloseable owned) owned.close(); };
              var session = new GameplayCaptureSession(settings)) {
+            if (opening) {
+                GameServices.configuration().setSessionOverride(SonicConfiguration.REWIND_HISTORY_SECONDS, 10);
+                GameServices.configuration().setSessionOverride(SonicConfiguration.REWIND_BUDGET_SCOPE, "never");
+            }
             if (intros) {
                 GameServices.configuration().setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, false);
             }
@@ -145,10 +180,16 @@ public final class RouteFrameBudgetProbe {
                 session.boot(source, hostedModule, levelToBoot.zone(), levelToBoot.act(), settings);
             } else {
                 Path rom = TraceToolRomLocations.resolve(game, GameServices.configuration(), Path.of(""));
-                session.boot(rom, levelToBoot.zone(), levelToBoot.act(), settings);
+                if (frameDetails) BenchmarkFrameDetails.identify(rom);
+                session.boot(rom, levelToBoot.zone(), levelToBoot.act(), settings, opening ? 0L : null);
             }
             if (rewind) {
                 GameServices.configuration().setSessionOverride(SonicConfiguration.LIVE_REWIND_ENABLED, true);
+            }
+            if (opening && (!GameServices.module().getGameId().code().equals(game)
+                    || GameServices.level().getCurrentZone() != levelToBoot.zone()
+                    || GameServices.level().getCurrentAct() != levelToBoot.act())) {
+                throw new IllegalStateException("The requested game, zone and act did not boot");
             }
             if (setupStep) {
                 session.step(null);
@@ -161,57 +202,85 @@ public final class RouteFrameBudgetProbe {
             profiler.setEnabled(true);
             profiler.setSampleSink(timeline);
             System.out.println("OpenGL renderer: " + glGetString(GL_RENDERER));
+            if (frameDetails) System.out.println("Game module: " + GameServices.module().getClass().getSimpleName());
             System.out.printf(Locale.ROOT, "Route %s: %d frames, rewind=%s audio=%s paced=%s%n",
-                    route.getFileName(), count, rewind, audio, paced);
-            for (int frame = 0; frame < count; frame++) {
-                long start = System.nanoTime();
-                java.time.Instant now = java.time.Instant.now();
-                epochMicros[frame] = now.getEpochSecond() * 1_000_000L + now.getNano() / 1000;
-                long allocStart = threads.getCurrentThreadAllocatedBytes();
-                long gcStart = collections(collectors, false);
-                long gcMsStart = collections(collectors, true);
-                profiler.beginFrame();
-                session.step(movie.getFrame(inputStart + frame));
-                long stepped = System.nanoTime();
-                session.renderFrame();
-                long rendered = System.nanoTime();
-                if (audio) {
-                    profiler.beginSection("audio");
-                    HeadlessGameBoot.presentHeadlessOuterAudioFrame();
-                    profiler.endSection("audio");
+                    opening ? (jump ? "run-jump" : "hold-right") : route.getFileName(), count, rewind, audio, paced);
+            boolean entered = false;
+            details = frameDetails ? new BenchmarkFrameDetails(count) : null;
+            try (details) {
+                for (int frame = 0; frame < count; frame++) {
+                    var input = opening ? openingInput(frame, jump, target) : null;
+                    long start = System.nanoTime();
+                    if (details != null) details.begin(start);
+                    java.time.Instant now = java.time.Instant.now();
+                    epochMicros[frame] = now.getEpochSecond() * 1_000_000L + now.getNano() / 1000;
+                    long allocStart = threads.getCurrentThreadAllocatedBytes();
+                    long gcStart = collections(collectors, false);
+                    long gcMsStart = collections(collectors, true);
+                    profiler.beginFrame();
+                    if (target != null && frame == 60) {
+                        if (bonus == null) session.loop().enterSpecialStage();
+                        else GameServices.level().requestBonusStageEntry(bonus);
+                    }
+                    session.step(opening ? input : movie.getFrame(inputStart + frame));
+                    long stepped = System.nanoTime();
+                    if (details != null) details.stepped(stepped);
+                    session.renderFrame();
+                    long rendered = System.nanoTime();
+                    if (details != null) details.rendered(rendered);
+                    if (audio) {
+                        profiler.beginSection("audio");
+                        HeadlessGameBoot.presentHeadlessOuterAudioFrame();
+                        profiler.endSection("audio");
+                    }
+                    stepMs[frame] = (stepped - start) / 1e6;
+                    renderMs[frame] = (rendered - stepped) / 1e6;
+                    profiler.beginSection("render.gpu_wait");
+                    glFinish();
+                    profiler.endSection("render.gpu_wait");
+                    profiler.endFrame();
+                    long end = System.nanoTime();
+                    if (details != null) details.end(frame, session.loop(), end);
+                    if (target != null && session.loop().getCurrentGameMode() == target) entered = true;
+                    wall[frame] = (end - start) / 1e6;
+                    alloc[frame] = threads.getCurrentThreadAllocatedBytes() - allocStart;
+                    gcCount[frame] = collections(collectors, false) - gcStart;
+                    gcMs[frame] = collections(collectors, true) - gcMsStart;
+                    var level = GameServices.levelOrNull();
+                    var player = session.player();
+                    var camera = GameServices.camera();
+                    where[frame][0] = level != null ? level.getCurrentZone() : -1;
+                    where[frame][1] = level != null ? level.getCurrentAct() : -1;
+                    where[frame][2] = player != null ? player.getCentreX() : -1;
+                    where[frame][3] = player != null ? player.getCentreY() : -1;
+                    where[frame][4] = camera.getX();
+                    where[frame][5] = camera.getY();
+                    if (paced) {
+                        paceTo(start + 16_666_667L);
+                    }
+                    if (frame % 5000 == 0) {
+                        System.out.printf(Locale.ROOT, "  frame %d zone %d act %d at %d,%d%n",
+                                frame, where[frame][0], where[frame][1], where[frame][2], where[frame][3]);
+                    }
                 }
-                stepMs[frame] = (stepped - start) / 1e6;
-                renderMs[frame] = (rendered - stepped) / 1e6;
-                profiler.beginSection("render.gpu_wait");
-                glFinish();
-                profiler.endSection("render.gpu_wait");
-                profiler.endFrame();
-                long end = System.nanoTime();
-                wall[frame] = (end - start) / 1e6;
-                alloc[frame] = threads.getCurrentThreadAllocatedBytes() - allocStart;
-                gcCount[frame] = collections(collectors, false) - gcStart;
-                gcMs[frame] = collections(collectors, true) - gcMsStart;
-                var level = GameServices.levelOrNull();
-                var player = session.player();
-                var camera = GameServices.camera();
-                where[frame][0] = level != null ? level.getCurrentZone() : -1;
-                where[frame][1] = level != null ? level.getCurrentAct() : -1;
-                where[frame][2] = player != null ? player.getCentreX() : -1;
-                where[frame][3] = player != null ? player.getCentreY() : -1;
-                where[frame][4] = camera.getX();
-                where[frame][5] = camera.getY();
-                if (paced) {
-                    paceTo(start + 16_666_667L);
-                }
-                if (frame % 5000 == 0) {
-                    System.out.printf(Locale.ROOT, "  frame %d zone %d act %d at %d,%d%n",
-                            frame, where[frame][0], where[frame][1], where[frame][2], where[frame][3]);
-                }
+            } finally {
+                profiler.setSampleSink(null);
             }
-            profiler.setSampleSink(null);
+            if (target != null && !entered) throw new IllegalStateException("Never reached " + target);
         }
-        write(frameLog, timeline, epochMicros, wall, stepMs, renderMs, alloc, gcCount, gcMs, where);
+        write(frameLog, timeline, epochMicros, wall, stepMs, renderMs, alloc, gcCount, gcMs, where, details);
+        if (details != null) System.out.println("Benchmark frames: " + timeline.frameCount());
         System.out.println("Wrote per-frame log -> " + frameLog.toAbsolutePath());
+    }
+
+    /** Fixed controller input. This never inspects the route, obstacles or player state. */
+    static Bk2FrameInput openingInput(int frame, boolean jump, GameMode target) {
+        int buttons = target != null && frame < 60 ? 0 : AbstractPlayableSprite.INPUT_RIGHT;
+        // PlayerInputState reconstructs jump edges from the individual A/B/C
+        // buttons. Supply both fields just as the movie reader does.
+        boolean held = jump && (frame + 1) % 81 < 21;
+        if (held) buttons |= AbstractPlayableSprite.INPUT_JUMP;
+        return new Bk2FrameInput(frame, buttons, held ? InputActionMasks.ACTION_A : 0, false, "");
     }
 
     private static long collections(List<GarbageCollectorMXBean> collectors, boolean time) {
@@ -240,10 +309,11 @@ public final class RouteFrameBudgetProbe {
 
     private static void write(Path path, SectionTimeline timeline, long[] epochMicros, double[] wall, double[] stepMs,
                               double[] renderMs, long[] alloc,
-                              long[] gcCount, long[] gcMs, int[][] where) throws java.io.IOException {
+                              long[] gcCount, long[] gcMs, int[][] where, BenchmarkFrameDetails details) throws java.io.IOException {
         List<String> sections = timeline.sectionNames();
         StringBuilder out = new StringBuilder("frame,epoch_us,wall_ms,step_ms,render_ms,alloc_kb,gc_count,gc_ms,zone,act,"
                 + "player_x,player_y,camera_x,camera_y");
+        if (details != null) out.append(BenchmarkFrameDetails.HEADER);
         for (String section : sections) {
             out.append(',').append(section.replace(',', '_'));
         }
@@ -255,6 +325,7 @@ public final class RouteFrameBudgetProbe {
             for (int value : where[i]) {
                 out.append(',').append(value);
             }
+            if (details != null) details.appendRow(out, i);
             for (String section : sections) {
                 out.append(',').append(String.format(Locale.ROOT, "%.3f", timeline.rawSection(section)[i] / 1e6));
             }

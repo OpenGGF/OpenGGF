@@ -89,6 +89,10 @@ playback rate.
   bounded service catch-up and lets blocking swaps limit the picture rate. The
   Auto picture cap treats a 59 Hz report as full rate for NTSC, keeping the original refresh report
   for cadence probing. An explicit 59 FPS cap on NTSC still thins pictures.
+  While Exact or Probing owns the region clock, an Auto cap following a change
+  between full-rate outputs restarts only the picture deadline. Elapsed time
+  and fractional service time still count towards the next game update and
+  audio packet. The first poll on a changed output still excludes batch recovery.
 - **Probe.** Present every swap at interval `n` while services stay on the exact clock.
   Fit the time per vblank to the swap returns and elapsed vblank counts.
   Require two consecutive one-second windows with the running mean of those
@@ -108,8 +112,10 @@ playback rate.
   missed swap can grant more when it spans several complete display periods.
 - **Demotion.** A return earlier than `(n − 0.5) × P` demotes before the next service. A rolling window out of
   band demotes. More than `MAX_MISSES_PER_SECOND` slow intervals demote. Stalls over the debt bound
-  and boundary changes reset the window without demoting. Demotion normally starts the host clock
-  at the demoting swap. A refusal for not-blocking or out-of-band waits for a changed output/config epoch. A
+  and boundary changes reset the window without demoting. A refused probe keeps
+  its host deadline, so the draw and swap count towards the next service.
+  Demotion from Locked normally starts the host clock at the demoting swap.
+  A refusal for not-blocking or out-of-band waits for a changed output/config epoch. A
   refusal for misses may re-probe after the next boundary change.
 - The game runs at display speed while locked (59.94 Hz is 0.1% slow). `display.pacing=EXACT`
   uses the nominal region rate as its host-time target.

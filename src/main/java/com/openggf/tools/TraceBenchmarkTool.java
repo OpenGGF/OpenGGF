@@ -94,7 +94,7 @@ public final class TraceBenchmarkTool {
     /** Parsed CLI arguments. */
     record Args(String trace, String mode, int warmupFrames, int measureFrames, int iterations,
                 Path json, Path markdown, String label, boolean trackAllocations, boolean audio, String fmCore,
-                Path frameLog, boolean paced, boolean rewind) {
+                Path frameLog, boolean paced, boolean rewind, boolean frameDetails) {
 
         static Args parse(String[] argv) {
             String trace = null;
@@ -110,6 +110,7 @@ public final class TraceBenchmarkTool {
             String fmCore = null;
             Path frameLog = null;
             boolean paced = false;
+            boolean frameDetails = false;
             boolean rewind = false;
 
             for (int i = 0; i < argv.length; i++) {
@@ -128,6 +129,7 @@ public final class TraceBenchmarkTool {
                     case "--no-audio" -> audio = false;
                     case "--frame-log" -> frameLog = Path.of(CliArguments.requireValue(argv, ++i, arg));
                     case "--paced" -> paced = true;
+                    case "--frame-details" -> frameDetails = true;
                     case "--rewind" -> rewind = true;
                     default -> throw new IllegalArgumentException("Unknown argument: " + arg);
                 }
@@ -142,8 +144,11 @@ public final class TraceBenchmarkTool {
             if (fmCore != null && !"fast".equals(fmCore) && !"accurate".equals(fmCore)) {
                 throw new IllegalArgumentException("--fm-core must be 'fast' or 'accurate', got: " + fmCore);
             }
+            if (frameDetails && (frameLog == null || !MODE_FULL.equals(mode) || iterations != 1)) {
+                throw new IllegalArgumentException("--frame-details requires --frame-log, --iterations 1 and --mode full");
+            }
             return new Args(trace, mode, warmupFrames, measureFrames, iterations,
-                    json, markdown, label, trackAllocations, audio, fmCore, frameLog, paced, rewind);
+                    json, markdown, label, trackAllocations, audio, fmCore, frameLog, paced, rewind, frameDetails);
         }
 
         private static int parseCount(String[] argv, int index, String flag, int minimum) {
@@ -204,12 +209,17 @@ public final class TraceBenchmarkTool {
         applyFmCoreSelection(args);
         Path romPath = TraceToolRomLocations.resolve(
                 entry.gameId(), GameServices.configuration(), Path.of(""));
+        if (args.frameDetails()) {
+            BenchmarkFrameDetails.identify(romPath);
+            BenchmarkFrameDetails.identifyMovie(entry.bk2Path());
+        }
         HeadlessGameBoot boot = new HeadlessGameBoot(SCREEN_WIDTH, SCREEN_HEIGHT);
         boot.setEntryProvenance(TraceReplayBootstrap.entryProvenanceForTraceReplay(trace));
         HardwareReadinessAdmissionPolicy admissionPolicy =
                 admissionPolicyFor(trace);
         GameLoop loop = boot.boot(romPath, entry.zone(), entry.act(), admissionPolicy);
         swallowTitleCardRequests();
+        if (args.frameDetails()) System.out.println("Game module: " + GameServices.module().getClass().getSimpleName());
 
         List<BenchmarkReport.Iteration> iterations = new ArrayList<>();
         for (int index = 0; index < args.iterations(); index++) {
@@ -284,11 +294,13 @@ public final class TraceBenchmarkTool {
      * hitch is located and attributed to a section.
      */
     private static void writeFrameLog(Path path, SectionTimeline measured,
-                                      int[] traceIndex, int[] act, FrameExtras extras)
+                                      int[] traceIndex, int[] act, FrameExtras extras,
+                                      BenchmarkFrameDetails details)
             throws java.io.IOException {
         List<String> sections = measured.sectionNames();
         StringBuilder out = new StringBuilder();
         out.append("measured_frame,trace_index,act,frame_ms,").append(FrameExtras.HEADER);
+        if (details != null) out.append(BenchmarkFrameDetails.HEADER);
         for (String section : sections) {
             out.append(',').append(section.replace(',', '_'));
         }
@@ -298,6 +310,7 @@ public final class TraceBenchmarkTool {
             out.append(i).append(',').append(traceIndex[i]).append(',').append(act[i])
                     .append(',').append(String.format(Locale.ROOT, "%.3f", frames[i] / 1e6));
             extras.appendRow(out, i);
+            if (details != null) details.appendRow(out, i);
             for (String section : sections) {
                 out.append(',').append(String.format(Locale.ROOT, "%.3f",
                         measured.rawSection(section)[i] / 1e6));
@@ -308,6 +321,7 @@ public final class TraceBenchmarkTool {
             java.nio.file.Files.createDirectories(path.getParent());
         }
         java.nio.file.Files.writeString(path, out.toString());
+        if (details != null) System.out.println("Benchmark frames: " + measured.frameCount());
     }
 
     /**
@@ -417,7 +431,12 @@ public final class TraceBenchmarkTool {
                 ? BenchmarkRewindRecorder.install(profiler) : null;
         int[] rowsByPhase = new int[TraceExecutionPhase.values().length];
         int rowsWithoutGameplay = 0;
-        try {
+        var details = args.frameDetails()
+                ? new BenchmarkFrameDetails(Math.min(trace.frameCount(), args.measureFrames())) : null;
+        try (details) {
+            if (details != null) {
+                System.out.println("OpenGL renderer: " + org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER));
+            }
             while (driveTraceIndex < trace.frameCount() && steppedFrames < targetFrames) {
                 TraceFrame driveFrame = trace.getFrame(driveTraceIndex);
                 TraceExecutionPhase phase =
@@ -430,6 +449,7 @@ public final class TraceBenchmarkTool {
                 // represent no work. beginFrame simply clears and re-arms, so an
                 // unclosed frame leaves nothing behind.
                 long frameStartNanos = System.nanoTime();
+                if (details != null) details.begin(frameStartNanos);
                 extras.beginFrame();
                 profiler.beginFrame();
                 TraceReplayDrive.DriveOutcome outcome = TraceReplayDrive.driveOneFrame(
@@ -450,7 +470,9 @@ public final class TraceBenchmarkTool {
                         // implicitly close it and leave a sliver masquerading as
                         // the render total. The render.* sections are the render
                         // breakdown; the frame total is the frame total.
+                        if (details != null) details.stepped(System.nanoTime());
                         TraceReplayDrive.renderFrame();
+                        if (details != null) details.rendered(System.nanoTime());
                     }
                     audio.present(profiler);
                     if (rewindRecorder != null) {
@@ -458,6 +480,9 @@ public final class TraceBenchmarkTool {
                     }
                     profiler.endFrame();
                     long frameEndNanos = System.nanoTime();
+                    if (details != null && steppedFrames >= args.warmupFrames()) {
+                        details.end(steppedFrames - args.warmupFrames(), loop, frameEndNanos);
+                    }
 
                     if (args.paced() && steppedFrames >= args.warmupFrames()) {
                         // Real-time pacing for the measured window only: this
@@ -512,7 +537,10 @@ public final class TraceBenchmarkTool {
 
         if (args.frameLog() != null && index == 0) {
             try {
-                writeFrameLog(args.frameLog(), measured, loggedTraceIndex, loggedAct, extras);
+                if (details != null) {
+                    System.out.println("Benchmark trace rows: " + driveTraceIndex + "/" + trace.frameCount());
+                }
+                writeFrameLog(args.frameLog(), measured, loggedTraceIndex, loggedAct, extras, details);
                 System.out.println("Wrote per-frame log -> " + args.frameLog().toAbsolutePath());
             } catch (java.io.IOException e) {
                 throw new java.io.UncheckedIOException("Unable to write --frame-log", e);

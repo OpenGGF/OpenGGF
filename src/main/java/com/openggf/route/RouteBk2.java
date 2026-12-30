@@ -5,6 +5,7 @@ import com.openggf.debug.playback.Bk2MovieLoader;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,25 +27,29 @@ final class RouteBk2 {
             + "\"Filter\":0,\"LowPassRange\":26214,\"LowFreq\":880,\"HighFreq\":5000,\"LowGain\":1.0,\"MidGain\":1.0,"
             + "\"HighGain\":1.0,\"BackdropColor\":4294902015,\"SpritesAlwaysOnTop\":false}}";
     private static final long FIXED_TIME = 315532800000L; // 1980-01-01, the zip epoch
+    private static final byte[] LOG_START = ("[Input]\nLogKey:" + LOG_KEY + "\n").getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] LOG_END = "[/Input]\n".getBytes(StandardCharsets.US_ASCII);
+    private static final String EMPTY_ROW = "|..|........|........|\n";
+    // zlib-ng can produce different DEFLATE bytes at arbitrary write boundaries. Match the
+    // original single write by feeding full 64 KiB windows from the first byte of the entry.
+    private static final int LOG_BLOCK_BYTES = 64 * 1024;
+    private static final byte[][] PAD_FIELDS = padFields();
 
     private RouteBk2() {
     }
 
-    static String pad(int lane) {
-        char[] field = "........".toCharArray();
-        if ((lane & PhysicalButton.UP.bit()) != 0) field[0] = 'U';
-        if ((lane & PhysicalButton.DOWN.bit()) != 0) field[1] = 'D';
-        if ((lane & PhysicalButton.LEFT.bit()) != 0) field[2] = 'L';
-        if ((lane & PhysicalButton.RIGHT.bit()) != 0) field[3] = 'R';
-        if ((lane & PhysicalButton.A.bit()) != 0) field[4] = 'A';
-        if ((lane & PhysicalButton.B.bit()) != 0) field[5] = 'B';
-        if ((lane & PhysicalButton.C.bit()) != 0) field[6] = 'C';
-        if ((lane & PhysicalButton.START.bit()) != 0) field[7] = 'S';
-        return new String(field);
-    }
-
-    static String line(PadRow row) {
-        return "|..|" + pad(row.p1()) + "|" + pad(row.p2()) + "|";
+    private static byte[][] padFields() {
+        // BizHawk's LogKey puts Start last, unlike the tape's packed bit order.
+        PhysicalButton[] order = {PhysicalButton.UP, PhysicalButton.DOWN, PhysicalButton.LEFT, PhysicalButton.RIGHT,
+                PhysicalButton.A, PhysicalButton.B, PhysicalButton.C, PhysicalButton.START};
+        byte[][] fields = new byte[256][order.length];
+        for (int mask = 0; mask < fields.length; mask++) {
+            for (int i = 0; i < order.length; i++) {
+                PhysicalButton button = order[i];
+                fields[mask][i] = (byte) ((mask & button.bit()) == 0 ? '.' : button.letter());
+            }
+        }
+        return fields;
     }
 
     /** Writes a standalone movie of {@code tape} for {@code rom} and proves the loader reads every row back. */
@@ -57,9 +62,8 @@ final class RouteBk2 {
                 + "GameName " + rom.game() + "\n"
                 + "SHA1 " + rom.sha1() + "\n"
                 + "Core Genplus-gx\n";
-        var log = new StringBuilder("[Input]\nLogKey:").append(LOG_KEY).append('\n');
-        for (int i = 0; i < tape.size(); i++) log.append(line(tape.row(i))).append('\n');
-        log.append("[/Input]\n");
+        int logBytes = LOG_START.length + tape.size() * EMPTY_ROW.length() + LOG_END.length;
+        ByteBuffer block = ByteBuffer.allocate(Math.min(logBytes, LOG_BLOCK_BYTES));
         Path parent = out.toAbsolutePath().getParent();
         if (parent != null) Files.createDirectories(parent);
         try (OutputStream stream = Files.newOutputStream(out); var zip = new ZipOutputStream(stream)) {
@@ -67,7 +71,7 @@ final class RouteBk2 {
             entry(zip, "Comments.txt", "");
             entry(zip, "Subtitles.txt", "");
             entry(zip, "SyncSettings.json", SYNC_SETTINGS);
-            entry(zip, "Input Log.txt", log.toString());
+            inputLog(zip, tape, block);
         }
         Bk2Movie loaded = new Bk2MovieLoader().load(out);
         if (loaded.getFrameCount() != tape.size()) {
@@ -83,10 +87,41 @@ final class RouteBk2 {
         }
     }
 
-    private static void entry(ZipOutputStream zip, String name, String content) throws IOException {
+    private static void inputLog(ZipOutputStream zip, InputTape tape, ByteBuffer block) throws IOException {
+        startEntry(zip, "Input Log.txt");
+        block.put(LOG_START);
+        // Overwrite both pad fields, leaving the system buttons, separators and LF in place.
+        byte[] line = EMPTY_ROW.getBytes(StandardCharsets.US_ASCII);
+        for (int i = 0; i < tape.size(); i++) {
+            PadRow row = tape.row(i);
+            System.arraycopy(PAD_FIELDS[row.p1()], 0, line, 4, 8);
+            System.arraycopy(PAD_FIELDS[row.p2()], 0, line, 13, 8);
+            append(zip, block, line);
+        }
+        append(zip, block, LOG_END);
+        zip.write(block.array(), 0, block.position());
+        zip.closeEntry();
+    }
+
+    private static void append(ZipOutputStream zip, ByteBuffer block, byte[] part) throws IOException {
+        int offset = 0;
+        if (part.length > block.remaining()) {
+            offset = block.remaining();
+            block.put(part, 0, offset);
+            zip.write(block.array());
+            block.clear();
+        }
+        block.put(part, offset, part.length - offset);
+    }
+
+    private static void startEntry(ZipOutputStream zip, String name) throws IOException {
         var entry = new ZipEntry(name);
         entry.setTime(FIXED_TIME);
         zip.putNextEntry(entry);
+    }
+
+    private static void entry(ZipOutputStream zip, String name, String content) throws IOException {
+        startEntry(zip, name);
         zip.write(content.getBytes(StandardCharsets.UTF_8));
         zip.closeEntry();
     }

@@ -8,6 +8,8 @@ under the matching area heading; see the
 
 - **Route paths** take less memory to draw on long replays. The editor skips stretches outside
   the level view and draws the rest in small batches, even when the whole route fits on screen.
+- In the **route tape editor**, you still need to replay after changing native anchors.
+  Scanning for objects after redoing an anchor change could let you export a BK2 using an earlier replay.
 
 ## Gameplay and presentation
 
@@ -115,6 +117,9 @@ under the matching area heading; see the
 - On **Android**, Sonic CD now sends level art to the graphics chip in batches.
   Sonic 2 does the same for competition, special stage results and Hill Top's
   scrolling scenery. This cuts hundreds of small uploads when a level starts.
+- With the frame limit on **Auto**, a screen switching between 60 and 120 Hz
+  could briefly starve the audio queue. The game now keeps its update clock
+  running while it checks the new refresh rate.
 - **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
   a frame while the thread finishes its sound. This now includes **Sonic CD** disc music
   and sound effects. Videos still play their sound on the game thread.
@@ -134,6 +139,8 @@ under the matching area heading; see the
 - **Returning Sonic partners** now land on top of the block at the Marble Zone boss
   and jump across the lava to catch up. They also jump over the open capsule
   instead of running against it until the results appear. Thanks to MILES for both reports!
+- **Water surfaces** in Labyrinth, Chemical Plant, Aquatic Ruin and Hydrocity take fewer draw calls.
+  The renderer draws neighbouring tiles together when they share the same settings.
 
 ## Mods
 
@@ -185,6 +192,7 @@ under the matching area heading; see the
 - Android can now prepare more of the code for title screens, level starts,
   Sonic 2's halfpipe and Sonic 3 & Knuckles bonus stages during installation.
 
+- **Extras → Open-source licences** now wraps the notices to fit your screen in one pass.
 - Opening **Sonic 1** and starting Green Hill takes fewer graphics calls. The engine
   sends groups of tiles together, including the scenery behind the title screen.
 - **Sonic 2** and **Sonic 3 & Knuckles** upload menu artwork in groups to reduce
@@ -202,6 +210,11 @@ under the matching area heading; see the
 
 - **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
   Solo still picks up to seven matching ghosts to race alongside you.
+- In **Time Attack**, players in an online room now show the correct ready status when you join.
+  A ready update could arrive ahead of the player list and get lost.
+- When you host a **Time Attack** room yourself, the game now groups ready updates for each new player.
+  With everyone ready and using custom colours, those updates could disconnect somebody joining
+  a large room. Online rooms get this part when the race server is next updated.
 
 ## Playback
 
@@ -209,5 +222,11 @@ under the matching area heading; see the
   memory before playback started, especially when both players changed inputs often.
 - When you go back while **Playback** is loading, it stops scanning traces and skips the remaining
   recordings. It also allocates less memory when counting frames in long traces.
+- **BK2 playback** needs less memory to load long recordings where the same buttons stay held across many frames.
 - **BK2 movies** with Reset or Power columns now create fewer temporary objects when you load them or
   count their frames.
+
+## Routes and Stageplay
+
+- **Long input scripts** use less memory when you open a route or load a frozen input track in Stageplay.
+  Repeats that would take a route past two million rows now report the limit without expanding every frame.

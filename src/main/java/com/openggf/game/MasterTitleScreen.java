@@ -848,7 +848,10 @@ public class MasterTitleScreen {
         if (index < titleEntries.size()) { openTitleEntry(index); return; }
         playConfirmSound();
         if (setupGuideSession != null && index == titleEntries.size()) openSetupGuide(true);
-        else { licences = new MenuDetailsScreen(OpenSourceLicences.content()); childInputPending = true; }
+        else {
+            licences = new MenuDetailsScreen(OpenSourceLicences.content(), viewportWidth);
+            childInputPending = true;
+        }
     }
 
     MenuDetailsScreen licencesForTest() { return licences; }

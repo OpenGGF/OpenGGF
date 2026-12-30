@@ -1,8 +1,5 @@
 package com.openggf.route;
 
-import com.openggf.debug.playback.Bk2FrameInput;
-import com.openggf.game.recording.RecordedFrameInput;
-
 import java.util.List;
 
 /** Tape ↔ route script text through the existing {@link InputScriptCompiler} grammar. */
@@ -30,11 +27,6 @@ final class RouteScript {
     }
 
     static InputTape read(String script) {
-        var builder = new InputTape.Builder();
-        for (RecordedFrameInput frame : InputScriptCompiler.compile(script)) {
-            builder.add(PadRow.fromEngine(new Bk2FrameInput(frame.frame(), frame.p1InputMask(), frame.p1ActionMask(),
-                    frame.p1Start(), frame.p2InputMask(), frame.p2ActionMask(), frame.p2Start(), "")));
-        }
-        return builder.build();
+        return InputScriptCompiler.compileTape(script);
     }
 }
