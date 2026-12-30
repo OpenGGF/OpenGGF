@@ -940,6 +940,28 @@ trigger snapshots, including the player, shield, RNG and native clocks.
 | Green Hill to Emerald Hill | 426 | 143 / 299 / 947 | +87 | 150 / 449 | 599 |
 | Green Hill to Death Egg | 426 | 147 / 303 / 963 | +104 | 150 / 260 | 410 |
 
+## Emerald Hill Hard trial
+
+The 0.9 trial follows the same Emerald Hill 2 approach as the ordinary
+fight. Only the hosted challenge requests the variant. The stock routine
+`Obj56_Init` (s2.asm:63372-63384) gives the vehicle eight hits.
+`loc_2F2E0` (s2.asm:63591-63598) gives it a leftward speed of two pixels
+per step after its warning. The trial asks for ten hits and three pixels
+per step. Both versions use the same reversal at `loc_2F484`
+(s2.asm:63732-63745), drill release, hit recovery and escape.
+
+| Route | Evidence |
+| --- | --- |
+| Sonic 2, Sonic alone, trial | `TestBossRushHard` selects the trial with the controller, runs right and jumps through ten contacts with no rings. The defeat animation finishes before results. The time survives a fresh read. |
+| Miss the opening jump | Contact costs a life. The next attempt starts without rings or a shield and restores the harder car. |
+| Return to ordinary Sonic 2 | Pick four rings, visit the trial and switch back. The launch restores four rings and the original eight-hit car at two pixels per step. |
+| Custom route with the same loadout | `TestBossRushRecords` saves and reloads both total and split independently. |
+
+The ten-hit run covers Sonic at 320, 496 and 800 pixels. The test checks
+the live camera width before driving the same inputs in all three views.
+Tails, other fights, changed terrain and routes that require rings need
+separate play checks before extending it.
+
 ## Sonic 1 and Sonic 2 encounter matrix
 
 The next branch starts at `868a475fb4`. Its scope is the cartridge

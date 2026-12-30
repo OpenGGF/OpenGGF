@@ -20,6 +20,8 @@
   "menu.row.rest_stop_supplies": "Припасы на привале",
   "menu.row.carry_final": "Взять на финал",
   "menu.row.start_run": "Начать забег",
+  "menu.value.ehz_hard": "Сложный EHZ",
+  "menu.value.hard_rules": "10 ударов · 1,5×",
   "menu.value.custom": "Свой маршрут",
   "menu.value.custom_save_failed": "Свой (ошибка сохр.)",
   "menu.value.none": "Нет",
@@ -185,6 +187,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "00f6c5f71c549c246bac7a68421cc096c25e632544faa848c435c590def55ca6",
+      "reviewed": false
+    }
+  },
+  "@menu.value.ehz_hard": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "88ca50d28f12db9573da29eea61c1e5b06a9d95040a50d2ca881dec30df8124a",
+      "reviewed": false
+    }
+  },
+  "@menu.value.hard_rules": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "88e7a4d57a8fb8d9ee41ee0d75010dbc4844e3c253c41479ffb54b93f883c556",
       "reviewed": false
     }
   },

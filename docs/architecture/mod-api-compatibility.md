@@ -20,6 +20,19 @@ may add to it and must match the source. It can't remove or change a published s
 
 ## Development history and migration notes
 
+### Isolated boss challenges in 0.9
+
+The 0.9 candidate adds `GameplayRunPolicy.withHardBosses()` and the
+`hardBosses` record component. The existing constructors default to false.
+Start with `isolatedAct()`. The choice survives fast restarts, skipping
+zone intros and conversion to a `RunSpec`. A campaign, competition,
+partner swap or arena cannot opt in. The shipped encounters stay unchanged
+unless a boss defines a harder variant and the host requests it.
+
+The first variant is the Sonic 2 Emerald Hill drill car. Keep challenge
+times separate from ordinary results. A mod using this API needs
+`engineApiRange: ">=0.9.0 <0.10.0"` and the matching candidate kit.
+
 The entries below record how the 0.7 candidate evolved before publication.
 References to regenerating its pin or sharing a version across branches
 describe that development period. For the current rules, see

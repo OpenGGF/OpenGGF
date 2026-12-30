@@ -20,6 +20,10 @@ and are part of this branch too. Add entries under the matching area heading; se
   240 Hz for a 60 Hz game, and leaves frames as they were there. In a window on a
   Wayland desktop with several monitors, the **Auto** frame rate limit follows the
   fastest one.
+- With Sonic 2 installed, choose **Emerald Hill Hard** under **Games** in
+  **Boss Rush**. Sonic starts with no rings. The drill car charges 50% faster
+  and takes ten hits. This single fight has its own times. Thanks to
+  SonicTheHedgehog for the [Hard mode idea](https://github.com/OpenGGF/OpenGGF/issues/1608).
 - With interpolation on, shields, invincibility stars and other player effects
   move with the player on every draw path. The picture shows whole frames while the
   Angel Island Act 2 battleship or the fire curtain is on screen, so the ship,

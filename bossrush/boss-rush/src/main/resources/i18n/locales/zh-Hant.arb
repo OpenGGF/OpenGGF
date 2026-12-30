@@ -20,6 +20,8 @@
   "menu.row.rest_stop_supplies": "補給物資",
   "menu.row.carry_final": "帶入最終頭目",
   "menu.row.start_run": "開始挑戰",
+  "menu.value.ehz_hard": "翡翠山困難模式",
+  "menu.value.hard_rules": "命中 10 次 · 1.5 倍速",
   "menu.value.custom": "自訂",
   "menu.value.custom_save_failed": "自訂（儲存失敗）",
   "menu.value.none": "無",
@@ -185,6 +187,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "00f6c5f71c549c246bac7a68421cc096c25e632544faa848c435c590def55ca6",
+      "reviewed": false
+    }
+  },
+  "@menu.value.ehz_hard": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "88ca50d28f12db9573da29eea61c1e5b06a9d95040a50d2ca881dec30df8124a",
+      "reviewed": false
+    }
+  },
+  "@menu.value.hard_rules": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "88e7a4d57a8fb8d9ee41ee0d75010dbc4844e3c253c41479ffb54b93f883c556",
       "reviewed": false
     }
   },

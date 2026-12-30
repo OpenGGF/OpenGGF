@@ -5,6 +5,14 @@ a single cartridge, a pair, all three, or **Custom**. Only configured cartridges
 appear. The longest available route starts selected. **Start run**
 shows the number of fights for your character.
 
+On **Games**, go one step right from **Sonic 2** to try
+**Emerald Hill Hard**. You play as Sonic with three lives, no rings and
+no shield. The drill car takes ten hits and charges 50% faster. Jump
+before the car starts moving and watch for the drill on the last pass.
+If you miss, you retry this fight. There are no rest stops.
+The trial keeps its own times. Switch back to your usual route to get
+your settings back.
+
 Choose **Custom** on **Games** and press confirm (or choose **Start run**
 when no custom route is saved yet) to open the **Custom Route** picker.
 Browse all installed encounters for your runner on the left and press

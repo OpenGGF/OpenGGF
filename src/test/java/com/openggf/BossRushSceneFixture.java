@@ -226,14 +226,18 @@ abstract class BossRushSceneFixture {
             config.setConfigValue(id.romGame().configurationKey(), rom.getAbsolutePath());
         }
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
-        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, screenWidth == WIDTH ? "NATIVE_4_3" : screenWidth == 528 ? "ULTRA_21_9" : "WIDE_16_9");
+        var preset = java.util.Arrays.stream(com.openggf.configuration.WidescreenAspect.values())
+                .filter(aspect -> aspect.pixelWidth() == screenWidth).findFirst()
+                .orElse(com.openggf.configuration.WidescreenAspect.WIDE_16_9);
+        config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, preset.name());
         config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
         // Exercise a face button independent of the menu binding.
         config.setConfigValue(SonicConfiguration.P1_B, "B");
         config.resolveDisplayAspect();
-        // The standard wide preset renders a 400x224 logical window.
-        // A custom capture (e.g. 426x240) uses exact pixel coordinates instead.
-        if (screenHeight != HEIGHT) {
+        // Use exact logical widths for aligned views such as 496. A 426x224
+        // framebuffer still scales the standard 400-wide picture. A custom
+        // capture height (e.g. 426x240) continues to use exact coordinates.
+        if (screenHeight != HEIGHT || screenWidth % 16 == 0 && screenWidth != preset.pixelWidth()) {
             config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, screenWidth);
             config.setSessionOverride(SonicConfiguration.SCREEN_HEIGHT_PIXELS, screenHeight);
         }
