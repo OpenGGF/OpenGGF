@@ -17,8 +17,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.ArrayDeque;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -192,6 +195,7 @@ class TestRelayRoomManager {
         final RelayRoomManager manager;
         final SessionRegistry registry;
         final SessionRegistry.RoomEntry entry;
+        long now = 1_000_000;
 
         HeldRoom(Path dir) throws Exception {
             this(dir, true, false);
@@ -199,16 +203,15 @@ class TestRelayRoomManager {
 
         HeldRoom(Path dir, boolean holdOwner, boolean holdBroker) throws Exception {
             store = new SqliteIdentityStore(dir.resolve("held.db"));
-            long[] now = {1_000_000};
             var ladder = new TrustLadder(store,
-                    new NewIdentityCache(100, 3_600_000, () -> now[0]),
-                    TrustLadder.Thresholds.defaults(), () -> now[0]);
+                    new NewIdentityCache(100, 3_600_000, () -> now),
+                    TrustLadder.Thresholds.defaults(), () -> now);
             manager = new RelayRoomManager(PlayerIdentity.loadOrCreate(dir.resolve("held-master")),
                     ladder, TrackValidationProfileSource.none(),
                     List.<Executor>of(holdOwner ? owner::addLast : Runnable::run),
                     holdBroker ? broker::addLast : Runnable::run,
-                    () -> now[0], (room, count) -> publishedCounts.add(count));
-            registry = new SessionRegistry(() -> now[0], MasterConfig.defaults());
+                    () -> now, (room, count) -> publishedCounts.add(count));
+            registry = new SessionRegistry(() -> now, MasterConfig.defaults());
             entry = registry.create(
                     new ControlMessage.RoomDescriptor("Held", "s3k", 0, 0, "OPEN", null, 64, false),
                     "RELAY", "host-fp", "1.1.1.1", 0, "0.6:cafe");
@@ -228,6 +231,78 @@ class TestRelayRoomManager {
                 drain();
                 assertEquals(before, WorkBudget.PROCESS.retainedItems());
             } finally { store.close(); }
+        }
+    }
+
+    @Test
+    void fullGuestTiersKeepRefreshesAndEvictTheFirstOldestHint(@TempDir Path dir) throws Exception {
+        try (var relay = new HeldRoom(dir, false, false)) {
+            var roomId = relay.entry.roomId();
+            var access = relay.manager.find(roomId).orElseThrow();
+            // Use the old traversal as the tie breaker. Map order needn't be insertion order.
+            var observations = new ConcurrentHashMap<String, Long>();
+            Consumer<String> observe = fingerprint -> {
+                relay.manager.noteGuestTier(fingerprint, false);
+                observations.put(fingerprint, relay.now);
+            };
+            for (String name : List.of("First", "Second")) {
+                var guest = PlayerIdentity.loadOrCreate(dir.resolve(name));
+                observe.accept(guest.fingerprint());
+                admit(relay.manager, access, roomId, new FakeConnection(), guest, name);
+            }
+            relay.now++;
+            for (int i = 2; i < 10_000; i++) observe.accept("guest-" + i);
+            observe.accept("guest-2");
+            assertTrue(access.room().players().stream().noneMatch(ControlMessage.PlayerInfo::newPlayer),
+                    "refreshing a full cache must leave both older guests in place");
+
+            String oldest = observations.entrySet().stream().min(Map.Entry.comparingByValue())
+                    .orElseThrow().getKey();
+            relay.manager.noteGuestTier("arrival", false);
+            assertEquals(List.of(oldest), access.room().players().stream()
+                    .filter(ControlMessage.PlayerInfo::newPlayer)
+                    .map(ControlMessage.PlayerInfo::fingerprint).toList());
+            relay.manager.noteGuestTier("next", false);
+            assertTrue(access.room().players().stream().allMatch(ControlMessage.PlayerInfo::newPlayer),
+                    "the other tied guest is now the unique oldest");
+        }
+    }
+
+    @Test
+    void guestTierChangesGateChatAndExpiredHintsStayGoneAfterClockRollback(@TempDir Path dir)
+            throws Exception {
+        try (var relay = new HeldRoom(dir, false, false)) {
+            var roomId = relay.entry.roomId();
+            var access = relay.manager.find(roomId).orElseThrow();
+            var guest = PlayerIdentity.loadOrCreate(dir.resolve("guest"));
+            var connection = new FakeConnection();
+            String token = admit(relay.manager, access, roomId, connection, guest, "Guest");
+            String chat = ControlCodec.encode(token, new ControlMessage.QuickChat("GOOD_LUCK"));
+            var room = access.room();
+            connection.text.clear();
+            room.onText(connection, chat);
+            assertTrue(connection.text.isEmpty(), "missing hints use the new guest mute");
+            relay.manager.noteGuestTier(guest.fingerprint(), false);
+            room.onText(connection, chat);
+            assertInstanceOf(ControlMessage.QuickChatBroadcast.class, lastMessage(connection));
+
+            relay.manager.noteGuestTier(guest.fingerprint(), true);
+            relay.now += TrustLadder.NEW_CHAT_MUTE_MILLIS;
+            connection.text.clear();
+            room.onText(connection, chat);
+            assertTrue(connection.text.isEmpty(), "new guests are still muted at the boundary");
+            relay.now++;
+            room.onText(connection, chat);
+            assertInstanceOf(ControlMessage.QuickChatBroadcast.class, lastMessage(connection));
+
+            relay.manager.noteGuestTier(guest.fingerprint(), false);
+            relay.now += 86_400_000L - 1;
+            assertFalse(room.players().getFirst().newPlayer());
+            relay.now++;
+            assertTrue(room.players().getFirst().newPlayer());
+            relay.manager.noteGuestTier("arrival", false);
+            relay.now--;
+            assertTrue(room.players().getFirst().newPlayer(), "expiry removed the stale hint");
         }
     }
 
