@@ -116,10 +116,24 @@ under the matching area heading; see the
   it explains that only Marketplace mods can be added. On a computer it tells you how to add your own.
   A damaged Marketplace download still says it could not be verified.
 
+## Performance tests
+
+- The [headless benchmark](docs/architecture/validation/2026-12-29-ios-headless-benchmark.md)
+  checks that the JVM and a native library agree on each frame of three opening
+  acts. It measures startup, memory and frame times on Linux as part of the iPhone investigation.
+
 ## Multiplayer
 
 - **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
   Solo still picks up to seven matching ghosts to race alongside you.
+
+## Developer tools
+
+- The [iOS Simulator test](docs/architecture/validation/2026-12-29-ios-community-probe.md#headless-engine-startup)
+  builds the headless engine with GraalVM Community and checks startup,
+  settings, saves and shutdown without a ROM. With your own Sonic 2 REV01
+  cartridge you can also [compare 3,600 frames of Emerald Hill](docs/architecture/validation/2026-12-29-ios-community-probe.md#private-emerald-hill-comparison)
+  against the JVM. See [#1333](https://github.com/OpenGGF/OpenGGF/issues/1333).
 
 ## Playback
 

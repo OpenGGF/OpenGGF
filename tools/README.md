@@ -12,6 +12,7 @@ a navigation index. Nothing in the list was dropped.
 
 ## Promoted probes
 
+- [iOS Community probe](ios/probe.py) checks native rewind and image results against the JVM. Use `--engine` for [ROM-free startup](../docs/architecture/validation/2026-12-29-ios-community-probe.md#headless-engine-startup) or add `--benchmark "$ROM"` for the [private Emerald Hill comparison](../docs/architecture/validation/2026-12-29-ios-community-probe.md#private-emerald-hill-comparison) on the host or in Simulator (#1333).
 - [Sonic CD disc check](soniccd/DiscCheck.java) runs a fresh USA CHD or CUE check against a universal JAR without a window or saved result. Compare normal and single-reader runs when a native launch reports a FLAC error (December 2026, #1179).
 - [Distribution text probe](i18n/DistributionTextProbe.java) compares formatted host and mod messages across engine JARs, including regional fallbacks, plural counts and mixed-direction text. See the [release catalog checks](../docs/architecture/designs/2026-10-29-internationalisation.md#release-catalog-checks-2026-12-22) for the two-process comparison.
 - [Thread allocation counter](testing/ThreadAllocationCounterProbe.java) checks for bytes charged between consecutive JDK counter reads. See the [OpenAL cursor controls](../docs/architecture/validation/audio/2026-12-17-openal-cursor-allocation.md) for commands.
@@ -562,6 +563,10 @@ and [live-world plan](../docs/architecture/plans/2026-10-21-stageplay-live-world
 - [Native/JVM gameplay comparison](native-image/GameplayBenchmark.java) and [sequential matrix driver](performance/native_matrix.py): committed level-local BK2 input through the production GameLoop and completed offscreen rendering, process CPU/wall distributions, startup marker, JIT discard passes and trajectory/pixel controls; run only prebuilt artifacts under `run_isolated.py` (2026-10-27 native optimization study).
 - [Native gdb PC sampler](performance/gdb_native_sample.py): runs a prebuilt native-image child under gdb, interrupts through an external timer process, and records each thread’s PC/symbol; use symbol-only sidecars and `run_isolated.py`. PC frequencies are wall-time evidence, not exact method CPU costs (2026-10-27 runtime-loading/retention ablation).
 
+- [Headless JVM and native benchmark](ios/headless/benchmark.py) compares the
+  Android workload through a C entry point on the host. See the [iOS feasibility
+  measurements](../docs/architecture/validation/2026-12-29-ios-headless-benchmark.md)
+  for the three local ROM inputs and what remains to test on a phone (#1333).
 - [ModWalkthroughCaptureTool](../src/main/java/com/openggf/tools/ModWalkthroughCaptureTool.java)
   records a packaged mod's title and gameplay, native state and stereo PCM
   from a controller movie. See [Post Two Ambush](../examples/hardened-s3k/walkthroughs/README.md)
