@@ -324,8 +324,8 @@ Flappy Tails, which is from the December film.*
 
 **2026-09-18** — **Sky Sanctuary** before and after we found the clouds. We'd been moving along the background with the camera. The game reads the same four columns the whole way up.
 
-![Knuckles lands against an almost empty blue sky](../assets/timeline/clouds-before.gif)
-![The same jump with a bank of white clouds stretching across Sky Sanctuary](../assets/timeline/clouds-after.gif)
+![Sonic and Knuckles beam in against an almost empty blue sky](../assets/timeline/clouds-before.gif)
+![The same arrival with a bank of white clouds stretching across Sky Sanctuary](../assets/timeline/clouds-after.gif)
 
 **2026-09-19** — Remember Sonic walking on the ceiling in February? **Death Egg Act 2**. This time he's supposed to. So's Tails.
 
@@ -366,7 +366,7 @@ Flappy Tails, which is from the December film.*
 
 **2026-11-05** — **0.7.20261105**. All three characters can get to their own ending and credits in Sonic 3 &amp; Knuckles. [The GitHub release](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.7.20261105) went up on the 6th.
 
-![The opening card of the 0.7 film with Sonic 1, Sonic 2 and Sonic 3 and Knuckles](../assets/timeline/launch.png)
+![Sonic 1, Sonic 2 and Sonic 3 & Knuckles running side by side in the 0.7 film](../assets/timeline/launch.png)
 
 ---
 
