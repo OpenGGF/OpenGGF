@@ -68,6 +68,46 @@ class TestTouchControls {
                 < layout.jump().y() - layout.jump().radius() - layout.hitPadding());
     }
 
+    @ParameterizedTest
+    @CsvSource({"2400,1080,400,420", "1920,1080,400,420", "2560,1920,320,264"})
+    void titleControlsLeaveThePictureAndCopyrightFree(int w, int h, int nativeWidth, double dpi) {
+        int vw = Math.min(w, h * nativeWidth / 224), vh = Math.min(h, w * 224 / nativeWidth);
+        for (var context : List.of(TouchControlContext.TITLE_PAD, TouchControlContext.TITLE_CHOICES,
+                TouchControlContext.TITLE_SELECT)) {
+            for (int size : TouchPreferences.SIZES) {
+                for (int mask = 0; mask < 8; mask++) {
+                    var prefs = new TouchPreferences(size, 60, false, true)
+                            .withSide(Control.MOVEMENT, (mask & 1) != 0)
+                            .withSide(Control.JUMP, (mask & 2) != 0)
+                            .withSide(Control.PAUSE, (mask & 4) != 0);
+                    var layout = TouchControls.Layout.fit(w, h, (w - vw) / 2, vw, vh, HostWindow.Insets.NONE,
+                            dpi / 25.4, context, false, prefs);
+                    double mid = layout.width() / 2;
+                    assertFalse(layout.contains(mid, layout.height() / 2, false));
+                    assertEquals(prefs.onRight(Control.MOVEMENT), layout.pad().x() > mid);
+                    assertEquals(prefs.onRight(Control.JUMP), layout.jump().x() > mid);
+                    assertTrue(layout.pad().radius() >= 10, "room for four arrows");
+                    var discs = new java.util.ArrayList<>(List.of(layout.pad(), layout.jump()));
+                    if (layout.pause().radius() > 0) discs.add(layout.pause());
+                    var scene = layout.scene();
+                    if (scene != null) discs.addAll(List.of(scene.b(), scene.c(), scene.start()));
+                    for (var disc : discs) {
+                        assertTrue(layout.contains(disc.x(), disc.y(), false));
+                        assertTrue(Math.abs(disc.x() - mid) - disc.radius() >= 117);
+                        if (disc.x() > mid && disc.x() - disc.radius() < mid + 152) {
+                            assertTrue(disc.y() + disc.radius() <= layout.height() / 2 + 80);
+                        }
+                        for (var other : discs) {
+                            if (disc == other) continue;
+                            assertTrue(Math.hypot(disc.x() - other.x(), disc.y() - other.y())
+                                    > disc.radius() + other.radius() + 2 * layout.hitPadding());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     void eachControlCanShareEitherSideWithoutLosingItsHitTarget() {
         for (int mask = 0; mask < 16; mask++) {

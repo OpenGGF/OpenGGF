@@ -25,14 +25,14 @@ class TestTouchControlContext {
             "COMPETITION,COMPETITION", "COMPETITION_RESULTS,CONFIRM", "BLUE_SPHERES,MENU"
     })
     void modeResolvesToItsControls(GameMode mode, TouchControlContext context) {
-        assertEquals(context, resolve(mode, false, false, false));
-        assertEquals(ENGINE, resolve(mode, true, false, false));
+        assertEquals(context, resolve(mode, false, null, false));
+        assertEquals(ENGINE, resolve(mode, true, null, false));
     }
 
     @Test
     void interactiveTitleAndAttractPlaybackHaveTheirOwnControls() {
-        assertEquals(MENU, resolve(GameMode.TITLE_SCREEN, false, true, false));
-        assertEquals(SKIP, resolve(GameMode.LEVEL, false, false, true));
+        assertEquals(MENU, resolve(GameMode.TITLE_SCREEN, false, new NativeTouchMenu() {}, false));
+        assertEquals(SKIP, resolve(GameMode.LEVEL, false, null, true));
         assertEquals(Action.OK, MENU.primary);
         assertEquals(Action.BACK, MENU.secondary);
         assertFalse(MENU.rewind);
