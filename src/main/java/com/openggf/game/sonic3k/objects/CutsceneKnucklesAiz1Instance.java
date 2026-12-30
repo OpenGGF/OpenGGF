@@ -652,12 +652,9 @@ public class CutsceneKnucklesAiz1Instance extends AbstractObjectInstance impleme
 
     @Override
     public void onUnload() {
-        // The native slot retires even if the wide picture still needs the walk sheet.
-        try {
-            AizIntroArtLoader.finishIntro();
-        } catch (Exception e) {
-            LOG.fine(() -> "CutsceneKnucklesAiz1Instance.onUnload: " + e.getMessage());
-        }
+        // Knuckles is the last intro object to destroy itself (routine 12), so he frees
+        // the shared intro art. The AIZ events hold any walk poses the wide picture still needs.
+        AizIntroArtLoader.reset();
     }
 
     /**
@@ -695,8 +692,8 @@ public class CutsceneKnucklesAiz1Instance extends AbstractObjectInstance impleme
                 && manager.getAizEvents() != null) {
             // Continue byte_666A9 (sonic3k.asm:135176-135177) from the live script cursor.
             int ticksPerPose = animDuration + 1;
-            AizIntroArtLoader.retainWalkArt(currentAnimFrames, ticksPerPose);
-            manager.getAizEvents().startKnucklesRunOff(currentX, currentY,
+            manager.getAizEvents().startKnucklesRunOff(
+                    AizIntroArtLoader.walkArt(currentAnimFrames, ticksPerPose), currentX, currentY,
                     animIndex * ticksPerPose + animDuration - animTimer);
         }
 
