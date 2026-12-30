@@ -32,17 +32,16 @@ public final class MenuDetailsScreen {
     }
     private record Line(String text, int x, int y, int width, boolean heading, boolean dim, boolean result) { }
     private record Button(Action action, int x, int y, int width, int index) { }
-    private static final int TOP = 35, PITCH = 10;
+    private static final int MIN_WIDTH = 320, TOP = 35, PITCH = 10;
     private final Content content;
     private final List<Action> actions;
-    private long languageRevision = UiMessages.revision();
     private List<Line> lines = List.of();
     private List<Button> buttons = List.of();
-    private int width = 320, selected, scroll, bodyBottom, moreY, hintY, maxScroll, engineeringY;
+    private int width, selected, scroll, bodyBottom, moreY, hintY, maxScroll, engineeringY;
     private boolean expanded, close;
-    private int laidWidth=-1;
-    private boolean laidExpanded;
-    private long laidText=-1, laidLanguage=-1;
+    private boolean layoutExpanded;
+    private long textRevision;
+    private long languageRevision = UiMessages.revision();
     private InputHandler input;
     private int ticks;
 
@@ -51,13 +50,21 @@ public final class MenuDetailsScreen {
     }
 
     public MenuDetailsScreen(Content content) {
+        this(content, MIN_WIDTH);
+    }
+
+    MenuDetailsScreen(Content content, int width) {
         this.content = Objects.requireNonNull(content);
-        var choices = new ArrayList<>(content.actions());
-        choices.add(new Action(UiMessages.text("menu.details.back"), () -> close = true, choices.isEmpty()));
-        actions = choices;
+        actions = new ArrayList<>(content.actions());
+        actions.add(backAction());
         selected = moreOffset();
         for (int i=0;i<actions.size();i++) if (actions.get(i).primary()) { selected=moreOffset()+i; break; }
-        layout();
+        // Input can arrive before the first draw, so buttons and scroll limits must be ready now.
+        ensureLayout(width);
+    }
+
+    private Action backAction() {
+        return new Action(UiMessages.text("menu.details.back"), () -> close = true, content.actions().isEmpty());
     }
 
     private int moreOffset() { return content.more().isBlank() ? 0 : 1; }
@@ -86,7 +93,9 @@ public final class MenuDetailsScreen {
         if (previous!=selected || previousScroll!=scroll) MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
         if (MenuInput.textAccept(input) || clicked) {
             if (moreOffset()!=0 && selected==0) {
-                expanded=!expanded;layout();scroll=expanded?Math.min(maxScroll,engineeringY-TOP):0;
+                expanded = !expanded;
+                ensureLayout(width);
+                scroll = expanded ? Math.min(maxScroll, engineeringY - TOP) : 0;
             } else actions.get(selected-moreOffset()).callback().run();
             MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         }
@@ -95,17 +104,7 @@ public final class MenuDetailsScreen {
 
     public void render(PixelFont font, int width) {
         if (font == null) return;
-        if (languageRevision != UiMessages.revision()) {
-            int last = actions.size() - 1;
-            actions.set(last, new Action(UiMessages.text("menu.details.back"), () -> close = true, content.actions().isEmpty()));
-            languageRevision = UiMessages.revision();
-        }
-        this.width=Math.max(320,width);
-        // Long pages such as the licence texts wrap once per width, language or font change, not every frame.
-        long text=HostTextContext.revision(), language=UiMessages.revision();
-        if(this.width!=laidWidth||expanded!=laidExpanded||text!=laidText||language!=laidLanguage) {
-            layout();laidWidth=this.width;laidExpanded=expanded;laidText=text;laidLanguage=language;
-        }
+        ensureLayout(width);
         MenuChrome.page(font,this.width,MenuStyle.pageText(content.title().toUpperCase(UiMessages.locale()),this.width-24,1,ticks),null,null);
         for (var line:lines) {
             int y=line.y()-scroll;
@@ -147,7 +146,20 @@ public final class MenuDetailsScreen {
     private static int buttonHeight() { return Math.max(12, MenuChrome.compactLineHeight()+3); }
     private static int linePitch() { return Math.max(PITCH, MenuChrome.compactLineHeight()+1); }
 
-    private void layout() {
+    private void ensureLayout(int viewportWidth) {
+        int width = Math.max(MIN_WIDTH, viewportWidth);
+        long text = HostTextContext.revision(), language = UiMessages.revision();
+        if (width == this.width && expanded == layoutExpanded
+                && text == textRevision && language == languageRevision) return;
+        if (language != languageRevision) actions.set(actions.size() - 1, backAction());
+        layout(width);
+        this.width = width;
+        layoutExpanded = expanded;
+        textRevision = text;
+        languageRevision = language;
+    }
+
+    private void layout(int width) {
         var placed=new ArrayList<Button>();int x=15,row=0;
         for(int i=0;i<actions.size();i++) {
             int w=Math.min(width-30,Math.max(56,MenuChrome.compactWidth(actions.get(i).label())+16));
