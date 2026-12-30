@@ -13,15 +13,15 @@ public final class StripGrid {
     private int[] words;
     private float[] geometry;
     private int count = -1;
-    private int columns, origin, height, base, lowBank, highBank, mask;
+    private int columns, origin, height, base, bank, mask;
 
     /**
      * Append to a fresh page-zero batch, or leave it untouched for the ordinary
      * strip path. In screen order, consecutive rows sample successive quarters
-     * of the tile. Bank offsets select the palette for each priority.
+     * of the tile. The palette offset applies to every cell.
      */
     public boolean append(GraphicsManager graphics, int[] cells, int rowWidth, int x,
-                          int patternBase, int lowPaletteOffset, int highPaletteOffset) {
+                          int patternBase, int paletteOffset) {
         if (rowWidth <= 0 || cells.length == 0 || cells.length % rowWidth != 0) return false;
         var renderer = graphics.stripGridRenderer(cells.length);
         if (renderer == null) return false;
@@ -29,7 +29,7 @@ public final class StripGrid {
         int displayHeight = renderer.batchHeight();
         int occlusion = graphics.getCurrentSpriteTileOcclusionPaletteMask();
         if (count >= 0 && columns == rowWidth && origin == x && height == displayHeight && base == patternBase
-                && lowBank == lowPaletteOffset && highBank == highPaletteOffset && mask == occlusion
+                && bank == paletteOffset && mask == occlusion
                 && Arrays.equals(words, cells) && resident(atlas)) {
             renderer.restoreStripGrid(geometry, count);
             return true;
@@ -41,41 +41,34 @@ public final class StripGrid {
         while (usedCount > 0) entries[used[--usedCount]] = null;
         for (int word : cells) {
             int index = word & 0x7ff;
-            if (index == 0 || entries[index] != null) continue;
+            if (entries[index] != null) continue;
             var entry = atlas.getEntry(patternBase + index);
             if (entry == null || entry.atlasIndex() != 0) return false;
             used[usedCount++] = index;
             entries[index] = entry;
         }
-        int emitted = 0;
         for (int i = 0; i < cells.length; i++) {
             int word = cells[i];
             // Packed tile word PCCVHIII IIIIIIII, as in PatternDesc.updateFields.
-            int index = word & 0x7ff;
-            if (index == 0) continue;
-            boolean priority = (word & 0x8000) != 0;
-            int palette = ((word >>> 13) & 3) + (priority ? highPaletteOffset : lowPaletteOffset);
+            int palette = ((word >>> 13) & 3) + paletteOffset;
             int row = i / rowWidth;
-            renderer.appendAdmittedStripPattern(entries[index], palette,
-                    (word & 0x800) != 0, (word & 0x1000) != 0, priority, x + (i % rowWidth) * 8,
-                    row * 2, row & 3);
-            emitted++;
+            renderer.appendAdmittedStripPattern(entries[word & 0x7ff], palette,
+                    (word & 0x800) != 0, (word & 0x1000) != 0, (word & 0x8000) != 0,
+                    x + (i % rowWidth) * 8, row * 2, row & 3);
         }
         columns = rowWidth;
         origin = x;
         height = displayHeight;
         base = patternBase;
-        lowBank = lowPaletteOffset;
-        highBank = highPaletteOffset;
+        bank = paletteOffset;
         mask = occlusion;
-        // Size for all cells, including blanks that can acquire a tile on the next picture.
         if (words == null || words.length != cells.length) {
             words = new int[cells.length];
             geometry = new float[cells.length * InstancedPatternRenderer.FLOATS_PER_INSTANCE];
         }
         renderer.copyStripGrid(geometry);
         System.arraycopy(cells, 0, words, 0, cells.length);
-        count = emitted;
+        count = cells.length;
         return true;
     }
 
