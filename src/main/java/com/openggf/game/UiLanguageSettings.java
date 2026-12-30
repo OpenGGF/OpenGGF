@@ -7,6 +7,7 @@ import com.openggf.configuration.UiLanguagePreference;
 import com.openggf.i18n.UiMessages;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.logging.Logger;
 
 /** Host preference handoff. Persist first, then activate wording and font language together. */
@@ -36,9 +37,15 @@ public final class UiLanguageSettings {
 
     /** A failed publication leaves both the active language and the caller's draft intact. */
     public static void apply(EngineSettingsDraft draft) throws IOException {
-        boolean languageChanged = draft.changed(SonicConfiguration.UI_LANGUAGE);
-        String preference = draft.text(SonicConfiguration.UI_LANGUAGE);
-        draft.apply();
-        if (languageChanged) UiMessages.selectLanguage(preference);
+        if (!draft.changed(SonicConfiguration.UI_LANGUAGE)) {
+            draft.apply();
+            return;
+        }
+        try {
+            UiMessages.selectLanguage(draft.text(SonicConfiguration.UI_LANGUAGE), draft::apply);
+        } catch (UncheckedIOException e) {
+            // The locale file may have disappeared since the picker listed it.
+            throw e.getCause();
+        }
     }
 }
