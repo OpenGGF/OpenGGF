@@ -1,0 +1,154 @@
+package mansion;
+
+import com.openggf.mods.ModMessages;
+import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.SceneDraw;
+import com.openggf.mods.scene.SceneImage;
+import com.openggf.mods.ui.PixelCanvas;
+import com.openggf.mods.ui.SceneMenuChrome;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+import static com.openggf.mods.ui.MenuTheme.*;
+
+/** Rasterise once, including the host's shaping and line breaking for joined scripts. */
+final class Lettering {
+    private static final int W = 512, H = 224;
+    private final Paper paper = new Paper(W, H);
+    private final Map<String, Words> cache = new HashMap<>();
+    private final ModMessages messages;
+    final String language;
+    final String key, back;
+    final SceneDraw normal = SceneDraw.plain(), gold = normal.withTint(GOLD), blue = normal.withTint(CYAN),
+            quiet = normal.withTint(MUTED), red = normal.withTint(RED), green = normal.withTint(GREEN);
+    private final SceneImage badges;
+    private final Badge[] tips = new Badge[House.Tip.values().length];
+    private final Badge[] rooms = new Badge[Room.values().length];
+    private final Badge saved, unsaved;
+    private final Badge[] numbers = new Badge[10];
+
+    Lettering(ModMessages messages, String key, String back) {
+        this.messages = messages;
+        this.language = messages.languageTag();
+        this.key = key;
+        this.back = back;
+        Paper strip = new Paper(W, 32 * (tips.length + rooms.length + 12));
+        for (House.Tip tip : House.Tip.values()) {
+            if (tip == House.Tip.NONE) continue;
+            String cap = switch (tip) {
+                case HOLD, LET_GO, GOLD, TAP, SEARCH -> key;
+                default -> "";
+            };
+            int ink = switch (tip) {
+                case GOLD, TAP, SECRET, FOIL -> GOLD;
+                case FLEE, AGAIN, LOCKED -> RED;
+                case CAUGHT -> GREEN;
+                default -> TEXT;
+            };
+            tips[tip.ordinal()] = badge(strip, messages.text("tip." + tip.name().toLowerCase(Locale.ROOT)), cap, ink);
+        }
+        for (Room room : Room.values()) {
+            rooms[room.ordinal()] = badge(strip, messages.text("place." + room.id), "", TEXT);
+        }
+        saved = badge(strip, messages.text("save.saved"), "", GREEN);
+        unsaved = badge(strip, messages.text("save.warning"), "", RED);
+        for (int i = 0; i < numbers.length; i++) numbers[i] = badge(strip, Integer.toString(i), "", GOLD);
+        badges = strip.image();
+    }
+
+    private record Badge(int y, int width, int height) { }
+
+    private Badge badge(Paper strip, String text, String cap, int ink) {
+        int xp = cap.isEmpty() ? 0 : SceneMenuChrome.capWidth(cap) + 5;
+        int y = strip.row;
+        int h = SceneMenuChrome.paragraph(strip, text, xp, y, W - xp, ink) - y;
+        if (!cap.isEmpty()) SceneMenuChrome.cap(strip, 0, y + (h - 11) / 2, cap);
+        strip.row += h + 2;
+        return new Badge(y, strip.inkWidth(y, h), h);
+    }
+
+    private void stamp(SceneCanvas c, Badge mark, int middle, int cy, int maxWidth) {
+        int w = Math.min(maxWidth, mark.width);
+        int h = Math.min(18, mark.height);
+        c.drawRegion(badges, 0, mark.y, mark.width, mark.height, middle - w / 2, cy - h / 2, w, h, normal);
+    }
+
+    int width(House.Tip tip) { return Math.min(184, tips[tip.ordinal()].width); }
+    int width(Room room) { return Math.min(120, rooms[room.ordinal()].width); }
+
+    void tip(SceneCanvas c, House.Tip tip, int x, int y) { stamp(c, tips[tip.ordinal()], x, y, 184); }
+    void room(SceneCanvas c, Room room, int x, int y) { stamp(c, rooms[room.ordinal()], x, y, 120); }
+    void number(SceneCanvas c, int n, int x, int y) { stamp(c, numbers[n], x, y, 10); }
+    void save(SceneCanvas c, boolean pending, int x, int y) { stamp(c, pending ? unsaved : saved, x, y, 86); }
+
+    String label(String id) { return messages.text(id); }
+
+    Words words(String id) { return words(id, W - 2); }
+
+    /** Paragraph ids each have one wrap width in a language. */
+    Words words(String id, int wrap) {
+        Words result = cache.get(id);
+        if (result != null) return result;
+        String label;
+        if (id.startsWith("help.") && id.endsWith("_body")) label = messages.text(id, Map.of("key", key));
+        else if (id.startsWith("#")) label = id.substring(1);
+        else label = messages.text(id);
+        Arrays.fill(paper.pixels, 0);
+        int height = SceneMenuChrome.paragraph(paper, label, 1, 0, wrap, 0xffffffff);
+        if (height > H) throw new IllegalArgumentException("Text too tall for mansion page " + id);
+        int width = paper.inkWidth(0, height);
+        int[] crop = new int[width * height];
+        for (int i = 0; i < height; i++) System.arraycopy(paper.pixels, i * W, crop, i * width, width);
+        result = new Words(new SceneImage(width, height, crop));
+        cache.put(id, result);
+        return result;
+    }
+
+    record Words(SceneImage image) {
+        void centre(SceneCanvas c, int middle, int cy, int maxWidth, SceneDraw style) {
+            int w = Math.min(image.width(), maxWidth);
+            int h = Math.min(image.height(), 18);
+            c.drawRegion(image, 0, 0, image.width(), image.height(),
+                    middle - w / 2, cy - h / 2, w, h, style);
+        }
+
+        void paragraph(SceneCanvas c, int x, int y, int w, int h, SceneDraw style) {
+            c.drawRegion(image, 0, 0, image.width(), image.height(),
+                    x, y, Math.min(w, image.width()), Math.min(h, image.height()), style);
+        }
+    }
+
+    private static final class Paper implements PixelCanvas {
+        final int w, h;
+        final int[] pixels;
+        int row;
+        Paper(int width, int height) {
+            w = width;
+            h = height;
+            pixels = new int[w * h];
+        }
+        @Override public int width() { return w; }
+        @Override public int height() { return h; }
+        @Override public void fill(int x, int y, int width, int height, int argb) {
+            int left = Math.max(0, x), right = Math.min(w, x + width);
+            if (right <= left || argb >>> 24 == 0) return;
+            for (int i = Math.max(0, y); i < Math.min(h, y + height); i++)
+                Arrays.fill(pixels, w * i + left, w * i + right, argb);
+        }
+        int inkWidth(int y, int height) {
+            int width = 1;
+            for (int j = y; j < y + height; j++) {
+                for (int i = w - 1; i >= width; i--) {
+                    if (pixels[j * w + i] != 0) {
+                        width = i + 1;
+                        break;
+                    }
+                }
+            }
+            return width;
+        }
+        SceneImage image() { return new SceneImage(w, row, Arrays.copyOf(pixels, row * w)); }
+    }
+}

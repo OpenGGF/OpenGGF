@@ -1,0 +1,507 @@
+{
+  "@@locale": "en",
+  "@@description": "Robotnik's Mansion. A cosy ghost mystery for children at 320 x 224. Keep commands short. The lamp and the horn are parts of the same device. A guest is a friendly ghost. The brass nuts pay for upgrades.",
+  "mod.name": "Robotnik's Mansion",
+  "@mod.name": {
+    "description": "Name of the game in the Mod Manager. The English lettering is also its logo."
+  },
+  "mod.title_entry": "Robotnik's Mansion",
+  "@mod.title_entry": {
+    "description": "Mod title under Extras."
+  },
+  "mod.description": "Creep through the house with Sonic. Catch the guests, fit new kit in Tails’ workshop and find out who sent the invitation.",
+  "@mod.description": {
+    "description": "One sentence for the Mod Manager."
+  },
+  "ui.continue": "Continue",
+  "@ui.continue": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.new": "New game",
+  "@ui.new": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.how": "Catching ghosts",
+  "@ui.how": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.exit": "Quit",
+  "@ui.exit": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.back": "Back",
+  "@ui.back": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.choose": "Choose",
+  "@ui.choose": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.more": "Next",
+  "@ui.more": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.cancel": "Keep save",
+  "@ui.cancel": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.replace": "Start over",
+  "@ui.replace": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.retry": "Try again",
+  "@ui.retry": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.later": "Play on",
+  "@ui.later": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.pause": "Paused",
+  "@ui.pause": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.return": "Resume",
+  "@ui.return": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.map": "House map",
+  "@ui.map": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.book": "Sticker book",
+  "@ui.book": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.lab": "Kitchen lab",
+  "@ui.lab": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.title": "Title screen",
+  "@ui.title": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.fit": "Long hose",
+  "@ui.fit": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.fitted": "Hose fitted",
+  "@ui.fitted": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.room": "First floor",
+  "@ui.room": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.clear": "Lights on",
+  "@ui.clear": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.closed": "Locked",
+  "@ui.closed": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.visit": "Visit",
+  "@ui.visit": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.look": "Look",
+  "@ui.look": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.home": "Kitchen",
+  "@ui.home": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.gold": "Gold",
+  "@ui.gold": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.lost": "Missing",
+  "@ui.lost": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.done": "Supper is served!",
+  "@ui.done": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.found": "Stickers",
+  "@ui.found": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.secrets": "Secrets",
+  "@ui.secrets": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.guests": "Guests",
+  "@ui.guests": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "ui.patience": "All caught",
+  "@ui.patience": {
+    "description": "Short menu label. About 18 characters at most."
+  },
+  "save.recover": "Loaded the spare copy",
+  "@save.recover": {
+    "description": "Save menu status or warning. Up to 3 short lines."
+  },
+  "save.newer": "A newer version saved this game. Start over and replace it?",
+  "@save.newer": {
+    "description": "Save menu status or warning. Up to 3 short lines."
+  },
+  "save.damaged": "This save can’t be read. Start over and replace it?",
+  "@save.damaged": {
+    "description": "Save menu status or warning. Up to 3 short lines."
+  },
+  "save.replace": "Starting over replaces the whole sticker book and all your progress. Do it?",
+  "@save.replace": {
+    "description": "Save menu status or warning. Up to 3 short lines."
+  },
+  "save.failed": "Couldn’t save. Try again or keep playing. Your next catch will save again.",
+  "@save.failed": {
+    "description": "Save menu status or warning. Up to 3 short lines."
+  },
+  "save.warning": "Unsaved",
+  "@save.warning": {
+    "description": "Save menu status or warning. Up to 3 short lines."
+  },
+  "save.saved": "Saved",
+  "@save.saved": {
+    "description": "Save menu status or warning. Up to 3 short lines."
+  },
+  "place.hall": "Entrance Hall",
+  "@place.hall": {
+    "description": "Name of one room on the house map. About 15 letters."
+  },
+  "place.cloak": "Cloakroom",
+  "@place.cloak": {
+    "description": "Name of one room on the house map. About 15 letters."
+  },
+  "place.parlour": "Tea Room",
+  "@place.parlour": {
+    "description": "Name of one room on the house map. About 15 letters."
+  },
+  "place.banquet": "Dining Hall",
+  "@place.banquet": {
+    "description": "Name of one room on the house map. About 15 letters."
+  },
+  "tip.look": "Follow the eyes",
+  "@tip.look": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.nearer": "Get closer to the eyes",
+  "@tip.nearer": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.hold": "Hold to hide the light",
+  "@tip.hold": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.let_go": "Let go!",
+  "@tip.let_go": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.gold": "Let go for gold!",
+  "@tip.gold": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.left": "Pull left!",
+  "@tip.left": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.right": "Pull right!",
+  "@tip.right": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.keep": "Keep pulling…",
+  "@tip.keep": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.tap": "Tap now!",
+  "@tip.tap": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.turn": "Switch sides!",
+  "@tip.turn": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.again": "Lean away!",
+  "@tip.again": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.secret": "Sticker found!",
+  "@tip.secret": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.search": "Search",
+  "@tip.search": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.next": "Find the next door",
+  "@tip.next": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.up": "Go through",
+  "@tip.up": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.locked": "Guests still hiding!",
+  "@tip.locked": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.back": "Go back",
+  "@tip.back": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.to_lab": "To the kitchen",
+  "@tip.to_lab": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.caught": "Got you!",
+  "@tip.caught": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.foil": "Gold sticker!",
+  "@tip.foil": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.flee": "It got away!",
+  "@tip.flee": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "tip.roll": "Give it a spin!",
+  "@tip.roll": {
+    "description": "Brief action prompt during a catch. Keep it under 24 letters. A button cap appears beside hold, let_go, gold, tap and search."
+  },
+  "who.robotnik": "Robotnik",
+  "@who.robotnik": {
+    "description": "Name above a line of dialogue."
+  },
+  "who.sonic": "Sonic",
+  "@who.sonic": {
+    "description": "Name above a line of dialogue."
+  },
+  "who.tails": "Tails",
+  "@who.tails": {
+    "description": "Name above a line of dialogue."
+  },
+  "who.porter": "Pip",
+  "@who.porter": {
+    "description": "Name above a line of dialogue."
+  },
+  "who.scarf": "Swoosh",
+  "@who.scarf": {
+    "description": "Name above a line of dialogue."
+  },
+  "who.service": "Chef Soufflé",
+  "@who.service": {
+    "description": "Name above a line of dialogue."
+  },
+  "who.letter": "Invitation",
+  "@who.letter": {
+    "description": "Name above a line of dialogue."
+  },
+  "story.aunt": "Aunt Eugenia",
+  "@story.aunt": {
+    "description": "Name signed on the invitation. Robotnik’s aunt. Use the same word for aunt as in the story."
+  },
+  "story.invitation": "Dear Sonic, do come for supper. Bring a torch. Kind regards,",
+  "@story.invitation": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.sonic": "Robotnik says he wrote this. Since when does he say “kind regards”?",
+  "@story.sonic": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.tails": "See those eyes? Hold the button to hide the light. Let go when the guest peeks out!",
+  "@story.tails": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.porter": "A room for one, sir? Lovely. I’d offer you a hand with your bags… Where’s my hat?",
+  "@story.porter": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.scarf": "I always check both sides of a guest. You might be wearing two different socks.",
+  "@story.scarf": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.part": "Five brass nuts! Meet me in the kitchen. I’ve got a longer hose for that horn.",
+  "@story.part": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.hose": "All fitted! Try it on the big silver lid in the Dining Hall.",
+  "@story.hose": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.lid": "My best lid! Well, dinner’s getting cold. Catch me if you want seconds!",
+  "@story.lid": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.supper": "Listen. That clanking under the floor? It’s been going all night. And it isn’t my pans.",
+  "@story.supper": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "story.tea": "Have some tea. Everyone you caught is safe here. We’ll try that room again.",
+  "@story.tea": {
+    "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
+  },
+  "desk.map": "Pick any open room. I’ve topped up your rings.",
+  "@desk.map": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.buy": "Five nuts will buy a hose long enough to reach the silver lid.",
+  "@desk.buy": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.need": "Catch more guests for brass nuts. We need five.",
+  "@desk.need": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.ready": "Fitted and tested. The test ate a spoon.",
+  "@desk.ready": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.book": "Our guests are signing the book. See who’s here!",
+  "@desk.book": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.title": "Come back any time. I’ll put the kettle on.",
+  "@desk.title": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.hint": "Fit the long hose in the kitchen.",
+  "@desk.hint": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.lock": "Find the guests in the previous room.",
+  "@desk.lock": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "desk.complete": "All four rooms are bright. Have you looked behind the curtains?",
+  "@desk.complete": {
+    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+  },
+  "help.hide": "Lights out",
+  "@help.hide": {
+    "description": "A short lesson. One paragraph per page. Button labels come from the current controls."
+  },
+  "help.hide_body": "Walk to the eyes. Hold {key} to shade your lamp, then let go when the ghost appears. Wait for the gold glint for extra time. Too late and it escapes!",
+  "@help.hide_body": {
+    "description": "A short lesson. One paragraph per page. Button labels come from the current controls.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "help.pull": "Dig in",
+  "@help.pull": {
+    "description": "A short lesson. One paragraph per page. Button labels come from the current controls."
+  },
+  "help.pull_body": "Hold the direction away from the ghost. Tap {key} as the line turns gold. Keep pulling and tap again on the next beat. If it flies over you, change sides!",
+  "@help.pull_body": {
+    "description": "A short lesson. One paragraph per page. Button labels come from the current controls.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "help.seek": "Room service",
+  "@help.seek": {
+    "description": "A short lesson. One paragraph per page. Button labels come from the current controls."
+  },
+  "help.seek_body": "Search the sparkles with {key} once the lights come on. Go up at a door, down for the map, or pause to visit the kitchen and your sticker book.",
+  "@help.seek_body": {
+    "description": "A short lesson. One paragraph per page. Button labels come from the current controls.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "sticker.porter": "Pip",
+  "@sticker.porter": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.scarf": "Swoosh",
+  "@sticker.scarf": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.service": "Chef Soufflé",
+  "@sticker.service": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.hall": "Spare key",
+  "@sticker.hall": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.cloak": "Red top hat",
+  "@sticker.cloak": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.parlour": "Teapot",
+  "@sticker.parlour": {
+    "description": "Short name on a sticker."
+  },
+  "sticker.banquet": "Last slice",
+  "@sticker.banquet": {
+    "description": "Short name on a sticker."
+  },
+  "clue.porter": "Who keeps the time in the Entrance Hall?",
+  "@clue.porter": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.scarf": "A certain scarf in the Cloakroom keeps changing pegs.",
+  "@clue.scarf": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.service": "Something smells delicious in the Dining Hall.",
+  "@clue.service": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.hall": "Try the long curtains by the front door.",
+  "@clue.hall": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.cloak": "There’s a hat for every head on the chest of drawers.",
+  "@clue.cloak": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.parlour": "Look under the comfy chair in the Tea Room.",
+  "@clue.parlour": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "clue.banquet": "Check the cake near the kitchen end of the table.",
+  "@clue.banquet": {
+    "description": "A hint for a missing sticker, in a child’s sticker book."
+  },
+  "note.porter": "Can carry six suitcases at once. Can’t keep hold of one hat.",
+  "@note.porter": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.scarf": "Changes sides every time you blink. Fantastic at doubles.",
+  "@note.scarf": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.service": "Will happily serve you breakfast in bed. Bed included.",
+  "@note.service": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.hall": "Opens everything except the tin labelled SPARE KEYS.",
+  "@note.hall": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.cloak": "Pull a rabbit out of this and the rabbit demands its hat back.",
+  "@note.cloak": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.parlour": "Whistles when it boils. Knows three tunes and half a fourth.",
+  "@note.parlour": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  },
+  "note.banquet": "The last slice. We’ve had fourteen of those today.",
+  "@note.banquet": {
+    "description": "A joke printed under a collected sticker. Aim for 70 characters."
+  }
+}

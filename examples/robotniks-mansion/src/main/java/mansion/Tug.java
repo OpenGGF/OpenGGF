@@ -26,7 +26,7 @@ final class Tug {
     int age, home, side, sonic, x, y, startX, startY, reach;
     int hits, needed, misses, strain, grip, stun, beat;
     boolean lesson, close, gold, lid;
-    private int lastLean;
+    private int lastLean, crossFrom;
 
     void hide(Guest kind, int hidingPlace, boolean gentle, boolean longHose, boolean covered) {
         guest = kind;
@@ -63,6 +63,7 @@ final class Tug {
     private void enter(Phase next) {
         phase = next;
         age = 0;
+        crossFrom = sonic;
         startX = x;
         startY = y;
     }
@@ -90,7 +91,7 @@ final class Tug {
     }
 
     int nozzle() {
-        return sonic + side * 28;
+        return sonic + side * (reach == LONG_REACH ? 44 : 34);
     }
 
     private void move(int dx) {
@@ -133,10 +134,14 @@ final class Tug {
             }
             case PULL -> pull(horizontal, pressed);
             case CROSS -> {
-                x = ease(startX, sonic - side * length(), age, CROSS);
-                y = ease(startY, 111, age, CROSS) - arc(age, CROSS, 52);
+                // A turn by a wall carries Sonic a little way back onto the rug.
+                // Use fixed end points so flipping the nozzle cannot kink the flight.
                 if (age == CROSS / 2) side = -side;
-                if (age > CROSS / 2) x = ease(startX, sonic + side * length(), age, CROSS);
+                int landingSide = age < CROSS / 2 ? -side : side;
+                int landing = Math.clamp(crossFrom, 121, 359);
+                sonic = ease(crossFrom, landing, age, CROSS);
+                x = ease(startX, landing + landingSide * length(), age, CROSS);
+                y = ease(startY, 111, age, CROSS) - arc(age, CROSS, 52);
                 if (age >= CROSS) startPull();
             }
             case HEAVE -> {
@@ -161,7 +166,7 @@ final class Tug {
             }
             case SIP -> {
                 x = ease(startX, nozzle(), age, SIP);
-                y = ease(startY, 156, age, SIP) - arc(age, SIP, 14);
+                y = ease(startY, 170, age, SIP) - arc(age, SIP, 14);
                 if (age >= SIP) enter(Phase.POP);
             }
             case POP -> {
