@@ -165,6 +165,11 @@ records the game state after each measured step. The second pass reverses the
 order. The default workload includes audio synthesis and rewind recording.
 It has no speaker, display queue or touch input.
 
+The [December 2026 measurements](../../architecture/validation/performance/2026-12-30-level-frame-suite.md)
+show how to check a repeated restart, a first draw, a large upload and
+uneven presentation on a phone. They include additional special stages
+and identify the revision used for each comparison.
+
 ### Run a small sample
 
 From the worktree root, use Java 25 and the [queued build](../../../tools/testing/README.md).
@@ -344,6 +349,34 @@ markers may include waiting or other dependencies. Inserting markers can
 also change how work gets batched. Recheck the same frame without them
 before drawing conclusions about a hitch. Don't divide the byte count by
 the interval to estimate bus bandwidth.
+
+To check scheduling and page faults on Linux, add `--task-frame 16520`
+to a single-case run such as `--only '^s3k-mgz$' --limit 16600 --paced`.
+The Python parent samples the child JVM using
+[task scheduling counters](https://docs.kernel.org/scheduler/sched-stats.html)
+and [page fault counts](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html).
+The default matches `java`, `main` and names starting with `java:`.
+Use `--task-name` with a full regular expression for other Linux thread
+names. The reader discovers threads every 50 ms. It can miss short-lived
+workers and threads renamed after discovery.
+
+Sampling starts at launch for unpaced runs. For paced runs it starts
+roughly a second before the earliest expected start of the selected
+update. Use `--task-delay N` to start N whole seconds after launch.
+Recording stops after 30 seconds or a million thread samples, whichever
+comes first. If a late update falls outside the window, move it with
+`--task-delay`. Use the smallest thread selection that answers the question.
+
+The report gives the first and last read offsets, largest interval
+between reads, and observed changes in CPU time, runnable wait, time slices
+and faults per thread. The matching `.tasks.json` keeps the readings.
+Only complete reads inside measured work count, with a 100 µs margin at
+each end for clock alignment. Each reported thread needs two reads.
+A frame without any such pairs fails the run. Small updates can be too
+short. Check the sample span before interpreting a zero. The kernel can
+update counters late and several threads may run at once. A fault count
+doesn't identify the pages or time spent waiting for them. Repeat without
+sampling to see if the same update still runs long.
 
 Java 25 reads the Flight Recorder event timestamps directly. Calls and samples belong
 to the measured frame containing their start. Traced calls outside frame
