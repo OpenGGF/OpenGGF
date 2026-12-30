@@ -3,10 +3,10 @@ package com.openggf.game.sonic1.objects;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.PlayableEntity;
 
 import java.util.List;
@@ -74,12 +74,17 @@ public class Sonic1ConveyorBeltObjectInstance extends AbstractObjectInstance imp
     }
 
     @Override
-    public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
+    public void update(int vIntRunCount, PlayableEntity player) {
         if (player == null) {
             return;
         }
         moveSonic(player);
+        for (PlayableEntity participant : services().playerQuery().playersFor(
+                ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
+            if (participant != player) {
+                moveSonic(participant);
+            }
+        }
     }
 
     @Override
@@ -114,7 +119,7 @@ public class Sonic1ConveyorBeltObjectInstance extends AbstractObjectInstance imp
      *   add.w   d0,obX(a1)           ; push player X
      * </pre>
      */
-    private void moveSonic(AbstractPlayableSprite player) {
+    private void moveSonic(PlayableEntity player) {
         int halfW = convWidth;
         int fullW = halfW * 2;
 

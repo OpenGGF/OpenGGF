@@ -190,6 +190,10 @@ for the parts on the desk and the kitchen doorway. The cord and the shaft
 of moonlight are strips of colour. On entry, the game turns the workbench
 horn through eight angles and packs them into the actor sheet. The shadows
 follow the walking poses from the player’s ROM and the guest sheet.
+[Art](src/main/java/mansion/Art.java) draws Tails the same way in the room,
+his shadow and the speech ribbon. His tails are part of the walking and
+jumping frames. For other poses, the game draws a separate swish behind
+him or a spinning pair above him, both from the player’s ROM.
 
 The [shelf picture](../../tools/modding/marketplace/covers/robotniks-mansion.png)
 uses the same licence. For this 104 × 60 picture we drew the house and

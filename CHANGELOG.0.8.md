@@ -86,7 +86,7 @@ made for 0.8 need no changes.
   to the scrolling section before the Lava Reef boss.
 - Playing as **Sonic CD’s Sonic** in Sonic 1, Sonic 2 or Sonic 3 & Knuckles
   no longer cuts parts out of the music when you stand still, spin dash or
-  use the Super Peel-Out. Thanks to HunterG-g7u for reporting it!
+  use the Super Peel-Out. Thanks to HunterG-g7u and Wafi for reporting it!
 - In **Sonic 3 & Knuckles**, you can now end a game while Angel Island is on fire
   and start Act 2 from Level Select without a crash. Thanks to Ralsei peluche!
 - Starting a level in **native widescreen** uses less temporary memory. The engine
@@ -116,6 +116,7 @@ made for 0.8 need no changes.
   of checking monitors and time posts as you move through the level.
 - In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
   now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
+  Thanks to Q's Stuff and DanBanYT for reporting how slow the fire was on Android!
 - In **Sonic 3 & Knuckles**, animated scenery in Angel Island, Flying Battery and
   Sandopolis takes less CPU time, including with mods like MICA and TALON enabled.
   The engine recognises unchanged sprite tiles without comparing every pixel again.

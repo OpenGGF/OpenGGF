@@ -456,7 +456,8 @@ final class Pages {
             if ((h.journal.foil & (1 << i)) != 0) a.icon(c, 19, x + 13, row - 13);
         }
         a.actor(c, Art.LOOK, m - 108, y + 130, 1);
-        a.tails(c, m - 66, y + 133, 8, 1);
+        // Freeze the swish with the two white tips apart.
+        a.tails(c, m - 66, y + 133, 16, 1);
         a.panel(c, 1024, 3, m - 5, y + 120, 64, a.flip);
         a.pilot(c, m + 86, y + 126, 2);
         a.panel(c, 1024, 7, m + 44, y + 127, 64, a.plain);

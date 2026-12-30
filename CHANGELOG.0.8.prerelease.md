@@ -8,7 +8,15 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
+  The conveyor belts in **Scrap Brain Act 2** carry them as well.
+  Thanks to Wafi for reporting the fans!
+
 ## Mods
+
+- The hills and water on **Putt Putt Paradise**'s title screen now move
+  smoothly. They used to jump along eight pixels at a time. Thanks to
+  Raiscan for spotting this!
 
 ## Setup
 
