@@ -9,6 +9,22 @@ Returning through a checkpoint must suppress the intro. The first enemy
 art requests then leave room for the fire sequence. Check the kept layout
 for already broken walls, rocks and corks before the first object pass.
 
+## Fire Breath contact
+
+[`TestFireBreathTouch`](../../../../src/test/java/com/openggf/level/objects/TestFireBreathTouch.java)
+starts solo Tails on the post-fire approach with apparent Act 1. He can
+fly through the waiting boss at `($11F0,$289)` without scoring a hit.
+`AIZMiniboss_StartDrop` (sonic3k.asm:137339-137346) creates the body child.
+The parent joins it on the first `AIZMiniboss_DropMoveWaitTouch`
+(sonic3k.asm:137349-137352). A separate check supplies the final hit while
+a flame is waiting. That flame must still reach its own attack.
+
+At the earlier encounter, the last swing still permits contact when it
+installs `AIZMinibossCutscene_Escape` (sonic3k.asm:136934-136959). The
+next move only draws the parent. The body child keeps its own contact.
+These positioned checks leave Knuckles’ lower approach, donor characters,
+viewport variants and rewind across the first drop open.
+
 ## Miniboss fire curtain
 
 [`TestS3kFormTransitions`](../../../../src/test/java/com/openggf/tools/TestS3kFormTransitions.java)
@@ -304,7 +320,7 @@ is classified unsupported merely because this matrix has not exercised it.
 | ROUTE breadth | Every width and donor, supported main routes and team shapes | `TestS3kAiz1CompatibilityRoutes#axisRouteCompletes`, explicit `openggf.aiz1.routes=true` | All seven axis routes reach the AIZ2 reload alive; see the green-route continuation below. Full width × donor route cross-product and other teams/main routes remain missing. |
 | OBJECT / REWIND opposing spring chain | Live two-spring approach, RIGHT-only rejection, spring-aware crossing, two whole-state replays | `TestS3kAiz1SpringRecovery`, explicit `openggf.aiz1.recovery=true` | 640/off, 800/off and 320/S1; see spring-chain continuation below. Full routes now complete; the independent negative-control/rewind obligation remains. |
 | OBJECT / EVENT / CAMERA local boundaries | Per-mechanic before/at/after, negative activation, authority, culling and release checks | Existing `TestS3kAiz1SkipHeadless` is a source reference, not new execution evidence | Full obligation audit pending; route completion alone does not discharge local checks. |
-| BOSS | Every relevant phase, damage, child graph, defeat and exit | Pending audit | Route is composition evidence only. |
+| BOSS | Every relevant phase, damage, child graph, defeat and exit | [Fire Breath contact](#fire-breath-contact) | Entry, cutscene escape and flame lifetime covered locally. Other phases and child combinations remain open. |
 | PRESENT / ORACLE | Native pixels/audio and independent ROM timing comparison | Separate trace/native lanes | Unrun by this delivery; snapshot equality is not rendering certification. |
 
 ## Commands and accounting

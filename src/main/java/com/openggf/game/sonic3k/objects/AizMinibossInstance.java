@@ -29,7 +29,6 @@ import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.logging.Logger;
@@ -92,6 +91,7 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
 
     private final AizMinibossSwingMotion swingMotion = new AizMinibossSwingMotion();
 
+    private boolean touchPublished;
     private int waitTimer = -1;
     private WaitCallback waitCallback = WaitCallback.NONE;
     /** Callback for when the current horizontal swing count expires. */
@@ -165,6 +165,16 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
                 base.attackBouncePolicy(),
                 TouchActorContextPolicy.MAIN_FULL_SIDEKICK_HURT_ONLY,
                 base.stopAfterFirstOverlapPolicy());
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return touchPublished;
+    }
+
+    @Override
+    public int getCollisionFlags() {
+        return touchPublished ? super.getCollisionFlags() : 0;
     }
 
     @Override
@@ -257,14 +267,22 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
         // Status7 suppresses touch; only the later physical parent's $38 bit4
         // selects their pending Delete_Current operation (044fa467:178173-178197).
 
-        // Preserve the existing final-hit attack-object cleanup separately from
-        // the five component SSTs, whose routines continue through the wait.
-        destroyAttackObjects();
+        // Falling shots check status7 in their own slot. Breath flames and
+        // explosions finish independently (AIZMiniboss_FallingShot,
+        // sonic3k.asm:137516-137529, AIZMiniboss_Flame_Animate, sonic3k.asm:137215-137229).
     }
 
     @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
+        // AIZMiniboss_Wait (sonic3k.asm:136856-136857) can install the drop
+        // without drawing. Only the next dispatch adds the parent. The last
+        // active dispatch still adds it before the fatal HP poll clears touch.
+        // AIZMiniboss_Index (sonic3k.asm:137292-137307), AIZMiniboss_DropMoveWaitTouch
+        // (sonic3k.asm:137349-137352), AIZMiniboss_StartDefeat (sonic3k.asm:137862-137873).
+        touchPublished = switch (state.routine) {
+            case ROUTINE_DESCEND, ROUTINE_SWING, ROUTINE_BREATH, ROUTINE_HOLD, ROUTINE_HORIZONTAL_SWING -> true;
+            default -> false;
+        };
         updateDifficultyFollowup();
         maintainArenaCameraLock();
         switch (state.routine) {
@@ -706,31 +724,6 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
             difficultyFollowupTimer = -1;
             services().playSfx(Sonic3kSfx.FLAMETHROWER_QUIET.id);
             spawnBreathFlames(true);
-        }
-    }
-
-    /**
-     * Destroy all in-flight attack objects spawned by this boss.
-     * Existing final-hit cleanup for attack objects. The five component controllers
-     * retain their separate physical-SST routines and native bit4 retirement tail.
-     */
-    private void destroyAttackObjects() {
-        var objectManager = services().objectManager();
-        if (objectManager == null) {
-            return;
-        }
-        for (var obj : objectManager.getActiveObjects()) {
-            if (obj instanceof AizMinibossBarrelShotChild attack) {
-                attack.setDestroyed(true);
-            } else if (obj instanceof AizMinibossFlameChild flame) {
-                flame.setDestroyed(true);
-            } else if (obj instanceof AizMinibossImpactFlameChild impact) {
-                impact.setDestroyed(true);
-            } else if (obj instanceof AizMinibossNapalmProjectile napalm) {
-                napalm.setDestroyed(true);
-            } else if (obj instanceof AizMinibossBarrelShotFlareChild flare) {
-                flare.setDestroyed(true);
-            }
         }
     }
 

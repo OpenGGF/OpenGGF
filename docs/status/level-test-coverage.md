@@ -16,6 +16,10 @@ follows a hosted player picture from Sonic to the board and back.
 The [Doomsday flight check](../architecture/validation/levels/s3k-ddz.md#hosted-player-in-flight)
 covers changing player pictures, powered colours and scripted spins.
 
+The [Fire Breath checks](../architecture/validation/levels/s3k-aiz1-sonic.md#fire-breath-contact)
+cover Tails flying through the invisible wait, the first drop step, the
+cutscene escape and a flame still burning after the final hit.
+
 A [fast restart after the forest catches fire](../architecture/validation/levels/s3k-aiz1-sonic.md#hosted-restart-after-the-fire)
 must return a hosted run to the Angel Island Act 1 entrance.
 

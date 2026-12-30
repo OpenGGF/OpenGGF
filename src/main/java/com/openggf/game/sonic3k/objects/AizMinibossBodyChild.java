@@ -94,8 +94,14 @@ public class AizMinibossBodyChild extends AizMinibossComponent implements TouchR
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // Child_DrawTouch_Sprite2 (sonic3k.asm:178189-178199) checks the parent even on escape.
+        return !nativeRetirementPending && !parentHeader().defeated();
+    }
+
+    @Override
     public int getCollisionFlags() {
-        if (nativeRetirementPending || parentHeader().defeated() || isDestroyed()) {
+        if (!publishesTouchResponseListEntryThisFrame() || isDestroyed()) {
             return 0;
         }
         return COLLISION_FLAGS;

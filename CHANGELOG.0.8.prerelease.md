@@ -11,6 +11,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Angel Island Act 1** and **Boss Rush**, you can fly through the spot
+  where Fire Breath is waiting. You can only hit each other once it starts
+  to drop. Thanks to MILES!
+
 - In **Sonic 3 & Knuckles**, the mountains now fill the screen on the way to
   the **Lava Reef** boss on widescreen displays. Black strips no longer cut
   into that fight or the **Carnival Night Act 1** miniboss room at 32:9.

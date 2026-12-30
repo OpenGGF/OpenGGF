@@ -362,6 +362,12 @@ public class AizMinibossNapalmProjectile extends AbstractObjectInstance
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // AIZMiniboss_FallingShot (sonic3k.asm:137516-137529) also lists harmless cutscene shots.
+        return touchPublished;
+    }
+
+    @Override
     public int getCollisionFlags() {
         return isDestroyed() || !touchPublished ? 0 : collisionFlags;
     }

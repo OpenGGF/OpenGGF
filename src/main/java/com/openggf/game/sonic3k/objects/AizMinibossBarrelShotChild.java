@@ -324,6 +324,12 @@ public class AizMinibossBarrelShotChild extends AbstractObjectInstance
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // AIZMiniboss_BarrelShot_MoveWait (sonic3k.asm:137130-137147) only draws.
+        return mode != Mode.SIMPLE;
+    }
+
+    @Override
     public int getCollisionFlags() {
         if (mode != Mode.ADVANCED_COLLIDING || state != State.TOP_DROP_ADVANCED || isDestroyed()) {
             return 0;

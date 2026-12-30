@@ -17,7 +17,6 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -81,6 +80,7 @@ public class AizMinibossCutsceneInstance extends AbstractBossInstance
 
     private final AizMinibossSwingMotion swingMotion = new AizMinibossSwingMotion();
 
+    private boolean touchPublished;
     private int waitTimer = -1;
     private WaitCallback waitCallback = WaitCallback.NONE;
     private int savedCameraMaxX;
@@ -175,6 +175,16 @@ public class AizMinibossCutsceneInstance extends AbstractBossInstance
      * early.
      */
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return touchPublished;
+    }
+
+    @Override
+    public int getCollisionFlags() {
+        return touchPublished ? super.getCollisionFlags() : 0;
+    }
+
+    @Override
     public boolean usesCurrentTouchResponseState() {
         return true;
     }
@@ -185,7 +195,11 @@ public class AizMinibossCutsceneInstance extends AbstractBossInstance
             ObjectLifetimeOps.deleteNoRespawn(this);
             return;
         }
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
+        // Only the drop and swing dispatches reach MoveWaitTouch, including
+        // the swing that installs the draw-only escape callback.
+        // AIZMinibossCutscene_Index (sonic3k.asm:136811-136816),
+        // AIZMinibossCutscene_Escape (sonic3k.asm:136954-136965).
+        touchPublished = state.routine == ROUTINE_DESCEND || state.routine == ROUTINE_SWING;
         switch (state.routine) {
             case ROUTINE_INIT -> updateInit();
             case ROUTINE_WAIT_TRIGGER -> updateWaitTrigger();
@@ -293,6 +307,10 @@ public class AizMinibossCutsceneInstance extends AbstractBossInstance
     }
 
     private void onPreExitComplete() {
+        // AIZMinibossCutscene_StartEscape (sonic3k.asm:136934-136942)
+        // restores the collision byte even if the previous hit is still flashing.
+        state.invulnerable = false;
+        state.invulnerabilityTimer = 0;
         state.routine = ROUTINE_EXIT;
         state.xVel = EXIT_VEL;
         state.yVel = 0;

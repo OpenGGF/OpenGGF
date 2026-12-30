@@ -136,8 +136,14 @@ public final class AizMinibossNapalmExplosionChild extends AbstractObjectInstanc
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // BossExplosionHitbox_Animate (sonic3k.asm:137633-137646) lists even harmless explosions.
+        return state == State.ANIMATE;
+    }
+
+    @Override
     public int getCollisionFlags() {
-        return hazardous && state == State.ANIMATE && !isDestroyed()
+        return hazardous && publishesTouchResponseListEntryThisFrame() && !isDestroyed()
                 ? COLLISION_FLAGS
                 : 0;
     }

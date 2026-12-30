@@ -135,7 +135,7 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        if ((parent != null && parent.getState().defeated) || difficultyAttackRetired()) {
+        if (difficultyAttackRetired()) {
             setDestroyed(true);
             return;
         }
@@ -264,8 +264,14 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
     }
 
     @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        // AIZMiniboss_Flame_Animate (sonic3k.asm:137215-137217) follows the wait callback.
+        return touchPublished() && !difficultyAttackRetired();
+    }
+
+    @Override
     public int getCollisionFlags() {
-        return touchPublished() && !isDestroyed() && !difficultyAttackRetired() ? COLLISION_FLAGS : 0;
+        return publishesTouchResponseListEntryThisFrame() && !isDestroyed() ? COLLISION_FLAGS : 0;
     }
 
     private boolean touchPublished() {
