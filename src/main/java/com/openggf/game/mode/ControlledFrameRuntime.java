@@ -8,6 +8,7 @@ import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.session.EngineTiming;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.EngineServices;
+import com.openggf.graphics.FadeManagerInternalAccess.ScopedCompletion;
 
 /** Single controlled-mode path used by interactive, direct, headless and rewind stepping. */
 public final class ControlledFrameRuntime {
@@ -116,8 +117,7 @@ public final class ControlledFrameRuntime {
             int zone = level.getRequestedZone(), act = level.getRequestedAct();
             int music = level.getRequestedMusicId();
             level.setLevelInactiveForTransition(true);
-            var blocking = context.plcFrameLifecycle().beginNativeBlockingFade();
-            fade.startFadeToBlack(blocking.wrapCompletion(() -> {
+            context.controlledPresentation().startZoneFade(context, () -> {
                 try {
                     if (music >= 0) level.setSuppressNextMusicChange(true);
                     if (context.getWorldSession().getGameModule().getTitleCardProvider()
@@ -132,7 +132,7 @@ public final class ControlledFrameRuntime {
                     else fade.startFadeFromBlack(null);
                 }
                 catch (java.io.IOException failure) { throw new IllegalStateException("Cannot load controlled destination", failure); }
-            }));
+            });
         }
         if (!level.isLevelInactiveForTransition()) return false;
         context.plcFrameLifecycle().runLogicalIteration(frame -> {
@@ -162,6 +162,19 @@ public final class ControlledFrameRuntime {
             com.openggf.game.rewind.RewindSnapshottable<PresentationOwner.Snapshot> {
         private boolean active;
         private long loadGeneration = -1;
+        // Follows the live completion callback, which is cancelled on replacement or rewind.
+        private boolean ownsZoneFade;
+
+        public boolean ownsZoneFade() { return ownsZoneFade; }
+
+        private void startZoneFade(GameplayModeContext context, Runnable load) {
+            var blocking = context.plcFrameLifecycle().beginNativeBlockingFade();
+            ownsZoneFade = true;
+            context.getFadeManager().startFadeToBlack(new ScopedCompletion(() -> {
+                ownsZoneFade = false;
+                blocking.close();
+            }, load, () -> { }));
+        }
 
         private boolean activeFor(GameplayModeContext context) {
             return active && (com.openggf.level.NativeLevelLoadAccess.isPending(context.getLevelManager())

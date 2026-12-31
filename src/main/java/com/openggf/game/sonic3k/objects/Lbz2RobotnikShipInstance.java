@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.camera.Camera;
@@ -384,6 +385,7 @@ public final class Lbz2RobotnikShipInstance extends AbstractObjectInstance
     private void grabPlayer(AbstractPlayableSprite player) {
         carryingPlayer = true;
         carriedPlayer = player;
+        CutsceneControl.takingMovement(player);
         ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(player));
         player.setAnimationId(5);
         player.setDirection(Direction.RIGHT);

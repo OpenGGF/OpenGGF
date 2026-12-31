@@ -621,3 +621,9 @@ The first defeat's landing still runs four inputs earlier in the
 engine in this replay. The resulting explosion RNG difference is present
 during Super Mecha, so the controller continuation was qualified against
 both trajectories.
+
+## Boss explosion art
+
+Knuckles needs the burst renderer before Mecha Sonic’s defeat.
+`TestS3kBossExplosionArt` checks the initial load so that a later art
+request cannot hide a missing renderer.

@@ -389,7 +389,7 @@ public abstract class SuperStateController {
     protected boolean isTransformationEnabled() { return true; }
 
     private boolean transformationSupported() {
-        if (!isTransformationEnabled()) return false;
+        if (!isTransformationEnabled() || CutsceneControl.active(player)) return false;
         com.openggf.game.CharacterKey key = player.boundCharacterKey;
         if (key == null) return false;
         if (key.isBuiltin()) return true;

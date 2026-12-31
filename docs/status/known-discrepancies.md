@@ -16,6 +16,39 @@ Each entry has a kind in the [table of contents](#table-of-contents). Some
 entries also record related limits or historical evidence. See also [known bugs](known-bugs.md), [S3K known bugs](s3k-known-bugs.md), and
 [S3K known discrepancies](../S3K_KNOWN_DISCREPANCIES.md).
 
+## Cutscene control and powered forms
+
+**Kind:** Engine feature
+
+For players, OpenGGF deliberately returns the team to normal when a scene
+takes over. It blocks transformations and special moves until control returns,
+including borrowed moves and the debug shortcut. Replays of original ROM
+recordings keep Super and Hyper forms in scenes as the original games did.
+Recordings of OpenGGF play use the player rule.
+
+In Sonic 2, the original
+`ObjB2_Prepare_to_jump` can shorten Super Sonic's jump. Changing form after
+the approach speed is set can still make him miss the Tornado, even with
+just the seven Emeralds and enough rings. We use the normal jump and ride.
+
+Scene owners declare input or movement ownership through `CutsceneControl`.
+The existing pad unlock or object release ends each hold. Rewind restores
+both declarations. A control lock, stopped timer or forced input alone
+doesn't start a cutscene. Published races retain their previous behaviour.
+
+- Sonic 1 includes signpost walk-offs, the giant ring exit, prison release,
+  Scrap Brain transition, Final Zone escape and ending.
+- Sonic 2 includes the signpost walk-off, Wing Fortress finale and Death Egg
+  escape. Sky Chase and the playable plane at the start of Wing Fortress
+  keep their usual controls. The seven-Emerald ending keeps its own Super art.
+- Sonic CD includes the giant ring and results run, flower capsule and
+  scripted Amy sequences in Metallic Madness and Stardust Speedway.
+- See [Sonic 3 & Knuckles](../S3K_KNOWN_DISCREPANCIES.md#cutscene-control)
+  for its introductions, handovers and exceptions.
+
+Tubes, vines, springs, cannons, bumpers, launchers, enemy grabs, hurt,
+time travel, title cards and respawn locks keep their own rules.
+
 ## Hosted Competition checkpoint reload and monitor OFF (2026-11-07)
 
 **Kind:** Engine feature
@@ -296,6 +329,7 @@ no discrepancy entry was added or reclassified by the cutover.
 61. [Heroes mode team switching (2026-12-06)](#heroes-mode-team-switching-2026-12-06) — Engine feature
 62. [Hosted S3K Sky Sanctuary GHZ-room runway lock (2026-12-15)](#hosted-s3k-sky-sanctuary-ghz-room-runway-lock-2026-12-15) — Engine feature
 63. [Sonic 1 Japanese level select](#sonic-1-japanese-level-select) — Engine feature
+64. [Cutscene control and powered forms](#cutscene-control-and-powered-forms) — Engine feature
 
 ---
 

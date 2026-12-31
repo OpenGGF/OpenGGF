@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.debug.DebugOverlayToggle;
+import com.openggf.debug.ScreenshotKey;
 
 /** Detects debug shortcuts that assist the player; a hosted run reports them, never blocks them. */
 public final class DebugAssistInput {
@@ -13,13 +14,13 @@ public final class DebugAssistInput {
     public static boolean pressed(InputHandler input,
                                        SonicConfigurationService configuration) {
         for (DebugOverlayToggle toggle : DebugOverlayToggle.values()) {
-            if (input.isKeyPressed(toggle.keyCode())) {
+            if (ScreenshotKey.overlayTogglePressed(input, toggle.keyCode(), configuration)) {
                 return true;
             }
         }
         return input.isKeyPressed(configuration.getInt(SonicConfiguration.DEBUG_MODE_KEY))
-                || input.isKeyPressedWithoutModifiers(configuration.getInt(
-                SonicConfiguration.DEBUG_LAST_CHECKPOINT_KEY))
+                || ScreenshotKey.debugToolPressed(input, configuration.getInt(
+                SonicConfiguration.DEBUG_LAST_CHECKPOINT_KEY), configuration)
                 || input.isKeyPressed(configuration.getInt(
                 SonicConfiguration.SUPER_SONIC_DEBUG_KEY))
                 || input.isKeyPressed(configuration.getInt(

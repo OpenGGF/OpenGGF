@@ -3,6 +3,7 @@ package com.openggf.game.sonic3k.competition;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
+import com.openggf.level.Palette;
 import com.openggf.level.render.SpriteMappingPieces;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.tests.rules.RequiresRom;
@@ -194,8 +195,8 @@ class TestS3kCompetitionMenuScene {
             assertEquals(row + 6,group(scene,12).mappingFrame()); assertEquals(0xC29F,group(scene,12).nativeArtWord());
             assertEquals(0x30,group(scene,12).x()); assertEquals(row*0x48 + 0x28 - vertical,group(scene,12).y());
             assertEquals(0x74,group(scene,0).x()); assertEquals(row*0x48 + 0x2C - vertical,group(scene,0).y());
-            var expected = assets.menuPalette(S3kCompetitionAssets.MenuPhase.ARENA_SELECT,S3kCompetitionSession.GRAND_PRIX_ORDER.get(row));
-            for (int i = 0; i < 16; i++) assertEquals(expected[3].colors[i].r,scene.palettes()[3].colors[i].r);
+            assertPalette(0x20A5BE + row * 32,scene.palettes()[2]); // highlighted picture
+            assertPalette(0x20A59E,scene.palettes()[3]); // the others are grey
             var blinkOff = composer.compose(view(Phase.ARENA_SELECT,0,1,true,Mode.MATCH_RACE,row,2,-0x58,vertical,null),records);
             assertTrue(blinkOff.sprites().stream().anyMatch(g -> g.nativeSlot() == 12));
             assertTrue(blinkOff.sprites().stream().noneMatch(g -> g.nativeSlot() == 0));
@@ -205,6 +206,13 @@ class TestS3kCompetitionMenuScene {
         var vertical = composer.compose(view(Phase.ARENA_SELECT,8,1,true,Mode.MATCH_RACE,2,2,-0x58,0,null),records);
         assertTrue(vertical.sprites().stream().noneMatch(g -> g.nativeSlot() == 12));
         assertEquals(-0x50,sliding.horizontalScrollA());
+        assertPalette(0x20A57E,sliding.palettes()[2]);
+    }
+
+    private void assertPalette(int address, Palette actual) {
+        var expected = new Palette();
+        expected.fromSegaFormat(reader.slice(address,32));
+        assertTrue(expected.dataEquals(actual),Integer.toHexString(address));
     }
 
     @Test void timeAttackSelectHasOneCenteredWheelAndNoGhostObjects() throws IOException {

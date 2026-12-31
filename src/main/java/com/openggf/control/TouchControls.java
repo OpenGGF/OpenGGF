@@ -4,6 +4,7 @@ import com.openggf.platform.HostWindow;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.platform.TouchPreferences.Control;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,7 +72,7 @@ public final class TouchControls implements GamepadStateSource {
             boolean scene = context.primary == ABC;
             boolean clearCenter = framebufferWidth * 9L >= framebufferHeight * 20L;
             // Inside the picture, keep A and the pad clear of the standard scene key hints.
-            if (scene && !clearCenter) {
+            if (context == TouchControlContext.SCENE && !clearCenter) {
                 int footer = (int) ((height - 224) / 2) + com.openggf.mods.ui.MenuTheme.FOOTER_Y;
                 bottom = Math.min(bottom, footer);
             }
@@ -82,16 +83,29 @@ public final class TouchControls implements GamepadStateSource {
             // On narrow displays the lower-left controls share space with the lives counter.
             int leftBottom = !clearCenter && context.floating()
                     ? Math.min(bottom, (int) ((height - 224) / 2 + 196)) : bottom;
-            var west = new Side(left, clearCenter ? (int) Math.floor(center - 160) : (int) (width * .36),
-                    leftBottom, false);
-            var east = new Side(clearCenter ? (int) Math.ceil(center + 160) : (int) (width * .64), right,
-                    bottom, true);
+            boolean compact = context.compactPad();
+            int westEdge = clearCenter ? (int) Math.floor(center - 160) : (int) (width * .36);
+            int eastEdge = clearCenter ? (int) Math.ceil(center + 160) : (int) (width * .64);
+            int rightBottom = bottom;
+            if (compact && (!clearCenter || right - center < 184 || center - left < 184)) {
+                // Leave the banner wings clear. The copyright extends almost to the
+                // right edge of the 320-wide picture, below the outside of the logo.
+                int halfSpan = context == TouchControlContext.TITLE_SELECT ? 130 : 118;
+                westEdge = Math.max(left + 24, (int) Math.floor(center - halfSpan));
+                eastEdge = Math.min(right - 24, (int) Math.ceil(center + halfSpan));
+                if (context.titleControls()) {
+                    rightBottom = Math.min(bottom, (int) ((height - 224) / 2 + 192));
+                }
+            }
+            var west = new Side(left, westEdge, leftBottom, false);
+            var east = new Side(eastEdge, right, rightBottom, true);
             Side movement = preferences.onRight(Control.MOVEMENT) ? east : west;
             Side action = preferences.onRight(Control.JUMP) ? east : west;
             Side secondary = preferences.onRight(Control.PAUSE) ? east : west;
             Side history = preferences.onRight(Control.REWIND) ? east : west;
             int padding = Math.max(2, (int) Math.round(2 * mm));
             if (scene) padding = Math.min(padding, (bottom - top) / 48);
+            if (compact) padding = Math.min(padding, 3);
             int gap = 2 * padding + 2;
             int heightLimit = (bottom - top) / 4;
 
@@ -110,11 +124,16 @@ public final class TouchControls implements GamepadStateSource {
             int padTop = top;
             if (showPause && secondary == movement) padTop = pause.y() + pause.radius() + 2;
             if (showRewind && history == movement) padTop = rewind.y() + rewind.radius() + 2;
-            int lift = Math.max(margin, (int) Math.round(3 * mm));
+            int lift = compact ? 0 : Math.max(margin, (int) Math.round(3 * mm));
             int padHeightLimit = Math.max(0, movement.bottom - padTop) / 2;
             int padRadius = context.pad
                     ? radius(13.5 * mm * size, movement.width() / 2, Math.min(heightLimit, padHeightLimit)) : 0;
             int jumpRadius = context.primary != NONE ? radius(9.5 * mm * size, action.width() / 2, heightLimit) : 0;
+            if (compact) {
+                // Scale the resting sizes too, even when phone density would cap all three settings.
+                padRadius = Math.clamp((int) Math.round(movement.width() * .4 * size), Math.min(10, padRadius), padRadius);
+                jumpRadius = Math.min(jumpRadius, (int) Math.round(action.width() * .3 * size));
+            }
             int jumpBottom = action.bottom - lift;
             SceneButtons buttons = null;
             if (scene) {
@@ -128,7 +147,8 @@ public final class TouchControls implements GamepadStateSource {
                     jumpBottom -= 2 * padRadius + gap;
                 }
                 jumpRadius = radius(6.5 * mm * size, action.width() / 2, (jumpBottom - padTop - 2 * gap) / 6);
-                int x = action.x(jumpRadius, margin);
+                if (compact) jumpRadius = Math.min(jumpRadius, Math.max(7, (int) Math.round(action.width() * .26 * size)));
+                int x = action.x(jumpRadius, compact ? 0 : margin);
                 int step = 2 * jumpRadius + gap;
                 buttons = new SceneButtons(new Disc(x, jumpBottom - jumpRadius - step, jumpRadius),
                         new Disc(x, jumpBottom - jumpRadius - 2 * step, jumpRadius), start);
@@ -145,9 +165,9 @@ public final class TouchControls implements GamepadStateSource {
                 jumpBottom -= 2 * padRadius + separation;
                 padTop = jumpBottom + 2;
             }
-            Disc pad = new Disc(movement.x(padRadius, margin),
+            Disc pad = new Disc(movement.x(padRadius, compact ? 0 : margin),
                     Math.max(padTop + padRadius, movement.bottom - lift - padRadius), padRadius);
-            Disc jump = new Disc(action.x(jumpRadius, margin), jumpBottom - jumpRadius, jumpRadius);
+            Disc jump = new Disc(action.x(jumpRadius, compact ? 0 : margin), jumpBottom - jumpRadius, jumpRadius);
             if (context.startButton()) {
                 buttons = new SceneButtons(new Disc(0, 0, 0), new Disc(0, 0, 0),
                         startDisc(secondary, top, smallRadius, gap, List.of(pause, rewind, jump, pad)));
@@ -225,11 +245,9 @@ public final class TouchControls implements GamepadStateSource {
     private long lastTouch;
     private TouchControlContext context = TouchControlContext.GAMEPLAY;
     private TouchStageControls.Directions directions = TouchStageControls.Directions.ALL;
-    private boolean confirmUsesFaceButton;
 
-    public void mapControls(TouchStageControls.Directions directions, boolean confirmUsesFaceButton) {
+    public void mapControls(TouchStageControls.Directions directions) {
         this.directions = directions;
-        this.confirmUsesFaceButton = confirmUsesFaceButton;
     }
     private final Map<Integer, Contact> contacts = new HashMap<>();
     private Integer padPointer;
@@ -332,8 +350,7 @@ public final class TouchControls implements GamepadStateSource {
             return steering;
         }
         if (layout.jump().contains(x, y, layout.hitPadding())) {
-            if (context.primary != OK) return JUMP;
-            return confirmUsesFaceButton ? BUTTON_C : START;
+            return context.primary == OK ? START : JUMP;
         }
         if (layout.scene() != null) {
             int button = layout.scene().buttonAt(x, y, layout.hitPadding());
@@ -345,6 +362,14 @@ public final class TouchControls implements GamepadStateSource {
     }
 
     private int direction(double dx, double dy, int radius) {
+        // Title sequences compare one fresh direction at a time. Leave a neutral
+        // wedge between the arrows so rolling a thumb never sends a diagonal.
+        if (context.compactPad()) {
+            if (Math.hypot(dx, dy) <= radius * .25) return 0;
+            if (Math.abs(dx) > Math.abs(dy) * 1.25) return dx < 0 ? LEFT : RIGHT;
+            if (Math.abs(dy) > Math.abs(dx) * 1.25) return dy < 0 ? UP : DOWN;
+            return 0;
+        }
         return directionBits(dx, dy, radius)
                 & ((directions.up ? UP : 0) | (directions.down ? DOWN : 0) | LEFT | RIGHT);
     }
@@ -385,10 +410,14 @@ public final class TouchControls implements GamepadStateSource {
     }
 
     @Override public List<DeviceState> pollDevices() {
-        return pollDevices(true);
+        return pollDevices(true, false);
     }
 
-    List<DeviceState> pollDevices(boolean hardwareEnabled) {
+    /**
+     * Touch and hardware normally take turns as player one. With {@code touchKeepsPlayerOne}
+     * the touch pad stays on screen as the first device and hardware pads follow it.
+     */
+    List<DeviceState> pollDevices(boolean hardwareEnabled, boolean touchKeepsPlayerOne) {
         List<DeviceState> devices = hardwareEnabled ? physical.pollDevices() : List.of();
         if (devices.isEmpty()) {
             physicalActive = false;
@@ -400,17 +429,26 @@ public final class TouchControls implements GamepadStateSource {
                 if (device == null || !device.connected()) continue;
                 long bits = activity(device);
                 long previous = physicalState.getOrDefault(device.joystickId(), 0L);
-                if ((bits & ~previous) != 0) {
+                if (!touchKeepsPlayerOne && (bits & ~previous) != 0) {
                     physicalActive = true;
                     cancel();
                 }
                 connectedScratch.put(device.joystickId(), bits);
             }
-            if (connectedScratch.isEmpty()) physicalActive = false;
+            if (touchKeepsPlayerOne || connectedScratch.isEmpty()) physicalActive = false;
             physicalState.clear();
             physicalState.putAll(connectedScratch);
         }
         if (!enabled || !visible()) return devices;
+        List<DeviceState> touch = touchDevice();
+        if (!touchKeepsPlayerOne || devices.isEmpty()) return touch;
+        List<DeviceState> both = new ArrayList<>(devices.size() + 1);
+        both.addAll(touch);
+        both.addAll(devices);
+        return both;
+    }
+
+    private List<DeviceState> touchDevice() {
         int sample = (held & DIRECTIONS) == 0 ? held | latched : held | (latched & ~DIRECTIONS);
         if (sample == lastTouchSample && cachedTouchDeviceList != null) {
             return cachedTouchDeviceList;

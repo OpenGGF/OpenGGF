@@ -3,6 +3,7 @@ package com.openggf.game.sonic2.objects.bosses;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.level.objects.ObjectAnimationState;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectRenderManager;
@@ -67,9 +68,11 @@ public class EHZBossVehicleTop extends AbstractBossChild implements RewindRecrea
             animationState.setAnimId(2);
         }
         if (animationState.getAnimId() != 2
-                && ((player != null && player.isHurt())
-                    || (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
-                        && partner.isHurt()))) {
+                && (GameplayRunRouting.usesPublishedRacingBehaviour(services())
+                    ? (player != null && player.isHurt())
+                        || (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite partner
+                            && partner.isHurt())
+                    : Sonic2BossAnimation.anyPlayerHurt(services(), player))) {
             animationState.setAnimId(3);
         }
         animationState.updateNativeSprite(() -> {});

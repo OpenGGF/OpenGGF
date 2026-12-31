@@ -170,6 +170,7 @@ final class HostedTraceCapture {
                         dimensions.physicalWidth(), dimensions.physicalHeight(),
                         dimensions.logicalWidth(), dimensions.logicalHeight(),
                         SCREEN_WIDTH, TraceCaptureDimensions.LOGICAL_HEIGHT)) {
+                    boot.useOriginalRecordingForNextBoot();
                     GameLoop loop = boot.boot(source, module, level.zone(), level.act());
                     session.validateLoadedStage();
                     RecordingFrameDriver driver = new RecordingFrameDriver(

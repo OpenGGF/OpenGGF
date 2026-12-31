@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.kis2;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.TouchControlContext;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.NativeGameStateOps;
@@ -24,6 +25,10 @@ import java.util.List;
 public final class Kis2TitleScreen implements TitleScreenProvider, com.openggf.control.NativeTouchMenu,
         com.openggf.game.internal.TitleAttractDemo.TitleClock {
     @Override public boolean showsChoices() { return state == State.ACTIVE; }
+
+    @Override public TouchControlContext touchContext() {
+        return showsChoices() ? TouchControlContext.TITLE_CHOICES : TouchControlContext.TITLE;
+    }
 
     private static final int BASE = PatternAtlasRange.RESULTS_SCREENS.base();
     private final LockOnAddressSpace rom;

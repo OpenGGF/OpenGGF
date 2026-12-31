@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.runtime.LbzZoneRuntimeState;
@@ -126,6 +127,7 @@ public final class CutsceneKnucklesLbz1RangeHelper extends AbstractObjectInstanc
         if (state != null) {
             state.setLbz1KnucklesCutsceneControlLocked(true);
         }
+        CutsceneControl.takingMovement(player);
         ObjectControlState.nativeBit7FullControl().applyTo(player);
         // sub_62800 replaces the whole byte with $81: bit 0 holds movement,
         // but bit 1 is clear, so Animate_Sonic/Tails resumes before cup mapping.

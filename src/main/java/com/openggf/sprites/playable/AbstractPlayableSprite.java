@@ -926,6 +926,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void resetState() {
+                controller.cutsceneControl = 0;
                 controller.clearCarryAndReleaseMain();
                 nativeSpeedWords.forget();
                 this.shield = false;
@@ -3559,7 +3560,11 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /** The sprite owns its lock; only {@code copyLocked} freezes the native hardware-to-logical copy. */
-        void writeControlLocked(boolean locked, boolean copyLocked) { controlLocked = locked; controller.restoreControllerCopyLock(copyLocked); }
+        void writeControlLocked(boolean locked, boolean copyLocked) {
+                controlLocked = locked;
+                if (!locked) controller.cutsceneControl &= ~CutsceneControl.INPUT;
+                controller.restoreControllerCopyLock(copyLocked);
+        }
 
         public void setControlLocked(boolean controlLocked) { writeControlLocked(controlLocked, false); }
 
@@ -3658,10 +3663,16 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         this.deferredObjectControlRelease = false;
                         this.objectControlSuppressesMovement = true;
                 } else {
-                        controller.setObjectControlledSolidContactOwner(null);
-                        this.objectControlAllowsCpu = false;
-                        this.objectControlSuppressesMovement = false;
+                        clearObjectControl();
                 }
+        }
+
+        private void clearObjectControl() {
+                objectControlled = false;
+                objectControlAllowsCpu = false;
+                objectControlSuppressesMovement = false;
+                controller.cutsceneControl &= ~CutsceneControl.OBJECT;
+                controller.setObjectControlledSolidContactOwner(null);
         }
 
         /** Identifies the most recent object-control acquisition or replacement. */
@@ -3903,10 +3914,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         @EngineOnly
         public void releaseFromObjectControl(int frameCounter) {
-                this.objectControlled = false;
-                this.objectControlAllowsCpu = false;
-                this.objectControlSuppressesMovement = false;
-                controller.setObjectControlledSolidContactOwner(null);
+                clearObjectControl();
                 this.objectControlReleasedFrame = frameCounter;
         }
 
@@ -4650,10 +4658,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 writeControlLocked(false, false);
                 pinballMode = false;
                 pinballSpeedLock = false;
-                objectControlled = false;
-                objectControlAllowsCpu = false;
-                objectControlSuppressesMovement = false;
-                controller.setObjectControlledSolidContactOwner(null);
+                clearObjectControl();
                 onObject = false;           // Clear "standing on object" flag
                 LatchedSolidContactSupport.bind(this, 0, null);
                 stickToConvex = false;      // Clear slope adhesion flag (set by slope-mode launches)
@@ -5586,10 +5591,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         @EngineOnly
         public void endOfTick() {
                 if (deferredObjectControlRelease) {
-                        objectControlled = false;
-                        objectControlAllowsCpu = false;
-                        objectControlSuppressesMovement = false;
-                        controller.setObjectControlledSolidContactOwner(null);
+                        clearObjectControl();
                         deferredObjectControlRelease = false;
                 }
                 suppressNextGravityStep = false;

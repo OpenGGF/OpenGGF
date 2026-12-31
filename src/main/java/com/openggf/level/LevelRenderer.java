@@ -1792,8 +1792,12 @@ public final class LevelRenderer {
 
     // The linked bank scrolls in its own coordinate space. Leave the held script's
     // scroll and retained planes intact for the first resumed gameplay pass.
-    private float foregroundOriginX() {
+    float foregroundOriginX() {
         return drawingLinkedStop() ? lm.runway.stop.terrainX() : presentationCameraXWithShake();
+    }
+
+    float foregroundOriginY() {
+        return foregroundVScroll(currentAdvancedRenderFrameState, presentationForegroundY());
     }
 
     private void applyForegroundScrollFeatures(TilemapGpuRenderer tilemapRenderer) {
@@ -2138,7 +2142,7 @@ public final class LevelRenderer {
             int[] scroll = presentationHScroll();
             boolean perLine = currentAdvancedRenderFrameState.enableForegroundHeatHaze()
                     || currentAdvancedRenderFrameState.enablePerLineForegroundScroll();
-            int top = (int) foregroundVScroll(currentAdvancedRenderFrameState, presentationForegroundY());
+            int top = (int) foregroundOriginY();
             var floor = lm.runway.retainGround(cameraX, top, perLine ? scroll : null);
             // Allocate the sky and capture the stock rows on the last
             // seeding draw. The next draw can then upload the actual bank
@@ -2953,7 +2957,7 @@ public final class LevelRenderer {
         //    HCZ2 wall push, MCZ boss, etc.).  Do NOT add getShakeOffsetY() again
         //    — that caused double-amplitude shake on FG tiles.
         float worldOffsetX = foregroundOriginX();
-        float worldOffsetY = foregroundVScroll(currentAdvancedRenderFrameState, presentationForegroundY());
+        float worldOffsetY = foregroundOriginY();
         // Waterline tracks the same Y offset as tile rendering
         float waterlineScreenY = (float) (waterLevel - worldOffsetY);
 
@@ -3036,7 +3040,7 @@ public final class LevelRenderer {
         float fgWorldOffsetX = foregroundOriginX();
         // The mask must use the same Plane A origin as the visible foreground pass;
         // S3K scroll handlers can decouple foreground VScroll from camera Y.
-        float fgWorldOffsetY = foregroundVScroll(currentAdvancedRenderFrameState, presentationForegroundY());
+        float fgWorldOffsetY = foregroundOriginY();
 
         pendingFboScreenW = screenW;
         pendingFboScreenH = screenH;

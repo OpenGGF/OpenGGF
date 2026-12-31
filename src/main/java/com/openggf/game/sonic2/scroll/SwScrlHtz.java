@@ -3,6 +3,8 @@ package com.openggf.game.sonic2.scroll;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.runtime.HtzRuntimeState;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
+import com.openggf.level.scroll.FrameScrollAccumulator;
+import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.ScrollProjectionContext;
 import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.ScrollProjectionSource;
@@ -30,7 +32,7 @@ import com.openggf.level.scroll.compose.ScrollEffectComposer;
  * - 15 lines at scroll value 6
  * - 48 lines in 3 groups of 16 at values 7, 8, 9
  */
-public class SwScrlHtz extends AbstractZoneScrollHandler implements ScrollProjectionSource {
+public class SwScrlHtz extends AbstractZoneScrollHandler implements ScrollProjectionSource, ScrollOutputRebuilder {
 
     private final ParallaxTables tables;
     private final BackgroundCamera bgCamera;
@@ -48,8 +50,8 @@ public class SwScrlHtz extends AbstractZoneScrollHandler implements ScrollProjec
     // Cloud animation counter (TempArray_LayerDef+$22 equivalent), +4 each frame.
     // Derived from the frame counter (not the update-call count) so it rewinds
     // correctly — see FrameScrollAccumulator. Offset 0 = read-then-increment.
-    private final com.openggf.level.scroll.FrameScrollAccumulator cloudCounter =
-            new com.openggf.level.scroll.FrameScrollAccumulator(4, 0);
+    private final FrameScrollAccumulator cloudCounter = new FrameScrollAccumulator(4);
+    private int lastCloudCameraX;
 
     // TempArray_LayerDef values for Dynamic_HTZ cloud art streaming
     // 16 word values at offsets 0-30 (indices 0-15)
@@ -82,6 +84,7 @@ public class SwScrlHtz extends AbstractZoneScrollHandler implements ScrollProjec
      */
     public void init() {
         cloudCounter.reset();
+        lastCloudCameraX = 0;
         for (int i = 0; i < 16; i++) {
             tempArrayLayerDef[i] = 0;
         }
@@ -121,6 +124,30 @@ public class SwScrlHtz extends AbstractZoneScrollHandler implements ScrollProjec
                        int frameCounter,
                        int actId) {
 
+        buildOutput(horizScrollBuf, cameraX, cameraY, frameCounter, true);
+    }
+
+    private record State(FrameScrollAccumulator.State clouds, int lastCloudCameraX) { }
+
+    @Override
+    public Object captureRewindState() {
+        return new State(cloudCounter.capture(), lastCloudCameraX);
+    }
+
+    @Override
+    public void restoreRewindState(Object state) {
+        if (state instanceof State saved) {
+            cloudCounter.restore(saved.clouds);
+            lastCloudCameraX = saved.lastCloudCameraX;
+        }
+    }
+
+    @Override
+    public void rebuildOutput(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter, int actId) {
+        buildOutput(horizScrollBuf, cameraX, cameraY, frameCounter, false);
+    }
+
+    private void buildOutput(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter, boolean advance) {
         resetScrollTracking();
         composer.reset();
 
@@ -135,9 +162,19 @@ public class SwScrlHtz extends AbstractZoneScrollHandler implements ScrollProjec
         // ROM: SwScrl_HTZ branches on Screen_Shaking_Flag_HTZ, not Screen_Shaking_Flag.
         presentationEarthquake = !detached && htzRuntimeState().earthquakeActive();
         if (presentationEarthquake) {
+            if (!advance) {
+                // The earthquake branch leaves TempArray untouched, but Dynamic_HTZ
+                // still streams tiles from the last normal picture.
+                composeNormal(composer, tempArrayLayerDef, lastCloudCameraX, (short) cloudCounter.currentValue());
+                composer.reset();
+            }
             updateEarthquakeMode(horizScrollBuf, cameraX, cameraY, frameCounter);
         } else {
-            updateNormal(horizScrollBuf, cameraX, cameraY, frameCounter);
+            if (advance) {
+                cloudCounter.valueAt(frameCounter);
+                lastCloudCameraX = cameraX;
+            }
+            updateNormal(horizScrollBuf, cameraX);
         }
     }
 
@@ -147,8 +184,8 @@ public class SwScrlHtz extends AbstractZoneScrollHandler implements ScrollProjec
      *
      * This is a line-by-line translation of the 68000 assembly.
      */
-    private void updateNormal(int[] horizScrollBuf, int cameraX, int cameraY, int frameCounter) {
-        presentationCloud = (short) cloudCounter.valueAt(frameCounter);
+    private void updateNormal(int[] horizScrollBuf, int cameraX) {
+        presentationCloud = (short) cloudCounter.currentValue();
         composeNormal(composer, tempArrayLayerDef, cameraX, presentationCloud);
 
         composer.copyPackedScrollWordsTo(horizScrollBuf);

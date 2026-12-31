@@ -284,6 +284,10 @@ public final class GameplayCaptureSession implements AutoCloseable {
         }
     }
 
+    void useOriginalRecordingForNextBoot() {
+        boot.useOriginalRecordingForNextBoot();
+    }
+
     void declareNativeLevelStart() {
         boot.setEntryProvenance(com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START);
     }
