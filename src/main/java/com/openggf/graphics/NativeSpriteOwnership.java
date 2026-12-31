@@ -1,9 +1,12 @@
 package com.openggf.graphics;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.logging.Logger;
 
 import static com.openggf.platform.gl.GL.*;
 
@@ -13,7 +16,11 @@ import static com.openggf.platform.gl.GL.*;
  * attachment from {@link NativeSpriteScratch} while the queued scope executes.
  */
 final class NativeSpriteOwnership implements AutoCloseable {
+    private static final Logger LOGGER = Logger.getLogger(NativeSpriteOwnership.class.getName());
     private static final int GL_DEPTH = 0x1801;
+    /** One line for each kind of error; a repeating one would otherwise fill the log. */
+    private static final Set<Integer> earlierErrorsLogged = new HashSet<>();
+
     /** One contiguous source-order span; 255 remains the unclaimed stencil value. */
     record Layer<T>(int rank, boolean ghost, List<T> entries) { }
 
@@ -193,6 +200,7 @@ final class NativeSpriteOwnership implements AutoCloseable {
     }
 
     private static NativeSpriteOwnership open(GraphicsManager graphics, boolean layered, int[] hostViewport) {
+        if (hostViewport == null) logEarlierErrors();
         NativeSpriteOwnership scope = new NativeSpriteOwnership(graphics, layered, hostViewport);
         try {
             scope.begin();
@@ -200,6 +208,20 @@ final class NativeSpriteOwnership implements AutoCloseable {
         } catch (RuntimeException | Error failure) {
             try { scope.close(); } catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
             throw failure;
+        }
+    }
+
+    /**
+     * GL keeps an error until somebody asks for it, so without this the checks below
+     * blame, and stop the game for, whatever an unrelated earlier call left behind.
+     * A lost context can report errors for ever, hence the limit.
+     */
+    private static void logEarlierErrors() {
+        for (int count = 0, error; count < 8 && (error = glGetError()) != GL_NO_ERROR; count++) {
+            if (earlierErrorsLogged.add(error)) {
+                LOGGER.warning("A graphics call before this sprite pass failed: GL error 0x"
+                        + Integer.toHexString(error));
+            }
         }
     }
 
