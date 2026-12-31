@@ -152,20 +152,40 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
         if (getClass() != Sonic2.class) {
             return null;
         }
+        return prepareBuild(levelIndex, preview, STOCK);
+    }
+
+    /** Creates a private placement reader. Equality identifies all extra layout and palette sources. */
+    @FunctionalInterface
+    protected interface LevelDecoder {
+        Sonic2ObjectPlacement placement(RomByteReader source);
+    }
+
+    private static final LevelDecoder STOCK = Sonic2ObjectPlacement::new;
+
+    protected LevelDecoder reloadDecoder() {
+        return getClass() == Sonic2.class ? STOCK : null;
+    }
+
+    private Callable<PreparedLevelBuild> prepareBuild(int levelIndex, boolean preview, LevelDecoder decoder) {
         final RomByteReader source;
         try {
             source = RomByteReader.fromRom(rom);
         } catch (IOException failure) {
             return () -> { throw failure; };
         }
+        // The patch supplies a detached line. Never carry its live player art
+        // or chip cache onto the worker. Cross-game palettes still apply at install.
+        Palette palette = characterPaletteOverride();
         return () -> {
             try (Rom buildRom = Rom.fromReader(source, "Sonic 2 prepared level")) {
                 // Own the placement and ring-art helpers on the worker as well.
                 Sonic2 game = new Sonic2(buildRom);
-                Sonic2Level level = game.buildLevel(levelIndex, false);
+                game.objectPlacement = decoder.placement(source);
+                Sonic2Level level = game.buildLevel(game.getZoneAct(levelIndex), false, false, palette);
                 PreparedRunwayBackground background = preview
                         ? Sonic2RunwayBackground.prepare(buildRom, source, level) : null;
-                return new PreparedSonic2LevelBuild(levelIndex, level, source, background);
+                return new PreparedSonic2LevelBuild(levelIndex, level, source, background, decoder);
             }
         };
     }
@@ -204,6 +224,20 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
     }
 
     @Override
+    public Callable<PreparedLevelBuild> prepareReloadBuildTask(int levelIndex) {
+        LevelDecoder decoder = reloadDecoder();
+        return decoder == null ? null : prepareBuild(levelIndex, false, decoder);
+    }
+
+    @Override
+    public boolean reloadInputsStillMatch(PreparedLevelBuild build) {
+        // Full entry constructs a new game. Recheck both the decoder and its ROM.
+        return build instanceof PreparedSonic2LevelBuild prepared
+                && prepared.decoder().equals(reloadDecoder())
+                && transitionInputsStillMatch(build, DeferredLevelResourceTracker.none());
+    }
+
+    @Override
     public boolean transitionInputsStillMatch(PreparedLevelBuild build, DeferredLevelResourceTracker resources) {
         if (!(build instanceof PreparedSonic2LevelBuild prepared) || resources.hasExplicitPolicy()) {
             return false;
@@ -225,7 +259,7 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
     }
 
     private record PreparedSonic2LevelBuild(int levelIndex, Sonic2Level level, RomByteReader source,
-                                            PreparedRunwayBackground runwayBackground)
+                                            PreparedRunwayBackground runwayBackground, LevelDecoder decoder)
             implements PreparedLevelBuild {
         @Override
         public boolean hasPostMutationLayout() {
@@ -268,9 +302,13 @@ public class Sonic2 extends Game implements PlayerSpriteArtProvider, com.openggf
     }
 
     private Sonic2Level buildLevel(ZoneAct zoneAct, boolean publishGraphics, boolean deferTerrain) throws IOException {
+        return buildLevel(zoneAct, publishGraphics, deferTerrain, characterPaletteOverride());
+    }
+
+    private Sonic2Level buildLevel(ZoneAct zoneAct, boolean publishGraphics, boolean deferTerrain,
+                                   Palette characterPaletteOverride) throws IOException {
         ensurePlacementHelpers();
         int characterPaletteAddr = getCharacterPaletteAddr();
-        Palette characterPaletteOverride = characterPaletteOverride();
 
         int[] levelPaletteInfo = getLevelPaletteInfo(zoneAct);
         int levelPalettesAddr = levelPaletteInfo[0];

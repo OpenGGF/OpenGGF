@@ -651,6 +651,12 @@ final class GameLoopSpecialStageLifecycle {
             GameLoopPlcLifecycle.startToBlack(host.resolvedGameplayContext(), fadeManager,
                     () -> resultsExitFadeCompleted = true);
         }
+        // The ordinary return destination is known during the fade. Sanctuary
+        // exits still resolve their origin at the end of the results screen.
+        if (!(activeSpecialStageProvider instanceof NativeSpecialStageResultsSetup)
+                && !SpecialStageTransitionSupport.enteredFromSanctuary(activeSpecialStageRewardKind)) {
+            com.openggf.level.LevelReloadPreparationAccess.prepareResultsReturn(host.level());
+        }
     }
 
     /**

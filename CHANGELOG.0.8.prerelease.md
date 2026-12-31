@@ -32,6 +32,10 @@ under the matching area heading; see the
   Your old saves still work too. Thanks to SuperSpongy for reporting this!
 - On **Sonic 1**’s TRY AGAIN screen, the words are back and Eggman juggles
   the right Chaos Emeralds in their proper colours. Thanks to SuperSpongy!
+- Restarting an act in **Sonic 1**, **Sonic 2** and **Knuckles in Sonic 2**
+  has less to load when the screen goes black. The game starts reading the act
+  during the fade. This also helps when you come back from a Special Stage,
+  including in **Sonic 3 & Knuckles**.
 - The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
   Thanks to MILES for spotting this!
 - In **Sonic 2**, rewinding to before the Death Egg Robot stomps or explodes
