@@ -5,6 +5,7 @@ import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.sonic1.objects.Sonic1EndingSonicObjectInstance;
+import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
 import com.openggf.physics.Direction;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
@@ -55,6 +56,9 @@ class TestSonic1Ending {
                         assertEquals(3, player.getMappingFrame());
                         assertEquals(Direction.RIGHT, player.getDirection());
                         assertFalse(player.getRenderHFlip());
+                        var draw = SpriteFrameCaptureInternalAccess.capture(
+                                () -> ending.appendRenderCommands(new ArrayList<>()));
+                        assertTrue(draw.calls().isEmpty(), "only the playable sprite draws during the wait");
                         session.step(null);
                     }
                     assertTrue(player.isHidden());
