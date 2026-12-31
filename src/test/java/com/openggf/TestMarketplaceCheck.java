@@ -30,7 +30,7 @@ class TestMarketplaceCheck {
         Path theme = temp.resolve("theme.jar");
         JarPackager.packageDirectory(new ProjectScaffolder().scaffold(temp.resolve("theme"), "theme", "example.theme", "music")
                 .resolve("src/main/resources"), theme);
-        feed.publish(theme, Files.write(temp.resolve("game.jar"), TestBundledModBoot.modJar("sample-game", "1.0.0")));
+        feed.publish(theme, Files.write(temp.resolve("game.jar"), TestBundledModBoot.modJar("hello-scene", "1.0.0")));
     }
 
     @AfterEach void cleanup() { feed.close(); }
@@ -47,11 +47,11 @@ class TestMarketplaceCheck {
 
     @Test void getsAModRunsItsCodeAndLeavesNothingBehind() throws Exception {
         var before = leftovers();
-        for (String mod : new String[]{null, "sample-game"}) {
+        for (String mod : new String[]{null, "hello-scene"}) {
             var lines = check(null, mod).lines().toList();
             assertEquals("List: 2 mods", lines.getFirst());
-            assertTrue(lines.get(1).startsWith("Got: sample-game 1.0.0, "), lines.toString());
-            assertEquals(List.of("Started again: the code of sample-game ran", "Removed: sample-game", "PASS marketplace"),
+            assertTrue(lines.get(1).startsWith("Got: hello-scene 1.0.0, "), lines.toString());
+            assertEquals(List.of("Started again: the code of hello-scene ran", "Removed: hello-scene", "PASS marketplace"),
                     lines.subList(2, lines.size()));
         }
         assertTrue(refused(null, "theme").contains("has no code"));
