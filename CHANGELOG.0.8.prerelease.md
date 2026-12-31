@@ -40,6 +40,8 @@ under the matching area heading; see the
 - In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
   The conveyor belts in **Scrap Brain Act 2** carry them as well.
   Thanks to Wafi for reporting the fans!
+- Restarting an act in **Sonic CD** takes less time. The game reuses the
+  stage file and its decoded art when you restart in the same time period.
 - In **Sonic 2**, Eggman’s window stays shut after you beat **Mecha Sonic**.
   It used to disappear and leave a black hole in the wall. Thanks to MILES!
 - The boss music now carries on until you reach the **Death Egg Robot** in

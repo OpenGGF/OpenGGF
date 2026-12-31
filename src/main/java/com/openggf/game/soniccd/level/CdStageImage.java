@@ -5,6 +5,8 @@ import com.openggf.data.RomChannel;
 import com.openggf.data.compression.NemesisReader;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -17,9 +19,20 @@ public final class CdStageImage {
     public static final int WORD_RAM = 0x200000;
 
     private final RomByteReader reader;
+    private final DecodedArt art;
 
     public CdStageImage(byte[] bytes) {
-        reader = RomByteReader.fromBytes(Objects.requireNonNull(bytes, "bytes"));
+        this(RomByteReader.fromBytes(Objects.requireNonNull(bytes, "bytes")), new DecodedArt());
+    }
+
+    private CdStageImage(RomByteReader reader, DecodedArt art) {
+        this.reader = reader;
+        this.art = art;
+    }
+
+    /** Each stage load needs a distinct identity even when the file is unchanged. */
+    public CdStageImage freshView() {
+        return new CdStageImage(reader, art);
     }
 
     public int size() { return reader.size(); }
@@ -48,10 +61,28 @@ public final class CdStageImage {
         return slice(offsetOf(u32(table + id * 8)), com.openggf.level.Palette.PALETTE_SIZE_IN_ROM);
     }
 
-    /** Each stream has its own position so Nemesis can read ahead without copying the stage tail. */
+    /** Each caller owns its bytes, including repeated section and object cues. */
     public byte[] nemesis(int offset) throws IOException {
-        try (var channel = RomChannel.at(reader, check(offset, 0))) {
-            return NemesisReader.decompress(channel);
+        return art.read(reader, check(offset, 0));
+    }
+
+    // One immutable file can supply several independent section tile sets.
+    // Bound both the bytes and the number of offsets, including empty streams.
+    private static final class DecodedArt {
+        private final Map<Integer, byte[]> byOffset = new HashMap<>();
+        private int remaining = 256 * 1024;
+
+        synchronized byte[] read(RomByteReader reader, int offset) throws IOException {
+            byte[] cached = byOffset.get(offset);
+            if (cached != null) return cached.clone();
+            try (var channel = RomChannel.at(reader, offset)) {
+                byte[] decoded = NemesisReader.decompress(channel);
+                if (decoded.length <= remaining && byOffset.size() < 256) {
+                    byOffset.put(offset, decoded.clone());
+                    remaining -= decoded.length;
+                }
+                return decoded;
+            }
         }
     }
 
