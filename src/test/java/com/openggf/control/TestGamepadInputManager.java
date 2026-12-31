@@ -119,6 +119,13 @@ class TestGamepadInputManager {
         assertEquals(snapshot.player2().heldMask(), observed.players().player2().heldMask());
         assertEquals(List.of(TouchControls.DEVICE_ID, 7), observed.owners());
 
+        // A screen without touch buttons doesn't hand player one to the controller.
+        touch.enabled(false);
+        var untouched = manager.poll(shared);
+        assertEquals(PlayerInputState.neutral(), untouched.player1());
+        assertEquals(AbstractPlayableSprite.INPUT_UP, untouched.player2().heldMask());
+        touch.enabled(true);
+
         // Left on automatic, the controller still takes over as player one.
         source.setDevices(connectedPad(7, buttons(GLFW_GAMEPAD_BUTTON_DPAD_DOWN)));
         var automatic = manager.poll(enabledBindings("auto", "auto"));
