@@ -58,6 +58,9 @@ made for 0.8 need no changes.
 
 ## Mods
 
+- **Putt Putt Paradise** no longer crashes as a hole starts when an earlier
+  graphics error was still waiting. The same thing could stop any game as a
+  level started. Thanks to Wafi for reporting this!
 - The hills and water on **Putt Putt Paradise**'s title screen now move
   smoothly. They used to jump along eight pixels at a time. Thanks to
   Raiscan for spotting this!
