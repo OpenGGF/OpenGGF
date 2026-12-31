@@ -524,7 +524,7 @@ class TestModShelfBrowser {
                 return EMPTY;
             }).when(market).current();
             back(); // The message.
-            assertEquals(List.of(Action.SEARCH, Action.REFRESH, Action.IMPORT, Action.BACK), page.actions());
+            assertEquals(List.of(Action.REFRESH, Action.IMPORT, Action.SEARCH, Action.BACK), page.actions());
             back(); // More.
             enter(0);
             enter(page.actions().indexOf(Action.INFO));
@@ -719,10 +719,10 @@ class TestModShelfBrowser {
         when(market.refresh(any())).thenReturn(snapshot);
         page = new ModShelfBrowser(market, snapshot, List.of(), Set.of(), 0, null);
 
-        // Open More -> Search is first and returns Result.SEARCH.
+        // Open More -> Refresh and Import stay first; Search follows them and returns Result.SEARCH.
         page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false);
-        assertEquals(List.of(Action.SEARCH, Action.REFRESH, Action.IMPORT, Action.BACK), page.actions());
-        assertEquals(Result.SEARCH, enter(0));
+        assertEquals(List.of(Action.REFRESH, Action.IMPORT, Action.SEARCH, Action.BACK), page.actions());
+        assertEquals(Result.SEARCH, enter(page.actions().indexOf(Action.SEARCH)));
 
         // Applying a search filters the list and survives Details -> Back.
         page.applySearch("sitar");
@@ -735,7 +735,7 @@ class TestModShelfBrowser {
 
         // Background refresh preserves the active search query.
         page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false);
-        assertEquals(List.of(Action.SEARCH, Action.CLEAR_SEARCH, Action.REFRESH, Action.IMPORT, Action.BACK), page.actions());
+        assertEquals(List.of(Action.REFRESH, Action.IMPORT, Action.SEARCH, Action.CLEAR_SEARCH, Action.BACK), page.actions());
         enter(page.actions().indexOf(Action.REFRESH));
         assertEquals(Result.NONE, finish());
         assertEquals("sitar", page.query());
@@ -787,6 +787,20 @@ class TestModShelfBrowser {
             assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, -1, false, false, false)); // focus search bar
             assertEquals(Result.SEARCH, page.update(MenuInput.NEUTRAL, false, 0, 0, true, false, false));
             assertTrue(page.busy());
+            // More -> Search (keyboard and pointer) must also keep the opening refresh alive.
+            assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false));
+            assertTrue(page.busy());
+            assertEquals(Result.SEARCH, enter(page.actions().indexOf(Action.SEARCH)));
+            assertTrue(page.busy());
+            var moreTap = new MenuInput() {
+                @Override public boolean pointerClick() { return true; }
+                @Override public int pointerX() { return 290; }
+                @Override public int pointerY() { return 12; }
+            };
+            assertEquals(Result.NONE, page.update(moreTap, false, 0, 0, false, false, false));
+            assertTrue(page.busy());
+            assertEquals(Result.SEARCH, enter(page.actions().indexOf(Action.SEARCH)));
+            assertTrue(page.busy());
 
             // Search for a mod that only exists in the incoming snapshot.
             page.applySearch("incoming");
@@ -830,5 +844,62 @@ class TestModShelfBrowser {
         // More closed to Discover browsing; shortcut while unread == true must also return SEARCH, not RELOAD.
         var shortcut = new MenuInput() { @Override public boolean menuSearch() { return true; } };
         assertEquals(Result.SEARCH, page.update(shortcut, false, 0, 0, false, false, false));
+    }
+
+    @Test void refreshCompletionDoesNotRedirectEmptySearchClicksToDetails() throws Exception {
+        var cached = new Snapshot(List.of(offer("kart", "Kart")), true, false);
+        var incoming = new Snapshot(List.of(offer("kart", "Kart"), offer("incoming", "Incoming Mod")), false, false);
+        for (boolean touch : List.of(false, true)) {
+            for (int clickX : List.of(40, 295)) {
+                var release = new CountDownLatch(1);
+                var done = new CountDownLatch(1);
+                when(market.refresh(any())).thenAnswer(call -> {
+                    assertTrue(release.await(5, TimeUnit.SECONDS));
+                    done.countDown();
+                    return incoming;
+                });
+                page = new ModShelfBrowser(market, cached, List.of(), Set.of(), 0, null);
+                page.checkOnOpen();
+                page.applySearch("incoming");
+                assertNull(page.selected());
+                release.countDown();
+                assertTrue(done.await(5, TimeUnit.SECONDS));
+                Thread.sleep(20);
+                var click = new MenuInput() {
+                    @Override public boolean pointerClick() { return true; }
+                    @Override public int pointerX() { return clickX; }
+                    @Override public int pointerY() { return 42; }
+                };
+                Result result = page.update(click, touch, 0, 0, false, false, false);
+                assertFalse(page.busy());
+                if (clickX == 40) {
+                    assertEquals(Result.SEARCH, result, "search bar click must open Search, not Details");
+                    assertEquals("incoming", page.query());
+                    assertEquals("incoming", page.selected().id());
+                } else {
+                    assertEquals(Result.NONE, result, "CLEAR click must clear search, not open Details");
+                    assertEquals("", page.query());
+                    assertFalse(page.actions().contains(Action.GET), "must not have opened Details");
+                }
+            }
+        }
+    }
+
+    @Test void importClearsActiveSearchSoReloadFocusesImportedMod() throws Exception {
+        var kart = offer("kart", "Kart");
+        var imported = entry(State.INSTALLED);
+        var before = new Snapshot(List.of(kart), false, false);
+        var after = new Snapshot(List.of(kart, imported), false, false);
+        Path file = Path.of("theme.jar");
+        when(market.importFile(eq(file), any())).thenReturn(new ModShelf.Batch(after, Map.of()));
+        page = new ModShelfBrowser(market, before, List.of(), Set.of(), 0, null);
+        page.applySearch("kart");
+        assertEquals("kart", page.selected().id());
+        var selected = mock(com.openggf.platform.PickedModPackage.class);
+        when(selected.file()).thenReturn(file);
+        page.importFile(selected);
+        assertEquals(Result.RELOAD, finish());
+        assertEquals("", page.query());
+        assertEquals("theme", page.selected().id());
     }
 }
