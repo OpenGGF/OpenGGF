@@ -12,6 +12,7 @@ a navigation index. Nothing in the list was dropped.
 
 ## Promoted probes
 
+- [Atlas cycle](performance/AtlasCycle.java) measures CPU and allocation while installing and releasing level tiles with aliases. See the [December 2026 restart comparison](../docs/architecture/validation/performance/2026-12-31-atlas-reclamation.md) for the headless workload and commands.
 - [Sonic CD disc check](soniccd/DiscCheck.java) runs a fresh USA CHD or CUE check against a universal JAR without a window or saved result. Compare normal and single-reader runs when a native launch reports a FLAC error (December 2026, #1179).
 - [Distribution text probe](i18n/DistributionTextProbe.java) compares formatted host and mod messages across engine JARs, including regional fallbacks, plural counts and mixed-direction text. See the [release catalog checks](../docs/architecture/designs/2026-10-29-internationalisation.md#release-catalog-checks-2026-12-22) for the two-process comparison.
 - [Thread allocation counter](testing/ThreadAllocationCounterProbe.java) checks for bytes charged between consecutive JDK counter reads. See the [OpenAL cursor controls](../docs/architecture/validation/audio/2026-12-17-openal-cursor-allocation.md) for commands.

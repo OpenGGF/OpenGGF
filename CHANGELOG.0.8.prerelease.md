@@ -42,6 +42,8 @@ under the matching area heading; see the
   Thanks to Wafi for reporting the fans!
 - In **Sonic 2**, Eggman’s window stays shut after you beat **Mecha Sonic**.
   It used to disappear and leave a black hole in the wall. Thanks to MILES!
+- The game now creates less temporary data when it swaps out the graphics
+  for one act and loads the next.
 - The boss music now carries on until you reach the **Death Egg Robot** in
   **Sonic 2**. The stage music used to start up again partway through.
   Thanks to MILES for spotting this!
