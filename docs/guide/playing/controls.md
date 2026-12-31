@@ -30,6 +30,16 @@ In Sonic 2, outside Competition, these Player 2 bindings control the configured
 sidekick/manual-input path. In Competition (2 PLAYER on the title) they control
 Tails.
 
+### Two players with one controller
+
+Set **Settings → Controls → Player 1 controller** to `none` and the controller
+becomes Player 2. Player 1 uses the keyboard, or the touch controls on Android.
+The controller then stops working most menus, so use the keyboard or touch there.
+
+With **Sonic 3 & Knuckles**' Tails as your partner, Player 2 can fly him: jump,
+then press jump again in the air. Player 1 jumps up to Tails to hold on. Tails
+goes back to following about 10 seconds after Player 2's last input.
+
 ## Continue screens
 
 After Game Over, a remaining continue opens the game's countdown screen. Press

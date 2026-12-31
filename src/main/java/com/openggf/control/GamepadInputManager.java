@@ -277,7 +277,8 @@ public class GamepadInputManager {
      */
     List<GamepadStateSource.DeviceState> pollPhysicalDevices(InputBindings bindings) {
         var devices = stateSource instanceof TouchControls touch
-                ? touch.pollDevices(bindings != null && bindings.controllerEnabled()) : stateSource.pollDevices();
+                ? touch.pollDevices(bindings != null && bindings.controllerEnabled(),
+                        bindings != null && !isAuto(bindings.controllerPlayer1())) : stateSource.pollDevices();
         if (devices.isEmpty()) {
             physicalDevices = List.of();
             physicalSampleSinceLogicalPoll = true;
@@ -308,7 +309,8 @@ public class GamepadInputManager {
     }
 
     // Touch supplies a single virtual player-one pad. Only hardware pads follow
-    // controller preferences, both here and in ordered gameplay observations.
+    // controller preferences, both here and in ordered gameplay observations: taking
+    // player one away from them leaves touch there and the first pad to player two.
     private boolean touchPadActive() {
         return stateSource instanceof TouchControls && !physicalDevices.isEmpty()
                 && physicalDevices.getFirst().joystickId() == TouchControls.DEVICE_ID;

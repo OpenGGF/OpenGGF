@@ -87,6 +87,11 @@ under the matching area heading; see the
 
 ## Android
 
+- You can now play with a friend using touch and one controller. Set
+  **Settings → Controls → Player 1 controller** to **none**, and the controller
+  becomes Player 2 while touch stays Player 1. Player 2 can fly
+  **Sonic 3 & Knuckles**’ Tails and carry you! Before, using a controller
+  always switched touch off. Thanks to Ralsei peluche and Raiscan!
 - In **Sonic 2**, there's less to draw when the ground moves in **Hill Top**
   and when the **Casino Night** reels line up on a larger screen.
   Thanks to Ralsei peluche for reporting both slowdowns!
