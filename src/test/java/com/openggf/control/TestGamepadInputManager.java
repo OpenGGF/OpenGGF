@@ -14,6 +14,7 @@ import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_A;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_B;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_BACK;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT;
+import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_LAST;
 import static org.lwjgl.glfw.GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER;
@@ -94,6 +95,43 @@ class TestGamepadInputManager {
             assertEquals(snapshot.player1().heldMask(), observed.players().player1().heldMask());
             assertEquals(List.of(TouchControls.DEVICE_ID, -1), observed.owners());
         }
+    }
+
+    @Test
+    void takingPlayerOneFromTheControllerLetsItPlayAlongsideTouch() {
+        var source = new FakeGamepadStateSource();
+        source.setDevices(connectedPad(7, buttons()));
+        var touch = new TouchControls(source);
+        touch.context(TouchControlContext.GAMEPLAY);
+        var layout = TouchControls.Layout.fit(480, 240, 40, 400, 224, HostWindow.Insets.NONE, 6.3, false);
+        var manager = new GamepadInputManager(touch);
+        var shared = enabledBindings("none", "auto");
+        touch.touch(1, HostWindow.TouchAction.DOWN, layout, layout.jump().x(), layout.jump().y(), true);
+        manager.poll(shared);
+
+        source.setDevices(connectedPad(7, buttons(GLFW_GAMEPAD_BUTTON_DPAD_UP)));
+        manager.pollPhysicalDevices(shared);
+        var observed = manager.observedPlayers(shared);
+        var snapshot = manager.poll(shared);
+        assertTrue(touch.visible());
+        assertEquals(AbstractPlayableSprite.INPUT_JUMP, snapshot.player1().heldMask());
+        assertEquals(AbstractPlayableSprite.INPUT_UP, snapshot.player2().heldMask());
+        assertEquals(snapshot.player2().heldMask(), observed.players().player2().heldMask());
+        assertEquals(List.of(TouchControls.DEVICE_ID, 7), observed.owners());
+
+        // A screen without touch buttons doesn't hand player one to the controller.
+        touch.enabled(false);
+        var untouched = manager.poll(shared);
+        assertEquals(PlayerInputState.neutral(), untouched.player1());
+        assertEquals(AbstractPlayableSprite.INPUT_UP, untouched.player2().heldMask());
+        touch.enabled(true);
+
+        // Left on automatic, the controller still takes over as player one.
+        source.setDevices(connectedPad(7, buttons(GLFW_GAMEPAD_BUTTON_DPAD_DOWN)));
+        var automatic = manager.poll(enabledBindings("auto", "auto"));
+        assertFalse(touch.visible());
+        assertEquals(AbstractPlayableSprite.INPUT_DOWN, automatic.player1().heldMask());
+        assertEquals(PlayerInputState.neutral(), automatic.player2());
     }
 
     @Test

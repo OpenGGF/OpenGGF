@@ -11,6 +11,7 @@ act 0
 team sonic,tails
 rom 7B905383
 rom-sha1 8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9
+rom-sha1 14DD06FC3AA19A59A818EA1F6DE150C9061B14D4
 engine 0.7.prerelease-67d14a5ef-dirty
 countdown 60
 waypoints recorded dez_ending 241-317@0
