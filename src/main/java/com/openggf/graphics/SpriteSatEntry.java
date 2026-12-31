@@ -14,7 +14,16 @@ public record SpriteSatEntry(
         int tileOcclusionPaletteMask,
         PixelOperation pixelOperation,
         Ghost ghost,
-        MotionPacket.Binding motionOwner) {
+        MotionPacket.Binding motionOwner,
+        boolean unbudgeted) {
+    public SpriteSatEntry(int priorityBucket, SpritePiece piece, int visibleTopY, int visibleBottomY,
+            SpritePresentation.Subject presentationSubject, java.util.List<SpriteSatEntry> replayFragments,
+            int tileOcclusionPaletteMask, PixelOperation pixelOperation, Ghost ghost,
+            MotionPacket.Binding motionOwner) {
+        this(priorityBucket, piece, visibleTopY, visibleBottomY, presentationSubject, replayFragments,
+                tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner, false);
+    }
+
     public SpriteSatEntry(int priorityBucket, SpritePiece piece, int visibleTopY, int visibleBottomY,
             SpritePresentation.Subject presentationSubject, java.util.List<SpriteSatEntry> replayFragments,
             int tileOcclusionPaletteMask, PixelOperation pixelOperation, Ghost ghost) {
@@ -24,7 +33,7 @@ public record SpriteSatEntry(
 
     public SpriteSatEntry withMotionOwner(MotionPacket.Binding owner) {
         return new SpriteSatEntry(priorityBucket, piece, visibleTopY, visibleBottomY, presentationSubject,
-                replayFragments, tileOcclusionPaletteMask, pixelOperation, ghost, owner);
+                replayFragments, tileOcclusionPaletteMask, pixelOperation, ghost, owner, unbudgeted);
     }
 
     /** Constrained indexed native operators; this does not enable general shadow/highlight mode. */
@@ -76,30 +85,39 @@ public record SpriteSatEntry(
         return ghost != null;
     }
 
+    /**
+     * A sprite the original game never had in its table: a gameplay ghost, or a partner beyond the
+     * game's own roster. It is masked where it was submitted but takes no table place or line
+     * budget from native sprites, and never arms or pairs with a mask.
+     */
+    public boolean outsideNativeTable() {
+        return unbudgeted || ghost != null;
+    }
+
     public SpriteSatEntry withGhost(Ghost style) {
         return new SpriteSatEntry(priorityBucket, piece, visibleTopY, visibleBottomY, presentationSubject,
-                replayFragments, tileOcclusionPaletteMask, pixelOperation, style, motionOwner);
+                replayFragments, tileOcclusionPaletteMask, pixelOperation, style, motionOwner, unbudgeted);
     }
 
     public SpriteSatEntry withPresentationSubject(SpritePresentation.Subject subject) {
         return new SpriteSatEntry(priorityBucket, piece, visibleTopY, visibleBottomY, subject,
-                replayFragments, tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner);
+                replayFragments, tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner, unbudgeted);
     }
 
     /** One hardware admission piece may replay scattered, immutable ROM-backed art fragments. */
     public SpriteSatEntry withReplayFragments(java.util.List<SpriteSatEntry> fragments) {
         return new SpriteSatEntry(priorityBucket, piece, visibleTopY, visibleBottomY, presentationSubject,
-                fragments, tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner);
+                fragments, tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner, unbudgeted);
     }
 
     public SpriteSatEntry withTileOcclusionPaletteMask(int mask) {
         return new SpriteSatEntry(priorityBucket, piece, visibleTopY, visibleBottomY, presentationSubject,
-                replayFragments, mask, pixelOperation, ghost, motionOwner);
+                replayFragments, mask, pixelOperation, ghost, motionOwner, unbudgeted);
     }
 
     public SpriteSatEntry withPixelOperation(PixelOperation operation) {
         return new SpriteSatEntry(priorityBucket, piece, visibleTopY, visibleBottomY, presentationSubject,
-                replayFragments, tileOcclusionPaletteMask, operation, ghost, motionOwner);
+                replayFragments, tileOcclusionPaletteMask, operation, ghost, motionOwner, unbudgeted);
     }
 
     public static SpriteSatEntry of(int x, int y, int widthTiles, int heightTiles,
@@ -121,7 +139,7 @@ public record SpriteSatEntry(
     public SpriteSatEntry clipRect(int col, int cols, int row, int rows) {
         return new SpriteSatEntry(priorityBucket, piece.clipRect(col, cols, row, rows),
                 visibleTopY, visibleBottomY, presentationSubject, replayFragments,
-                tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner);
+                tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner, unbudgeted);
     }
 
     /** {@link #clipRect} then {@link #withVisibleScanlines}, as one envelope for the SAT post-pass. */
@@ -130,7 +148,7 @@ public record SpriteSatEntry(
         if (clipped == piece && top == visibleTopY && bottom == visibleBottomY) return this;
         return new SpriteSatEntry(priorityBucket, clipped,
                 top, bottom, presentationSubject, replayFragments,
-                tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner);
+                tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner, unbudgeted);
     }
 
     public SpriteSatEntry clipRows(int row, int rows) {
@@ -140,13 +158,13 @@ public record SpriteSatEntry(
     public SpriteSatEntry withMaskReplayRole(SpriteMaskReplayRole role) {
         return new SpriteSatEntry(priorityBucket, piece.withMaskReplayRole(role),
                 visibleTopY, visibleBottomY, presentationSubject, replayFragments,
-                tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner);
+                tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner, unbudgeted);
     }
 
     /** Copy restricted to screen scanlines {@code [top, bottom)}; tile rows are left whole. */
     public SpriteSatEntry withVisibleScanlines(int top, int bottom) {
         return new SpriteSatEntry(priorityBucket, piece, top, bottom, presentationSubject,
-                replayFragments, tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner);
+                replayFragments, tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner, unbudgeted);
     }
 
     /**
@@ -223,7 +241,7 @@ public record SpriteSatEntry(
                         && java.util.Objects.equals(p.debugSource(), debugSource)
                         && e.visibleTopY == top && e.visibleBottomY == bottom
                         && e.presentationSubject == subject && e.tileOcclusionPaletteMask == occlusionMask
-                        && e.pixelOperation == operation && e.motionOwner == motionOwner
+                        && e.pixelOperation == operation && e.motionOwner == motionOwner && !e.unbudgeted
                         && sameGhost(e.ghost, ghost, ghostAlpha, ghostColour)) {
                     stamps[slot] = generation;
                     return e;
@@ -264,7 +282,7 @@ public record SpriteSatEntry(
                     && a.presentationSubject == b.presentationSubject
                     && a.tileOcclusionPaletteMask == b.tileOcclusionPaletteMask
                     && a.pixelOperation == b.pixelOperation && java.util.Objects.equals(a.ghost, b.ghost)
-                    && a.motionOwner == b.motionOwner;
+                    && a.motionOwner == b.motionOwner && a.unbudgeted == b.unbudgeted;
         }
 
         private static boolean sameGhost(Ghost value, boolean ghost, float alpha, boolean colour) {

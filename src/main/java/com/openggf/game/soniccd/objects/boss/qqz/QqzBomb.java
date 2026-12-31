@@ -70,7 +70,7 @@ abstract class QqzBomb extends QqzBossPiece implements TouchResponseListener {
         var timeTravel = CdTimeTravel.of(services().gameModule());
         boolean warping = timeTravel != null && timeTravel.starsActive();
         if (warping || sprite.getInvincibleFrames() > 0 || sprite.getInvulnerableFrames() > 0 || sprite.isHurt()
-                || sprite.getDead()) {
+                || sprite.getDead() || sprite.isSuperSonic()) {
             return false;
         }
         boolean hadRings = sprite.getRingCount() > 0;

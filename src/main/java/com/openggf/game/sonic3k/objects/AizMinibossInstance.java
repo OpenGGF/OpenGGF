@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
@@ -391,7 +392,7 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
             spawnBossComponent(() -> new AizMinibossFlameBarrelChild(this, barrelIndex, false));
         }
 
-        services().playMusic(Sonic3kMusic.MINIBOSS_S3.id);
+        S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.MINIBOSS_S3.id);
     }
 
     private void onDescendComplete() {

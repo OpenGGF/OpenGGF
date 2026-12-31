@@ -150,9 +150,11 @@ public final class Sonic2CompetitionPresentation {
         }
         int width = Math.max(320, graphics.getProjectionWidth());
         var backdrop = assets.backgroundMap();
+        graphics.beginPatternBatch();
         planeRenderer.renderTiled(graphics, ints(backdrop), 40, 28, PATTERN_BASE, 0, width);
         var map = compose(session);
         planeRenderer.render(graphics, ints(map), 40, 28, PATTERN_BASE, 0, (width - 320) / 2);
+        graphics.flushPatternBatch();
         if (!select) {
             winnerRenderer.ensurePatternsCached(graphics, WINS_BASE);
             var wins = switch (session.phase()) {

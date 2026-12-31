@@ -36,6 +36,7 @@ import com.openggf.tests.FullReset;
 import com.openggf.tests.SingletonResetExtension;
 import com.openggf.tools.modsdk.ArtConverter;
 import com.openggf.tools.modsdk.BakedSheetWriter;
+import com.openggf.tools.modsdk.GgfModCli;
 import com.openggf.tools.modsdk.JarPackager;
 import com.openggf.tools.modsdk.ModJarValidator;
 import com.openggf.tools.modsdk.PlayableSkinTool;
@@ -477,6 +478,92 @@ class TestPlayableSkinOverrides {
         Path ggfs = workDir.resolve("pose.ggfs");
         new ArtConverter().convert(png, sheetYaml, ggfs);
         return Files.readAllBytes(ggfs);
+    }
+
+    @Test
+    void skinPackBakesOnlyDeclaredPaintingsAndLeavesTheWorkspaceAlone() throws Exception {
+        Path work = skinWorkspace();
+        Path old = Files.writeString(work.resolve("pack/art/pose-1.ggfs"), "stale conversion");
+        Files.writeString(work.resolve("pack/Something.class"), "never include this");
+        Files.writeString(work.resolve("pack/pose-1-reference.png"), "private");
+        Files.writeString(work.resolve("pose-3.png"), "work in progress");
+        Path first = temp.resolve("first.jar");
+        assertTrue(pack(work, first, 0).contains("2 poses"));
+        try (var jar = new java.util.zip.ZipFile(first.toFile())) {
+            assertEquals(List.of("META-INF/openggf-mod.yaml", "art/pose-1.ggfs", "art/pose-2.ggfs"),
+                    jar.stream().map(java.util.zip.ZipEntry::getName).sorted().toList());
+            for (int frame : List.of(1, 2)) {
+                var entry = jar.getEntry("art/pose-" + frame + ".ggfs");
+                try (var input = jar.getInputStream(entry)) {
+                    Pattern pose = BakedSheetReader.read(input.readAllBytes()).patterns()[0];
+                    assertEquals(5, pose.getPixel(frame, 0));
+                    assertEquals(0, pose.getPixel(0, 0));
+                }
+            }
+        }
+        Path second = temp.resolve("second.jar");
+        pack(work, second, 0);
+        assertEquals(-1L, Files.mismatch(first, second));
+        assertTrue(pack(work, first, 1).contains("already exists"));
+        assertEquals(-1L, Files.mismatch(first, second));
+        assertEquals("stale conversion", Files.readString(old));
+        assertFalse(Files.exists(work.resolve("pack/art/pose-2.ggfs")));
+    }
+
+    @Test
+    void aBlankOrMissingSecondPoseDoesNotPublishHalfASkin() throws Exception {
+        Path work = skinWorkspace();
+        Path png = work.resolve("pose-2.png");
+        var image = PngCodec.decode(Files.readAllBytes(png));
+        image.setRGB(2, 0, image.getRGB(0, 0));
+        PngCodec.write(png, image);
+        Path output = temp.resolve("skin.jar");
+        assertTrue(pack(work, output, 1).contains("pose-2: Blank pose"));
+        assertFalse(Files.exists(output));
+        Files.delete(png);
+        assertTrue(pack(work, output, 1).contains("pose-2.png"));
+        assertFalse(Files.exists(output));
+        assertFalse(Files.exists(work.resolve("pack/art/pose-1.ggfs")));
+    }
+
+    @Test
+    void aSkinCannotRenameAReferenceOrSilentlyReuseAnotherCharactersCanvas() throws Exception {
+        Path work = skinWorkspace();
+        Path manifest = work.resolve("pack/META-INF/openggf-mod.yaml");
+        Path output = temp.resolve("other.jar");
+        Files.writeString(manifest, manifestYaml("ambiguous", "s2", Map.of(
+                "playable:sonic:1", "art/pose-1.ggfs", "playable:tails:1", "art/pose-1.ggfs"), null));
+        assertTrue(pack(work, output, 1).contains("Only one character"));
+        Files.writeString(manifest, manifestYaml("misnamed", "s2", Map.of(
+                "playable:sonic:1", "art/pose-1-reference.ggfs"), null));
+        assertTrue(pack(work, output, 1).contains("must map to art/pose-1.ggfs"));
+        assertFalse(Files.exists(output));
+    }
+
+    private Path skinWorkspace() throws IOException {
+        Path work = temp.resolve("my new poses");
+        var palette = new Palette();
+        palette.getColor(5).fromSegaFormat(0x0EEE);
+        for (int frame : List.of(1, 2)) {
+            var pose = PlayableSkinTool.writeTemplate("s2", new PlayableArtOverrideKey("sonic", frame),
+                    syntheticStockArt(), palette, work, true);
+            var image = PngCodec.decode(Files.readAllBytes(pose.imagePath()));
+            image.setRGB(frame, 0, 0xFFFFFFFF);
+            PngCodec.write(pose.imagePath(), image);
+        }
+        Files.createDirectories(work.resolve("pack/art"));
+        Files.createDirectories(work.resolve("pack/META-INF"));
+        Files.writeString(work.resolve("pack/META-INF/openggf-mod.yaml"), manifestYaml("my-skin", "s2",
+                Map.of("playable:sonic:1", "art/pose-1.ggfs", "playable:sonic:2", "art/pose-2.ggfs"), null));
+        return work;
+    }
+
+    private static String pack(Path work, Path jar, int expect) {
+        var output = new ByteArrayOutputStream();
+        int exit = GgfModCli.run(new String[]{"skin", "pack", "--input", work.toString(), "--out", jar.toString()},
+                new PrintStream(output));
+        assertEquals(expect, exit, output::toString);
+        return output.toString(StandardCharsets.UTF_8);
     }
 
     private static String manifestYaml(String id, String baseGame, Map<String, String> artOverrides,

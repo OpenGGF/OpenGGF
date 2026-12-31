@@ -1052,3 +1052,13 @@ interval. The two widths can differ in either direction.
 
 Use the object manager for these tests. A getter cannot distinguish
 landing, remaining on the object and passing under it.
+
+## Check which flip bits survive a child spawn (30 December 2026)
+
+`OPL_MakeItem` (_inc/ObjPosLoad.asm:277-284) puts the placement flips in
+both `obRender` and `obStatus`. Follow each byte through initialisation.
+`Gar_MakeFire` copies both and `Gar_FireBall` ORs in the camera mode
+(_incObj/62 LZ Gargoyle.asm:46-73), so rightward shots keep the X flip.
+`SBall_Main` (_incObj/57 SYZ, LZ Spiked Ball and Chain.asm:24-51, 86-90)
+writes the camera mode over the flags before copying them to each link.
+The placement bits there set the starting angle.

@@ -12,6 +12,7 @@ import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.PlayableArchetype;
 import java.util.List;
 
 /** loc_63C3E: pushed boulder, light-gravity bounce, and sub_65EFE's orbiting riders. */
@@ -86,7 +87,9 @@ public final class LrzCutsceneBoulderObjectInstance extends AbstractObjectInstan
                 ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(player)); // object_control=$83
                 player.setObjectMappingFrameControl(true);
                 player.setAnimationId(0);
-                player.setMappingFrame(i == 0 ? 0x8D : 0x8A);
+                // sub_65EFE (sonic3k.asm:134297-134307) assumes P2 is Tails.
+                // His hurt frame is a spin frame in Knuckles’ mappings.
+                player.setMappingFrame(i != 0 && PlayableArchetype.isTails(player) ? 0x8A : 0x8D);
                 player.setAnimationTick(0); player.setAnimationFrameIndex(0);
             }
         }

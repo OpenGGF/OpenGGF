@@ -19,7 +19,10 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 
 class TestS2EndingTiming {
-    private final Sonic2EndingCutsceneManager scene = new Sonic2EndingCutsceneManager();
+    private final java.util.List<Integer> playerFrames = new java.util.ArrayList<>();
+    private final Sonic2EndingCutsceneManager scene = new Sonic2EndingCutsceneManager(decision -> {
+        if (decision.owner().equals("sonic")) playerFrames.add(decision.mappingFrame());
+    });
 
     private void set(String name, Object value) throws Exception {
         var field = scene.getClass().getDeclaredField(name);
@@ -188,6 +191,64 @@ class TestS2EndingTiming {
         assertEquals(0x100 << 8, y.getInt(first), "ObjCB_Init returns at its spawn position");
         scene.update();
         assertTrue(y.getInt(first) < (0x100 << 8));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void superFlightCyclesFourColoursAfterThePhotosAndSkipsTheLastRow() throws Exception {
+        scene.initialize(GameServices.rom().getRom());
+        set("routine", Sonic2EndingArt.EndingRoutine.SUPER_SONIC);
+        for (int i = 0; i < 3500 && !scene.isSkyPhase(); i++) scene.update();
+        assertEquals(CutsceneState.CHARACTER_APPEAR, scene.getState());
+        var display = scene.getClass().getDeclaredField("displayPalettes");
+        display.setAccessible(true);
+        var line = ((Palette[]) display.get(scene))[0];
+
+        // The appearance tick itself runs PalCycle_Load. ObjC9 still fades the first few rows.
+        for (int i = 0; i < 14; i++) scene.update();
+        assertShades(line, 0xACC, 0xAEC, 0xEEE, 0xEEE);
+        scene.update();
+        assertShades(line, 0x4EE, 0xAEE, 0xEEE, 0xEEE);
+        scene.update();
+        assertShades(line, 0x4CC, 0xAEC, 0xEEE, 0xEEE);
+        for (int i = 17; i <= 70; i++) scene.update();
+        assertShades(line, 0x0EE, 0x6EE, 0xAEE, 0xEEE);
+        for (int i = 0; i < 8; i++) {
+            scene.update();
+            assertShades(line, 0x0EE, 0x4EE, 0x8EE, 0xCEE);
+        }
+        for (int i = 0; i < 8; i++) scene.update();
+        assertShades(line, 0x0EE, 0x6EE, 0xAEE, 0xEEE);
+        scene.update();
+        assertShades(line, 0x4EE, 0xAEE, 0xEEE, 0xEEE);
+    }
+
+    private static void assertShades(Palette line, int... words) {
+        for (int i = 0; i < words.length; i++) {
+            var expected = new Palette.Color();
+            expected.fromSegaFormat(words[i]);
+            var actual = line.getColor(i + 2);
+            assertEquals(expected.r & 255, actual.r & 255, "red at shade " + i);
+            assertEquals(expected.g & 255, actual.g & 255, "green at shade " + i);
+            assertEquals(expected.b & 255, actual.b & 255, "blue at shade " + i);
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void superSonicKeepsFlyingBesideThePlaneWhenTheBirdsArrive() throws Exception {
+        scene.initialize(GameServices.rom().getRom());
+        set("routine", Sonic2EndingArt.EndingRoutine.SUPER_SONIC);
+        step("enterCharacterAppear");
+        for (int i = 0; i < 800; i++) scene.update();
+        assertEquals(0xC0, read("charOnTornadoX"));
+        assertEquals(0x90, read("charOnTornadoY"));
+        playerFrames.clear();
+        for (int i = 0; i < 4; i++) scene.update();
+        assertEquals(4, playerFrames.size());
+        assertEquals(java.util.Set.of(0xB5, 0xB9), java.util.Set.copyOf(playerFrames));
+        assertEquals(playerFrames.get(0), playerFrames.get(2));
+        assertEquals(playerFrames.get(1), playerFrames.get(3));
     }
 
     @Test

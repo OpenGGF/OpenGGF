@@ -109,16 +109,18 @@ public final class RelevanceClassifier {
         int count = 0;
         for (int bucketIndex = wrapWidth > 0 ? 0 : selfBucket - bucketRange;
              bucketIndex <= (wrapWidth > 0 ? Math.floorDiv(wrapWidth + 1024, BUCKET_PX) : selfBucket + bucketRange); bucketIndex++) {
-            for (int peer : buckets.getOrDefault(bucketIndex, List.of())) {
+            // Reuse the bucket key for both lookups to avoid reboxing slots above 127.
+            for (Integer peerKey : buckets.getOrDefault(bucketIndex, List.of())) {
+                int peer = peerKey;
                 if (peer == slot) {
                     continue;
                 }
-                Pos other = positions.get(peer);
+                Pos other = positions.get(peerKey);
                 // A slow consumer can be removed after rebucketing, during the hub tick.
                 if (other == null) {
                     continue;
                 }
-                if (excludedSenders.contains(peer)) {
+                if (excludedSenders.contains(peerKey)) {
                     continue;
                 }
                 int dx = TrackRules.delta(other.x() - self.x(), wrapWidth);

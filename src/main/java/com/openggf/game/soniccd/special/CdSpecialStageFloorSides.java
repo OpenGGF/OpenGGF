@@ -3,7 +3,7 @@ package com.openggf.game.soniccd.special;
 import com.openggf.configuration.WidescreenAspect;
 import com.openggf.game.SpecialStageViewport;
 
-/** Immutable colour indices beside the original floor projection. */
+/** Immutable pairs of four-bit colour indices beside the original floor projection. */
 final class CdSpecialStageFloorSides {
     static final int TILE_EDGE = 8;
     private final int width;
@@ -12,10 +12,11 @@ final class CdSpecialStageFloorSides {
 
     private CdSpecialStageFloorSides(CdSpecialStage stage, int width) {
         this.width = width;
-        left = new byte[width * CdStampFloor.IMAGE_HEIGHT];
-        right = new byte[left.length];
-        stage.floor().renderRange(stage.trace(), -width, left);
-        stage.floor().renderRange(stage.trace(), CdStampFloor.IMAGE_WIDTH, right);
+        byte[] pixels = new byte[width * CdStampFloor.IMAGE_HEIGHT];
+        stage.floor().renderRange(stage.trace(), -width, pixels);
+        left = CdStampFloor.packPixels(pixels);
+        stage.floor().renderRange(stage.trace(), CdStampFloor.IMAGE_WIDTH, pixels);
+        right = CdStampFloor.packPixels(pixels);
     }
 
     static CdSpecialStageFloorSides project(CdSpecialStage stage, int logicalWidth) {
@@ -31,10 +32,8 @@ final class CdSpecialStageFloorSides {
     void readTile(boolean rightSide, int x, int y, byte[] tile) {
         byte[] pixels = rightSide ? right : left;
         for (int row = 0; row < TILE_EDGE; row++) {
-            int start = (y + row) * width + x;
-            for (int col = 0; col < TILE_EDGE; col += 2) {
-                tile[row * 4 + col / 2] = (byte) ((pixels[start + col] << 4) | pixels[start + col + 1]);
-            }
+            int start = ((y + row) * width + x) / 2;
+            System.arraycopy(pixels, start, tile, row * 4, 4);
         }
     }
 }

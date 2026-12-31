@@ -64,6 +64,8 @@ public final class HostedGameHandoff {
                           CarriedShieldAnimation.Cursor cursor) { }
     private final java.util.Set<Stride> observed = new java.util.HashSet<>();
     private Stride departure;
+    private static final int MAX_FORWARD_TICKS_WITHOUT_STRIDE = 3 * 60;
+    private int forwardTicksWithoutStride;
     // Observe the first recurring running stride. Its fractions belong
     // only to the flat landing of an accepted transfer. Never write them
     // to the outgoing actor, even if the host declines a thousand laps.
@@ -71,6 +73,7 @@ public final class HostedGameHandoff {
         int nextX() { return (fractionX + (speed << 8)) & 0xffff; }
     }
     private Release release;
+    private Release reservedRelease;
     private int animation;
     private ShieldType observedShield;
     private volatile boolean retired;
@@ -474,6 +477,21 @@ public final class HostedGameHandoff {
         return actor == null ? null : actor.visible().pixels();
     }
 
+    boolean canDepart(AbstractPlayableSprite player, boolean ready) {
+        // Observe the cycle during loading too. Only spend the extra wait
+        // once the host can actually leave, outside any supply room.
+        if (departureStride(player)) {
+            forwardTicksWithoutStride = 0;
+            return ready;
+        }
+        if (!ready || player.getXSpeed() <= 0) return false;
+
+        // Jumps, rolls and long shield scripts can prevent a repeat forever.
+        // After three seconds of forward motion offer the live pose instead.
+        forwardTicksWithoutStride = Math.min(forwardTicksWithoutStride + 1, MAX_FORWARD_TICKS_WITHOUT_STRIDE);
+        return forwardTicksWithoutStride == MAX_FORWARD_TICKS_WITHOUT_STRIDE;
+    }
+
     /**
      * Observe a complete cycle before picking a departure pose. When speed
      * first reaches its cap the player can still be displaying a walking
@@ -489,11 +507,15 @@ public final class HostedGameHandoff {
         int shield = cursor == null ? ObjectManagerInternalAccess.plainShieldTick(power) : -1;
         var track = GameServices.level().runway;
         boolean undulating = track.bank != null && !track.bank.isFlat();
+        // Sonic_MoveRight (s2.asm:36945-36961) and sub_11482 (sonic3k.asm:22893-22911)
+        // preserve speed above the running cap. A Spin Dash jump can land
+        // faster and stay there indefinitely while Right is held.
+        //
         // A natural dip temporarily changes both velocity components.
         // Dropping the cursor at each lip would prevent a complete stride.
         boolean advancing = !player.getAir() && !player.getRolling() && player.getGSpeed() > 0
                 && (undulating ? player.isRightPressed() && !player.isLeftPressed()
-                : player.getGSpeed() == player.getMax() && player.getXSpeed() == player.getGSpeed()
+                : player.getGSpeed() >= player.getMax() && player.getXSpeed() == player.getGSpeed()
                     && player.getYSpeed() == 0 && player.getAngle() == 0);
         if (!advancing || shield == 0 || animation != player.getAnimationId() || observedShield != player.getShieldType()) {
             observed.clear();
@@ -531,6 +553,9 @@ public final class HostedGameHandoff {
 
     private void markDeparture() {
         var level = GameServices.level();
+        // Only a matched stride can use its saved flat landing. Freeze
+        // that choice before sampling the final outgoing input.
+        reservedRelease = forwardTicksWithoutStride == 0 ? release : null;
         departureX = level.camera.getX() + level.runway.distance();
     }
 
@@ -540,10 +565,10 @@ public final class HostedGameHandoff {
     private Release landingAfterInput(AbstractPlayableSprite player) {
         return !player.getAir() && !player.getRolling() && !player.isJumping()
                 && player.isRightPressed() && !player.isLeftPressed() && player.getGSpeed() > 0
-                ? release : null;
+                ? reservedRelease : null;
     }
 
-    /** The host already accepted this transfer. Wait for the same stride after output changes. */
+    /** The host already accepted this transfer. Recheck departure after output changes. */
     void resumeReservation() {
         if (resumeAtStride) {
             markDeparture();
@@ -627,14 +652,16 @@ public final class HostedGameHandoff {
     }
 
     private record Carry(int screenX, int screenY, int subX, int subY, short groundSpeed, short speedX, short speedY,
-                         boolean airborne, boolean jumping, boolean rolling, Direction direction, int rings, ShieldType shield,
+                         boolean airborne, boolean jumping, boolean rolling, boolean underwater, Direction direction,
+                         int rings, ShieldType shield,
                          CarriedShieldAnimation.Cursor shieldCursor, int heightAboveFloor, int motion, int period) {
         static Carry from(LevelManager level, int departureX) {
             var camera = level.camera;
             var player = camera.getFocusedSprite();
             return new Carry(player.getCentreX() - camera.getX(), player.getCentreY() - camera.getY(),
                     player.getXSubpixelRaw(), player.getYSubpixelRaw(), player.getGSpeed(),
-                    player.getXSpeed(), player.getYSpeed(), player.getAir(), player.isJumping(), player.getRolling(), player.getDirection(),
+                    player.getXSpeed(), player.getYSpeed(), player.getAir(), player.isJumping(), player.getRolling(),
+                    player.isInWater(), player.getDirection(),
                     player.getRingCount(), player.getShieldType(),
                     player.getShieldObject() instanceof CarriedShieldAnimation animated ? animated.shieldCursor() : null,
                     level.runway.standingFloor() - player.getCentreY(), camera.getX() + level.runway.distance() - departureX,
@@ -657,7 +684,11 @@ public final class HostedGameHandoff {
             int fraction = release == null ? subX : release.nextX();
             short vx = release == null ? speedX : release.speed();
             int nextStride = (fraction + (vx << 8)) >> 16;
-            int bias = release == null ? screenY + heightAboveFloor - player.getStandYRadius() - 1 : release.bias();
+            // In flight the camera follows a window around its bias. Centring
+            // that window on the distant floor forces a fast scroll on the
+            // first destination tick, even with perfectly continuous velocity.
+            int bias = airborne ? screenY : screenY + heightAboveFloor - player.getStandYRadius() - 1;
+            if (release != null) bias = release.bias();
             approach.start(y - screenY, screenY + heightAboveFloor, motion, nextStride, period, bias);
             NativePositionOps.writeXPosResetSubpixel(player, camera.getX() + screenX);
             NativePositionOps.writeYPosResetSubpixel(player, y);
@@ -665,6 +696,13 @@ public final class HostedGameHandoff {
             player.setGSpeed(release == null ? groundSpeed : release.speed());
             player.setXSpeed(vx);
             player.setYSpeed(release == null ? speedY : (short) 0);
+            // Continuing under water is not a new splash. Re-entering
+            // would halve X speed and quarter Y speed on the next tick.
+            int zone = level.getFeatureZoneId(), act = level.getFeatureActId();
+            if (underwater && level.waterSystem.hasWater(zone, act)
+                    && y > level.waterSystem.getGameplayWaterLevelY(zone, act)) {
+                player.setInWater(true);
+            }
             player.setRingCount(rings);
             player.forceAnimationRestart();
             player.getAnimationManager().update(level.frameCounter);

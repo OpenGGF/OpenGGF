@@ -149,7 +149,7 @@ final class LevelManagerInitializationSupport {
         // Both competition cameras index the full ring table. Only single-player
         // entry can discard the part of the layout behind a hosted approach.
         var layout = streaming != null ? level.getRings()
-                : levelManager.preparedLoads.approachSpawns(level.getRings());
+                : levelManager.preparedLoads.approachRings(level.getRings());
         RingManager rings = new RingManager(
                 layout, level.getRingSpriteSheet(),
                 levelManager, touchResponseTable, audioManager);

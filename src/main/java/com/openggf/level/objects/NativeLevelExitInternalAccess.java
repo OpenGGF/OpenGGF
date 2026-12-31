@@ -18,6 +18,36 @@ public final class NativeLevelExitInternalAccess {
     }
 
     /**
+     * Saves the slot at the level the finished act's results lead to. The request is made before the
+     * exit fade, while that act is still loaded, so closing the game during the fade or in a giant
+     * ring's special stage keeps the finished act. The last act before the credits has no next level
+     * and stays the saved one. A run that returns to its host leaves the campaign where it was.
+     */
+    public static void saveResultsAdvance(ObjectServices services) {
+        if (services.runPolicy().returnsToHostOnActCompletion()) return;
+        var level = services.levelManager();
+        if (level != null && com.openggf.level.NativeLevelLoadAccess.nextLevel(level)
+                instanceof com.openggf.game.ZoneProgressionPlan.Successor next) {
+            saveNamedLevelAdvance(services, next.zone(), next.act());
+        } else {
+            services.requestSessionSave(com.openggf.game.save.SaveReason.PROGRESSION_SAVE);
+        }
+    }
+
+    /** Only a campaign's final boss exit earns a clear. Loading the last act or credits does not. */
+    public static void markCampaignClear(ObjectServices services) {
+        var world = services.worldSession();
+        var save = world == null ? null : world.getSaveSessionContext();
+        if (save != null && save.activeSlot().isPresent()) save.markClear();
+    }
+
+    /** Saves the slot at the destination a native object's exit names itself. */
+    public static void saveNamedLevelAdvance(ObjectServices services, int zone, int act) {
+        com.openggf.game.save.SessionSaveRequests.atLevelExit(zone, act,
+                () -> services.requestSessionSave(com.openggf.game.save.SaveReason.PROGRESSION_SAVE));
+    }
+
+    /**
      * The act's own ROM exit: the level change or ending request an act raises instead of a
      * results tally. Under a run policy that returns to its host on act completion the exit
      * completes the act instead of leaving it: the act-completion signal is raised for the step

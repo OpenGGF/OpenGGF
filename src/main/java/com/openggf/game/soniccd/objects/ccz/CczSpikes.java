@@ -114,7 +114,8 @@ public final class CczSpikes extends CczObject implements BreakableSpikes, Reeva
         if (!solidObject(Entry.SOLID) || !(player instanceof AbstractPlayableSprite sprite)) return;
         if (!stoodOn(sprite)) return;                                 // btst #3,oFlags(a0)
         // ObjSpikes_Update (Level/Collision Chaos/Objects/Spikes/Main.asm:103-111).
-        if (CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0) return;
+        if (CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0
+                || sprite.isSuperSonic()) return;
         if (sprite.isHurt() || sprite.getDead() || sprite.getInvulnerableFrames() > 0) return;   // routine >= 4; oPlayerHurt
         NativePositionOps.addYPos16_16(sprite, -(sprite.getYSpeed() << 8));      // oY.l -= oYVel << 8
         boolean hadRings = sprite.getRingCount() > 0;

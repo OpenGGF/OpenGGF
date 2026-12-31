@@ -293,6 +293,15 @@ public final class CdProgramFlow {
         };
     }
 
+    /** The special stage's own result for a seventh stone, without a special stage run (IPX.asm:593-597). */
+    public void giveAllTimeStones() {
+        timeStones = ALL_SEVEN;
+        goodFuture = true;
+    }
+
+    /** Returns to a direct stage load's empty set, from before any program variables were read. */
+    void clearTimeStones() { timeStones = 0; }
+
     /**
      * {@code SoundTest .Exits} (IPX.asm:1043-1049) for the sound-test owner: exit 1 runs Special
      * Stage 8 in temporary secret mode ({@code SoundTest_SpecStg8}, IPX.asm:1064-1071); the others

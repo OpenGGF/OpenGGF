@@ -74,22 +74,4 @@ public class Sonic2RomOffsetProvider implements RomOffsetProvider {
         return -1;
     }
 
-    /**
-     * Gets all offsets in a category.
-     *
-     * @param category the category name
-     * @return map of name to offset, or empty map if category not found
-     */
-    public Map<String, Integer> getOffsetsInCategory(String category) {
-        return offsetCache.getOrDefault(category, Map.of());
-    }
-
-    /**
-     * Gets all available categories.
-     *
-     * @return set of category names
-     */
-    public java.util.Set<String> getCategories() {
-        return offsetCache.keySet();
-    }
 }

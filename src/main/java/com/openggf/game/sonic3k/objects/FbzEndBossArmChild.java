@@ -38,8 +38,6 @@ public final class FbzEndBossArmChild extends AbstractFbzEndBossChild implements
     }
 
     public static int nativeCount() { return 2; }
-    public static List<Integer> nativeVelocities() { return VELOCITIES; }
-    public static List<Integer> nativeWaits() { return WAITS; }
 
     FbzEndBossJointChild spawnJoint() {
         FbzEndBossJointChild child = spawnChild(() -> new FbzEndBossJointChild(boss, this));

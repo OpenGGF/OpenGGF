@@ -7,10 +7,14 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.ToIntFunction;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestStandingsPaging {
@@ -132,6 +136,86 @@ class TestStandingsPaging {
         List<ControlMessage.StandingsRow> page2 = engine.page(2, 10);
         assertEquals(5, page2.size());
         assertEquals(21, page2.getFirst().rank());
+    }
+
+    @Test
+    void everyPageKeepsAchievementOrderAndGlobalTieRanksOnBothBoards() {
+        engine.profile(new TrackValidationProfile(4096, 1024, 32, 60, 0, 0, 2, 0));
+        List<ControlMessage.AttemptFinish> attempts = new ArrayList<>();
+        for (int slot = 0; slot < 256; slot++) {
+            int total = 1000 + slot * 17 % 31;
+            int lap = 100 + slot * 13 % 19;
+            var attempt = new ControlMessage.AttemptFinish(1, total, 0, total,
+                    List.of(total - lap, lap), List.of(), "ab".repeat(32), "cd".repeat(32), null);
+            attempts.add(attempt);
+            assertNotNull(engine.onAttemptFinish(slot, "P" + slot, "sonic", attempt, false));
+        }
+
+        assertPages("TOTAL", attempts, ControlMessage.AttemptFinish::timeFrames);
+        assertPages("BEST_LAP", attempts, attempt -> attempt.lapFrames().getLast());
+    }
+
+    private void assertPages(String board, List<ControlMessage.AttemptFinish> attempts,
+                             ToIntFunction<ControlMessage.AttemptFinish> time) {
+        var slots = IntStream.range(0, attempts.size()).boxed()
+                .sorted(Comparator.comparingInt(slot -> time.applyAsInt(attempts.get(slot)))).toList();
+        int width = RoomHost.STANDINGS_PAGE_SIZE;
+        int pages = Math.ceilDiv(slots.size(), width);
+        assertEquals(pages, engine.totalPages(width, board));
+        for (int page = 0; page < pages; page++) {
+            var rows = engine.page(page, width, board);
+            int start = page * width;
+            assertEquals(Math.min(width, slots.size() - start), rows.size());
+            for (int i = 0; i < rows.size(); i++) {
+                int slot = slots.get(start + i);
+                var attempt = attempts.get(slot);
+                int rank = 1 + (int) attempts.stream()
+                        .filter(other -> time.applyAsInt(other) < time.applyAsInt(attempt)).count();
+                assertEquals(new ControlMessage.StandingsRow(slot, "P" + slot, "sonic",
+                        attempt.timeFrames(), rank, "UNVERIFIED", "FINISHED",
+                        attempt.lapFrames().getLast(), attempt.lapFrames()), rows.get(i));
+            }
+        }
+        assertTrue(engine.page(pages, width, board).isEmpty());
+        assertTrue(engine.page(Integer.MAX_VALUE, width, board).isEmpty());
+        assertTrue(engine.page(-1, width, board).isEmpty());
+        assertTrue(engine.page(0, 0, board).isEmpty());
+        assertEquals(1, engine.totalPages(Integer.MAX_VALUE, board));
+    }
+
+    @Test
+    void onlyReturnedRowsReadLiveSwapTaintEvenWhenElevenPlayersShareFirstPlace() {
+        int width = RoomHost.STANDINGS_PAGE_SIZE;
+        for (int slot = 0; slot < width; slot++) {
+            engine.onAttemptFinish(slot, "P" + slot, "sonic", finish(100), false);
+        }
+        assertEquals(1, engine.totalPages(width));
+        List<Integer> inspected = new ArrayList<>();
+        engine.setSwapTaint(slot -> {
+            inspected.add(slot);
+            return slot == width;
+        });
+        assertEquals(new HostRoundEngine.FinishOutcome(width, 1, true, 1),
+                engine.onAttemptFinish(width, "Late", "sonic", finish(100), false));
+        assertEquals(IntStream.range(0, width).boxed().toList(), inspected);
+        inspected.clear();
+        assertEquals(2, engine.totalPages(width));
+        assertThrows(IllegalArgumentException.class, () -> engine.totalPages(0));
+        assertTrue(engine.page(2, width).isEmpty());
+        assertTrue(inspected.isEmpty());
+        var last = engine.page(1, width).getFirst();
+        assertEquals(List.of(width), inspected);
+        assertEquals(1, last.rank());
+        assertTrue(last.taintedSwap());
+        engine.setSwapTaint(slot -> false);
+        assertFalse(engine.page(1, width).getFirst().taintedSwap());
+
+        engine.setPublishUnverifiedStandings(false);
+        assertEquals(0, engine.totalPages(width));
+        assertTrue(engine.page(0, width).isEmpty());
+        assertEquals(new HostRoundEngine.FinishOutcome(width, 1, false, 2),
+                engine.onAttemptFinish(width, "Late", "sonic", finish(2, 90), false));
+        assertEquals(new ControlMessage.StandingsDelta(List.of()), broadcast.getLast());
     }
 
     @Test

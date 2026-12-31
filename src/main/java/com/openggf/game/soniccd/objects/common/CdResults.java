@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.objects.common;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.audio.CdSoundRequests;
+import com.openggf.game.soniccd.objects.art.CdDonorNames;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
@@ -231,7 +232,10 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
         PatternSpriteRenderer renderer = art(key);
         var camera = services().camera();
         if (renderer == null || camera == null) return;
-        renderer.drawFrameIndex(frame, camera.getX() + CdScreenPosition.centredOrigin(services()) + x - 128, camera.getY() + screenY - 128, false, false,
+        int picture = frame == 0
+                ? CdDonorNames.header(services().renderManager().getSheet(key), services().spriteManager()) : frame;
+        renderer.drawFrameIndex(picture, camera.getX() + CdScreenPosition.centredOrigin(services()) + x - 128,
+                camera.getY() + screenY - 128, false, false,
                 CdObjectArtProvider.tilePalette(tileWord));
     }
 

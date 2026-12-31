@@ -261,10 +261,6 @@ public final class HPZSuperEmeraldObjectInstance extends AbstractObjectInstance
         return SanctuaryPlayerMode.SONIC_TAILS;
     }
 
-    boolean sharesRuntimeWithForTest(HPZSSEntryControlObjectInstance controller) {
-        ensureState();
-        return parentRef == controller && runtime == controller.runtimeForChild();
-    }
 
     int mappingFrameForTest(int frameCounter) {
         ensureState();

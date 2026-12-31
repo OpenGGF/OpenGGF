@@ -226,8 +226,8 @@ python3 examples/super-sonic-bros/build.py        # compile and package target/s
 python3 examples/super-sonic-bros/build.py --run  # ...then launch the engine with the mod (JVM build)
 ```
 
-Install the jar through the Mod Manager like any trusted code mod, then pick Sonic 3 &
-Knuckles on the master title. The mod lays out for the 400-pixel 16:9 view and switches to it
+Install the jar through the Mod Manager like any trusted code mod, then start the
+**Super Sonic Bros.** card on the games shelf. The mod lays out for the 400-pixel 16:9 view and switches to it
 while it runs.
 
 Debug commands for tests and the capture tool (`BrosScene.debugJump`): `title`, `menu`,

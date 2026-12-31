@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+    <!-- One-time speed setup: installs this same APK again with the methods play needs. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <application
         android:name=".OpenGGFApplication"
         android:allowBackup="true"
@@ -13,6 +16,7 @@
         android:label="OpenGGF"
         android:theme="@style/AppTheme">
         <receiver android:name=".ReportProvider$Chosen" android:exported="false" />
+        <receiver android:name=".ProfileInstall$Result" android:exported="false" />
         <provider
             android:name=".ReportProvider"
             android:authorities="${applicationId}.performance"

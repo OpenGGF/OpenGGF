@@ -24,9 +24,6 @@ public final class DezFinalBackgroundPriorityEffect implements SpecialRenderEffe
         if (!(com.openggf.game.GameServices.zoneRuntimeState() instanceof
                 com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState)) return;
         if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(context.levelManager())) return;
-        // Replay the scroll published with this frame's tile passes, as the ending does.
-        var displayed = com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(context.levelManager());
-        if (displayed != null) HczBgHighPriorityTileRenderer.render(context, false, false, displayed);
-        else HczBgHighPriorityTileRenderer.render(context, false, false);
+        HczBgHighPriorityTileRenderer.render(context, false, false);
     }
 }

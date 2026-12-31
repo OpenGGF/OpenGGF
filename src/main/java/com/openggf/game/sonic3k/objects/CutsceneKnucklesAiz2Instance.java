@@ -249,23 +249,6 @@ public class CutsceneKnucklesAiz2Instance extends AbstractObjectInstance
         scripts.animateNoSst(animation, script, () -> {});
     }
 
-    /**
-     * Returns true once Knuckles has completed his jump/bounce sequence
-     * and entered the final laugh phase.
-     */
-    public boolean isJumpFinished() {
-        return phase == Phase.LAUGH_2;
-    }
-
-    /**
-     * Returns true once Knuckles has landed at least once during the jump
-     * phase (i.e. the first bounce). The ROM button is triggered by
-     * SolidObjectFull2 when Knuckles physically lands on it during the
-     * first arc of the jump, before he bounces back.
-     */
-    public boolean hasLandedOnButton() {
-        return bounced || phase == Phase.LAUGH_2;
-    }
 
     @Override
     public boolean isHighPriority() {

@@ -6,12 +6,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
 
 /** Manager-session state: a pending editor for installed mods or a frozen launch view. */
 public final class PendingModStateEditor {
     private ModState startup;
+    private List<? extends ModCatalogEntry> scanned;
     private final Set<String> editableIds;
     private final Map<String, ModDescriptor> descriptorsById;
     private final ModStateStore store;
@@ -62,6 +64,7 @@ public final class PendingModStateEditor {
         Objects.requireNonNull(deferredIds, "deferredIds");
         this.store = readOnly ? null : Objects.requireNonNull(store, "store");
         this.derivedTrust = new LinkedHashMap<>(Objects.requireNonNull(derivedTrust, "derivedTrust"));
+        this.scanned = List.copyOf(scanned);
         this.startup = startup.normalize(scanned);
         this.pending = this.startup;
         this.saved = this.startup;
@@ -102,35 +105,33 @@ public final class PendingModStateEditor {
             }
         }
         derivedTrust.putAll(fullDerivedTrust);
-        ModState normalizedExpanded = expandedStartup.normalize(fullScanned);
-        Set<String> existingIds = new HashSet<>();
-        for (ModState.Entry entry : startup.entries()) {
-            existingIds.add(entry.id());
+        scanned = List.copyOf(fullScanned);
+        // The expanded state still holds every record read at boot. One which has left this editor since was
+        // deleted on disk by another window: its mod starts over as new, and nothing else of it comes back.
+        Set<String> bootIds = new HashSet<>();
+        startup.entries().forEach(entry -> bootIds.add(entry.id()));
+        List<ModState.Entry> added = new ArrayList<>();
+        for (ModState.Entry entry : expandedStartup.normalize(fullScanned).entries()) {
+            if (!editableIds.contains(entry.id())) continue;
+            added.add(bootIds.contains(entry.id()) ? new ModState.Entry(entry.id(), false, entry.order()) : entry);
         }
-        startup = mergeDeferredState(startup, normalizedExpanded, existingIds, derivedTrust);
-        saved = mergeDeferredState(saved, normalizedExpanded, existingIds, derivedTrust);
-        pending = mergeDeferredState(pending, normalizedExpanded, existingIds, derivedTrust);
+        startup = withAdded(startup, added);
+        saved = withAdded(saved, added);
+        pending = withAdded(pending, added);
         deferredPersistedEntries.clear();
     }
 
-    private static ModState mergeDeferredState(ModState current, ModState normalizedExpanded,
-                                               Set<String> existingIds,
-                                               Map<String, String> derivedTrust) {
-        List<ModState.Entry> merged = new ArrayList<>(normalizedExpanded.entries().size());
-        for (ModState.Entry entry : current.entries()) {
-            String derived = derivedTrust.get(entry.id());
-            if (derived != null && !entry.trustsSha256(derived)) {
-                merged.add(new ModState.Entry(entry.id(), entry.enabled(), entry.order(), true, derived));
-            } else {
-                merged.add(entry);
-            }
-        }
-        for (ModState.Entry added : normalizedExpanded.entries()) {
-            if (!existingIds.contains(added.id())) {
-                merged.add(added);
-            }
-        }
-        return withContiguousOrder(merged);
+    /** The state with trust which comes with the game, and with those of {@code added} it does not have yet. */
+    private ModState withAdded(ModState current, List<ModState.Entry> added) {
+        Map<String, ModState.Entry> merged = new LinkedHashMap<>();
+        current.entries().forEach(entry -> merged.put(entry.id(), entry));
+        added.forEach(entry -> merged.putIfAbsent(entry.id(), entry));
+        merged.replaceAll((id, entry) -> {
+            String derived = derivedTrust.get(id);
+            return derived == null || entry.trustsSha256(derived) ? entry
+                    : new ModState.Entry(id, entry.enabled(), entry.order(), true, derived);
+        });
+        return withContiguousOrder(List.copyOf(merged.values()));
     }
 
     public boolean editable() { return store != null; }
@@ -188,11 +189,47 @@ public final class PendingModStateEditor {
         if (targetIndex < 0 || targetIndex >= entries.size()) {
             throw new IllegalArgumentException("Target order is outside pending state: " + targetIndex);
         }
-        ModState.Entry moved = entries.stream().filter(entry -> entry.id().equals(id))
-                .findFirst().orElseThrow();
-        entries.remove(moved);
-        entries.add(targetIndex, moved);
+        moveEntry(entries, id, targetIndex);
         pending = withContiguousOrder(entries);
+    }
+
+    /**
+     * The order must contain every pending id exactly once. A vanished id still counts
+     * towards target indices, but can only shift when a scanned mod moves past it.
+     */
+    public synchronized void applyDependencyOrder(List<String> orderedIds, Set<String> scannedIds) {
+        requireWritable();
+        Objects.requireNonNull(orderedIds, "orderedIds");
+        Objects.requireNonNull(scannedIds, "scannedIds");
+        List<ModState.Entry> current = pending.entries();
+        if (orderedIds.size() != current.size()) {
+            throw new IllegalArgumentException("Dependency order must cover the entire pending state");
+        }
+        Set<String> remaining = new HashSet<>();
+        for (ModState.Entry entry : current) remaining.add(entry.id());
+        List<ModState.Entry> draft = current;
+        for (int target = 0; target < orderedIds.size(); target++) {
+            String id = Objects.requireNonNull(orderedIds.get(target), "id");
+            if (!remaining.remove(id)) {
+                throw new IllegalArgumentException("Unknown or repeated mod in dependency order: " + id);
+            }
+            if (!scannedIds.contains(id) || draft.get(target).id().equals(id)) continue;
+            requireEditable(id);
+            if (draft == current) draft = new ArrayList<>(current);
+            moveEntry(draft, id, target);
+        }
+        if (draft != current) pending = withContiguousOrder(draft);
+    }
+
+    private static void moveEntry(List<ModState.Entry> entries, String id, int targetIndex) {
+        for (int from = 0; from < entries.size(); from++) {
+            if (entries.get(from).id().equals(id)) {
+                ModState.Entry moved = entries.remove(from);
+                entries.add(targetIndex, moved);
+                return;
+            }
+        }
+        throw new NoSuchElementException(id);
     }
 
     public synchronized void resetToStartup() {
@@ -205,9 +242,22 @@ public final class PendingModStateEditor {
 
     public synchronized ModStateSaveResult save() {
         requireWritable();
-        ModStateSaveResult result = store.save(persistable(pending));
-        if (result instanceof ModStateSaveResult.Saved) saved = pending;
+        ModStateSaveResult result = store.save(persistable(pending), persistable(saved));
+        if (result instanceof ModStateSaveResult.Saved) continueFrom(store.known());
         return result;
+    }
+
+    /**
+     * Another game window may have saved too, so the file can hold more than this draft. Editing
+     * continues from the file, or the next save would undo the other window's choices.
+     */
+    private void continueFrom(ModState file) {
+        Map<String, ModState.Entry> onDisk = new LinkedHashMap<>();
+        file.entries().forEach(entry -> onDisk.put(entry.id(), entry));
+        deferredPersistedEntries.removeIf(entry -> !onDisk.containsKey(entry.id()));
+        deferredPersistedEntries.replaceAll(entry -> onDisk.get(entry.id()));
+        saved = withAdded(file.normalize(scanned), List.of());
+        pending = saved;
     }
 
     /** The pending state without boot-derived trust, as written to {@code modstate.json}. */

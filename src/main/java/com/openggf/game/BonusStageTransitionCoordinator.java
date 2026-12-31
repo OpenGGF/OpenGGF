@@ -68,9 +68,10 @@ public final class BonusStageTransitionCoordinator {
                 ringCount,
                 // loc_2D4CA (sonic3k.asm:61959-61964) saves the live award bits with the rings.
                 levelState != null ? levelState.getRingExtraLifeFlags() : 0,
-                // Obj_StarPost's committed bonus entry zeroes
-                // Last_star_post_hit while retaining the respawn activation bit.
-                0,
+                // loc_2D4CA (sonic3k.asm:61959-61965) clears the live post only.
+                // All three exits restore Saved_last_star_post_hit before Level
+                // (sonic3k.asm:96724-96730,99042-99048,127808-127815).
+                checkpointActive ? checkpoint.getLastCheckpointIndex() : 0,
                 savedShieldStatus,
                 resizeFg,
                 resizeBg,

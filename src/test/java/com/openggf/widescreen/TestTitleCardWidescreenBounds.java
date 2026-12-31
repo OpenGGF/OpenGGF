@@ -7,9 +7,6 @@ import com.openggf.game.sonic3k.titlecard.Sonic3kTitleCardTeardownModel;
 import com.openggf.graphics.GraphicsManager;
 import org.junit.jupiter.api.Test;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 

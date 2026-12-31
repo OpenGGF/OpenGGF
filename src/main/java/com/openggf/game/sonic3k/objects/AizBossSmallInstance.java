@@ -59,9 +59,6 @@ public class AizBossSmallInstance extends AbstractObjectInstance
     /** Screen X threshold to exit. ROM: VDP X $240 → screen $240-$80 = $1C0 (past right edge). */
     private static final int EXIT_SCREEN_X = 0x240 - 0x80; // 448: fully off-screen right
 
-    /** Camera max X to set on exit. */
-    private static final int EXIT_CAMERA_MAX_X = 0x6000;
-
     private int screenX;
     private int screenY;
     private int xSub; // 16-bit fractional part

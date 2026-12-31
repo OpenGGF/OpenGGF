@@ -5,6 +5,7 @@ import com.openggf.game.dataselect.HostSlotPreview;
 import com.openggf.game.sonic3k.S3kFrontendPaletteUploader;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.render.PatternArt;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
@@ -156,6 +157,8 @@ public class S3kDataSelectRenderer {
         }
 
         ensureCached(graphics, assets);
+        // Palette leases can change between pictures. Resolve each visible portrait once per draw.
+        for (var portrait : characterPortraitTiles.values()) portrait.paletteLine = -1;
         int slotCount = objectState.layoutObjects().slots().size();
         int[] planeAWords = planeAWords(assets, slotCount);
         // Widescreen: shift all content right by xOffset() by subtracting xOffset() from cameraX
@@ -262,7 +265,7 @@ public class S3kDataSelectRenderer {
     }
 
     public void reset() {
-        characterPortraitTiles.values().forEach(tiles -> tiles.palette().close());
+        characterPortraitTiles.values().forEach(tiles -> tiles.palette.close());
         characterPortraitTiles.clear();
         nextCharacterPortraitTile = 0x2000;
         cached = false;
@@ -363,9 +366,8 @@ public class S3kDataSelectRenderer {
             if (patterns != null && patterns.length > 0) {
                 int patternBase = DATA_SELECT_PATTERN_BASE + Sonic3kConstants.ARTTILE_SAVE_MISC
                         + (portrait ? 0x27D : 0x31B);
-                cachePatterns(graphics,
-                        java.util.Arrays.copyOf(patterns, Math.min(patterns.length, SELECTED_ICON_DMA_TILE_COUNT)),
-                        patternBase);
+                PatternArt.cachePatternRange(graphics, patterns, patternBase,
+                        Math.min(patterns.length, SELECTED_ICON_DMA_TILE_COUNT));
             }
         }
 
@@ -1194,7 +1196,32 @@ public class S3kDataSelectRenderer {
         }
     }
 
-    private record CharacterPortraitTiles(Pattern[] tiles, com.openggf.game.presentation.PresentationPaletteBank palette) { }
+    private static final class CharacterPortraitTiles {
+        final Pattern[] tiles;
+        final com.openggf.game.presentation.PresentationPaletteBank palette;
+        boolean uploaded;
+        int paletteLine = -1;
+
+        CharacterPortraitTiles(Pattern[] tiles, Palette colours) {
+            this.tiles = tiles;
+            this.palette = new com.openggf.game.presentation.PresentationPaletteBank(colours);
+        }
+
+        int prepare(GraphicsManager graphics, int firstId) {
+            // Every piece shares the whole image. These IDs are private until reset().
+            if (!uploaded) {
+                graphics.beginPatternAtlasBatch();
+                try {
+                    for (int i = 0; i < tiles.length; i++) graphics.cachePatternTexture(tiles[i], firstId + i);
+                } finally {
+                    graphics.endPatternAtlasBatch();
+                }
+                uploaded = true;
+            }
+            if (paletteLine < 0) paletteLine = palette.base(graphics);
+            return paletteLine;
+        }
+    }
     private final java.util.Map<Integer, CharacterPortraitTiles> characterPortraitTiles = new java.util.LinkedHashMap<>();
     private int nextCharacterPortraitTile = 0x2000;
 
@@ -1208,20 +1235,17 @@ public class S3kDataSelectRenderer {
         int first = nextCharacterPortraitTile;
         Pattern[] tiles = com.openggf.game.presentation.CharacterNameComposer.tiles(pose.image());
         nextCharacterPortraitTile += tiles.length;
-        characterPortraitTiles.put(first, new CharacterPortraitTiles(tiles,
-                new com.openggf.game.presentation.PresentationPaletteBank(palette)));
+        characterPortraitTiles.put(first, new CharacterPortraitTiles(tiles, palette));
         return com.openggf.game.presentation.ScreenFrameRenderer.mapping(pose, first, 1);
     }
 
     private void renderMappingPiece(GraphicsManager graphics, SpriteMappingPiece piece, int worldX, int worldY,
                                     int patternBase,
                                     int baseDescBits) {
-        CharacterPortraitTiles custom = null;
+        int portraitPalette = -1;
         for (var entry : characterPortraitTiles.entrySet()) {
-            if (piece.tileIndex() >= entry.getKey() && piece.tileIndex() < entry.getKey() + entry.getValue().tiles().length) {
-                custom = entry.getValue();
-                for (int i=0;i<custom.tiles().length;i++)
-                    graphics.cachePatternTexture(custom.tiles()[i],patternBase+entry.getKey()+i);
+            if (piece.tileIndex() >= entry.getKey() && piece.tileIndex() < entry.getKey() + entry.getValue().tiles.length) {
+                portraitPalette = entry.getValue().prepare(graphics, patternBase + entry.getKey());
                 break;
             }
         }
@@ -1244,7 +1268,7 @@ public class S3kDataSelectRenderer {
                 }
                 descBits |= baseDescBits;
                 var desc = new PatternDesc(descBits);
-                if (custom != null) desc.setPaletteIndex(custom.palette().base(graphics));
+                if (portraitPalette >= 0) desc.setPaletteIndex(portraitPalette);
                 graphics.renderPatternWithId(patternId, desc, tileX, tileY);
             }
         }

@@ -38,8 +38,6 @@ public final class CdFmSequencerConfig {
     public static final int MASTER_CLOCK_HZ = 53_693_175;
     /** Master clocks per service: 7 * 144 * 16 * (256 - C8h). */
     public static final int MASTER_CLOCKS_PER_SERVICE = 7 * 144 * 16 * (256 - 0xC8);
-    /** About 59.45 Hz. */
-    public static final double SERVICE_RATE_HZ = (double) MASTER_CLOCK_HZ / MASTER_CLOCKS_PER_SERVICE;
 
     private CdFmSequencerConfig() {
     }

@@ -69,11 +69,6 @@ class TestMasterTitleScreenLayout {
     }
 
     @Test
-    void titleLogoScaleReducesOpenGgfLogoToNineTenths() {
-        assertEquals(63, MasterTitleScreen.titleLogoScaledWidth(200));
-    }
-
-    @Test
     void previewAnimationFrame_advancesUntilSelectionChanges() {
         MasterTitleScreen screen = new MasterTitleScreen(SonicConfigurationService.createStandalone(tempDir));
 
@@ -136,6 +131,40 @@ class TestMasterTitleScreenLayout {
 
         screen.setRomAvailableForTest(MasterTitleScreen.GameEntry.SONIC_2, true);
         source.setDevices(GamepadStateSource.DeviceState.connected(0, "pad", buttons(GLFW_GAMEPAD_BUTTON_BACK), 0f, 0f));
+        input.refreshLogicalSnapshot();
+        screen.update(input);
+        assertTrue(screen.isLaunchConfigPanelOpenForTest());
+    }
+
+    @Test
+    void returningWithSecondaryViewHeldCannotOpenSetupWhenThatPadBecomesPrimary() {
+        var screen = activeScreen();
+        var source = new FakeGamepadStateSource();
+        var clock = new java.util.concurrent.atomic.AtomicLong();
+        var input = new InputHandler(InputBindingFactory.standaloneSupplier(), source, clock::get);
+        var held = GamepadStateSource.DeviceState.connected(2, "pad", buttons(GLFW_GAMEPAD_BUTTON_BACK), 0f, 0f);
+        source.setDevices(GamepadStateSource.DeviceState.connected(1, "pad", buttons(), 0f, 0f), held);
+        var controller = new com.openggf.EscapeToMasterTitleController(() -> false, () -> {});
+        input.pollPhysicalGamepads();
+        for (int i = 0; i < com.openggf.EscapeToMasterTitleController.HOLD_FRAMES; i++) {
+            clock.addAndGet(16_666_667L);
+            input.refreshLogicalSnapshot();
+            controller.update(GameMode.LEVEL, input);
+            input.update();
+        }
+        controller.reset();
+        source.setDevices(held);
+        input.refreshLogicalSnapshot();
+        assertTrue(input.isGamepadBackButtonPressed(), "the new primary has an ordinary View edge");
+        screen.update(input);
+        assertFalse(screen.isLaunchConfigPanelOpenForTest());
+        input.update();
+
+        source.setDevices(GamepadStateSource.DeviceState.connected(2, "pad", buttons(), 0f, 0f));
+        input.refreshLogicalSnapshot();
+        screen.update(input);
+        input.update();
+        source.setDevices(held);
         input.refreshLogicalSnapshot();
         screen.update(input);
         assertTrue(screen.isLaunchConfigPanelOpenForTest());

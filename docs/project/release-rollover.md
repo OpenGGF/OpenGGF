@@ -28,7 +28,8 @@ publication or changing compatibility ranges.
 | `next` | the next release line | `<major>.prerelease` | `0.9.prerelease` |
 
 A release stamps the date at the moment it is cut; prerelease branches never
-carry a date.
+carry a date. A second release on the same day adds a number, as in
+`0.8.20261227.1`. Keep the three-part date version in `Info.plist`.
 
 ## Updates to the released line
 
@@ -196,7 +197,7 @@ the ones that needed it last time.
   local/private. Hosted builds and automatic master publication retain their
   existing graph; the manual ROM job stays opt-in.
 - After the required release checks, run
-  `python3 tools/testing/maven_queue.py -Dmse=off -DskipTests clean package`
+  `python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true clean package`
   in each promoted branch's own worktree and confirm `AppVersion` reports the new
   version. Cleaning prevents stale filtered `version.properties`; skipping tests
   avoids repeating unchanged validation during packaging.

@@ -4,7 +4,7 @@ name: Starpost Valley
 version: 0.0.2
 authors:
   - OpenGGF contributors
-description: A farming and life-sim adventure in Green Hill, after the credits. Look-test build. Needs Sonic 3 & Knuckles and Sonic 1.
+description: A farming and life-sim adventure in Green Hill, after the credits. Needs Sonic 3 & Knuckles and Sonic 1.
 engineApiRange: ">=0.8.0 <0.9.0"
 type: patch
 baseGame: s3k

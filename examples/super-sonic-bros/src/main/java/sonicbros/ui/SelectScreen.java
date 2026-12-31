@@ -486,12 +486,4 @@ public final class SelectScreen implements Screen {
     }
 
     @Override public String name() { return "select"; }
-
-    /** Puts slot {@code i} under the CPU with a fighter, for debug jumps and tests. */
-    void setCpu(int i, int fighter, int level) {
-        Slot s = g.slots[i];
-        s.kind = Slot.Kind.CPU;
-        s.fighter = fighter;
-        s.cpuLevel = level;
-    }
 }

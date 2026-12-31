@@ -167,6 +167,11 @@ public final class ScreenshotCapture {
         PngCodec.write(path, new PixelImage(image.width(), image.height(), image.pixels()));
     }
 
+    /** Save a lossless frame using zlib's default compression for high-volume captures. */
+    public static void saveFramePNG(RgbaImage image, Path path) throws IOException {
+        PngCodec.writeFrame(path, new PixelImage(image.width(), image.height(), image.pixels()));
+    }
+
     /** Loads a top-left origin PNG, preserving all four channels. */
     public static RgbaImage loadPNG(Path path) throws IOException {
         PixelImage decoded = PngCodec.decode(path);

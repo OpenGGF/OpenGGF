@@ -2,7 +2,6 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
-import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.level.objects.*;
 
 import java.util.List;

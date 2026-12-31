@@ -3,6 +3,7 @@ package com.openggf.mods.mutators;
 import com.openggf.mods.code.ModFaultBoundary;
 
 import java.math.BigInteger;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -21,14 +22,15 @@ public final class MutatorSessionState implements AutoCloseable {
     private static final int MAX_CONFIGURATION_EVENTS = 1024;
     private final long generation;
     private final Map<String, OwnedMutator> definitions;
+    private final PublishedMap<Integer> schemaVersions;
     private final Set<MutatorCapability> supported;
     private final ModFaultBoundary faults;
     private final Predicate<String> ownerAvailable;
     /** Saved player preferences; deliberately never restored by rewind. */
     private final Map<String, Configuration> requested = new LinkedHashMap<>();
     /** Historical configuration events awaiting a boundary, separate from saved preferences. */
-    private Map<String, Configuration> targets;
-    private Map<String, Configuration> admitted;
+    private PublishedMap<Configuration> targets;
+    private PublishedMap<Configuration> admitted;
     private Effective effective = new Effective(0, Map.of());
     /** Immutable publications, keyed by the forward tick they precede; retained across rewind. */
     private final java.util.NavigableMap<Long, RecordedRevision> events = new java.util.TreeMap<>();
@@ -62,8 +64,10 @@ public final class MutatorSessionState implements AutoCloseable {
         }
         validateCatalog(catalog);
         definitions = frozen(catalog);
+        Map<String, Integer> versions = new LinkedHashMap<>();
         Map<String, Configuration> initial = new LinkedHashMap<>();
         definitions.forEach((key, owned) -> {
+            versions.put(key, owned.definition().schemaVersion());
             Configuration defaults = new Configuration(false, owned.definition().defaults());
             initial.put(key, defaults);
             Configuration preference = preferences.getOrDefault(key, defaults);
@@ -73,14 +77,15 @@ public final class MutatorSessionState implements AutoCloseable {
         for (String key : preferences.keySet()) {
             if (!definitions.containsKey(key)) throw new IllegalArgumentException("Unknown mutator preference: " + key);
         }
-        admitted = frozen(initial);
-        targets = frozen(requested);
+        schemaVersions = PublishedMap.copyOf(versions);
+        admitted = PublishedMap.copyOf(initial);
+        targets = PublishedMap.copyOf(requested);
     }
 
     public long generation() { return generation; }
     public List<OwnedMutator> definitions() { return List.copyOf(definitions.values()); }
     public Map<String, Configuration> requested() { return frozen(requested); }
-    public Map<String, Configuration> admitted() { return admitted; }
+    public Map<String, Configuration> admitted() { return admitted.view; }
 
     public void requestEnabled(String key, boolean enabled) {
         requireOpen();
@@ -162,7 +167,7 @@ public final class MutatorSessionState implements AutoCloseable {
         }
         // No state above this line was published. Immutable policy and admission change together.
         Effective published = new Effective(nextRevision++, policies);
-        admitted = frozen(candidate);
+        admitted = PublishedMap.copyOf(candidate);
         effective = published;
         if (scope == MutatorScope.LAUNCH) launchAdmitted = true;
         recordEvent(true);
@@ -279,9 +284,7 @@ public final class MutatorSessionState implements AutoCloseable {
     public Snapshot snapshot() {
         requireOpen();
         requireAvailable(effective);
-        Map<String, Integer> versions = new LinkedHashMap<>();
-        definitions.forEach((key, owned) -> versions.put(key, owned.definition().schemaVersion()));
-        return new Snapshot(generation, tick, versions, admitted, targets, effective);
+        return new Snapshot(generation, tick, schemaVersions, admitted, targets, effective);
     }
 
     /** Restore before gameplay recreation. Host quarantine is never rolled back. */
@@ -301,8 +304,8 @@ public final class MutatorSessionState implements AutoCloseable {
             validateConfiguration(owned.definition(), snapshot.targets().get(key));
         });
         requireAvailable(snapshot.effective());
-        admitted = snapshot.admitted();
-        targets = snapshot.targets();
+        admitted = new PublishedMap<>(snapshot.admitted());
+        targets = new PublishedMap<>(snapshot.targets());
         effective = snapshot.effective();
         tick = snapshot.tick();
         nextRevision = Math.max(nextRevision, effective.revision() + 1);
@@ -373,13 +376,24 @@ public final class MutatorSessionState implements AutoCloseable {
     }
 
     private static void validateConfiguration(MutatorDefinition definition, Configuration value) {
-        if (!value.options().keySet().equals(definition.defaults().keySet())) {
+        var options = definition.options();
+        var values = value.options();
+        // Option IDs are unique within a definition and MutatorOptions forbids null values.
+        if (values.size() != options.size()) {
             throw new IllegalArgumentException("Unknown or missing options for " + definition.localId());
         }
-        definition.options().forEach(option -> option.validate(value.options().get(option.id())));
+        for (int i = 0; i < options.size(); i++) {
+            MutatorOption option = options.get(i);
+            Object configured = values.get(option.id());
+            if (configured == null) {
+                throw new IllegalArgumentException("Unknown or missing options for " + definition.localId());
+            }
+            option.validate(configured);
+        }
     }
 
     private void requireAvailable(Effective value) {
+        if (value.policies().isEmpty()) return;
         for (String key : value.policies().keySet()) {
             if (!definitions.containsKey(key) || !ownerAvailable.test(definitions.get(key).ownerModId())) {
                 aborted = true;
@@ -393,7 +407,7 @@ public final class MutatorSessionState implements AutoCloseable {
         if (aborted) throw new IllegalStateException("Mutator session aborted; start a new session");
     }
 
-    private OwnedMutator requireDefinition(String key) {
+    OwnedMutator requireDefinition(String key) {
         OwnedMutator owned = definitions.get(key);
         if (owned == null) throw new IllegalArgumentException("Unknown mutator: " + key);
         return owned;
@@ -402,7 +416,7 @@ public final class MutatorSessionState implements AutoCloseable {
     private void replaceTarget(String key, Configuration value) {
         Map<String, Configuration> next = new LinkedHashMap<>(targets);
         next.put(key, value);
-        targets = frozen(next);
+        targets = PublishedMap.copyOf(next);
     }
 
     private void branchHistory() { events.tailMap(tick + 1, true).clear(); }
@@ -428,6 +442,28 @@ public final class MutatorSessionState implements AutoCloseable {
         return Collections.unmodifiableMap(new LinkedHashMap<>(map));
     }
 
+    /**
+     * Only the session passes these maps to Snapshot. Public accessors expose the
+     * unmodifiable view, so even a caller's unmodifiable wrapper is copied on input.
+     */
+    private static final class PublishedMap<V> extends AbstractMap<String, V> {
+        private final Map<String, V> view;
+
+        // A fresh frozen copy or an already frozen map from a validated snapshot.
+        private PublishedMap(Map<String, V> view) { this.view = view; }
+
+        static <V> PublishedMap<V> copyOf(Map<String, V> source) {
+            return new PublishedMap<>(frozen(source));
+        }
+
+        static <V> Map<String, V> forSnapshot(Map<String, V> source) {
+            return source instanceof PublishedMap<V> published ? published.view : frozen(source);
+        }
+
+        @Override public V get(Object key) { return view.get(key); }
+        @Override public Set<Entry<String, V>> entrySet() { return view.entrySet(); }
+    }
+
     public record Configuration(boolean enabled, Map<String, Object> options) {
         public Configuration { options = new MutatorOptions(options).values(); }
     }
@@ -440,15 +476,15 @@ public final class MutatorSessionState implements AutoCloseable {
                            Effective effective) {
         public Snapshot {
             if (tick < 0) throw new IllegalArgumentException("Negative mutator tick");
-            schemaVersions = frozen(schemaVersions);
-            admitted = frozen(admitted);
-            targets = frozen(targets);
+            schemaVersions = PublishedMap.forSnapshot(schemaVersions);
+            admitted = PublishedMap.forSnapshot(admitted);
+            targets = PublishedMap.forSnapshot(targets);
             Objects.requireNonNull(effective, "effective");
         }
     }
 
-    private record RecordedRevision(Map<String, Configuration> admitted,
-                                    Map<String, Configuration> targets, Effective effective) { }
+    private record RecordedRevision(PublishedMap<Configuration> admitted,
+                                    PublishedMap<Configuration> targets, Effective effective) { }
 
     /** Host composition retains contributor provenance; gravity multiplies once then clamps. */
     public record Effective(long revision, Map<String, List<MutatorPolicy>> policies) {

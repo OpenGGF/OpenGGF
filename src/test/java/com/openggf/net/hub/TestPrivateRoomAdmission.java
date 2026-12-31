@@ -66,7 +66,10 @@ class TestPrivateRoomAdmission {
     @Test
     void identityAndChallengePublishNoMembershipAndWrongPasswordNeverAdmits() throws Exception {
         RoomHost room = room(PlayerIdentity.loadOrCreate(dir.resolve("owner")));
-        Peer peer = prove(room, PlayerIdentity.loadOrCreate(dir.resolve("guest")));
+        List<RoomRoundAccess.Activity> events = new ArrayList<>();
+        RoomRoundAccess.observeActivity(room, (event, identity) -> events.add(event));
+        PlayerIdentity guest = PlayerIdentity.loadOrCreate(dir.resolve("guest"));
+        Peer peer = prove(room, guest);
         assertNotNull(peer.challenge);
         assertEquals(room.instanceId(), peer.challenge.instanceId());
         assertEquals(0, room.playerCount());
@@ -77,6 +80,17 @@ class TestPrivateRoomAdmission {
         submit(room, peer, "the wrong room password");
         settled(room, peer);
         assertEquals("room access denied", last(peer.connection, ControlMessage.JoinRejected.class).reason());
+        assertEquals(List.of(RoomRoundAccess.Activity.ADMISSION_REJECTED), events);
+        // Exhaust just this identity's remaining budget. The wire reply must stay identical.
+        for (int i = 1; i < RoomAdmissionLimiter.IDENTITY_ATTEMPTS; i++) {
+            assertTrue(RoomAdmissionLimiter.SHARED.allow(guest.fingerprint(), null, room.instanceId(),
+                    System.currentTimeMillis()));
+        }
+        Peer limited = prove(room, guest);
+        submit(room, limited, SECRET);
+        assertEquals("room access denied", last(limited.connection, ControlMessage.JoinRejected.class).reason());
+        assertEquals(List.of(RoomRoundAccess.Activity.ADMISSION_REJECTED,
+                RoomRoundAccess.Activity.ADMISSION_RATE_LIMITED), events);
         assertEquals(0, room.playerCount());
         room.close("done");
     }

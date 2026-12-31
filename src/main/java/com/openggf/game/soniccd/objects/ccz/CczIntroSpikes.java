@@ -140,7 +140,8 @@ public final class CczIntroSpikes extends CczObject implements BreakableSpikes, 
     /** IntroSpikesSolidHurt (objects/r3/intro.asm:562-590). */
     private void solidHurt(int vIntRunCount, PlayableEntity player) {
         if (!solidObject(Entry.SOLID) || !(player instanceof AbstractPlayableSprite sprite) || !stoodOn(sprite)) return;
-        if (CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0) return;
+        if (CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0
+                || sprite.isSuperSonic()) return;
         if (sprite.isHurt() || sprite.getDead() || sprite.getInvulnerableFrames() > 0) return;
         NativePositionOps.addYPos16_16(sprite, -(sprite.getYSpeed() << 8));    // :576-584
         boolean hadRings = sprite.getRingCount() > 0;

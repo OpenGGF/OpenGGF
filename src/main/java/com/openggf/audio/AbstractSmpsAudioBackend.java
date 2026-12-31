@@ -1474,22 +1474,7 @@ public abstract class AbstractSmpsAudioBackend implements AudioBackend {
         return mask;
     }
 
-    private void restoreUserMasks(
-            int fmMuteMask,
-            int fmSoloMask,
-            int psgMuteMask,
-            int psgSoloMask) {
-        restoreMask(fmUserMutes, fmMuteMask);
-        restoreMask(fmUserSolos, fmSoloMask);
-        restoreMask(psgUserMutes, psgMuteMask);
-        restoreMask(psgUserSolos, psgSoloMask);
-    }
 
-    private static void restoreMask(boolean[] target, int mask) {
-        for (int index = 0; index < target.length; index++) {
-            target[index] = (mask & (1 << index)) != 0;
-        }
-    }
 
     private SmpsSequencerConfig requireSmpsConfig() {
         if (smpsConfig == null) {

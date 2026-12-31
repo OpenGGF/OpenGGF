@@ -1,7 +1,5 @@
 package starpost.people.cast;
 
-import static starpost.core.Calendar.FALL;
-import static starpost.core.Calendar.SPRING;
 import static starpost.core.Calendar.SUMMER;
 import static starpost.core.Calendar.WINTER;
 

@@ -163,7 +163,6 @@ public final class S3kCompetitionAssets {
     }
 
     public S3kCompetitionResources resources() { return resources; }
-    public static List<SourceSpan> sourceSpans() { return SOURCES; }
     public Map<String,ObjectSpriteSheet> sheets() { return Map.copyOf(sheets); }
     public ObjectSpriteSheet sheet(String key) {
         ObjectSpriteSheet sheet=sheets.get(key);

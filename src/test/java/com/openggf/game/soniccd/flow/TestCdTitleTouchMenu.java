@@ -2,22 +2,25 @@ package com.openggf.game.soniccd.flow;
 
 import com.openggf.control.NativeTouchMenu.Tap;
 import com.openggf.game.GameMode;
-import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.program.CdProgramFlow;
 import com.openggf.game.soniccd.title.CdTitleScreen;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /** The Sonic CD title's option carousel is reachable by touch alone. */
 class TestCdTitleTouchMenu {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     /** Projection x of the 256-wide title's left edge at the 320-wide test projection. */
     private static final int LEFT = 32;
 
     @Test
     void arrowsAndOptionTextWorkByTouch() throws Exception {
-        CdTestMedia.usaCue();
-        try (var flow = new CdFlowHarness(null)) {
+        try (var flow = new CdFlowHarness(DISC.borrow(), null)) {
             var title = openMenu(flow);
             assertEquals(Tap.IGNORED, title.tapChoice(LEFT + 120, 60), "the picture is not a choice");
             assertEquals(Tap.CONFIRM_WITH_START, title.tapChoice(LEFT + 120, 187));

@@ -70,6 +70,18 @@ public final class CrossGameFeatureInternalAccess {
         return root.team() == null ? root : root.team().moves(player);
     }
 
+    /** Effects follow the move source even when a different cartridge supplies the sprite. */
+    public static ObjectArtProvider effectArtFor(AbstractPlayableSprite player) {
+        var moves = movesFor(player);
+        return moves == null ? null : moves.effectArt();
+    }
+
+    /** The colours that go with {@link #effectArtFor}, separate from a borrowed body's own. */
+    public static com.openggf.graphics.RenderContext effectPaletteFor(AbstractPlayableSprite player) {
+        var moves = movesFor(player);
+        return moves == null ? null : moves.getDonorRenderContext();
+    }
+
     public static CrossGameFeatureProvider chargeFor(CrossGameFeatureProvider root, AbstractPlayableSprite player) {
         if (root == null || !CrossGameFeatureProvider.isActive()) return null;
         return root.team() == null ? root : root.team().charge(player);
@@ -82,9 +94,38 @@ public final class CrossGameFeatureInternalAccess {
     public static java.util.Map<Character, CharacterPresentation.Image> nameFont(CrossGameFeatureProvider donation)
             throws java.io.IOException { return donation.donorNameFont(); }
 
+    /** Uses the selected sprite source. Sheets without their own Super presentation return null. */
+    public static com.openggf.game.internal.DonorSuperSonicArt.Presentation superSonicArt(AbstractPlayableSprite player) {
+        return player.currentCrossGameFeatures().superSonicArt(player.currentGameModule());
+    }
+
     public static com.openggf.level.Pattern[] loadLifeArt(CrossGameFeatureProvider donation, String character)
             throws java.io.IOException {
         return donation.loadLifeArt(character);
+    }
+
+    public static com.openggf.game.internal.DonorLifeArt.FinishArt borrowedFinishArt(AbstractPlayableSprite player) {
+        if (!donatedArt(player) || !player.characterKey().isBuiltin()) return null;
+        try {
+            return player.currentCrossGameFeatures().finishArt(player.characterKey().persisted());
+        } catch (java.io.IOException failure) {
+            throw new java.io.UncheckedIOException(failure);
+        }
+    }
+
+    public static CharacterPresentation.SignFrame borrowedSignBoard(AbstractPlayableSprite player) {
+        if (!donatedArt(player) || !player.characterKey().isBuiltin()) return null;
+        return player.currentCrossGameFeatures().signBoard(player.characterKey());
+    }
+
+    /** The life bank matching a borrowed player's palette, or null for host art or a donor without an icon. */
+    public static com.openggf.level.Pattern[] borrowedLifeArt(AbstractPlayableSprite player) throws java.io.IOException {
+        if (!donatedArt(player) || !player.characterKey().isBuiltin()) return null;
+        var donor = player.currentCrossGameFeatures();
+        String character = player.characterKey().persisted();
+        if (!donor.hasLifeArt() || !donor.suppliesCharacter(player.characterKey())) return null;
+        var tiles = donor.loadLifeArt(character);
+        return tiles.length < 4 ? null : tiles;
     }
 
     /** Whether the donor owns this built-in sheet; otherwise native followers retain host art. */
@@ -126,6 +167,12 @@ public final class CrossGameFeatureInternalAccess {
     }
 
     public static boolean playDonatedAbilitySound(AbstractPlayableSprite player, AudioManager audio, GameSound sound) {
+        // A timed spin dash already started its own rolling sound. Do not layer a
+        // second host roll over it. The movement observer still sees both events.
+        if (sound == GameSound.ROLLING && com.openggf.sprites.managers.SpinDashState.timedChargeFrames(player) != 0) {
+            var charge = chargeFor(GameServices.crossGameFeatures(), player);
+            if (charge != null && charge.chargeIncludesRollSound()) return true;
+        }
         var team = GameServices.crossGameFeatures().team();
         if (team != null) return team.playSound(player, audio, sound);
         return player.currentCrossGameFeatures().playDonatedChargeSound(player, audio, sound);

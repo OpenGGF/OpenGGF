@@ -2895,10 +2895,6 @@ public final class TraceSessionLauncher {
         }
     }
 
-    /** Compatibility seam retained for focused whole-run lifecycle tests. */
-    void installRunDynamicArtSegments(GameplayModeContext gameplayMode) {
-        installDynamicArtSegments(gameplayMode);
-    }
 
     private void closeRunDynamicArtSegments() {
         GameplayModeContext gameplayMode = dynamicArtSegmentGameplayMode;

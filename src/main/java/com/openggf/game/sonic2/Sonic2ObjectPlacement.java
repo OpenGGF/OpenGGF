@@ -46,16 +46,6 @@ public class Sonic2ObjectPlacement {
         return CommonPlacementParser.parseObjectRecords(rom, listAddr, false);
     }
 
-    public String toCsv(List<ObjectSpawn> spawns) {
-        StringBuilder sb = new StringBuilder("x,y,id,subtype,renderFlags,respawn,rawYWord\n");
-        for (ObjectSpawn spawn : spawns) {
-            sb.append(String.format(
-                    "0x%04X,0x%04X,0x%02X,0x%02X,0x%02X,%s,0x%04X%n",
-                    spawn.x(), spawn.y(), spawn.objectId(), spawn.subtype(),
-                    spawn.renderFlags(), spawn.respawnTracked(), spawn.rawYWord()));
-        }
-        return sb.toString();
-    }
 
     private static boolean isSingleActZone(int zone) {
         // ROM zone IDs: WFZ=$06(6), DEZ=$0E(14), SCZ=$10(16)

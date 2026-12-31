@@ -3,6 +3,7 @@ package com.openggf.game.sonic1.objects;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.audio.GameMusic;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.presentation.CharacterSignRenderer;
 import com.openggf.game.sonic1.resources.Sonic1PlcService;
 import com.openggf.game.sonic1.constants.Sonic1AnimationIds;
 import com.openggf.camera.Camera;
@@ -125,7 +126,7 @@ public class Sonic1SignpostObjectInstance extends AbstractObjectInstance
     private static final int BOSS_ACT_INDEX = 2;
 
     private int routineState = STATE_IDLE;
-    private final transient com.openggf.game.presentation.CharacterSignRenderer characterSign = new com.openggf.game.presentation.CharacterSignRenderer();
+    private final transient CharacterSignRenderer characterSign = CharacterSignRenderer.withBorrowedFace();
     private int currentFrame = FRAME_EGGMAN;
 
     // Spin state

@@ -2,13 +2,15 @@
 
 Origin: 2026-10-12 runtime performance series. Take the worktree lock before
 requesting exclusive agent-run admission. Once admitted, drain remaining build
-activity and sample /proc for bypassing tools every half second. Run only a
-prebuilt batch here. Builds and tests would wait for this job's own leases.
+activity and sample /proc for bypassing tools every half second. Optional
+preparation and analysis each get a shared reservation. Run prebuilt commands
+only. Queued builds and tests would wait for this job's own worktree lock.
 """
 import argparse
 import json
 import math
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 import time
@@ -85,7 +87,11 @@ def measure(root, cwd, report, *command):
                     if bad:
                         audit['interference'] = bad
                         raise SystemExit('Rejected timing batch due to bypassing build/test/profiler: ' + str(bad))
-                    time.sleep(audit['guard_interval_seconds'])
+                    # An early exit should give the machine back immediately.
+                    try:
+                        process.wait(timeout=audit['guard_interval_seconds'])
+                    except subprocess.TimeoutExpired:
+                        continue
                 audit['exit_code'] = process.returncode
                 return process.returncode
         finally:
@@ -93,6 +99,27 @@ def measure(root, cwd, report, *command):
             path = Path(report)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(audit, indent=2) + '\n')
+
+
+def shared_stage(root, cwd, *command):
+    lease = agent_lease(required=True)
+    with handle_termination(), build_activity_slot(Path(root)) as build_fds:
+        with owned_process(command, cwd=cwd, leases=(lease, *build_fds)) as process:
+            return process.wait()
+
+
+def parse_stage(option):
+    if not option:
+        return None
+    seconds, command = option
+    args = shlex.split(command)
+    if int(seconds) <= 0 or not args or not args[0]:
+        raise ValueError('Shared stages require positive whole seconds and a command')
+    # A Python launcher may have interpreter switches before the script.
+    script = next((arg for arg in args[1:] if not arg.startswith('-')), '')
+    if Path(args[0]).name in ('agent-run', 'maven_queue.py') or Path(script).name == 'maven_queue.py':
+        raise ValueError('Run queued commands separately, outside the worktree lock')
+    return f'{int(seconds)}s', args
 
 
 def main(argv=None):
@@ -103,6 +130,9 @@ def main(argv=None):
     parser.add_argument('--estimate-seconds', type=float, default=1800)
     parser.add_argument('--cores', type=int, default=4)
     parser.add_argument('--mem', default='4G')
+    for flag in ('--prepare', '--analyse'):
+        parser.add_argument(flag, nargs=2, metavar=('SECONDS', 'COMMAND'),
+                            help='Shared stage with its own estimate. Quote the command as one argument, no shell.')
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
     command = args.command[1:] if args.command[:1] == ['--'] else args.command
@@ -120,11 +150,22 @@ def main(argv=None):
         # In particular do not wait for the tree from inside an exclusive job.
         if agent_lease() is not None:
             parser.error('Start the isolated benchmark directly, outside any existing agent-run job')
+        prepare = parse_stage(args.prepare)
+        analyse = parse_stage(args.analyse)
         with handle_termination(), worktree_build_slot(root) as tree_fd:
-            return run_admitted(measure, str(root), str(args.cwd), str(args.audit_report), *command,
-                                label='runtime-performance-measurement', exclusive=True,
-                                cores=args.cores, mem=args.mem, est=f'{math.ceil(args.estimate_seconds)}s',
-                                tree_fd=tree_fd)
+            resources = dict(cores=args.cores, mem=args.mem, tree_fd=tree_fd)
+            if prepare:
+                status = run_admitted(shared_stage, str(root), str(args.cwd), *prepare[1],
+                                      label='runtime-performance-prepare', est=prepare[0], **resources)
+                if status:
+                    return status
+            status = run_admitted(measure, str(root), str(args.cwd), str(args.audit_report), *command,
+                                  label='runtime-performance-measurement', exclusive=True,
+                                  est=f'{math.ceil(args.estimate_seconds)}s', **resources)
+            if status or not analyse:
+                return status
+            return run_admitted(shared_stage, str(root), str(args.cwd), *analyse[1],
+                                label='runtime-performance-analyse', est=analyse[0], **resources)
     except ValueError as error:
         parser.error(str(error))
     except KeyboardInterrupt:

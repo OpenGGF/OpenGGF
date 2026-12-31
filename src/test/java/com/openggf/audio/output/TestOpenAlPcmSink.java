@@ -1,6 +1,6 @@
 package com.openggf.audio.output;
 
-import com.openggf.audio.InterpretedAllocationProbe;
+import com.openggf.tests.InterpretedAllocationProbe;
 import com.openggf.audio.presentation.AudioPresentationCommandQueue;
 import com.openggf.audio.presentation.AudioPresentationMixer;
 import com.openggf.audio.presentation.AudioPresentationProducer;

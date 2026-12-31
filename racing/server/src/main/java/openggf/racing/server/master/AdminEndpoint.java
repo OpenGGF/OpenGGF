@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Loopback-only operator endpoint for readiness, sanctions, host admissions, verifier
- * enrollments, official rooms, moderation of failed checks, attack mode, and audit access.
+ * enrollments, official rooms, racing stats, moderation of failed checks, attack mode, and audit access.
  */
 final class AdminEndpoint implements AutoCloseable {
     private static final int MAX_BODY_BYTES = 64 * 1024;
@@ -60,6 +60,7 @@ final class AdminEndpoint implements AutoCloseable {
         http.createContext("/admin/host-admission/", endpoint::hostAdmission);
         http.createContext("/admin/verifier-enrollment/", endpoint::verifierEnrollment);
         http.createContext("/admin/official-room/", endpoint::officialRoom);
+        http.createContext("/admin/stats", endpoint::stats);
         http.createContext("/admin/moderation/", endpoint::moderation);
         http.createContext("/admin/audit", endpoint::audit);
         http.createContext("/admin/health", endpoint::health);
@@ -70,6 +71,27 @@ final class AdminEndpoint implements AutoCloseable {
 
     int port() {
         return server.getAddress().getPort();
+    }
+
+    private void stats(HttpExchange exchange) throws IOException {
+        if (!authorize(exchange) || !requireMethod(exchange, "GET")) return;
+        if (!"/admin/stats".equals(exchange.getRequestURI().getPath())) {
+            respond(exchange, 404, "not found");
+            return;
+        }
+        String query = exchange.getRequestURI().getRawQuery();
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        if ("format=text".equals(query)) {
+            respond(exchange, 200, RacingStatsMain.format(master.stats()));
+        } else if (query == null) {
+            byte[] json = JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(master.stats());
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, json.length);
+            exchange.getResponseBody().write(json);
+            exchange.close();
+        } else {
+            respond(exchange, 400, "unknown stats format");
+        }
     }
 
     private void health(HttpExchange exchange) throws IOException {
@@ -430,8 +452,8 @@ final class AdminEndpoint implements AutoCloseable {
 
     /**
      * Moderation of failed verification checks (see {@link ModerationQueue}). {@code list}
-     * shows every item and soft ban, optionally for one identity or one verifier key;
-     * {@code decide} clears or confirms an open item; {@code lift-ban} lifts an identity's bans.
+     * filters both histories by identity and only the items by verifier key.
+     * {@code decide} clears or confirms an open item. {@code lift-ban} lifts an identity's bans.
      * Like the other audited actions, the check, the audit record and the change run together
      * on the broker loop, so a refused request leaves no record.
      */
@@ -458,9 +480,8 @@ final class AdminEndpoint implements AutoCloseable {
             Map<String, Object> result = new LinkedHashMap<>();
             runBroker(() -> {
                 java.util.List<Map<String, Object>> items = new java.util.ArrayList<>();
-                for (IdentityStore.ModerationItemRecord item : master.moderationItems()) {
-                    if (identity != null && !identity.equals(item.fingerprint())
-                            || worker != null && !worker.equals(item.workerId())) continue;
+                for (IdentityStore.ModerationItemRecord item
+                        : master.moderationItems(identity, worker)) {
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("id", item.id());
                     row.put("open", item.open());
@@ -481,8 +502,7 @@ final class AdminEndpoint implements AutoCloseable {
                     items.add(row);
                 }
                 java.util.List<Map<String, Object>> softBans = new java.util.ArrayList<>();
-                for (IdentityStore.SoftBanRecord ban : master.softBans()) {
-                    if (identity != null && !identity.equals(ban.fingerprint())) continue;
+                for (IdentityStore.SoftBanRecord ban : master.softBans(identity)) {
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("fingerprint", ban.fingerprint());
                     row.put("active", ban.active());
@@ -521,8 +541,7 @@ final class AdminEndpoint implements AutoCloseable {
             String reason = operatorText(body, "reason");
             AtomicReference<ModerationQueue.Decision> decided = new AtomicReference<>();
             runBroker(() -> {
-                IdentityStore.ModerationItemRecord current = master.moderationItems().stream()
-                        .filter(candidate -> candidate.id() == item).findFirst()
+                IdentityStore.ModerationItemRecord current = master.moderationItem(item)
                         .orElseThrow(() -> new Refused(404, "no moderation item with this id"));
                 if (!current.open()) {
                     throw new Refused(409, "moderation item already decided: "

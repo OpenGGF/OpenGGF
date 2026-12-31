@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.AbstractLevelEventManager;
@@ -187,7 +188,7 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
 
     private void startFight() {
         phaseOrdinal = Phase.ACTIVE.ordinal();
-        if (tryServices() != null) services().playMusic(Sonic3kMusic.MINIBOSS_S3.id);
+        if (tryServices() != null) S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.MINIBOSS_S3.id);
     }
 
     private void consumeAttackPaletteRequest() {
@@ -485,23 +486,16 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
     public boolean isDefeated() { return defeated; }
     public boolean isPlungerStarted() { return rootBit(ROOT_FIGHT_STARTED); }
     public String phaseName() { return phase().name(); }
-    boolean isFightActive() { return phase() == Phase.ACTIVE; }
-    boolean hasConvertedToEndSign() { return bossSlotConverted; }
     boolean signSpawned() { return signSpawned; }
     boolean resultsObserved() { return resultsObserved; }
     int storedCameraMaxX() { return storedCameraMaxX; }
     int storedCameraMaxY() { return storedCameraMaxY; }
     int paletteRequestCount() { return paletteRequestCount; }
     int paletteSpawnCount() { return paletteSpawnCount; }
-    int armTableInvocationCount() { return armTableInvocations; }
     void noteArmTableInvocation() { armTableInvocations++; }
     void relinkArm(FbzMinibossArmChild arm) { if (arm.side() == 0) leftArm = arm; else rightArm = arm; }
     public static int[] activationBounds() { return ACTIVATION_BOUNDS.clone(); }
     public static int[] lockBounds() { return LOCK_BOUNDS.clone(); }
-    public static int musicWaitUpdates() { return MUSIC_WAIT + 1; }
-    public static String[] initialRoleNames() { return INITIAL_ROLES.clone(); }
-    public static int fullPersistentGraphSlots() { return 18; }
-    public static int peakGraphSlots() { return 19; }
 
     @Override public int getX() { return x; }
     @Override public int getY() { return y; }

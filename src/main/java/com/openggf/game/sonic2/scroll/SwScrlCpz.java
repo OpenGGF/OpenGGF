@@ -209,27 +209,6 @@ public class SwScrlCpz extends AbstractZoneScrollHandler implements ScrollProjec
     }
 
     /**
-     * Get BG1 X position in pixels for testing.
-     */
-    public int getBg1Xpx() {
-        return bg1X_16_16 >> 16;
-    }
-
-    /**
-     * Get BG2 X position in pixels for testing.
-     */
-    public int getBg2Xpx() {
-        return bg2X_16_16 >> 16;
-    }
-
-    /**
-     * Get BG Y position in pixels for testing.
-     */
-    public int getBgYpx() {
-        return bgY_16_16 >> 16;
-    }
-
-    /**
      * Get current ripple phase for testing.
      */
     public int getRipplePhase() {

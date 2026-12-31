@@ -18,6 +18,7 @@ import com.openggf.data.RomIdentityTable;
 import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
+import com.openggf.game.AnimationVocabulary;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.CrossGameDonorProvider;
 import com.openggf.game.DonorCapabilities;
@@ -679,6 +680,31 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     private final com.openggf.game.internal.UnofferedServices unofferedServices =
             new com.openggf.game.internal.UnofferedServices();
 
+    private static final com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay DEATH_DISPLAY =
+            com.openggf.sprites.playable.NativePlayableRoutine::usesDeathDisplayForNativeRead;
+    private static final com.openggf.game.internal.VerticalRingPlacement VERTICAL_RINGS =
+            zone -> zone == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_GLOWING_SPHERE;
+    private static final com.openggf.level.render.ZonePictureSource.Factory ZONE_PICTURES =
+            Sonic3kZoneArt::new;
+    private static final com.openggf.game.internal.WorldTitleCardUpdate TITLE_CARD_UPDATE =
+            com.openggf.game.sonic3k.titlecard.S3kTitleCardWorldAccess::update;
+    private static final com.openggf.game.internal.LevelEntryPresentation LEVEL_ENTRY =
+            (zone, act) -> zone == 0x0D && act == 1;
+    private static final java.util.function.Function<com.openggf.game.PlayableEntity,
+            com.openggf.level.objects.AbstractObjectInstance> INVINCIBILITY_STARS =
+            com.openggf.game.sonic3k.objects.Sonic3kInvincibilityStarsObjectInstance::new;
+    private static final java.util.function.Function<AbstractPlayableSprite,
+            com.openggf.level.objects.AbstractObjectInstance> INSTA_SHIELD =
+            com.openggf.game.sonic3k.objects.InstaShieldObjectInstance::new;
+    private static final java.util.function.BiFunction<AbstractPlayableSprite, com.openggf.game.ShieldType,
+            com.openggf.level.objects.ShieldObjectInstance> SHIELD =
+            (player, type) -> switch (type) {
+                case FIRE -> new com.openggf.game.sonic3k.objects.FireShieldObjectInstance(player);
+                case LIGHTNING -> new com.openggf.game.sonic3k.objects.LightningShieldObjectInstance(player);
+                case BUBBLE -> new com.openggf.game.sonic3k.objects.BubbleShieldObjectInstance(player);
+                default -> new com.openggf.level.objects.ShieldObjectInstance(player);
+            };
+
     @SuppressWarnings("unchecked")
     @Override
     public <T> T getGameService(Class<T> type) {
@@ -699,8 +725,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         if (type == com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class) {
             // loc_1AB0E (sonic3k.asm:36040-36046) runs slots 0–3 and 94–109.
             // sub_1AB1A (sonic3k.asm:36051-36060) only draws visible slots 4–93.
-            return type.cast((com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay)
-                    com.openggf.sprites.playable.NativePlayableRoutine::usesDeathDisplayForNativeRead);
+            return type.cast(DEATH_DISPLAY);
         }
         if (type == com.openggf.game.internal.CampaignPauseControls.class) {
             // Pause_Loop (sonic3k.asm:1572-1606) uses Slow_motion_flag and P1 Start.
@@ -712,8 +737,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             return type.cast(LEFTWARD_AIR_CEILING);
         if (type == com.openggf.game.internal.VerticalRingPlacement.class) {
             // loc_E8BE (sonic3k.asm:18268-18273) selects the vertical ring window for zone $14.
-            return type.cast((com.openggf.game.internal.VerticalRingPlacement)
-                    zone -> zone == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_GLOWING_SPHERE);
+            return type.cast(VERTICAL_RINGS);
         }
         if (type == LevelDebugPlacementProvider.class) {
             return lockedOnDebugCatalogue ? type.cast(levelDebugPlacement) : null;
@@ -749,7 +773,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         }
         if (type == com.openggf.level.render.ZonePictureSource.Factory.class) {
             // Mod scenes' zone pictures and title cards: detached builds that read only the ROM.
-            return (T) (com.openggf.level.render.ZonePictureSource.Factory) Sonic3kZoneArt::new;
+            return type.cast(ZONE_PICTURES);
         }
         if (type == com.openggf.game.internal.SidekickCpuInitializationPolicy.class) {
             return (T) com.openggf.game.sonic3k.sidekick.Sonic3kSidekickCpuInitializationPolicy.INSTANCE;
@@ -792,8 +816,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             return type.cast(worldPlcFactory);
         }
         if (type == com.openggf.game.internal.WorldTitleCardUpdate.class) {
-            return type.cast((com.openggf.game.internal.WorldTitleCardUpdate)
-                    com.openggf.game.sonic3k.titlecard.S3kTitleCardWorldAccess::update);
+            return type.cast(TITLE_CARD_UPDATE);
         }
         // A reused module cannot select a world. These aliases are available
         // only through that world's injected services / explicit engine bridge.
@@ -807,8 +830,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             return type.cast(nativeLevelInputOverlay);
         if (type == com.openggf.game.internal.LevelEntryPresentation.class) {
             // Level loc_5FFC selects PaletteWhiteOut for the ending scene.
-            return (T) (com.openggf.game.internal.LevelEntryPresentation)
-                    (zone, act) -> zone == 0x0D && act == 1;
+            return type.cast(LEVEL_ENTRY);
         }
         if (type == Sonic3kLevelEventManager.class) return (T) levelEventManager;
         if (type == Sonic3kTitleCardManager.class) return (T) titleCardManager;
@@ -863,7 +885,8 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
      */
     @Override
     public boolean isSidekickSuppressedForZone(int zoneId) {
-        return zoneId == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_DDZ;
+        return zoneId == com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_DDZ
+                && !S3kHeroesFlight.admitted(com.openggf.game.GameServices.spritesOrNull());
     }
 
     @Override
@@ -1004,7 +1027,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @Override
     public java.util.function.Function<com.openggf.game.PlayableEntity,
             com.openggf.level.objects.AbstractObjectInstance> getInvincibilityStarsFactory() {
-        return com.openggf.game.sonic3k.objects.Sonic3kInvincibilityStarsObjectInstance::new;
+        return INVINCIBILITY_STARS;
     }
 
     @Override
@@ -1113,12 +1136,14 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             };
         }
 
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> SONIC_FALLBACKS =
+        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> SONIC_COMPATIBILITY =
                 buildSonicFallbacks();
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> TAILS_FALLBACKS =
-                buildTailsFallbacks();
-        private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> KNUCKLES_FALLBACKS =
-                buildKnucklesFallbacks();
+        private static final AnimationVocabulary SONIC_VOCABULARY =
+                new AnimationVocabulary(FAMILIES, SONIC_COMPATIBILITY);
+        private static final AnimationVocabulary TAILS_VOCABULARY =
+                new AnimationVocabulary(TAILS_FAMILIES, buildTailsFallbacks());
+        private static final AnimationVocabulary KNUCKLES_VOCABULARY =
+                new AnimationVocabulary(KNUCKLES_FAMILIES, buildKnucklesFallbacks());
 
         private static java.util.Map<CanonicalAnimation, CanonicalAnimation> buildSonicFallbacks() {
             var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
@@ -1186,7 +1211,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             // Set_PlayerEndingPose (sonic3k.asm:182073-182084) writes $13 to both
             // players. AniTails13 plays $A5/$A6, independently of AniTails12 (blink).
             var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
-            map.putAll(SONIC_FALLBACKS);
+            map.putAll(SONIC_COMPATIBILITY);
             for (var binding : TAILS_FAMILIES.values()) {
                 if (binding.animation() != null) map.put(binding.animation(), binding.animation());
             }
@@ -1206,7 +1231,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             // (0x1D/0x1E index Knuckles' push/glide-drop frames), so BLINK/GET_UP fall
             // back to WAIT and BALANCE3/BALANCE4 fall back to BALANCE.
             var map = new java.util.EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
-            map.putAll(SONIC_FALLBACKS);
+            map.putAll(SONIC_COMPATIBILITY);
             for (var binding : KNUCKLES_FAMILIES.values()) {
                 if (binding.animation() != null) map.put(binding.animation(), binding.animation());
             }
@@ -1248,14 +1273,17 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         @Override
         public boolean hasSidekick() { return true; }
 
+        private AnimationVocabulary vocabulary() {
+            return switch (profile) {
+                case TAILS -> TAILS_VOCABULARY;
+                case KNUCKLES -> KNUCKLES_VOCABULARY;
+                case SONIC -> SONIC_VOCABULARY;
+            };
+        }
+
         @Override
         public java.util.Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() {
-            var compatibility = switch (profile) {
-                case TAILS -> TAILS_FALLBACKS;
-                case KNUCKLES -> KNUCKLES_FALLBACKS;
-                case SONIC -> SONIC_FALLBACKS;
-            };
-            return com.openggf.game.AnimationFamilies.fallbacks(getAnimationFamilies(), compatibility);
+            return vocabulary().fallbacks();
         }
 
         @Override
@@ -1264,7 +1292,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             if (profile == CharacterProfile.TAILS && canonical == CanonicalAnimation.FLY) {
                 canonical = CanonicalAnimation.TAILS_FLY;
             }
-            return com.openggf.game.AnimationFamilies.resolve(getAnimationFamilies(), canonical);
+            return vocabulary().resolve(canonical);
         }
 
         @Override
@@ -1275,9 +1303,45 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         }
     }
 
-    private static final class Sonic3kCrossGameDonorProvider implements CrossGameDonorProvider, com.openggf.game.internal.DonorLifeArt {
+    private static final class Sonic3kCrossGameDonorProvider implements CrossGameDonorProvider,
+            com.openggf.game.internal.DonorLifeArt, com.openggf.game.internal.DonorEffectArt {
+        @Override
+        public ObjectArtProvider loadEffectArt(Rom rom, com.openggf.sprites.render.ShieldPatternBanks shieldBanks)
+                throws IOException {
+            return Sonic3kObjectArtProvider.donorEffects(rom, shieldBanks);
+        }
+
         @Override public java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
                 throws java.io.IOException { return Sonic3kCharacterFont.title(rom); }
+        @Override
+        public com.openggf.game.CharacterPresentation.SignFrame signBoard(RomByteReader reader, String character) {
+            // DPLC_EndSigns frames 1 and 2 each load two adjacent 3x4 pieces.
+            int first = switch (character) {
+                case "tails" -> 0x38;    // $038B, $044B
+                case "knuckles" -> 0x50; // $050B, $05CB
+                default -> -1;
+            };
+            if (first < 0) return null;
+            var tiles = com.openggf.util.PatternDecompressor.fromBytes(
+                    reader.slice(Sonic3kConstants.ART_UNC_END_SIGNS_ADDR + first * 32, 24 * 32));
+            var board = com.openggf.game.presentation.CharacterNameComposer.extract(tiles, 0, 6, 4, 0, 0, 48, 32);
+            return new com.openggf.game.CharacterPresentation.SignFrame(board, null);
+        }
+
+        @Override
+        public FinishArt finishArt(RomByteReader reader, String character) throws IOException {
+            if (!"knuckles".equals(character)) return null;
+            // Map_ContinueIcons frames 7 and 8 use six tiles each on the fourth palette line.
+            var palette = new Palette();
+            palette.fromSegaFormat(reader.slice(Sonic3kConstants.CONTINUE_PALETTE_ADDR + 3 * 32, 32));
+            try (var channel = com.openggf.data.RomChannel.at(reader, Sonic3kConstants.ART_NEM_CONTINUE_ICONS_ADDR)) {
+                var icons = com.openggf.util.PatternDecompressor.fromBytes(
+                        com.openggf.data.compression.NemesisReader.decompress(channel));
+                return new FinishArt(signBoard(reader, character),
+                        new Portrait(java.util.Arrays.copyOfRange(icons, 0x22, 0x2E), palette));
+            }
+        }
+
         @Override public int lifeArtAddress(RomByteReader reader, String character) {
             return S3kPlayerArt.forCode(character, GameServices.configuration()).lifeArt;
         }
@@ -1285,18 +1349,13 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         @Override
         public java.util.function.BiFunction<AbstractPlayableSprite, com.openggf.game.ShieldType,
                 com.openggf.level.objects.ShieldObjectInstance> getShieldFactory() {
-            return (player, type) -> switch (type) {
-                case FIRE -> new com.openggf.game.sonic3k.objects.FireShieldObjectInstance(player);
-                case LIGHTNING -> new com.openggf.game.sonic3k.objects.LightningShieldObjectInstance(player);
-                case BUBBLE -> new com.openggf.game.sonic3k.objects.BubbleShieldObjectInstance(player);
-                default -> new com.openggf.level.objects.ShieldObjectInstance(player);
-            };
+            return SHIELD;
         }
 
         @Override
         public java.util.function.Function<AbstractPlayableSprite,
                 com.openggf.level.objects.AbstractObjectInstance> getInstaShieldFactory() {
-            return com.openggf.game.sonic3k.objects.InstaShieldObjectInstance::new;
+            return INSTA_SHIELD;
         }
 
         @Override

@@ -9,6 +9,8 @@ import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.titlescreen.SegaPaletteFade;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.render.PatternArt;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Palette;
 import com.openggf.level.PatternDesc;
@@ -168,9 +170,7 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen, com.openggf.
             return;
         }
         if (!artCached) {
-            for (int i = 0; i < data.patterns.length; i++) {
-                gm.cachePatternTexture(data.patterns[i], PATTERN_BASE + i);
-            }
+            PatternArt.cachePatternRange(gm, data.patterns, PATTERN_BASE, data.patterns.length);
             artCached = true;
         }
         for (int line = 0; line < data.palettes.length; line++) {
@@ -178,8 +178,13 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen, com.openggf.
         }
         int source = data.backgroundSource(animationTick);
         if (source != cachedBackgroundSource) {
-            for (int tile = 0; tile < 10; tile++) {
-                gm.updatePatternTexture(data.backgroundArt[source + tile], PATTERN_BASE + 1 + tile);
+            boolean batch = PatternAtlasInternalAccess.beginEmbeddedBatch(gm);
+            try {
+                for (int tile = 0; tile < 10; tile++) {
+                    gm.updatePatternTexture(data.backgroundArt[source + tile], PATTERN_BASE + 1 + tile);
+                }
+            } finally {
+                if (batch) gm.endPatternAtlasBatch();
             }
             cachedBackgroundSource = source;
         }

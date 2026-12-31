@@ -465,6 +465,7 @@ public final class EndingRescueDirectorObjectInstance extends AbstractObjectInst
                     plane&&routine==0?4:0,nativeStatus,routine==0?0:plane?planePriority:role==MASTER?0x280:role==MASTER_AIZ?0x300:0x200,
                     routine==0?0:plane?planeArtTile:role==MASTER?0xC52E:role==MASTER_AIZ?0x252E:0x826E);
         }
+        boolean rescuePlane() { return role == TORNADO; }
         @Override public int flightPlayerMode(){
             var state=(EndingZoneRuntimeState)services().zoneRuntimeState();
             return state.playerCharacter()==PlayerCharacter.TAILS_ALONE?2:

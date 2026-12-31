@@ -3,7 +3,7 @@
 OpenGGF's documentation is organized by audience and purpose. Start with the
 [user guide](guide/index.md) for playing, creating, contributing or cross-referencing,
 or the [features page](guide/features.md) for an overview of what the engine does.
-The guides describe [OpenGGF 0.8.20261227](changelog/v0.8-release-summary.md).
+The guides describe [OpenGGF 0.8.20261229.1](changelog/v0.8-release-summary.md).
 Dated engineering reports describe the commits they tested.
 
 Level authors can start with the [level editor guide](guide/creating/level-editor.md)
@@ -22,6 +22,9 @@ Level implementation and validation: [zone and act test standard](guide/contribu
 Maintainers publishing a release should start with
 [Publishing an OpenGGF release](project/release-publishing.md): a push to
 `master` automatically publishes after validation and builds succeed.
+
+[Marketplace runbook](project/marketplace-runbook.md): signing, publishing, renewing
+and withdrawing OpenGGF's own mods.
 
 - [Agent workflow](agent-workflow/) contains agent procedures, runbooks, and
   reusable prompts.

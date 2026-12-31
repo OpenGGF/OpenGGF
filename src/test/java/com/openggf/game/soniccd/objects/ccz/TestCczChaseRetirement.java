@@ -2,17 +2,17 @@ package com.openggf.game.soniccd.objects.ccz;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
-import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,10 +29,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@code var_34} slot link. Restoring that frame must retire Amy on her next turn.
  */
 class TestCczChaseRetirement {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     @Test
     void amyDrawsBeforeSonicReachesHer() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var scene = new CczRewindStage(boot, disc, CdStagePayload.R31A);
             scene.sonic.setCentreX((short) 0x240);
             scene.camera.updatePosition(true);
@@ -52,8 +55,8 @@ class TestCczChaseRetirement {
 
     @Test
     void amyOutlivesMetalSonicForOnePassAndThatPassRestores() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(CdStagePayload.R31A),
                     SonicCdZoneRegistry.actIndex(CdStagePayload.R31A));
             var sonic = GameServices.camera().getFocusedSprite();

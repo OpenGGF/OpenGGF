@@ -4,16 +4,17 @@ import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.mmz.MmzRevolveDoor;
 import com.openggf.game.soniccd.zones.mmz.MmzStageSignals;
 import com.openggf.physics.Direction;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.List;
 
@@ -22,10 +23,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestMmzObjectMotion {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     @Test
     void turnstileStartsMovingOnTheUpdateAfterTheGrab() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             bootStage(boot, disc);
             var camera = GameServices.camera();
             var sonic = camera.getFocusedSprite();
@@ -75,8 +79,8 @@ class TestMmzObjectMotion {
 
     @Test
     void firstPanelUsesTheAnimationCountdownWhenTheLastPanelStartsRising() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             bootStage(boot, disc);
             var sonic = GameServices.camera().getFocusedSprite();
             var objects = GameServices.level().getObjectManager();
@@ -121,8 +125,8 @@ class TestMmzObjectMotion {
 
     @Test
     void amyHoldsTheCyclingColorsEvenBeforeTheFirstBrightening() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             bootStage(boot, disc);
             var amy = new MmzBossAmy(0xEA0, 0x1CC);
             GameServices.level().getObjectManager().addDynamicObject(amy);

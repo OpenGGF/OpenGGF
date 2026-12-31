@@ -5,10 +5,10 @@ import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.player.CdAnimationIds;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.level.objects.ObjectSpawn;
@@ -16,6 +16,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -27,12 +28,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * (Level/Main.asm:19-26). The results object credits that byte (Results/Main.asm:331-340). Palmtree Panic act 1 Past (R11B) on the USA disc.
  */
 class TestCdRobotGeneratorProgress {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final int GENERATOR_ID = 0x2D;
 
     @Test
     void generatorHitAndItsStageFlagFollowRewindAndDeathReload() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R11B);
             var sonic = GameServices.camera().getFocusedSprite();
             var time = CdTimeTravel.of(sonic.currentGameModule());
@@ -75,8 +79,8 @@ class TestCdRobotGeneratorProgress {
 
     @Test
     void generatorShowsTheWreckWithoutLeavingTheArea() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R11B);
             var sonic = GameServices.camera().getFocusedSprite();
             var generator = approachGenerator(runner, sonic);

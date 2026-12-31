@@ -140,8 +140,6 @@ public final class Sonic1CreditsDemoData {
     // and position data confirm this is for Labyrinth Zone.
     // ========================================================================
 
-    /** LZ demo lamppost number. */
-    public static final int LZ_LAMP_NUM         = 1;
     /** LZ demo lamppost X position. */
     public static final int LZ_LAMP_X           = 0x0A00;
     /** LZ demo lamppost Y position. */

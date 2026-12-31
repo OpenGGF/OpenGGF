@@ -7,8 +7,6 @@ import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import com.openggf.game.sonic3k.runtime.S3kScreenShake;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
-import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
-import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
@@ -34,6 +32,7 @@ import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.NativePlayableRoutine;
 import com.openggf.sprites.playable.ObjectControlState;
+import com.openggf.sprites.playable.SidekickCpuController;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -534,6 +533,27 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
             carrierP2TargetX = targetX;
             carrierP2BoundsYOffset = boundsYOffset;
         }
+        startCarrierRide(player, x, y - carrierBoundsYOffset(p1), p1);
+        if (p1) {
+            // The title card locked the whole team. Only the two native
+            // players have carrier slots (ChildObjDat_6AD9E, sonic3k.asm:140749-140754).
+            // Take the remaining followers down with P1, preserving their
+            // horizontal spacing and leaving respawns to their CPU.
+            var followers = spriteManager().getSidekicks();
+            for (int i = 1; i < followers.size(); i++) {
+                var extra = followers.get(i);
+                extra.setControlLocked(false);
+                if (!extra.getDead() && !extra.isObjectControlled() && extra.isInWater()
+                        && extra.getCpuController() != null
+                        && extra.getCpuController().getState() == SidekickCpuController.State.NORMAL) {
+                    startCarrierRide(extra, extra.getCentreX(), y, false);
+                }
+            }
+        }
+        return true;
+    }
+
+    private static void startCarrierRide(AbstractPlayableSprite player, int x, int y, boolean p1) {
         player.setControlLocked(false);
         if (!p1 && player.getCpuController() != null) {
             player.getCpuController().setController2SignedLocked(false);
@@ -549,11 +569,10 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
         // FLOAT2 changes the rendered bounds immediately; preserve the native
         // centre words around that animation write just as move.b anim does.
         NativePositionOps.writeXPosPreserveSubpixel(player, x);
-        NativePositionOps.writeYPosPreserveSubpixel(player, y - carrierBoundsYOffset(p1));
+        NativePositionOps.writeYPosPreserveSubpixel(player, y);
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
         player.setGSpeed((short) 0);
-        return true;
     }
 
     /** Dispatch one loc_6A7C4 / loc_6A872 slot using the existing per-player motion state. */
@@ -590,6 +609,14 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
         player.setYSpeed((short) 0);
 
         if (p1) {
+            var followers = spriteManager().getSidekicks();
+            for (int i = 1; i < followers.size(); i++) {
+                var extra = followers.get(i);
+                if (extra.isObjectControlled() && extra.getForcedAnimationId() == Sonic3kAnimationIds.FLOAT2.id()) {
+                    NativePositionOps.writeYPosPreserveSubpixel(extra, y);
+                    if (y >= CARRIER_RELEASE_Y) finishCarrierRide(extra);
+                }
+            }
             carrierP1XFixed = xFixed;
             carrierP1YFixed = yFixed;
             carrierP1XVelocity = xVelocity;
@@ -603,6 +630,11 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
         if (y < CARRIER_RELEASE_Y) {
             return true;
         }
+        finishCarrierRide(player);
+        return false;
+    }
+
+    private static void finishCarrierRide(AbstractPlayableSprite player) {
         // Restore_PlayerControl/Restore_PlayerControl2: the carrier itself
         // clears Status_InAir and installs the standing animation before its
         // slot is deleted. This happens after the native player/CPU slots, so
@@ -614,7 +646,6 @@ public class Sonic3kHCZEvents extends Sonic3kZoneEvents {
         player.setAnimationFrameIndex(0);
         player.setAnimationTick(0);
         player.forceAnimationRestart();
-        return false;
     }
 
     /** Only a handoff without a retained controller needs the event-driven bounds. */

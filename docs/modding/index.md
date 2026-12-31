@@ -15,11 +15,11 @@ You can stop after any one of them.
 | [Hear my own tune in Emerald Hill](quickstarts/emerald-hill-music.md) | A WAV or Ogg Vorbis file and a text editor | Sonic 2 |
 | [Change the opening music in Angel Island](quickstarts/music-pack.md) | A WAV or Ogg Vorbis recording | Sonic 3 & Knuckles |
 | [Preview music and sprite changes](quickstarts/preview.md) | Your project files | No ROM |
-| [Redraw one playable pose](quickstarts/playable-skin.md) | A PNG editor and a pose template | A supported cartridge game |
+| [Make a playable skin](quickstarts/playable-skin.md) | A PNG editor and one or more pose templates | A supported cartridge game |
 | [Redraw the signpost](quickstarts/reskin.md) | A PNG editor | Sonic 2 |
 | [Make a one-button game in 30 minutes](quickstarts/sweet-spot.md) | A little Java | Sonic 2 |
 | [Add an enemy near the start](quickstarts/object.md) | A few lines of Java | Sonic 2 |
-| [Make a character jump higher](quickstarts/character.md) | A movement setting | Sonic 2 |
+| [Add a selectable character and change their jump](quickstarts/character.md) | A little Java | Sonic 2 |
 | [Change the layout of a new level](quickstarts/zone.md) | A text file or the level editor | Sonic 2 |
 | [Give my game a different jump and music](quickstarts/standalone.md) | The first game's source files | No ROM |
 | [Build a checkpoint ambush](quickstarts/hardened-s3k.md) | A complete, more advanced example | Sonic 3 & Knuckles |

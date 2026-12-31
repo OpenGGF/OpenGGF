@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Uji Waktu",
-  "mod.description": "Balap di babak pilihan melawan hantu terbaik Anda dengan ulang cepat, waktu parsial, dan hantu impor, atau balapan bersama pemain lain lewat LAN atau server utama. Bawaan OpenGGF; buka lewat Tambahan > Uji Waktu.",
+  "mod.description": "Balap di babak pilihan melawan hantu terbaik Anda dengan ulang cepat, waktu parsial, dan hantu impor, atau balapan bersama pemain lain lewat LAN atau server utama. Bawaan OpenGGF.",
   "mod.title_entry": "Uji Waktu",
   "common.on": "Nyala",
   "common.off": "Mati",
@@ -639,7 +639,7 @@
   },
   "@mod.description": {
     "x-openggf": {
-      "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "sourceHash": "961ce6e7711362d2ca8b9d32d0978faea55ca288a237923509dcf9121424e08c",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

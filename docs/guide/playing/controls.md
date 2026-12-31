@@ -83,7 +83,9 @@ connected pad:
 | North face button | Y | Triangle | Toggle movement with **Debug tools** and **Engine free-fly** enabled |
 | Left bumper | LB | L1 | Hold to rewind live gameplay (`rewind.liveKey`) |
 | Right bumper | RB | R1 | Advance one frame while paused (`debug.keys.frameStep`) |
-| Back button | View | Select | Open/close the per-game options panel on the main menu (stands in for `Tab` in that flow only) |
+| Left trigger | LT | L2 | [Heroes mode](#heroes-mode): take control of the previous team member |
+| Right trigger | RT | R2 | [Heroes mode](#heroes-mode): take control of the next team member |
+| Back button | View | Share / Select | Open or close Game Setup on the shelf (`Tab`). In play, hold alone for one second to return to the shelf. |
 | Start | Start | Options | Pause / unpause (`input.pause`, same as Enter -- shows the top-right `PAUSE` plate and halts audio). Keyboard Player 1 Start uses this same pause. |
 
 ## Level select
@@ -188,17 +190,36 @@ respawning or riding an object. If nobody can, the press waits about a third of 
 second and then gives up with the game's error sound. The camera pans to the new
 leader, or cuts when it is far away.
 
-Rings, lives and score belong to the team. The HUD's life icon shows the member
-you control when the game has an icon for that character: Sonic, Tails and
-Knuckles in Sonic 3&K, and Sonic and Tails in Sonic 2. Other characters keep the
-icon of the character you started with. A shield moves to the member you
-control; invincibility and speed shoes stay with the member who collected them.
+Rings, lives and score belong to the team. In Sonic 2 and Sonic 3 & Knuckles
+the lives counter follows Sonic, Tails or Knuckles when you switch. Sonic 2
+borrows Knuckles’ portrait from Sonic 3 & Knuckles. If no icon is available,
+you keep the one you started with.
+
+In Sonic 2 the signpost, act results and Continue icons also follow the leader.
+Sonic and Tails still appear together on the Continue screen. If Tails leads
+the team into Sky Chase, Sonic flies the plane.
+
+In Sonic 3 & Knuckles, collect all seven emeralds with Sonic on the team
+to reach The Doomsday Zone. Everyone who can turn Super flies with you.
+If your current leader can't transform, Sonic takes over. You can switch
+between flyers once you can steer. Without Sonic, the character you started
+with determines the ending.
+
+If anyone stayed behind, the first of those teammates in team order
+pilots the Tornado. Otherwise Super Tails lands in the empty cockpit and
+turns back to normal. If Tails wasn't on the team, he flies in to meet you.
+
+A shield moves to the member you control. Invincibility and speed shoes stay
+with the member who collected them.
 Air countdowns follow their bodies when you switch.
 
-When the member you control turns Super, the whole team does; a CPU follower
-cannot start it. Every member takes its own Super or Hyper form when its
-emeralds allow it, with its own colours. A member without a form, such as Tails
-with only the Chaos Emeralds, gets Super invincibility and a gold shield.
+When the member you control turns Super, the whole team joins in. A follower
+can't start the transformation. In Sonic 3 & Knuckles, Tails gets his Super
+speed and colours with all seven Chaos Emeralds. Collect all seven Super
+Emeralds and his four Flickies join him too. A character without a Super form,
+like Sonic 2's Tails, gets invincibility and a gold shield.
+
+The whole team spends one ring per second, even when you switch.
 Everyone reverts together when the rings run out. If switching stops, as in a
 bonus stage or when a recording starts, the members you are not controlling
 leave their Super state and the one you control keeps its own form.
@@ -453,7 +474,7 @@ These shortcuts require **Debug tools** and honour their configured modifiers.
 
 | Key | Action |
 |-----|--------|
-| E | Instantly award all Chaos Emeralds |
+| E | Instantly award all Chaos Emeralds, or all seven Time Stones in Sonic CD |
 | U | Toggle the current character’s super transformation (requires the appropriate emeralds) |
 | Shift+E | Award all Super Emeralds |
 | Shift+U | Toggle the highest unlocked S3K form: Hyper Sonic, Super Tails or Hyper Knuckles |
@@ -498,9 +519,17 @@ field opens the file browser. Mods requires explicit Apply to save drafts.
 
 ### Returning to the master title
 
-During a game, tap **Escape** to see the *Hold to return to games* toast at the top
-of the screen; hold it for one second to return to the master title. At the
-master title Escape is Back: it returns to the game card, then opens **Quit OpenGGF?**.
+Hold **Escape** or hold **View** (Back, Share or Select) on any controller
+for one second to return to the games shelf. The bar at the top fills as
+you hold. View still takes a full second during fast-forward. Pressing
+another button, pulling a trigger or moving either stick past halfway on
+that pad cancels the hold until you release View. Once on the shelf,
+release View and press it again to open
+**Game Setup**.
+
+A tap of Escape shows the hint. A tap of View does nothing in normal play.
+Mods still receive the button and may use it themselves. On the shelf,
+Escape goes back to the game card, then opens **Quit OpenGGF?**.
 
 ### Paused games
 
@@ -528,7 +557,7 @@ or restore the running value. Game Setup changes take effect on resume or the ne
 game, as described in each row.
 
 Recordings, trace replays,
-editor playtests, mod scenes and standalone mod games still close when you hold Escape.
+editor playtests, mod scenes and standalone mod games still close when you hold Escape or View.
 
 Mod scenes and standalone mod games often use a tap of Escape themselves (for
 example, to open their own pause menu). While one is running, a tap reaches the mod

@@ -98,7 +98,4 @@ public final class S3kDezFloatingPlatformObjectInstance extends AbstractObjectIn
         if (renderer != null && renderer.isReady()) renderer.drawFrameIndex(mappingFrame,getX(),getY(),false,false);
     }
     public int mappingFrameForTest() { return mappingFrame; }
-    public int rampPositionForTest() { return rampPosition; }
-    public int rampVelocityForTest() { return rampVelocity; }
-    public boolean rampReturningForTest() { return rampReturning; }
 }

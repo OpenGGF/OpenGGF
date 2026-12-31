@@ -34,6 +34,12 @@ public final class SpriteSatInternalAccess {
         public void beginLogicalCollection(SpriteSatMaskPostProcessor.LogicalViewport viewport) {
             graphics.beginLogicalSpriteSatCollection(viewport);
         }
+        /** Opens one display object; pass the result to {@link #endObject}. */
+        public int beginObject() { return graphics.spriteSatObjectStart(); }
+        /** Closes one display object, leaving it out of the table when it is wholly off screen. */
+        public void endObject(int start) { graphics.dropOffscreenSpriteSatObject(start); }
+        /** Marks the following pieces as a partner beyond the game's own roster. */
+        public void extraPartner(boolean extra) { graphics.submittingExtraPartner = extra; }
         public boolean highPriority() {
             return graphics.getCurrentSpriteHighPriority();
         }
@@ -45,6 +51,9 @@ public final class SpriteSatInternalAccess {
         }
         public void submitGroups(List<SpriteSatEntry> geometry, Runnable producer) {
             graphics.submitSpriteSatGroups(geometry, producer);
+        }
+        public void submitShadowGroups(List<SpriteSatEntry> geometry, Runnable producer) {
+            graphics.submitShadowGroups(geometry, producer);
         }
         public void renderShadowTile(SpritePresentation.Tile tile, int cameraX, int cameraY, float[] quad,
                                      float opacity) {

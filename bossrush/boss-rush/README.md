@@ -1,6 +1,6 @@
 # Boss Rush
 
-Open **Extras > Boss Rush**. Use Left and Right on **Games** to pick
+Start the **Boss Rush** card on the games shelf, or open **Extras > Boss Rush**. Use Left and Right on **Games** to pick
 a single cartridge, a pair, all three, or **Custom**. Only configured cartridges
 appear. The longest available route starts selected. **Start run**
 shows the number of fights for your character.

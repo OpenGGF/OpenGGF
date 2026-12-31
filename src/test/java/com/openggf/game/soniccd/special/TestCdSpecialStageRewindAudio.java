@@ -16,10 +16,12 @@ import com.openggf.game.GameServices;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.audio.CdSubCpuAudio;
 import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tools.HeadlessGameBoot;
 import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -30,13 +32,16 @@ import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
 import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 class TestCdSpecialStageRewindAudio {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     @Test
     void roughFloorDustReachesForwardSessionWithoutRewind() throws Exception {
         TestEnvironment.resetAll();
+        var disc = DISC.borrow();
         var config = SonicConfigurationService.getInstance();
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, true);
-        try (var disc = CdSpecialNative.disc();
-             var boot = new HeadlessGameBoot(320, 224)) {
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);
             var liveFrame = new CdSpecialLiveFrameTestDriver(loop);
             loop.enterSpecialStage();
@@ -74,12 +79,12 @@ class TestCdSpecialStageRewindAudio {
     @EnumSource(value = CdSpecialSound.class, names = {"JUMP", "RING", "SPRING", "DUST", "TIME_WARNING"})
     void effectImmediatelyBeforeRewindPassesRealSessionAdmission(CdSpecialSound sound) throws Exception {
         TestEnvironment.resetAll();
+        var disc = DISC.borrow();
         var config = SonicConfigurationService.getInstance();
         config.setConfigValue(SonicConfiguration.LIVE_REWIND_ENABLED, true);
         config.setConfigValue(SonicConfiguration.REWIND_BUDGET_SECONDS, "unlimited");
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, true);
-        try (var disc = CdSpecialNative.disc();
-             var boot = new HeadlessGameBoot(320, 224)) {
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);
             var liveFrame = new CdSpecialLiveFrameTestDriver(loop);
             loop.enterSpecialStage();
@@ -106,43 +111,42 @@ class TestCdSpecialStageRewindAudio {
 
     @Test
     void everyDiscFmProgramPassesAdmission() throws Exception {
-        try (var disc = CdSpecialNative.disc()) {
-            var profile = new SonicCdAudioProfile(() -> disc);
-            var loader = profile.createRomlessSmpsLoader();
-            var failures = new ArrayList<String>();
-            for (int id = 0; id <= 0xFF; id++) {
-                var data = loader.loadSfx(id);
-                if (data == null) continue;
-                var sequencer = new SmpsSequencer(
-                        data, loader.loadDacData(), AudioManager.getInstance(), profile.getSequencerConfig());
-                sequencer.setSfxMode(true);
-                sequencer.setIsSfx(true);
-                var entry = new SmpsDriverSnapshot.SequencerEntry(
-                        true, sequencer.getSourceDescriptor(), null, data, loader.loadDacData(),
-                        AudioManager.getInstance(), profile.getSequencerConfig(), sequencer.captureSnapshot());
-                try (var session = SmpsSessionTestSupport.installed(48_000)) {
-                    session.applyCommand(new SmpsSessionCommand.AdmitSfx(
-                            new PreparedSmpsSfxProgram(entry, 0, 0)));
-                } catch (IllegalArgumentException e) {
-                    var entries = ((SmpsSfxData) data).getTrackEntries();
-                    failures.add("id=0x%02X entries=%s length=%d: %s".formatted(
-                            id, entries, data.getData().length, e.getMessage()));
-                }
+        var disc = DISC.borrow();
+        var profile = new SonicCdAudioProfile(() -> disc);
+        var loader = profile.createRomlessSmpsLoader();
+        var failures = new ArrayList<String>();
+        for (int id = 0; id <= 0xFF; id++) {
+            var data = loader.loadSfx(id);
+            if (data == null) continue;
+            var sequencer = new SmpsSequencer(
+                    data, loader.loadDacData(), AudioManager.getInstance(), profile.getSequencerConfig());
+            sequencer.setSfxMode(true);
+            sequencer.setIsSfx(true);
+            var entry = new SmpsDriverSnapshot.SequencerEntry(
+                    true, sequencer.getSourceDescriptor(), null, data, loader.loadDacData(),
+                    AudioManager.getInstance(), profile.getSequencerConfig(), sequencer.captureSnapshot());
+            try (var session = SmpsSessionTestSupport.installed(48_000)) {
+                session.applyCommand(new SmpsSessionCommand.AdmitSfx(
+                        new PreparedSmpsSfxProgram(entry, 0, 0)));
+            } catch (IllegalArgumentException e) {
+                var entries = ((SmpsSfxData) data).getTrackEntries();
+                failures.add("id=0x%02X entries=%s length=%d: %s".formatted(
+                        id, entries, data.getData().length, e.getMessage()));
             }
-            assertTrue(failures.isEmpty(), () -> String.join("\n", failures));
         }
+        assertTrue(failures.isEmpty(), () -> String.join("\n", failures));
     }
 
     @ParameterizedTest
     @ValueSource(ints = {1, 10, 30, 59, 61, 120, 600})
     void normallyBootedStageRewindsThroughOuterPresentation(int pressFrame) throws Exception {
         TestEnvironment.resetAll();
+        var disc = DISC.borrow();
         var config = SonicConfigurationService.getInstance();
         config.setConfigValue(SonicConfiguration.LIVE_REWIND_ENABLED, true);
         config.setConfigValue(SonicConfiguration.REWIND_BUDGET_SECONDS, "unlimited");
         config.setConfigValue(SonicConfiguration.AUDIO_ENABLED, true);
-        try (var disc = CdSpecialNative.disc();
-             var boot = new HeadlessGameBoot(320, 224)) {
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);
             var liveFrame = new CdSpecialLiveFrameTestDriver(loop);
             var audio = AudioManager.getInstance();

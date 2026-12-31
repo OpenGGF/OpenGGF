@@ -98,9 +98,7 @@ class TestOrdinaryTitleScreenCommandEvidence {
         setField(title, "font", font);
         setField(title, "bgTextureId", 1);
         setField(title, "solidWhiteTextureId", 2);
-        setField(title, "titleTextId", 3);
-        setField(title, "titleTextWidth", 719);
-        setField(title, "titleTextHeight", 176);
+        setField(fieldObject(title, "branding"), "logo", 3);
         setField(title, "state", MasterTitleScreen.State.ACTIVE);
 
         Method drawForRecording = MasterTitleScreen.class.getDeclaredMethod("drawForRecording");
@@ -112,9 +110,9 @@ class TestOrdinaryTitleScreenCommandEvidence {
             drawForRecording.invoke(title);
 
             assertEquals(new Quad(1, 0, 0, width, 224), renderer.quads().get(0));
-            // The 719x176 logo texture draws 22 rows tall, 8 pixels in and 1 below the top.
-            assertTrue(renderer.quads().contains(new Quad(3, 8, 224 - 1 - 22, 719 * 22 / 176, 22)),
-                    "OpenGGF logo stays in the title header");
+            assertEquals(List.of(new Quad(3, 13, 202, 72, 18)),
+                    renderer.quads().stream().filter(q -> q.texture() == 3).toList(),
+                    "stationary letters inside the header, one submission for all layers");
             for (String hint : new String[] {"GAME", "START", "QUIT"}) {
                 // Footer hints are right-aligned on the bottom bar (labels at y 211).
                 assertTrue(font.texts().stream().anyMatch(text -> text.text().equals(hint) && text.y() == 211
@@ -356,9 +354,7 @@ class TestOrdinaryTitleScreenCommandEvidence {
             setField(title, "font", font);
             setField(title, "bgTextureId", 1);
             setField(title, "solidWhiteTextureId", 2);
-            setField(title, "titleTextId", 3);
-            setField(title, "titleTextWidth", 100);
-            setField(title, "titleTextHeight", 20);
+            setField(fieldObject(title, "branding"), "logo", 3);
             title.setViewportWidth(width);
 
             setField(title, "state", MasterTitleScreen.State.FADE_IN);
@@ -547,6 +543,15 @@ class TestOrdinaryTitleScreenCommandEvidence {
 
     private static final class RecordingQuadRenderer extends TexturedQuadRenderer {
         private final List<Quad> quads = new ArrayList<>();
+
+        @Override
+        public void drawTextureBatch(int textureId, float[] data, int count,
+                                     float r, float g, float b, float a) {
+            // The stationary wordmark is painted over the moving parts.
+            int i = (count - 1) * 24;
+            quads.add(new Quad(textureId, Math.round(data[i]), Math.round(data[i + 5]),
+                    Math.round(data[i + 8] - data[i]), Math.round(data[i + 1] - data[i + 5])));
+        }
 
         @Override
         public void drawTexture(int textureId, float x, float y, float width, float height) {

@@ -338,20 +338,6 @@ public final class S3kDezGravityRoomObjectInstance extends AbstractObjectInstanc
         return entity instanceof AbstractPlayableSprite sprite ? sprite : null;
     }
 
-    /** Test accessors. */
-    public boolean isCapturedForTest(boolean playerOne) {
-        return (playerOne ? playerOneState : playerTwoState).captured;
-    }
-
-    /** Exposed for the drag and steering assertions, which are pure ROM arithmetic. */
-    public static int steerForTest(int yVel, int step, int limit) {
-        return steer(yVel, step, limit);
-    }
-
-    public static int dragForTest(int yVel) {
-        return applyDrag(yVel);
-    }
-
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         // Obj_DEZGravityRoom loads no mappings and never draws: the corridor is level art.

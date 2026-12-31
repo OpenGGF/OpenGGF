@@ -5,6 +5,7 @@ import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.CrossGameFeatureInternalAccess;
+import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.game.internal.HudSatLayout;
@@ -47,11 +48,12 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     private static final int HUD_TEXT_E_PAIR_INDEX = 22;
     private static final int MZ_LAVA_WALL_OBGFX_WORD = 0x63A8;
     /**
-     * Remaps S3K Knuckles life-icon tile indices onto the native merged S1 HUD palette.
+     * Remaps the name and lower row of S3K Knuckles' life icon onto the native merged S1 HUD palette.
+     * His face keeps its own colours and draws on the donor's palette line.
      *
      * <p>The active S1 HUD line is not the raw Sonic character palette; it is the
      * merged gameplay line after the zone palette overwrites the blue ramp.
-     * Donated Knuckles life-icon art therefore needs to target the live S1 HUD
+     * Those tiles therefore need to target the live S1 HUD
      * slots directly: red at 12-14, yellow at 15, skin at 10-11, white at 6,
      * black at 1.
      */
@@ -121,11 +123,10 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         hudTextPatterns = art.loadNemesisPatterns(Sonic1Constants.ART_NEM_HUD_ADDR);
 
         hudLivesPatterns = art.loadNemesisPatterns(Sonic1Constants.ART_NEM_LIFE_ICON_ADDR);
-        rebuildHudStaticArt();
-        overrideLivesArtFromDonor();
+        int facePalette = overrideLivesArtFromDonor();
         hudLivesPatterns = Sonic1CharacterPresentation.hud(rom, hudLivesPatterns,
                 Sonic1CharacterPresentation.active());
-        rebuildHudStaticArt();
+        hudStaticArt = Sonic1HudStaticArtFactory.create(hudTextPatterns, hudLivesPatterns, hudSatLayout, facePalette);
 
         hudLivesNumbers = art.loadUncompressedPatterns(
                 Sonic1Constants.ART_UNC_LIVES_NUMBERS_ADDR,
@@ -2822,29 +2823,6 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         registerSheet(ObjectArtKeys.HIDDEN_BONUS, sheet);
     }
 
-    /**
-     * Creates hidden bonus sprite mappings from S1 disassembly Map_Bonus_internal.
-     * <p>
-     * S1 5-byte piece format: y_offset, size, pattern_word, x_offset.
-     * Size 0x05 = 2x2 (16x16 pixels).
-     */
-    private List<SpriteMappingFrame> createHiddenBonusMappings() {
-        List<SpriteMappingFrame> frames = new ArrayList<>();
-
-        // Frame 0: .blank — 0 pieces (empty, used for subtype 0 = 0 points)
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        // Frame 1: ._10000 — spritePiece -$10, -$C, 4, 3, 0, 0, 0, 0, 0
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        // Frame 2: ._1000 — spritePiece -$10, -$C, 4, 3, $C, 0, 0, 0, 0
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        // Frame 3: ._100 — spritePiece -$10, -$C, 4, 3, $18, 0, 0, 0, 0
-        frames.add(new SpriteMappingFrame(List.of()));
-
-        return frames;
-    }
 
     /**
      * Loads spiked pole helix art (GHZ only).
@@ -3449,43 +3427,31 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         return hudSatLayout;
     }
 
-    private void overrideLivesArtFromDonor() {
-        if (!CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
-            return;
-        }
+    /** Returns the palette line for the 2x2 face. The name and counter stay on S1 line zero. */
+    private int overrideLivesArtFromDonor() throws IOException {
+        var donor = CrossGameFeatureInternalAccess.mainArt();
+        if (donor == null) return 0;
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
-        if (!"knuckles".equalsIgnoreCase(mainChar)) {
-            return;
+        boolean s3k = GameId.S3K.code().equals(donor.getDonorGameId());
+        if ("tails".equalsIgnoreCase(mainChar) && (s3k || GameId.S2.code().equals(donor.getDonorGameId()))) {
+            Sonic1HudStaticArtFactory.installTails(hudLivesPatterns,
+                    CrossGameFeatureInternalAccess.loadLifeArt(donor, "tails"), s3k);
+            return donor.getDonorRenderContext().getEffectivePaletteLine(0);
         }
-        Pattern[] knuxLife = loadS3kKnucklesLivesPatterns();
-        if (knuxLife != null && knuxLife.length > 0) {
-            hudLivesPatterns = knuxLife;
-            rebuildHudStaticArt();
-            LOGGER.info("Overrode S1 lives icon with Knuckles art from S3K donor (" + knuxLife.length + " tiles)");
+        if ("knuckles".equalsIgnoreCase(mainChar) && s3k) {
+            hudLivesPatterns = CrossGameFeatureInternalAccess.loadLifeArt(donor, "knuckles");
+            // Keep the face in his own colours, on his own palette line. Badniks
+            // and Sonic share line 0, so his reds must never be written there.
+            remapLivesName(hudLivesPatterns);
+            return donor.getDonorRenderContext().getEffectivePaletteLine(0);
         }
+        return 0;
     }
 
-    private void rebuildHudStaticArt() {
-        hudStaticArt = Sonic1HudStaticArtFactory.create(hudTextPatterns, hudLivesPatterns, hudSatLayout);
-    }
-
-    Pattern[] loadS3kKnucklesLivesPatterns() {
-        try {
-            com.openggf.data.Rom donorRom = GameServices.rom().getSecondaryRom("s3k");
-            Pattern[] patterns = com.openggf.util.PatternDecompressor.nemesis(donorRom,
-                    com.openggf.game.sonic3k.constants.Sonic3kConstants.ART_NEM_KNUCKLES_LIFE_ICON_ADDR);
-            if (patterns != null && patterns.length > 0) {
-                remapPaletteIndices(patterns);
-            }
-            return patterns;
-        } catch (Exception e) {
-            LOGGER.warning("Failed to load Knuckles life icon from donor: " + e.getMessage());
-            return null;
-        }
-    }
-
-    private void remapPaletteIndices(Pattern[] tiles) {
-        for (Pattern tile : tiles) {
+    /** Moves the lettering and lower row after the 2x2 face onto Sonic 1's HUD colours. */
+    private void remapLivesName(Pattern[] tiles) {
+        for (int i = 4; i < tiles.length; i++) {
+            Pattern tile = tiles[i];
             for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
                 for (int x = 0; x < Pattern.PATTERN_WIDTH; x++) {
                     int oldIdx = tile.getPixel(x, y) & 0x0F;
@@ -3555,25 +3521,6 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
     @Override
     public int getHudFlashPaletteLine() {
         return 0; // Sonic 1: life icon and flash both use palette line 0 (Sonic's palette)
-    }
-
-    @Override
-    public Palette getHudLivesPaletteOverride() {
-        if (!CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
-            return null;
-        }
-        String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
-        if (!"knuckles".equalsIgnoreCase(mainChar)) {
-            return null;
-        }
-        if (GameServices.levelOrNull() == null || GameServices.levelOrNull().getCurrentLevel() == null) {
-            return null;
-        }
-        return buildS1KnucklesLivesHudPaletteOverride(GameServices.levelOrNull().getCurrentLevel().getPalette(0));
-    }
-
-    static Palette buildS1KnucklesLivesHudPaletteOverride(Palette basePalette) {
-        return Sonic1HudStaticArtFactory.createKnucklesLivesPalette(basePalette);
     }
 
     // ========================================================================

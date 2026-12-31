@@ -91,10 +91,6 @@ public final class S3kArenaPoseMap {
         return miniFrame >= 0 && miniFrame < balls.length && balls[miniFrame];
     }
 
-    /** Miniature frames that no ROM script or tumble reaches; they fall back to the standing pose. */
-    public int[] unmappedFrames(S3kCompetitionPlayer.Character character) {
-        return tables.get(character).unmapped().clone();
-    }
 
     private static Table build(S3kMiniatureAnimation.Bank mini, S3kCompetitionPlayer.Character character,
                                SpriteAnimationSet full, int miniFrameCount) {

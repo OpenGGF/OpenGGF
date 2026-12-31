@@ -70,8 +70,6 @@ public class Sonic1SmashBlockObjectInstance extends AbstractObjectInstance
     private static final int SOLID_HALF_HEIGHT_GROUND = 0x11;
     // From disassembly: move.b #4,obPriority(a0)
     private static final int PRIORITY = 4;
-    // From disassembly: move.b #$10,obActWid(a0)
-    private static final int ACTIVE_WIDTH = 0x10;
 
     // From disassembly: move.w #-$300,obVelY(a1) - player rebound velocity
     private static final int PLAYER_REBOUND_VEL_Y = -0x300;

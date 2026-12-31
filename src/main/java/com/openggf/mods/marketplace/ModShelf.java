@@ -7,6 +7,7 @@ import com.openggf.platform.image.PixelImage;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -26,6 +27,21 @@ public interface ModShelf {
     /** Installs or updates to exactly the {@link Entry#offered()} version the player was shown. New mods start off. */
     Snapshot install(Entry shown, Transfer transfer) throws ShelfException;
 
+    /** Installs each mod it can, one after another. Fails only when it got none of them. */
+    Batch installAll(List<Entry> shown, Transfer transfer) throws ShelfException;
+
+    /** @param failed why each of the others was left out, in the order they were asked for */
+    record Batch(Snapshot snapshot, Map<String, ShelfException> failed) { }
+
+    /**
+     * Switches off exactly these mods, which the player was shown and declined, so that they are no longer missed.
+     * Saves stay. Any other mod in {@link Snapshot#missing()} is offered when it can be.
+     */
+    Snapshot forgetMissing(List<Missing> shown) throws ShelfException;
+
+    /** Remembers that the player read about these held-back mods. Their choices stay, for when they are offered. */
+    Snapshot toldHeldBack(List<Missing> shown) throws ShelfException;
+
     /** Returns to {@link Entry#previous()}, without a download. */
     Snapshot rollback(Entry shown) throws ShelfException;
 
@@ -33,7 +49,7 @@ public interface ModShelf {
     Snapshot remove(Entry shown) throws ShelfException;
 
     /** Installs an official download from a local file, after the same signature checks and without the network. */
-    Snapshot importFile(Path file, Transfer transfer) throws ShelfException;
+    Batch importFile(Path file, Transfer transfer) throws ShelfException;
 
     /** A signed cover or screenshot, from the stored copy when there is one. */
     PixelImage screenshot(Screenshot screenshot, Transfer transfer) throws ShelfException;
@@ -43,9 +59,6 @@ public interface ModShelf {
 
     /** Installed copies which pass every check for this boot, for {@code EffectiveCatalogBuilder}. Offline. */
     List<ModCatalogEntry> launchable();
-
-    /** Official mods the player had on before the bundles were removed and which are still missing, in load order. */
-    List<String> previouslyEnabledOfficialIds() throws ShelfException;
 
     enum Source { OPENGGF, REVIEWED_DATA }
 
@@ -66,7 +79,7 @@ public interface ModShelf {
         NEEDS_GAME,
         /** {@link Entry#needs()} is the name and lowest version of a required mod which is neither installed nor on offer. */
         NEEDS_MOD,
-        /** A manual or built-in mod already has this ID. */
+        /** A mod the player added already has this ID. */
         ID_CONFLICT
     }
 
@@ -91,24 +104,28 @@ public interface ModShelf {
      *
      * @param cover     the {@value #COVER_WIDTH} x {@value #COVER_HEIGHT} card picture, or null. OpenGGF mods always have one.
      * @param offered   the version to get, or null when there is none for this device
-     * @param installed the stored version, or null
+     * @param installed the version in use: a stored one, or {@code builtIn}. Otherwise null.
      * @param previous  the version rollback would restore, or null
      * @param playable  whether the installed version can run now. An update may be needed first.
      * @param needs     see {@link State}, otherwise empty
      * @param requires  the other mods this version needs. They are never installed on their own.
      * @param whatsNew  one line of plain text about the listed version, or empty. Show it as written.
+     * @param builtIn   the version inside the game, or null. It cannot be removed, and removing an update returns to it.
      */
     record Entry(String id, Source source, Kind kind, String name, String summary, List<String> authors,
                  String baseGame, Screenshot cover, List<Screenshot> screenshots, Version offered, Version installed,
                  Version previous, State state, boolean playable, String needs, List<Requirement> requires,
-                 String whatsNew) {
+                 String whatsNew, Version builtIn) {
         /** A mod which needs no others and has nothing new to say. */
         public Entry(String id, Source source, Kind kind, String name, String summary, List<String> authors,
                      String baseGame, Screenshot cover, List<Screenshot> screenshots, Version offered, Version installed,
                      Version previous, State state, boolean playable, String needs) {
             this(id, source, kind, name, summary, authors, baseGame, cover, screenshots, offered, installed, previous,
-                    state, playable, needs, List.of(), "");
+                    state, playable, needs, List.of(), "", null);
         }
+
+        /** Whether the game's own copy is in use, rather than a download. */
+        public boolean usesBuiltIn() { return builtIn != null && builtIn.equals(installed); }
 
         public Entry {
             Objects.requireNonNull(id, "id");
@@ -144,12 +161,45 @@ public interface ModShelf {
      * One entry per ID. When both lists carry an ID, only the OpenGGF mod is shown.
      *
      * @param expired whether new installs must wait for a fresh list. Installed mods stay playable.
+     * @param feeds   the state of each list on its own. {@code offline} and {@code expired} hold only when no list can be used.
+     * @param missing mods an older version of the game included, which the player has on but no longer has, in load order
      */
-    record Snapshot(List<Entry> entries, boolean offline, boolean expired) {
+    record Snapshot(List<Entry> entries, boolean offline, boolean expired, List<Missing> missing, Map<Source, Feed> feeds) {
+        public Snapshot(List<Entry> entries, boolean offline, boolean expired) { this(entries, offline, expired, List.of()); }
+
+        public Snapshot(List<Entry> entries, boolean offline, boolean expired, List<Missing> missing) {
+            this(entries, offline, expired, missing,
+                    Map.of(Source.OPENGGF, new Feed(offline, expired), Source.REVIEWED_DATA, new Feed(offline, expired)));
+        }
+
         public Snapshot {
+            feeds = Map.copyOf(feeds);
             entries = List.copyOf(entries);
+            missing = List.copyOf(missing);
             if (entries.stream().map(Entry::id).distinct().count() != entries.size())
                 throw new IllegalArgumentException("Duplicate shelf ID");
+        }
+
+        /** A list which this build does not have counts as offline. */
+        public Feed feed(Source source) { return feeds.getOrDefault(source, new Feed(true, false)); }
+    }
+
+    /** @param expired whether its list has run out, so that nothing new can come from it */
+    record Feed(boolean offline, boolean expired) {
+        public boolean usable() { return !offline && !expired; }
+    }
+
+    /**
+     * The name comes from the game, because the player may be offline.
+     *
+     * @param heldBack whether we can't offer it yet, so that nobody is told to connect or import a file for it
+     */
+    record Missing(String id, String name, boolean heldBack) {
+        public Missing(String id, String name) { this(id, name, false); }
+
+        public Missing {
+            Objects.requireNonNull(id, "id");
+            Objects.requireNonNull(name, "name");
         }
     }
 
@@ -159,6 +209,19 @@ public interface ModShelf {
         private long total;
         private boolean cancelled;
         private boolean committed;
+        private final Transfer whole;
+        private final long before;
+
+        public Transfer() { this(null, 0, 0); }
+
+        private Transfer(Transfer whole, long before, long total) {
+            this.whole = whole;
+            this.before = before;
+            this.total = total;
+        }
+
+        /** One step of a longer action. Cancelling the whole action stops at the end of a step which has committed. */
+        public Transfer step(long before, long total) { return new Transfer(this, before, total); }
 
         /** Returns false when it is too late: the action will finish and its result must be used. */
         public synchronized boolean cancel() {
@@ -174,8 +237,9 @@ public interface ModShelf {
         /** Worker only. */
         public synchronized void advance(long done, long total) throws ShelfException {
             requireActive();
+            if (whole != null) whole.advance(before + done, this.total);
+            else this.total = total;
             this.done = done;
-            this.total = total;
         }
 
         /** Worker only: call immediately before changing stored state. */
@@ -184,14 +248,17 @@ public interface ModShelf {
             committed = true;
         }
 
+        private synchronized void active() throws ShelfException { requireActive(); }
+
         private void requireActive() throws ShelfException {
+            if (whole != null) whole.active();
             if (cancelled) throw new ShelfException(Failure.CANCELLED, "Cancelled");
         }
     }
 
     enum Failure {
         OFFLINE, LIST_EXPIRED, NOT_ENOUGH_SPACE, BAD_DOWNLOAD, WITHDRAWN,
-        /** Another OpenGGF window is changing the store, or Windows has the stored file open elsewhere. */
+        /** Another OpenGGF window is changing the installed mods, or Windows has the stored file open elsewhere. */
         BUSY,
         CANCELLED,
         /** The offer or installed copy is no longer the one shown. Reload and ask again. */

@@ -3,7 +3,6 @@ package com.openggf.game.sonic3k.titlescreen;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.compression.EnigmaReader;
-import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.S3kFrontendPaletteUploader;
 import com.openggf.game.sonic3k.S3kSpriteDataLoader;
 import com.openggf.graphics.GraphicsManager;

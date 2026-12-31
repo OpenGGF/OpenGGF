@@ -249,8 +249,8 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                 assertTrue(player().getGSpeed() > 0, "carry running velocity");
                 if (output != null) {
                     var first = drawRun();
-                    ScreenshotCapture.savePNG(previous, output.resolve(prefix + id + "-before.png"));
-                    ScreenshotCapture.savePNG(first, output.resolve(prefix + id + "-install.png"));
+                    ScreenshotCapture.saveFramePNG(previous, output.resolve(prefix + id + "-before.png"));
+                    ScreenshotCapture.saveFramePNG(first, output.resolve(prefix + id + "-install.png"));
                     assertFalse(java.util.Arrays.equals(previous.pixels(), first.pixels()), id + " no repeated picture");
                     assertTrue(driver.handle.runwayJoin().x() >= GameServices.camera().getWidth(),
                             "publish before the boundary is visible");
@@ -262,7 +262,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                             assertTrue(driver.handle.runwayJoin().x() < GameServices.camera().getWidth(),
                                     "the physical join enters from ahead");
                             assertStockJoin(frame, driver.handle.runwayJoin().x(), id);
-                            ScreenshotCapture.savePNG(frame, output.resolve(prefix + id + "-approach.png"));
+                            ScreenshotCapture.saveFramePNG(frame, output.resolve(prefix + id + "-approach.png"));
                         }
                     }
                 }
@@ -271,7 +271,7 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
             if (output != null) {
                 previous = drawRun();
                 if (since == 2 || since == 24 || linked && since == 240) {
-                    ScreenshotCapture.savePNG(previous, output.resolve(prefix + id + "-run-" + since + ".png"));
+                    ScreenshotCapture.saveFramePNG(previous, output.resolve(prefix + id + "-run-" + since + ".png"));
                 }
             }
             if (linked && since == 0) {
@@ -348,6 +348,6 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
     }
 
     void saveClassic(String name) throws Exception {
-        if (output != null) ScreenshotCapture.savePNG(drawRun(), output.resolve(prefix + name + ".png"));
+        if (output != null) ScreenshotCapture.saveFramePNG(drawRun(), output.resolve(prefix + name + ".png"));
     }
 }

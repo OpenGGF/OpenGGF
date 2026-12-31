@@ -67,7 +67,10 @@ public final class MenuPathBrowser {
         });
     }
     static boolean likelyRom(Path path) {
-        String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+        return likelyRom(path.getFileName().toString());
+    }
+    private static boolean likelyRom(String fileName) {
+        String name = fileName.toLowerCase(Locale.ROOT);
         return name.endsWith(".gen") || name.endsWith(".bin") || name.endsWith(".md") || name.endsWith(".smd");
     }
     static String friendlyPath(Path path) {
@@ -123,12 +126,19 @@ public final class MenuPathBrowser {
     private int shortcutX(int index) { return 10 + index * (width - 14) / 3; }
     private int shortcutWidth() { return (width - 14) / 3 - 6; }
     private Listing read(Path directory) {
+        // Decode each accepted name once and release the sort keys when the listing is ready.
+        record Ranked(Entry entry, String name, int romRank) { }
         try (var stream = Files.list(directory)) {
             List<Entry> found = stream.map(path -> new Entry(path, Files.isDirectory(path)))
                     .filter(entry -> !foldersOnly || entry.directory())
-                    .sorted(Comparator.comparing(Entry::directory).reversed()
-                            .thenComparing(entry -> filesOnly && likelyRom(entry.path()) ? 0 : 1)
-                            .thenComparing(e -> e.path().getFileName().toString(), String.CASE_INSENSITIVE_ORDER)).toList();
+                    .map(entry -> {
+                        String name = entry.path().getFileName().toString();
+                        return new Ranked(entry, name, filesOnly && likelyRom(name) ? 0 : 1);
+                    })
+                    .sorted(Comparator.comparing((Ranked item) -> item.entry().directory()).reversed()
+                            .thenComparingInt(Ranked::romRank)
+                            .thenComparing(Ranked::name, String.CASE_INSENSITIVE_ORDER))
+                    .map(Ranked::entry).toList();
             return new Listing(directory, found, null);
         } catch (IOException | SecurityException e) { return new Listing(directory, List.of(), UiMessages.text("menu.path.cannot_read_folder")); }
     }

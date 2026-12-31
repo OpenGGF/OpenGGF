@@ -1,8 +1,10 @@
 package com.openggf.mods.code;
 
+import com.openggf.SessionExternalContentView;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
+import com.openggf.mods.ModFindingSeverity;
 import com.openggf.mods.ModManifest;
 import com.openggf.mods.ModManifestParser;
 import com.openggf.mods.scene.host.ModSceneHost;
@@ -39,7 +41,7 @@ public final class ExampleModHarness implements AutoCloseable {
     private final InputHandler input = new InputHandler();
     private final List<String> exits = new ArrayList<>();
     private final Path repository;
-    private com.openggf.SessionExternalContentView preparedAudio;
+    private SessionExternalContentView preparedAudio;
 
     private ExampleModHarness(ModManifest manifest, ModTestKit kit, Path repository) {
         this.manifest = manifest;
@@ -194,6 +196,12 @@ public final class ExampleModHarness implements AutoCloseable {
      * streamed music port; {@link #close()} removes it again.
      */
     private void installModAudio(String gameCode) throws IOException {
+        closePreparedAudio();
+        preparedAudio = prepareModAudio(repository, gameCode);
+        GameServices.audio().installStreamedMusicPort(preparedAudio.streamedMusicPort());
+    }
+
+    static SessionExternalContentView prepareModAudio(Path repository, String gameCode) throws IOException {
         Path root = repository.toAbsolutePath().normalize();
         var validation = new com.openggf.mods.ModCatalogValidator(root, com.openggf.io.ModInputLimits.production(),
                 com.openggf.StockMusicDomains::containsSupported)
@@ -205,15 +213,21 @@ public final class ExampleModHarness implements AutoCloseable {
             }
             descriptors.add(descriptor);
         }
+        var findings = new com.openggf.mods.ModRuntimeFindingStore();
         var preparer = new com.openggf.mods.ModAudioPreparer(root, com.openggf.io.ModInputLimits.production(),
-                new com.openggf.mods.ModRuntimeFindingStore(),
-                owners -> new com.openggf.mods.ModStateSaveResult.Saved());
-        var audio = GameServices.audio();
-        closePreparedAudio();
-        preparedAudio = com.openggf.ModSubsystem.preparedAudioFactory(preparer,
+                findings, owners -> new com.openggf.mods.ModStateSaveResult.Saved());
+        var prepared = com.openggf.ModSubsystem.preparedAudioFactory(preparer,
                 new com.openggf.mods.EffectiveModCatalog(descriptors), validation.registry(),
-                validation.sfxRegistry()).prepare(audio.outputSampleRate(), gameCode);
-        audio.installStreamedMusicPort(preparedAudio.streamedMusicPort());
+                validation.sfxRegistry(), GameServices.rom()::loadedRom)
+                .prepare(GameServices.audio().outputSampleRate(), gameCode);
+        // The game can fall back to stock music, but a recording would keep the wrong track.
+        for (var finding : findings.snapshot().values().stream().flatMap(List::stream).toList()) {
+            if (finding.severity() == ModFindingSeverity.ERROR || finding.code().equals("SMPS_PACKAGE_DISABLED")) {
+                prepared.close();
+                throw new IOException("Cannot prepare example audio: " + finding.message());
+            }
+        }
+        return prepared;
     }
 
     private void closePreparedAudio() {

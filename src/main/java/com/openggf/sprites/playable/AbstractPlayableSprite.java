@@ -3134,12 +3134,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /**
-         * Resumes the level music when invincibility ends.
+         * Resumes the current song when invincibility ends.
          *
          * <p>ROM: {@code Sonic_ChkInvin} re-issues {@code Current_music} rather
          * than restoring a saved song — the sound driver's single save slot
-         * belongs to the 1-up jingle alone. It leaves the music alone during a
-         * boss fight, and while the drowning countdown owns playback
+         * belongs to the 1-up jingle alone. It leaves the music alone while the
+         * boss flag is set or the drowning countdown owns playback
          * ({@code air_left} below the countdown threshold). The Super revert
          * reaches this path by setting {@code invincibility_timer} to 1 rather
          * than playing music itself.
@@ -3154,22 +3154,24 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         && !rules.powerUp().restoreLevelMusicAfterInvincibility()) {
                         return;
                 }
-                if (bossOwnsMusic() || drowningCountdownOwnsMusic()) {
+                if (drowningCountdownOwnsMusic()) {
                         return;
                 }
                 LevelManager levelManager = currentLevelManagerIfAvailable();
                 if (levelManager == null) {
                         return;
                 }
-                int musicId = levelManager.getCurrentLevelMusicId();
+                var restore = PlayableSpriteRuntimeServices.musicAfterInvincibility(this,
+                                levelManager.getCurrentLevelMusicId());
+                if (restore.isEmpty()) {
+                        return;
+                }
+                int musicId = restore.getAsInt();
                 if (musicId >= 0) {
                         currentAudioManager().playMusic(musicId);
-                } else levelManager.playCurrentLevelMusic();
-        }
-
-        /** ROM: {@code tst.b (Boss_flag).w} — a boss fight owns the music. */
-        private boolean bossOwnsMusic() {
-                return PlayableSpriteRuntimeServices.bossOwnsMusic(this);
+                } else {
+                        levelManager.playCurrentLevelMusic();
+                }
         }
 
         /** ROM: {@code cmpi.b #12,air_left(a0)} — the drowning countdown owns the music. */
