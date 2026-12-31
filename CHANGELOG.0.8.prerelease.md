@@ -66,6 +66,11 @@ under the matching area heading; see the
 
 ## Mods
 
+- In **Chaos Mode**, tapping the title menu now picks the option you touched.
+  You can change settings with the arrows, drag either effect list to scroll
+  and tap **Done** to finish a search. These controls work with a mouse too.
+  Thanks to Jayden for reporting this!
+
 - **Putt Putt Paradise**'s title menu no longer makes a drawing call that some
   graphics drivers reject. The leftover error could crash the game as a hole
   started. Clicking away from a mod's screen could leave a similar error. An
