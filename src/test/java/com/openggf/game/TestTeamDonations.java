@@ -789,6 +789,41 @@ class TestTeamDonations {
         }
     }
 
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void borrowedTailsUsesAngelIslandsWaterColoursEvenWhenTheSlotsDiffer() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic", "tails"), "s3k,s2");
+        fixture.stepIdleFrames(60);
+        var tails = fixture.gameplayMode().getHeroesMode().team().getLast();
+        var context = tails.getSpriteRenderer().getRenderContext();
+        var host = GameServices.level().getCurrentLevel().getPalette(0);
+        var water = GameServices.water().getUnderwaterPalette(Sonic3kZoneIds.ZONE_AIZ, 0);
+        var graphics = new GraphicsManager();
+        graphics.initHeadless();
+        var upload = RecordingUnderwaterPaletteUploadOps.install(graphics);
+        graphics.cacheUnderwaterPaletteTexture(water, host);
+
+        // Sonic 2 stores Tails' two oranges at 14-15. Angel Island stores them at 8-9.
+        assertArrayEquals(java.util.Arrays.copyOfRange(upload.paletteLine(0), 8 * 4, 10 * 4),
+                java.util.Arrays.copyOfRange(upload.paletteLine(context.getEffectivePaletteLine(0)), 14 * 4, 16 * 4));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void chemicalPlantReplacesLabyrinthColoursAndKeepsTheFourBlueSteps() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s1",
+                Sonic2ZoneConstants.ZONE_CPZ, 1);
+        var stage = GameServices.water().getUnderwaterPalette(Sonic2ZoneConstants.ROM_ZONE_CPZ, 1)[0];
+        var context = fixture.sprite().getSpriteRenderer().getRenderContext();
+        var row = assertInstanceOf(Palette.class, context.getUnderwaterPalette(0));
+        assertNotSame(stage, row);
+        for (int i = 2; i <= 5; i++) {
+            assertEquals(PaletteWriteSupport.segaWordFromColor(stage.getColor(i)),
+                    PaletteWriteSupport.segaWordFromColor(row.getColor(i)));
+        }
+        assertEquals(stage.green(13), row.green(14), "dark shoe, not Tails' fur");
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {Sonic3kZoneIds.ZONE_CNZ, Sonic3kZoneIds.ZONE_ICZ})
     void nativeKnucklesFollowsTheHostsWaterDecisionAcrossLoads(int zone) throws Exception {

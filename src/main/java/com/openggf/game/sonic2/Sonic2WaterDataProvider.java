@@ -8,6 +8,7 @@ import com.openggf.game.DynamicWaterHandler;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.WaterDataProvider;
+import com.openggf.game.internal.CharacterWaterPolicy;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.level.Palette;
 
@@ -30,7 +31,7 @@ import java.util.logging.Logger;
  * Starting water heights are from the ROM's Water_Height table (s2disasm).
  * Underwater palette ROM addresses from SCHG documentation.
  */
-public class Sonic2WaterDataProvider implements WaterDataProvider {
+public class Sonic2WaterDataProvider implements WaterDataProvider, CharacterWaterPolicy {
     private static final Logger LOGGER = Logger.getLogger(Sonic2WaterDataProvider.class.getName());
 
     // S2 ROM zone IDs (from Sonic2ZoneConstants)
@@ -109,6 +110,20 @@ public class Sonic2WaterDataProvider implements WaterDataProvider {
                     zoneId, actId, paletteAddr, e.getMessage()));
             return null;
         }
+    }
+
+    @Override
+    public Palette replaceDonorWater(int zone, int act, Palette stageWater) {
+        if (zone != ZONE_CPZ || act != 1) return null;
+        // Mega Mack replaces even the water rows supplied by Sonic 1 and CD.
+        // Their Sonics share slots 1-13 with Sonic 2, including the four blues.
+        // Slot 14 is the shoe shadow, 15 a yellow highlight. Sonic 2 uses these
+        // slots for Tails, so use its dark shoe and lighter orange respectively.
+        Palette row = stageWater.deepCopy();
+        row.setColor(15, row.getColor(14));
+        var shadow = stageWater.getColor(13);
+        row.setColor(14, new Palette.Color(shadow.r, shadow.g, shadow.b));
+        return row;
     }
 
     @Override

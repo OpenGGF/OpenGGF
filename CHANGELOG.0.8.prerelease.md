@@ -8,6 +8,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Borrowed characters now take the level’s underwater colours when they
+  don’t bring their own. **Chemical Plant** turns everyone pink, even Sonic
+  from **Sonic 1** or **Sonic CD**. Thanks to Jayden for reporting both bugs!
+  Knuckles also gets the same underwater colours as a partner on ordinary
+  and custom teams.
+
 - Borrow Sonic from **Sonic 3 & Knuckles** in **Sonic 2** or **Sonic CD**
   and he now wobbles at a ledge instead of tumbling on the spot when he’s
   facing away from the drop. Thanks to SuperSpongy for spotting this!
