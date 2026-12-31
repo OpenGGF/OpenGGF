@@ -12,7 +12,6 @@ under the matching area heading; see the
   and **Mutator Lab** enabled. Thanks to Amar Aliji for reporting this!
 - While checking that crash, we found that dying in **Sonic 2** with
   **Stageplay Demo** enabled left you stuck. The act now restarts as usual.
-
 - In **Boss Rush**, you can now see Knuckles in front of the waterfall
   when he fights EggRobo in **Angel Island Act 2**.
   Thanks to SonicTheHedgehog for reporting this!
@@ -75,7 +74,6 @@ under the matching area heading; see the
   You can change settings with the arrows, drag either effect list to scroll
   and tap **Done** to finish a search. These controls work with a mouse too.
   Thanks to Jayden for reporting this!
-
 - **Putt Putt Paradise**'s title menu no longer makes a drawing call that some
   graphics drivers reject. The leftover error could crash the game as a hole
   started. Clicking away from a mod's screen could leave a similar error. An
