@@ -4,6 +4,7 @@ import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameplayObservation.Phase;
+import com.openggf.game.mode.ControlledFrameRuntime;
 import com.openggf.game.mode.CourseControl;
 import com.openggf.game.mode.GameplayFrameController;
 import com.openggf.game.patch.DelegatingGameModule;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -28,10 +30,14 @@ class TestControlledLevelLifecycle {
     private final GameplayCaptureSession.Settings settings =
             new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
     private MutatorWorldState policies;
+    private Consumer<CourseControl> beforeFrame = course -> { };
 
     private void boot(GameplayCaptureSession session, boolean lab) throws Exception {
         var controller = new GameplayFrameController() {
-            public boolean beforeTick(CourseControl course, LogicalInputSnapshot input) { return true; }
+            public boolean beforeTick(CourseControl course, LogicalInputSnapshot input) {
+                beforeFrame.accept(course);
+                return true;
+            }
             public void afterTick(CourseControl course, boolean advanced) { }
         };
         var catalog = new MutatorCatalog(List.of(), new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
@@ -46,6 +52,25 @@ class TestControlledLevelLifecycle {
         if (lab) session.enableLiveRewind();
         session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
         for (int i = 0; i < 120; i++) session.loop().stepPresentationFrame();
+    }
+
+    @Test void controllerCanSkipTheCardOnTheFirstRowOfItsRequestedZone() throws Exception {
+        try (var session = new GameplayCaptureSession(settings)) {
+            boot(session, false);
+            var loop = session.loop();
+            var level = GameServices.level();
+            beforeFrame = course -> course.objectServices().levelManager().requestZoneAndAct(1, 0, true);
+            loop.stepPresentationFrame();
+            beforeFrame = CourseControl::finishInitialPresentation;
+            for (int i = 0; i < 90 && level.getCurrentZone() == 0; i++) loop.stepPresentationFrame();
+            assertEquals(1, level.getCurrentZone());
+            assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+            assertTrue(level.isTitleCardRequested(), "the load must leave the card for beforeFrame");
+            loop.stepPresentationFrame();
+            assertFalse(level.isTitleCardRequested());
+            assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+            assertFalse(ControlledFrameRuntime.isNativeTitlePresentationActive(SessionManager.getCurrentGameplayMode()));
+        }
     }
 
     @Test void pitDeathRestartsTheActAndReleasesThePlayer() throws Exception {
