@@ -79,6 +79,9 @@ made for 0.8 need no changes.
   You can change settings with the arrows, drag either effect list to scroll
   and tap **Done** to finish a search. These controls work with a mouse too.
   Thanks to Jayden for reporting this!
+- In **Tractor Factor**, you can now use nitro to smash through the spinning
+  spikes in **Green Hill** and the sliding spikes in **Oil Ocean** without
+  crashing the game. Thanks to Amar Aliji for reporting the Green Hill crash!
 - You can now play **Typing of the Hedgehog** with the first releases of
   **Sonic 1** and **Sonic 2**. Both story chapters used to stop at “RAIL FAULT”.
   Thanks to Amar Aliji for reporting this!
