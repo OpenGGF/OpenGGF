@@ -68,6 +68,9 @@ under the matching area heading; see the
 
 ## Android
 
+- In **Sonic 2**, there's less to draw when the ground moves in **Hill Top**
+  and when the **Casino Night** reels line up on a larger screen.
+  Thanks to Ralsei peluche for reporting both slowdowns!
 - Mod menus now fit the picture when the main menu is wider. In **Boss Rush**,
   you can see the fight count and button hints on the right again.
   Thanks to MILES for reporting this!
