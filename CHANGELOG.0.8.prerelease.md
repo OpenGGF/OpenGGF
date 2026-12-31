@@ -42,8 +42,6 @@ under the matching area heading; see the
   Thanks to Wafi for reporting the fans!
 - In **Sonic 2**, Eggman’s window stays shut after you beat **Mecha Sonic**.
   It used to disappear and leave a black hole in the wall. Thanks to MILES!
-- The game now creates less temporary data when it swaps out the graphics
-  for one act and loads the next.
 - The boss music now carries on until you reach the **Death Egg Robot** in
   **Sonic 2**. The stage music used to start up again partway through.
   Thanks to MILES for spotting this!
@@ -51,6 +49,8 @@ under the matching area heading; see the
   the red frame in widescreen and stay visible when you pause.
   In two-player mode, you no longer see a second set of reels below the machine.
   Thanks to Ralsei peluche for reporting this!
+- The game now creates less temporary data when it swaps out the graphics
+  for one act and loads the next.
 - You and your partners now change back from **Super** or **Hyper** when a
   cutscene takes over. You can't transform or use special moves until you get
   control back. This fixes Sonic missing the Tornado or falling off it at the
