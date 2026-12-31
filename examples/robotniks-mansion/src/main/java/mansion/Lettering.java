@@ -46,7 +46,8 @@ final class Lettering {
             int ink = switch (tip) {
                 case GOLD, TAP, SECRET, FOIL, RING -> GOLD;
                 case FLEE, AGAIN, LOCKED, DODGE -> RED;
-                case CAUGHT -> GREEN;
+                case CAUGHT, SNAP, FITTING -> GREEN;
+                case BAIT -> GOLD;
                 default -> TEXT;
             };
             tips[tip.ordinal()] = badge(strip, messages.text("tip." + tip.name().toLowerCase(Locale.ROOT)), "", ink);
@@ -209,6 +210,16 @@ final class Lettering {
         int width = paper.inkWidth(0, height);
         int[] crop = new int[width * height];
         for (int i = 0; i < height; i++) System.arraycopy(paper.pixels, i * W, crop, i * width, width);
+        // The host gives joined scripts a black outline for a dark HUD.
+        // On pale paper that would fill in the gaps between strokes. The
+        // white coverage of each glyph is its brightness times its alpha.
+        if (id.equals("story.postcard") || id.equals("story.ps")) {
+            for (int i = 0; i < crop.length; i++) {
+                int pixel = crop[i];
+                int coverage = ((pixel >>> 24) * (pixel & 255) + 127) / 255;
+                crop[i] = (coverage << 24) | 0xffffff;
+            }
+        }
         Words result = new Words(new SceneImage(width, height, crop), wrap, rightToLeft, first);
         cache.put(id, result);
         return result;

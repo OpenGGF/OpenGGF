@@ -45,8 +45,13 @@ final class Soundtrack {
         Tune next = switch (h.page) {
             case TITLE, REPLACE, LEAVE -> hall;
             case LAB -> track == supper && h.journal.finished() ? supper : kitchen;
-            case PHOTO, RESULTS -> supper;
+            case PHOTO, POSTCARD, RESULTS, BELL -> supper;
             case STORY -> h.journal.finished() ? supper : h.journal.inLab() ? kitchen : track;
+            case EXTRAS, LONG_INTRO -> hall;
+            case CABINET, SEEK -> kitchen;
+            case SCORE -> h.after.games.won ? supper : hall;
+            case DOORS -> h.after.games.finale() ? tower : chase;
+            case RUN -> h.place().boss() ? boss(h.place()) : chase;
             case ENCORE -> h.place().boss() ? boss(h.place()) : pulling ? chase : track;
             case ROOM -> room(h, pulling);
             default -> track; // Pause, the book and the map can interrupt any bar.
@@ -63,9 +68,12 @@ final class Soundtrack {
         }
 
         int target = switch (h.page) {
-            case ROOM, ENCORE -> level(h, pulling);
+            case ROOM, ENCORE, RUN -> level(h, pulling);
+            case SEEK -> h.after.seek.beat == HideAndSeek.Beat.DARK ? 16 : 78;
+            case BREAK, DOORS -> 51;
             case STORY -> h.line == House.Line.INVITATION ? 0 : 62;
-            case PAUSE, HOW, BOOK, MAP, SAVE_ERROR -> 62;
+            case BELL -> h.chimes.supper() ? 55 : 8;
+            case PAUSE, HOW, BOOK, CHALLENGE, FITTINGS, MAP, SAVE_ERROR -> 62;
             default -> 92;
         };
         // Leave room for the shutter and the catch sound without a hard mute.
@@ -77,6 +85,7 @@ final class Soundtrack {
 
     private int level(House h, boolean pulling) {
         Tug t = h.tug;
+        if (h.listening()) return 22;
         if (h.arrival.beat == Arrival.Beat.WALK) return 0;
         if (h.arrival.beat == Arrival.Beat.BUILD) return 66;
         if (h.arrival.beat == Arrival.Beat.TOSS) return h.arrival.time < Arrival.RECEIVE ? 15 : 48;

@@ -9,7 +9,7 @@ import static mansion.Tug.Phase.*;
 /** The little speech bubble points at the player. Its pad shows both the
  * required direction and whether the player is already holding it. */
 final class Prompt {
-    enum Cue { HOLD, RELEASE, PULL, BRACE, SWITCH, TAP, LIFT, OPEN, SEARCH, STILL, DUCK }
+    enum Cue { HOLD, RELEASE, PULL, BRACE, SWITCH, TAP, LIFT, OPEN, SEARCH, STILL, DUCK, READY, PICK, NEXT }
 
     private final Art a;
     private final House h;
@@ -38,7 +38,7 @@ final class Prompt {
 
     static Cue cue(House h, int direction) {
         Tug t = h.tug;
-        if (h.arrival.staged()) return null;
+        if (h.arrival.staged() || h.listening()) return null;
         if (t.lesson) return h.lesson.hint();
         return switch (t.phase) {
             case HIDDEN -> {
@@ -51,6 +51,7 @@ final class Prompt {
             case PEEK -> t.age < t.charge ? Cue.HOLD : Cue.RELEASE;
             case SHUSH -> Cue.STILL;
             case STEAM -> Cue.DUCK;
+            case SNAG -> !t.canHeave() ? null : h.actionHeld ? Cue.LIFT : Cue.TAP;
             case CROSS -> h.lean == direction ? Cue.BRACE : Cue.SWITCH;
             case SLIP, PULL, FLASH -> {
                 // A failed hush or duck retries that same action. A pull arrow
@@ -96,12 +97,13 @@ final class Prompt {
         labelY = y + 12 + (t.phase == PEEK && good && !ready ? 1 : 0);
         if (label == Cue.RELEASE || label == Cue.LIFT) a.cue(c, 5, x + w - 11, y + 13 - 3 * pulse, 0);
         else if (ready || dir == 0) a.cue(c, good && !ready ? 6 : label == Cue.STILL ? 5 : 4, x + w - 11, y + 11 + 2 * pulse, 0);
-        if (t.phase == PEEK || t.phase == PULL || posture) {
+        if (t.phase == PEEK || t.phase == PULL || t.phase == SNAG || posture) {
             int from = posture ? 32 : 5;
             int full = w - from - 5;
             int fill = switch (t.phase) {
                 case STEAM -> t.steady * full / Tug.CROUCH;
                 case SHUSH -> t.steady * full / Tug.SILENCE;
+                case SNAG -> full - t.goldAge * full / Umbrella.WINDOW;
                 case PEEK -> Math.min(full, t.age * full / t.charge);
                 default -> t.tow.progress(full);
             };

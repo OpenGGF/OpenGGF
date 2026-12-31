@@ -7,7 +7,7 @@ final class Light {
     private Light() { }
 
     static int offset(House h) {
-        return (h.tug.phase == HIDDEN || h.tug.phase == PEEK ? 30 : 34) + (h.journal.hose() ? 10 : 0);
+        return (h.tug.phase == HIDDEN || h.tug.phase == PEEK ? 30 : 34) + (h.hose() ? 10 : 0);
     }
 
     static int height(House h) { return h.tug.phase == HIDDEN || h.tug.phase == PEEK ? 166 : 170; }
@@ -20,20 +20,28 @@ final class Light {
     }
 
     static boolean beam(House h, int x, int y) {
-        if (h.arrival.bare() || h.tug.phase != HIDDEN && h.tug.phase != FLASH || h.missTime > 0 || h.lit()) return false;
+        return exposure(h, x, y, 0) > 0;
+    }
+
+    /** Cross-section of the lamp in the room. The background uses the
+     * widest slice. A mote can pass in front of that slice without lighting. */
+    static int exposure(House h, int x, int y, int depth) {
+        if (h.arrival.bare() || h.tug.phase != HIDDEN && h.tug.phase != FLASH || h.missTime > 0 || h.lit()) return 0;
         int d = (x - h.x) * h.face - offset(h) + 1;
-        int length = h.journal.hose() ? 165 : 114;
-        if (d < 0 || d >= length) return false;
+        int length = h.hose() ? 165 : 114;
+        if (d < 0 || d >= length) return 0;
         int sample = Math.min(length - 1, (d & ~3) + 2);
         int radius = radius(sample, length, h.tug.phase == FLASH && h.tug.age < 16);
-        int top = height(h) - sample / 3 - radius;
-        return y >= top && y < top + radius * 2;
+        int dy = y - (height(h) - sample / 3);
+        int r2 = radius * radius;
+        int distance = dy * dy + depth * depth;
+        return distance >= r2 ? 0 : 30 + (r2 - distance) * 143 / r2;
     }
 
     static boolean on(House h, int x) {
         if (h.lit()) return true;
         var t = h.tug;
-        return t.phase == POP && h.page != House.Page.ENCORE && h.journal.step + 1 == h.place().end
+        return t.phase == POP && h.page == House.Page.ROOM && h.journal.progress(h.place()) + 1 == h.place().end
                 && t.age >= 8 && Math.abs(h.x - x) <= (t.age - 8) * 13 + 32;
     }
 

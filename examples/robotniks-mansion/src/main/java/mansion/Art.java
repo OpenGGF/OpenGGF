@@ -16,7 +16,8 @@ import com.openggf.mods.scene.art.StockSceneArt;
  * Room plates are independent, so changing the light needs no texture update.
  */
 final class Art {
-    record Source(byte[][] rooms, byte[] guests, byte[] kit, byte[] manor, byte[] logo, byte[] kitchen, byte[] details, byte[] album, byte[] props, byte[] company, byte[] cards) { }
+    record Source(byte[][] rooms, byte[] guests, byte[] kit, byte[] manor, byte[] logo, byte[] kitchen,
+                  byte[] details, byte[] album, byte[] props, byte[] company, byte[] cards, byte[] umbrella) { }
 
     static final int WALK = 0, RUN = 8, PUSH = 12, SKID = 16, IDLE = 20, LOOK = 25, HURT = 26,
             SPIN = 27, TAILS = 32, RING = 40, DOCTOR = 44, SHIP = 54, DUCK = 55;
@@ -53,7 +54,7 @@ final class Art {
         kitchen = decoder.png(source.kitchen);
         cards = decoder.png(source.cards);
         sheet = assemble(decoder.png(source.guests), decoder.png(source.kit), decoder.png(source.details),
-                decoder.png(source.props), decoder.png(source.company), decoder.rom());
+                decoder.png(source.props), decoder.png(source.company), decoder.png(source.umbrella), decoder.rom());
     }
 
     private static void copy(int[] pixels, int x, int y, SceneImage page) {
@@ -63,15 +64,19 @@ final class Art {
     }
 
     private SceneImage assemble(SceneImage guests, SceneImage kit, SceneImage details, SceneImage props,
-                                SceneImage company, SceneRomArt rom) {
+                                SceneImage company, SceneImage umbrella, SceneRomArt rom) {
         int[] pixels = new int[WIDTH * HEIGHT];
         copy(pixels, 0, 0, guests);
         copy(pixels, 0, 256, kit);
         copy(pixels, 0, DETAILS, details);
         copy(pixels, 0, PROPS, props);
+        // 32 x 160 left between the temple marks and the control icons.
+        copy(pixels, 480, PROPS + 736, umbrella);
+        motes(pixels);
+        Keepsake.ink(pixels, WIDTH, DETAILS + 74);
         copy(pixels, 512, 0, company);
         looseHorn(pixels, details);
-        // The stove through the kitchen door, between the torch beams.
+        // The stove through the kitchen door, beside the dust masks.
         for (int y = 0; y < 84; y++) {
             for (int x = 0; x < 32; x++) {
                 int at = (DETAILS + 64 + y) * WIDTH + 128 + x;
@@ -145,6 +150,40 @@ final class Art {
 
     void doorway(SceneCanvas c, int x, int opening, boolean leaving) {
         c.drawRegion(sheet, 128, DETAILS + 64, opening, 84, x, 80, opening, 84, leaving ? plain : velvet);
+    }
+
+    /** Tiny alpha masks in the old beam's space. A tilted flake, a soft
+     * speck near the lens and a glint each cost just one quad. */
+    private static void motes(int[] pixels) {
+        String[] rows = {
+                "..... ..... ..... ..... ..... ..... ..2.. ..4..",
+                "..... ..... ..3.. ...4. .4... ..21. .262. ..8..",
+                "..9.. .293. .392. ..96. .69.. .2962 26962 48984",
+                "..... ..... ..2.. .45.. ..54. .1681 .262. ..8..",
+                "..... ..... ..... ..... ..... ..21. ..2.. ..4.."
+        };
+        for (int y = 0; y < rows.length; y++) {
+            for (int x = 0; x < 40; x++) {
+                char ink = rows[y].charAt(x + x / 5);
+                int alpha = ink == '.' ? 0 : (ink - '0') * 255 / 9;
+                pixels[(DETAILS + 64 + y) * WIDTH + x] = alpha << 24 | 0xffffff;
+            }
+        }
+    }
+
+    void mote(SceneCanvas c, int n, int x, int y, SceneDraw colour) {
+        c.drawRegion(sheet, n * 5, DETAILS + 64, 5, 5, x - 2, y - 2, 5, 5, colour);
+    }
+
+    void boy(SceneCanvas c, int x, int y, int height, int time, SceneDraw style) {
+        int w = 32 * height / 36;
+        c.drawRegion(sheet, time % 143 < 7 ? 32 : 0, DETAILS + 74, 32, 36,
+                x - w / 2, y - height / 2, w, height, style);
+    }
+
+    void star(SceneCanvas c, int x, int y, int scale) {
+        c.drawRegion(sheet, 64, DETAILS + 74, 18, 14, x - 9 * scale, y - 7 * scale,
+                18 * scale, 14 * scale, plain);
     }
 
     private void put(int[] pixels, SceneSprite sprite, int index) {
@@ -242,10 +281,31 @@ final class Art {
         c.drawRegion(sheet, u, PROPS + v, size, size, x - size / 2, y - size / 2, size, size, style);
     }
 
+    void umbrella(SceneCanvas c, int sx, int sy, int w, int h, int x, int y, SceneDraw ink) {
+        c.drawRegion(sheet, 480 + sx, PROPS + 736 + sy, w, h, x, y, w, h, ink);
+    }
+
     void piece(SceneCanvas c, RoomProps.Kind kind, int angle, int x, int y, SceneDraw normal, SceneDraw inverted) {
         int small = kind.ordinal() - RoomProps.Kind.BRUSH.ordinal();
         if (small >= 0) small(c, 16 + small * 16 + angle, x, y, normal);
         else prop(c, angle % 8 * 48, kind.ordinal() * 48, 48, x, y, angle >= 8 ? inverted : normal);
+    }
+
+    /** Keep the hat brim and the spout inside their own cubbies. The
+     * other silhouettes fit at native size even on a six-place shelf. */
+    void shelfPiece(SceneCanvas c, RoomProps.Kind kind, int span, int x, int y, SceneDraw style) {
+        int ink = switch (kind) {
+            case POT -> 41;
+            case CAKE -> 39;
+            case RED_HAT -> 33;
+            default -> 0;
+        };
+        if (ink <= span - 6) {
+            piece(c, kind, 0, x, y, style, flip);
+            return;
+        }
+        int size = (span - 6) * 48 / ink;
+        c.drawRegion(sheet, 0, PROPS + kind.ordinal() * 48, 48, 48, x - size / 2, y - size / 2, size, size, style);
     }
 
     void warning(SceneCanvas c, int sx, int sy, int w, int h, int x, int y, SceneDraw ink) {
@@ -310,12 +370,6 @@ final class Art {
 
     void coupling(SceneCanvas c, int x, int y, int facing) {
         c.drawRegion(sheet, 86, DETAILS + 26, 20, 12, x - 10, y - 6, 20, 12, facing < 0 ? flip : plain);
-    }
-
-    void beam(SceneCanvas c, int x, int y, int facing, boolean extended) {
-        int w = extended ? 165 : 114;
-        c.drawRegion(sheet, extended ? 192 : 0, DETAILS + 64, w, 96,
-                x - (facing < 0 ? w : 0), y - 79, w, 96, facing < 0 ? flip : plain);
     }
 
     void workbench(SceneCanvas c, int x, int y, boolean extended) {

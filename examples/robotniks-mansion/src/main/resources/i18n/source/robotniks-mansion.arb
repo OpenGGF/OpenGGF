@@ -477,11 +477,11 @@
   "@story.bench": {
     "description": "Tails heads to his workbench. The brass horn doubles as a telephone."
   },
-  "story.porter": "Your coat, sir? I’ve already taken your shadow.",
+  "story.porter": "The third shadow? Mine, sir. The whisper was the clock. Oh dear. Did you answer?",
   "@story.porter": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.scarf": "Two tails? I have two as well. Mine are for dusting both sides at once.",
+  "story.scarf": "A little boy tied my ends together. Said he didn’t want today to come apart.",
   "@story.scarf": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -497,15 +497,15 @@
   "@story.lid": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.supper": "The clock struck thirteen! Every time it rings, one of us goes see-through.",
+  "story.supper": "Answer that clock and it takes your favourite hour. We’re what’s left of those hours!",
   "@story.supper": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.folio": "Shh! This family tree is overdue. That boy in goggles owes me a book.",
+  "story.folio": "A boy in goggles borrowed the clock plans. See the star he drew on his card?",
   "@story.folio": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.goggles": "Those gloves look familiar… Hey! Is this a family tree or a guest list?",
+  "story.goggles": "One bent point! There’s a star just like it under the warning on our invitation.",
   "@story.goggles": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -517,15 +517,15 @@
   "@story.reel": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.duet": "He wound us up for one hour. That was last Tuesday.",
+  "story.duet": "We played his birthday tune. He asked for one more dance. That was last Tuesday.",
   "@story.duet": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.mirror": "I saw tomorrow in his time machine. The washing was still there.",
+  "story.mirror": "See those goggles in the mirror? The boy’s there even when the doctor’s gone.",
   "@story.mirror": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.stoker": "His machine’s boiling over! Quick, take those nuts to the kitchen.",
+  "story.stoker": "His machine boils the water backwards! I poured a cup of tea and got a snowball.",
   "@story.stoker": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -537,15 +537,15 @@
   "@story.key": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.doctor": "Of course I sent the note! Who else could get me out of my own invention?",
+  "story.doctor": "I signed Auntie’s name. I needed someone good at breaking my inventions!",
   "@story.doctor": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.boast": "One hour from each guest. Just think what I could do with a 25-hour day!",
+  "story.boast": "An extra hour to work! All it costs is one little memory. I tested it myself.",
   "@story.boast": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.rebuke": "You stole my guests’ time, turned them into ghosts AND signed my name?",
+  "story.rebuke": "And you gave that hour away to do more WORK? Come here, you silly boy.",
   "@story.rebuke": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -621,9 +621,9 @@
   "@desk.lid": {
     "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
   },
-  "desk.lock": "Find the guests in the previous room.",
+  "desk.lock": "Clear this room first",
   "@desk.lock": {
-    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+    "description": "Small map. The name of the room with guests to catch appears underneath."
   },
   "desk.complete": "All the lights are on. Found all the stickers?",
   "@desk.complete": {
@@ -911,5 +911,329 @@
   "help.incoming_body": "A shaking red object is aiming at you. Run off the crosses on the rug. If you get hit, grab your ring before it disappears!",
   "@help.incoming_body": {
     "description": "How to keep a ring during a fight. The red objects shake before they fly. Aim for 140 letters."
+  },
+  "fit.title": "Fittings",
+  "@fit.title": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.empty": "Plain horn",
+  "@fit.empty": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.apply": "Fit it",
+  "@fit.apply": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.on": "Fitted",
+  "@fit.on": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.bare": "Find souvenirs and try one on the horn. Swap here for free.",
+  "@fit.bare": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.cloak": "Stops one hit per catch. You can’t earn a clean pin.",
+  "@fit.cloak": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.parlour": "More time to flash. Less time for a gold pull.",
+  "@fit.parlour": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.music": "More time for gold pulls. Early taps jam the reel longer.",
+  "@fit.music": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.laundry": "Dig in faster. Walk slower in the dark.",
+  "@fit.laundry": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "tip.fitting": "New fitting in the lab!",
+  "@tip.fitting": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.bait": "Aim for the brass plate",
+  "@tip.bait": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.snap": "Right on target!",
+  "@tip.snap": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "feat.title": "Challenges",
+  "@feat.title": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.gold": "Gold flash, then quick pulls",
+  "@feat.gold": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.clean": "No hits, slips, hat or early taps",
+  "@feat.clean": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.porter": "Flash Pip before the lamp turns gold.",
+  "@feat.porter": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.scarf": "Aim at the stand. Pull when the scarf snags!",
+  "@feat.scarf": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.service": "Land the pot on the plate to spoil his next throw.",
+  "@feat.service": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.folio": "Hit the plate with a book to skip the last hush.",
+  "@feat.folio": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.duet": "Make both sheets land on the same spot.",
+  "@feat.duet": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.mirror": "Hit the plate with a sock. Pull in the bubbles!",
+  "@feat.mirror": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.stoker": "Bounce the cog off the plate to stop the steam.",
+  "@feat.stoker": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.clock": "Aim the middle cross at the plate. Pull when it rings!",
+  "@feat.clock": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "who.boy": "Boy in goggles",
+  "@who.boy": {
+    "description": "Dialogue speaker name."
+  },
+  "who.both": "Both of them",
+  "@who.both": {
+    "description": "Dialogue speaker name."
+  },
+  "story.watch": "Sonic, look! My watch just jumped an hour. Yours didn’t.",
+  "@story.watch": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.cake": "Fourteen birthday cakes for one little boy. Every time I light the candle, it’s yesterday.",
+  "@story.cake": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.warning": "But that last line… I didn’t write it. And why are there TWO places for me?",
+  "@story.warning": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.missing": "What did you give the clock, Doc?",
+  "@story.missing": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.empty": "I… I don’t remember.",
+  "@story.empty": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.quiet": "It’s calling again! Hands off until you see the supper bell. Then ring it!",
+  "@story.quiet": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.bed": "Time for bed, little pudding!",
+  "@story.bed": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.minutes": "Five more minutes!",
+  "@story.minutes": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.crayon": "I wrote the warning. I’ve been waiting for you to come back and blow out the candle.",
+  "@story.crayon": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.spoons": "My birthday! We built a clock with spoons for hands. I wanted supper to last forever.",
+  "@story.spoons": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.return": "Hey! Our watches match again. Everybody’s got their hour back.",
+  "@story.return": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.postcard": "Dear future me, the next time you want an extra hour with someone, just ask them to stay.",
+  "@story.postcard": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.ps": "P.S. This time I’m keeping the spoons.",
+  "@story.ps": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "ui.turn": "Turn over",
+  "@ui.turn": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "tip.listen": "Silent horn? Don’t answer!",
+  "@tip.listen": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.moved": "It moved! Follow the eyes.",
+  "@tip.moved": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "bell.tails": "Tails…",
+  "@bell.tails": {
+    "description": "After-hours games in the mansion. Keep short."
+  },
+  "bell.ring": "Ring for supper!",
+  "@bell.ring": {
+    "description": "After-hours games in the mansion. Keep short."
+  },
+  "story.last": "Five nuts! Back to the kitchen! The clock’s got its maker by the moustache!",
+  "@story.last": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "ui.extras": "After hours",
+  "@ui.extras": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "ui.records": "Replace the after-hours records? Your story is safe.",
+  "@ui.records": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "ui.failed": "Couldn’t save these records. Retry now or keep playing.",
+  "@ui.failed": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "ui.guests": "Catch your first guest to open the book.",
+  "@ui.guests": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "ui.stamps": "Try each guest’s challenge. Win three pins per sticker.",
+  "@ui.stamps": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "long.title": "The Long Night",
+  "@long.title": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.lock": "Finish the story to open these doors.",
+  "@long.lock": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.intro": "Six doors, then the clock. Risk a harder catch for an extra hour. Catch cleanly to get a ring back.",
+  "@long.intro": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.hint": "Win back thirteen hours in seven catches.",
+  "@long.hint": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.ready": "Pick up at your last door.",
+  "@long.ready": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.hours": "Hours",
+  "@long.hours": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.best": "Best",
+  "@long.best": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.wins": "Wins",
+  "@long.wins": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.plain": "An ordinary catch",
+  "@long.plain": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.steam": "Duck the first blast",
+  "@long.steam": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.hush": "Start in silence",
+  "@long.hush": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.ambush": "Dodge at the start",
+  "@long.ambush": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.fray": "One slip costs a ring",
+  "@long.fray": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.extra": "One extra pull",
+  "@long.extra": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.gale": "Stronger tugs",
+  "@long.gale": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.finale": "One last hour…",
+  "@long.finale": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.win": "Morning at last!",
+  "@long.win": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.full": "All thirteen hours!",
+  "@long.full": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.out": "Out of rings",
+  "@long.out": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.try": "Try again",
+  "@long.try": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.begin": "Start",
+  "@long.begin": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "seek.title": "Hide and Seek",
+  "@seek.title": {
+    "description": "Hide and Seek. A memory game about objects that move in the dark."
+  },
+  "seek.hint": "Look carefully. One thing will change when the lights go out.",
+  "@seek.hint": {
+    "description": "Hide and Seek. A memory game about objects that move in the dark."
+  },
+  "tip.study": "Study the shelf",
+  "@tip.study": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.find": "What changed?",
+  "@tip.find": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.oops": "Try another one",
+  "@tip.oops": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.spotted": "You found it!",
+  "@tip.spotted": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.done": "Room clear!",
+  "@tip.done": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "cue.ready": "Lights out",
+  "@cue.ready": {
+    "description": "After-hours games in the mansion. Keep short."
+  },
+  "cue.pick": "Pick",
+  "@cue.pick": {
+    "description": "After-hours games in the mansion. Keep short."
+  },
+  "cue.next": "Next",
+  "@cue.next": {
+    "description": "After-hours games in the mansion. Keep short."
+  },
+  "long.drop": "Leave now and you’ll lose a ring.",
+  "@long.drop": {
+    "description": "Pause warning. Leaving a catch now forfeits one loose ring."
   }
 }

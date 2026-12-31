@@ -30,7 +30,7 @@ final class MansionScene implements ModScene {
     }
 
     @Override public void update(SceneContext ctx) {
-        if (controls.sample(ctx, !house.playing()) || !text.language.equals(ctx.messages().languageTag()))
+        if (controls.sample(ctx, !house.active()) || !text.language.equals(ctx.messages().languageTag()))
             text = new Lettering(ctx.messages(), controls.action, controls.back);
         var mouse = ctx.mouse();
         if (!house.playing() && controls.pressed == 0 && mouse.inside() && mouse.leftPressed())
@@ -57,11 +57,11 @@ final class MansionScene implements ModScene {
     }
 
     @Override public void focusLost(SceneContext ctx) {
-        if (house.playing()) house.step(0, START, 0);
+        if (house.active()) house.step(0, START, 0);
     }
 
     @Override public void exit(SceneContext ctx) {
-        if (house != null && house.slot.pending()) house.slot.retry();
+        if (house != null) house.close();
         if (music != null) music.stop(ctx.audio());
     }
 }

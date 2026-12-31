@@ -121,7 +121,7 @@ class HouseTest {
         p.press(C);
         assertEquals(Prompt.Cue.HOLD, Prompt.cue(h, 0));
         p.catchOne();
-        assertEquals(1, h.journal.step);
+        assertEquals(1, h.journal.step());
         assertTrue(h.lit());
         p.waitFor(230);
         assertEquals(0, h.props.wind.breath);
@@ -150,7 +150,7 @@ class HouseTest {
         p.press(START);
         assertEquals(Arrival.Beat.FIRST_CATCH, p.h.arrival.beat);
         p.catchOne();
-        assertEquals(1, p.h.journal.step);
+        assertEquals(1, p.h.journal.step());
     }
 
     @Test void clockMailAndDustReactToPlayAndFreezeWithTheRoom() {
@@ -172,20 +172,51 @@ class HouseTest {
         assertTrue(letter.y < shelf);
         int y = letter.y;
         int x = trail.x;
+        int z = trail.z;
         p.press(B);
         p.waitFor(100);
         assertEquals(y, letter.y);
         assertEquals(x, trail.x);
+        assertEquals(z, trail.z);
         p.press(B);
         p.waitFor(28);
         assertNotEquals(y, letter.y);
         assertNotEquals(x, trail.x);
+        assertNotEquals(z, trail.z);
+    }
+
+    @Test void aTurnOfTheLampLeavesItsLightInTheAir() {
+        p.press(START);
+        p.press(START);
+        var h = p.h;
+        var air = h.props.dust;
+        // Two specks in line with the lamp, one near the viewer and one
+        // at the horn's depth. Only the second passes through the cone.
+        Dust.Mote near = air.motes[0], middle = air.motes[1];
+        int litX = h.x + Light.offset(h) + 58;
+        near.x = middle.x = litX * 32;
+        near.y = middle.y = (Light.height(h) - 19) * 32;
+        near.z = 42 * 32;
+        middle.z = 0;
+        p.waitFor(1);
+        assertEquals(Dust.GOLD, middle.hue);
+        assertTrue(near.light < middle.light / 2);
+        assertTrue(near.project(near.x, 160) > middle.project(middle.x, 160));
+        int light = middle.light;
+        p.hold(LEFT, 8);
+        assertEquals(-1, h.face);
+        assertEquals(0, Light.exposure(h, middle.x >> 5, middle.y >> 5, middle.z >> 5));
+        assertEquals(Dust.GOLD, middle.hue);
+        assertTrue(middle.light < light && middle.light > light / 2);
+        assertTrue(Math.abs((middle.x >> 5) - litX) < 5);
+        p.waitFor(65);
+        assertTrue(middle.light < light / 2);
     }
 
     @Test void aNightFromTheTitleToTheLastStickerWithOneThumbButton() {
         p.record = ignored -> {
             score.update(p.h, audio);
-            if (p.h.page == ROOM && p.h.journal.step == 0) {
+            if (p.h.page == ROOM && p.h.journal.step() == 0) {
                 assertNull(Prompt.cue(p.h, Prompt.direction(p.h.tug)));
                 if (p.h.tug.phase != Tug.Phase.POP && p.h.tug.phase != Tug.Phase.SIP)
                     assertEquals(House.Tip.NONE, p.h.tip());
@@ -232,7 +263,11 @@ class HouseTest {
         p.press(DOWN);
         p.press(A);
         assertEquals(STORY, p.h.page);
-        p.press(START);
+        p.waitFor(16);
+        p.press(B);
+        assertEquals(LAB, p.h.page);
+        p.press(A);
+        p.readScene(START);
         assertEquals(RESULTS, p.h.page);
         p.press(A);
         assertEquals(PHOTO, p.h.page);
@@ -267,6 +302,9 @@ class HouseTest {
         p.h = new House(p.shelf);
         p.press(A);
         p.walkTo(164);
+        assertEquals(House.Tip.LISTEN, p.h.tip());
+        p.waitFor(p.h.whisper);
+        assertEquals(House.Tip.HOLD, p.h.tip());
         p.hold(A, 66);
         p.hold(LEFT, 170);
         var t = p.h.tug;
@@ -301,6 +339,11 @@ class HouseTest {
         p.press(B);
         assertEquals(House.Line.DOCTOR, p.h.line);
         p.press(START);
+        assertEquals(House.Line.DOCTOR, p.h.line);
+        p.waitFor(16);
+        p.press(START);
+        assertEquals(House.Line.BOAST, p.h.line);
+        p.readScene(START);
         assertEquals(RESULTS, p.h.page);
         p.h = new House(p.shelf);
         p.press(A);
@@ -326,13 +369,13 @@ class HouseTest {
         p.press(START);
         assertEquals(ROOM, p.h.page);
         assertEquals(Tug.Phase.HIDDEN, p.h.tug.phase);
-        assertEquals(2, p.h.journal.step);
+        assertEquals(2, p.h.journal.step());
         assertEquals(348, p.h.tug.home);
         assertTrue(p.h.journal.found(Room.HALL));
         p.shelf.files.put("night.sav", "Mansion/1|torn");
         p.h = new House(p.shelf);
         assertEquals(RECOVERED, p.h.status);
-        assertEquals(1, p.h.journal.step);
+        assertEquals(1, p.h.journal.step());
         assertTrue(p.h.journal.found(Room.HALL));
         p.press(A);
         p.catchOne();
@@ -340,7 +383,7 @@ class HouseTest {
     }
 
     @Test void olderReadersNeverEraseNewerProgressAndFailedWritesCanBeRetried() {
-        String future = "Mansion/3|" + "some day".repeat(40);
+        String future = "Mansion/4|" + "some day".repeat(40);
         p.shelf.files.put("night.bak", "Mansion/1|hall|0|0|0|3|0|0");
         p.shelf.files.put("night.sav", future);
         p.h = new House(p.shelf);
@@ -383,8 +426,12 @@ class HouseTest {
         p.press(A);
         assertEquals(BOOK, p.h.page);
         p.press(A);
+        assertEquals(CHALLENGE, p.h.page);
+        p.press(A);
         assertEquals(ENCORE, p.h.page);
         p.catchOne();
+        assertEquals(CHALLENGE, p.h.page);
+        p.press(B);
         assertEquals(BOOK, p.h.page);
         assertEquals(1, p.h.journal.foil);
         assertEquals(1, p.h.journal.bolts());
@@ -452,7 +499,7 @@ class HouseTest {
         p.press(START);
         h.tap(phone, 260, 126);
         var small = new MenuLayout(320, true);
-        h.tap(small, 160, 191);
+        h.tap(small, 160, small.lab.y(2));
         assertEquals(BOOK, h.page);
         h.tap(small, 144, 101);
         assertEquals(6, h.cursor);
@@ -461,7 +508,7 @@ class HouseTest {
         assertEquals(5, h.cursor);
         p.press(B);
         assertEquals(LAB, h.page);
-        h.tap(phone, 171, 157);
+        h.tap(phone, 171, phone.lab.y(0));
         assertEquals(MAP, h.page);
         h.tap(phone, 389, 18);
         h.tap(phone, 192, 62);
@@ -472,7 +519,7 @@ class HouseTest {
         h.tap(phone, 228, 63);
         assertEquals(ROOM, h.page);
         assertEquals(Room.CLOAK, h.place());
-        assertEquals(1, h.journal.step);
+        assertEquals(1, h.journal.step());
     }
 
     @Test void theCardCanPauseOrSkipWithoutStartingACatchOrReplayingAfterTheLid() {
@@ -494,25 +541,135 @@ class HouseTest {
         p.catchOne();
         assertFalse(h.tug.lid);
         assertEquals(0, h.card);
-        assertEquals(6, h.journal.step);
+        assertEquals(6, h.journal.step());
     }
 
     private void letTheHatFly(int rings) {
+        letTheHatFly(rings, false);
+    }
+
+    private void letTheHatFly(int rings, boolean fromRight) {
         p.shelf.files.put("night.sav", "Mansion/2|cloak|1|0|0|" + rings + "|0|0");
         p.h = new House(p.shelf);
         p.press(A);
+        if (fromRight) p.walkTo(225);
         p.hold(A, 66);
-        for (int i = 0; i < 200 && !p.h.tug.canHeave(); i++) p.hold(LEFT, 1);
-        p.press(LEFT | A);
+        int lean = p.h.tug.side > 0 ? LEFT : RIGHT;
+        for (int i = 0; i < 200 && !p.h.tug.canHeave(); i++) p.hold(lean, 1);
+        p.press(lean | A);
         for (int i = 0; i < 100 && p.h.tug.phase != Tug.Phase.DODGE; i++) p.waitFor(1);
         assertEquals(Tug.Phase.DODGE, p.h.tug.phase);
+        assertEquals(fromRight ? 1 : -1, Integer.signum(p.h.x - Umbrella.X));
+    }
+
+    private void aimAtStand() {
+        House h = p.h;
+        assertFalse(Umbrella.under(h.x));
+        p.waitFor(36);
+        p.hold(h.x < Umbrella.X ? RIGHT : LEFT, 11);
+        p.waitFor(Umbrella.TRACK - 47);
+        var hat = h.tug.volley.shots[0];
+        assertTrue(hat.locked());
+        assertEquals(h.x, hat.target);
+        assertTrue(h.props.umbrella.linedUp);
+        // A left-handed player has the C button at Swoosh's eye level.
+        int left = RoomView.camera(h, 320, true);
+        assertTrue(h.tug.x - left >= 75 && h.tug.x - left <= 245);
+        assertTrue(hat.windup - left >= 64 && hat.windup - left <= 256);
+    }
+
+    @Test void baitFromEitherDoorAndEscapeEitherWayForAFreshTapToFinish() {
+        for (boolean fromRight : new boolean[]{false, true}) for (int step : new int[]{LEFT, RIGHT}) {
+            letTheHatFly(1, fromRight);
+            aimAtStand();
+            House h = p.h;
+            int mark = h.x;
+            p.waitFor(Volley.WARN);
+            p.hold(step, Volley.FLIGHT);
+            assertEquals(mark, h.tug.volley.shots[0].target);
+            assertEquals(Tug.Phase.SNAG, h.tug.phase);
+            assertEquals(House.SPRING, h.sound);
+            assertEquals(1, h.tug.hits);
+            p.waitFor(Umbrella.TAUT + 6);
+            assertEquals(Prompt.Cue.TAP, Prompt.cue(h, 0));
+            p.press(START);
+            p.waitFor(120);
+            p.press(B);
+            assertEquals(1, new House(p.shelf).journal.step());
+            p.press(step == LEFT ? A : C);
+            assertEquals(Tug.Phase.HEAVE, h.tug.phase);
+            assertEquals(h.tug.needed, h.tug.hits);
+            p.waitFor(Tug.HEAVE + Tug.SIP + Tug.POP);
+            var saved = new House(p.shelf).journal;
+            assertEquals(2, saved.step());
+            assertEquals(1, saved.courage);
+            assertEquals(2, saved.bolts());
+            assertEquals(2, saved.foil);
+        }
+    }
+
+    @Test void campingOnTheStandStillHurtsAndAHeldButtonLetsTheOpeningPass() {
+        letTheHatFly(1);
+        aimAtStand();
+        p.waitFor(Volley.WARN + Volley.FLIGHT);
+        assertTrue(p.h.tug.volley.loose());
+        assertEquals(House.Tip.RING, p.h.tip());
+        letTheHatFly(1);
+        aimAtStand();
+        p.hold(LEFT, 18);
+        p.hold(A, Volley.WARN + Volley.FLIGHT - 18 + Umbrella.TAUT);
+        assertEquals(Tug.Phase.SNAG, p.h.tug.phase);
+        assertEquals(Prompt.Cue.LIFT, Prompt.cue(p.h, 0));
+        p.hold(A, Umbrella.WINDOW);
+        assertEquals(Tug.Phase.PULL, p.h.tug.phase);
+        assertEquals(1, p.h.tug.hits);
+        assertEquals(0, p.h.tug.misses);
+        assertEquals(1, p.h.journal.courage);
+        assertTrue(p.h.tug.gold);
+        // A missed opportunity is still a winnable two-pull fight.
+        int pulls = 0;
+        for (int i = 0; i < 750 && p.h.page == ROOM; i++) {
+            var t = p.h.tug;
+            assertNotEquals(Tug.Phase.DODGE, t.phase);
+            int lean = t.side < 0 ? RIGHT : LEFT;
+            if (t.canHeave() && t.goldAge == 13) {
+                pulls++;
+                p.press(lean | A);
+            } else p.hold(lean, 1);
+        }
+        assertEquals(2, pulls);
+        assertEquals(House.Line.SCARF, p.h.line);
+        assertEquals(2, new House(p.shelf).journal.step());
+    }
+
+    @Test void aPlayerCanDiscoverTheShortcutInAScarfRematch() {
+        p.shelf.files.put("night.sav", "Mansion/2|cloak|1|0|0|3|0|0");
+        p.h = new House(p.shelf);
+        p.press(A);
+        p.catchOne(26); // ordinary dodge, no gold ribbon
+        assertEquals(0, p.h.journal.foil);
+        p.press(START);
+        p.press(DOWN);
+        p.press(DOWN);
+        p.press(A);
+        p.press(A);
+        assertEquals(CHALLENGE, p.h.page);
+        p.press(A);
+        assertEquals(ENCORE, p.h.page);
+        p.reelIn(66, true);
+        assertEquals(CHALLENGE, p.h.page);
+        assertEquals(3, p.h.journal.ribbons());
+        var saved = new House(p.shelf).journal;
+        assertEquals(2, saved.foil);
+        assertEquals(2, saved.step());
+        assertEquals(2, saved.bolts());
     }
 
     @Test void aMarkedHatLocksOntoTheRugAndAMovingPlayerCanSaveTheLastRing() {
         letTheHatFly(1);
         House h = p.h;
         var shot = h.tug.volley.shots[0];
-        p.waitFor(Volley.LIFT);
+        p.waitFor(Umbrella.TRACK);
         int mark = h.x;
         assertEquals(mark, shot.target);
         assertTrue(shot.locked());
@@ -520,7 +677,7 @@ class HouseTest {
                 piece.kind == RoomProps.Kind.RED_HAT && piece.shot == shot));
         p.press(START);
         p.waitFor(120);
-        assertEquals(Volley.LIFT, shot.age);
+        assertEquals(0, shot.sinceLock());
         p.press(B);
         p.hold(RIGHT, 13);
         assertTrue(h.x > mark + Volley.RADIUS);
@@ -544,17 +701,18 @@ class HouseTest {
 
     @Test void missingAThrownRingCostsOneAndTheLastOneTakesYouToTea() {
         letTheHatFly(3);
-        p.waitFor(180);
+        p.waitFor(Umbrella.TRACK + Volley.WARN + Volley.FLIGHT + Volley.BOUNCE);
         assertEquals(Tug.Phase.PULL, p.h.tug.phase);
         assertEquals(2, p.h.journal.courage);
         assertEquals(2, new House(p.shelf).journal.courage);
         letTheHatFly(1);
-        p.waitFor(210);
+        p.waitFor(Umbrella.TRACK + Volley.WARN + Volley.FLIGHT + Volley.BOUNCE);
         assertEquals(House.Line.TEA, p.h.line);
+        p.waitFor(20);
         p.press(A);
         assertEquals(LAB, p.h.page);
         assertEquals(3, p.h.journal.courage);
-        assertEquals(1, p.h.journal.step);
+        assertEquals(1, p.h.journal.step());
     }
 
     @Test void thePreviewSaveKeepsItsFoilAndContinuesThroughTheGallery() {
@@ -572,6 +730,6 @@ class HouseTest {
         assertEquals(8, loaded.journal.collected());
         assertEquals(15, loaded.journal.foil);
         assertEquals(2, loaded.journal.bolts());
-        assertTrue(p.shelf.files.get("night.sav").startsWith("Mansion/2|"));
+        assertTrue(p.shelf.files.get("night.sav").startsWith("Mansion/3|"));
     }
 }

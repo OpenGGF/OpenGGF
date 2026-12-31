@@ -124,24 +124,24 @@
   "story.idea": "계속 움직여! 좋은 생각이 났어!",
   "story.catch": "소닉! 받아!",
   "story.bench": "난 부엌에 있을게. 나팔이 울리면 나야.",
-  "story.porter": "손님, 외투를 맡아 드릴까요? 그림자는 벌써 맡아 뒀습니다.",
-  "story.scarf": "꼬리가 두 개야? 나도 두 개야. 양쪽 먼지를 한꺼번에 털 수 있지.",
+  "story.porter": "세 번째 그림자요? 제 겁니다. 속삭인 건 시계예요. 설마 대답하셨나요?",
+  "story.scarf": "어떤 아이가 내 양 끝을 묶었어. 오늘이 풀어져 버리면 안 된대.",
   "story.part": "황동 너트가 다섯 개야! 더 긴 호스를 달 수 있어. 부엌에서 보자.",
   "story.hose": "다 달았어! 식당에 있는 커다란 은색 뚜껑에 써 봐.",
   "story.lid": "내가 아끼는 뚜껑이! 한 접시 더 먹으려면 나부터 잡아야지!",
-  "story.supper": "시계가 열세 번 울렸어! 한 번 울릴 때마다 한 명씩 몸이 투명해져.",
-  "story.folio": "쉿! 이 족보는 반납일이 지났어요. 저 고글 쓴 애가 책을 안 돌려줬거든요.",
-  "story.goggles": "어디서 많이 본 장갑인데… 잠깐! 이거 족보야, 손님 명단이야?",
+  "story.supper": "시계에 대답하면 가장 좋아하는 한 시간을 빼앗겨. 우린 그 시간이 남긴 흔적이야!",
+  "story.folio": "고글 쓴 아이가 시계 설계도를 빌렸어. 대출 카드에 그린 별이 보여?",
+  "story.goggles": "한쪽 끝이 휘었네! 초대장 경고문 밑에도 똑같은 별이 있어.",
   "story.second": "오르간이 혼자 연주해! 부엌에 너트 다섯 개를 가져와. 쌍둥이 릴을 달자.",
   "story.reel": "한 명에 릴 하나씩! 두 무용수가 다 나타나면 놓아.",
-  "story.duet": "그 사람이 딱 한 시간만 돌라고 태엽을 감아 줬어. 지난 화요일에 말이야.",
-  "story.mirror": "그 사람 타임머신으로 내일을 봤어. 빨래는 그대로더라.",
-  "story.stoker": "저 기계가 끓어 넘치고 있어! 빨리 부엌에 너트를 가져다줘.",
+  "story.duet": "생일 축하곡을 연주했더니 한 번만 더 춤추고 싶대. 그게 지난 화요일이야.",
+  "story.mirror": "거울에 고글이 보이지? 박사가 사라져도 아이는 그대로야.",
+  "story.stoker": "저 기계는 물을 거꾸로 끓여! 차를 따랐더니 눈덩이가 나오잖아.",
   "story.wheel": "회전 바퀴를 한 바퀴 돌리면 열쇠가 빠질 거야. 금빛이 될 때까지 기다려!",
   "story.key": "내가 시계태엽을 감았는데 오히려 내가 감겼잖아! 어서 꺼내 줘!",
-  "story.doctor": "당연히 내가 보냈지! 내 발명품에서 날 꺼내 줄 녀석이 너 말고 누가 있겠냐?",
-  "story.boast": "손님 한 명당 한 시간씩. 하루가 25시간이면 내가 얼마나 많은 일을 하겠느냐!",
-  "story.rebuke": "내 손님들 시간을 훔치고, 유령으로 만들고, 내 이름으로 서명까지 했어?",
+  "story.doctor": "내가 고모 이름으로 서명했지. 내 발명품을 부수는 덴 네가 최고잖아!",
+  "story.boast": "일할 시간이 한 시간 더 생겨! 작은 추억 하나면 돼. 내가 직접 시험해 봤지.",
+  "story.rebuke": "일을 더 하겠다고 그 시간을 줬단 말이니? 이리 오렴, 요 철부지야.",
   "story.dishes": "한 시간 더 줄게, 얘야. 설거지할 그릇은 부엌에 있단다.",
   "story.kind": "물기는 내가 닦을게. 누가 더 빠른지 볼까?",
   "story.tea": "차 한잔해. 네가 잡은 손님은 여기 다 무사히 있어. 그 방에 다시 가 보자.",
@@ -160,7 +160,7 @@
   "desk.title": "언제든 놀러 와. 차 끓여 놓을게.",
   "desk.hint": "부엌에서 긴 호스를 달자.",
   "desk.lid": "큰 은색 뚜껑에 긴 호스를 써 보자.",
-  "desk.lock": "앞방에서 손님들을 찾아봐.",
+  "desk.lock": "먼저 이 방의 유령을 모두 잡아",
   "desk.complete": "불이 다 켜졌어. 스티커도 다 모았어?",
   "help.hide": "불을 끄고",
   "help.hide_body": "눈에 다가가 {key} 버튼을 꾹 눌러 불빛을 가려. 유령이 나오면 손을 떼! 금빛까지 기다리면 시간이 늘어나. 너무 늦으면 도망가!",
@@ -222,6 +222,7 @@
   "note.laundry": "오른쪽 양말이야. 왼쪽은 먼저 떠났어.",
   "note.boiler": "아주 작은 찻잔 한 잔 분량만 끓여.",
   "note.tower": "소원을 빌어 봐! 한 시간 더 달라는 건 안 돼.",
+  "long.drop": "지금 나가면 링 하나를 잃어.",
   "@mod.name": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
@@ -1002,14 +1003,14 @@
   "@story.porter": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "8a8db88e19ad209c9344287f316196e8d060eaa6ecd26f7247599602800eb619",
+      "sourceHash": "540964eccbd35b283d5dea573a5d4424482fd3a218a700ab657d1fac3d7685f3",
       "reviewed": false
     }
   },
   "@story.scarf": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "0b4ee30fe083f49a57025dc7e0c0e83e503c0645e6cf88e77c827b061952efce",
+      "sourceHash": "7845c985857b5326d74a289bee5805213ef5244f6e80273f51f63d3e56b8a7d8",
       "reviewed": false
     }
   },
@@ -1037,21 +1038,21 @@
   "@story.supper": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "ba3e39a9356f3d4afa77eb07522d7d7ffe4939979697513c4ae48926d1c01bf4",
+      "sourceHash": "f3bbefa41ad09027605d121a0fd65e1ddf0c31b36ddf217a4031196739b5bc85",
       "reviewed": false
     }
   },
   "@story.folio": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "3f2d02c91645f37185211612291e664bd02b1d389a7733cf0a07c2a7bf47fc73",
+      "sourceHash": "d4bef0f5a0ce0d4f64204ca5bb31f89909dd0b37046d3db0359e84b96dba1efd",
       "reviewed": false
     }
   },
   "@story.goggles": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "2796fe51cc8150a24d99ce8dcc9c33b26e19671931b3138ae8ef052eba441f5f",
+      "sourceHash": "77b1d288cf4364a4b9c0f53276c75736d4bed9bb7f503587c49e025cd37cf3f9",
       "reviewed": false
     }
   },
@@ -1072,21 +1073,21 @@
   "@story.duet": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "dbda0d4617e957fc4b17bb54dc7101c0bfb9e2dbc092507197b52a9eda4251a4",
+      "sourceHash": "6c2df398ab83e41a8123ecd32a0188e4f0a0d94e98c7ce7aa432dca671133ba7",
       "reviewed": false
     }
   },
   "@story.mirror": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "e3e9c4b6fb7c9048167fd7192d3ac4c1b119c8b913cffd43e98200b6151ab224",
+      "sourceHash": "88f47807c9c7217fbcf280f2e7bb4b390f4e7eddfd079510346a51065afc400b",
       "reviewed": false
     }
   },
   "@story.stoker": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "074617f6f5de39b0f9f11b132b77b984387bce8b1bdf02ac260da364b1c04468",
+      "sourceHash": "7b70e0c904ee16e82f983568fba76777341b779ffc8aedfe4f2bfdfe19cc94fc",
       "reviewed": false
     }
   },
@@ -1107,21 +1108,21 @@
   "@story.doctor": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "8dd095680f7e6713e0bd22741343b85a674c465d1ae5b545e59f96e230b0a523",
+      "sourceHash": "ea3b9d7eee3489efe390eceda205d963e25a5d6c6957d24c4c323b86c2c3267e",
       "reviewed": false
     }
   },
   "@story.boast": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "f6e708917764e6938d519f80f63d9ea0b119e66406f6817869327c2202889d4e",
+      "sourceHash": "fbba37f9c85c69f987df9f41f9f7b6e5ddfe74a5a0fa1553537a336c6054e1ae",
       "reviewed": false
     }
   },
   "@story.rebuke": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "a50428a4bfa0a00f74e66eba28aec37118b01343860bd0a8ff4884c15984c9e8",
+      "sourceHash": "18c2942722f4ded96a4e5b85630bd42345e33a7acb930e1e5824b2d8c872b43c",
       "reviewed": false
     }
   },
@@ -1254,7 +1255,7 @@
   "@desk.lock": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "b7c36150c9ff042e8bd28d1093c5aa16ef7fdad96d4c33e557e30313c68db272",
+      "sourceHash": "f20793516b43c6fb35910bffe780363985def65c553e635ecaad244daaa57d4e",
       "reviewed": false
     }
   },
@@ -1794,6 +1795,653 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "48a51a0e278a3fe796d3081c77c9ee356f1c0538755836b608ead0fbf1cd48c0",
+      "reviewed": false
+    }
+  },
+  "fit.title": "장착품",
+  "fit.empty": "기본 나팔",
+  "fit.apply": "달기",
+  "fit.on": "장착 중",
+  "fit.bare": "기념품을 나팔에 달아 봐. 여기서 무료로 바꿀 수 있어.",
+  "fit.cloak": "한 판에 한 번 공격을 막아 줘. 무실수 배지는 받을 수 없어.",
+  "fit.parlour": "빛을 비출 시간은 늘지만 황금빛일 때 빨리 당겨야 해.",
+  "fit.music": "황금빛이 오래가. 너무 일찍 누르면 릴이 더 오래 멈춰.",
+  "fit.laundry": "발에 힘이 빨리 들어가지만 어두울 땐 천천히 걸어.",
+  "tip.fitting": "부엌에 새 장착품이 있어!",
+  "tip.bait": "황동판을 노려!",
+  "tip.snap": "명중!",
+  "feat.title": "도전 과제",
+  "feat.gold": "황금빛으로 비추고 재빨리 당기기",
+  "feat.clean": "모자·피해·미끄럼·이른 입력 없이",
+  "feat.porter": "황금빛이 되기 전에 핍에게 빛을 비춰.",
+  "feat.scarf": "우산꽂이를 겨냥해. 목도리가 걸리면 당겨!",
+  "feat.service": "주전자를 판에 떨어뜨려 다음 공격을 막아.",
+  "feat.folio": "책을 판에 맞히면 마지막에 조용히 있을 필요 없어.",
+  "feat.duet": "악보 두 장이 같은 곳에 떨어지게 해.",
+  "feat.mirror": "양말을 판에 맞혀. 거품이 일면 당겨!",
+  "feat.stoker": "톱니바퀴를 판에 맞혀 증기를 막아.",
+  "feat.clock": "가운데 표시를 판에 맞춰. 종이 울리면 당겨!",
+  "@fit.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "262d9e5fcb3cf06ff0c1f2ead2ba41abf2a601dd73a08e389dfa893c6ca6e588",
+      "reviewed": false
+    }
+  },
+  "@fit.empty": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5188aa63d089044c26ae171097553579c551cb5fbc7a769c91632b00cea4c83b",
+      "reviewed": false
+    }
+  },
+  "@fit.apply": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6491c2dd40109c54d3dd8a1dab1e7d857b07dd57761c237e451587c8fc73c89f",
+      "reviewed": false
+    }
+  },
+  "@fit.on": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "baff181d9dbb4d8a02a1c17af0e6012bc7a2a19e89416ba4a35f2ffc8a97ba65",
+      "reviewed": false
+    }
+  },
+  "@fit.bare": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "689e64d0c32bf66e3565625bf1cdd2b3ae93e1a8cfe3b0c43ae8a204cb748ecf",
+      "reviewed": false
+    }
+  },
+  "@fit.cloak": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cba8862a7071a8cee60be6409bcaee8c61246a1b0fd506d666206fa090a0215e",
+      "reviewed": false
+    }
+  },
+  "@fit.parlour": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "42f78d28443e09f4adcc3ed2a36a1bf1c112e7f4c86b2a51dd7da083b72f221a",
+      "reviewed": false
+    }
+  },
+  "@fit.music": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "207beac450a5850d393069cf971edd2565da832847faad48ff784b5a45eacea0",
+      "reviewed": false
+    }
+  },
+  "@fit.laundry": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5a2ea6f66b810e5534ea30def6dceaaaf27e3804c66fdc9917979fb3dbc10825",
+      "reviewed": false
+    }
+  },
+  "@tip.fitting": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cc7913d9b3ece449f4f51ac10289f2891a904fa964a63e4977a36ec7aa8714b4",
+      "reviewed": false
+    }
+  },
+  "@tip.bait": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "75eacb2ff5b709bb3154f210fdf54986ec8395a02a97ca864677c9aa0112d4eb",
+      "reviewed": false
+    }
+  },
+  "@tip.snap": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fd2adacb28144b6e49ec9d96374134f2c8ece9d678d666f03eec5455c79ecb85",
+      "reviewed": false
+    }
+  },
+  "@feat.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "91908a50f9c70feaa610b3c385c7a272e620a7ea93c5ad90d45729f2c64b42b0",
+      "reviewed": false
+    }
+  },
+  "@feat.gold": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5a21daa414c609fd813cd3c19744ba24637336012565596f85bab9e7efa330f8",
+      "reviewed": false
+    }
+  },
+  "@feat.clean": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9994b0e2cd7aad4894d7d9d64a69c580904b2d3c61e4ed3bcf83fe4fa66675d3",
+      "reviewed": false
+    }
+  },
+  "@feat.porter": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8a16e3bb2b03670a8b148714fe949c8f308879323ab3469bb91904e6782e7716",
+      "reviewed": false
+    }
+  },
+  "@feat.scarf": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a4b79d33ee02a8a3e31839aaac014a67347046b556a50c1eaabdb6e18b221e2e",
+      "reviewed": false
+    }
+  },
+  "@feat.service": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f5eea0d57d69294aa3464fa73b303596cbc08de6d6e3212df9b8079b68a030e7",
+      "reviewed": false
+    }
+  },
+  "@feat.folio": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9de68325c7bc24c6d543501c371b24d2d5bb7102e98b1f2ba764cec22b99a1c3",
+      "reviewed": false
+    }
+  },
+  "@feat.duet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "621ecace54fa396c37af0e0623733fb8ca6c00620d30150fbd39f6c4c55ac1df",
+      "reviewed": false
+    }
+  },
+  "@feat.mirror": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bbaf52dda59e2f69370753f743abb63a620ad13f09e12ec4793b4752a710a79b",
+      "reviewed": false
+    }
+  },
+  "@feat.stoker": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a39f7ce26fdd9099d25066bd918ddeb4cd2e77feb72320458e8d33ce8a322a4c",
+      "reviewed": false
+    }
+  },
+  "@feat.clock": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "51137f6217d8d2a26a45476902208b760c22015c40d6928018cf541b3e1a088f",
+      "reviewed": false
+    }
+  },
+  "who.boy": "고글 쓴 아이",
+  "who.both": "둘이 동시에",
+  "story.watch": "소닉, 봐! 내 시계만 한 시간 앞서 갔어.",
+  "story.cake": "아이 하나에게 생일 케이크를 열네 개나! 초에 불을 켤 때마다 어제가 돼.",
+  "story.warning": "하지만 맨 마지막 줄은… 내가 안 썼어. 내 자리는 또 왜 두 개나 있지?",
+  "story.missing": "시계에 뭘 줬어, 박사?",
+  "story.empty": "그게… 기억이 안 나.",
+  "story.quiet": "또 불러! 저녁 종이 보일 때까지 아무것도 누르지 마. 보이면 울려!",
+  "story.bed": "잘 시간이야, 우리 푸딩!",
+  "story.minutes": "딱 5분만 더!",
+  "story.crayon": "경고는 내가 썼어. 네가 돌아와 촛불을 끌 때까지 기다렸어.",
+  "story.spoons": "내 생일! 숟가락으로 바늘을 단 시계를 만들었지. 저녁 시간이 영원히 계속됐으면 했어.",
+  "story.return": "어! 시계가 다시 맞아. 다들 한 시간을 되찾았어.",
+  "story.postcard": "미래의 나에게. 누군가와 한 시간 더 있고 싶으면 그냥 더 있다 가라고 해 봐.",
+  "story.ps": "추신. 이번엔 숟가락은 내가 챙길게.",
+  "ui.turn": "뒤집기",
+  "tip.listen": "나팔 소리가 안 나면 대답하지 마!",
+  "tip.moved": "움직였어! 눈을 따라가!",
+  "bell.tails": "테일즈…",
+  "bell.ring": "저녁 종 치기",
+  "story.last": "너트 다섯 개야! 부엌으로 와! 시계가 제 발명가의 콧수염을 붙잡았어!",
+  "@who.boy": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "327b4edb484809573e89469adf38c783a553355716d4bad7a772fc662f6b858c",
+      "reviewed": false
+    }
+  },
+  "@who.both": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c204418da984ff91b5650caddabe57e96b8a199696ea2b66879bf0250c3a1d79",
+      "reviewed": false
+    }
+  },
+  "@story.watch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "65910ff685ffb51e3c27b60860b7465381f8bcfc22683232ae843b02a575521d",
+      "reviewed": false
+    }
+  },
+  "@story.cake": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b2b054ff2438cce5365cdc05af85d2dd723c71d1d5ade3848dcba764ae2ced13",
+      "reviewed": false
+    }
+  },
+  "@story.warning": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c233ea8fd57c47d6d8d9b03db4e5dff5d0665756bc8898e71fb129bbdb30fda2",
+      "reviewed": false
+    }
+  },
+  "@story.missing": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b4c0716fe6c0b1da7d26adbb7d09dcb4bd5526f7de2e6f634f22ad20e70f2b60",
+      "reviewed": false
+    }
+  },
+  "@story.empty": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2731309a8d25dcbbf97b8794dda90ff5042e50fceba134e1fcae26fbe6dab451",
+      "reviewed": false
+    }
+  },
+  "@story.quiet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "18f2aba5d265ed2513991be2481d05ebeca85e38445c9b34bfe6683dbc0bd32b",
+      "reviewed": false
+    }
+  },
+  "@story.bed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dae134ee4b9917b759648995087d17cb86b28844a8c5ef4b36ef4c051901b4ae",
+      "reviewed": false
+    }
+  },
+  "@story.minutes": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "16771f2662cece5e0945fab7466bd1f208e86c076e1ed991759898da12f7428f",
+      "reviewed": false
+    }
+  },
+  "@story.crayon": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a67cc67b88f967ad1d0a4a8f9a585ff4cccaa56136d328219382456c25901d72",
+      "reviewed": false
+    }
+  },
+  "@story.spoons": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e4782b9d1b545bca4436b4712b507fc072eb40d1367d13165bf5c1a5c51a4802",
+      "reviewed": false
+    }
+  },
+  "@story.return": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e1c0a12815a16b2800e16862e2e8b50c2dc03fef65860636a94e737bc2030aaf",
+      "reviewed": false
+    }
+  },
+  "@story.postcard": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2d8b6ba2c2116bf1abec408402d366a87393603245a0e4098daab677405dff46",
+      "reviewed": false
+    }
+  },
+  "@story.ps": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ed72ad22bbfc2fa69067096b6a98c34af7f2c6a69abd8ca7b8bb27f6e40069ed",
+      "reviewed": false
+    }
+  },
+  "@ui.turn": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b2ddd08da425d5cc5668a5b6c0c8108629519c4470ed499e6dec0860f547b2f9",
+      "reviewed": false
+    }
+  },
+  "@tip.listen": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c43d265d67677b48bb5b11e1fe176f2218937e9b4f305a0566c191566025add4",
+      "reviewed": false
+    }
+  },
+  "@tip.moved": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "42c62bbbcc0f7209d9072f111ac76f4c06ae50cfd29003cde37373122c122bcb",
+      "reviewed": false
+    }
+  },
+  "@bell.tails": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ed6a7e0da972e636a85a5062d9ee6903c60ff384f9e5d6ae6391901d43841dcb",
+      "reviewed": false
+    }
+  },
+  "@bell.ring": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "576ce55db8648ba1b977d39164bbf9a9d4c40735511376997145571449d3b343",
+      "reviewed": false
+    }
+  },
+  "@story.last": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8ee5d351b505c62672eda14efcfc15fce82c5e5623ae32bccaecd0e7af8dfbf8",
+      "reviewed": false
+    }
+  },
+  "ui.extras": "저녁 식사 후",
+  "ui.records": "추가 게임 기록을 덮어쓸까? 이야기는 그대로 남아.",
+  "ui.failed": "기록을 저장하지 못했어. 다시 시도하거나 계속 플레이해.",
+  "ui.guests": "첫 손님을 잡으면 스티커북을 열 수 있어.",
+  "ui.stamps": "손님마다 도전 과제가 있어. 스티커 하나에 배지 세 개를 모아 봐.",
+  "long.title": "기나긴 밤",
+  "long.lock": "이야기를 끝내면 문이 열려.",
+  "long.intro": "문 여섯 개를 지나면 시계가 있어. 어려운 쪽은 한 시간을 더 줘. 실수 없이 잡으면 링 하나를 되찾아.",
+  "long.hint": "일곱 번의 대결로 열세 시간을 되찾아.",
+  "long.ready": "마지막 문에서 이어서 해.",
+  "long.hours": "시간",
+  "long.best": "최고 기록",
+  "long.wins": "승리",
+  "long.plain": "보통 대결",
+  "long.steam": "첫 증기에 숙여",
+  "long.hush": "처음엔 조용히",
+  "long.ambush": "바로 피해",
+  "long.fray": "미끄러지면 링 하나를 잃어",
+  "long.extra": "한 번 더 당기기",
+  "long.gale": "유령이 더 세게 당겨",
+  "long.finale": "마지막 한 시간…",
+  "long.win": "드디어 아침이야!",
+  "long.full": "열세 시간 전부!",
+  "long.out": "링이 없어!",
+  "long.try": "다시 하기",
+  "long.begin": "시작",
+  "seek.title": "숨바꼭질",
+  "seek.hint": "잘 봐. 불이 꺼지면 물건 하나가 바뀔 거야.",
+  "tip.study": "선반을 기억해",
+  "tip.find": "어떤 게 바뀌었지?",
+  "tip.oops": "다른 걸 골라 봐",
+  "tip.spotted": "찾았다!",
+  "tip.done": "방 완료!",
+  "cue.ready": "불 끄기",
+  "cue.pick": "선택",
+  "cue.next": "다음",
+  "@ui.extras": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fc19cabc35b6980866062e57eb7d840d7c371c35f162151bdc73a6bcfeb90459",
+      "reviewed": false
+    }
+  },
+  "@ui.records": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8bc6b078e728b2956c18d7323267014ce0230047f8ab638531875dcbcc07c21a",
+      "reviewed": false
+    }
+  },
+  "@ui.failed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3d8509dc6c075e92a2c6f3ddcc4f6aac3df5a1e8dd788492a9a0029a9f6fb605",
+      "reviewed": false
+    }
+  },
+  "@ui.guests": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1356fe6d49538bc3e7b8210a5c39d82c9a60ceac0d115ff25e4e005471e58d73",
+      "reviewed": false
+    }
+  },
+  "@ui.stamps": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "191399d668ec947c4b95f508fea483f724e0727a2e48ba764c6538c776e528e0",
+      "reviewed": false
+    }
+  },
+  "@long.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a6dceea11167159b0665456045feab6e2a7c2cc60d12b4c259ef11eccf98cd26",
+      "reviewed": false
+    }
+  },
+  "@long.lock": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "82c88d768bbd92313ea25395243b61356488d8c6fe9b6c3a93ba071f8e9b510e",
+      "reviewed": false
+    }
+  },
+  "@long.intro": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8744396ff0fac24c1432f1a97ec2aaf37428cfd8776b6e912a5a00af04ee4924",
+      "reviewed": false
+    }
+  },
+  "@long.hint": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "23eed4444409064acd1ebb4ec9f8285e0de605abdb10fe6c8478eb50508012b2",
+      "reviewed": false
+    }
+  },
+  "@long.ready": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3ee249b43070f7b94bb8801af5aec47d9af53bb948bf086fc8e9c457f24f9e22",
+      "reviewed": false
+    }
+  },
+  "@long.hours": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "71e760081ea152d68928aca70d5ad431b81b84203a64f7402769b103f3102516",
+      "reviewed": false
+    }
+  },
+  "@long.best": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "18efc063503f06d9ff1aa769d33a19401d0b2477e6f4ba4dccdf041389382d25",
+      "reviewed": false
+    }
+  },
+  "@long.wins": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "95e9d26d2627b29ad6f9a0c6cfb9687bf220fc2d920aea451ba9da829a0225ca",
+      "reviewed": false
+    }
+  },
+  "@long.plain": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f3407e1dd44aba7ee7b7dc3fc29640ab4a91730e03e2f14f038bc75a127cab93",
+      "reviewed": false
+    }
+  },
+  "@long.steam": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7e67203a117c1f0ebcf83965a4afd215bc543f2ed6af2b382a4c10b65d1c1f33",
+      "reviewed": false
+    }
+  },
+  "@long.hush": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8b6f6693e0a556b8138ef5af302a328132c96da57ff23af7e835f3cc8f3bc0e3",
+      "reviewed": false
+    }
+  },
+  "@long.ambush": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "12d52a4278cda5161fce0c9ed28e7c34330d355e3b9711afa586197dc93d2439",
+      "reviewed": false
+    }
+  },
+  "@long.fray": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "234e3d98e564943835857872665524817e8dcaccd8f0b55f0392b0d8344d3ba7",
+      "reviewed": false
+    }
+  },
+  "@long.extra": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bbe3778daa3f36b3df81d5618e52f7d797e01cd00668b2af72fbd89052400f02",
+      "reviewed": false
+    }
+  },
+  "@long.gale": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "28f86c10478f3b251ece634f92f451728ed3fe6f4e3e01ee0d9ff4cf7c037da7",
+      "reviewed": false
+    }
+  },
+  "@long.finale": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0ab99b75e043a60bcdb60f04134df03bb4a609c3a5a0e3c5e8c06e33314ac46b",
+      "reviewed": false
+    }
+  },
+  "@long.win": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7911a8faa97c75c3a50599e73bd2906c48b07303d2ee53b17ebf21b612e68204",
+      "reviewed": false
+    }
+  },
+  "@long.full": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8ac24e948e396bac9b3b05b165937ffc05f4149a4fa14f440b910ac71d242cf9",
+      "reviewed": false
+    }
+  },
+  "@long.out": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d0126a0d7715ef06c7a7374f67e7fcdd877fb4a898e511b27272b80d864b2d0b",
+      "reviewed": false
+    }
+  },
+  "@long.try": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d18ca5fae5e4d6589bf2cc1e0c754cf7ff20af30691a58e602a3672ac737d03b",
+      "reviewed": false
+    }
+  },
+  "@long.begin": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ba955376b532c38a5ad5cfa83c0cfafa7c4014f8a72bee223afff070ed9ad882",
+      "reviewed": false
+    }
+  },
+  "@seek.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "53a729a495a2207aceeeeed87f1f9799c5626451791b6c37fa7411d1c9c92833",
+      "reviewed": false
+    }
+  },
+  "@seek.hint": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "53471dd85e8c23266ad177865c059d586d8e557a868fe7f588273affdc8a2295",
+      "reviewed": false
+    }
+  },
+  "@tip.study": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "342967cf06be0d2d508919c52912e66ac7f7e7cb053dc4d55487fa259f19299c",
+      "reviewed": false
+    }
+  },
+  "@tip.find": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e0f03bd4fabf5482c8f0fa25957f94182dd709ecdf74ab8f28c717a5060214e2",
+      "reviewed": false
+    }
+  },
+  "@tip.oops": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bcade4df29592a25e652d8be0d29c373a5d308d5182e4ccfab63f5ed002345b8",
+      "reviewed": false
+    }
+  },
+  "@tip.spotted": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "900197b9350c703cf3fd6690952a8b1982c632364ab031efebbd2e5a72bfa93c",
+      "reviewed": false
+    }
+  },
+  "@tip.done": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cd023a99270b961f951dbc684f5b84fcfdb2e7eab3957fb0cfc907fb4457bbfa",
+      "reviewed": false
+    }
+  },
+  "@cue.ready": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f95fb3b9583bf05678eee2627d4ec73411a5d6db0ad4fed6243b61186a8fe35c",
+      "reviewed": false
+    }
+  },
+  "@cue.pick": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bdb011ee8e19168fc00875d23e23261c32479ea4ebb6627a12c26aec55530db3",
+      "reviewed": false
+    }
+  },
+  "@cue.next": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8386170ca9d02971fb2f017899f39487a292d6b9c443a09e5f5dc99d6e94fb5f",
+      "reviewed": false
+    }
+  },
+  "@long.drop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b2a4fa64d4496fc30641a993cf7fc7f21dd8b51fff1ffd4b6dd5c524b6945ab",
       "reviewed": false
     }
   }

@@ -9,7 +9,7 @@ class TugTest {
     private final Tug tug = new Tug();
 
     private void start(Tug.Guest guest, boolean lesson, int wait) {
-        tug.hide(guest, 205, lesson, 0, false);
+        tug.hide(guest == SCARF ? Room.TEA : House.encore(guest), guest, 205, lesson, 0, false);
         assertFalse(tug.begin(10, 1));
         assertFalse(tug.begin(105, -1));
         assertTrue(tug.begin(105, 1));
@@ -131,7 +131,7 @@ class TugTest {
     }
 
     @Test void reachingGoldAtTheWallThenDroppingThePadCannotFreezeARegularFight() {
-        tug.hide(PORTER, 96, false, 0, false);
+        tug.hide(Room.HALL, PORTER, 96, false, 0, false);
         assertTrue(tug.begin(32, 1));
         for (int i = 0; i < 35; i++) tug.step(0, true, false, false);
         for (int i = 0; i < 200 && !tug.canHeave(); i++) tug.step(-1, false, false, false);
@@ -155,9 +155,9 @@ class TugTest {
     }
 
     @Test void lidNeedsTheExtensionAndTheChefDoesNotAlwaysCross() {
-        tug.hide(SERVICE, 258, false, 0, true);
+        tug.hide(Room.DINING, SERVICE, 258, false, 0, true);
         assertFalse(tug.begin(180, 1));
-        tug.hide(SERVICE, 258, false, Journal.HOSE, true);
+        tug.hide(Room.DINING, SERVICE, 258, false, Journal.HOSE, true);
         assertTrue(tug.begin(100, 1));
         for (int i = 0; i < 35; i++) tug.step(0, true, false, false);
         tug.step(0, false, false, false);
@@ -174,9 +174,9 @@ class TugTest {
     @Test void theSecondHornWaitsForBothDancersAndTheWheelNeedsAnotherTurn() {
         for (var guest : new Tug.Guest[]{DUET, CLOCK}) {
             int required = guest == DUET ? Journal.REEL : Journal.WHEEL;
-            tug.hide(guest, 218, false, required - 1, false);
+            tug.hide(House.encore(guest), guest, 218, false, required - 1, false);
             assertFalse(tug.begin(110, 1));
-            tug.hide(guest, 218, false, required, false);
+            tug.hide(House.encore(guest), guest, 218, false, required, false);
             assertTrue(tug.begin(110, 1));
             for (int i = 0; i < tug.charge - 2; i++) tug.step(0, true, false, false);
             tug.step(0, false, false, false);
