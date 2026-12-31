@@ -60,6 +60,9 @@ under the matching area heading; see the
 
 ## Mods
 
+- You can now play **Typing of the Hedgehog** with the first releases of
+  **Sonic 1** and **Sonic 2**. Both story chapters used to stop at “RAIL FAULT”.
+  Thanks to Amar Aliji for reporting this!
 - The hills and water on **Putt Putt Paradise**'s title screen now move
   smoothly. They used to jump along eight pixels at a time. Thanks to
   Raiscan for spotting this!
