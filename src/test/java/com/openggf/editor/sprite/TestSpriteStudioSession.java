@@ -13,6 +13,8 @@ import com.openggf.level.objects.creation.CreationDefinition.Loop;
 import com.openggf.level.objects.creation.CreationDefinition.Role;
 import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationPalette;
+import com.openggf.level.objects.creation.SwoopVolley;
+import static com.openggf.level.objects.creation.CreationBehaviour.Option.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -56,6 +58,30 @@ class TestSpriteStudioSession {
                 text.append(color == 0 ? "." : Integer.toHexString(color));
             }
         return text.toString();
+    }
+
+    @Test
+    void flyingBossCanSwapBothVolleysAndReuseItsOwnArtWithoutLinkingToItself() {
+        starter("snail");
+        var fly = SpriteStudioBehaviours.choose(studio.creation().behaviour(), SpriteStudioBehaviours.Choice.FLY);
+        studio.behaviour(fly.withActions(fly.actions().set(BOSS, 1).set(ATTACK, 4)));
+        var settings = SpriteStudioBehaviours.settings(studio.creation(), studio.library(), false);
+        var attack = settings.stream().filter(row -> row.control() == SpriteStudioBehaviours.Control.CHOICE).findFirst().orElseThrow();
+        studio.behaviour(attack.step().apply(1));
+        var swoop = studio.creation().behaviour();
+        assertTrue(SwoopVolley.enabled(swoop));
+        var rows = SpriteStudioBehaviours.settings(studio.creation(), studio.library(), false);
+        var sides = rows.stream().filter(row -> row.control() == SpriteStudioBehaviours.Control.CHOICE).toList();
+        assertEquals(3, sides.size());
+        assertEquals(SwoopVolley.FLY, sides.get(1).step().apply(1).actions().get(LEFT_VOLLEY));
+        assertEquals(SwoopVolley.REST, sides.get(2).step().apply(1).actions().get(RIGHT_VOLLEY));
+        assertEquals(studio.creation().id(), rows.stream().filter(row -> row.control() == SpriteStudioBehaviours.Control.SPRITE)
+                .findFirst().orElseThrow().sprite());
+        assertEquals("", swoop.actions().target());
+        assertTrue(studio.library().usersOf(studio.creation().id()).isEmpty());
+        assertEquals(1, SpriteStudioBehaviours.choose(swoop, SpriteStudioBehaviours.Choice.HOP).actions().get(ATTACK));
+        assertThrows(IllegalArgumentException.class, () -> swoop.withActions(swoop.actions().set(BOSS, 0)));
+        assertThrows(IllegalArgumentException.class, () -> swoop.actions().set(RIGHT_VOLLEY, 4));
     }
 
     @Test
