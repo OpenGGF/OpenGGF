@@ -25,7 +25,7 @@ import static org.lwjgl.glfw.GLFW.*;
  * Replay the Hard Boss Rush controller proofs from #1608 through the real hosted scene.
  * The input files in /inputs/bossrush contain D-pad and jump holds starting at launch.
  * Use -Dopenggf.test.allBossRushInputs=true for every runner, fight and width,
- * plus two continuous cartridge runs at 320 pixels.
+ * plus one complete 320-pixel run per cartridge.
  */
 class TestBossRushHardInputs extends BossRushSceneFixture {
     private record Run(String runner, String unit, int width) { }
@@ -84,6 +84,8 @@ class TestBossRushHardInputs extends BossRushSceneFixture {
                 assertTrue(missing.remove(recording.run), () -> "Duplicate or invalid " + recording);
             }
             assertTrue(missing.isEmpty(), () -> "Missing " + missing);
+            // Check the full route against the current catalogue even on ROM-free CI.
+            circuit(game);
         }
     }
 
@@ -93,13 +95,17 @@ class TestBossRushHardInputs extends BossRushSceneFixture {
                 || selected.contains(recording.run));
     }
 
-    private static Stream<Recording> withCircuit(String game, Run... regular) throws IOException {
-        var units = select(game, regular);
-        if (!Boolean.getBoolean("openggf.test.allBossRushInputs")) return units;
+    private static Recording circuit(String game) throws IOException {
         var circuit = recordings(game + "-full");
         var all = String.join("+", BossRushTestDriver.customUnits(game, "sonic"));
         assertEquals(List.of(new Run("sonic", all, 320)), circuit.stream().map(Recording::run).toList());
-        return Stream.concat(units, circuit.stream());
+        return circuit.getFirst();
+    }
+
+    private static Stream<Recording> withCircuit(String game, Run... regular) throws IOException {
+        var units = select(game, regular);
+        if (!Boolean.getBoolean("openggf.test.allBossRushInputs")) return units;
+        return Stream.concat(units, Stream.of(circuit(game)));
     }
 
     static Stream<Recording> firstGame() throws IOException {
@@ -116,7 +122,7 @@ class TestBossRushHardInputs extends BossRushSceneFixture {
     }
 
     static Stream<Recording> thirdGame() throws IOException {
-        return select("s3k", new Run("knuckles", "AIZ1K", 320), new Run("tails", "AIZ2", 800),
+        return withCircuit("s3k", new Run("knuckles", "AIZ1K", 320), new Run("tails", "AIZ2", 800),
                 new Run("sonic", "FBZ2+HANG", 800), new Run("sonic", "GIANT+CHASE", 800),
                 new Run("tails", "GIANT+CHASE", 496), new Run("sonic", "DDZ", 800));
     }

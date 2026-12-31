@@ -325,6 +325,8 @@ of the 2026-11-29 frame-deadline probe kit.
 
 ## Test harness helpers
 
+- [Hard Boss Rush controller replays](../src/test/java/com/openggf/TestBossRushHardInputs.java) check the #1608 encounter catalogue and play [D-pad and jump recordings](../src/test/resources/inputs/bossrush) through the hosted scene. With verified cartridges, use the [full replay command](../docs/architecture/designs/2026-12-12-boss-rush-cartridges.md#how-to-check-a-change) to include a continuous run per game.
+
 - [Compute report](testing/report_compute.py) reads local agent-run telemetry for the selected checkout roots. It totals queued job-hours, sampled CPU time and memory overruns without listing commands or thread IDs. See [batching and queue diagnosis](testing/README.md#batching-and-queue-diagnosis).
 
 - [Trace fleet summary](testing/summarize_trace_torture.py) joins the installed fixture paths to a single queued sweep. Use `--reports target/trace-reports --require-complete` to check for missing, incomplete or divergent replays. Add `--cold-list target/cold.list` to select the cartridge levels and bonus stages for separate [standalone checks](../docs/guide/contributing/trace-replay.md#verifying-the-installed-fleet). See the [December 2026 five-game check](../docs/architecture/validation/trace/2026-12-14-five-game-trace-validation.md).

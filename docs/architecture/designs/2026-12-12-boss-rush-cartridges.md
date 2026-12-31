@@ -105,11 +105,14 @@ cover 59 encounter IDs and 113 legal runner and encounter combinations.
   cartridges, replay all 306 cold starts, including both splits for each linked
   pair, with `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestBossRushHardInputs -Dopenggf.test.allBossRushInputs=true test`.
   Check all 339 splits, one launch per unit, zero deaths, retries and debug inputs.
-  The three Doomsday recordings hold each button combination for at least
-  eight ticks and leave at least 16 ticks between boost presses. Check fuel
-  and readability on a real pad as well.
-  Three additional runs carry the same controller through Labyrinth, Scrap
-  Brain and Final Zone without a reset. Ordinary test runs replay a smaller sample.
+  Three more runs carry the same controller through Labyrinth, Scrap Brain
+  and Final Zone. At 320 pixels the suite also plays each complete Sonic route
+  from launch to results, with 7, 11 and 31 fights respectively. The
+  [31-fight run](../../../src/test/resources/inputs/bossrush/hard-s3k-full.txt)
+  carries the escape into The Doomsday without resetting the controller.
+  In The Doomsday, each combination lasts at least eight ticks and boost
+  presses are at least 16 ticks apart. Check fuel and readability on a real
+  pad as well. Ordinary test runs replay a smaller sample.
 - For continuity use `python3 tools/testing/maven_queue.py -Dmse=off '-Dtest=TestBossRushIsland#hardThroughResults' -Dopenggf.test.allBossRushRoutes=true -Dopenggf.test.trackWidth=496 test`.
   Repeat at 320 and 800. This covers all eleven legal game and runner choices
   with assisted contacts. It checks entrances, transitions, resource rules and
