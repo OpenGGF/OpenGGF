@@ -117,7 +117,8 @@ class TestBossRushHardInputs extends BossRushSceneFixture {
 
     static Stream<Recording> thirdGame() throws IOException {
         return select("s3k", new Run("knuckles", "AIZ1K", 320), new Run("tails", "AIZ2", 800),
-                new Run("sonic", "FBZ2+HANG", 800), new Run("sonic", "DDZ", 800));
+                new Run("sonic", "FBZ2+HANG", 800), new Run("sonic", "GIANT+CHASE", 800),
+                new Run("tails", "GIANT+CHASE", 496), new Run("sonic", "DDZ", 800));
     }
 
     @ParameterizedTest @MethodSource("firstGame") @RequiresRom(SonicGame.SONIC_1)
