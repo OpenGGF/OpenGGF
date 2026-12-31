@@ -11,7 +11,8 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT;
  * F12 takes a screenshot. A debug tool bound to the same key needs left Shift
  * as well, so one press never does both.
  *
- * <p>Only the left Shift counts: the right one is player two's default jump.
+ * <p>Only the left Shift counts: the right one is player two's default jump. It is
+ * read from the keyboard itself, because a replay or a gamepad can stand in for a key.
  */
 public final class ScreenshotKey {
     private ScreenshotKey() {
@@ -20,7 +21,7 @@ public final class ScreenshotKey {
     /** True when F12 asks for a picture, including with Shift held while debug tools are off. */
     public static boolean screenshotPressed(InputHandler input, boolean debugToolsEnabled) {
         return input.isKeyPressed(GLFW_KEY_F12)
-                && !(debugToolsEnabled && input.isKeyDown(GLFW_KEY_LEFT_SHIFT));
+                && !(debugToolsEnabled && input.isPhysicalKeyDown(GLFW_KEY_LEFT_SHIFT));
     }
 
     /** A debug tool's own key: left Shift for F12, no modifier for any other key. */
@@ -39,6 +40,6 @@ public final class ScreenshotKey {
     /** An overlay toggle's key: left Shift for F12, any modifier or none for other keys. */
     static boolean overlayTogglePressed(InputHandler input, int keyCode) {
         return input.isKeyPressed(keyCode)
-                && (keyCode != GLFW_KEY_F12 || input.isKeyDown(GLFW_KEY_LEFT_SHIFT));
+                && (keyCode != GLFW_KEY_F12 || input.isPhysicalKeyDown(GLFW_KEY_LEFT_SHIFT));
     }
 }
