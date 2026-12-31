@@ -90,8 +90,8 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
   `draw` and `close`. It must draw the same picture for the same frame, so a replay,
   a rewind or a swap can't upset it. `PlainLook` draws all three 3D displays; only the number of
   track lines differs.
-- **Characters and counters come from the ROM** through the frame, so a modded or
-  donated character works in every display. No Sega art ships in the engine.
+- **Characters and counters come from the ROM** through the frame, so Knuckles, Miles and
+  a mod's characters work in every display. No Sega art ships in the engine.
 - **A switch moves nothing.** The 3D displays keep the original's proportions and
   its places for the counters, so only the track's movement and detail change. A
   television showed the game's pixels a quarter wider than that.
@@ -174,8 +174,8 @@ console's 320-dot modes make of 256 columns.
 
 Choose **Settings → Display → Picture → S2 Special Stage display**, or press H during a
 stage. `tools/special-stage-looks/look.sh film` films any part of a recorded stage as
-one display or two side by side, and `look.sh check` runs the checks above in about a
-minute.
+one display or two side by side, also with another team or a mod's characters, and
+`look.sh check` runs the checks above in about a minute.
 
 ## The prototypes
 

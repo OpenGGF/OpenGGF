@@ -16,6 +16,7 @@ import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.mods.code.DevelopmentPatchLoader;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -65,6 +66,9 @@ import static org.lwjgl.opengl.GL33.glGetQueryObjecti64;
  * --no-video        stills and measurements only
  * --states          write a checksum of the whole stage after every row to states.csv
  * --hud-edge        put the counters at the edges, as the player's HUD setting can
+ * --team CODES      play it as someone else, such as knuckles or tails,sonic. The run goes its own way then
+ * --mod JAR         with a mod, whose characters --team can name, such as mica-and-talon:mica
+ * --japanese        with Japanese graphics, where Tails is called Miles
  * --timings         report the processor and graphics time of the pictures, and of switches by themselves
  * </pre>
  */
@@ -82,7 +86,9 @@ public final class SpecialStageLookCaptureTool {
     private int width = 1280, height = 720;
     private int from = -1, to = Integer.MAX_VALUE, swap, slow = 1, crf = 16;
     private final Set<Integer> stills = new TreeSet<>();
-    private boolean audio, music = true, sfx = true, video = true, states, timings, hudAtEdge;
+    private boolean audio, music = true, sfx = true, video = true, states, timings, hudAtEdge, japanese;
+    private String team;
+    private Path mod;
 
     private GameLoop loop;
     private GraphicsManager graphics;
@@ -124,6 +130,9 @@ public final class SpecialStageLookCaptureTool {
                 case "--states" -> states = true;
                 case "--hud-edge" -> hudAtEdge = true;
                 case "--timings" -> timings = true;
+                case "--team" -> team = args[++i];
+                case "--mod" -> mod = Path.of(args[++i]);
+                case "--japanese" -> japanese = true;
                 default -> throw new IllegalArgumentException("Unknown option " + args[i]);
             }
         }
@@ -139,9 +148,14 @@ public final class SpecialStageLookCaptureTool {
         WidescreenAspect aspect = Arrays.stream(WidescreenAspect.values())
                 .min((a, b) -> Double.compare(Math.abs(a.pixelWidth() - shape), Math.abs(b.pixelWidth() - shape))).orElseThrow();
         logicalWidth = aspect.pixelWidth();
-        List<String> team = SpecialStageRecording.team(recording);
+        List<String> players = team == null ? SpecialStageRecording.team(recording)
+                : List.of(team.split(",")[0], team.contains(",") ? team.substring(team.indexOf(',') + 1) : "");
         try (HeadlessGameBoot boot = new HeadlessGameBoot(width, height, aspect.pixelWidth(), 224)) {
-            configure(aspect, team);
+            configure(aspect, players);
+            if (mod != null) {
+                var loaded = DevelopmentPatchLoader.openJar(mod);
+                boot.setLaunchModuleDecorator((module, request) -> new GameplayCaptureSession.DevelopmentResolverScope().decorate(loaded, module, request));
+            }
             Path rom = TraceToolRomLocations.resolve("s2", GameServices.configuration(), Path.of(""));
             loop = boot.boot(rom, 0, 0);
             graphics = GameServices.graphics();
@@ -151,7 +165,7 @@ public final class SpecialStageLookCaptureTool {
         }
     }
 
-    private void configure(WidescreenAspect aspect, List<String> team) {
+    private void configure(WidescreenAspect aspect, List<String> players) {
         SonicConfigurationService config = GameServices.configuration();
         config.clearSessionOverrides();
         config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
@@ -163,8 +177,9 @@ public final class SpecialStageLookCaptureTool {
         config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, false);
         config.setSessionOverride(SonicConfiguration.LIVE_REWIND_ENABLED, false);
         config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
-        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, team.get(0));
-        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, team.get(1));
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, players.get(0));
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, players.get(1));
+        config.setSessionOverride(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, japanese);
         config.setSessionOverride(SonicConfiguration.AUDIO_ENABLED, audio);
         config.setSessionOverride(SonicConfiguration.AUDIO_MUSIC_VOLUME, music ? 100 : 0);
         config.setSessionOverride(SonicConfiguration.AUDIO_SFX_VOLUME, sfx ? 100 : 0);

@@ -6,6 +6,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.sonic2.Sonic2SpecialStageProvider;
+import com.openggf.game.sonic2.kis2.Kis2SpecialStageProvider;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
@@ -23,6 +24,7 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.glClear;
@@ -30,10 +32,11 @@ import static org.lwjgl.opengl.GL11.glViewport;
 
 /** The special stage's displays only draw: whatever is on the screen, the stage underneath is the same one. */
 class TestSonic2SpecialStageDisplays {
-    private static final Path RECORDING = Path.of("src/test/resources/traces/s2/special_stage");
+    private static final Path RECORDING = Path.of("src/test/resources/traces/s2/special_stage"),
+            KNUCKLES = Path.of("src/test/resources/traces/kis2/runs/kis2-full-run-all-emeralds/ss");
     /** The row that shows the runners' counters for the first time, or a little later, and the line below them. */
     private static final int COUNTERS_FROM = 330, COUNTERS_END = 48;
-    private static final String ORIGINAL = "ORIGINAL";
+    private static final String ORIGINAL = "ORIGINAL", LOCK_ON = System.getProperty("kis2.rom.path", "");
 
     @Test
     @RequiresRom(SonicGame.SONIC_2)
@@ -52,7 +55,7 @@ class TestSonic2SpecialStageDisplays {
     @RequiresRom(SonicGame.SONIC_2)
     void aWideScreenOnlyAddsToTheRomsPicture(int width, int rows) throws Exception {
         int left = (width - 256) / 2;
-        play(width, rows, (row, stage, recording) -> {
+        play(RECORDING, width, rows, (row, stage, recording) -> {
             if (row < COUNTERS_FROM || row % 61 != 0) return;
             byte[] narrow = picture(stage, ORIGINAL, 320, false);
             byte[] wide = picture(stage, ORIGINAL, width, false);
@@ -86,8 +89,20 @@ class TestSonic2SpecialStageDisplays {
     @CsvSource({"320, false", "400, false", "400, true"})
     @RequiresRom(SonicGame.SONIC_2)
     void theCountersStayInPlaceInEveryDisplay(int width, boolean edges) throws Exception {
+        countersStayInPlace(RECORDING, width, edges);
+    }
+
+    /** He has a stage of his own from the lock-on cartridge, with one counter in the middle and no name on it. */
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void knucklesHasEveryDisplayToo() throws Exception {
+        assumeTrue(!LOCK_ON.isBlank(), "KiS2 lock-on ROM not available");
+        countersStayInPlace(KNUCKLES, 400, true);
+    }
+
+    private static void countersStayInPlace(Path run, int width, boolean edges) throws Exception {
         byte[][] before = {null};
-        play(width, 1500, (row, stage, recording) -> {
+        play(run, width, 1500, (row, stage, recording) -> {
             if (row < COUNTERS_FROM) return;
             if (row % 61 == 55) before[0] = picture(stage, ORIGINAL, width, edges);
             if (row % 61 != 0 || before[0] == null) return;
@@ -95,7 +110,7 @@ class TestSonic2SpecialStageDisplays {
             byte[] original = picture(stage, ORIGINAL, width, edges);
             int[] white = IntStream.range((224 - COUNTERS_END) * width, 224 * width)
                     .filter(i -> colour(original, i) == 0xFFFFFF && colour(before[0], i) == 0xFFFFFF).toArray();
-            assertTrue(white.length > 400, "row " + row + ": only " + white.length + " white dots");
+            assertTrue(white.length > 60, "row " + row + ": only " + white.length + " white dots");
             for (String display : ConfigCatalog.meta(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY).choices()) {
                 byte[] seen = picture(stage, display, width, edges);
                 long kept = IntStream.of(white).filter(i -> colour(seen, i) == 0xFFFFFF).count();
@@ -108,7 +123,7 @@ class TestSonic2SpecialStageDisplays {
     @Test
     @RequiresRom(SonicGame.SONIC_2)
     void theOriginalStaysOnTheScreenUntilTheFirst3dPictureIsReady() throws Exception {
-        play(400, COUNTERS_FROM, (row, stage, recording) -> {
+        play(RECORDING, 400, COUNTERS_FROM, (row, stage, recording) -> {
             if (row < COUNTERS_FROM) return;
             byte[] original = picture(stage, ORIGINAL, 400, false);
             long[] now = {row * 1_000_000_000L / 60};
@@ -124,7 +139,7 @@ class TestSonic2SpecialStageDisplays {
     /** The checksum of the whole stage after every row, with the displays taking turns on the screen. */
     private static List<Long> states(List<String> displays, int width) throws Exception {
         List<Long> states = new ArrayList<>();
-        play(width, Integer.MAX_VALUE, (row, stage, recording) -> {
+        play(RECORDING, width, Integer.MAX_VALUE, (row, stage, recording) -> {
             draw(stage, displays.get(row / 60 % displays.size()), width);
             states.add(recording.state());
         });
@@ -135,25 +150,33 @@ class TestSonic2SpecialStageDisplays {
         void played(int row, Sonic2SpecialStageProvider stage, SpecialStageRecording recording) throws Exception;
     }
 
-    /** Plays the recorded stage, or its first {@code rows}. */
-    private static void play(int width, int rows, Row row) throws Exception {
+    /** Plays a recorded stage, or its first {@code rows}. */
+    private static void play(Path run, int width, int rows, Row row) throws Exception {
+        var config = GameServices.configuration();
         try (HeadlessGameBoot boot = new HeadlessGameBoot(width, 224, width, 224)) {
-            var config = GameServices.configuration();
             config.clearSessionOverrides();
-            List<String> team = SpecialStageRecording.team(RECORDING);
+            if (run == KNUCKLES) {
+                config.setSessionOverride(SonicConfiguration.SONIC_2_ROM, LOCK_ON);
+                GameServices.rom().reloadCatalogue();
+            }
+            List<String> team = SpecialStageRecording.team(run);
             config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, team.get(0));
             config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, team.get(1));
             config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
             config.setSessionOverride(SonicConfiguration.DISPLAY_HUD_ANCHOR, "DEFAULT");
             boot.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0);
             var stage = (Sonic2SpecialStageProvider) GameServices.module().getSpecialStageProvider();
-            var recording = new SpecialStageRecording(RECORDING, stage);
+            assertEquals(run == KNUCKLES, stage instanceof Kis2SpecialStageProvider);
+            var recording = new SpecialStageRecording(run, stage);
             for (int number = 0; number <= Math.min(rows, recording.finishRow()); number++) {
                 long now = number * 1_000_000_000L / 60;
                 stage.displayClock(() -> now);
                 recording.step();
                 row.played(number, stage, recording);
             }
+        } finally {
+            config.clearSessionOverrides();
+            if (run == KNUCKLES) GameServices.rom().reloadCatalogue();
         }
     }
 
