@@ -4,6 +4,7 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.sonic2.Sonic2Rng;
@@ -501,7 +502,12 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
 
     private void handleFace(AbstractPlayableSprite player) {
         handleHoveringAndHits();
-        if (player != null && player.isHurt()) {
+        // Obj89_Main_HandleFace (s2.asm:65160-65189), fixBugs = 0. Rewriting
+        // $31 every hurt tick holds the cursor until both players recover.
+        // The fixed branch latches the request once and laughs immediately.
+        if (GameplayRunRouting.usesPublishedRacingBehaviour(services())
+                ? player != null && player.isHurt()
+                : Sonic2BossAnimation.anyPlayerHurt(services(), player)) {
             bossAnim[3] = 0x31;
         }
         if (state.invulnerabilityTimer == getInvulnerabilityDuration() - 1) {

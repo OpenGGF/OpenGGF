@@ -12,6 +12,11 @@ under the matching area heading; see the
   him, laughs when you or a partner get hurt and looks singed as his ship
   explodes. He still takes a while to notice the first hit, just like on
   the Mega Drive. Thanks to MILES for spotting this!
+- We found a few more of Eggman’s missing reactions in **Sonic 2**.
+  Watch him grin when the drills catch you in **Mystic Cave**, or wince
+  when you hit him in **Metropolis**. He also notices when your partners
+  get hurt in **Emerald Hill**, **Chemical Plant** and **Aquatic Ruin**.
+  Races keep the old expressions in all six fights.
 
 - In **Sonic 3 & Knuckles**, you can now see the explosions when you break
   the giant robot’s fingers in **Death Egg** and when you beat it. Thanks

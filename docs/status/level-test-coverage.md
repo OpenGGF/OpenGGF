@@ -456,6 +456,12 @@ the burnt face through takeoff and the published racing animation. The
 400-pixel solo capture exercises contact and defeat. Other widths, donor
 routes and a full team fight with rewind remain open.
 
+`TestSonic2BossFaces` checks the drawn mappings for partner damage in
+Emerald Hill, Chemical Plant and Aquatic Ruin Act 2, the drill grin in
+Mystic Cave Act 2 and the laugh, hit and defeat in Metropolis Act 3.
+These are focused object checks. Full team, viewport, donor and rewind
+coverage of those fights remains open.
+
 S2 Emerald Hill Act 2 has separate Stageplay pose coverage.
 `TestStageplayObjectCastRom` captures all seven managed boss parts including
 the off-camera drill, checks the visual proxy and seeks away and back.
