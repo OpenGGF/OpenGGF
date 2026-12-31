@@ -8,6 +8,10 @@ import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.StaticFixup;
 import com.openggf.game.sonic1.events.Sonic1LevelEventManager;
+import com.openggf.game.sonic1.constants.Sonic1Constants;
+import com.openggf.level.Level;
+import com.openggf.level.LevelPatch;
+import com.openggf.level.MutableLevel;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
@@ -46,9 +50,16 @@ public class TestSonic1LevelInitProfile {
             var stock = assertInstanceOf(Sonic1PatternAnimator.class,
                     GameServices.level().getAnimatedPatternManager()).capture();
 
-            boot.setModuleDecorator(base -> new DelegatingGameModule(base, "test:wrapped") {});
+            boot.setModuleDecorator(base -> new DelegatingGameModule(base, "test:wrapped") {
+                @Override public Level transformDecodedLevel(Level source) {
+                    // Even a patch for another zone snapshots Green Hill.
+                    return LevelPatch.empty().forZone(Sonic1Constants.ZONE_MZ)
+                            .apply(super.transformDecodedLevel(source));
+                }
+            });
             boot.reboot(rom, 0, 0);
             var level = GameServices.level();
+            assertInstanceOf(MutableLevel.class, level.getCurrentLevel());
             assertEquals(4, level.getLevelGamestate().getTimerFrames());
             var wrapped = assertInstanceOf(Sonic1PatternAnimator.class, level.getAnimatedPatternManager());
             assertArrayEquals(stock.handlerCounters(), wrapped.capture().handlerCounters());

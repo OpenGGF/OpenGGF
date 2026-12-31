@@ -21,8 +21,9 @@ under the matching area heading; see the
 - With some mods enabled, Sonic 1’s level timer started four frames late and
   Green Hill’s waterfalls and flowers were out of step. They now match the
   unmodded game.
-- Fixed the timing of Super Sonic’s colour change and restored the stars
-  that went missing during transformations in Sonic 3 & Knuckles with some mods enabled.
+- With some mods enabled in Sonic 3 & Knuckles, Super Sonic now changes
+  colour at the right time and the stars behind him appear again when
+  he runs at speed.
 
 ## Setup
 
