@@ -32,6 +32,20 @@ public final class GameplayRunRouting {
                 && services.runPolicy().deathRestart() != GameplayRunPolicy.DeathRestart.STOCK;
     }
 
+    /**
+     * Select the original simulation for the lifetime of this recording's world.
+     * OpenGGF recordings also use BK2 input, so the replay launcher owns this
+     * decision, independently of input format and hardware timing admission.
+     */
+    public static void beginOriginalRecordingReplay(WorldSession world) {
+        world.originalRecordingReplay = true;
+    }
+
+    public static boolean usesOriginalCutsceneBehaviour(ObjectServices services) {
+        var world = services.worldSession();
+        return (world != null && world.originalRecordingReplay) || usesPublishedRacingBehaviour(services);
+    }
+
     /** Capture the host before a cartridge change. The worker must not read the live world. */
     public static Consumer<WorldSession> carrySceneRun(WorldSession source) {
         boolean ordinarySceneRun = source.ordinarySceneRun;

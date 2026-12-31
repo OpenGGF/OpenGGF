@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.RuntimeArtAdmissionLease;
 import com.openggf.game.RuntimeArtAdmissionOwnerKind;
@@ -1035,7 +1036,7 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
         if (player == null || player.isControlLocked()) {
             return;
         }
-        player.setControlLocked(true);
+        CutsceneControl.lockInput(player);
         player.clearLogicalInputState();
     }
 

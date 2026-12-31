@@ -17,7 +17,7 @@ public final class SuperStateInternalAccess {
     }
 
     public static void toggleDebugForm(AbstractPlayableSprite playable) {
-        if (playable.isCpuControlled()) return;
+        if (playable.isCpuControlled() || CutsceneControl.active(playable)) return;
         var form = playable.getSuperStateController();
         if (form == null) return;
         if (form.isSuper()) form.debugDeactivate();
