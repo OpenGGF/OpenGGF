@@ -716,7 +716,9 @@ public class BatchedPatternRenderer {
             glVertexAttribPointer(ATTRIB_PALETTE, 1, GL_FLOAT, false, 0, 0L);
             glEnableVertexAttribArray(ATTRIB_PALETTE);
 
+            if (gm.pitStopDraw != null) gm.pitStopDraw.beforeDraw("batched");
             glDrawArrays(GL_TRIANGLES, 0, patternCount * 6);
+            if (gm.pitStopDraw != null) gm.pitStopDraw.afterDraw();
 
             // Cleanup state
             glDisableVertexAttribArray(ATTRIB_POSITION);

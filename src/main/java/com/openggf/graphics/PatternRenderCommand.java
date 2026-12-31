@@ -589,7 +589,9 @@ public final class PatternRenderCommand implements GLCommandable {
 
         shaderProgram.setPresentationColor(presentationHue,presentationOpacity,presentationTint);
         try {
+            if (graphicsManager.pitStopDraw != null) graphicsManager.pitStopDraw.beforeDraw("direct");
             glDrawArrays(vertexCount == 4 ? GL_TRIANGLE_FAN : GL_TRIANGLES, 0, vertexCount);
+            if (graphicsManager.pitStopDraw != null) graphicsManager.pitStopDraw.afterDraw();
         }
         finally { shaderProgram.setPresentationColor(0,1); }
 

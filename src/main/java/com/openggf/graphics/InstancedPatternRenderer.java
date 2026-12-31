@@ -902,7 +902,9 @@ public class InstancedPatternRenderer {
                 triangles.draw(instanceBuffer, instanceCount);
             } else {
                 uploadInstances(attribs);
+                if (gm.pitStopDraw != null) gm.pitStopDraw.beforeDraw("instanced");
                 glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, instanceCount);
+                if (gm.pitStopDraw != null) gm.pitStopDraw.afterDraw();
             }
 
             glBindBuffer(GL_ARRAY_BUFFER, 0);

@@ -56,6 +56,7 @@ public class GraphicsManager {
 
     private volatile PaletteTextureOwner paletteTextures = new PaletteTextureOwner(this);
     private PatternAtlas patternAtlas;
+    PitStopRecorder pitStopSubmission, pitStopDraw;
     private com.openggf.debug.PerformanceProfiler profiler;
 
 	private static final int ATLAS_PAGE_SIZE = 256 * PatternAtlas.TILE_SIZE;
@@ -369,6 +370,7 @@ public class GraphicsManager {
 		PatternAtlas.Entry entry = patternAtlas != null ? patternAtlas.getEntry(patternId) : null;
 
 		Integer paletteTextureId = resolveEffectivePatternPaletteTextureId();
+		if (pitStopSubmission != null) pitStopSubmission.tile(entry, paletteTextureId);
 
 		if (entry == null || paletteTextureId == null) {
 			return;
@@ -409,6 +411,7 @@ public class GraphicsManager {
 		ensurePatternAtlas();
 		var entry=patternAtlas==null?null:patternAtlas.getEntry(patternId);
 		Integer palette=resolveEffectivePatternPaletteTextureId();
+        if (pitStopSubmission != null) pitStopSubmission.tile(entry, palette);
 		if(entry==null||palette==null||rowStart>=rowEnd) return;
 		flushPatternBatch();
 		var command=PatternRenderCommand.obtainRows(entry,palette,paletteIndex,hFlip,vFlip,priority,0,0,rowStart,rowEnd,this);
@@ -1060,6 +1063,7 @@ public class GraphicsManager {
 		PatternAtlas.Entry entry = patternAtlas != null ? patternAtlas.getEntry(patternId) : null;
 
 		Integer paletteTextureId = resolveEffectivePatternPaletteTextureId();
+		if (pitStopSubmission != null) pitStopSubmission.tile(entry, paletteTextureId);
 
 		if (entry == null) {
 			return;
@@ -1134,6 +1138,7 @@ public class GraphicsManager {
 		var entry = patternAtlas.getEntry(first);
 		var renderer = instancedPatternRenderer;
 		if (!renderer.admitPattern(entry)) return false;
+		if (pitStopSubmission != null) pitStopSubmission.solidTiles(columns * rows);
 		// The mapping uses one palette. Flipping a constant index cannot change the result.
 		renderer.appendAdmittedPattern(entry, palette, false, false, false, x, y, columns * 8, rows * 8);
 		return true;
@@ -1205,6 +1210,7 @@ public class GraphicsManager {
 		ensurePatternAtlas();
 		PatternAtlas.Entry entry = patternAtlas != null ? patternAtlas.getEntry(patternId) : null;
 		Integer paletteTextureId = resolveEffectivePatternPaletteTextureId();
+		if (pitStopSubmission != null) pitStopSubmission.tile(entry, paletteTextureId);
 		if (entry == null || paletteTextureId == null) {
 			return;
 		}

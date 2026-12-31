@@ -16,7 +16,7 @@ import java.util.List;
  * instances own their routine, rider contact, mapping and palette. */
 final class RunwayLedge {
     static final int LEFT = RunHandle.StopView.LEFT_PLATFORM;
-    private static final int RIGHT = RunHandle.StopView.RIGHT_PLATFORM;
+    static final int RIGHT = RunHandle.StopView.RIGHT_PLATFORM;
     private final SupplyPlatform profile;
     private final PatternDesc[] terrain;
     private final int top;

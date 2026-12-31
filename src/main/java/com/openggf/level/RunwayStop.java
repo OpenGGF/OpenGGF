@@ -6,6 +6,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.internal.NativeArenaCameraFraming;
 import com.openggf.game.mutators.MonitorContent;
 import com.openggf.graphics.PaletteUploadPresentation;
+import com.openggf.graphics.PitStopRecorder;
 import com.openggf.level.objects.MutatorPlacementClassifier.SignPiece;
 import com.openggf.level.objects.AbstractMonitorObjectInstance;
 import com.openggf.level.objects.ObjectManager;
@@ -49,6 +50,7 @@ public final class RunwayStop {
     private short previousMinY, previousMinYTarget;
     private boolean loweredMinY;
     private boolean leaving;
+    private boolean sampled;
     private int lastCameraX;
     private int followStep = RELEASE_STEP;
     private static final int RELEASE_STEP = 2;
@@ -340,6 +342,15 @@ public final class RunwayStop {
         boolean shader = graphics.isUseSpritePriorityShader();
         int occlusion = graphics.getCurrentSpriteTileOcclusionPaletteMask();
         graphics.flushPatternBatch();
+        PitStopRecorder sample = null;
+        // Wait until both mounts are in the picture. Never sample the separate puff pass.
+        if (!sampled && includeBoxes && ledge != null && left() + RunwayLedge.LEFT >= 0
+                && left() + RunwayLedge.RIGHT < CameraPresentationAccess.width(level.camera)) {
+            sampled = true;
+            sample = PitStopRecorder.begin(graphics, level.gameModule.getGameId().code()
+                    + " zoneIndex=" + level.getCurrentZone() + " act=" + (level.getCurrentAct() + 1)
+                    + " left=" + left() + " floor=" + floorY());
+        }
         try {
             if (!shader) graphics.setUseSpritePriorityShader(true);
             graphics.setCurrentSpriteHighPriority(false);
@@ -363,6 +374,7 @@ public final class RunwayStop {
         } finally {
             try { graphics.flushPatternBatch(); }
             finally {
+                if (sample != null) sample.end();
                 graphics.setCurrentSpriteTileOcclusionPaletteMask(occlusion);
                 if (!shader) graphics.setUseSpritePriorityShader(false);
             }
