@@ -1,9 +1,9 @@
 package com.openggf.game.sonic2.specialstage.look.modern;
 
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeImage;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeTarget;
-import com.openggf.game.sonic2.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookTarget;
 
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -67,7 +67,7 @@ final class Actors implements AutoCloseable {
         /** The first and the last solid pixel of every line that has one: x, x, y. */
         final int[] ends;
 
-        Outline(HalfpipeImage image) {
+        Outline(LookImage image) {
             pixels = image.pixels;
             int[] entry = new int[256], end = new int[image.height * 3];
             boolean[] met = new boolean[256];
@@ -113,8 +113,8 @@ final class Actors implements AutoCloseable {
     private final List<Shelf> shelves = new ArrayList<>();
     private long now;
     /** The pictures this frame shows, and those of them that are still to be painted. */
-    private final Map<HalfpipeImage, Manner> wanted = new LinkedHashMap<>();
-    private final List<HalfpipeImage> missing = new ArrayList<>();
+    private final Map<LookImage, Manner> wanted = new LinkedHashMap<>();
+    private final List<LookImage> missing = new ArrayList<>();
     /** The palette entries that any picture so far has used, and their colours in this frame. */
     private final int[] met = new int[HalfpipeFrame.PALETTE_COLOURS];
     private int metCount;
@@ -125,7 +125,7 @@ final class Actors implements AutoCloseable {
     private final Floats queue = new Floats();
     /** The colours of this frame, with the ROM's fades and without. */
     private float[] palette, plainPalette;
-    private HalfpipeTarget target;
+    private LookTarget target;
     private boolean outlined;
 
     // How the next picture is drawn; see reset().
@@ -173,7 +173,7 @@ final class Actors implements AutoCloseable {
      * Start a frame. The finished picture is faded as a whole, so the ROM's own colours go in
      * unfaded. Then {@link #want} every picture the frame will show, and {@link #paint}.
      */
-    void begin(HalfpipeFrame frame, HalfpipeTarget newTarget, int screenHeight) {
+    void begin(HalfpipeFrame frame, LookTarget newTarget, int screenHeight) {
         palette = frame.palette;
         plainPalette = frame.plainPalette;
         target = newTarget;
@@ -201,7 +201,7 @@ final class Actors implements AutoCloseable {
         for (int i = 0; i < palette.length; i++) palette[i] = i * 37 % 256 / 255f;
         byte[] pixels = new byte[64 * 64];
         for (int i = 0; i < pixels.length; i++) pixels[i] = (byte) (i / 5 % 48);
-        HalfpipeImage image = new HalfpipeImage(-1, 64, 64, 32, 32, pixels);
+        LookImage image = new LookImage(-1, 64, 64, 32, 32, pixels);
         for (int i = 0; i < 10; i++) {
             outlines.clear();
             write(image, 0, 0);
@@ -225,7 +225,7 @@ final class Actors implements AutoCloseable {
         lightX = lightY = light = edge = outline = pale = 0;
     }
 
-    private Outline outline(HalfpipeImage image) {
+    private Outline outline(LookImage image) {
         Outline known = outlines.get(image.id);
         if (known != null && known.pixels == image.pixels) return known;
         outlines.put(image.id, known = new Outline(image));
@@ -240,11 +240,11 @@ final class Actors implements AutoCloseable {
     }
 
     /** The palette entries of a picture, without the clear one. */
-    int[] entries(HalfpipeImage image) {
+    int[] entries(LookImage image) {
         return outline(image).entries;
     }
 
-    private long colours(HalfpipeImage image) {
+    private long colours(LookImage image) {
         long hash = rgb[0];
         for (int entry : entries(image)) hash = hash * 31 + rgb[entry];
         return hash;
@@ -256,7 +256,7 @@ final class Actors implements AutoCloseable {
      * {@link #ink} then says where each entry went. The console's two shadow colours get the last
      * rows to themselves.
      */
-    private void sort(HalfpipeImage image, int x, int y) {
+    private void sort(LookImage image, int x, int y) {
         int[] used = entries(image).clone();
         double[] bright = new double[used.length];
         for (int i = 0; i < used.length; i++) {
@@ -297,7 +297,7 @@ final class Actors implements AutoCloseable {
     }
 
     /** Put a picture and its shades on the sheet, with the corner of its margin at {@code x}, {@code y}. */
-    private void write(HalfpipeImage image, int x, int y) {
+    private void write(LookImage image, int x, int y) {
         sort(image, x + image.width + MARGIN * 2, y);
         for (int line = 0, i = 0; line < image.height; line++) {
             int at = (y + MARGIN + line) * SHEET + x + MARGIN;
@@ -322,7 +322,7 @@ final class Actors implements AutoCloseable {
         return Math.hypot(x, y);
     }
 
-    void want(HalfpipeImage image, Manner manner) {
+    void want(LookImage image, Manner manner) {
         if (image != null && image.width <= LARGEST && image.height <= LARGEST) wanted.put(image, manner);
     }
 
@@ -330,8 +330,8 @@ final class Actors implements AutoCloseable {
     void paint() {
         now++;
         missing.clear();
-        for (Map.Entry<HalfpipeImage, Manner> want : wanted.entrySet()) {
-            HalfpipeImage image = want.getKey();
+        for (Map.Entry<LookImage, Manner> want : wanted.entrySet()) {
+            LookImage image = want.getKey();
             Painting had = paintings.get(image.id);
             if (had != null && had.pixels == image.pixels && had.manner == want.getValue() && had.colours == colours(image)) had.shelf.seen = now;
             else missing.add(image);
@@ -342,7 +342,7 @@ final class Actors implements AutoCloseable {
             // This very frame fills the atlas. Begin it again without what earlier frames left.
             empty();
             missing.clear();
-            for (HalfpipeImage image : wanted.keySet()) if (place(image)) missing.add(image);
+            for (LookImage image : wanted.keySet()) if (place(image)) missing.add(image);
         }
         for (int done = 0; done < missing.size(); ) done = paint(done);
     }
@@ -353,7 +353,7 @@ final class Actors implements AutoCloseable {
     }
 
     /** Find room in the atlas. False if there is none. */
-    private boolean place(HalfpipeImage image) {
+    private boolean place(LookImage image) {
         int width = (image.width + MARGIN * 2) * detail, height = (image.height + MARGIN * 2) * detail, step = 20 * detail;
         int tall = (height + step - 1) / step * step, top = 0;
         Shelf on = null;
@@ -388,7 +388,7 @@ final class Actors implements AutoCloseable {
         int[] left = new int[missing.size()], top = new int[missing.size()];
         int x = 0, y = 0, high = 0, next = first;
         for (; next < missing.size(); next++) {
-            HalfpipeImage image = missing.get(next);
+            LookImage image = missing.get(next);
             int width = image.width + MARGIN * 2 + SHADES, height = Math.max(image.height + MARGIN * 2, SHADES);
             if (x + width > SHEET) {
                 x = 0;
@@ -413,7 +413,7 @@ final class Actors implements AutoCloseable {
         glBindFramebuffer(GL_FRAMEBUFFER, linesBuffer);
         grain.use().texture("uSheet", 0, texture);
         for (int i = first; i < next; i++) {
-            HalfpipeImage image = missing.get(i);
+            LookImage image = missing.get(i);
             glViewport(left[i] - MARGIN, top[i] - MARGIN, image.width + MARGIN * 2, image.height + MARGIN * 2);
             grain.set("uPicture", left[i], top[i], image.width, image.height);
             screen.draw();
@@ -421,7 +421,7 @@ final class Actors implements AutoCloseable {
         glBindFramebuffer(GL_FRAMEBUFFER, atlasBuffer);
         paint.use().texture("uSheet", 0, texture).texture("uGrain", 1, lines).set("uReach", 3);
         for (int i = first; i < next; i++) {
-            HalfpipeImage image = missing.get(i);
+            LookImage image = missing.get(i);
             Painting to = paintings.get(image.id);
             glViewport(to.x, to.shelf.y, to.width, to.height);
             paint.set("uPicture", left[i], top[i], image.width, image.height).set("uPlace", to.x, to.shelf.y, detail, MARGIN)
@@ -432,18 +432,18 @@ final class Actors implements AutoCloseable {
     }
 
     /** {@code x}, {@code y} place the picture's origin in 224-high pixels from the top left; {@code degrees} turn it clockwise. */
-    void add(HalfpipeImage image, double x, double y, double wide, double high, double degrees) {
+    void add(LookImage image, double x, double y, double wide, double high, double degrees) {
         if (image == null) return;
-        double a = Math.toRadians(degrees), c = Math.cos(a), s = Math.sin(a), w = wide * HalfpipeTarget.H32_PIXEL_ASPECT;
+        double a = Math.toRadians(degrees), c = Math.cos(a), s = Math.sin(a), w = wide * LookTarget.H32_PIXEL_ASPECT;
         double dx = (image.width / 2.0 - image.originX) * w, dy = (image.height / 2.0 - image.originY) * high;
         double hw = (image.width / 2.0 + MARGIN) * w, hh = (image.height / 2.0 + MARGIN) * high;
         place(image, x + dx * c - dy * s, y + dx * s + dy * c, hw * c, hw * s, -hh * s, hh * c, 1, 0, 0);
     }
 
     /** How far a picture turned by {@code degrees} reaches from its origin towards ({@code nx}, {@code ny}). */
-    double reach(HalfpipeImage image, double degrees, double nx, double ny) {
+    double reach(LookImage image, double degrees, double nx, double ny) {
         double a = Math.toRadians(degrees), c = Math.cos(a), s = Math.sin(a), most = Double.NEGATIVE_INFINITY;
-        double across = (nx * c + ny * s) * HalfpipeTarget.H32_PIXEL_ASPECT, down = ny * c - nx * s;
+        double across = (nx * c + ny * s) * LookTarget.H32_PIXEL_ASPECT, down = ny * c - nx * s;
         int[] ends = outline(image).ends;
         for (int i = across > 0 ? 1 : 0, y = 2; y < ends.length; i += 3, y += 3) {
             most = Math.max(most, (ends[i] + 0.5 - image.originX) * across + (ends[y] + 0.5 - image.originY) * down);
@@ -455,9 +455,9 @@ final class Actors implements AutoCloseable {
      * The same picture turned over at a line through ({@code gx}, {@code gy}) that faces ({@code nx}, {@code ny}).
      * It is clearest at the line and soon gone.
      */
-    void mirrored(HalfpipeImage image, double x, double y, double degrees, double gx, double gy, double nx, double ny) {
+    void mirrored(LookImage image, double x, double y, double degrees, double gx, double gy, double nx, double ny) {
         if (image == null) return;
-        double a = Math.toRadians(degrees), c = Math.cos(a), s = Math.sin(a), w = HalfpipeTarget.H32_PIXEL_ASPECT;
+        double a = Math.toRadians(degrees), c = Math.cos(a), s = Math.sin(a), w = LookTarget.H32_PIXEL_ASPECT;
         double dx = (image.width / 2.0 - image.originX) * w, dy = image.height / 2.0 - image.originY;
         double cx = x + dx * c - dy * s, cy = y + dx * s + dy * c;
         double hw = (image.width / 2.0 + MARGIN) * w, hh = image.height / 2.0 + MARGIN;
@@ -468,7 +468,7 @@ final class Actors implements AutoCloseable {
     }
 
     /** {@code seen}: how clearly its middle is seen, and how that changes towards its right and its lower edge. */
-    private void place(HalfpipeImage image, double cx, double cy, double rx, double ry, double dx, double dy, double seen, double seenRight, double seenDown) {
+    private void place(LookImage image, double cx, double cy, double rx, double ry, double dx, double dy, double seen, double seenRight, double seenDown) {
         Painting p = paintings.get(image.id);
         if (p == null) return;
         outlined |= outline > 0;

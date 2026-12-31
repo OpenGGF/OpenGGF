@@ -1,14 +1,14 @@
 package com.openggf.game.sonic2.specialstage.look.modern;
 
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeImage;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeSprite;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeTarget;
-import com.openggf.game.sonic2.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookSprite;
+import com.openggf.game.specialstage.look.LookTarget;
 
-import static com.openggf.game.sonic2.specialstage.look.HalfpipeSprite.Role.NUMBER;
-import static com.openggf.game.sonic2.specialstage.look.HalfpipeSprite.Role.SONIC;
-import static com.openggf.game.sonic2.specialstage.look.HalfpipeSprite.Role.TAILS;
+import static com.openggf.game.specialstage.look.LookSprite.Role.NUMBER;
+import static com.openggf.game.specialstage.look.LookSprite.Role.SONIC;
+import static com.openggf.game.specialstage.look.LookSprite.Role.TAILS;
 import static com.openggf.platform.gl.GL.*;
 
 /**
@@ -21,7 +21,7 @@ final class Signs implements AutoCloseable {
     /** The counters lie above this line, everything else that is written lies below it. */
     private static final int COUNTERS = 48;
     /** A figure or letter fills 7×14 of its 8×16 pixels. */
-    private static final double LETTER = 14 / Drawings.TALL, INK = 3.5, PIXEL = HalfpipeTarget.H32_PIXEL_ASPECT;
+    private static final double LETTER = 14 / Drawings.TALL, INK = 3.5, PIXEL = LookTarget.H32_PIXEL_ASPECT;
     private static final String RINGS = "RINGS";
     private static final double GAP = 2.1;
     private static final double[] WHITE = {1, 1, 1}, GREY = {0.72, 0.76, 0.86}, RED = {1, 0.14, 0.14};
@@ -31,7 +31,7 @@ final class Signs implements AutoCloseable {
     private Copies copies;
     private final Floats list = new Floats();
     private HalfpipeFrame frame;
-    private HalfpipeTarget target;
+    private LookTarget target;
     private double widen;
     /** The middles of a counter's first and last figure, in the ROM's pixels. */
     private double first, last;
@@ -47,7 +47,7 @@ final class Signs implements AutoCloseable {
     }
 
     /** True if this draws a sprite of the ROM's. The rest are painted from their pixels, also a name with a letter that has no drawing. */
-    static boolean draws(HalfpipeFrame frame, HalfpipeSprite sprite) {
+    static boolean draws(HalfpipeFrame frame, LookSprite sprite) {
         return switch (sprite.role) {
             case HUD -> Drawings.has(name(frame, sprite));
             case BANNER, WINGS, HAND -> true;
@@ -57,7 +57,7 @@ final class Signs implements AutoCloseable {
     }
 
     /** The name over a counter. The total has none, nor has Knuckles' counter if a mod's character there has a letter with no drawing. */
-    private static String name(HalfpipeFrame frame, HalfpipeSprite plate) {
+    private static String name(HalfpipeFrame frame, LookSprite plate) {
         if (plate.image.height > 24) return "";
         if (bare(plate)) return Drawings.has(frame.sonicName) ? frame.sonicName : "";
         boolean tails = side(plate) > 0 || frame.players.size() == 1 && frame.players.getFirst().role == TAILS;
@@ -65,27 +65,27 @@ final class Signs implements AutoCloseable {
     }
 
     /** Knuckles' counter, which has nothing above RINGS in the ROM. Modern gives him his name as well. */
-    private static boolean bare(HalfpipeSprite plate) {
+    private static boolean bare(LookSprite plate) {
         return plate.image.height <= 16;
     }
 
     /** @param newWiden as in {@link Scene#widen} */
-    void draw(HalfpipeFrame newFrame, HalfpipeTarget newTarget, double newWiden) {
+    void draw(HalfpipeFrame newFrame, LookTarget newTarget, double newWiden) {
         frame = newFrame;
         target = newTarget;
         widen = newWiden;
         list.clear();
-        HalfpipeSprite wings = null, hand = null;
-        for (HalfpipeSprite sprite : frame.overlay) {
-            if (sprite.role == HalfpipeSprite.Role.WINGS) wings = sprite;
-            else if (sprite.role == HalfpipeSprite.Role.HAND) hand = sprite;
+        LookSprite wings = null, hand = null;
+        for (LookSprite sprite : frame.overlay) {
+            if (sprite.role == LookSprite.Role.WINGS) wings = sprite;
+            else if (sprite.role == LookSprite.Role.HAND) hand = sprite;
         }
         // The ROM can take the hand away an update before its wings. Here they come and go together.
         if (wings != null && hand != null) {
             wings(wings);
             hand(hand);
         }
-        for (HalfpipeSprite sprite : frame.overlay) {
+        for (LookSprite sprite : frame.overlay) {
             if (!draws(frame, sprite)) continue;
             switch (sprite.role) {
                 case HUD -> plate(sprite);
@@ -113,7 +113,7 @@ final class Signs implements AutoCloseable {
         return target.screenX((float) pixel);
     }
 
-    private static double middle(HalfpipeSprite sprite) {
+    private static double middle(LookSprite sprite) {
         return sprite.y - sprite.image.originY + 8;
     }
 
@@ -158,16 +158,16 @@ final class Signs implements AutoCloseable {
     // The counters
 
     /** -1 for a part of the left counter, 1 for the right one, 0 for the total and for the only counter of a single runner. */
-    private static int side(HalfpipeSprite sprite) {
+    private static int side(LookSprite sprite) {
         double middle = sprite.x - sprite.image.originX + sprite.image.width / 2.0;
         return middle < 100 ? -1 : middle > 174 ? 1 : 0;
     }
 
-    private static HalfpipeSprite.Role player(int side) {
+    private static LookSprite.Role player(int side) {
         return side < 0 ? SONIC : side > 0 ? TAILS : null;
     }
 
-    private static boolean counts(HalfpipeSprite sprite) {
+    private static boolean counts(LookSprite sprite) {
         return sprite.role == NUMBER && sprite.picture < 0 && sprite.y < COUNTERS;
     }
 
@@ -175,7 +175,7 @@ final class Signs implements AutoCloseable {
     private void figures(int side) {
         first = Double.MAX_VALUE;
         last = -Double.MAX_VALUE;
-        for (HalfpipeSprite sprite : frame.overlay) {
+        for (LookSprite sprite : frame.overlay) {
             if (!counts(sprite) || side(sprite) != side) continue;
             double at = sprite.x - sprite.image.originX + INK;
             first = Math.min(first, at);
@@ -184,8 +184,8 @@ final class Signs implements AutoCloseable {
     }
 
     /** The name over RINGS, or TOTAL in its frame: that one is a third higher. */
-    private void plate(HalfpipeSprite sprite) {
-        HalfpipeImage image = sprite.image;
+    private void plate(LookSprite sprite) {
+        LookImage image = sprite.image;
         double left = x(sprite.x - image.originX), top = sprite.y - image.originY;
         if (image.height > 24) {
             double middle = left + image.width / 2.0 * PIXEL;
@@ -222,7 +222,7 @@ final class Signs implements AutoCloseable {
     }
 
     /** The colour that most of these lines have, leaving out what is nearly black. */
-    private double[] colour(HalfpipeImage image, int from, int to) {
+    private double[] colour(LookImage image, int from, int to) {
         int[] often = new int[64];
         int most = 0;
         for (int i = from * image.width; i < to * image.width; i++) {
@@ -237,7 +237,7 @@ final class Signs implements AutoCloseable {
         return frame.plainPalette[entry * 3] * 0.3 + frame.plainPalette[entry * 3 + 1] * 0.59 + frame.plainPalette[entry * 3 + 2] * 0.11;
     }
 
-    private void digit(HalfpipeSprite sprite) {
+    private void digit(LookSprite sprite) {
         double x = sprite.x - sprite.image.originX + INK, size = 1;
         if (counts(sprite)) {
             // The figures of a counter swell together when a ring goes to it.
@@ -252,7 +252,7 @@ final class Signs implements AutoCloseable {
     }
 
     /** 1 when a ring has just gone to this player, or to either for null, falling to 0 at once. */
-    private double justTaken(HalfpipeSprite.Role player) {
+    private double justTaken(LookSprite.Role player) {
         double most = 0;
         for (HalfpipeFrame.Event e : frame.events) {
             if (e.kind == HalfpipeFrame.EventKind.RING && (player == null || e.player == player)) most = Math.max(most, 1 - e.age / 0.16);
@@ -263,7 +263,7 @@ final class Signs implements AutoCloseable {
     // START
 
     /** It comes down whole and flies off in seven pieces, all of them placed by the middle of the word. */
-    private void banner(HalfpipeSprite sprite) {
+    private void banner(LookSprite sprite) {
         String word = "START";
         double x = x(sprite.x), y = sprite.y - sprite.image.originY + 16, size = 1.72, pitch = 20.2;
         for (int i = 0; i < 5; i++) {
@@ -284,7 +284,7 @@ final class Signs implements AutoCloseable {
     /** The darkest colour of a picture, and the one that most of it has, leaving out what is grey or pale. */
     private final double[] dark = new double[3], main = new double[3];
 
-    private void tones(HalfpipeImage image) {
+    private void tones(LookImage image) {
         int[] often = new int[64];
         for (byte pixel : image.pixels) if ((pixel & 15) != 0) often[pixel & 63]++;
         int darkest = 0, most = 0;
@@ -300,7 +300,7 @@ final class Signs implements AutoCloseable {
         }
     }
 
-    private void wings(HalfpipeSprite sprite) {
+    private void wings(LookSprite sprite) {
         tones(sprite.image);
         double x = x(sprite.x), y = sprite.y;
         for (int side = -1; side <= 1; side += 2) {
@@ -311,7 +311,7 @@ final class Signs implements AutoCloseable {
                 .add(main[0], main[1], main[2], 1.2, dark[0], dark[1], dark[2], 1);
     }
 
-    private void hand(HalfpipeSprite sprite) {
+    private void hand(LookSprite sprite) {
         tones(sprite.image);
         double size = EMBLEM * 1.05, wide = size * widen * (sprite.flippedX ? -1 : 1), high = size * (sprite.flippedY ? -1 : 1);
         put(drawings.hand, HAND, x(sprite.x), sprite.y, wide, high, main, 1.2, dark, 0);

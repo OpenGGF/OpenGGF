@@ -1,4 +1,4 @@
-package com.openggf.game.sonic2.specialstage.look;
+package com.openggf.game.specialstage.look;
 
 import com.openggf.graphics.ShaderLoader;
 
@@ -20,7 +20,7 @@ import static com.openggf.platform.gl.GL.*;
 
 /**
  * The GL plumbing every look needs, so a look is mostly its own shaders and shapes: programs,
- * meshes, an anti-aliased canvas, the track on the GPU, and the ROM's sprites in one draw call.
+ * meshes, an anti-aliased canvas and the ROM's sprites in one draw call.
  *
  * <p>Shader files live under {@code resources/shaders/special-stage-looks/}. They have no
  * {@code #version} line, and {@code #include "common/track.glsl"} pastes another file in.</p>
@@ -28,7 +28,7 @@ import static com.openggf.platform.gl.GL.*;
 public final class LookKit {
     private static final String ROOT = "shaders/special-stage-looks/";
     public static final double NEAR = 0.05, FAR = 120;
-    private static final int GL_MAX_SAMPLES = 0x8D57, GL_RGBA32F = 0x8814, GL_STREAM_DRAW = 0x88E0;
+    private static final int GL_MAX_SAMPLES = 0x8D57, GL_STREAM_DRAW = 0x88E0;
 
     private LookKit() { }
 
@@ -57,7 +57,7 @@ public final class LookKit {
         }
 
         /** The same a third at a time, for programs that take long to make: one shader, the other, then the two together. */
-        public static List<HalfpipeLook.Step> inSteps(String vertex, String fragment, Consumer<Program> then, String... defined) {
+        public static List<StageLook.Step> inSteps(String vertex, String fragment, Consumer<Program> then, String... defined) {
             int[] shaders = new int[2];
             return List.of(() -> shaders[0] = compile(vertex, GL_VERTEX_SHADER, defined),
                     () -> shaders[1] = compile(fragment, GL_FRAGMENT_SHADER, defined),
@@ -152,14 +152,14 @@ public final class LookKit {
             return this;
         }
 
-        /** One of the 64 ROM colours, such as {@code HalfpipeFrame.PIPE[0]}, without its fade. */
-        public Program colour(String name, HalfpipeFrame frame, int entry) {
+        /** One of the 64 ROM colours, without its fade. */
+        public Program colour(String name, LookFrame frame, int entry) {
             float[] p = frame.plainPalette;
             return set(name, p[entry * 3], p[entry * 3 + 1], p[entry * 3 + 2]);
         }
 
         /** For shaders that include {@code common/fade.glsl}. */
-        public Program fade(HalfpipeFrame frame) {
+        public Program fade(LookFrame frame) {
             return set("uFade", frame.fade.ordinal(), frame.fadeProgress * 3);
         }
 
@@ -357,82 +357,9 @@ public final class LookKit {
     }
 
     /** Go back to drawing on the target. */
-    public static void begin(HalfpipeTarget target) {
+    public static void begin(LookTarget target) {
         glBindFramebuffer(GL_FRAMEBUFFER, target.framebuffer);
         glViewport(target.x, target.y, target.width, target.height);
-    }
-
-    /**
-     * The track near the camera, on the GPU. Shaders that include {@code common/track.glsl} can then
-     * place anything by (x, y, pictures along the track), and one fixed mesh can be the whole pipe.
-     */
-    public static final class TrackSpace implements AutoCloseable {
-        private static final int PER_PICTURE = 8;
-        private final double behind;
-        private final int samples;
-        private final int texture = glGenTextures();
-        private final FloatBuffer poses;
-        private final HalfpipeTrack.Pose pose = new HalfpipeTrack.Pose();
-        private final float[] rotation = new float[16], projection = new float[16], viewProjection = new float[16];
-        private double first;
-
-        /** How many pictures behind and ahead of the camera to cover. */
-        public TrackSpace(double behind, double ahead) {
-            this.behind = behind;
-            samples = (int) Math.ceil((behind + ahead) * PER_PICTURE) + 2;
-            poses = floats(samples * 4 * 4);
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, texture);
-            filter(GL_NEAREST, GL_CLAMP_TO_EDGE);
-        }
-
-        /** Call once per frame, before the programs that use it. */
-        public void update(HalfpipeFrame frame, HalfpipeTarget target) {
-            first = Math.floor((frame.s - behind) * PER_PICTURE) / PER_PICTURE;
-            double[] eye = frame.camera.eye;
-            for (int i = 0; i < samples; i++) {
-                frame.track.pose(first + (double) i / PER_PICTURE, pose);
-                double[] p = pose.position;
-                put(i, 0, p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
-                put(i, 1, pose.right[0], pose.right[1], pose.right[2]);
-                put(i, 2, pose.up[0], pose.up[1], pose.up[2]);
-                put(i, 3, pose.forward[0], pose.forward[1], pose.forward[2]);
-            }
-            poses.clear();
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, texture);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, samples, 4, 0, GL_RGBA, GL_FLOAT, poses);
-            frame.camera.viewRotation(rotation);
-            HalfpipeCamera.projection(target.logicalWidth, NEAR, FAR, projection);
-            for (int c = 0; c < 4; c++) {
-                for (int r = 0; r < 4; r++) {
-                    float sum = 0;
-                    for (int k = 0; k < 4; k++) sum += projection[k * 4 + r] * rotation[c * 4 + k];
-                    viewProjection[c * 4 + r] = sum;
-                }
-            }
-        }
-
-        private void put(int sample, int row, double x, double y, double z) {
-            int at = (row * samples + sample) * 4;
-            poses.put(at, (float) x).put(at + 1, (float) y).put(at + 2, (float) z).put(at + 3, 0);
-        }
-
-        /** Projection times rotation, for positions relative to the eye. */
-        public float[] viewProjection() {
-            return viewProjection;
-        }
-
-        /** Give a current program the track. It uses one texture unit. */
-        public void apply(Program program, int unit) {
-            program.texture("uTrackPoses", unit, texture)
-                    .set("uTrackRange", (float) first, PER_PICTURE, samples - 1)
-                    .matrix("uViewProjection", viewProjection);
-        }
-
-        @Override public void close() {
-            glDeleteTextures(texture);
-        }
     }
 
     /**
@@ -445,17 +372,17 @@ public final class LookKit {
         private final Mesh quads = new Mesh(new int[0], new int[] {4, 4, 4, 4, 4});
         private final int atlas = glGenTextures(), palette = glGenTextures();
         private final Map<Integer, int[]> placed = new HashMap<>();
-        private final ByteBuffer colours = ByteBuffer.allocateDirect(HalfpipeFrame.PALETTE_COLOURS * 4);
+        private final ByteBuffer colours = ByteBuffer.allocateDirect(LookFrame.PALETTE_COLOURS * 4);
         private ByteBuffer pixels = ByteBuffer.allocateDirect(1 << 16);
         private int shelfX, shelfY, shelfHeight;
         private float[] queue = new float[64 * FLOATS];
         private int queued;
-        private HalfpipeTarget target;
+        private LookTarget target;
 
         public Sprites() throws IOException {
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, palette);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, HalfpipeFrame.PALETTE_COLOURS, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE,
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, LookFrame.PALETTE_COLOURS, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE,
                     (ByteBuffer) null);
             filter(GL_NEAREST, GL_CLAMP_TO_EDGE);
             glBindTexture(GL_TEXTURE_2D, atlas);
@@ -464,11 +391,11 @@ public final class LookKit {
         }
 
         /** Start a batch. {@code faded} uses the colours on screen now, otherwise the unfaded ones. */
-        public Sprites begin(HalfpipeFrame frame, HalfpipeTarget newTarget, boolean faded) {
+        public Sprites begin(LookFrame frame, LookTarget newTarget, boolean faded) {
             target = newTarget;
             queued = 0;
             colours.clear();
-            for (int i = 0; i < HalfpipeFrame.PALETTE_COLOURS; i++) {
+            for (int i = 0; i < LookFrame.PALETTE_COLOURS; i++) {
                 float[] from = faded || i >= 64 ? frame.palette : frame.plainPalette;
                 for (int c = 0; c < 3; c++) colours.put((byte) Math.round(from[i * 3 + c] * 255));
                 colours.put((byte) 255);
@@ -476,12 +403,12 @@ public final class LookKit {
             colours.flip();
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, palette);
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, HalfpipeFrame.PALETTE_COLOURS, 1, GL_RGBA, GL_UNSIGNED_BYTE, colours);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, LookFrame.PALETTE_COLOURS, 1, GL_RGBA, GL_UNSIGNED_BYTE, colours);
             return this;
         }
 
         /** Exactly where the ROM puts it, as wide as a TV showed it. */
-        public void original(HalfpipeSprite sprite) {
+        public void original(LookSprite sprite) {
             add(sprite.image, target.screenX(sprite.x), sprite.y, 1, 0, -1, 1, 1, 1, 1);
         }
 
@@ -490,19 +417,19 @@ public final class LookKit {
          * the top left, {@code size} 1 is the ROM's size, {@code degrees} turns it clockwise, and
          * {@code depth} comes from {@link #depthAt} (−1 is in front of everything).
          */
-        public void add(HalfpipeImage image, float x, float y, float size, float degrees, float depth,
+        public void add(LookImage image, float x, float y, float size, float degrees, float depth,
                         float red, float green, float blue, float alpha) {
             add(image, x, y, size, size, degrees, depth, red, green, blue, alpha, 0, 0, 0, 0);
         }
 
         /** As above with separate width and height, and a colour mixed in by {@code glow} 0..1. */
-        public void add(HalfpipeImage image, float x, float y, float wide, float high, float degrees, float depth,
+        public void add(LookImage image, float x, float y, float wide, float high, float degrees, float depth,
                         float red, float green, float blue, float alpha,
                         float glowRed, float glowGreen, float glowBlue, float glow) {
             if (image == null || target == null) return;
             int[] rect = place(image);
             float a = (float) Math.toRadians(degrees), c = (float) Math.cos(a), s = (float) Math.sin(a);
-            float w = wide * HalfpipeTarget.H32_PIXEL_ASPECT, toX = 2 / target.logicalWidth, toY = 2 / 224f;
+            float w = wide * target.pixelAspect, toX = 2 / target.logicalWidth, toY = 2 / 224f;
             float dx = (image.width / 2f - image.originX) * w, dy = (image.height / 2f - image.originY) * high;
             float cx = x + dx * c - dy * s, cy = y + dx * s + dy * c;
             float hw = image.width / 2f * w, hh = image.height / 2f * high;
@@ -543,7 +470,7 @@ public final class LookKit {
             queued = 0;
         }
 
-        private int[] place(HalfpipeImage image) {
+        private int[] place(LookImage image) {
             int[] rect = placed.get(image.id);
             if (rect != null) return rect;
             if (shelfX + image.width > ATLAS) {
@@ -585,7 +512,7 @@ public final class LookKit {
     }
 
     /** A texture of palette entries for {@code texelFetch}, one byte each. */
-    public static int entries(HalfpipeImage image) {
+    public static int entries(LookImage image) {
         int texture = glGenTextures();
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, texture);

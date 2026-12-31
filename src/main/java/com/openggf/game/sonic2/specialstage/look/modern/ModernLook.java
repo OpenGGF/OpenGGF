@@ -1,14 +1,14 @@
 package com.openggf.game.sonic2.specialstage.look.modern;
 
-import com.openggf.game.sonic2.specialstage.look.HalfpipeArt;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeCamera;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeLook;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeSprite;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeTarget;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
-import com.openggf.game.sonic2.specialstage.look.LookKit;
-import com.openggf.game.sonic2.specialstage.look.LookPace;
+import com.openggf.game.specialstage.look.LookArt;
+import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookPace;
+import com.openggf.game.specialstage.look.LookSprite;
+import com.openggf.game.specialstage.look.LookTarget;
+import com.openggf.game.specialstage.look.StageLook;
 
 import java.util.Arrays;
 import java.util.List;
@@ -27,7 +27,7 @@ import static com.openggf.platform.gl.GL.*;
  * <p>The scene is drawn once with smooth edges. What shines goes into the picture's alpha, which
  * then makes the glow around it.</p>
  */
-public final class ModernLook implements HalfpipeLook {
+public final class ModernLook implements StageLook<HalfpipeFrame> {
     private static final double RING = 0.085, WIRE = 0.22, BOMB = 0.098, GEM = 0.088;
     /** How fast a ring turns, in radians a second, how far each one is ahead of the last, and how far it is tipped. */
     private static final double SPIN = 3.8, APART = 0.65, TIPPED = 0.12;
@@ -62,7 +62,7 @@ public final class ModernLook implements HalfpipeLook {
     private final double[][] stone = new double[4][3];
     private HalfpipeFrame frame;
     /** The screen, and the scene's own picture, which a slower device draws smaller. */
-    private HalfpipeTarget whole, target;
+    private LookTarget whole, target;
     private double lean;
 
     /** What a slower device may do without: samples to a pixel, the glow, and what its shaders leave out. */
@@ -82,7 +82,7 @@ public final class ModernLook implements HalfpipeLook {
         this.pace = pace;
     }
 
-    @Override public void open(HalfpipeArt art, Queue<Step> steps) {
+    @Override public void open(LookArt art, Queue<Step> steps) {
         scene = new Scene(steps, detail.samples, detail.without);
         // Each part adds its own steps when its turn comes. All of them together would take too long the first time.
         steps.addAll(List.of(() -> track = new Track(scene), () -> sky = new Sky(scene, art), this::openItems,
@@ -124,7 +124,7 @@ public final class ModernLook implements HalfpipeLook {
         });
     }
 
-    @Override public void draw(HalfpipeFrame newFrame, HalfpipeTarget newTarget) {
+    @Override public void draw(HalfpipeFrame newFrame, LookTarget newTarget) {
         frame = newFrame;
         whole = newTarget;
         target = scaled(whole);
@@ -142,10 +142,10 @@ public final class ModernLook implements HalfpipeLook {
     }
 
     /** The scene has fewer lines on a device that is too slow for all of them. Counters and messages keep the screen's own. */
-    private HalfpipeTarget scaled(HalfpipeTarget to) {
+    private LookTarget scaled(LookTarget to) {
         int lines = pace.lines(to.width, to.height);
         if (lines == to.height) return to;
-        return new HalfpipeTarget(to.framebuffer, 0, 0, Math.round((float) to.width * lines / to.height), lines, to.logicalWidth, to.trackLines);
+        return new LookTarget(to.framebuffer, 0, 0, Math.round((float) to.width * lines / to.height), lines, to.logicalWidth, to.trackLines, to.pixelAspect);
     }
 
     private void drawTimed() {
@@ -398,8 +398,8 @@ public final class ModernLook implements HalfpipeLook {
             actors.want(p.body, Actors.Manner.FIGURE);
             actors.want(p.tails, Actors.Manner.FIGURE);
         }
-        for (HalfpipeSprite sprite : frame.overlay) {
-            if (sprite.role != HalfpipeSprite.Role.RAINBOW && !Signs.draws(frame, sprite)) actors.want(sprite.image, Actors.Manner.LETTERING);
+        for (LookSprite sprite : frame.overlay) {
+            if (sprite.role != LookSprite.Role.RAINBOW && !Signs.draws(frame, sprite)) actors.want(sprite.image, Actors.Manner.LETTERING);
         }
         actors.paint();
     }
@@ -426,8 +426,8 @@ public final class ModernLook implements HalfpipeLook {
                 actors.flush();
                 continue;
             }
-            double n = Math.hypot(nx / HalfpipeTarget.H32_PIXEL_ASPECT, ny);
-            actors.lightX = (float) (-nx / HalfpipeTarget.H32_PIXEL_ASPECT / n);
+            double n = Math.hypot(nx / LookTarget.H32_PIXEL_ASPECT, ny);
+            actors.lightX = (float) (-nx / LookTarget.H32_PIXEL_ASPECT / n);
             actors.lightY = (float) (-ny / n);
             actors.light = 0.5f;
             actors.edge = 0.8f;
@@ -460,7 +460,7 @@ public final class ModernLook implements HalfpipeLook {
 
     private void drawOverlay() {
         list.clear();
-        for (HalfpipeSprite sprite : frame.spilledRings) {
+        for (LookSprite sprite : frame.spilledRings) {
             overlayRing(sprite, sprite.image.height / 2.0 - 0.5, frame.time * SPIN * 1.6 + sprite.id * 1.3);
         }
         scene.solid();
@@ -468,8 +468,8 @@ public final class ModernLook implements HalfpipeLook {
         scene.clear();
         glDisable(GL_DEPTH_TEST);
         actors.reset();
-        for (HalfpipeSprite sprite : frame.overlay) {
-            if (sprite.role == HalfpipeSprite.Role.RAINBOW || Signs.draws(frame, sprite)) continue;
+        for (LookSprite sprite : frame.overlay) {
+            if (sprite.role == LookSprite.Role.RAINBOW || Signs.draws(frame, sprite)) continue;
             // A letter that this look has no drawing of, with a dark line around it, for lamps and rails pass behind.
             actors.outline = 0.88f;
             actors.add(sprite.image, target.screenX(sprite.x), sprite.y, 1, 1, 0);
@@ -479,7 +479,7 @@ public final class ModernLook implements HalfpipeLook {
         glDepthMask(true);
     }
 
-    private void overlayRing(HalfpipeSprite sprite, double radius, double turn) {
+    private void overlayRing(LookSprite sprite, double radius, double turn) {
         double cx = sprite.x - sprite.image.originX + sprite.image.width / 2.0, cy = sprite.y - sprite.image.originY + sprite.image.height / 2.0;
         frame.camera.ray(target.screenX((float) cx), cy, target.logicalWidth, point);
         double[] f = frame.camera.forward;

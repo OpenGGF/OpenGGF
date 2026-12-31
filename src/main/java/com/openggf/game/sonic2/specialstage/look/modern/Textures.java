@@ -1,8 +1,8 @@
 package com.openggf.game.sonic2.specialstage.look.modern;
 
-import com.openggf.game.sonic2.specialstage.look.HalfpipeImage;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeLook;
-import com.openggf.game.sonic2.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.StageLook;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -18,7 +18,7 @@ final class Textures {
     private Textures() { }
 
     /** Repeating cloud noise in red; green is finer. */
-    static void noise(int texture, Queue<HalfpipeLook.Step> steps) {
+    static void noise(int texture, Queue<StageLook.Step> steps) {
         ByteBuffer out = ByteBuffer.allocateDirect(NOISE * NOISE * 4);
         for (int i = 0; i < NOISE; i += ROWS) {
             int from = i;
@@ -73,7 +73,7 @@ final class Textures {
         private final float[] mixed;
         private final ByteBuffer out = ByteBuffer.allocateDirect(LINES * 4);
 
-        Ramp(HalfpipeImage sky) {
+        Ramp(LookImage sky) {
             byte[] lines = new byte[LINES];
             if (sky != null) for (int y = 0; y < LINES; y++) lines[y] = (byte) (sky.pixels[y * sky.height / LINES * sky.width] & 63);
             entries = IntStream.range(0, LINES).map(y -> lines[y]).distinct().toArray();

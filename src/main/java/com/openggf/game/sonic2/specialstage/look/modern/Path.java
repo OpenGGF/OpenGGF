@@ -2,9 +2,9 @@ package com.openggf.game.sonic2.specialstage.look.modern;
 
 import com.openggf.game.sonic2.specialstage.look.HalfpipeCamera;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeTarget;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
-import com.openggf.game.sonic2.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookTarget;
 
 import java.nio.FloatBuffer;
 import java.util.Arrays;
@@ -58,7 +58,7 @@ final class Path implements AutoCloseable {
     }
 
     /** {@code base} is where the shaders count from. */
-    void update(HalfpipeFrame frame, HalfpipeTarget target, double base) {
+    void update(HalfpipeFrame frame, LookTarget target, double base) {
         if (frame.track != track) begin(frame.track);
         int at = (int) Math.floor((frame.s - behind) * FINE);
         first = (float) ((double) at / FINE - base);

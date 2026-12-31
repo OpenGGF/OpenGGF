@@ -22,9 +22,18 @@ if [ ! -s $CP ]; then
 fi
 CLASSPATH_="$OUT:src/main/resources:target/classes:$(cat $CP)"
 
+# A check uses one reservation. The probes run one after another, so the
+# measurements never include another display check competing for the GPU.
+if [ "$1" = check ]; then
+  exec agent-run --cores 4 --mem 1G --vram 384M --est 90s --label "Check special stage displays" -- \
+    bash "$0" check-in-reservation
+fi
+budget=(agent-run --cores 4 --mem 768M --vram 320M --est "${TAKES:-15s}" --label "Special stage displays" --)
+if [ "$1" = check-in-reservation ]; then budget=(); fi
+
 run() { # ES or desktop GL, class, arguments
   local api=$1; shift
-  agent-run --cores 4 --mem 768M --vram 320M --est "${TAKES:-15s}" --label "Special stage displays" -- \
+  "${budget[@]}" \
     env -u DISPLAY -u WAYLAND_DISPLAY java -Xmx900m -XX:ActiveProcessorCount=3 --enable-native-access=ALL-UNNAMED \
     -Dopenggf.headless.gl=surfaceless-egl \
     -Dopenggf.headless.egl.api="$api" -cp "$CLASSPATH_" "$@" 2>&1 \
@@ -40,9 +49,9 @@ case "$1" in
   build)
     mkdir -p $OUT
     javac -proc:none -nowarn -d $OUT -cp "target/classes:$(cat $CP)" \
-      $(find src/main/java/com/openggf/game/{sonic2,sonic3k}/specialstage -name '*.java') src/main/java/com/openggf/tools/SpecialStage*.java \
+      $(find src/main/java/com/openggf/game/{sonic2,sonic3k}/specialstage src/main/java/com/openggf/game/specialstage/look -name '*.java') src/main/java/com/openggf/tools/SpecialStage*.java \
       src/test/java/com/openggf/desktop/LwjglGlesDriver.java src/test/java/com/openggf/tools/PresentationOffscreenTestContext.java \
-      src/test/java/com/openggf/tools/HalfpipeLookCheck.java 2>&1 | grep -v "^Note:\|^Picked up"
+      src/test/java/com/openggf/tools/{StageLookCheck,HalfpipeLookCheck}.java 2>&1 | grep -v "^Note:\|^Picked up"
     exit "${PIPESTATUS[0]}" ;;
   film)
     shift; film "$@" ;;
@@ -71,13 +80,12 @@ case "$1" in
       \( "$work"/widest/*.png -resize 800x +append \) -append "$work/shapes.png" &
     wait
     ls "$work"/*.png ;;
-  check)
+  check-in-reservation)
     work=target/look-check; rm -rf target/look-check; mkdir -p "$work"; bad=0
-    for api in desktop es; do run $api com.openggf.tools.HalfpipeLookCheck > "$work/$api.txt" & done
-    film --recording $STAGE1 --display ORIGINAL --view display --size 320x224 --no-video --states --out "$work/original" > "$work/original.txt" &
+    for api in desktop es; do run $api com.openggf.tools.HalfpipeLookCheck > "$work/$api.txt" || bad=1; done
+    film --recording $STAGE1 --display ORIGINAL --view display --size 320x224 --no-video --states --out "$work/original" > "$work/original.txt" || bad=1
     film --recording $STAGE1 --display ORIGINAL --display 3D_LOW --display 3D_MEDIUM --display 3D_HIGH --display MODERN --swap 45 \
-      --view display --size 640x360 --no-video --states --out "$work/swapped" > "$work/swapped.txt" &
-    wait
+      --view display --size 640x360 --no-video --states --out "$work/swapped" > "$work/swapped.txt" || bad=1
     for api in desktop es; do
       head -12 "$work/$api.txt"; grep -q "^Passed on" "$work/$api.txt" || { echo "FAILED on $api"; bad=1; }
     done
@@ -88,10 +96,11 @@ case "$1" in
       echo "FAILED, the stage changed or the film stopped"; tail -12 "$work/swapped.txt"; bad=1
     fi
     for name in ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH MODERN; do
-      echo "$name: $(film --recording $STAGE1 --display $name --view display --size 2560x1440 --no-video --timings --rows 2200-3100 \
-        --out "$work/time" | grep "processor median")"
+      times=$(film --recording $STAGE1 --display "$name" --view display --size 2560x1440 --no-video --timings --rows 2200-3100 \
+        --out "$work/time" | grep "processor median") || bad=1
+      echo "$name: $times"
     done
-    film --recording $STAGE1 --view display --size 2560x1440 --no-video --timings --rows 2200-3100 --swap 45 --out "$work/time" | grep "switches"
+    film --recording $STAGE1 --view display --size 2560x1440 --no-video --timings --rows 2200-3100 --swap 45 --out "$work/time" | grep "switches" || bad=1
     exit $bad ;;
   *) sed -n 2,16p "$0"; exit 1 ;;
 esac

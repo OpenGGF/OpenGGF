@@ -60,7 +60,7 @@ visible seam behind the original sprites.
 ## How it works
 
 ```
-stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame ──> HalfpipeLook
+stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame ──> StageLook
 (unchanged)      what changed     steady movement    one picture's      draws it
                                                      worth of facts
 ```
@@ -89,7 +89,7 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
   back to one for each frame of the game. The original stays at 60, because it has
   nothing to show in between. So do phones, to save power. The setting that smooths
   levels plays no part in this.
-- **`HalfpipeLook`** has three methods: `open`, which queues up many small steps,
+- **`StageLook`** has three methods: `open`, which queues up many small steps,
   `draw` and `close`. It must draw the same picture for the same frame, so a replay,
   a rewind or a swap can't upset it. `PlainLook` draws all three 3D displays; only the number of
   track lines differs. `ModernLook` draws Modern.
@@ -175,6 +175,16 @@ console's 320-dot modes make of 256 columns.
   says.
 - **Very wide screens.** The walls fill the bottom corners at every width up to 32:9.
   Their rims stay in sight, with sky above.
+
+## What the two stages share
+
+`game.specialstage.look` owns the GL kit, sprite pictures, palette, target and
+display clock. `LookHost` opens a `StageLook` a few steps at a time and keeps
+the previous display on screen while it does so. Its three 3D resolutions
+share one painter. `LookMotion` follows the average rate of the last twenty
+updates on the beat of the screen. Each game supplies its own rate and tells
+the clock about resets. The half-pipe's camera, track and `TrackSpace` stay
+with the half-pipe.
 
 ## Modern
 

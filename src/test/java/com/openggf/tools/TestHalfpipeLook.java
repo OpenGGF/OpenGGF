@@ -1,11 +1,12 @@
 package com.openggf.tools;
 
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeImage;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeMotion;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeSprite;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeSprite.Role;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTick;
+import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookSprite.Role;
+import com.openggf.game.specialstage.look.LookSprite;
+
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -91,16 +92,16 @@ class TestHalfpipeLook {
     void onlyWhatTheRomDropsAtItsEdgeFliesOn() {
         HalfpipeLookCheck stage = new HalfpipeLookCheck();
         HalfpipeMotion motion = new HalfpipeMotion();
-        HalfpipeImage picture = new HalfpipeImage(1, 8, 8, 4, 4, new byte[64]);
+        LookImage picture = new LookImage(1, 8, 8, 4, 4, new byte[64]);
         int last = 20;
         for (int update = 0; update <= last + 10; update++) {
             HalfpipeTick t = stage.tick(update);
             boolean here = update <= last;
             motion.add(new HalfpipeTick(update, t.time(), t.stage(), t.track(), t.s(), t.players(), t.items(),
-                    here ? List.of(new HalfpipeSprite(1, Role.RING, picture, 254 + (update - last) * 3, 100, 0, '\0', 1)) : List.of(),
-                    here ? List.of(new HalfpipeSprite(2, Role.LETTER, picture, 250 + (update - last) * 8, 80, 0, 'G', 2),
-                            new HalfpipeSprite(3, Role.HAND, picture, 128, 72 - update % 4, 0, '\0', 3),
-                            new HalfpipeSprite(4, Role.NUMBER, picture, 128, 4 + (last - update) * 8, 0, '4', 4)) : List.of(),
+                    here ? List.of(new LookSprite(1, Role.RING, picture, 254 + (update - last) * 3, 100, 0, '\0', 1)) : List.of(),
+                    here ? List.of(new LookSprite(2, Role.LETTER, picture, 250 + (update - last) * 8, 80, 0, 'G', 2),
+                            new LookSprite(3, Role.HAND, picture, 128, 72 - update % 4, 0, '\0', 3),
+                            new LookSprite(4, Role.NUMBER, picture, 128, 4 + (last - update) * 8, 0, '4', 4)) : List.of(),
                     t.shadows(), t.sonicRings(), t.tailsRings(), t.rings(), t.ringsToGo(), t.ringsToGoShown(),
                     t.skyScrollX(), t.skyScrollY()), update / 39.0);
         }
@@ -108,7 +109,7 @@ class TestHalfpipeLook {
         assertEquals(List.of(Role.LETTER), frame.overlay.stream().map(sprite -> sprite.role).toList());
         double updates = (frame.overlay.getFirst().x - 250) / 8;
         assertTrue(updates > 5 && updates < 10, "the letter has flown on for " + updates + " updates");
-        HalfpipeSprite ring = frame.spilledRings.getFirst();
+        LookSprite ring = frame.spilledRings.getFirst();
         assertEquals(254 + updates * 3, ring.x, 0.01, "the ring keeps its pace");
         assertTrue(ring.y > 100 + updates * updates / 4, "the ring falls faster and faster, now at " + ring.y);
     }

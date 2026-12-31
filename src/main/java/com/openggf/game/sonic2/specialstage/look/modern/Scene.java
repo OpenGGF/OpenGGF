@@ -2,9 +2,9 @@ package com.openggf.game.sonic2.specialstage.look.modern;
 
 import com.openggf.game.sonic2.specialstage.look.HalfpipeCamera;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeLook;
-import com.openggf.game.sonic2.specialstage.look.HalfpipeTarget;
-import com.openggf.game.sonic2.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookTarget;
+import com.openggf.game.specialstage.look.StageLook;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +27,7 @@ final class Scene implements AutoCloseable {
     final Path path = new Path(BEHIND + 1, AHEAD + 4);
     final LookKit.Screen screen = new LookKit.Screen();
     HalfpipeFrame frame;
-    HalfpipeTarget target;
+    LookTarget target;
     /** Shaders measure along the track from here, a little before the camera, to keep their numbers small. */
     double base;
     /** True while the last stretch of the track is drawn. */
@@ -42,8 +42,8 @@ final class Scene implements AutoCloseable {
     double widen;
 
     /** The steps that make every part of the look, and those of {@link #rehearse}, which come after all of them. */
-    final Queue<HalfpipeLook.Step> making;
-    final List<HalfpipeLook.Step> rehearsing = new ArrayList<>();
+    final Queue<StageLook.Step> making;
+    final List<StageLook.Step> rehearsing = new ArrayList<>();
     private final LookKit.Canvas aside;
 
     private final List<Brush> brushes = new ArrayList<>();
@@ -52,7 +52,7 @@ final class Scene implements AutoCloseable {
     private final String[] without;
 
     /** @param without what the shaders are to leave out, for tests of speed */
-    Scene(Queue<HalfpipeLook.Step> making, int samples, String... without) {
+    Scene(Queue<StageLook.Step> making, int samples, String... without) {
         this.making = making;
         this.without = without;
         aside = new LookKit.Canvas(samples);
@@ -92,7 +92,7 @@ final class Scene implements AutoCloseable {
         });
     }
 
-    void begin(HalfpipeFrame newFrame, HalfpipeTarget newTarget) {
+    void begin(HalfpipeFrame newFrame, LookTarget newTarget) {
         frame = newFrame;
         target = newTarget;
         base = Math.floor(frame.s * PER_PICTURE) / PER_PICTURE;

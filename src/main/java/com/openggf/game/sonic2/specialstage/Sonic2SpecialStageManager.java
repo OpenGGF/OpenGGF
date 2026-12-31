@@ -4,6 +4,7 @@ import com.openggf.game.SpecialStageDebugProvider;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.specialstage.look.LookState;
 import com.openggf.game.resources.DynamicArtLifecycleService;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator;
 
@@ -2653,7 +2654,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         Sonic2SpecialStageTerrainPass.SideDraw sides = wide && trackFrameIndex >= 0
                 ? sidePictures(graphicsManager, trackFrameIndex, trackAnimator.isShownOrientationFlipped()) : null;
         if (sides != null) {
-            graphicsManager.registerCommand((x, y, width, height) -> Sonic2SpecialStageLookHost.guarded(graphicsManager,
+            graphicsManager.registerCommand((x, y, width, height) -> LookState.guarded(graphicsManager,
                     () -> sides.draw(graphicsManager.getCombinedPaletteTextureId(), 0)));
         }
 
@@ -2683,7 +2684,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         int width = specialStageViewport.logicalWidth();
         if (!pictures.ready(width)) {
             graphics.flushPatternBatch();
-            Sonic2SpecialStageLookHost.guarded(graphics, () -> pictures.prepare(width));
+            LookState.guarded(graphics, () -> pictures.prepare(width));
         }
         return (paletteTexture, paletteRow) -> pictures.draw(picture, mirrored, paletteTexture, paletteRow);
     }
@@ -3328,7 +3329,6 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     Sonic2SpecialStageRenderer.RingHudState lookRings() { return currentRingHudState(); }
     String lookLeaderName() { return leaderName; }
     String lookFollowerName() { return followerName; }
-    GraphicsManager lookGraphics() { return graphicsManager(); }
     List<Sonic2SpecialStageSpriteAssembly.Group> lookSprites(List<Sonic2SpecialStageSlotPool.RenderState> states) {
         return renderer.assembleNativeSprites(states, currentRingHudState(), 0, countersOut());
     }

@@ -1,4 +1,4 @@
-package com.openggf.game.sonic2.specialstage.look;
+package com.openggf.game.specialstage.look;
 
 /**
  * Finds out how much a slow device can draw, so that a look that wants a lot of it can ask for less.

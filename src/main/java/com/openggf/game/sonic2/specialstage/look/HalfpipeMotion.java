@@ -3,6 +3,9 @@ package com.openggf.game.sonic2.specialstage.look;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.EventKind;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.ItemKind;
+import com.openggf.game.specialstage.look.LookMotion;
+import com.openggf.game.specialstage.look.LookSprite;
+import com.openggf.game.specialstage.look.LookTarget;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -17,36 +20,19 @@ import java.util.Map;
  * at once, then nothing for up to four video frames. This class shows a moment about 30 ms behind
  * the newest update and rolls on at the updates' own average rate. Between two updates it blends
  * them. When the next one is late it carries everything on the way it was going, for at most
- * {@link #AHEAD} updates, and lets any wrong guess fade. It never runs the stage early, late or
+ * 2.5 updates, and lets any wrong guess fade. It never runs the stage early, late or
  * faster.</p>
  */
-public final class HalfpipeMotion {
-    private static final int KEEP = 32;
-    /** The 20 gaps between these are four track pictures, so the uneven gaps inside each picture cancel out. */
-    private static final int RATE_WINDOW = 21, STEADY = 7;
-    /**
-     * Updates behind the straight line through the recent arrivals. At 1.7 a ring shows as taken within
-     * 1 ms of reaching the runner on average, and 30 ms at worst, over the recorded stages.
-     */
-    private static final double DELAY = 1.7;
-    /** How far the picture may roll on past the newest update. */
-    private static final double AHEAD = 2.5;
-    /** How firmly the picture follows the game's pace, in radians a second, without overshooting. */
-    private static final double FOLLOW = 1.8;
-    /** Never hurry or wait for more than this many updates at a time. */
-    private static final double CATCH_UP = 2;
-    private static final double NOMINAL_RATE = 38;
+public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
+    public HalfpipeMotion() {
+        // At 1.7 updates behind the average, the rings meet the runners within 1 ms on average.
+        super(38, 1.7, 2.5);
+    }
+
     /** A wrong guess about a runner fades by two thirds in this time. */
     private static final double SURPRISE_SECONDS = 0.03;
     /** A runner further off than this was put somewhere else, not misjudged. */
     private static final double SURPRISE_LIMIT = 40;
-    private static final double PAUSE_SECONDS = 0.2;
-    /** Longer than this between two pictures and the player was watching something else. */
-    private static final double AWAY_SECONDS = 0.1;
-    /** The screen's beat is found over this many pictures. The first few only tell its pace. */
-    private static final int BEATS = 64, FIRST_BEATS = 8;
-    /** A picture may begin this much of a turn before its own. */
-    private static final double EARLY = 0.2;
     private static final double EVENT_SECONDS = 3;
     private static final double LEAVE_SECONDS = 1;
     /** A look may draw this many pixels around a sprite. Further off the top or the bottom it is out of sight. */
@@ -59,28 +45,17 @@ public final class HalfpipeMotion {
     /** Feet sit this many 224-high pixels from the middle of the body (word_3417A, s2.asm:69999). */
     private static final double FEET = 24;
 
-    private final HalfpipeTick[] ticks = new HalfpipeTick[KEEP];
-    private final double[] arrivals = new double[KEEP];
-    private long newest = -1;
-    private long oldest;
-    private double shown;
-    private double rate = NOMINAL_RATE;
-    private double lastNow = Double.NaN;
-    /** When the last picture was begun, when it was due, and how far apart they are due. */
-    private double lastStart, lastBeat, pace;
-    /** How many pictures tell this beat, up to {@link #BEATS}, and how many in a row have missed a turn. */
-    private int beats, missed;
     /** What the last picture showed, and the newest update it knew about. */
     private double lastShown;
     private long lastNewest = -1;
-    private final Map<HalfpipeSprite.Role, double[]> surprises = new EnumMap<>(HalfpipeSprite.Role.class);
+    private final Map<LookSprite.Role, double[]> surprises = new EnumMap<>(LookSprite.Role.class);
     private final double[] scratchA = new double[3], scratchB = new double[3];
 
     private record Happening(EventKind kind, long id, long index, double s, double degrees,
-                             HalfpipeSprite.Role player, boolean onTrack) { }
+                             LookSprite.Role player, boolean onTrack) { }
 
     /** A sprite in flight that the ROM deleted at the edge of its own screen. */
-    private record Leaving(HalfpipeSprite sprite, float dx, float dy, long index) { }
+    private record Leaving(LookSprite sprite, float dx, float dy, long index) { }
 
     private final List<Happening> happenings = new ArrayList<>();
     private final List<Leaving> messages = new ArrayList<>(), rings = new ArrayList<>();
@@ -92,26 +67,14 @@ public final class HalfpipeMotion {
     private final double[] scratch = new double[3], ray = new double[3];
 
     /** Forget the past, for a new stage or a rewind. */
-    public void reset() {
-        java.util.Arrays.fill(ticks, null);
-        newest = -1;
-        oldest = 0;
-        rate = NOMINAL_RATE;
+    @Override public void reset() {
+        super.reset();
         happenings.clear();
         messages.clear();
         rings.clear();
         touchedAt.clear();
         surprises.clear();
         lastNewest = -1;
-    }
-
-    public HalfpipeTick newest() {
-        return newest < 0 ? null : tick(newest);
-    }
-
-    /** The update before {@link #newest}, or null. */
-    public HalfpipeTick previous() {
-        return newest <= oldest ? null : tick(newest - 1);
     }
 
     /** The stage has run an update. {@code now} is in seconds. */
@@ -123,31 +86,19 @@ public final class HalfpipeMotion {
             last = null;
         }
         if (last != null) {
-            double gap = now - arrivals[slot(newest)];
-            if (gap > PAUSE_SECONDS) {
-                // The game was paused or loading. Close the gap so it does not count as slow play.
-                for (int i = 0; i < KEEP; i++) arrivals[i] += gap - 1 / rate;
-            }
             notice(last, tick);
             if (previous() != null) {
                 letGo(messages, previous().overlay(), last.overlay(), tick.overlay());
                 letGo(rings, previous().spilledRings(), last.spilledRings(), tick.spilledRings());
             }
         }
-        newest++;
-        ticks[slot(newest)] = tick;
-        arrivals[slot(newest)] = now;
-        oldest = Math.max(oldest, newest - KEEP + 1);
-        if (last == null) {
-            shown = newest;
-            lastNow = now;
-        }
+        remember(tick, now);
     }
 
     /** The picture to show at {@code now}, in seconds on the same clock as {@link #add}. */
     public HalfpipeFrame show(double now) {
         if (newest < 0) throw new IllegalStateException("No update to show yet");
-        double seconds = advance(beat(now));
+        double seconds = advance(now);
         long index = Math.min(newest, (long) Math.floor(shown));
         double f = shown - index;
         HalfpipeTick earlier = tick(index - 1), before = tick(index);
@@ -178,60 +129,6 @@ public final class HalfpipeMotion {
         return frame;
     }
 
-    /**
-     * A screen takes its pictures evenly, but the game begins each one after whatever else it had to do first,
-     * so sometimes a little late and sometimes a lot. The scene moves by the even beat that runs through the starts.
-     */
-    private double beat(double now) {
-        double gap = now - lastStart;
-        double turns = beats < FIRST_BEATS ? 1 : Math.max(1, Math.floor((now - lastBeat) / pace + EARLY));
-        lastStart = now;
-        missed = turns > 1 ? missed + 1 : 0;
-        if (beats == 0 || now <= lastBeat || gap > AWAY_SECONDS || missed > 2) {
-            // The first picture, one after a time away, or a screen that has changed its pace.
-            beats = 1;
-            missed = 0;
-            return lastBeat = now;
-        }
-        beats = Math.min(BEATS, beats + 1);
-        pace += (gap / turns - pace) / (beats - 1);
-        double due = lastBeat + turns * pace;
-        return lastBeat = due + (now - due) / beats;
-    }
-
-    /** Move {@link #shown} on, and return the seconds since the last picture. */
-    private double advance(double now) {
-        double away = Double.isNaN(lastNow) ? 0 : now - lastNow;
-        double dt = Math.max(0, Math.min(AWAY_SECONDS, away));
-        lastNow = now;
-        // Paused or loading: hold the picture until the stage moves again.
-        if (now - arrivals[slot(newest)] > PAUSE_SECONDS) return dt;
-        long first = Math.max(oldest, newest - RATE_WINDOW + 1);
-        double n = newest - first + 1, meanTime = 0, spread = 0, together = 0;
-        for (long i = first; i <= newest; i++) meanTime += arrivals[slot(i)] / n;
-        double meanIndex = (first + newest) / 2.0;
-        for (long i = first; i <= newest; i++) {
-            double t = arrivals[slot(i)] - meanTime;
-            spread += t * t;
-            together += t * (i - meanIndex);
-        }
-        // The straight line through the recent arrivals says where an even game would be by now. A few of them
-        // are too uneven to tell the pace.
-        double measured = n < STEADY || spread <= 0 ? NOMINAL_RATE : together / spread;
-        double behind = meanIndex + measured * (now - meanTime) - DELAY - shown;
-        if (away > AWAY_SECONDS) {
-            // After a time away there is nothing on the screen to move on from, so start in the right place.
-            rate = measured;
-            shown += behind;
-        } else {
-            behind = Math.max(-CATCH_UP, Math.min(CATCH_UP, behind));
-            rate += FOLLOW * FOLLOW * behind * dt;
-            shown += Math.max(0, (rate + 2 * FOLLOW * behind) * dt);
-        }
-        shown = Math.max(oldest, Math.min(newest + AHEAD, shown));
-        return dt;
-    }
-
     private List<HalfpipeFrame.Player> players(long index, double f, double seconds) {
         HalfpipeTick before = tick(index), after = tick(index + 1);
         List<HalfpipeFrame.Player> out = new ArrayList<>(before.players().size());
@@ -252,9 +149,9 @@ public final class HalfpipeMotion {
             double z = at[2] + off[2];
             place(p, (at[0] + off[0]) / z, (at[1] + off[1]) / z, z);
             if (a.shadow() != null) {
-                HalfpipeSprite next = b.shadow() == null ? a.shadow() : b.shadow(), last = c.shadow() == null ? a.shadow() : c.shadow();
+                LookSprite next = b.shadow() == null ? a.shadow() : b.shadow(), last = c.shadow() == null ? a.shadow() : c.shadow();
                 p.shadow = a.shadow().image;
-                p.shadowX = p.screenX + (float) (blend(last.x, a.shadow().x, next.x, index, f) - p.nativeX) * HalfpipeTarget.H32_PIXEL_ASPECT;
+                p.shadowX = p.screenX + (float) (blend(last.x, a.shadow().x, next.x, index, f) - p.nativeX) * LookTarget.H32_PIXEL_ASPECT;
                 p.shadowY = p.screenY + (float) blend(last.y, a.shadow().y, next.y, index, f) - p.nativeY;
             }
             out.add(p);
@@ -412,16 +309,16 @@ public final class HalfpipeMotion {
     }
 
     /** The sprites of update {@code index}, on their way to the next one, or carried on when that is late. */
-    private List<HalfpipeSprite> slide(List<HalfpipeSprite> earlier, List<HalfpipeSprite> before,
-                                       List<HalfpipeSprite> after, long index, double f) {
+    private List<LookSprite> slide(List<LookSprite> earlier, List<LookSprite> before,
+                                       List<LookSprite> after, long index, double f) {
         if (f == 0) return before;
         boolean late = index >= newest;
-        List<HalfpipeSprite> other = late ? earlier : after;
+        List<LookSprite> other = late ? earlier : after;
         if (other == before) return before;
         double way = late ? -f : f;
-        List<HalfpipeSprite> out = new ArrayList<>(before.size());
-        for (HalfpipeSprite a : before) {
-            HalfpipeSprite b = same(other, a);
+        List<LookSprite> out = new ArrayList<>(before.size());
+        for (LookSprite a : before) {
+            LookSprite b = same(other, a);
             // Anything that jumps across the screen was placed there, not moved there.
             boolean moves = b != null && Math.abs(b.x - a.x) < 40 && Math.abs(b.y - a.y) < 40;
             out.add(moves ? a.movedTo((float) mix(a.x, b.x, way), (float) mix(a.y, b.y, way)) : a);
@@ -434,10 +331,10 @@ public final class HalfpipeMotion {
      * (Obj5A_TextFlyout, s2.asm:72126-72142). What the ROM takes away further in, such as the checkpoint's
      * hand, goes at once.
      */
-    private void letGo(List<Leaving> leaving, List<HalfpipeSprite> earlier, List<HalfpipeSprite> last, List<HalfpipeSprite> now) {
+    private void letGo(List<Leaving> leaving, List<LookSprite> earlier, List<LookSprite> last, List<LookSprite> now) {
         leaving.removeIf(l -> (newest - l.index) / rate > LEAVE_SECONDS + 1);
-        for (HalfpipeSprite sprite : last) {
-            HalfpipeSprite from = same(earlier, sprite);
+        for (LookSprite sprite : last) {
+            LookSprite from = same(earlier, sprite);
             if (from == null || same(now, sprite) != null) continue;
             float dx = sprite.x - from.x, dy = sprite.y - from.y;
             boolean out = sprite.x + dx < 0 || sprite.x + dx >= SpecialStageViewport.H32_WIDTH || sprite.y + dy < 0;
@@ -445,14 +342,14 @@ public final class HalfpipeMotion {
         }
     }
 
-    private List<HalfpipeSprite> with(List<Leaving> leaving, double fall, List<HalfpipeSprite> sprites) {
-        List<HalfpipeSprite> out = sprites;
+    private List<LookSprite> with(List<Leaving> leaving, double fall, List<LookSprite> sprites) {
+        List<LookSprite> out = sprites;
         for (Leaving l : leaving) {
             double updates = shown - l.index;
             if (updates < 0 || updates / rate > LEAVE_SECONDS) continue;
             if (out == sprites) out = new ArrayList<>(sprites);
             out.removeIf(sprite -> sprite.id == l.sprite.id && sprite.role == l.sprite.role);
-            HalfpipeSprite flown = l.sprite.movedTo((float) (l.sprite.x + l.dx * updates),
+            LookSprite flown = l.sprite.movedTo((float) (l.sprite.x + l.dx * updates),
                     (float) (l.sprite.y + l.dy * updates + fall * updates * (updates + 1) / 2));
             float top = flown.y - flown.image.originY;
             if (top + flown.image.height > -OUTLINE && top < SpecialStageViewport.NATIVE_HEIGHT + OUTLINE) out.add(flown);
@@ -460,8 +357,8 @@ public final class HalfpipeMotion {
         return out;
     }
 
-    private static HalfpipeSprite same(List<HalfpipeSprite> sprites, HalfpipeSprite like) {
-        for (HalfpipeSprite sprite : sprites) if (sprite.id == like.id && sprite.role == like.role) return sprite;
+    private static LookSprite same(List<LookSprite> sprites, LookSprite like) {
+        for (LookSprite sprite : sprites) if (sprite.id == like.id && sprite.role == like.role) return sprite;
         return null;
     }
 
@@ -471,7 +368,7 @@ public final class HalfpipeMotion {
             if (!b.touched() || touchedAt.containsKey(b.id())) continue;
             touchedAt.put(b.id(), index);
             double degrees = HalfpipeTrack.degrees(b.angle());
-            HalfpipeSprite.Role who = null;
+            LookSprite.Role who = null;
             double nearest = Double.MAX_VALUE;
             for (HalfpipeTick.Player p : after.players()) {
                 double away = Math.abs(degrees - Math.toDegrees(Math.atan2(p.x(), p.y())));
@@ -505,7 +402,7 @@ public final class HalfpipeMotion {
     }
 
     private static boolean hasRainbow(HalfpipeTick tick) {
-        for (HalfpipeSprite sprite : tick.overlay()) if (sprite.role == HalfpipeSprite.Role.RAINBOW) return true;
+        for (LookSprite sprite : tick.overlay()) if (sprite.role == LookSprite.Role.RAINBOW) return true;
         return false;
     }
 
@@ -535,14 +432,6 @@ public final class HalfpipeMotion {
     private static HalfpipeTick.Player find(HalfpipeTick tick, HalfpipeTick.Player like) {
         for (HalfpipeTick.Player p : tick.players()) if (p.role() == like.role()) return p;
         return like;
-    }
-
-    private HalfpipeTick tick(long index) {
-        return ticks[slot(Math.max(oldest, Math.min(newest, index)))];
-    }
-
-    private static int slot(long index) {
-        return (int) (index % KEEP);
     }
 
     private static double mix(double a, double b, double f) {

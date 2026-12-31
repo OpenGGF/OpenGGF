@@ -1,5 +1,12 @@
 package com.openggf.game.sonic2.specialstage.look;
 
+import com.openggf.game.specialstage.look.LookArt;
+import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookKit;
+import com.openggf.game.specialstage.look.LookSprite;
+import com.openggf.game.specialstage.look.LookTarget;
+import com.openggf.game.specialstage.look.StageLook;
+
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Queue;
@@ -14,7 +21,7 @@ import static com.openggf.platform.gl.GL.*;
  * counters with 224. Given a number of lines, this draws the track in hard-edged dots of the same shape and
  * leaves the sprites and counters at the screen's own resolution.</p>
  */
-public final class PlainLook implements HalfpipeLook {
+public final class PlainLook implements StageLook<HalfpipeFrame> {
     /** Nothing nearer to the camera than this many radii is drawn. */
     private static final double NEAR = 0.3;
 
@@ -29,7 +36,7 @@ public final class PlainLook implements HalfpipeLook {
     private final HalfpipeTrack.Pose pose = new HalfpipeTrack.Pose();
     private final double[] at = new double[3], spot = new double[3];
 
-    @Override public void open(HalfpipeArt art, Queue<Step> steps) {
+    @Override public void open(LookArt art, Queue<Step> steps) {
         LookKit.Program[] pipes = new LookKit.Program[2];
         steps.addAll(List.of(
                 () -> sky = new LookKit.Program("common/fullscreen.vert", "plain/sky.frag"),
@@ -51,12 +58,12 @@ public final class PlainLook implements HalfpipeLook {
                 }));
     }
 
-    @Override public void draw(HalfpipeFrame frame, HalfpipeTarget target) {
+    @Override public void draw(HalfpipeFrame frame, LookTarget target) {
         LookKit.Canvas canvas = target.trackLines > 0 ? hard : smooth;
         (target.trackLines > 0 ? smooth : hard).close();
         if (target.trackLines > 0) {
             // At 224 lines a dot is one pixel of a sprite.
-            dots.begin(Math.round(target.logicalWidth / HalfpipeTarget.H32_PIXEL_ASPECT * target.trackLines / 224), target.trackLines);
+            dots.begin(Math.round(target.logicalWidth / LookTarget.H32_PIXEL_ASPECT * target.trackLines / 224), target.trackLines);
             glClearColor(0, 0, 0, 0);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
             pipe.draw(frame, target, false);
@@ -84,7 +91,7 @@ public final class PlainLook implements HalfpipeLook {
         screen.draw();
     }
 
-    private void drawSky(HalfpipeFrame frame, HalfpipeTarget target) {
+    private void drawSky(HalfpipeFrame frame, LookTarget target) {
         colourBytes.clear();
         for (int i = 0; i < 64; i++) {
             for (int c = 0; c < 3; c++) colourBytes.put((byte) Math.round(frame.plainPalette[i * 3 + c] * 255));
@@ -99,7 +106,7 @@ public final class PlainLook implements HalfpipeLook {
         screen.draw();
     }
 
-    private void drawSprites(HalfpipeFrame frame, HalfpipeTarget target) {
+    private void drawSprites(HalfpipeFrame frame, LookTarget target) {
         sprites.begin(frame, target, false);
         float middle = target.logicalWidth / 2;
         for (HalfpipeFrame.Item item : frame.items) {
@@ -120,18 +127,18 @@ public final class PlainLook implements HalfpipeLook {
             sprites.add(player.tails, middle + player.screenX, player.screenY, 1, 0, -1, 1, 1, 1, 1);
         }
         addItems(frame, target, true);
-        for (HalfpipeSprite ring : frame.spilledRings) sprites.original(ring);
-        for (HalfpipeSprite sprite : frame.overlay) sprites.original(sprite);
+        for (LookSprite ring : frame.spilledRings) sprites.original(ring);
+        for (LookSprite sprite : frame.overlay) sprites.original(sprite);
         sprites.flush();
     }
 
-    private void addItems(HalfpipeFrame frame, HalfpipeTarget target, boolean touched) {
+    private void addItems(HalfpipeFrame frame, LookTarget target, boolean touched) {
         for (HalfpipeFrame.Item item : frame.items) {
             if (item.sprite != null && item.touched == touched) add(frame, target, item.sprite.image, item.world);
         }
     }
 
-    private void add(HalfpipeFrame frame, HalfpipeTarget target, HalfpipeImage image, double[] world) {
+    private void add(HalfpipeFrame frame, LookTarget target, LookImage image, double[] world) {
         frame.camera.project(world, target.logicalWidth, spot);
         if (spot[2] > NEAR) sprites.add(image, (float) spot[0], (float) spot[1], 1, 0, -1, 1, 1, 1, 1);
     }

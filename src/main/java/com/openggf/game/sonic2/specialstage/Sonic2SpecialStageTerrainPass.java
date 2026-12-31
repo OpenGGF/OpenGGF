@@ -1,6 +1,6 @@
 package com.openggf.game.sonic2.specialstage;
 
-import com.openggf.platform.memory.MemoryStack;
+import com.openggf.game.specialstage.look.LookState;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.graphics.GLCommandable;
@@ -533,78 +533,14 @@ final class Sonic2SpecialStageTerrainPass {
 
     /** Each successful restoration retires independently; failed writes remain owned for cleanup retry. */
     static final class GlState {
-        private final ArrayDeque<Runnable> pending = new ArrayDeque<>();
+        private final ArrayDeque<Runnable> pending;
 
-        static GlState capture(GraphicsManager graphics) {
-            var state = new GlState();
-            boolean water = graphics.isWaterEnabled();
-            boolean underwaterBackground = graphics.isUseUnderwaterPaletteForBackground();
-            state.pending.add(() -> graphics.setWaterEnabled(water));
-            state.pending.add(() -> graphics.setUseUnderwaterPaletteForBackground(underwaterBackground));
-            int read = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
-            int draw = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
-            int[] viewport = new int[4], scissor = new int[4];
-            float[] clear = new float[4];
-            glGetIntegerv(GL_VIEWPORT, viewport);
-            glGetIntegerv(GL_SCISSOR_BOX, scissor);
-            glGetFloatv(GL_COLOR_CLEAR_VALUE, clear);
-            boolean[] mask = new boolean[4];
-            try (var stack = MemoryStack.stackPush()) {
-                var maskBytes = stack.malloc(4);
-                glGetBooleanv(GL_COLOR_WRITEMASK, maskBytes);
-                for (int i = 0; i < 4; i++) mask[i] = maskBytes.get(i) != 0;
-            }
-            boolean depthMask = glGetBoolean(GL_DEPTH_WRITEMASK);
-            int equationRgb = glGetInteger(GL_BLEND_EQUATION_RGB), equationAlpha = glGetInteger(GL_BLEND_EQUATION_ALPHA);
-            int srcRgb = glGetInteger(GL_BLEND_SRC_RGB), dstRgb = glGetInteger(GL_BLEND_DST_RGB);
-            int srcAlpha = glGetInteger(GL_BLEND_SRC_ALPHA), dstAlpha = glGetInteger(GL_BLEND_DST_ALPHA);
-            int program = glGetInteger(GL_CURRENT_PROGRAM), vao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
-            int arrayBuffer = glGetInteger(GL_ARRAY_BUFFER_BINDING), renderbuffer = glGetInteger(GL_RENDERBUFFER_BINDING);
-            state.pending.add(() -> glBindFramebuffer(GL_READ_FRAMEBUFFER, read));
-            state.pending.add(() -> glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw));
-            state.pending.add(() -> glViewport(viewport[0], viewport[1], viewport[2], viewport[3]));
-            state.pending.add(() -> glScissor(scissor[0], scissor[1], scissor[2], scissor[3]));
-            state.pending.add(() -> glClearColor(clear[0], clear[1], clear[2], clear[3]));
-            state.pending.add(() -> glColorMask(mask[0], mask[1], mask[2], mask[3]));
-            state.pending.add(() -> glDepthMask(depthMask));
-            for (int capability : new int[] {GL_SCISSOR_TEST, GL_DEPTH_TEST, GL_STENCIL_TEST, GL_BLEND,
-                    GL_DITHER, GL_CULL_FACE, GL_RASTERIZER_DISCARD}) {
-                state.captureCapability(capability);
-            }
-            if (!GL.isEmbedded()) {
-                state.captureCapability(GL_COLOR_LOGIC_OP);
-                state.captureCapability(GL_FRAMEBUFFER_SRGB);
-            }
-            state.pending.add(() -> glBlendEquationSeparate(equationRgb, equationAlpha));
-            state.pending.add(() -> glBlendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha));
-            state.pending.add(() -> glUseProgram(program));
-            state.pending.add(() -> glBindVertexArray(vao));
-            state.pending.add(() -> glBindBuffer(GL_ARRAY_BUFFER, arrayBuffer));
-            state.pending.add(() -> glBindRenderbuffer(GL_RENDERBUFFER, renderbuffer));
-            int active = glGetInteger(GL_ACTIVE_TEXTURE);
-            try {
-                for (int unit = 0; unit <= 6; unit++) {
-                    int textureUnit = unit;
-                    glActiveTexture(GL_TEXTURE0 + unit);
-                    int texture2d = glGetInteger(GL_TEXTURE_BINDING_2D);
-                    // The unit is already active. Indexed sampler queries require direct state access.
-                    int sampler = glGetInteger(GL_SAMPLER_BINDING);
-                    state.pending.add(() -> {
-                        try {
-                            glActiveTexture(GL_TEXTURE0 + textureUnit);
-                            glBindTexture(GL_TEXTURE_2D, texture2d);
-                            glBindSampler(textureUnit, sampler);
-                        } finally { glActiveTexture(active); }
-                    });
-                }
-            } finally { glActiveTexture(active); }
-            state.pending.add(() -> glActiveTexture(active));
-            return state;
+        private GlState(GraphicsManager graphics) {
+            pending = LookState.capture(graphics);
         }
 
-        private void captureCapability(int capability) {
-            boolean enabled = glIsEnabled(capability);
-            pending.add(() -> { if (enabled) glEnable(capability); else glDisable(capability); });
+        static GlState capture(GraphicsManager graphics) {
+            return new GlState(graphics);
         }
 
         boolean pending() { return !pending.isEmpty(); }
