@@ -201,6 +201,10 @@ final class LevelIterationAdmissionController {
             initialAssemblyCompleted.accept(gameplayMode);
             // Retire this progression only after assembly and its observer return.
             freshAdmissionPhase = FreshAdmissionPhase.AWAITING_TITLE;
+            // The host assembled the players. Leave the first playable tick to
+            // the controller so its input and afterTick cover the whole level.
+            if (com.openggf.game.mode.ControlledFrameRuntime.controller(gameplayMode) != null)
+                return LevelFrameResult.SETUP_ONLY;
         } else if (levelManager.hasPendingInitialProcessSpritesPass() && levelManager.isTitleCardRequested()) {
             // A cold load can have both requests ready. Obj_TitleCardInit uses all
             // four KosM slots (sonic3k.asm:62148-62204). loc_62CC drains them

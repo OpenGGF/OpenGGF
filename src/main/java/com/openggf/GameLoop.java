@@ -1203,7 +1203,8 @@ public class GameLoop {
     private boolean controllerOwnsLevel(GameplayModeContext context) {
         if (currentGameMode != GameMode.LEVEL
                 || com.openggf.game.mode.ControlledFrameRuntime.controller(context) == null) return false;
-        if (modSceneActBridge.isTransitioning() || escapeToMasterTitleController.transitionStarted()
+        if (context.controlledPresentation().ownsZoneFade()
+                || modSceneActBridge.isTransitioning() || escapeToMasterTitleController.transitionStarted()
                 || configurationCommands.holdsTransition(currentGameMode, fadeManager::isActive)) return true;
         if (specialStageLifecycle.transitionPending() || bonusSession.isTransitionPending()
                 || endingSession.isTransitionPending() || levelIterationAdmission.ownsTransition(levelManager, fadeManager))
