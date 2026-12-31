@@ -8,10 +8,6 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- In **Hill Top**, the engine builds the cave background faster when the ground
-  starts shaking. It prepares the tiles for each repeated block just once.
-  This also speeds up background loading on restarts in **Sonic CD**, including
-  stages with repeating strips such as **Collision Chaos**.
 - In **Sonic 2**’s **Casino Night** boss fight, Eggman winces when you hit
   him, laughs when you or a partner get hurt and looks singed as his ship
   explodes. He still takes a while to notice the first hit, just like on
@@ -21,6 +17,10 @@ under the matching area heading; see the
   when you hit him in **Metropolis**. He also notices when your partners
   get hurt in **Emerald Hill**, **Chemical Plant** and **Aquatic Ruin**.
   Races keep the old expressions in all six fights.
+- In **Hill Top**, the engine builds the cave background faster when the ground
+  starts shaking. It prepares the tiles for each repeated block just once.
+  This also speeds up background loading on restarts in **Sonic CD**, including
+  stages with repeating strips such as **Collision Chaos**.
 
 - In **Sonic 3 & Knuckles**, you can now see the explosions when you break
   the giant robot’s fingers in **Death Egg** and when you beat it. Thanks
