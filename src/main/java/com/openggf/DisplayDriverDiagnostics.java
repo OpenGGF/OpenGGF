@@ -23,11 +23,17 @@ final class DisplayDriverDiagnostics {
             "\\bBuild\\s+((?:10\\.18\\.10|15\\.33(?:\\.\\d{1,2}(?:\\.64)?)?)\\.([1-9]\\d{3}))\\s*$",
             Pattern.CASE_INSENSITIVE);
 
+    /** Read once while the window is healthy, for crash reports written after it may not be. */
+    private static volatile String card = "";
+
     private DisplayDriverDiagnostics() { }
+
+    static String card() { return card; }
 
     static void reportCurrent(Logger log, DisplayHotkeyToasts toasts) {
         String version = glGetString(GL_VERSION);
         String renderer = glGetString(GL_RENDERER);
+        if (renderer != null && version != null) card = renderer + ", " + version;
         log.info(() -> "OpenGL " + version + " on " + renderer
                 + ", shader target " + ShaderLoader.versionHeader().lines().findFirst().orElseThrow());
         warnIfAffected(System.getProperty("os.name"), renderer, version, log::warning, toasts);

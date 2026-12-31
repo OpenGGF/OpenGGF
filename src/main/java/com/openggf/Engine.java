@@ -3773,6 +3773,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private Map<String, java.util.function.Supplier<String>> crashSessionFacts() {
 		var facts = new java.util.LinkedHashMap<String, java.util.function.Supplier<String>>();
+		facts.put("Graphics", DisplayDriverDiagnostics::card);
 		facts.put("Mode", () -> String.valueOf(getCurrentGameMode()));
 		facts.put("Game", () -> GameServices.module().getGameId().code());
 		facts.put("Zone index", () -> String.valueOf(levelManager.getCurrentZone()));
@@ -4040,7 +4041,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void observeScreenshotRequests() {
-		screenshotRequested |= inputHandler.isKeyPressed(GLFW_KEY_F12)
+		screenshotRequested |= com.openggf.debug.ScreenshotKey
+				.screenshotPressed(inputHandler, gameLoop != null && gameLoop.debugShortcutsEnabled())
 				&& com.openggf.game.TitleInputOwnership.allowsScreenshot(getCurrentGameMode(), masterTitleScreen);
 		if (isUserPauseScreenshotSuppressionKeyPressed(inputHandler)) {
 			userPauseIndicatorHiddenUntilNanos = userPauseIndicatorHiddenUntilAfterScreenshotKey(System.nanoTime());

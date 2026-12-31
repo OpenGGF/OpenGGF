@@ -60,7 +60,7 @@ public enum DebugOverlayToggle {
             case GLFW_KEY_F9 -> "F9";
             case GLFW_KEY_F10 -> "F10";
             case GLFW_KEY_F11 -> "F11";
-            case GLFW_KEY_F12 -> "F12";
+            case GLFW_KEY_F12 -> "Shift+F12";
             case GLFW_KEY_GRAVE_ACCENT -> "`";
             case GLFW_KEY_EQUAL -> "=";
             case GLFW_KEY_K -> "K";

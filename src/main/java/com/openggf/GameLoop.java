@@ -2300,7 +2300,7 @@ public class GameLoop {
 
     private boolean isUnmodifiedDebugKeyPressed(int keyCode) {
         return debugShortcutsEnabled() && !protectedInputSession()
-                && inputHandler.isKeyPressedWithoutModifiers(keyCode);
+                && com.openggf.debug.ScreenshotKey.debugToolPressed(inputHandler, keyCode, configService);
     }
 
     private LevelFrameResult executeLevelFrame() {
@@ -2330,7 +2330,7 @@ public class GameLoop {
                 || userRecordingSessionLauncher.hasActiveRecordingSession();
     }
 
-    private boolean debugShortcutsEnabled() {
+    boolean debugShortcutsEnabled() {
         return exclusiveLiveDriver == null && configService.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED)
                 && !inputHandler.isKeyboardTextCaptured();
     }

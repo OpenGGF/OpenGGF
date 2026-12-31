@@ -60,14 +60,27 @@ under the matching area heading; see the
 
 ## Mods
 
+- **Putt Putt Paradise**'s title menu no longer makes a drawing call that some
+  graphics drivers reject. The leftover error could crash the game as a hole
+  started. Clicking away from a mod's screen could leave a similar error. An
+  earlier error is now logged and no longer stops the game as a level starts,
+  and crash reports name your graphics card. Tiles drawn right after a rectangle
+  or a full-screen effect no longer go missing. Thanks to Wafi for reporting this!
 - The hills and water on **Putt Putt Paradise**'s title screen now move
   smoothly. They used to jump along eight pixels at a time. Thanks to
   Raiscan for spotting this!
 
 ## Setup
 
+- **F12** just takes a screenshot now. With debug tools on, it used to open
+  the art viewer as well. Hold left **Shift** and press **F12** to open the
+  viewer instead. Thanks to Raiscan for spotting this!
+
 ## Android
 
+- In **Sonic 2**, there's less to draw when the ground moves in **Hill Top**
+  and when the **Casino Night** reels line up on a larger screen.
+  Thanks to Ralsei peluche for reporting both slowdowns!
 - Mod menus now fit the picture when the main menu is wider. In **Boss Rush**,
   you can see the fight count and button hints on the right again.
   Thanks to MILES for reporting this!
