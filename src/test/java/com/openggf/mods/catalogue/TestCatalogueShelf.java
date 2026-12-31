@@ -905,6 +905,8 @@ class TestCatalogueShelf {
                 "stageplay-demo", "starfall-frontier", "starpost-valley", "super-sonic-bros", "three-islands",
                 "tractor-factor", "typing-of-the-hedgehog", "will-it-run");
         assertEquals(former, FormerlyBundled.NAMES.keySet());
+        var owners = ModCatalogue.mapper().readTree(Path.of("tools/modding/marketplace/owners.json").toFile());
+        for (String id : former) assertEquals("OpenGGF", owners.required(id).asText(), id);
         var listed = new com.fasterxml.jackson.databind.ObjectMapper()
                 .readTree(Path.of("tools/modding/marketplace/mods.json").toFile()).required("mods");
         for (String id : former) assertTrue(listed.has(id), id + " has disappeared from the catalogue");
