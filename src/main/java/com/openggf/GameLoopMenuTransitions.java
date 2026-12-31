@@ -85,6 +85,9 @@ final class GameLoopMenuTransitions {
         fadeManager.startFadeToBlack(() -> {
             if (launch != null && launch.entry() instanceof MasterTitleEntry.Standalone) {
                 exitCoordinator.exitStandalone(launch);
+            } else if (launch != null && launch.entry() instanceof MasterTitleEntry.ModGame card) {
+                String host = "any".equals(card.baseGame()) ? masterScreen.availableStockGames().getFirst() : card.baseGame();
+                exitCoordinator.exitModGame(host, card);
             } else if (launch != null && launch.entry() instanceof MasterTitleEntry.Hosted) {
                 exitCoordinator.exitHosted(launch);
             } else {

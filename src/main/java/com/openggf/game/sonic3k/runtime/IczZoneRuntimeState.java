@@ -39,13 +39,7 @@ public final class IczZoneRuntimeState implements S3kZoneRuntimeState {
         return events.isIndoorPaletteCyclingActive();
     }
 
-    public int icz1BackgroundRoutine() {
-        return events.getIcz1BackgroundRoutine();
-    }
 
-    public int icz1BigSnowOffset() {
-        return events.getIcz1BigSnowOffset();
-    }
 
     /** Current ICZ timed screen-shake vertical offset (ROM {@code Screen_shake_flag}). */
     public int screenShakeOffsetX() { return events.getScreenShakeOffsetX(); }

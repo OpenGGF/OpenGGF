@@ -157,6 +157,22 @@ class TestTransportHud {
     }
 
     @Test
+    void plateMeterAndIconShareOneDraw() {
+        var queued = new java.util.concurrent.atomic.AtomicInteger();
+        var graphics = new GraphicsManager() {
+            @Override public void registerCommand(com.openggf.graphics.GLCommandable command) {
+                queued.incrementAndGet();
+                super.registerCommand(command);
+            }
+            @Override public void flushScreenSpace() { discardQueuedCommands(); }
+        };
+        graphics.setGlInitialized(true);
+        TransportHud.render(mock(PixelFontTextRenderer.class), graphics, 320, TransportHud.Placement.BOTTOM_RIGHT,
+                new TransportHud.Message(TransportHud.Status.RECORD, "REC", "F:42", "", 50));
+        assertEquals(1, queued.get());
+    }
+
+    @Test
     void backingAndTransportGlyphFlushBeforeTextAndBatchClosesOnFailure() {
         var graphics = mock(GraphicsManager.class);
         var renderer = mock(PixelFontTextRenderer.class);

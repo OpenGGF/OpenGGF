@@ -61,8 +61,16 @@ public final class KnucklesLifeIconConversion {
             throw new IllegalArgumentException("Knuckles life icon has " + tiles.length
                     + " tiles, expected " + TILE_COUNT);
         }
-        for (int i = 0; i < tiles.length; i++) {
-            int[] table = i < HEAD_TILE_COUNT ? headTable : NAME_CONV_TABLE;
+        convertRange(tiles, 0, HEAD_TILE_COUNT, headTable);
+        convertName(tiles);
+    }
+
+    static void convertName(Pattern[] tiles) {
+        convertRange(tiles, HEAD_TILE_COUNT, TILE_COUNT, NAME_CONV_TABLE);
+    }
+
+    private static void convertRange(Pattern[] tiles, int start, int end, int[] table) {
+        for (int i = start; i < end; i++) {
             Pattern tile = tiles[i];
             for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {
                 for (int x = 0; x < Pattern.PATTERN_WIDTH; x++) {

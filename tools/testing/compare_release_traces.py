@@ -45,21 +45,32 @@ def source_state(tree):
     # Use actual files, including local edits: a dirty working tree must never be
     # represented by its HEAD alone. Fixture hashes remain independent of paths.
     digest = hashlib.sha256()
-    inventory = []
-    for directory in ('src/main', 'src/test'):
-        for path in sorted((tree / directory).rglob('*')):
-            if path.is_file():
-                relative = path.relative_to(tree).as_posix()
-                digest.update(relative.encode() + b'\0')
-                digest.update(path.read_bytes())
-                if relative.endswith('.java') and '/tests/trace/' in relative:
-                    inventory.append(relative)
-    digest.update((tree / 'pom.xml').read_bytes())
     fixture_digest = hashlib.sha256()
-    for path in sorted((tree / 'src/test/resources/traces').rglob('*')):
-        if path.is_file():
-            fixture_digest.update(path.relative_to(tree).as_posix().encode() + b'\0')
-            fixture_digest.update(path.read_bytes())
+    inventory = []
+    # Keep the independent fixture walk, including a linked fixture root.
+    # Each digest receives the same ordered paths and bytes as before.
+    targets = {}
+    for directory, result in (('src/main', digest), ('src/test', digest),
+                              ('src/test/resources/traces', fixture_digest)):
+        for path in (tree / directory).rglob('*'):
+            if path.is_file():
+                targets.setdefault(path, []).append(result)
+
+    buffer = memoryview(bytearray(256 * 1024))
+    for path in sorted(targets):
+        relative = path.relative_to(tree).as_posix()
+        name = relative.encode() + b'\0'
+        hashes = targets[path]
+        for result in hashes:
+            result.update(name)
+        with path.open('rb', buffering=0) as stream:
+            while count := stream.readinto(buffer):
+                chunk = buffer[:count]
+                for result in hashes:
+                    result.update(chunk)
+        if digest in hashes and relative.endswith('.java') and '/tests/trace/' in relative:
+            inventory.append(relative)
+    digest.update((tree / 'pom.xml').read_bytes())
     return {'commit': git(tree, 'rev-parse', 'HEAD'), 'source_digest': digest.hexdigest(),
             'fixtures': fixture_digest.hexdigest(), 'test_inventory': inventory}
 
@@ -195,13 +206,15 @@ def collect(tree, start, log_path, exit_code):
         require(marker.get(key) == value, f'{key} changed while the trace run was executing')
     started = marker['started_ns']
     fresh(log_path, started)
-    totals = completed_summary(log_path.read_text(errors='replace'), exit_code)
+    log = log_path.read_text(errors='replace')
+    totals = completed_summary(log, exit_code)
     tests = {}
     suite_executions = {}
     for count, failures, errors, skips, classname in re.findall(
             r'Tests run: (\d+), Failures: (\d+), Errors: (\d+), Skipped: (\d+), Time elapsed: [^\n]*? -- in ([\w.$]+)',
-            log_path.read_text(errors='replace')):
+            log):
         suite_executions.setdefault(classname, []).append([int(count), int(failures), int(errors), int(skips)])
+    del log
     xml_suites = {}
     xml_totals = [0, 0, 0, 0]
     reports = sorted((tree / 'target/surefire-reports').glob('TEST-*.xml'))

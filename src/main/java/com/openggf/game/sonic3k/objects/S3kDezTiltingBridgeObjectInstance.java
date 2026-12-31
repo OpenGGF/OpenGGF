@@ -160,9 +160,7 @@ public final class S3kDezTiltingBridgeObjectInstance extends AbstractObjectInsta
         return new S3kDezTiltingBridgeObjectInstance(context.spawn());
     }
     public S3kDezTiltingBridgeObjectInstance parentForTest() { return parent; }
-    public int partIndexForTest() { return partIndex; }
     public int velocityForTest() { return velocity; }
     public int yFixedForTest() { return yFixed; }
     public int routineForTest() { return routine; }
-    public int standingPartForTest(int slot) { return slot == 0 ? previousP1 : previousP2; }
 }

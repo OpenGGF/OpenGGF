@@ -254,9 +254,6 @@ final class BossRushText {
         return true;
     }
 
-    private static String hintLabel(String raw) {
-        return compactSafe(raw) ? raw.toUpperCase(Locale.ROOT) : raw;
-    }
 
     private static int drawCap(PixelCanvas canvas, int x, int y, String key) {
         int w = SceneMenuChrome.capWidth(key);

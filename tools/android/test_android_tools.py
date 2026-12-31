@@ -1,8 +1,10 @@
 """Run with python3 -m unittest discover -s tools/android."""
 
+import base64
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import struct
@@ -11,7 +13,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from zipfile import ZipFile
+from zipfile import ZIP_STORED, ZipFile
 
 import android_mods
 import check_portability
@@ -26,6 +28,17 @@ from package_engine import (BUNDLED_MANIFEST, ISOLATED_FEED, JACKSON_DATABIND_ME
 
 def rewrite_classpath():
     return [tool("asm.jar"), tool("asm-commons.jar")]
+
+
+def compile_helpers(work):
+    """The packager's replacements for JDK types, and the engine classes they call."""
+    engine, helper = work / "engine-platform", work / "helper"
+    platform = ROOT / "src/main/java/com/openggf/platform"
+    subprocess.run([jdk("javac"), "-proc:none", "-implicit:class", "-sourcepath", str(ROOT / "src/main/java"),
+                    "-d", str(engine), str(platform / "HexBytes.java"), str(platform / "EngineThreads.java")], check=True)
+    subprocess.run([jdk("javac"), "-proc:none", "--release", "17", "-cp", str(engine), "-d", str(helper),
+                    str(HERE / "AndroidCompat.java"), str(HERE / "AndroidModCompat.java")], check=True)
+    return engine, helper
 
 
 class PackagingTest(unittest.TestCase):
@@ -63,6 +76,49 @@ class PackagingTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "manifest"):
                 merge(classes, [], destination, with_example_mods=True)
 
+    def test_time_attack_links_solo_only_without_changing_the_verified_archive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            classes = work / "classes"
+            manifest = classes / BUNDLED_MANIFEST
+            manifest.parent.mkdir(parents=True)
+            jar = work / "bundled/time-attack.jar"
+            jar.parent.mkdir()
+            uploader = "openggf/timeattack/mp/RecordingUploader"
+            with ZipFile(jar, "w") as archive:
+                archive.writestr(uploader + ".class", b"desktop")
+                archive.writestr(uploader + "$HttpTransport.class", b"desktop HTTP")
+                archive.writestr(uploader + "Support.class", b"separate class")
+            data = jar.read_bytes()
+            entry = {"id": "time-attack", "file": jar.name, "size": len(data),
+                     "sha256": hashlib.sha256(data).hexdigest(), "enabledByDefault": False}
+            manifest.write_text(json.dumps({"mods": [entry]}))
+            packed = work / "android.jar"
+            merge(classes, [], packed, with_example_mods=True)
+            with ZipFile(packed) as apk:
+                self.assertEqual(data, apk.read("openggf-bundled/" + jar.name))
+                self.assertNotIn(uploader + "$HttpTransport.class", apk.namelist())
+                self.assertEqual(b"separate class", apk.read(uploader + "Support.class"))
+            probe = work / "Solo.java"
+            probe.write_text("""
+                import openggf.timeattack.mp.RecordingUploader;
+                class Solo {
+                    public static void main(String[] args) {
+                        try (var uploader = new RecordingUploader("test", false)) {
+                            throw new AssertionError("Android started a recording uploader");
+                        } catch (UnsupportedOperationException expected) { }
+                    }
+                }
+            """)
+            subprocess.run([jdk("java"), "--limit-modules", "java.base,jdk.compiler", "-cp", str(packed),
+                            str(probe)], check=True)
+            # This build choice belongs to the first-party mod, never a similarly named creator class.
+            entry["id"] = "other"
+            manifest.write_text(json.dumps({"mods": [entry]}))
+            merge(classes, [], packed, with_example_mods=True)
+            with ZipFile(packed) as apk:
+                self.assertEqual(b"desktop", apk.read(uploader + ".class"))
+
     def test_runtime_filter_and_resources(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
@@ -82,6 +138,7 @@ class PackagingTest(unittest.TestCase):
             classpath = os.pathsep.join(map(str, [library, work / "lwjgl-1.jar", work / "netty-all.jar", another]))
             merge(classes, runtime_jars(classpath), work / "merged.jar")
             with ZipFile(work / "merged.jar") as archive:
+                self.assertTrue(all(entry.compress_type == ZIP_STORED for entry in archive.infolist()))
                 self.assertEqual(set(archive.namelist()), {
                     "engine.properties", "library.properties", "META-INF/services/example.Plugin"})
                 self.assertEqual(archive.read("META-INF/services/example.Plugin"),
@@ -287,6 +344,37 @@ class PackagingTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(failure, result.stderr)
 
+    def test_replaced_types_must_have_every_method_that_is_called(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            engine, helper = compile_helpers(work)
+
+            def rewrite(name, body):
+                java = work / (name + ".java")
+                java.write_text("import java.util.HexFormat; class " + name + " {"
+                                "public static void main(String[] args) { byte[] bytes = {1, (byte) 0xab, 3, 4};"
+                                + body + "}}")
+                classes = work / (name + "-classes")
+                subprocess.run([jdk("javac"), "-d", str(classes), str(java)], check=True)
+                merge(classes, [], work / (name + ".jar"))
+                output = work / (name + "-android.jar")
+                return output, subprocess.run(
+                    [jdk("java"), "-cp", os.pathsep.join(map(str, rewrite_classpath())), str(HERE / "Rewrite.java"),
+                     str(work / (name + ".jar")), str(helper), str(output)], capture_output=True, text=True)
+
+            # Boss Rush names a custom route's records with part of a digest.
+            output, result = rewrite("Used", "var hex = HexFormat.of();"
+                                     "System.out.println(hex.formatHex(bytes, 1, 3) + hex.formatHex(bytes)"
+                                     " + hex.withUpperCase().formatHex(bytes, 1, 2) + hex.parseHex(\"ff\")[0]);")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(subprocess.check_output([jdk("java"), "-Xverify:all", "-cp",
+                                                      os.pathsep.join((str(output), str(engine))), "Used"], text=True), "ab0301ab0304AB-1\n")
+
+            _, result = rewrite("Gap", "System.out.println(HexFormat.ofDelimiter(\":\").formatHex(bytes));")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Gap calls a method the Android replacement does not have: "
+                          "com/openggf/platform/android/AndroidModCompat$Hex.ofDelimiter", result.stderr)
+
     def test_api29_rewrites_match_jdk(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
@@ -464,7 +552,8 @@ class PackagingTest(unittest.TestCase):
             mod_classes = work / "mod-classes"
             subprocess.run([jdk("javac"), "-cp", str(classes), "-d", str(mod_classes), str(mod)], check=True)
             subprocess.run([jdk("javac"), "--release", "17", "-cp", str(classes), "-d", str(helper),
-                            str(HERE / "AndroidCompat.java"), str(HERE / "EngineCallerInspectionBootstrap.java")], check=True)
+                            str(HERE / "AndroidCompat.java"),
+                            str(HERE / "EngineCallerInspectionBootstrap.java")], check=True)
             merge(classes, [], work / "desktop.jar")
             output = work / "android.jar"
             java_source("Rewrite.java", rewrite_classpath(), work / "desktop.jar", helper, output)
@@ -487,8 +576,7 @@ class PackagingTest(unittest.TestCase):
                 }
                 """)
             subprocess.run([jdk("javac"), "-d", str(work), str(record)], check=True)
-            helper = work / "helper"
-            helper.mkdir()
+            _, helper = compile_helpers(work)
             with ZipFile(work / "input.jar", "w") as archive:
                 archive.write(work / "Payload.class", "Payload.class")
             rewritten = work / "rewritten.jar"
@@ -708,15 +796,56 @@ class ModDexPackagingTest(unittest.TestCase):
 
 
 class AndroidModListTest(unittest.TestCase):
-    """The mod builds carry the desktop all-mods list less the reviewed Android exclusions."""
+    """The release carries the desktop downloads' mods and the example build every example,
+    both less the reviewed Android exclusions."""
 
-    def test_android_list_is_all_mods_less_reviewed_exclusions(self):
+    def release_projects(self, market):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("pom.xml", android_mods.EXCLUSIONS, android_mods.MARKET):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text((ROOT / name).read_text())
+            settings = root / android_mods.MARKET
+            settings.write_text(market)
+            return android_mods.android_projects(root)
+
+    @staticmethod
+    def market_text(**changes):
+        keys = [base64.b64encode(android_mods.market_settings.SPKI + bytes([n]) * 32).decode() for n in range(4)]
+        values = {"url": "https://market.example.invalid/", "listKeys": ",".join(keys[:2]),
+                  "codeKeys": ",".join(keys[2:]), "redirectHosts": ""} | changes
+        return "".join(f"{name}={value}\n" for name, value in values.items())
+
+    def test_release_drops_the_examples_only_once_players_can_download_them(self):
+        closed = "url=\nlistKeys=\ncodeKeys=\nredirectHosts=\n"
+        self.assertEqual(self.release_projects(closed), android_mods.android_projects(examples=True))
+        self.assertEqual(self.release_projects(self.market_text()),
+                         ["racing/time-attack", "bossrush/boss-rush", "examples/mica-and-talon"])
+
+    def test_unclear_market_settings_stop_the_build_instead_of_dropping_mods(self):
+        for unclear in (self.market_text() + "url=\n", self.market_text(listKeys=""), self.market_text(url=""),
+                        self.market_text(url="market.example.invalid"), "url=https://market.example.invalid/\n"):
+            with self.subTest(unclear), self.assertRaises(SystemExit):
+                self.release_projects(unclear)
+
+    def test_an_apk_without_the_mods_must_hold_the_market(self):
+        settings = android_mods.market_settings.parse(self.market_text())
+        with tempfile.TemporaryDirectory() as directory:
+            apk = Path(directory) / "app.apk"
+            for text, missing in ((self.market_text(), 0), (self.market_text(url="https://elsewhere.invalid/"), 1), ("", 5)):
+                with ZipFile(apk, "w") as archive:
+                    archive.writestr("classes.dex", b"dex")
+                    archive.writestr("classes2.dex", text)
+                self.assertEqual(missing, len(android_mods.market_failures(apk, settings)))
+            self.assertEqual([], android_mods.market_failures(apk, {"open": False}))
+
+    def test_example_list_is_all_mods_less_reviewed_exclusions(self):
         projects = android_mods.all_mods_projects()
         excluded = android_mods.excluded_projects()
-        self.assertEqual(android_mods.android_projects(), [p for p in projects if p not in excluded])
-        self.assertIn("bossrush/boss-rush", android_mods.android_projects())
-        self.assertIn("racing/time-attack", android_mods.android_projects())
-        self.assertNotIn("examples/will-it-run", android_mods.android_projects())
+        listed = android_mods.android_projects(examples=True)
+        self.assertEqual(listed, [p for p in projects if p not in excluded])
+        self.assertLessEqual(set(android_mods.android_projects()), set(listed))
+        self.assertNotIn("examples/will-it-run", listed)
         for project in projects:
             android_mods.mod_id(project)
 
@@ -731,6 +860,12 @@ class AndroidModListTest(unittest.TestCase):
         self.assertIn("releaseModsImplementation files(examplesJar)", gradle)
         self.assertIn("releaseImplementation files(engineJar)", gradle)
         self.assertIn("variant.buildType in ['exampleMods', 'releaseMods']", gradle)
+
+    def test_a_market_rehearsal_is_another_app_and_never_has_the_release_key(self):
+        gradle = (ROOT / "android/app/build.gradle").read_text()
+        self.assertIn("def isRehearsal = appVersionName.endsWith('-market-test')", gradle)
+        self.assertIn("if (isRehearsal && keystorePath) {\n    throw new GradleException(", gradle)
+        self.assertIn("applicationId isRehearsal ? 'com.openggf.android.markettest' : 'com.openggf.android'", gradle)
 
     def write_apk(self, path, mods, extra=()):
         entries = []
@@ -859,10 +994,53 @@ class PortabilityTest(unittest.TestCase):
             jar = work / "shaders.jar"
             with ZipFile(jar, "w") as archive:
                 archive.writestr("assets/shaders/good.vert", "#version 410 core\nvoid main(){gl_Position=vec4(0);}")
-                archive.writestr("shaders/bad.frag", "uniform sampler1D palette;\nvoid main(){}")
+                archive.writestr("assets/shaders/sub/bad.frag", "uniform sampler1D palette;\nvoid main(){}")
+                archive.writestr("shaders/bad.frag", "void main(){unknown();}")
+                archive.writestr("shaders/good.frag", "void main(){}")
             failures = shader_failures(jar, work)
-            self.assertEqual(len(failures), 1)
-            self.assertIn("shader shaders/bad.frag", next(iter(failures)))
+            self.assertEqual([key.split()[1] for key in failures], ["shaders/sub/bad.frag", "shaders/bad.frag"])
+            self.assertTrue(all("ERROR:" in diagnostic for diagnostic in failures.values()))
+
+    @unittest.skipUnless(shutil.which("glslangValidator"), "glslangValidator unavailable")
+    def test_independent_shaders_and_last_partial_batch(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            jar = work / "shaders.jar"
+            with ZipFile(jar, "w") as archive:
+                for i in range(64):
+                    archive.writestr(f"shaders/{i}/same.glsl", "void main(){gl_Position=vec4(0);}")
+                archive.writestr("shaders/last.frag", "void main(){unknown();}")
+            failures = shader_failures(jar, work)
+            self.assertEqual([key.split()[1] for key in failures], ["shaders/last.frag"])
+
+    @unittest.skipUnless(os.name == "posix" and shutil.which("glslangValidator"), "Requires POSIX glslangValidator")
+    def test_shader_batch_finds_compiler_on_relative_path(self):
+        compiler = Path(shutil.which("glslangValidator")).absolute()
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, PATH="."):
+            root = Path(directory).resolve()
+            (root / "glslangValidator").symlink_to(compiler)
+            work = root / "output"
+            work.mkdir()
+            jar = work / "shaders.jar"
+            with ZipFile(jar, "w") as archive:
+                archive.writestr("shaders/ok.frag", "void main(){}")
+            previous = Path.cwd()
+            try:
+                os.chdir(root)
+                self.assertEqual({}, shader_failures(jar, work))
+            finally:
+                os.chdir(previous)
+
+    def test_shader_batch_failure_without_reproducible_error_is_fatal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            jar = work / "shaders.jar"
+            with ZipFile(jar, "w") as archive:
+                archive.writestr("shaders/ok.frag", "void main(){}")
+            results = [subprocess.CompletedProcess([], 1, "batch aborted"), subprocess.CompletedProcess([], 0)]
+            with patch.object(subprocess, "run", side_effect=results):
+                with self.assertRaisesRegex(RuntimeError, "batch aborted"):
+                    shader_failures(jar, work)
 
     @unittest.skipUnless(shutil.which("glslangValidator"), "glslangValidator unavailable")
     def test_apk_mode_checks_shaders_without_engine_jar(self):

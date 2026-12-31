@@ -99,8 +99,8 @@ A presentation-only layer, `DormantObjectLayer` (level/objects), owned by the
   (`getActiveObjectForRewind(spawn) == null`) and pass the native respawn checks
   (`remembered` without `stayActive`, S3K `destroyedInWindow`, S1/S2 state bit).
 - **Pose:** detached throwaway copies, built with
-  `ObjectConstructionContext.withProbeConstruction` (children are not registered) and
-  given services; the pose draws them through their own `appendRenderCommands`.
+  `ObjectConstructionContext.withMarginProbe` and `DormantObjectServices`.
+  Children stay unregistered. Each copy draws through its own `appendRenderCommands`.
   `DormantPoseLoop` runs a first copy for up to 64 updates, comparing each update's
   render output (its prepared sprite tiles plus bucket/priority keys) with the first.
   If the copy never moves and its output returns to the first frame's, the pose is a
@@ -108,10 +108,17 @@ A presentation-only layer, `DormantObjectLayer` (level/objects), owned by the
   construction and checked to reproduce it, played back cyclically on the layer's own
   presentation tick (advanced once per frame boundary, never read by gameplay).
   Otherwise (it moved, never repeated, drew uncomparable primitives, or a fresh copy
-  disagreed) the pose is a single copy after exactly one update (D16). Side effects of
-  every copy are discarded by one rewind `capture()`/`restore()` bracket around the
-  whole probe batch, with audio muted for the bracket. A spawn with no registry entry
-  (or a placeholder) has no pose; any other failure propagates (D13).
+  disagreed) the pose is a single copy after exactly one update (D16).
+- **Isolation:** the slice has its own camera and game state. Its services discard
+  sound, music, palette, save and transition requests. A single rewind bracket
+  still restores shared player, RNG and level-event state. It preserves the host’s
+  boss signals even though a user rewind clears them. A missing registry entry,
+  a placeholder or a request for live work leaves the spawn without a pose (D23).
+  The baker catches only its own stackless cancellation signal. It derives
+  from `Error` so ordinary object exception handlers cannot absorb it or
+  mistake it for a failed load. Other failures propagate (D13).
+  Detached probes use foreground terrain because the live camera’s scrolling
+  collision plane belongs to a different location.
 - **When:** once per layout list (a new level load or a spawn-list replacement),
   whenever the display is wider than the simulation window (D10), in slices: each frame
   boundary bakes spawns until it has spent 512 copy updates, inside its own rewind
@@ -256,6 +263,8 @@ recorded here and then folded into the section text.
 | D19 | 2026-11-28 | **Amends D4.** A held picture (D8) resamples the background from the frozen scroll phase (`ScrollProjectionSource`) at the centred native camera; `ParallaxManager` captures the phase whenever the camera has a presentation margin. Parallax sprites (S1/S2 pylons, AIZ foreground plants, SSZ roaming clouds; FBZ clouds through the phase's sprite positions) use `pictureCameraX` when drawing. The BG tile window follows the presentation background X instead of being re-selected from the native one | Rebase only (D4), which scrolls the BG behind a still FG while the inset absorbs camera motion; re-running live handlers | User report: S1 GHZ parallax moved before the camera at 16:9. Rebasing by a varying inset moves each band at (rate - 1). Resampling performs composition only and never advances a handler, so `state.csv` is identical with and without it on all swept zones. The window re-selection wrapped the left margin onto background one period ahead: a 400-pixel picture disagreed with the matching crop of an 800-pixel one in GHZ's mountain rows on develop, and agrees exactly after. Trade-off: while held, the native window's background shows the centred camera's phase rather than the ROM camera's; it is exact again once the picture is centred. |
 | D20 | 2026-11-28 | **Amends D7.** Dormant objects and rings default to `NORMAL` in `NATIVE` draw mode. `GREYSCALE` and `HIDDEN` remain opt-ins. | Keep `GREYSCALE` as the default | User decision to show dormant objects and rings in their normal colours by default. |
 | D21 | 2026-11-28 | Layout objects with a known formation can supply detached sprite draws without an update. S1 Obj25 reuses its expanded positions and consults the current per-ring collection bits at emission. These draws use the live ring spin, priority bucket and tile-occlusion mask. Slotted children retain the root layout index and suppress the phantom while the group is live. | Capture every child created by a probe update | Obj25 uses the reserved-slot path, which bypasses the construction probe guard. The bake recorded only the root's buckets and discarded the children with the rewind restore. Capturing arbitrary children would require simulating their allocation and startup timing; some are effects or delayed gameplay objects. Obj25 already has the complete layout geometry, so only its poses take this opt-in path. Ring_Main (docs/s1disasm/_incObj/25, 37 Rings.asm:46-91) decodes the subtype and checks the anchor bit. Ring_MakeRings (docs/s1disasm/_incObj/25, 37 Rings.asm:94-101) skips collected children. Ring_NextRing (docs/s1disasm/_incObj/25, 37 Rings.asm:120-125) advances the position even for a skipped member. Ring_Animate (docs/s1disasm/_incObj/25, 37 Rings.asm:133-134) selects the shared spin frame. |
+| D22 | 2026-12-28 | High-priority Plane B replays (`HczBgHighPriorityTileRenderer`, `HtzEarthquakeBgOverlayEffect`) draw the scroll generation of the tile passes through `LevelSpritePresentation.backgroundScrollForDraw`. SOZ1's pyramid window is sized for the picture width. | Shift each replay by the inset; read the live parallax words (original behaviour since D4) | User report (#1482): the live words belong to the 320-pixel camera, so each replay painted the plane again `inset` pixels to the left. SOZ1's doorway left its door and Golem, and HCZ2's wall left the place where it pushes. At 320 the live words were also one published frame ahead, so the rising pyramid jittered against its floor. The native window of a `NATIVE` picture now equals the 320-pixel picture in `TestNativeWidescreenFrontPlanes`. LRZ3's boss pool shares the renderer and was not pictured. |
+| D23 | 2026-12-28 | Refuse production work during a margin probe, before admission. | Rely on restoring the queues afterward. | The return title card already fills all four slots when the Lava Reef controller asks for flash art. The same boundary protects shared Kosinski and Nemesis queues and CD tile writes reached through providers. |
 
 On Android ART, generated record comparisons dominated dormant pose baking at
 stage entry. The prepared tiles and frames retain their value equality through

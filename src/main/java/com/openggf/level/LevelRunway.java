@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.GameServices;
 import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.rewind.RewindSnapshottable;
@@ -51,7 +52,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     @RewindTransient(reason = "Visible only while crossing a worker-prepared approach")
     RunwayApproach approach;
     @RewindTransient(reason = "An exit extension belongs to an encounter without live rewind")
-    private Strip extension;
+    private Exit extension;
+    private record Exit(Strip terrain, int nativeEnd) { }
     @RewindTransient(reason = "The hosted controller owns the choice window and its detached runner")
     RunwayStop stop;
     @RewindTransient(reason = "The last displayed repeat belongs to the retained terrain")
@@ -186,7 +188,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     Strip foregroundStrip() {
         if (showingLinkedStop()) return stop.terrain();
-        if (extension != null) return extension;
+        if (extension != null) return extension.terrain();
         if (approach != null) return approach.arenaOwnsRoom() ? null : approach.leadIn;
         return state.strip();
     }
@@ -240,8 +242,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     void arenaTriggered() {
         boolean returnsRoom = awaitingArena && approach != null;
         awaitingArena = false;
-        // Draw the room's own terrain in place of the stitched ground.
         if (returnsRoom && approach.arenaOwnsRoom()) {
+            // The placement cursors have already passed the covered part of the
+            // room. Revisit it once, keeping the live boss and its children.
+            ObjectManagerInternalAccess.refreshPlacementAfterRelocation(manager.objectManager);
             GameServices.zoneLayoutMutationPipeline().queue(context -> MutationEffects.foregroundRedraw());
         }
     }
@@ -270,7 +274,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
         var exit = stitch(level, recipe, size);
         GameServices.zoneLayoutMutationPipeline().queue(context -> {
-            extension = exit;
+            extension = new Exit(exit, recipe.left());
             return MutationEffects.foregroundRedraw();
         });
         manager.flushQueuedLayoutMutations();
@@ -346,7 +350,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         // The stitched floor now owns the whole viewport. Reprojecting the
         // departing arena's fading edge would cover the runner and the new
         // ground as the camera catches up. Sample the new bounds from scratch.
-        com.openggf.camera.NativeViewportFraming.leaveArena(manager.camera);
+        NativeViewportFraming.leaveArena(manager.camera);
         manager.spritePresentationRenderer().boundsMask.reset();
         // The moving room, including its children outside the finite map,
         // has retired. Only the platform and carried effects remain live.
@@ -447,7 +451,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         if (state.strip() == null) return;
         Recipe recipe = state.strip().recipe();
         manager.camera.setMinX((short) recipe.left());
-        manager.camera.setMaxX((short) (recipe.right() - manager.camera.getWidth()));
+        // The movement wall is relative to the native window. At 32:9 the
+        // runner would hit it before the camera could reach the first wrap.
+        int width = manager.camera.getWidth();
+        manager.camera.setMaxX((short) NativeViewportFraming.nativeLeft(recipe.right() - width, width));
         if (stop != null) stop.applyBounds();
     }
 
@@ -469,16 +476,21 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         // Keep the previously visible native columns until they have
         // scrolled off on the left, even if the regular wrap is earlier.
         if (extension != null) {
-            int end = Math.min(extension.recipe().left(), strip.recipe().right() - camera.getWidth());
-            if (camera.getX() < end) return;
-            extension = null;
+            if (camera.getX() >= extension.nativeEnd()) extension = null;
+            else if (camera.getX() < strip.recipe().right() - camera.getWidth()) return;
         }
         int beyond = camera.getX() - strip.recipe().wrapCameraX();
         if (beyond < 0) return;
         int delta = (beyond / strip.period() + 1) * strip.period();
+        if (extension != null) extension = shiftExit(strip, delta);
         for (var sprite : manager.spriteManager.getAllSprites()) {
             if (sprite instanceof AbstractPlayableSprite player) {
                 NativePositionOps.rebaseWorldX(player, -delta);
+            }
+        }
+        for (var object : manager.objectManager.getActiveObjects()) {
+            if (object instanceof com.openggf.game.internal.HostedEncounterEntry.CarriedEffect effect) {
+                effect.rebaseWorldX(-delta);
             }
         }
         camera.setXAfterRenderCopy((short) (camera.getX() - delta));
@@ -490,13 +502,34 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
     }
 
+    // When the map ends less than a screen past the join, rebase the
+    // remaining native columns with the runner. Reuse the decoded blocks
+    // and switch to the ordinary repeat once the join has scrolled away.
+    private Exit shiftExit(Strip strip, int delta) {
+        var recipe = strip.recipe();
+        int size = strip.side() * Chunk.CHUNK_WIDTH;
+        int span = recipe.right() - recipe.left();
+        int stride = span / size;
+        int end = extension.nativeEnd() - delta;
+        var blocks = new Block[manager.level.getLayerHeightBlocks(0) * stride];
+        for (int i = 0; i < blocks.length; i++) {
+            int x = recipe.left() + i % stride * size;
+            int y = i / stride * size;
+            blocks[i] = x < end ? manager.getBlockAtPosition((byte) 0, x + delta, y) : strip.blockAt(x, y);
+        }
+        return new Exit(new Strip(recipe, span, blocks, strip.side()), end);
+    }
+
     private void retireArenaObjects() {
         ObjectManagerInternalAccess.retireRunwayObjects(manager.objectManager, state.strip());
     }
 
+    // Only defer placements. A live child can belong to the incoming
+    // boss even while it overlaps the runway (Wing Fortress's laser wall).
     boolean excludesPlacement(int x) {
         return state.strip() != null && state.strip().test(x)
-                || extension != null && extension.test(x)
+                || extension != null && extension.terrain().test(x)
+                || manager.preparedLoads.defersApproachPlacement(x)
                 || approach != null && approach.extendsGround(x);
     }
     boolean releasesLaunchArea() { return state.strip() != null || retryTarget != null; }
@@ -569,12 +602,10 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
             var prepared = built.runwayBackground();
             if (prepared != null) background = new RunwayBackground(manager, previewArrival, prepared);
         }
-        // Observe the native running cycle even on a slow build. Acceptance
-        // can be deferred by complete strides, never by part of a stride.
-        boolean stride = gameChange == null || gameChange.departureStride(player);
-        // Keep preparing and observing movement while the room is open.
         // Only a step that started outside the room may reserve a transfer.
-        sampledAdvanceReady = stop == null && built != null && stride && (background == null || background.complete());
+        boolean ready = stop == null && extension == null && built != null
+                && (background == null || background.complete());
+        sampledAdvanceReady = gameChange == null ? ready : gameChange.canDepart(player, ready);
         if (sampledAdvanceReady && gameChange != null) gameChange.resumeReservation();
     }
 

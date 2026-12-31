@@ -11,7 +11,8 @@ import java.io.IOException;
 
 /** Donor assets decoded from verified media before its handle is closed. */
 public record HostedGameDonor(DonorCapabilities capabilities, PlayerSpriteArtProvider art,
-                              Palette characterPalette, GameAudioProfile audio, SmpsLoader effects) {
+                              Palette characterPalette, Palette underwaterPalette,
+                              GameAudioProfile audio, SmpsLoader effects) {
     public interface Source {
         HostedGameDonor load(SonicConfigurationService config) throws IOException;
     }

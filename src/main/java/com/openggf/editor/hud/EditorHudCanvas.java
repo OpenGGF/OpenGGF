@@ -26,7 +26,7 @@ import static com.openggf.platform.gl.GL.*;
  * Immediate-mode drawing for the editor HUD at window resolution. Coordinates are top-left UI
  * units (see {@link EditorHudLayout}). Text uses the engine's own menu faces and every quad goes
  * through the existing textured-quad shader, so the HUD adds no dependency. Quads that share a
- * texture are submitted together until the texture, clip or text changes.
+ * texture are submitted together until the batch fills or the texture, clip or text changes.
  */
 final class EditorHudCanvas implements AutoCloseable {
     enum Size {
@@ -42,6 +42,7 @@ final class EditorHudCanvas implements AutoCloseable {
     }
 
     private static final int FLOATS_PER_QUAD = 48;
+    private static final int BATCH_QUADS = 512;
     // The menu fonts place text with glY = 224 - y; the projection below keeps that origin.
     private static final float FONT_ORIGIN = 224f;
 
@@ -49,12 +50,14 @@ final class EditorHudCanvas implements AutoCloseable {
     private MenuPixelFont font;
     private int white;
     private int glyphs;
-    private float[] vertices = new float[FLOATS_PER_QUAD * 512];
+    private final float[] vertices = new float[FLOATS_PER_QUAD * BATCH_QUADS];
     private int quads;
     private int batchTexture;
     private int scale = 1;
     private int framebufferHeight;
     private float width, height;
+    private boolean clipped;
+    private float clipLeft, clipTop, clipRight, clipBottom;
     private final float[] projection = new float[16];
     private final int[] savedViewport = new int[4];
     private final int[] savedScissorBox = new int[4];
@@ -103,6 +106,7 @@ final class EditorHudCanvas implements AutoCloseable {
         glViewport(0, 0, framebufferWidth, framebufferHeight);
         glDisable(GL_DEPTH_TEST);
         glDisable(GL_SCISSOR_TEST);
+        clipped = false;
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         renderer.setProjectionMatrix(projection);
@@ -128,23 +132,25 @@ final class EditorHudCanvas implements AutoCloseable {
 
     /** Screen-space stroke through the HUD's batched quad renderer, including diagonal routes. */
     void line(float x1, float y1, float x2, float y2, int rgb, float width) {
+        if (clipped) {
+            // Reject only strokes wholly beyond one edge. GL clips crossings and partial outlines.
+            float radius = Math.abs(width) * .5f;
+            if (clipRight <= clipLeft || clipBottom <= clipTop
+                    || Math.max(x1, x2) + radius < clipLeft || Math.min(x1, x2) - radius > clipRight
+                    || Math.max(y1, y2) + radius < clipTop || Math.min(y1, y2) - radius > clipBottom) return;
+        }
         double length = Math.hypot(x2 - x1, y2 - y1);
         if (length < .001) return;
         float nx = (float) ((y1 - y2) / length * width / 2);
         float ny = (float) ((x2 - x1) / length * width / 2);
-        if (white != batchTexture) flush();
-        batchTexture = white;
-        int needed = (quads + 1) * FLOATS_PER_QUAD;
-        if (needed > vertices.length) vertices = Arrays.copyOf(vertices, Math.max(needed, vertices.length * 2));
         float r = ((rgb >> 16) & 255) / 255f, g = ((rgb >> 8) & 255) / 255f, b = (rgb & 255) / 255f;
-        int i = quads * FLOATS_PER_QUAD;
+        int i = reserveQuad(white);
         i = vertex(i, x1 + nx, FONT_ORIGIN - y1 - ny, 0, 0, r, g, b, 1);
         i = vertex(i, x1 - nx, FONT_ORIGIN - y1 + ny, 0, 0, r, g, b, 1);
         i = vertex(i, x2 - nx, FONT_ORIGIN - y2 + ny, 0, 0, r, g, b, 1);
         i = vertex(i, x1 + nx, FONT_ORIGIN - y1 - ny, 0, 0, r, g, b, 1);
         i = vertex(i, x2 - nx, FONT_ORIGIN - y2 + ny, 0, 0, r, g, b, 1);
         vertex(i, x2 + nx, FONT_ORIGIN - y2 - ny, 0, 0, r, g, b, 1);
-        quads++;
     }
 
     /** One-unit outline drawn inside the rectangle. */
@@ -279,33 +285,41 @@ final class EditorHudCanvas implements AutoCloseable {
         flush();
         glEnable(GL_SCISSOR_TEST);
         int x = Math.round(rect.x() * scale);
+        int top = Math.round(rect.y() * scale);
         int w = Math.round(rect.w() * scale);
         int h = Math.round(rect.h() * scale);
-        int y = framebufferHeight - Math.round(rect.y() * scale) - h;
-        glScissor(x, y, Math.max(0, w), Math.max(0, h));
+        glScissor(x, framebufferHeight - top - h, Math.max(0, w), Math.max(0, h));
+        // Match the separately rounded scissor origin and extent in top-left UI units.
+        clipped = true;
+        clipLeft = x / (float) scale;
+        clipTop = top / (float) scale;
+        clipRight = (x + (float) w) / scale;
+        clipBottom = (top + (float) h) / scale;
     }
 
     void unclip() {
         flush();
         glDisable(GL_SCISSOR_TEST);
+        clipped = false;
+    }
+
+    private int reserveQuad(int texture) {
+        if (texture != batchTexture || quads == BATCH_QUADS) flush();
+        batchTexture = texture;
+        return quads++ * FLOATS_PER_QUAD;
     }
 
     private void quad(int texture, float x, float y, float w, float h, float u0, float vTop, float u1, float vBottom,
                       int rgb, float alpha) {
-        if (texture != batchTexture) flush();
-        batchTexture = texture;
-        int needed = (quads + 1) * FLOATS_PER_QUAD;
-        if (needed > vertices.length) vertices = Arrays.copyOf(vertices, Math.max(needed, vertices.length * 2));
         float r = ((rgb >> 16) & 255) / 255f, g = ((rgb >> 8) & 255) / 255f, b = (rgb & 255) / 255f;
         float left = x, right = x + w, top = FONT_ORIGIN - y, bottom = FONT_ORIGIN - y - h;
-        int i = quads * FLOATS_PER_QUAD;
+        int i = reserveQuad(texture);
         i = vertex(i, left, top, u0, vTop, r, g, b, alpha);
         i = vertex(i, left, bottom, u0, vBottom, r, g, b, alpha);
         i = vertex(i, right, bottom, u1, vBottom, r, g, b, alpha);
         i = vertex(i, left, top, u0, vTop, r, g, b, alpha);
         i = vertex(i, right, bottom, u1, vBottom, r, g, b, alpha);
         vertex(i, right, top, u1, vTop, r, g, b, alpha);
-        quads++;
     }
 
     private int vertex(int i, float x, float y, float u, float v, float r, float g, float b, float a) {

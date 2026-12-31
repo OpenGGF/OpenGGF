@@ -11,7 +11,6 @@ import starpost.people.Cast;
 import starpost.people.People;
 import starpost.people.Taste;
 import starpost.people.VillagerDef;
-import starpost.scene.Sfx;
 
 /**
  * Dandel, a Pocky rabbit: runs the seed stall, worries about everything, and is being undercut

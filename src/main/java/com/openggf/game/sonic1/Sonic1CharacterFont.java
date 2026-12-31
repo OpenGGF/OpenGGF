@@ -10,16 +10,25 @@ import java.util.*;
 
 /** Native Title Cards.nem alphabet, including the unused K and U. */
 public final class Sonic1CharacterFont {
+    private static final String LETTERS = "ABCDEFGHIKLMNOPRSTUYZ";
+    private static final int[] OFFSETS = {0,4,8,12,16,20,24,28,32,34,38,42,46,50,54,58,62,66,70,74,78};
+
+    static int titleColumns(int letter) {
+        return letter == 'I' ? 1 : 2;
+    }
+
+    static int titleTile(char letter) {
+        return OFFSETS[LETTERS.indexOf(letter)];
+    }
+
     private Sonic1CharacterFont() { }
     public static Map<Character, Image> title(Rom rom) throws IOException {
         var tiles = PatternDecompressor.nemesis(rom,
                 Sonic1RomProfile.resolve(rom, Sonic1Constants.ART_NEM_TITLE_CARD_ADDR));
-        String letters = "ABCDEFGHIKLMNOPRSTUYZ";
-        int[] offsets = {0,4,8,12,16,20,24,28,32,34,38,42,46,50,54,58,62,66,70,74,78};
         var glyphs = new LinkedHashMap<Character, Image>();
-        for (int i = 0; i < letters.length(); i++) {
-            int columns = letters.charAt(i) == 'I' ? 1 : 2;
-            glyphs.put(letters.charAt(i), CharacterNameComposer.extract(tiles, offsets[i], columns, 2,
+        for (char letter : LETTERS.toCharArray()) {
+            int columns = titleColumns(letter);
+            glyphs.put(letter, CharacterNameComposer.extract(tiles, titleTile(letter), columns, 2,
                     0, 0, columns * 8, 16));
         }
         return Map.copyOf(glyphs);

@@ -6,7 +6,7 @@ pushd "%~dp0"
 if errorlevel 1 goto :directory_failed
 
 echo Preparing OpenGGF: building the engine and bundled mods...
-call mvn -Dmse=off -DskipTests package -q
+call mvn -Dmse=off -Dmaven.test.skip=true package -q
 if errorlevel 1 goto :package_failed
 
 set "MANIFEST=%CD%\target\openggf-artifact.properties"

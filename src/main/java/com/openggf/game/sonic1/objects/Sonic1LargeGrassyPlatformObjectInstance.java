@@ -73,9 +73,6 @@ public class Sonic1LargeGrassyPlatformObjectInstance extends AbstractObjectInsta
     // From disassembly: move.b #5,obPriority(a0)
     private static final int PRIORITY = 5;
 
-    // From disassembly: move.b #$40,obHeight(a0)
-    private static final int HEIGHT = 0x40;
-
     // --- LGrass_Data: collision data pointers, frame numbers, platform widths ---
     // Index 0: LGrass_Data1, frame 0, width $40
     // Index 1: LGrass_Data3, frame 1, width $40

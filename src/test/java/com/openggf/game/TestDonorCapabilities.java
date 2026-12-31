@@ -3,6 +3,7 @@ package com.openggf.game;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.soniccd.SonicCdGameModule;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -12,6 +13,21 @@ import static org.junit.jupiter.api.Assertions.*;
  * all required methods for cross-game sprite donation.
  */
 public class TestDonorCapabilities {
+
+    @Test
+    void builtInDonorsReuseImmutableFallbacksForEachPlayableCharacter() {
+        for (GameModule module : java.util.List.of(new Sonic1GameModule(), new Sonic2GameModule(),
+                new Sonic3kGameModule(), new SonicCdGameModule())) {
+            var donor = module.getDonorCapabilities();
+            for (var character : donor.getPlayableCharacters()) {
+                var vocabulary = donor.forPlayableCharacter(character);
+                var fallbacks = vocabulary.getAnimationFallbacks();
+                assertSame(fallbacks, donor.forPlayableCharacter(character).getAnimationFallbacks(),
+                        () -> module.getGameCode() + " " + character);
+                assertThrows(UnsupportedOperationException.class, fallbacks::clear);
+            }
+        }
+    }
 
     @Test
     void sonic3kDonationResolvesSharedFamiliesForEarlierHostVocabulary() {

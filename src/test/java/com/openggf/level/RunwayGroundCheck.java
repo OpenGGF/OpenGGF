@@ -88,12 +88,14 @@ public final class RunwayGroundCheck {
             assertNotNull(manager.runway.bank, label);
             var sensor = sensor(manager);
             var recipe = strip.recipe();
-            int x = recipe.left(), row = recipe.floorY();
-            // Walk the last pixel, a full period and the following join.
-            // A signpost bank can undulate between otherwise level ends.
-            int previous = surface(manager, sensor, x + strip.period() - 1, row);
+            // Marble fits just one repeat beyond the native slope. Include
+            // its actual join, then wrap the probe at the map edge.
+            int x = Math.min(recipe.left() + strip.period(), recipe.right() - strip.period());
+            int row = recipe.floorY();
+            int previous = surface(manager, sensor, x - 1, row);
             for (int i = 0; i <= strip.period(); i++) {
-                int value = surface(manager, sensor, x + strip.period() + i, row);
+                int column = x + i == recipe.right() ? recipe.left() : x + i;
+                int value = surface(manager, sensor, column, row);
                 assertTrue(Math.abs(value - previous) <= 2, label + " discontinuity at " + i);
                 previous = value;
             }

@@ -177,7 +177,7 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
     }
 
     @Override
-    public int backgroundLayoutX(int sourceX, int sourceY) {
+    public int backgroundLayoutX(int sourceX, int sourceY, int windowWidth) {
         // BG_ScrollBlockMap_GHZ (docs/s1disasm/_inc/Level Drawing (REV01).asm:952-954)
         // selects fixed rows for the clouds and water.
         // DrawBG_RowForBGIndex (docs/s1disasm/_inc/Level Drawing (REV01).asm:1028-1047)

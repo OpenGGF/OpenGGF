@@ -13,8 +13,8 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.level.LevelManager;
+import com.openggf.level.LevelSpritePresentation;
 import com.openggf.level.LevelTilemapManager;
-import com.openggf.level.ParallaxManager;
 import com.openggf.level.Pattern;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.render.BackgroundRenderer;
@@ -52,15 +52,20 @@ final class HczBgHighPriorityTileRenderer {
         render(context, wrapY, false);
     }
 
+    /**
+     * Replays the scroll generation the level's own tile passes are drawing. A NATIVE widescreen
+     * picture, an interpolated frame and a published frame all differ from the live parallax
+     * words; reading those paints Plane B a second time at the wrong place.
+     */
     static void render(SpecialRenderEffectContext context, boolean wrapY, boolean priorityMask) {
-        render(context, wrapY, priorityMask, null);
+        render(context, wrapY, priorityMask,
+                LevelSpritePresentation.backgroundScrollForDraw(context.levelManager()));
     }
 
-    /** Explicit displayed buffers for an effect that shares the level's published tile passes. */
     static void render(SpecialRenderEffectContext context, boolean wrapY, boolean priorityMask,
             com.openggf.level.LevelSpritePresentation.BackgroundScroll displayed) {
         GraphicsManager graphicsManager = context.graphicsManager();
-        if (graphicsManager.isHeadlessMode() || !graphicsManager.isGlInitialized()) {
+        if (displayed == null || graphicsManager.isHeadlessMode() || !graphicsManager.isGlInitialized()) {
             return;
         }
         TilemapGpuRenderer renderer = graphicsManager.getTilemapGpuRenderer();
@@ -75,13 +80,11 @@ final class HczBgHighPriorityTileRenderer {
             return;
         }
 
-        // Ordinary callers retain their original live reads after the resource guards.
-        ParallaxManager parallax = displayed == null ? GameServices.parallax() : null;
-        int[] hScrollData = displayed == null ? parallax.getHScrollForShader() : displayed.horizontal();
-        float bgWorldOffsetY = displayed == null ? parallax.getVscrollFactorBG() : displayed.y();
-        short[] columns = displayed == null ? parallax.getVScrollPerColumnBGForShader() : displayed.columns();
-        int backgroundPeriod = displayed == null ? parallax.getBgPeriodWidth() : displayed.period();
-        if (hScrollData == null || hScrollData.length == 0) {
+        int[] hScrollData = displayed.horizontal();
+        float bgWorldOffsetY = displayed.y();
+        short[] columns = displayed.columns();
+        int backgroundPeriod = displayed.period();
+        if (hScrollData.length == 0) {
             return;
         }
 

@@ -168,9 +168,12 @@ abstract sealed class AbstractModAssetRoot implements ModAssetRoot
         }
     }
 
-    final long validateFullyBounded(InputStream input, long cap) throws IOException {
+    final long validateFullyBounded(InputStream input, long cap, byte[] buffer) throws IOException {
         ensureOpen();
-        byte[] buffer = new byte[8192];
+        // A zero-length read can return 0 forever without reaching the end of an entry.
+        if (buffer == null || buffer.length == 0) {
+            throw new IllegalArgumentException("Validation buffer must be non-empty");
+        }
         long count = 0;
         int read;
         while ((read = input.read(buffer)) != -1) {
@@ -376,13 +379,17 @@ final class JarModAssetRoot extends AbstractModAssetRoot implements PackedModAss
 
     private void validateInflatedEntries(ZipFile opened) throws IOException {
         Enumeration<? extends ZipEntry> entries = opened.entries();
+        byte[] buffer = null;
         while (entries.hasMoreElements()) {
             ZipEntry entry = entries.nextElement();
             if (entry.isDirectory()) {
                 continue;
             }
+            if (buffer == null) {
+                buffer = new byte[8192];
+            }
             try (InputStream input = opened.getInputStream(entry)) {
-                validateFullyBounded(input, limits().maxAssetBytes());
+                validateFullyBounded(input, limits().maxAssetBytes(), buffer);
             }
         }
     }

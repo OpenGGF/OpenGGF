@@ -17,6 +17,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingManager;
 import com.openggf.level.rings.RingManagerInternalAccess;
 import com.openggf.level.rings.RingSpawn;
+import com.openggf.platform.HexBytes;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.trace.LevelEntryPlacementSource;
 import com.openggf.trace.TraceData;
@@ -31,13 +32,17 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * The single, named mechanism that imports a run segment's carried run state
@@ -930,7 +935,7 @@ public final class TraceSegmentCarriedStateImport {
             if (previous.isEmpty()) break;
             LevelActPhase last = previous.getLast();
             if (last.zone() == layout.zone() && last.act() == layout.act()) {
-                var events = scanRecordedAuxObjects(dir, s.dir());
+                var events = scanRecordedAux(dir, s.dir());
                 events.brokenMonitors().stream().filter(event -> event.breakFrame() > last.frame())
                         .forEach(broken::add);
                 events.destroyedPlacements().stream().filter(event -> event.placementFrame() >= last.frame())
@@ -1100,35 +1105,26 @@ public final class TraceSegmentCarriedStateImport {
      */
     static List<LevelActPhase> recordedLevelActPhases(Path segmentDir,
                                                       TraceRunManifest.Segment segment) {
-        List<LevelActPhase> phases = new ArrayList<>();
-        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
-        if (aux != null) {
-            try (BufferedReader reader = TraceFiles.openReader(aux)) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    if (!line.contains("\"zone_act_state\"")) {
-                        continue;
-                    }
-                    int zone = parseHex(stringValue(line, "actual_zone_id"));
-                    int act = parseHex(stringValue(line, "actual_act"));
-                    int mode = parseHex(stringValue(line, "game_mode"));
-                    int frame = leadingFrame(line);
-                    if (zone < 0 || act < 0 || mode != GAME_MODE_LEVEL || frame < 0) {
-                        continue;
-                    }
-                    LevelActPhase previous = phases.isEmpty() ? null : phases.get(phases.size() - 1);
-                    if (previous == null || previous.zone() != zone || previous.act() != act) {
-                        phases.add(new LevelActPhase(phases.isEmpty() ? 0 : frame, zone, act));
-                    }
-                }
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        }
+        String name = segment == null ? "" : segment.dir();
+        List<LevelActPhase> phases = scanRecordedAux(segmentDir, name).phases();
         if (phases.isEmpty() && segment != null && segment.zoneId() != null && segment.act() != null) {
-            phases.add(new LevelActPhase(0, segment.zoneId(), Math.max(0, segment.act() - 1)));
+            return List.of(new LevelActPhase(0, segment.zoneId(), Math.max(0, segment.act() - 1)));
         }
-        return List.copyOf(phases);
+        return phases;
+    }
+
+    private static void recordLevelActPhase(List<LevelActPhase> phases, String line) {
+        int zone = parseHex(stringValue(line, "actual_zone_id"));
+        int act = parseHex(stringValue(line, "actual_act"));
+        int mode = parseHex(stringValue(line, "game_mode"));
+        int frame = leadingFrame(line);
+        if (zone < 0 || act < 0 || mode != GAME_MODE_LEVEL || frame < 0) {
+            return;
+        }
+        LevelActPhase previous = phases.isEmpty() ? null : phases.getLast();
+        if (previous == null || previous.zone() != zone || previous.act() != act) {
+            phases.add(new LevelActPhase(phases.isEmpty() ? 0 : frame, zone, act));
+        }
     }
 
     /**
@@ -1138,31 +1134,19 @@ public final class TraceSegmentCarriedStateImport {
      */
     static List<TraceSegmentCarriedState.ConsumedLayoutRing> recordedRingConsumptions(
             Path segmentDir, String dirName) {
-        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
-        if (aux == null) {
-            return List.of();
+        return scanRecordedAux(segmentDir, dirName).rings();
+    }
+
+    private static void recordRingConsumption(List<TraceSegmentCarriedState.ConsumedLayoutRing> rings,
+                                              String dirName, String line) {
+        int index = parseHex(stringValue(line, "index"));
+        int x = parseHex(stringValue(line, "x"));
+        int y = parseHex(stringValue(line, "y"));
+        String kind = stringValue(line, "kind");
+        if (index >= 0 && x >= 0 && y >= 0 && kind != null) {
+            rings.add(new TraceSegmentCarriedState.ConsumedLayoutRing(
+                    dirName, index, x, y, leadingFrame(line), kind));
         }
-        List<TraceSegmentCarriedState.ConsumedLayoutRing> rings = new ArrayList<>();
-        try (BufferedReader reader = TraceFiles.openReader(aux)) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (!line.contains("\"ring_consumed\"")) {
-                    continue;
-                }
-                int index = parseHex(stringValue(line, "index"));
-                int x = parseHex(stringValue(line, "x"));
-                int y = parseHex(stringValue(line, "y"));
-                String kind = stringValue(line, "kind");
-                if (index < 0 || x < 0 || y < 0 || kind == null) {
-                    continue;
-                }
-                rings.add(new TraceSegmentCarriedState.ConsumedLayoutRing(
-                        dirName, index, x, y, leadingFrame(line), kind));
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        return List.copyOf(rings);
     }
 
     /** {@code ChangeRingFrame}: {@code addi.w #$180,(AIZ_vine_angle).w} (sonic3k.asm:9729). */
@@ -1263,10 +1247,12 @@ public final class TraceSegmentCarriedStateImport {
 
     static LevelLoopCounter recordedLevelLoopCounter(Path segmentDir) {
         Path physics = TraceFiles.resolve(segmentDir, "physics.csv");
-        if (physics == null) {
-            return null;
-        }
-        try (BufferedReader reader = TraceFiles.openReader(physics)) {
+        return physics == null ? null : LEVEL_COUNTERS.read(physics, "",
+                digest -> readLevelLoopCounter(physics, digest));
+    }
+
+    private static LevelLoopCounter readLevelLoopCounter(Path physics, MessageDigest digest) {
+        try (BufferedReader reader = TraceFiles.openReader(physics, digest)) {
             String header = reader.readLine();
             if (header == null) {
                 return null;
@@ -1285,11 +1271,10 @@ public final class TraceSegmentCarriedStateImport {
             boolean wrapped = false;
             String line;
             while ((line = reader.readLine()) != null) {
-                String[] cells = line.split(",");
-                int value = Integer.parseInt(cells[counterColumn].trim(), 16);
+                int value = hexColumn(line, counterColumn);
                 if (first == null) {
                     first = value;
-                    firstVblank = Integer.parseInt(cells[vblankColumn].trim(), 16);
+                    firstVblank = hexColumn(line, vblankColumn);
                 } else if (value < previous) {
                     wrapped |= previous == 0xFFFF;
                     closed += Math.max(0, epochMax - 1);
@@ -1303,6 +1288,29 @@ public final class TraceSegmentCarriedStateImport {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    // The counter walk needs only one field per row after the first. As in
+    // the recorder, fields are unquoted and separated by a single comma.
+    private static int hexColumn(String row, int column) {
+        int start = 0;
+        for (int i = 0; i < column; i++) {
+            start = row.indexOf(',', start) + 1;
+            if (start == 0) {
+                throw new IllegalArgumentException("Missing physics column " + column);
+            }
+        }
+        int end = row.indexOf(',', start);
+        if (end < 0) {
+            end = row.length();
+        }
+        while (start < end && row.charAt(start) <= ' ') {
+            start++;
+        }
+        while (end > start && row.charAt(end - 1) <= ' ') {
+            end--;
+        }
+        return Integer.parseInt(row, start, end, 16);
     }
 
     /**
@@ -1348,6 +1356,72 @@ public final class TraceSegmentCarriedStateImport {
         }
     }
 
+    // Resolving a whole run visits the same predecessors many times. Keep only
+    // their immutable observations, never payloads, inferred state or manifest
+    // defaults. Edits and recaptures can preserve both length and timestamp.
+    private static final ScanCache<LevelLoopCounter> LEVEL_COUNTERS = new ScanCache<>();
+    private static final ScanCache<AuxScan> AUX_SCANS = new ScanCache<>();
+
+    private static final class ScanCache<T> {
+        private record Key(String digest, String segment) {}
+
+        private final Map<Key, T> summaries = new LinkedHashMap<>(16, 0.75f, true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<Key, T> eldest) {
+                return size() > 512;
+            }
+        };
+
+        T read(Path file, String segment, Function<MessageDigest, T> scan) {
+            // Plain, in-progress captures are never retained. For installed
+            // gzip fixtures, hashing the compressed bytes avoids expanding them.
+            if (!file.getFileName().toString().endsWith(".gz")) {
+                return scan.apply(null);
+            }
+            Key key;
+            try {
+                key = new Key(TraceFiles.sha256(file), segment);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            synchronized (summaries) {
+                T cached = summaries.get(key);
+                if (cached != null) {
+                    return cached;
+                }
+            }
+            // A capture may be replaced between the lookup and opening the
+            // reader. Only publish a result under the bytes actually scanned.
+            MessageDigest digest;
+            try {
+                digest = MessageDigest.getInstance("SHA-256");
+            } catch (NoSuchAlgorithmException impossible) {
+                throw new AssertionError(impossible);
+            }
+            T result = scan.apply(digest);
+            if (result != null && key.digest().equals(HexBytes.format(digest.digest()))) {
+                synchronized (summaries) {
+                    summaries.put(key, result);
+                }
+            }
+            return result;
+        }
+    }
+
+    private record AuxScan(
+            List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitors,
+            List<TraceSegmentCarriedState.DestroyedPlacement> destroyedPlacements,
+            List<TraceSegmentCarriedState.ConsumedGiantRing> giantRingTouches,
+            List<LevelActPhase> phases,
+            List<TraceSegmentCarriedState.ConsumedLayoutRing> rings) {
+        static final AuxScan EMPTY = new AuxScan(List.of(), List.of(), List.of(), List.of(), List.of());
+    }
+
+    private static AuxScan scanRecordedAux(Path segmentDir, String dirName) {
+        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
+        return aux == null ? AuxScan.EMPTY : AUX_SCANS.read(aux, dirName,
+                digest -> readAux(aux, dirName, digest));
+    }
+
     /**
      * Monitor breaks the recorder observed in a segment. {@code Obj_Monitor}
      * dispatches on {@code routine}: Init $00, Main $02, Break $04
@@ -1361,37 +1435,9 @@ public final class TraceSegmentCarriedStateImport {
      * import, where each break is confirmed against the loaded level's monitor
      * placements (same position).
      */
-    private record AuxObjectScanKey(Path path, long lastModifiedMillis, long sizeBytes, String dirName) {}
-
-    private record AuxObjectScan(
-            List<TraceSegmentCarriedState.BrokenMonitor> brokenMonitors,
-            List<TraceSegmentCarriedState.DestroyedPlacement> destroyedPlacements,
-            List<TraceSegmentCarriedState.ConsumedGiantRing> giantRingTouches) {}
-
-    private static final int MAX_AUX_SCAN_CACHE_ENTRIES = 512;
-    private static final java.util.concurrent.ConcurrentHashMap<AuxObjectScanKey, AuxObjectScan>
-            AUX_OBJECT_SCAN_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static AuxObjectScan scanRecordedAuxObjects(Path segmentDir, String dirName) {
-        Path aux = TraceFiles.resolve(segmentDir, "aux_state.jsonl");
-        if (aux == null) {
-            return new AuxObjectScan(List.of(), List.of(), List.of());
-        }
-        Path normalized = aux.toAbsolutePath().normalize();
-        AuxObjectScanKey key;
-        try {
-            key = new AuxObjectScanKey(
-                    normalized,
-                    Files.getLastModifiedTime(normalized).toMillis(),
-                    Files.size(normalized),
-                    dirName);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        AuxObjectScan cached = AUX_OBJECT_SCAN_CACHE.get(key);
-        if (cached != null) {
-            return cached;
-        }
+    private static AuxScan readAux(Path aux, String dirName, MessageDigest digest) {
+        List<LevelActPhase> phases = new ArrayList<>();
+        List<TraceSegmentCarriedState.ConsumedLayoutRing> rings = new ArrayList<>();
         java.util.Map<String, TraceSegmentCarriedState.BrokenMonitor> breaks =
                 new java.util.LinkedHashMap<>();
         java.util.Map<Integer, String> mainAt = new java.util.HashMap<>();
@@ -1400,9 +1446,15 @@ public final class TraceSegmentCarriedStateImport {
                 new java.util.LinkedHashMap<>();
         java.util.Map<String, Set<Integer>> slotsThisFrame = new java.util.HashMap<>();
         int currentFrame = Integer.MIN_VALUE;
-        try (BufferedReader reader = TraceFiles.openReader(aux)) {
+        try (BufferedReader reader = TraceFiles.openReader(aux, digest)) {
             String line;
             while ((line = reader.readLine()) != null) {
+                if (line.contains("\"zone_act_state\"")) {
+                    recordLevelActPhase(phases, line);
+                }
+                if (line.contains("\"ring_consumed\"")) {
+                    recordRingConsumption(rings, dirName, line);
+                }
                 if (line.contains("\"object_appeared\"") || line.contains("\"object_removed\"")) {
                     destructions.observe(line);
                     continue;
@@ -1447,15 +1499,8 @@ public final class TraceSegmentCarriedStateImport {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        AuxObjectScan scanned = new AuxObjectScan(
-                List.copyOf(breaks.values()),
-                List.copyOf(destructions.destroyed),
-                List.copyOf(touches.values()));
-        if (AUX_OBJECT_SCAN_CACHE.size() >= MAX_AUX_SCAN_CACHE_ENTRIES) {
-            AUX_OBJECT_SCAN_CACHE.clear();
-        }
-        AUX_OBJECT_SCAN_CACHE.put(key, scanned);
-        return scanned;
+        return new AuxScan(List.copyOf(breaks.values()), List.copyOf(destructions.destroyed),
+                List.copyOf(touches.values()), List.copyOf(phases), List.copyOf(rings));
     }
 
     /**
@@ -1569,12 +1614,12 @@ public final class TraceSegmentCarriedStateImport {
     }
 
     static List<TraceSegmentCarriedState.DestroyedPlacement> recordedPlacementDestructions(Path dir, String name) {
-        return scanRecordedAuxObjects(dir, name).destroyedPlacements();
+        return scanRecordedAux(dir, name).destroyedPlacements();
     }
 
     static List<TraceSegmentCarriedState.BrokenMonitor> recordedMonitorBreaks(
             Path segmentDir, String dirName) {
-        return scanRecordedAuxObjects(segmentDir, dirName).brokenMonitors();
+        return scanRecordedAux(segmentDir, dirName).brokenMonitors();
     }
 
     /**
@@ -1594,7 +1639,7 @@ public final class TraceSegmentCarriedStateImport {
      */
     static List<TraceSegmentCarriedState.ConsumedGiantRing> recordedGiantRingTouches(
             Path segmentDir, String dirName) {
-        return scanRecordedAuxObjects(segmentDir, dirName).giantRingTouches();
+        return scanRecordedAux(segmentDir, dirName).giantRingTouches();
     }
 
     /** A top-level scalar of one aux JSON line, unquoted, or {@code null}. */

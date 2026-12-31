@@ -1,5 +1,47 @@
+import com.android.tools.profgen.Apk
+import com.android.tools.profgen.ArtProfileKt
+import com.android.tools.profgen.ArtProfileSerializer
+import com.android.tools.profgen.DexFileParserKt
+import com.android.tools.profgen.Diagnostics
+import com.android.tools.profgen.HumanReadableProfileKt
+import com.android.tools.profgen.ObfuscationMap
+
 plugins {
     id 'com.android.application'
+}
+
+/**
+ * Compiles gameplay-profile.txt against the app's final code. Android 15 reads baseline.prof from the
+ * APK while installing it. ProfileInstall hands the same list to earlier versions.
+ */
+abstract class GameplayProfile extends DefaultTask {
+    @InputFile abstract RegularFileProperty getRules()
+    @InputDirectory abstract DirectoryProperty getCode()
+    @OutputDirectory abstract DirectoryProperty getAssets()
+
+    @TaskAction void compile() {
+        def files = code.get().asFileTree.matching { include '**/*.dex' }.files
+                .sort { (it.name =~ /\d+/).with { it.find() ? it.group().toInteger() : 1 } }
+        def dex = []
+        files.eachWithIndex { file, index -> dex.addAll(DexFileParserKt.parseDexFiles(file.bytes, index)) }
+        def present = new HashSet()
+        dex.each { present.addAll(it.'getTypePool$profgen'()) }
+        def named = rules.get().asFile.readLines().findAll { it.startsWith('HSPLcom/openggf/') && !it.contains('*;') }
+                .collect { it.substring(3, it.indexOf(';') + 1) }
+        def lost = named.findAll { !present.contains(it) }
+        if (named.isEmpty() || lost.size() > named.size() / 20) {
+            throw new GradleException("${lost.size()} of ${named.size()} classes in gameplay-profile.txt no longer exist. " +
+                    "Collect it again with tools/android/gameplay_profile.py. First: ${lost.take(3)}")
+        }
+        def parsed = HumanReadableProfileKt.HumanReadableProfile(rules.get().asFile,
+                { problem -> throw new GradleException("gameplay-profile.txt: $problem") } as Diagnostics)
+        def profile = ArtProfileKt.ArtProfile(parsed, new ObfuscationMap([]), new Apk(dex, 'base.apk'))
+        def folder = assets.dir('art-profile').get().asFile
+        folder.mkdirs()
+        ArtProfileKt.save(profile, new File(folder, 'baseline.prof'), ArtProfileSerializer.valueOf('V0_1_5_S'))
+        ArtProfileKt.save(profile, new File(folder, 'android-10.prof'), ArtProfileSerializer.valueOf('V0_1_0_P'))
+        logger.lifecycle("Gameplay profile: ${profile.profileData.values().sum { it.methods.size() }} methods")
+    }
 }
 
 def engineJar = rootProject.file('../target/android/openggf-engine-android.jar')
@@ -12,26 +54,40 @@ def keystorePath = setting('openggfKeystorePath', 'OPENGFF_KEYSTORE_PATH').orNul
 def catalogueUrl = setting('openggfCatalogueUrl', 'OPENGGF_CATALOGUE_URL').orElse('').get()
 def catalogueKey = setting('openggfCatalogueKey', 'OPENGGF_CATALOGUE_KEY').orElse('').get()
 def hasCatalogue = !catalogueUrl.isEmpty() || !catalogueKey.isEmpty()
-// OpenGGF's own signed mods. No released build sets these yet. Code keys and redirect hosts are comma-separated.
-def marketplace = ['Url', 'ListKey', 'CodeKeys', 'RedirectHosts'].collectEntries {
-    [it, providers.gradleProperty('openggfMarketplace' + it).orElse('').get()]
+def appVersionName = setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.9.0-prerelease').get()
+// OpenGGF's own signed mods. Every build reads one checked-in file, through one parser which refuses anything unclear.
+// Only a build whose version says it is a rehearsal may replace the settings, and then it replaces all of them.
+def marketplaceNames = ['url', 'listKeys', 'codeKeys', 'redirectHosts']
+def testMarket = marketplaceNames.collectEntries {
+    [it, providers.gradleProperty('openggfMarketplace' + it.capitalize()).orElse('').get()]
 }
+def isTestMarket = testMarket.values().any { !it.isEmpty() }
+def isRehearsal = appVersionName.endsWith('-market-test')
+if (isTestMarket && !isRehearsal) {
+    throw new GradleException('Only a version name ending in -market-test may use openggfMarketplace settings.')
+}
+// A rehearsal is another app to Android, so it can neither replace a player's game nor be published as it.
+if (isRehearsal && keystorePath) {
+    throw new GradleException('A -market-test build is never signed with a release key. Remove openggfKeystorePath.')
+}
+def settingsReader = providers.exec {
+    commandLine System.getProperty('os.name').startsWith('Windows') ? 'python' : 'python3',
+            rootProject.file('../tools/modding/marketplace/settings.py').path,
+            *(isTestMarket ? ['--test', testMarket.collect { name, value -> "$name=$value" }.join('\n')] : [])
+    ignoreExitValue = true
+}
+if (settingsReader.result.get().exitValue != 0) {
+    throw new GradleException(settingsReader.standardError.asText.get().strip())
+}
+def marketplace = new groovy.json.JsonSlurper().parseText(settingsReader.standardOutput.asText.get()).subMap(marketplaceNames)
 def hasMarketplace = marketplace.values().any { !it.isEmpty() }
 def hasFeed = hasCatalogue || hasMarketplace
 def checkedKey = { String key ->
     java.security.KeyFactory.getInstance('Ed25519')
             .generatePublic(new java.security.spec.X509EncodedKeySpec(key.decodeBase64())).encoded.encodeBase64().toString()
 }
-if (hasMarketplace) {
-    def location = new URI(marketplace.Url)
-    if (location.scheme != 'https' || !location.host || marketplace.ListKey.isEmpty() || marketplace.CodeKeys.isEmpty()) {
-        throw new GradleException('Supply a marketplace HTTPS directory, a list key and a code key together.')
-    }
-    marketplace.ListKey = checkedKey(marketplace.ListKey)
-    marketplace.CodeKeys = marketplace.CodeKeys.split(',').collect(checkedKey).join(',')
-}
 // These separately installed apps run every mod in an isolated service. The other builds are 0.8's:
-// they run only their built-in mods, in the app itself.
+// they run built-in and verified Marketplace mods in the app itself.
 def isolatedVariants = ['isolatedMods', 'sideload']
 // The isolated apps also accept the WebZone build's public pair, then the packaged WebZone settings.
 def webZoneFile = 'META-INF/openggf/webzone-catalogue.properties'
@@ -68,11 +124,12 @@ android {
 
     // Omit the desktop window icons bundled in the engine JAR.
     packaging.resources.excludes += 'icon/openggf-*.png'
+    androidResources.noCompress 'prof'
     buildFeatures.buildConfig = true
     testBuildType "isolatedMods"
 
     defaultConfig {
-        applicationId 'com.openggf.android'
+        applicationId isRehearsal ? 'com.openggf.android.markettest' : 'com.openggf.android'
         minSdk 29
         targetSdk 37
         testInstrumentationRunner 'com.openggf.android.SessionIsolationCheck'
@@ -80,7 +137,7 @@ android {
         // A compile-time constant: only the isolated apps contain a creator-bytecode loader.
         buildConfigField 'boolean', 'SIDELOAD_CODE', 'false'
         versionCode setting('openggfVersionCode', 'OPENGFF_VERSION_CODE').orElse('1').get().toInteger()
-        versionName setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.9.0-prerelease').get()
+        versionName appVersionName
     }
 
     lint {
@@ -152,6 +209,8 @@ android {
             proguardFiles 'engine-debug.pro'
             if (keystorePath) {
                 signingConfig signingConfigs.release
+            } else if (isRehearsal) {
+                signingConfig signingConfigs.debug
             }
         }
         // The signed release with the built-in mods: same ID, signing and R8 rules as release,
@@ -197,6 +256,16 @@ android {
 androidComponents.onVariants(androidComponents.selector().all()) { variant ->
     // The isolated apps use their BuildConfig pair, never a second copy from the engine JAR.
     if (variant.buildType in isolatedVariants) variant.packaging.resources.excludes.add(webZoneFile)
+    // Android never prepares a debuggable app's code.
+    if (variant.buildType != 'debug') {
+        def name = variant.name.capitalize()
+        def profile = tasks.register("gameplay${name}Profile", GameplayProfile) {
+            dependsOn "minify${name}WithR8"
+            rules = file('gameplay-profile.txt')
+            code = layout.buildDirectory.dir("intermediates/dex/${variant.name}/minify${name}WithR8")
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(profile) { it.assets }
+    }
     def examples = variant.buildType in ['exampleMods', 'releaseMods']
     def isolated = variant.buildType in isolatedVariants
     def artifact = isolated ? isolatedJar : examples ? examplesJar : engineJar

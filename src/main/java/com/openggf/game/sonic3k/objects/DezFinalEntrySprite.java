@@ -101,5 +101,4 @@ public final class DezFinalEntrySprite extends AbstractObjectInstance implements
                     kind == ROBOTNIK ? 0 : 1, false);
     }
     int frameForTest() { return frame; }
-    int fractionForTest() { return motion.xSub; }
 }

@@ -66,7 +66,7 @@ def main(argv=None):
     env = os.environ.copy()
     if args.build:
         code = run_owned([sys.executable, str(ROOT / 'tools/testing/maven_queue.py'),
-                          '-Dmse=off', '-DskipTests', 'package'], env=env, stdout=sys.stderr)
+                          '-Dmse=off', '-Dmaven.test.skip=true', 'package'], env=env, stdout=sys.stderr)
         if code:
             raise ValueError(f"Engine build failed (exit {code}); see stderr diagnostics")
     jar = args.jar

@@ -6,7 +6,6 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
-import java.util.List;
 
 /**
  * Goddess statue, object $08 ({@code ObjGoddessStatue}, Level/Wacky Workbench/Objects/Goddess Statue/Main.asm:

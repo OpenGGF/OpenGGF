@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -42,6 +43,10 @@ public final class GhostHub {
         int totalViolations;
         // Finished or reset with no newer accepted batch; see tick().
         boolean silent;
+        // A missed finish or a reset may need one fresh snapshot.
+        boolean rosterPending;
+        // Recipients of a direct roster share this mask until a slot leaves or a new roster arrives.
+        BitSet directNonIdleSlots;
         GhostFrame last, previous;
         int frameIndex, shoeOnset;
         long seenAt;
@@ -105,7 +110,12 @@ public final class GhostHub {
     }
 
     public void removePlayer(int slot) {
-        players.remove(slot);
+        Player departed = players.remove(slot);
+        if (departed != null && !relevanceFiltering) {
+            for (Player peer : players.values()) {
+                if (peer.directNonIdleSlots != null) peer.directNonIdleSlots.clear(slot);
+            }
+        }
         classifier.remove(slot);
         lastStatus.remove(slot);
         degradedSinceMillis.remove(slot);
@@ -186,6 +196,7 @@ public final class GhostHub {
             }
         }
         int[] relevantSenders = relevanceFiltering ? new int[RelevanceClassifier.NEAR_CAP] : null;
+        boolean pendingRosterDue = false;
         for (Map.Entry<Integer, Player> recipient : List.copyOf(players.entrySet())) {
             int queued = recipient.getValue().connection.queuedBytes();
             long nowMillis = wallClockMillis.getAsLong();
@@ -202,6 +213,10 @@ public final class GhostHub {
                 }
             } else {
                 degradedSinceMillis.remove(recipient.getKey());
+            }
+            if (recipient.getValue().rosterPending
+                    && (queued <= BP_DEGRADE_BYTES || degradedRosterDue())) {
+                pendingRosterDue = true;
             }
             if (queued > BP_ROSTER_ONLY_BYTES) {
                 continue;
@@ -241,7 +256,9 @@ public final class GhostHub {
             }
         }
         if (relevanceFiltering && tickCount % ROSTER_INTERVAL_TICKS == 0) {
-            sendRoster();
+            sendRoster(RosterUpdate.PERIODIC);
+        } else if (pendingRosterDue) {
+            sendRoster(RosterUpdate.PENDING);
         }
     }
 
@@ -296,6 +313,17 @@ public final class GhostHub {
         if (player != null) {
             player.validator.onAttemptReset(attemptId);
             markSilent(slot, player, GhostPackets.ROSTER_STATUS_IDLE);
+            // A delayed roster may have shown a run that started after the finish.
+            // Direct rooms have no periodic correction. Let a following finish
+            // or the next eligible tick replace the stale snapshot.
+            if (!relevanceFiltering) {
+                for (Player peer : players.values()) {
+                    if (peer != player && peer.directNonIdleSlots != null
+                            && peer.directNonIdleSlots.get(slot)) {
+                        peer.rosterPending = true;
+                    }
+                }
+            }
         }
     }
 
@@ -308,10 +336,9 @@ public final class GhostHub {
         Player player = players.get(slot);
         if (player != null) {
             markSilent(slot, player, GhostPackets.ROSTER_STATUS_FINISHED);
-            // Small rooms do not use periodic relevance rosters. Publish this
-            // authoritative coarse lifecycle transition immediately so clients
-            // can observe completion without relying on unverified standings.
-            sendRoster();
+            // Publish completion independently of unverified standings.
+            // Small rooms have no periodic roster to cover a missed finish.
+            sendRoster(RosterUpdate.FINISH);
         }
     }
 
@@ -386,6 +413,8 @@ public final class GhostHub {
         player.pending.clear();
         player.pendingFrames = 0;
         player.silent = false;
+        player.rosterPending = false;
+        player.directNonIdleSlots = null;
         classifier.remove(slot);
         lastStatus.remove(slot);
     }
@@ -461,24 +490,43 @@ public final class GhostHub {
         player.pendingFrames += big.frameCount() - take;
     }
 
-    private void sendRoster() {
+    private enum RosterUpdate { FINISH, PERIODIC, PENDING }
+
+    private boolean degradedRosterDue() {
+        return tickCount % (2 * ROSTER_INTERVAL_TICKS) == 0;
+    }
+
+    private void sendRoster(RosterUpdate update) {
         List<GhostPackets.RosterEntry> roster = new ArrayList<>();
+        BitSet nonIdleSlots = relevanceFiltering ? null : new BitSet();
         for (Map.Entry<Integer, Player> entry : players.entrySet()) {
-            RelevanceClassifier.Pos position = classifier.positionOf(entry.getKey());
-            roster.add(new GhostPackets.RosterEntry(entry.getKey(),
+            int slot = entry.getKey();
+            RelevanceClassifier.Pos position = classifier.positionOf(slot);
+            int status = lastStatus.getOrDefault(slot, GhostPackets.ROSTER_STATUS_IDLE);
+            if (nonIdleSlots != null && (status & 0x0F) != GhostPackets.ROSTER_STATUS_IDLE) {
+                nonIdleSlots.set(slot);
+            }
+            roster.add(new GhostPackets.RosterEntry(slot,
                     position == null ? 0 : clamp(position.x() >> 6, 0, 0xFFFF),
-                    position == null ? 0 : clamp(position.y() >> 6, 0, 0xFF),
-                    lastStatus.getOrDefault(entry.getKey(),
-                            GhostPackets.ROSTER_STATUS_IDLE)));
+                    position == null ? 0 : clamp(position.y() >> 6, 0, 0xFF), status));
         }
         if (roster.isEmpty()) {
             return;
         }
         byte[] packet = GhostPackets.encodeRoster(roster);
+        // Only tick() can grant the 0.5 Hz refresh. Any number of finishes
+        // can follow the scheduled snapshot before the tick count advances.
+        boolean includeDegraded = update != RosterUpdate.FINISH && degradedRosterDue();
         for (Player player : players.values()) {
-            boolean degraded = player.connection.queuedBytes() > BP_DEGRADE_BYTES;
-            if (!degraded || tickCount % (2 * ROSTER_INTERVAL_TICKS) == 0) {
+            if (update == RosterUpdate.PENDING && !player.rosterPending) {
+                continue;
+            }
+            if (includeDegraded || player.connection.queuedBytes() <= BP_DEGRADE_BYTES) {
                 player.connection.sendBinary(packet);
+                player.rosterPending = false;
+                player.directNonIdleSlots = nonIdleSlots;
+            } else if (update == RosterUpdate.FINISH) {
+                player.rosterPending = true;
             }
         }
     }

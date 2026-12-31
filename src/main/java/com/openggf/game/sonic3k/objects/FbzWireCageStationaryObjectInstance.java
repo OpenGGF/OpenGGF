@@ -191,9 +191,7 @@ public final class FbzWireCageStationaryObjectInstance extends AbstractObjectIns
 
     int travelAngle() { return travelAngle; }
     int travelExtent() { return travelExtent; }
-    int trackPositionForParticipant(int index) { return participants.get(index,0); }
     boolean heldByParticipant(int index) { return participants.flag(index,3)||(index==1&&nativeP2AliasStanding); }
-    boolean normalStandingForParticipant(int index) { return participants.flag(index,3); }
     boolean nativeP2AliasStanding() { return nativeP2AliasStanding; }
     static int trackHeight(int index) { return TRACK_HEIGHT[index]; }
     static int entryFrame(int index) { return ENTRY_FRAMES[index]; }

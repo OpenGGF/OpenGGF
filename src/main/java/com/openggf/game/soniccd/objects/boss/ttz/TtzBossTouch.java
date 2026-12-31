@@ -24,7 +24,8 @@ final class TtzBossTouch {
      */
     static void hurt(AbstractPlayableSprite player, TtzBossPart source, int frameCounter) {
         if (CdTimeTravel.starsActive(source.objectServices().gameModule())
-                || player.getInvincibleFrames() > 0 || player.getInvulnerableFrames() > 0 || player.getDead()) return;
+                || player.getInvincibleFrames() > 0 || player.getInvulnerableFrames() > 0 || player.getDead()
+                || player.isSuperSonic()) return;
         boolean hadRings = player.getRingCount() > 0;
         if (hadRings && !player.hasShield()) source.objectServices().spawnLostRings(player, frameCounter);
         player.applyHurtOrDeath(source.getX(), false, hadRings);

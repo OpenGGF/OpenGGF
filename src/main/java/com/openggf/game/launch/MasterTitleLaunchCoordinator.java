@@ -2,6 +2,7 @@ package com.openggf.game.launch;
 
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.MasterTitleScreen;
+import com.openggf.game.MasterTitleEntry;
 
 import java.util.Objects;
 import java.util.logging.Logger;
@@ -60,6 +61,15 @@ public class MasterTitleLaunchCoordinator {
             pendingSessionOverrides.forEach(configService::setSessionOverride);
         }
         pendingSessionOverrides = java.util.Map.of();
+        configService.resolveDisplayAspect();
+    }
+
+    public void prepareModExit(String host, MasterTitleEntry.ModGame card) {
+        configService.clearSessionOverrides();
+        pendingSessionOverrides = java.util.Map.of();
+        var entry = MasterTitleScreen.GameEntry.fromGameId(host);
+        // The hub store can offer characters from unrelated mods. Use the stock store here.
+        profileApplier.apply(profileStore.loadForCard(entry, card), entry, profileStore);
         configService.resolveDisplayAspect();
     }
 

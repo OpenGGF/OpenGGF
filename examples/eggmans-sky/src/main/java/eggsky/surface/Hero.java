@@ -28,7 +28,6 @@ public final class Hero {
     private static final int A_RUN = 0x01;
     private static final int A_ROLL = 0x02;
     private static final int A_WAIT = 0x05;
-    private static final int A_SPRING = 0x10;
     private static final int A_HURT = 0x1A;
     private static final int A_FLY = 0x20;
 

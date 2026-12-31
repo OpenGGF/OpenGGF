@@ -7,6 +7,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
 import com.openggf.level.animation.AnimatedPatternManager;
@@ -949,13 +950,19 @@ class Sonic1PatternAnimator implements AnimatedPatternManager,
         if (publication != null) {
             GraphicsManager graphics = GameServices.graphics();
             boolean upload = graphics.isGlInitialized();
-            while (publication.hasRemaining()) {
-                int tile = publication.getInt();
-                Pattern destination = level.getPattern(tile);
-                for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++)
-                    for (int x = 0; x < Pattern.PATTERN_WIDTH; x++)
-                        destination.setPixel(x, y, publication.get());
-                if (upload) graphics.updatePatternTexture(destination, tile);
+            // Presentation probes also restore this publication during ordinary gameplay.
+            boolean batch = PatternAtlasInternalAccess.beginEmbeddedBatch(graphics);
+            try {
+                while (publication.hasRemaining()) {
+                    int tile = publication.getInt();
+                    Pattern destination = level.getPattern(tile);
+                    for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++)
+                        for (int x = 0; x < Pattern.PATTERN_WIDTH; x++)
+                            destination.setPixel(x, y, publication.get());
+                    if (upload) graphics.updatePatternTexture(destination, tile);
+                }
+            } finally {
+                if (batch) graphics.endPatternAtlasBatch();
             }
         }
     }

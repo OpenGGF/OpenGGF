@@ -19,6 +19,7 @@ import eggsky.ui.Font;
 import eggsky.ui.LoadingMode;
 import eggsky.ui.TitleMode;
 import eggsky.ui.Toasts;
+import eggsky.ui.Ui;
 import eggsky.world.Biome;
 import eggsky.world.Biomes;
 import eggsky.world.Galaxy;
@@ -83,6 +84,12 @@ public final class Game {
         width = ctx.width();
         height = ctx.height();
         art = new Art(ctx);
+        // Check the required art before touching any other S3K offsets or opening a save.
+        if (art.shipReady()) openTitle();
+        else setMode(new RomRequired());
+    }
+
+    private void openTitle() {
         font.useNative(art.s3k());
         // Biomes whose game is supplied and whose act has a level kit.
         usableBiomes.clear();
@@ -93,6 +100,35 @@ public final class Game {
         voice.enabled(!ctx.storage().read(SETTINGS_FILE).orElse("").lines()
                 .anyMatch(line -> line.equals("voice=false")));
         setMode(new TitleMode());
+    }
+
+    /** The built-in font works even when a single cartridge was selected as the full game. */
+    private static final class RomRequired implements Mode {
+        @Override public boolean live() { return false; }
+
+        @Override public void update(Game g) {
+            if (g.in.confirmPressed || g.in.backPressed || g.in.mouseLeftPressed) {
+                g.ctx.exitToMasterTitle();
+            } else if (g.art.shipReady()) {
+                // Art owns the retry interval for transient decoder failures.
+                g.openTitle();
+            }
+        }
+
+        @Override public void draw(Game g, SceneCanvas c) {
+            c.clear(0x050B20);
+            int cx = g.width / 2;
+            g.font.drawBig(c, "EGGMAN'S SKY", cx, 24, 3, Ui.GOLD, Ui.ORANGE, 255);
+            Ui.panel(c, 12, 62, g.width - 24, g.height - 104);
+            var lines = Ui.wrap(g.font, g.t("title.rom_required"), g.width - 48, g.langTag());
+            int step = g.font.lineHeight(lines) + 4;
+            int y = (g.height + 20 - step * lines.size()) / 2;
+            for (String line : lines) {
+                g.font.centre(c, line, cx, y, Ui.WHITE);
+                y += step;
+            }
+            g.font.centre(c, g.t("title.return_to_hub"), cx, g.height - 28, Ui.CYAN);
+        }
     }
 
     public Mode mode() {
@@ -445,6 +481,7 @@ public final class Game {
 
     /** Debug jumps for capture tools and tests; see {@link SkyScene#debugJump}. */
     public boolean debug(String command) {
+        if (mode instanceof RomRequired) return false;
         String[] p = command.split(":");
         switch (p[0]) {
             case "new" -> {

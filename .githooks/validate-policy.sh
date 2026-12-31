@@ -79,6 +79,26 @@ staged_files() {
     git diff --cached --name-only --diff-filter=ACMRT
 }
 
+# Return the complete input on older Git/Python or a failed batch, never a
+# partial result. For one or two paths the individual lookups cost less.
+narrow_candidates() {
+    original_rows=$1
+    shift
+    case "$original_rows" in
+        *'
+'*'
+'*)
+            if command -v python3 >/dev/null 2>&1 &&
+                narrowed=$(printf '%s\n' "$original_rows" |
+                    python3 "$POLICY_DIR/policy_candidates.py" "$@" 2>/dev/null); then
+                printf '%s\n' "$narrowed"
+                return
+            fi
+            ;;
+    esac
+    printf '%s\n' "$original_rows"
+}
+
 staged_candidates() {
     merge_oid=$(merge_head_oid)
     if [ -n "$merge_oid" ]; then
@@ -369,6 +389,11 @@ validate_mod_api_coupling() {
         # shellcheck disable=SC2086
         git diff --name-status -M $diff_args >"$status_file"
     fi
+    # Keep both names for renames. Limit individual Java reads to candidates
+    # whose compared blobs could contain an annotation.
+    api_rows=$(cat "$status_file") || die "Cannot read Mod API paths."
+    api_rows=$(narrow_candidates "$api_rows" api "$old_ref" "$new_ref" \
+        "$MOD_API_VERSION" "$MOD_API_DESCRIPTOR" "$MOD_API_PIN_PREFIX")
 
     candidate=$(descriptor_pins "$new_ref" | awk -F/ '/mod-api-signatures-[0-9]+\.[0-9]+\.txt$/ { print; exit }')
     publication=
@@ -432,7 +457,9 @@ $second"
             esac
         done
         IFS=$saved_ifs
-    done <"$status_file"
+    done <<EOF
+$api_rows
+EOF
     rm -f "$status_file"
 
     if [ "$current_changed" -eq 1 ] && { [ "$descriptor_changed" -ne 1 ] || { [ "$candidate_content" -ne 1 ] && [ "$transition_pin" -ne 1 ]; }; }; then
@@ -741,7 +768,10 @@ commit_introduced_lines_have_machine_local_home() {
 }
 
 is_rom_like_path() {
-    lower=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+    case "${1##*/}" in
+        *.*[[:upper:]]*) lower=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]') ;;
+        *) lower=$1 ;;
+    esac
     # Git's line-oriented path output C-quotes unusual names, leaving the suffix before a quote.
     lower=${lower%\"}
     # Candidate lists use newline IFS; the extension list is space-separated.
@@ -910,6 +940,8 @@ validate_content_candidates() {
     files=$1
     source=$2
     commit=${3:-}
+    files=$(narrow_candidates "$files" content "${commit:-INDEX}" "$MACHINE_LOCAL_PATH_GRANDFATHER")
+    [ -n "$files" ] || return 0
     if [ "$source" = "commit" ]; then
         baseline=$(commit_parent_or_empty_tree "$commit")
     else
@@ -1005,23 +1037,19 @@ validate_file_size_policy() {
     files=$1
     mode=$2
     commit=${3:-}
-    file_size_policy_ifs=$IFS
-    IFS='
-'
-    for path in $files; do
+    [ -n "$files" ] || return 0
+    # Requests contain the whole line (including spaces). Git replies in the
+    # same order, including a non-numeric row for a missing blob or gitlink.
+    sizes=$(printf '%s\n' "$files" | sed "s/^/$commit:/" |
+        git cat-file --batch-check='%(objectsize)') || die "Cannot read candidate blob sizes."
+    while IFS= read -r path; do
+        IFS= read -r size <&3 || die "Incomplete candidate blob sizes."
         fixture_ref=INDEX
         [ "$mode" != "commit" ] || fixture_ref=$commit
         if is_rom_like_path "$path" && ! is_approved_authored_fixture "$fixture_ref" "$path"; then
             append_error "\`$path\` violates the ROM/binary asset policy. Keep user-supplied ROMs, ROM-derived binary assets, disc images and downloaded archives/installers untracked."
         fi
-        if [ "$mode" = "commit" ]; then
-            size=$(commit_blob_size "$commit" "$path")
-        else
-            size=$(staged_blob_size "$path")
-        fi
-        if [ -z "$size" ]; then
-            continue
-        fi
+        case "$size" in ''|*[!0-9]*) continue ;; esac
 
         case "$path" in
             src/test/resources/traces/vint_service_timing.jsonl|src/test/resources/traces/*/vint_service_timing.jsonl|\
@@ -1040,8 +1068,11 @@ validate_file_size_policy() {
         if [ "$size" -ge "$GITHUB_FILE_SIZE_LIMIT_BYTES" ]; then
             append_error "\`$path\` is ${size} bytes; GitHub rejects files >= ${GITHUB_FILE_SIZE_LIMIT_BYTES} bytes."
         fi
-    done
-    IFS=$file_size_policy_ifs
+    done <<EOF 3<<SIZES
+$files
+EOF
+$sizes
+SIZES
 }
 
 validate_exact_trailer() {
@@ -1254,7 +1285,8 @@ validate_non_master_commit_message() {
     files=$2
     ERRORS=""
 
-    validate_file_size_policy "$files" staged
+    # validate_commit_msg_hook already checked sizes on the unrenamed staged
+    # candidates, including the destination of every rename and copy.
     validate_exact_trailer "$message" "$files" "Changelog" "CHANGELOG.md" "CHANGELOG.md"
     validate_changelog_justification "$message" "$files"
     validate_prefix_trailer "$message" "$files" "Guide" "docs/guide/" "docs/guide/"

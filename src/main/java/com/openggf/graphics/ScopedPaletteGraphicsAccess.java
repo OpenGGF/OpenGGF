@@ -22,16 +22,48 @@ public final class ScopedPaletteGraphicsAccess {
         engineCaller();return new Bank(graphics,owner,graphics.paletteTextures().scopedPaletteBank(owner,palettes));
     }
     public static boolean valid(Bank bank,GraphicsManager graphics,Object owner) {
-        engineCaller();return bank!=null&&!bank.released&&bank.graphics==graphics&&bank.owner==owner
+        engineCaller();
+        return validBank(bank, graphics, owner);
+    }
+    private static boolean validBank(Bank bank, GraphicsManager graphics, Object owner) {
+        return bank!=null&&!bank.released&&bank.graphics==graphics&&bank.owner==owner
                 &&!bank.residency.deferChange()
                 &&bank.residency.scopedPaletteBankValid(owner,bank.base,bank.generation);
     }
     public static int base(Bank bank,GraphicsManager graphics,Object owner) {
-        engineCaller();if(!valid(bank,graphics,owner))throw new IllegalArgumentException("Palette bank belongs to another owner, generation or render host");
+        engineCaller();
+        return checkedBase(bank, graphics, owner);
+    }
+    private static int checkedBase(Bank bank, GraphicsManager graphics, Object owner) {
+        if (!validBank(bank, graphics, owner))
+            throw new IllegalArgumentException("Palette bank belongs to another owner, generation or render host");
         return bank.base;
     }
     public static boolean rowsResident(Bank bank, GraphicsManager graphics, Object owner, int texture) {
         return valid(bank, graphics, owner) && graphics.paletteTextures().scopedPaletteRowsResident(texture, bank.base);
+    }
+    /** Admit a fixed engine pass once. Each read still checks its live owner and generation. */
+    public static Reader reader(GraphicsManager graphics, Object owner) {
+        engineCaller();
+        return new Reader(graphics, owner);
+    }
+    public static final class Reader {
+        private final GraphicsManager graphics;
+        private final Object owner;
+
+        private Reader(GraphicsManager graphics, Object owner) {
+            this.graphics = java.util.Objects.requireNonNull(graphics);
+            this.owner = java.util.Objects.requireNonNull(owner);
+        }
+
+        public int base(Bank bank) {
+            return checkedBase(bank, graphics, owner);
+        }
+
+        public boolean rowsResident(Bank bank, int texture) {
+            return validBank(bank, graphics, owner)
+                    && graphics.paletteTextures().scopedPaletteRowsResident(texture, bank.base);
+        }
     }
     public static void release(Bank bank,Object owner) {
         engineCaller();if(bank==null)return;

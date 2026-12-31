@@ -448,8 +448,6 @@ public final class CdRunReplaySession {
         return null;
     }
 
-    public int destinationMovieOffset() { return nextProgram().movieOffset(); }
-
     /**
      * Observe the next program's first production iteration. A prepared load,
      * an unserviced fade, or a results object that has yet to update has no entry.

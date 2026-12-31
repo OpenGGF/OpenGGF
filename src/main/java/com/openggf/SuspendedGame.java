@@ -104,12 +104,13 @@ final class SuspendedGame {
         return out.toString();
     }
 
-    static MasterTitleEntry.Suspended card(String gameCode, GameMode mode, String location) {
+    static MasterTitleEntry.Suspended card(String gameCode, GameMode mode, String location,
+                                           MasterTitleEntry.ModGame mod) {
         GameId game = GameId.fromCode(gameCode);
         MasterTitleEntry entry = GameModuleRegistry.mediaKind(game) == GameModuleRegistry.MediaKind.HOSTED_MEDIA
                 ? MasterTitleEntry.Hosted.of(game)
                 : new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.fromGameId(gameCode));
-        return new MasterTitleEntry.Suspended(entry, location, mode == GameMode.LEVEL);
+        return new MasterTitleEntry.Suspended(entry, location, mode == GameMode.LEVEL, mod);
     }
 
     /**

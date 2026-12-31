@@ -692,8 +692,9 @@ class TestEngine {
         assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
     }
 
-    @Test
-    void pausedGameSetupAspectReachesTheFirstResumeThroughTheMenu() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void pausedGameSetupAspectReachesTheFirstResumeThroughTheMenu(boolean launchedFromMod) throws Exception {
         var config = SonicConfigurationService.createStandalone(tempDir);
         config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
         var entry = com.openggf.game.MasterTitleScreen.GameEntry.SONIC_2;
@@ -707,8 +708,9 @@ class TestEngine {
         var engine = newTestEngine(config, graphics);
         var settings = com.openggf.game.launch.SuspendedSettings.suspend(config);
         engine.getGameLoop().suspension.park();
-        var card = new com.openggf.game.MasterTitleEntry.Suspended(
-                new com.openggf.game.MasterTitleEntry.Stock(entry), "Emerald Hill", true);
+        var mod = launchedFromMod ? new com.openggf.game.MasterTitleEntry.ModGame(
+                "sonic-survivors", "Sonic Survivors", "s2", false, java.util.Set.of("sonic", "tails")) : null;
+        var card = SuspendedGame.card("s2", GameMode.LEVEL, "Emerald Hill", mod);
         var screen = new com.openggf.game.MasterTitleScreen(config);
         screen.setStateForTest(com.openggf.game.MasterTitleScreen.State.ACTIVE);
         screen.setSuspendedGame(card, 320, 224, new byte[320 * 224 * 4]);
@@ -731,6 +733,7 @@ class TestEngine {
         for (int i = 0; i < 40; i++) screen.update(input);
         engine.getGameLoop().suspension.routeResume(screen);
         assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
+        assertEquals(launchedFromMod ? mod.owner() : null, getPrivateField(engine, "playingCard"));
         assertEquals("WIDE_16_10", store.load(entry).aspect(), "resume must not mask the saved Game Setup profile");
         assertEquals("WIDE_16_10", config.getString(SonicConfiguration.DISPLAY_ASPECT));
         assertEquals((double) com.openggf.configuration.WidescreenAspect.WIDE_16_10.pixelWidth(),

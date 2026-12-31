@@ -21,6 +21,21 @@ Supported production presets are 320/352/400/528/800 via `WidescreenAspect` and 
 
 The initial native/default binding covers all three solo mains at 320; the finite product follow-up extends that floor. The 140 finite normal-entry products below now qualify all five production presets, supported main/donor pairs and solo/pair/mixed/duplicate/seven-follower examples. Independent actual death/reload now qualifies the same 140 supported products. Other entry mechanisms, physical posts, mechanic-specific authority and route composition remain separate obligations. Raw 512/640 injection, when used by older local tests, is custom geometry evidence rather than production-preset coverage.
 
+## IceCap cave background on a wide display
+
+[TestIceCapBackgroundWindow](../../../../src/test/java/com/openggf/level/TestIceCapBackgroundWindow.java)
+starts Sonic at `$3AF3/$06F1` in Act 1 with the locked-on cartridge,
+advances ten frames and draws the tiles at 800 × 224. The cave needs a
+1,024-pixel scrolling window. The snowfield and Act 2 keep their usual
+512-pixel period.
+
+The test also drives the stock and detached projectors across camera X
+`$393F` to `$3940`. Both use the unsigned test in
+`ICZ1_BackgroundInit` (sonic3k.asm:110163-110184) and the half-speed
+offset in `ICZ1_Deform` (sonic3k.asm:110467-110480). It checks the top
+and bottom lines, a wrapped X and a return to Act 2. This is a camera
+and projection check. It does not cover a playthrough from the snowboard.
+
 ## Hosted rider on the snowboard
 
 The intro object draws Sonic and the board together while the ordinary

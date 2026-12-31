@@ -41,24 +41,12 @@ public final class Sonic1TitlePreviewProvider implements TitlePreviewProvider {
         return Optional.of(loadSonic1Sequence(rom));
     }
 
-    static int sonic1PreviewSonicFrameIndex() {
-        return S1_PREVIEW_SONIC_FRAME;
-    }
-
     static int sonic1PreviewWidth() {
         return S1_PREVIEW_WIDTH_TILES * Pattern.PATTERN_WIDTH;
     }
 
     static int sonic1PreviewHeight() {
         return S1_PREVIEW_HEIGHT_TILES * Pattern.PATTERN_HEIGHT;
-    }
-
-    static int sonic1PlaneAX() {
-        return S1_PLANE_A_PIXEL_X;
-    }
-
-    static int sonic1PlaneAY() {
-        return S1_PLANE_A_PIXEL_Y;
     }
 
     private static Sequence loadSonic1Sequence(Rom rom) throws IOException {

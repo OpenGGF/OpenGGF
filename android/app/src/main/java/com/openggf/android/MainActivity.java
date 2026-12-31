@@ -148,6 +148,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         if (crashed) return;
         immersive();
         session.gamepads.refresh();
+        session.host.speedSetup().permissionReturned();
         publish();
         session.postEvent(events -> events.lifecycle(HostWindow.Lifecycle.RESUME));
         if (decodeSpinner != null) decodeSpinner.post(decodeWatch);

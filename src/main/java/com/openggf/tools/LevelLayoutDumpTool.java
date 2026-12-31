@@ -8,7 +8,6 @@ package com.openggf.tools;
  */
 import com.openggf.game.GameServices;
 import java.nio.file.*;
-import java.util.Locale;
 
 public final class LevelLayoutDumpTool {
     public static void main(String[] a) throws Exception {

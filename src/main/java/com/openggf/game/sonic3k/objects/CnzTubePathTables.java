@@ -64,33 +64,18 @@ public final class CnzTubePathTables {
         return Sonic3kObjectIds.CNZ_VACUUM_TUBE;
     }
 
-    public static int spiralObjectId() {
-        return Sonic3kObjectIds.CNZ_SPIRAL_TUBE;
-    }
 
     public static String describeVacuumSource() {
         return VACUUM_SOURCE;
     }
 
-    public static String describeSpiralSource() {
-        return SPIRAL_SOURCE;
-    }
 
-    public static boolean vacuumHasStandalonePathFamily() {
-        return false;
-    }
 
-    public static boolean tubesAreControllerOnly() {
-        return true;
-    }
 
     public static int configuredVacuumLiftFrames(int subtype) {
         return (subtype & 0xFF) * 2;
     }
 
-    public static int spiralPathCount() {
-        return SPIRAL_PATHS.length;
-    }
 
     public static int spiralPayloadLengthBytes() {
         return SPIRAL_PAYLOAD_LENGTH_BYTES;

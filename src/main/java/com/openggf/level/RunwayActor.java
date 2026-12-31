@@ -41,6 +41,7 @@ final class RunwayActor {
             new ZonePictureSource.Picture(SIZE, SIZE, new int[SIZE * SIZE])
     };
     private IntUnaryOperator shieldSequence;
+    private CarriedShieldAnimation.Playback outgoingPower;
     private final FrameBank powerBank = new FrameBank(null);
     private int age;
     private Pose pose;
@@ -86,6 +87,10 @@ final class RunwayActor {
         shieldSequence = source.getShieldType() == ShieldType.BASIC && shield != null
                 ? ObjectManagerInternalAccess.plainShieldSequence(source.getShieldObject()) : null;
         pose = picture(source);
+        // A cartridge without elemental shields equips a basic one on entry.
+        // Keep the departing shield on the old side of the join in that case.
+        outgoingPower = source.getShieldObject() instanceof CarriedShieldAnimation animated
+                ? animated.detachedPlayback() : null;
     }
 
     void advance(AbstractPlayableSprite live, int frame) {
@@ -108,6 +113,9 @@ final class RunwayActor {
         int[] pixels = picture.argb();
         java.util.Arrays.fill(pixels, 0);
         var power = live.getShieldObject() instanceof CarriedShieldAnimation animated ? animated.shieldPose() : null;
+        if (age > 0 && outgoingPower != null && live.getShieldType() == ShieldType.BASIC) {
+            power = outgoingPower.step(animation.horizontalFlip());
+        }
         if (power != null && power.behind()) drawPower(pixels, power);
         // The nearer queue draws last. Obj01_Init (s2.asm:36179-36185)
         // puts the player in bucket 2 and Obj38_Main (s2.asm:42394-42401)

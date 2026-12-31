@@ -62,8 +62,6 @@ public final class CdCapsule extends CdBossPart {
         if (table >= 0) art.register(SHEET, art.sheet(art.image().reader(), table, TILE, vram));
     }
 
-    public int capsuleRoutine() { return routine; }
-
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         switch (routine) {

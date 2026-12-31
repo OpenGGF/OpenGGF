@@ -104,21 +104,31 @@ class TestLevelOverlayCanvas {
 
                 GL.install(calls);
                 var canvas = new LevelOverlayCanvas(graphics, WIDTH, HEIGHT);
-                for (int frame = 0; frame < 2; frame++) {
-                    glClear(GL_COLOR_BUFFER_BIT);
+                Runnable overlay = () -> {
                     canvas.fill(-4, -3, 22, 14, 0xFF122436);
                     canvas.fill(3, 2, Integer.MAX_VALUE, Integer.MAX_VALUE, 0x8033AACC);
                     canvas.fill(0, 0, WIDTH, HEIGHT, 0x00FF0000);
                     CompactFont.draw(canvas, "Score 012345", 5, 4, 1, 0xCCDE3421);
-                    assertEquals(1, graphics.commands.size());
+                };
+                var prepared = SpritePresentationRenderer.prepare(graphics, 17, 42, overlay);
+                assertEquals(rectangles, prepared.primitives().size());
+                // Compare the direct path and two replays of the same immutable picture.
+                for (int frame = 0; frame < 3; frame++) {
+                    glClear(GL_COLOR_BUFFER_BIT);
+                    if (frame == 0) {
+                        overlay.run();
+                        assertEquals(1, graphics.commands.size());
+                    } else {
+                        SpritePresentationRenderer.draw(graphics, prepared, 300, -99, layer -> true);
+                    }
                     flush(graphics);
                     assertEquals(expected, pixels());
                 }
                 var data = ArgumentCaptor.forClass(FloatBuffer.class);
-                verify(calls, times(2)).glBufferData(eq(GL_ARRAY_BUFFER), data.capture(), eq(GL_DYNAMIC_DRAW));
+                verify(calls, times(3)).glBufferData(eq(GL_ARRAY_BUFFER), data.capture(), eq(GL_DYNAMIC_DRAW));
                 assertSame(data.getAllValues().getFirst(), data.getAllValues().getLast());
-                verify(calls, times(2)).glDrawArrays(GL_TRIANGLES, 0, rectangles * 6);
-                verify(calls, times(2)).glDrawArrays(anyInt(), anyInt(), anyInt());
+                verify(calls, times(3)).glDrawArrays(GL_TRIANGLES, 0, rectangles * 6);
+                verify(calls, times(3)).glDrawArrays(anyInt(), anyInt(), anyInt());
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 GL.install(driver);

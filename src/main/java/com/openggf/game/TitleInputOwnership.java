@@ -6,6 +6,11 @@ import java.util.function.BooleanSupplier;
 public final class TitleInputOwnership {
     private TitleInputOwnership() { }
 
+    /** Screenshots are available throughout the menus, except while waking the shelf. */
+    public static boolean allowsScreenshot(GameMode mode, MasterTitleScreen title) {
+        return mode != GameMode.MASTER_TITLE_SCREEN || title == null || !title.screensaverOwnsInput();
+    }
+
     /** Consume the title's confirmed quit request through the existing host exit flow. */
     public static void routeQuit(MasterTitleScreen title, Runnable exit) {
         if (title != null && title.consumeQuitRequest()) exit.run();

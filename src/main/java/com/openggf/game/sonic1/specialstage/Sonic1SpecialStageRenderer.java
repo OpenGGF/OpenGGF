@@ -366,14 +366,6 @@ public class Sonic1SpecialStageRenderer {
         }
     }
 
-    int getLastRenderedBlocks() {
-        return lastRenderedBlocks;
-    }
-
-    int getLastValidBlockCells() {
-        return lastValidBlockCells;
-    }
-
     /**
      * Renders a single block at the given screen position.
      */

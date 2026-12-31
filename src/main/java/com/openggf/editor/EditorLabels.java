@@ -6,7 +6,7 @@ import java.util.Map;
 /** Host presentation of engine-owned action and enum values; creator values retain their spelling. */
 public final class EditorLabels {
     private EditorLabels() { }
-    private static final Map<String, String> VALUES = Map.ofEntries(
+    private static final Map<String, String> VALUES = Map.<String, String>ofEntries(
             Map.entry("AIRBORNE", "editor.value.airborne"),
             Map.entry("ARRIVED", "editor.value.arrived"),
             Map.entry("Airborne", "editor.value.airborne"),

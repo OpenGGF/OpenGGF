@@ -2,7 +2,6 @@ package com.openggf.tools;
 
 import com.openggf.capture.*;
 import com.openggf.configuration.SonicConfiguration;
-import com.openggf.data.RomIdentity;
 import com.openggf.game.GameServices;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.mods.scene.host.SceneRomLibrary;
@@ -210,6 +209,5 @@ public final class StageplayCaptureTool {
         }
     }
 
-    private static RomIdentity identity(String game) { return switch (game) { case "s1" -> RomIdentity.S1; case "s2" -> RomIdentity.S2; default -> RomIdentity.S3K; }; }
     private static SonicConfiguration romKey(String game) { return switch (game) { case "s1" -> SonicConfiguration.SONIC_1_ROM; case "s2" -> SonicConfiguration.SONIC_2_ROM; case "scd" -> SonicConfiguration.SONIC_CD_DISC; default -> SonicConfiguration.SONIC_3K_ROM; }; }
 }

@@ -350,15 +350,6 @@ public class Sonic1CreditsManager {
         }
     }
 
-    void beginDemoPlayingForLifecycleTest(int framesUntilFade) {
-        state = State.DEMO_PLAYING;
-        timer = framesUntilFade;
-        demoInputPlayer = null;
-    }
-
-    boolean hasTextReturnRequestForLifecycleTest() {
-        return requestTextReturn;
-    }
 
     private com.openggf.graphics.FadeManager fadeManager() {
         return injectedFadeManager != null ? injectedFadeManager : GameServices.fade();

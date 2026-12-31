@@ -81,7 +81,7 @@ python3 examples/three-islands/build.py --install    # build, then install, enab
 
 Installing copies the validated jar to the checkout's `mods/` folder and enables and trusts
 that exact jar in `mods/modstate.json`, leaving other mods' entries alone. At the master
-title, open Mod Manager and choose Apply, then choose Sonic 3 & Knuckles.
+title, open Mod Manager and choose Apply, then start the **Three Islands** card.
 
 ## Controls
 

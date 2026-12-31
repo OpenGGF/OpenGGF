@@ -112,7 +112,7 @@ final class SszBossSpikes extends SszBossPiece implements ReevaluatingSolidObjec
         stoodOnThisFrame = false;
         if (player == null || !stoodOn(player)) return;         // btst #3,obj.flags(a1)
         stoodOnThisFrame = true;
-        if (player.getInvincibleFrames() > 0) return;           // tst.b invincible
+        if (player.getInvincibleFrames() > 0 || player.isSuperSonic()) return;   // tst.b invincible; a borrowed form too
         if (player.isHurt() || player.getInvulnerableFrames() > 0) return;   // routine 4; tst.w obj.var_30(a0)
         NativePositionOps.addYPos16_16(player, -(player.getYSpeed() << 8));
         boolean hadRings = player.getRingCount() > 0;

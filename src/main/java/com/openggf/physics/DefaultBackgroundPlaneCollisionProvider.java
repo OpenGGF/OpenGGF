@@ -5,6 +5,7 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.zone.ZoneRuntimeRegistry;
 import com.openggf.level.LevelManager;
 import com.openggf.level.ParallaxManager;
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.scroll.ZoneScrollHandler;
 
 import java.util.Objects;
@@ -52,6 +53,10 @@ public final class DefaultBackgroundPlaneCollisionProvider implements Background
 
     @Override
     public State state(LevelManager probeLevel) {
+        // The live camera's plane offset has no meaning at a detached spawn. A
+        // margin pose can follow its foreground, but has no scrolling collision
+        // plane of its own. Never cache this answer for the next live probe.
+        if (ObjectConstructionContext.isMarginProbe()) return State.INACTIVE;
         State explicit = zoneRuntime.current().backgroundPlaneCollisionStateOrNull();
         if (explicit != null) {
             if (explicit.equals(cachedExplicit)) return cachedState;

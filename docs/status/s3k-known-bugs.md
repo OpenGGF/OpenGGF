@@ -7027,12 +7027,13 @@ A budget model without route keys that reproduces all six measured native counts
 candidates are in the [ending lifecycle design](../architecture/designs/2026-10-13-s3k-ending-lifecycle.md#kos-idle-budget-measurement-of-the-hyper-sonic-residual-2026-10-15-opus-kos-budget-lane).
 
 ### Progress
-- 2026-10-16: `S3kKosServiceModel` reproduces the shipped `Process_Kos_Queue` service
-  from ROM instructions and costs. It matches all 63 retained native windows (bytes,
-  bookmark or retirement, per-instruction counts) when it is given their measured
-  budgets. It is not registered: the budget still needs a per-frame CPU ledger (refresh,
-  Z80-bus/H-int waits, V-int, and every owner's frame-body cost), so the published
-  counts are unchanged. See the
+- 2026-10-16: `S3kKosServiceModel` reproduced the shipped `Process_Kos_Queue` service
+  from ROM instructions and costs. Given the measured budgets, it matched all 63
+  retained native windows (bytes, bookmark or retirement, per-instruction counts).
+  Commit `f95ccfa5c117` removed the unused model.
+  Computing the budget still requires a per-frame CPU ledger (refresh, Z80-bus/H-int
+  waits, V-int and every owner's frame-body cost). The published counts are unchanged.
+  See the
   [design record](../architecture/designs/2026-10-13-s3k-ending-lifecycle.md#resumable-kos-service-consumer-2026-10-16-kos-cycle-consumer-lane).
 - 2026-10-16: `S3kVIntDmaLedger` records each S3K V-int's DMA work and its GPGX bus freeze, from the engine's own
   submissions (VInt_8 fixed transfers, the players' `*_Load_PLC`, `Tails_Tail_Load_PLC`, Animate_Tiles uploads, KosM

@@ -1028,10 +1028,6 @@ public final class DynamicArtLifecycleService
         levelEntryPlayerArtHeld = true;
     }
 
-    /** Whether a level-entry hold is currently armed. */
-    public boolean isPlayerArtHeldDuringLevelEntryLoad() {
-        return levelEntryPlayerArtHeld;
-    }
 
     /**
      * Releases the level-entry hold, submitting every held decision in the
@@ -1557,9 +1553,6 @@ public final class DynamicArtLifecycleService
         nextGapEdgeIndexByFrame.clear();
     }
 
-    public boolean isSegmentArmed() {
-        return comparisonSegmentOpen;
-    }
 
     public boolean isRunActive() {
         return runActive;
