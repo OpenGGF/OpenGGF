@@ -425,6 +425,10 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                         familyAnimationIds.getOrDefault(CanonicalAnimation.WATER_SLIDE, -1));
                 if (slide >= 0) translated.setSlideAnimId(slide);
             }
+            if (archetype != null && characterCaps.getAnimationFallbacks().get(CanonicalAnimation.BALANCE3)
+                    == CanonicalAnimation.BALANCE) {
+                translated.mirrorForwardBalanceWhenFacingAway();
+            }
             if ("sonic".equalsIgnoreCase(characterCode)) donorArt = withUprightHang(donorArt, characterCaps);
             return new SpriteArtSet(donorArt.artTiles(), donorArt.mappingFrames(),
                     donorArt.dplcFrames(), donorArt.paletteIndex(), donorArt.basePatternIndex(),
