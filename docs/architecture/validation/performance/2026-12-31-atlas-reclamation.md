@@ -44,16 +44,20 @@ the measurement counters and vary with the JVM.
 For each prebuilt worktree use the [isolation wrapper](../../../guide/contributing/testing.md#run-a-small-sample).
 Point `probe` to the same Java file for both builds. Generate `target/cp.txt`
 with `compile dependency:build-classpath -Dmdep.outputFile=target/cp.txt`.
-Run the following as an isolated script. Give each build an empty `out`
-directory outside the checkout.
+Give each build an empty `out` directory outside the checkout. Compile
+the probe in the preparation step. If `javac` is still running when the
+isolation guard samples processes, the wrapper rejects the timing batch.
 
 ```bash
-cp="target/classes:$(cat target/cp.txt)"
-javac -proc:none -cp "$cp" -d "$out" "$probe"
-for fork in 1 2 3; do
-  java -XX:ActiveProcessorCount=3 -Xms128m -Xmx256m -cp "$out:$cp" \
-    com.openggf.graphics.AtlasCycle > "$out/cycle-$fork.csv"
-done
+export cp="target/classes:$(cat target/cp.txt)" out
+printf -v prepare '%q ' javac -proc:none -cp "$cp" -d "$out" "$probe"
+python3 tools/performance/run_isolated.py --audit-report "$out/audit.json" \
+  --prepare 3 "$prepare" --estimate-seconds 6 --cores 3 --mem 384M -- \
+  bash -e -c '
+    for fork in 1 2 3; do
+      java -XX:ActiveProcessorCount=3 -Xms128m -Xmx256m -cp "$out:$cp" \
+        com.openggf.graphics.AtlasCycle > "$out/cycle-$fork.csv"
+    done'
 ```
 
 ## Measure the entire transition
