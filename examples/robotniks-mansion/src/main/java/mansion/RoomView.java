@@ -109,6 +109,11 @@ final class RoomView {
         t = h.tug;
         int width = c.width();
         int left = camera(h, width, touch);
+        if (h.page == House.Page.STORY && h.showingClue()) {
+            // Leave space beside the player for the evidence. The camera
+            // stays put while the two pieces of paper come together.
+            left = Math.clamp(h.x - width / 2 + h.clueSide() * 52, -160, 640 - width);
+        }
         if (h.card > 0 && hud) {
             // Pan from the room's centre to the door. Sonic steps onto
             // the rug only after the watch has cleared his end of the room.
@@ -126,7 +131,7 @@ final class RoomView {
         dust(c, left, Dust.MIDDLE);
         int x = h.x - left;
         if (!h.arrival.staged()) details(c, left);
-        if (!t.stand && (t.phase == DODGE || t.spark > 0)) plate(c, left);
+        if (t.phase == DODGE || t.spark > 0) plate(c, left);
         a.icon(c, 10, x, 185);
         if (!h.lit() && !h.arrival.bare()) haunt(c, left);
         hero(c, x);
@@ -254,6 +259,9 @@ final class RoomView {
         a.solid(c, x - 20, 194, 40, 3, amberPaint);
         a.solid(c, x - 17, h - 2, 34, 4, goldPaint);
         a.solid(c, x - 15, h - 1, 30, 2, lit ? cyanPaint : amberPaint);
+        // The stand has its own jaws, spring and sight. Give it the
+        // same brass foot as the mechanisms the player will meet later.
+        if (t.stand) return;
         for (int side = -1; side <= 1; side += 2) {
             int tooth = x + side * (lit ? 16 : 21 + wave(t.age, 23, 2));
             a.solid(c, tooth - 2, h - 11, 5, 12, inkPaint);

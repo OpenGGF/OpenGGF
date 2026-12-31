@@ -154,7 +154,8 @@ final class Pages {
         else if (h.journal.finished()) supper(c, m);
         else if (h.journal.inLab()) kitchen(c, m, false);
         else room.draw(c, l, edge, false);
-        evidence(c, m);
+        int beside = h.showingClue() ? h.clueSide() * (layout.compact ? 17 : 48) : 0;
+        evidence(c, m + beside);
         boolean compact = room.touch && c.width() < 384;
         int wrap = compact ? 184 : 209;
         var body = l.words(story[h.line.ordinal()], wrap);
@@ -232,22 +233,33 @@ final class Pages {
         SceneImage room = a.rooms[Room.DINING.ordinal()];
         c.drawRegion(room, (800 - c.width()) / 2, 224, c.width(), 224, 0, 0, c.width(), 224, a.plain);
         int t = h.tick;
-        for (int i = 0; i < 3; i++) a.icon(c, 10, m - 115 + i * 49, 185);
-        a.actor(c, Art.LOOK, m - 112, 166, 1);
-        a.tails(c, m - 64, 169, t, 1);
+        // On glass the pad can be on either side. Put the fox in the air
+        // over the left shoulder and bring the two faces into the light.
+        boolean close = layout.compact && c.width() < 420;
+        int runner = m - (close ? 54 : 112), fox = m - (close ? 70 : 64);
+        int aunt = m - (close ? 15 : 4), dishes = m + (close ? 24 : 42);
+        int doctor = m + (close ? 62 : 97);
+        a.icon(c, 10, runner, 185);
+        a.icon(c, 10, aunt, 185);
+        if (close) a.fox(c, Art.FLY, fox, 130 + wave(t, 52, 3), t, 1, a.plain);
+        else {
+            a.icon(c, 10, fox, 185);
+            a.tails(c, fox, 169, t, 1);
+        }
+        a.actor(c, Art.LOOK, runner, 166, 1);
         int pose = h.line == House.Line.DISHES ? 1 : h.line == House.Line.KIND ? 3 : 2;
-        a.panel(c, 1024, pose, m - 4, 155, 64, a.flip);
-        a.pilot(c, m + 97, 160 + wave(t, 48, 3), pose == 1 || pose == 3 ? 2 : 0);
+        a.panel(c, 1024, pose, aunt, 155, 64, a.flip);
+        a.pilot(c, doctor, (close ? 147 : 160) + wave(t, 48, 3), pose == 1 || pose == 3 ? 2 : 0);
         int stack = pose == 1 ? Math.min(3, h.age / 8) : pose == 3 ? 3 : 0;
-        a.panel(c, 1024, 4 + stack, m + 42, 162, 64, a.plain);
+        a.panel(c, 1024, 4 + stack, dishes, close ? 168 : 162, 64, a.plain);
         if (h.line.ordinal() >= House.Line.BED.ordinal()) {
             int n = h.line == House.Line.BED ? Math.min(42, h.age) : 42;
-            int x = m + 38;
+            int x = dishes - 4;
             if (n < 40) a.halo(c, n / 14, x, 140, 20 + n, a.moon);
             a.boy(c, x, 141 - n / 3 + wave(t, 59, 2), 18 + n * 3 / 7, t, n < 26 ? a.shadow : a.plain);
             if (h.line == House.Line.MINUTES) {
                 a.icon(c, 19, x, 102);
-                a.icon(c, 19, m + 98, 102);
+                a.icon(c, 19, doctor, 105);
             }
         }
     }
@@ -286,8 +298,9 @@ final class Pages {
                 for (int i = 0; i < 16; i++) c.fill(m + i, 129 - i, 3, 1, 0xff92dbff);
             }
             case WARNING -> {
-                a.letter(c, m + 40, 124);
-                a.star(c, m + 51, 130, 1);
+                int x = m + (layout.compact && c.width() < 420 ? 19 : 40);
+                a.letter(c, x, 126);
+                a.star(c, x + 11, 132, 1);
             }
             default -> { }
         }
@@ -312,6 +325,7 @@ final class Pages {
             a.icon(c, 20, m - 16, 62 + wave(t, 27, 3));
         } else {
             a.icon(c, 11, m + shake, 65);
+            c.fill(m - 37 + shake, 80, 74, 18, 0xcb000024);
             centre(c, b.calls == 0 ? "story.whisper" : "bell.tails", m + shake, 89, 74, l.normal);
         }
         panel(c, m - 67, 155, 134, 41);
@@ -509,8 +523,12 @@ final class Pages {
         }
         int start = layout.compact ? label : label + 4;
         int space = (layout.compact ? end : m + 125) - start;
-        l.words(hint, space).paragraph(c, start, 135, space, missing == null ? 53 : 40, l.normal);
-        if (missing != null) centre(c, places[missing.ordinal()], start + space / 2, 185, space, l.blue);
+        var words = l.words(hint, space);
+        words.paragraph(c, start, 135, space, missing == null ? 53 : 40, l.normal);
+        if (missing != null) {
+            int nameY = Math.min(185, 149 + words.image().height());
+            centre(c, places[missing.ordinal()], start + space / 2, nameY, space, l.blue);
+        }
         footer(c, "ui.visit");
     }
 
@@ -655,22 +673,34 @@ final class Pages {
         c.fill(m - 145, y + 3, 296, 183, INK);
         c.fill(m - 148, y, 296, 183, 0xffffedb6);
         c.drawRegion(a.rooms[Room.DINING.ordinal()], 259, 251, 282, 149, m - 141, y + 6, 282, 149, a.plain);
+        boolean close = layout.compact && c.width() < 420;
         for (int i = 0; i < Journal.GUESTS; i++) {
-            int x = m - 117 + i * 33, row = y + 37 + (i % 2) * 34;
-            a.portrait(c, i, 7, x, row, 51);
+            int x = m - (close ? 98 : 117) + i * (close ? 28 : 33);
+            int row = y + (close ? 29 : 37) + (i % 2) * (close ? 23 : 34);
+            a.portrait(c, i, 7, x, row, close ? 43 : 51);
             if ((h.journal.foil & (1 << i)) != 0) a.icon(c, 19, x + 13, row - 13);
         }
-        a.actor(c, Art.LOOK, m - 108, y + 130, 1);
-        // Freeze the swish with the two white tips apart.
-        a.tails(c, m - 66, y + 133, 16, 1);
-        a.panel(c, 1024, 3, m - 5, y + 120, 64, a.flip);
-        a.pilot(c, m + 86, y + 126, 2);
-        a.panel(c, 1024, 7, m + 44, y + 127, 64, a.plain);
-        a.boy(c, m + 22, y + 118, 36, 48, a.plain);
+        if (close) {
+            a.fox(c, Art.FLY, m - 62, y + 87, 16, 1, a.plain);
+            a.actor(c, Art.LOOK, m - 53, y + 130, 1);
+            a.panel(c, 1024, 3, m - 15, y + 120, 64, a.flip);
+            a.pilot(c, m + 61, y + 112, 2);
+            a.panel(c, 1024, 7, m + 24, y + 124, 64, a.plain);
+            a.boy(c, m + 17, y + 89, 36, 48, a.plain);
+        } else {
+            a.actor(c, Art.LOOK, m - 108, y + 130, 1);
+            // Freeze the swish with the two white tips apart.
+            a.tails(c, m - 66, y + 133, 16, 1);
+            a.panel(c, 1024, 3, m - 5, y + 120, 64, a.flip);
+            a.pilot(c, m + 86, y + 126, 2);
+            a.panel(c, 1024, 7, m + 44, y + 127, 64, a.plain);
+            a.boy(c, m + 22, y + 118, 36, 48, a.plain);
+        }
         if (h.journal.ribbons() == 24) {
-            pin(c, m - 134, y + 142, GOLD);
-            pin(c, m - 122, y + 142, CYAN);
-            pin(c, m - 110, y + 142, GREEN);
+            int x = close ? m + 48 : m - 122;
+            pin(c, x - 12, y + 142, GOLD);
+            pin(c, x, y + 142, CYAN);
+            pin(c, x + 12, y + 142, GREEN);
         }
         c.fill(m - 116, y + 159, 232, 19, INK);
         centre(c, "ui.family", m, y + 169, 216, l.gold);

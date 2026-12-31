@@ -681,6 +681,12 @@ final class House {
                 || journal.finished() && (line != Line.DOCTOR || journal.inLab());
     }
 
+    boolean showingClue() {
+        return line == Line.CAKE || line == Line.FOLIO || line == Line.GOGGLES || line == Line.MIRROR;
+    }
+
+    int clueSide() { return x < 240 ? 1 : -1; }
+
     private void previousLine() {
         if (line == Line.DOCTOR) open(Page.LAB, 1);
         else show(lines[line.ordinal() - 1]);

@@ -60,11 +60,11 @@ final class MenuLayout {
         }
         return -1;
     }
-    int stepWidth() { return compact ? Math.min(42, (width - 116) / 6) : 46; }
-    int itemX(HideAndSeek game, int i) { return middle + game.position(i) * stepWidth() / 2; }
+    int stepWidth(HideAndSeek game) { return compact ? Math.min(46, (width - 112) / game.places()) : 46; }
+    int itemX(HideAndSeek game, int i) { return middle + game.position(i) * stepWidth(game) / 2; }
     int objectHit(HideAndSeek game, int x, int y) {
         if (Math.abs(y - 81) <= 30)
-            for (int i = 0; i < game.places(); i++) if (Math.abs(x - itemX(game, i)) <= stepWidth() / 2) return i;
+            for (int i = 0; i < game.places(); i++) if (Math.abs(x - itemX(game, i)) <= stepWidth(game) / 2) return i;
         return -1;
     }
 

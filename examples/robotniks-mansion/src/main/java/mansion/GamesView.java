@@ -218,7 +218,7 @@ final class GamesView {
         boolean choosing = s.beat == FIND || s.beat == AGAIN;
         boolean found = s.beat == FOUND;
         boolean last = found && s.round == 2;
-        int span = layout.stepWidth(), width = s.places() * span;
+        int span = layout.stepWidth(s), width = s.places() * span;
         c.drawRegion(a.rooms[s.room.ordinal()], (800 - c.width()) / 2, dark ? 0 : 224, c.width(), 224,
                 0, 0, c.width(), 224, dark ? a.cold : a.dim);
         int left = m - width / 2;
@@ -234,8 +234,8 @@ final class GamesView {
             if (dark) {
                 if (age > 11 && age < 36 && i == age / 8 % s.places()) a.icon(c, 11, x, 82);
             } else {
-                a.piece(c, s.item(i), 0, x, 82 + (lit ? wave(age, 34, 2) : 0),
-                        s.missed(i) ? a.shadow : a.plain, a.flip);
+                a.shelfPiece(c, s.item(i), span, x, 82 + (lit ? wave(age, 34, 2) : 0),
+                        s.missed(i) ? a.shadow : a.plain);
                 if (s.missed(i)) a.icon(c, 30, x, 81, a.faint);
                 if (active) a.icon(c, 14, x, 60 + wave(age, 26, 2), a.upsideDown);
             }
@@ -249,7 +249,7 @@ final class GamesView {
             a.boy(c, child, 159 + wave(h.tick, 61, 2), 38, h.tick,
                     !h.after.unlocked() ? a.shadow : found ? a.plain : a.moon);
             if (found) {
-                a.piece(c, s.original(), 0, child, 127, a.plain, a.flip);
+                a.shelfPiece(c, s.original(), span, child, 125, a.plain);
                 if (s.wrong == 0) a.star(c, m, 125 + wave(h.tick, 29, 2), 1);
             }
         }

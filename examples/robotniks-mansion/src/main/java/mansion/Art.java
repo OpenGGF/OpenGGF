@@ -291,6 +291,23 @@ final class Art {
         else prop(c, angle % 8 * 48, kind.ordinal() * 48, 48, x, y, angle >= 8 ? inverted : normal);
     }
 
+    /** Keep the hat brim and the spout inside their own cubbies. The
+     * other silhouettes fit at native size even on a six-place shelf. */
+    void shelfPiece(SceneCanvas c, RoomProps.Kind kind, int span, int x, int y, SceneDraw style) {
+        int ink = switch (kind) {
+            case POT -> 41;
+            case CAKE -> 39;
+            case RED_HAT -> 33;
+            default -> 0;
+        };
+        if (ink <= span - 6) {
+            piece(c, kind, 0, x, y, style, flip);
+            return;
+        }
+        int size = (span - 6) * 48 / ink;
+        c.drawRegion(sheet, 0, PROPS + kind.ordinal() * 48, 48, 48, x - size / 2, y - size / 2, size, size, style);
+    }
+
     void warning(SceneCanvas c, int sx, int sy, int w, int h, int x, int y, SceneDraw ink) {
         c.drawRegion(sheet, 384 + sx, DETAILS + 64 + sy, w, h, x - w / 2, y - h / 2, w, h, ink);
     }

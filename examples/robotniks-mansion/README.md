@@ -234,7 +234,7 @@ java -cp "$out/tests:$cp:$mod/src/main/resources" org.junit.platform.console.Con
 java -cp "$out/tests:$cp:$mod/src/main/resources" mansion.NightWalk > "$out/night.csv"
 java --enable-native-access=ALL-UNNAMED -Dopenggf.headless.gl=surfaceless-egl -cp "$cp" \
   com.openggf.mods.code.ExampleModCapture --rom s3k.gen --mod "$mod" --out "$out" \
-  --input-csv "$out/night.csv" --ticks "$((1 + $(tail -1 "$out/night.csv" | cut -d, -f1)))" \
+  --input-csv "$out/night.csv" --ticks "$(tail -1 "$out/night.csv" | cut -d, -f1)" \
   --every 3000 --width 400 --audio "$out/mix.wav"
 ```
 
