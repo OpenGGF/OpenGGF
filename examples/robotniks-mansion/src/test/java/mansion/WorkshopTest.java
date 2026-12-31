@@ -143,9 +143,11 @@ class WorkshopTest {
         p.waitFor(600);
         assertTrue(p.h.chimes.supper());
         assertEquals(Journal.Stop.SUPPER, new House(p.shelf).journal.stop);
-        p.press(A);
+        p.press(START);
         assertEquals(House.Line.BED, p.h.line);
         p.press(START);
+        assertEquals(House.Line.BED, p.h.line);
+        p.readScene(A);
         assertEquals(RESULTS, p.h.page);
     }
 }

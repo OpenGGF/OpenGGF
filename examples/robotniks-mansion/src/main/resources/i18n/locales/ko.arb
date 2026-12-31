@@ -139,7 +139,7 @@
   "story.stoker": "저 기계는 물을 거꾸로 끓여! 차를 따랐더니 눈덩이가 나오잖아.",
   "story.wheel": "회전 바퀴를 한 바퀴 돌리면 열쇠가 빠질 거야. 금빛이 될 때까지 기다려!",
   "story.key": "내가 시계태엽을 감았는데 오히려 내가 감겼잖아! 어서 꺼내 줘!",
-  "story.doctor": "당연히 내가 초대했지. 내 발명품을 부수는 덴 네가 최고잖아.",
+  "story.doctor": "내가 고모 이름으로 서명했지. 내 발명품을 부수는 덴 네가 최고잖아!",
   "story.boast": "일할 시간이 한 시간 더 생겨! 작은 추억 하나면 돼. 내가 직접 시험해 봤지.",
   "story.rebuke": "일을 더 하겠다고 그 시간을 줬단 말이니? 이리 오렴, 요 철부지야.",
   "story.dishes": "한 시간 더 줄게, 얘야. 설거지할 그릇은 부엌에 있단다.",
@@ -160,7 +160,7 @@
   "desk.title": "언제든 놀러 와. 차 끓여 놓을게.",
   "desk.hint": "부엌에서 긴 호스를 달자.",
   "desk.lid": "큰 은색 뚜껑에 긴 호스를 써 보자.",
-  "desk.lock": "앞방에서 손님들을 찾아봐.",
+  "desk.lock": "먼저 이 방의 유령을 모두 잡아",
   "desk.complete": "불이 다 켜졌어. 스티커도 다 모았어?",
   "help.hide": "불을 끄고",
   "help.hide_body": "눈에 다가가 {key} 버튼을 꾹 눌러 불빛을 가려. 유령이 나오면 손을 떼! 금빛까지 기다리면 시간이 늘어나. 너무 늦으면 도망가!",
@@ -222,6 +222,7 @@
   "note.laundry": "오른쪽 양말이야. 왼쪽은 먼저 떠났어.",
   "note.boiler": "아주 작은 찻잔 한 잔 분량만 끓여.",
   "note.tower": "소원을 빌어 봐! 한 시간 더 달라는 건 안 돼.",
+  "long.drop": "지금 나가면 링 하나를 잃어.",
   "@mod.name": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
@@ -1107,7 +1108,7 @@
   "@story.doctor": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c509bb2368e643164e8beb7b55825daabffb97c93fbe3718cbb9d6f3661ce964",
+      "sourceHash": "ea3b9d7eee3489efe390eceda205d963e25a5d6c6957d24c4c323b86c2c3267e",
       "reviewed": false
     }
   },
@@ -1254,7 +1255,7 @@
   "@desk.lock": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "b7c36150c9ff042e8bd28d1093c5aa16ef7fdad96d4c33e557e30313c68db272",
+      "sourceHash": "f20793516b43c6fb35910bffe780363985def65c553e635ecaad244daaa57d4e",
       "reviewed": false
     }
   },
@@ -2434,6 +2435,13 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "8386170ca9d02971fb2f017899f39487a292d6b9c443a09e5f5dc99d6e94fb5f",
+      "reviewed": false
+    }
+  },
+  "@long.drop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b2a4fa64d4496fc30641a993cf7fc7f21dd8b51fff1ffd4b6dd5c524b6945ab",
       "reviewed": false
     }
   }

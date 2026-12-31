@@ -139,7 +139,7 @@
   "story.stoker": "Sa machine fait bouillir l’eau à l’envers ! J’ai servi du thé et j’ai eu une boule de neige.",
   "story.wheel": "Un tour de volant suffit pour retirer la clé. Attends l’éclat doré !",
   "story.key": "J’ai remonté l’horloge et elle m’a remonté ! Sortez-moi de là !",
-  "story.doctor": "Bien sûr que je t’ai invité. Pour casser mes inventions, tu es imbattable.",
+  "story.doctor": "J’ai signé du nom de ma tante. Pour casser mes inventions, tu es imbattable !",
   "story.boast": "Une heure de travail en plus ! En échange, on oublie juste une petite chose. J’ai essayé moi-même.",
   "story.rebuke": "Et tu as donné cette heure pour TRAVAILLER plus ? Viens là, petit farceur.",
   "story.dishes": "Garde ton heure en plus, mon chéri. La vaisselle t’attend.",
@@ -160,7 +160,7 @@
   "desk.title": "Reviens quand tu veux. Je prépare le thé.",
   "desk.hint": "Monte le long tuyau en cuisine.",
   "desk.lid": "Vise le grand couvercle avec le long tuyau.",
-  "desk.lock": "Trouve les invités de la salle précédente.",
+  "desk.lock": "Attrape d’abord les fantômes de cette pièce",
   "desk.complete": "Tout est allumé. Ton album est complet ?",
   "help.hide": "Dans le noir",
   "help.hide_body": "Va vers les yeux. Garde {key} enfoncé pour cacher la lumière. Lâche à l’apparition du fantôme. L’or donne du temps. Trop tard, il file !",
@@ -222,6 +222,7 @@
   "note.laundry": "Celle du pied droit. L’autre est partie du mauvais pied.",
   "note.boiler": "Juste assez de thé pour une toute petite tasse.",
   "note.tower": "Fais un vœu ! Et non, pas une heure de plus.",
+  "long.drop": "Si tu pars maintenant, tu perdras un anneau.",
   "@mod.name": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
@@ -1107,7 +1108,7 @@
   "@story.doctor": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c509bb2368e643164e8beb7b55825daabffb97c93fbe3718cbb9d6f3661ce964",
+      "sourceHash": "ea3b9d7eee3489efe390eceda205d963e25a5d6c6957d24c4c323b86c2c3267e",
       "reviewed": false
     }
   },
@@ -1254,7 +1255,7 @@
   "@desk.lock": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "b7c36150c9ff042e8bd28d1093c5aa16ef7fdad96d4c33e557e30313c68db272",
+      "sourceHash": "f20793516b43c6fb35910bffe780363985def65c553e635ecaad244daaa57d4e",
       "reviewed": false
     }
   },
@@ -2434,6 +2435,13 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "8386170ca9d02971fb2f017899f39487a292d6b9c443a09e5f5dc99d6e94fb5f",
+      "reviewed": false
+    }
+  },
+  "@long.drop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b2a4fa64d4496fc30641a993cf7fc7f21dd8b51fff1ffd4b6dd5c524b6945ab",
       "reviewed": false
     }
   }

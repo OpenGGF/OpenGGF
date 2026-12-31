@@ -635,7 +635,7 @@ final class RoomView {
         if (run) a.star(c, x + 57, 16, 1);
         else if (h.page != House.Page.ENCORE) a.icon(c, 29, x + 60, 16);
         if (t.fitting != Fitting.BARE && (t.fitting != Fitting.HAT || t.guarded))
-            a.treasure(c, t.fitting.source.ordinal(), x + 12, 39, 27);
+            a.treasure(c, t.fitting.source().ordinal(), x + 12, 39, 27);
         int earned = run ? h.after.games.hours() : h.journal.bolts();
         if (run && t.phase == POP && t.age >= 53)
             earned += t.age < 59 ? 1 : 1 + h.after.games.choice;

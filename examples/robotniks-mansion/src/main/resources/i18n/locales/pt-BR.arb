@@ -139,7 +139,7 @@
   "story.stoker": "A máquina dele ferve água ao contrário! Fui servir chá e saiu uma bola de neve.",
   "story.wheel": "Uma volta completa do volante tira a chave. Espere o brilho dourado!",
   "story.key": "Dei corda ao relógio e ele me enrolou! Tirem-me daqui!",
-  "story.doctor": "Claro que mandei o convite. Você é ótimo em quebrar minhas invenções.",
+  "story.doctor": "Assinei com o nome da titia. Ninguém destrói minhas invenções como você!",
   "story.boast": "Uma hora extra de trabalho! Custa só uma pequena memória. Eu mesmo testei.",
   "story.rebuke": "E você deu essa hora em troca de mais TRABALHO? Venha cá, seu bobinho.",
   "story.dishes": "Fique com sua hora extra, querido. A louça está na cozinha.",
@@ -160,7 +160,7 @@
   "desk.title": "Volte sempre. Vou preparar o chá.",
   "desk.hint": "Instale a mangueira longa na cozinha.",
   "desk.lid": "Use a mangueira longa na tampa de prata.",
-  "desk.lock": "Ache os hóspedes da sala anterior.",
+  "desk.lock": "Primeiro, pegue os fantasmas desta sala",
   "desk.complete": "Tudo aceso. Já tem todas as figurinhas?",
   "help.hide": "No escuro",
   "help.hide_body": "Vá até os olhos. Segure {key} para tapar a luz e solte ao ver o fantasma. Espere o brilho dourado para ganhar tempo. Se demorar, ele foge!",
@@ -222,6 +222,7 @@
   "note.laundry": "É uma meia inteira. A outra metade sumiu.",
   "note.boiler": "Faz chá suficiente para uma xícara bem pequena.",
   "note.tower": "Faça um pedido! Nada de pedir mais uma hora.",
+  "long.drop": "Se sair agora, vai perder um anel.",
   "@mod.name": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
@@ -1107,7 +1108,7 @@
   "@story.doctor": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c509bb2368e643164e8beb7b55825daabffb97c93fbe3718cbb9d6f3661ce964",
+      "sourceHash": "ea3b9d7eee3489efe390eceda205d963e25a5d6c6957d24c4c323b86c2c3267e",
       "reviewed": false
     }
   },
@@ -1254,7 +1255,7 @@
   "@desk.lock": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "b7c36150c9ff042e8bd28d1093c5aa16ef7fdad96d4c33e557e30313c68db272",
+      "sourceHash": "f20793516b43c6fb35910bffe780363985def65c553e635ecaad244daaa57d4e",
       "reviewed": false
     }
   },
@@ -2434,6 +2435,13 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "8386170ca9d02971fb2f017899f39487a292d6b9c443a09e5f5dc99d6e94fb5f",
+      "reviewed": false
+    }
+  },
+  "@long.drop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b2a4fa64d4496fc30641a993cf7fc7f21dd8b51fff1ffd4b6dd5c524b6945ab",
       "reviewed": false
     }
   }

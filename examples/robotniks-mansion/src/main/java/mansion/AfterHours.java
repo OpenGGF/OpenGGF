@@ -14,7 +14,7 @@ final class AfterHours {
     final Games games;
     final HideAndSeek seek = new HideAndSeek();
     private final House h;
-    private final boolean recovered;
+    private boolean recovered;
     private int lastRoom;
     private Page paused;
 
@@ -26,7 +26,7 @@ final class AfterHours {
         recovered = read.status() == ModSaveLoadResult.Status.RECOVERED;
     }
 
-    boolean unlocked() { return h.journal.finished() || games.series > 0; }
+    boolean unlocked() { return h.journal.finished() || h.journal.returning || games.series > 0; }
     boolean inRun() { return paused == RUN; }
     boolean recovered() { return recovered && !slot.pending(); }
 
@@ -37,8 +37,13 @@ final class AfterHours {
     }
 
     private void checkpoint() {
-        if (slot.save(games).saved()) h.saveTime = 58;
+        if (slot.save(games).saved()) saved();
         else h.failed(slot);
+    }
+
+    void saved() {
+        recovered = false;
+        h.saveTime = 58;
     }
 
     private void choose() {
@@ -48,6 +53,7 @@ final class AfterHours {
 
     private void beginCatch() {
         h.startRun(games.guest(games.choice), games.rule(games.choice));
+        if (games.spoiled) h.tug.clean = false;
     }
 
     private void leaveRun() {
@@ -77,6 +83,29 @@ final class AfterHours {
         paused = h.page;
         h.sound = PAGE;
         h.open(BREAK, 0);
+    }
+
+    boolean droppingRing() {
+        // After DODGE, the player has already paid for any ring left behind.
+        return h.tug.phase == Tug.Phase.DODGE && h.tug.volley.loose();
+    }
+
+    /** Pause freezes the room. Walking out starts that catch over later,
+     * but cannot erase a miss or reclaim a ring still on the floor. */
+    private void leaveDoor() {
+        boolean drop = droppingRing();
+        boolean mark = !games.spoiled && !h.tug.clean;
+        if (drop) games.hit();
+        else if (mark) games.spoiled = true;
+        h.endRun();
+        if (games.active()) h.open(EXTRAS, 1);
+        else h.open(SCORE, 0);
+        if (drop || mark) checkpoint();
+    }
+
+    void close() {
+        if (h.page == RUN || h.page == BREAK && inRun()) leaveDoor();
+        if (slot.pending()) slot.retry();
     }
 
     int tap(MenuLayout menu, int x, int y) {
@@ -160,10 +189,8 @@ final class AfterHours {
                 h.cycle(direction, 2);
                 if (back || start || yes && h.cursor == 0) h.open(paused, 0);
                 else if (yes) {
-                    if (paused == RUN) {
-                        h.endRun();
-                        h.open(EXTRAS, 1);
-                    } else h.open(CABINET, lastRoom);
+                    if (paused == RUN) leaveDoor();
+                    else h.open(CABINET, lastRoom);
                 }
             }
             case SCORE -> {

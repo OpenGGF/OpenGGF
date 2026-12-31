@@ -9,20 +9,21 @@ import static com.openggf.mods.state.ModSaveLoadResult.Status.*;
  * expedition or its records, and visiting the arcade never writes night.sav. */
 final class Games {
     enum Rule {
-        PLAIN("plain"), STEAM("steam"), HUSH("hush"), AMBUSH("ambush"),
-        FRAY("fray"), EXTRA("extra"), GALE("gale");
+        PLAIN("long.plain"), STEAM("long.steam"), HUSH("long.hush"), AMBUSH("long.ambush"),
+        FRAY("long.fray"), EXTRA("long.extra"), GALE("long.gale");
 
         final String label;
         boolean opener() { return this == STEAM || this == HUSH || this == AMBUSH; }
-        Rule(String id) { label = "long." + id; }
+        Rule(String label) { this.label = label; }
     }
 
-    private static final Rule[] RULES = Rule.values();
-    private static final Tug.Guest[] GUESTS = Tug.Guest.values();
+    private final Rule[] rules = Rule.values();
+    private final Tug.Guest[] guests = Tug.Guest.values();
     private static final int PAIRS = 6;
     static final int NONE = -1;
     private final Rule[] offers = new Rule[PAIRS];
     int series, depth, route, choice = NONE, rings, wins, best;
+    boolean spoiled;
     int stars, visited, shuffle;
     // The last plaque stays up until the player leaves the result screen.
     int score, previous;
@@ -50,7 +51,7 @@ final class Games {
         int offset = series - 1;
         int stride = 1 + offset / 7 % 6;
         int index = offset + row * stride + (door == 1 ? 2 + offset % 4 : 0);
-        return GUESTS[index % 7];
+        return guests[index % 7];
     }
 
     private boolean ownOpening(int row) {
@@ -63,7 +64,7 @@ final class Games {
      * them, so no dare can erase a guest's opening move. */
     private void dealRules() {
         for (int i = 0; i < PAIRS; i++)
-            offers[i] = RULES[1 + (series - 1 + i * 5) % PAIRS];
+            offers[i] = rules[1 + (series - 1 + i * 5) % PAIRS];
         for (int i = 0; i < PAIRS; i++) {
             if (!offers[i].opener() || !ownOpening(i)) continue;
             for (int j = 0; j < PAIRS; j++) {
@@ -83,7 +84,8 @@ final class Games {
     void cleared(boolean clean) {
         if (finale()) finish(true);
         else {
-            if (clean) rings = Math.min(3, rings + 1);
+            if (clean && !spoiled) rings = Math.min(3, rings + 1);
+            spoiled = false;
             route |= choice << depth;
             depth++;
             choice = NONE;
@@ -91,6 +93,7 @@ final class Games {
     }
 
     void hit() {
+        spoiled = true;
         if (--rings == 0) finish(false);
     }
 
@@ -103,6 +106,7 @@ final class Games {
             best = Math.max(best, score);
         }
         rings = depth = route = 0;
+        spoiled = false;
         choice = NONE;
     }
 
@@ -118,7 +122,7 @@ final class Games {
         @Override public String encode(Games g) {
             return VERSION + "|" + g.series + "|" + g.depth + "|" + g.route + "|" + g.choice
                     + "|" + g.rings + "|" + g.wins + "|" + g.best
-                    + "|" + g.stars + "|" + g.visited + "|" + g.shuffle;
+                    + "|" + g.stars + "|" + g.visited + "|" + g.shuffle + (g.spoiled ? "|miss" : "");
         }
 
         @Override public ModSaveLoadResult<Games> decode(String text) {
@@ -127,8 +131,9 @@ final class Games {
             if (!VERSION.equals(at < 0 ? text : text.substring(0, at))) return ModSaveLoadResult.rejected(INCOMPATIBLE);
             if (text.length() > 150) return ModSaveLoadResult.rejected(CORRUPT);
             String[] s = text.split("[|]", -1);
-            if (s.length != 11) return ModSaveLoadResult.rejected(CORRUPT);
+            if (s.length != 11 && s.length != 12) return ModSaveLoadResult.rejected(CORRUPT);
             Games g = new Games();
+            g.spoiled = s.length == 12 && s[11].equals("miss");
             try {
                 g.series = Integer.parseInt(s[1]);
                 g.depth = Integer.parseInt(s[2]);
@@ -149,6 +154,7 @@ final class Games {
                     || (g.wins == 0 ? g.best != 0 : g.best < 7 || g.best > 13)
                     || g.stars >>> 30 != 0 || g.visited >>> 10 != 0 || g.shuffle < 0 || g.shuffle > 65535
                     || g.series == 0 && (g.wins > 0 || g.active())
+                    || g.spoiled && g.choice == NONE
                     || !g.active() && (g.depth != 0 || g.choice != NONE))
                 return ModSaveLoadResult.rejected(CORRUPT);
             if (g.active()) g.dealRules();

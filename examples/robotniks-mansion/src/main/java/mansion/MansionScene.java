@@ -61,7 +61,7 @@ final class MansionScene implements ModScene {
     }
 
     @Override public void exit(SceneContext ctx) {
-        if (house != null && house.slot.pending()) house.slot.retry();
+        if (house != null) house.close();
         if (music != null) music.stop(ctx.audio());
     }
 }

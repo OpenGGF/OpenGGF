@@ -173,13 +173,17 @@ final class NightWalk {
 
     void catchOne(int shade) {
         reelIn(shade);
-        for (int i = 0; i < 24 && (h.page == STORY || h.page == BELL); i++) {
-            if (h.page == BELL) waitFor(2 * Chimes.BEAT + 56);
-            press(A);
-            if (h.page == STORY) waitFor(118);
-        }
+        readScene(A);
         farewell();
         waitFor(35);
+    }
+
+    void readScene(int confirm) {
+        for (int i = 0; i < 24 && (h.page == STORY || h.page == BELL); i++) {
+            if (h.page == BELL) waitFor(2 * Chimes.BEAT + 56);
+            press(confirm);
+            if (h.page == STORY) waitFor(118);
+        }
     }
 
     void reelIn(int shade) { reelIn(shade, false); }

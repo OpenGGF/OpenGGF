@@ -118,6 +118,11 @@ final class House {
 
     boolean gameWrite() { return retrySlot == after.slot; }
 
+    void close() {
+        if (slot.pending()) slot.retry();
+        after.close();
+    }
+
     private void resumeSave(boolean retry) {
         if (retry && !retrySlot.retry().saved()) {
             if (!gameWrite()) mustReplace = !slot.writable();
@@ -125,11 +130,12 @@ final class House {
             return;
         }
         if (retry) {
-            if (!gameWrite()) {
+            if (gameWrite()) after.saved();
+            else {
                 mustReplace = false;
                 status = ModSaveLoadResult.Status.VALID;
+                saveTime = 58;
             }
-            saveTime = 58;
         }
         retrySlot = null;
         open(interrupted, interruptedCursor);
@@ -137,7 +143,9 @@ final class House {
 
     private void start() {
         if (mustReplace) slot.allowReplacement();
+        boolean returning = after.unlocked();
         journal = new Journal();
+        journal.returning = returning;
         book = introduced = 0;
         spawn(Room.HALL, FOYER_START, 1);
         show(Line.INVITATION);
@@ -402,14 +410,17 @@ final class House {
                 if (yes) resumeSave(cursor == 0);
             }
             case STORY -> {
-                if (age >= 15 || (pressed & START) != 0) {
-                    if (back && journal.finished()) previousLine();
-                    else if (yes || back) story((pressed & START) != 0 || back);
-                } else sound = 0;
+                // Start can skip the opening walk from the invitation. Once
+                // inside it has exactly the same guard and pace as Confirm.
+                if (line == Line.INVITATION && (pressed & START) != 0) resume();
+                else if (age < 15) sound = 0;
+                else if (back && line == Line.INVITATION) resume();
+                else if (back && canReread()) previousLine();
+                else if (back && line == Line.DOCTOR) sound = CLUNK;
+                else if (yes || back) story();
             }
             case BELL -> {
                 if (back) show(Line.QUIET);
-                else if ((pressed & START) != 0) story(true);
                 else if (chimes.step(this, held, yes)) show(Line.BED);
             }
             case ROOM -> play(held, pressed);
@@ -665,13 +676,18 @@ final class House {
         if (earned) save();
     }
 
+    boolean canReread() {
+        return line == Line.WATCH || line == Line.CAKE || line == Line.GOGGLES
+                || journal.finished() && (line != Line.DOCTOR || journal.inLab());
+    }
+
     private void previousLine() {
-        if (line == Line.DOCTOR) sound = CLUNK;
+        if (line == Line.DOCTOR) open(Page.LAB, 1);
         else show(lines[line.ordinal() - 1]);
     }
 
-    private void story(boolean skip) {
-        if (journal.finished() && (skip || line == Line.KIND)) {
+    private void story() {
+        if (line == Line.KIND) {
             open(Page.RESULTS, 0);
             if (journal.stop == Journal.Stop.SUPPER) {
                 journal.stop = Journal.Stop.LAB;
@@ -682,24 +698,19 @@ final class House {
         switch (line) {
             case INVITATION -> {
                 resume();
-                if (!skip) {
-                    arrival.set(Arrival.Beat.WALK);
-                    x = 51;
-                    sound = DOOR;
-                }
+                arrival.set(Arrival.Beat.WALK);
+                x = 51;
+                sound = DOOR;
             }
-            case PORTER, WATCH -> {
-                if (!skip && line == Line.PORTER) {
-                    show(Line.WATCH);
-                    return;
-                }
-                arrival.set(skip ? Arrival.Beat.OFF : Arrival.Beat.EXIT);
+            case PORTER -> show(Line.WATCH);
+            case WATCH -> {
+                arrival.set(Arrival.Beat.EXIT);
                 resume();
-                if (!skip) face = x < Arrival.BENCH_X ? 1 : -1;
+                face = x < Arrival.BENCH_X ? 1 : -1;
             }
             case HOSE, REEL, WHEEL, TEA -> open(Page.LAB, 0);
-            case SUPPER -> { if (skip) resume(); else show(Line.CAKE); }
-            case FOLIO -> { if (skip) resume(); else show(Line.GOGGLES); }
+            case SUPPER -> show(Line.CAKE);
+            case FOLIO -> show(Line.GOGGLES);
             case QUIET -> {
                 chimes.reset();
                 open(Page.BELL, 0);
@@ -807,7 +818,7 @@ final class House {
             shine = 88;
             say(Tip.SECRET, 88);
             for (Fitting part : fittings)
-                if (part.source == journal.room) say(Tip.FITTING, 120);
+                if (part.source() == journal.room) say(Tip.FITTING, 120);
             sound = POP_SOUND;
             save();
             return;

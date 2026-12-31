@@ -139,7 +139,7 @@
   "story.stoker": "اس کی مشین الٹا پانی ابالتی ہے! چائے انڈیلی تو برف کا گولا نکلا۔",
   "story.wheel": "پہیہ ایک پورا چکر لگائے تو چابی نکل آئے گی۔ سنہری چمک کا انتظار کرنا!",
   "story.key": "میں نے گھڑی میں چابی بھری اور اس نے مجھے ہی لپیٹ لیا! مجھے یہاں سے نکالو!",
-  "story.doctor": "ہاں، دعوت میں نے ہی بھیجی۔ تم میری ایجادیں توڑنے میں ماہر ہو۔",
+  "story.doctor": "دستخط میں نے پھوپھی کے نام سے کیے۔ میری ایجادیں توڑنے میں تم ماہر ہو!",
   "story.boast": "کام کے لیے ایک گھنٹہ اور! قیمت بس ایک چھوٹی سی یاد۔ خود آزمایا ہے۔",
   "story.rebuke": "اور تم نے وہ گھنٹہ مزید کام کے لیے دے دیا؟ ادھر آؤ، میرے نادان بچے۔",
   "story.dishes": "اضافی گھنٹہ تم ہی رکھو بیٹا۔ برتن باورچی خانے میں پڑے ہیں۔",
@@ -160,7 +160,7 @@
   "desk.title": "جب چاہو آنا۔ چائے چڑھا دوں گا۔",
   "desk.hint": "باورچی خانے میں لمبی نلی لگواؤ۔",
   "desk.lid": "چاندی کے بڑے ڈھکن پر لمبی نلی آزماؤ۔",
-  "desk.lock": "پچھلے کمرے میں مہمان ڈھونڈو۔",
+  "desk.lock": "پہلے اس کمرے کے سارے بھوت پکڑو",
   "desk.complete": "ہر طرف روشنی ہے۔ سارے اسٹیکر مل گئے؟",
   "help.hide": "بتی گل",
   "help.hide_body": "آنکھوں کے پاس {key} دبا کر روشنی چھپاؤ۔ بھوت دکھے تو چھوڑ دو۔ سنہری چمک پر اور وقت ملے گا۔ دیر کی تو بھاگ جائے گا!",
@@ -222,6 +222,7 @@
   "note.laundry": "یہ دائیں پاؤں کا موزہ ہے۔ بایاں بائیں مڑ گیا۔",
   "note.boiler": "بس ایک ننھے پیالے بھر چائے بناتی ہے۔",
   "note.tower": "ایک خواہش بتاؤ! نہیں، ایک گھنٹہ اور نہیں ملے گا۔",
+  "long.drop": "اب گئے تو ایک چھلّا کھو دو گے۔",
   "@mod.name": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
@@ -1107,7 +1108,7 @@
   "@story.doctor": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c509bb2368e643164e8beb7b55825daabffb97c93fbe3718cbb9d6f3661ce964",
+      "sourceHash": "ea3b9d7eee3489efe390eceda205d963e25a5d6c6957d24c4c323b86c2c3267e",
       "reviewed": false
     }
   },
@@ -1254,7 +1255,7 @@
   "@desk.lock": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "b7c36150c9ff042e8bd28d1093c5aa16ef7fdad96d4c33e557e30313c68db272",
+      "sourceHash": "f20793516b43c6fb35910bffe780363985def65c553e635ecaad244daaa57d4e",
       "reviewed": false
     }
   },
@@ -2434,6 +2435,13 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "8386170ca9d02971fb2f017899f39487a292d6b9c443a09e5f5dc99d6e94fb5f",
+      "reviewed": false
+    }
+  },
+  "@long.drop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b2a4fa64d4496fc30641a993cf7fc7f21dd8b51fff1ffd4b6dd5c524b6945ab",
       "reviewed": false
     }
   }

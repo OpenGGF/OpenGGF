@@ -48,6 +48,8 @@ Sonic catches the gadget automatically.
 
 On a return visit, press Start or Enter on the invitation to begin with
 the gadget. You can also pause during the scene and choose **Skip scene**.
+After the opening, Start turns one page at a time. On the second page of
+a clue or during supper, press Back to read the previous line.
 
 Walk towards the eyes. Hold the lamp button to shade the light, then let go
 when the guest peeks out. Wait for the gold glint for extra time. Wait too
@@ -127,7 +129,13 @@ sticker book after the first catch. There are two other games.
   The red door adds a dare and pays two. Take them all to win back
   thirteen hours. You start with two rings, all three upgrades and
   a plain horn. A clean catch restores one ring, up to three.
-  Pause to take a break. You can pick up at the same door later.
+  Pause to take a break. If you leave, you can start the catch again at
+  the same door. A missed pull still counts and a ring left bouncing on
+  the floor is lost. Pause warns you while you can still go back for it.
+
+A gold star beside a game means you found all 30 changes on the first try,
+won all 13 hours or earned all 24 challenge pins. You can collect the
+stars and pins over as many visits as you like.
 
 ## Saves
 
@@ -136,7 +144,7 @@ The mod uses its own storage under `mods/robotniks-mansion/`. It writes
 valid entry goes into `night.bak`. Continue returns to the last safe point
 in the room. If you left during the opening, you’ll have the gadget ready
 for your first catch. If you left during supper, the conversation starts again.
-Use Back to reread a line. A broken entry can recover from the spare copy.
+A broken entry can recover from the spare copy.
 A newer save stays untouched until you explicitly choose to start over.
 The third save format reads both earlier formats. You keep your purchases,
 stickers and gold ribbons. If you finished an earlier version, you can see
@@ -144,6 +152,7 @@ the new ending from the kitchen.
 
 The two after-hours games share a separate `hours.sav` and `hours.bak`.
 Your chosen door, rings, records and stars survive starting a new story.
+Once open, The Long Night stays open for your next invitation.
 If you came here from a different game, its save is untouched.
 
 ## How it works

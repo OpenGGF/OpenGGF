@@ -139,7 +139,7 @@
   "story.stoker": "他的机器能把水反着烧开！我倒了杯茶，倒出来一个雪球。",
   "story.wheel": "飞轮转满一圈就能拔出钥匙。等它变成金色！",
   "story.key": "我给钟上发条，结果钟把我卷进去了！快把我弄出去！",
-  "story.doctor": "当然是我发的请柬。说起拆我的发明，谁比得过你？",
+  "story.doctor": "是我签了姑妈的名字。说起拆我的发明，谁比得过你？",
   "story.boast": "每天能多工作一小时！只要付出一小段回忆。我亲自试过了。",
   "story.rebuke": "你居然拿那一小时去换更多工作？快过来，你这傻孩子。",
   "story.dishes": "这多出来的一小时归你了，亲爱的。盘子都在厨房里。",
@@ -160,7 +160,7 @@
   "desk.title": "随时欢迎你回来。我去烧水泡茶。",
   "desk.hint": "去厨房装上加长软管。",
   "desk.lid": "用加长软管吸住大银盖子。",
-  "desk.lock": "去上个房间找客人。",
+  "desk.lock": "先抓完这个房间里的鬼",
   "desk.complete": "灯全亮了。贴纸都找齐了吗？",
   "help.hide": "熄灯",
   "help.hide_body": "靠近那双眼睛。按住{key}遮住手电筒，等鬼探出头就松开。等到金光闪过再松开，会多一些时间。等太久它就跑啦！",
@@ -222,6 +222,7 @@
   "note.laundry": "这只是右脚的。左脚那只先走了。",
   "note.boiler": "烧的水刚够泡一小杯茶。",
   "note.tower": "许个愿吧！不行，不能再要一小时。",
+  "long.drop": "现在离开会损失一枚金环。",
   "@mod.name": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
@@ -1107,7 +1108,7 @@
   "@story.doctor": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c509bb2368e643164e8beb7b55825daabffb97c93fbe3718cbb9d6f3661ce964",
+      "sourceHash": "ea3b9d7eee3489efe390eceda205d963e25a5d6c6957d24c4c323b86c2c3267e",
       "reviewed": false
     }
   },
@@ -1254,7 +1255,7 @@
   "@desk.lock": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "b7c36150c9ff042e8bd28d1093c5aa16ef7fdad96d4c33e557e30313c68db272",
+      "sourceHash": "f20793516b43c6fb35910bffe780363985def65c553e635ecaad244daaa57d4e",
       "reviewed": false
     }
   },
@@ -2434,6 +2435,13 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "8386170ca9d02971fb2f017899f39487a292d6b9c443a09e5f5dc99d6e94fb5f",
+      "reviewed": false
+    }
+  },
+  "@long.drop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b2a4fa64d4496fc30641a993cf7fc7f21dd8b51fff1ffd4b6dd5c524b6945ab",
       "reviewed": false
     }
   }

@@ -139,7 +139,7 @@
   "story.stoker": "Mesinnya merebus air terbalik! Kutuangkan teh, yang keluar bola salju.",
   "story.wheel": "Satu putaran penuh roda gila ini akan menarik kuncinya keluar. Tunggu warna emas!",
   "story.key": "Kuputar jam itu, malah AKU yang diputar! Keluarkan aku dari sini!",
-  "story.doctor": "Tentu saja aku yang mengundangmu. Kau paling jago merusak penemuanku.",
+  "story.doctor": "Aku tanda tangan pakai nama Bibi. Kau paling jago merusak penemuanku!",
   "story.boast": "Satu jam lagi untuk bekerja! Harganya cuma satu kenangan kecil. Kucoba sendiri.",
   "story.rebuke": "Kau tukar waktu itu supaya bisa BEKERJA lagi? Kemarilah, Nak.",
   "story.dishes": "Ambil saja jam tambahanmu, Sayang. Piring kotor ada di dapur.",
@@ -160,7 +160,7 @@
   "desk.title": "Mampir kapan saja. Kusiapkan tehnya.",
   "desk.hint": "Pasang selang panjang di dapur.",
   "desk.lid": "Gunakan selang panjang pada tudung saji perak.",
-  "desk.lock": "Cari tamu di ruangan sebelumnya.",
+  "desk.lock": "Tangkap dulu semua hantu di ruangan ini",
   "desk.complete": "Semua lampu menyala. Sudah dapat semua stiker?",
   "help.hide": "Matikan lampu",
   "help.hide_body": "Dekati matanya. Tahan {key} untuk menutup senter, lalu lepas saat hantu muncul. Tunggu kilau emas agar waktumu bertambah. Kalau terlambat, hantunya kabur!",
@@ -222,6 +222,7 @@
   "note.laundry": "Ini kaus kaki kanan. Yang kiri pergi duluan.",
   "note.boiler": "Tehnya cukup untuk satu cangkir yang kecil sekali.",
   "note.tower": "Buat permohonan! Tidak, tak boleh minta satu jam lagi.",
+  "long.drop": "Kalau pergi sekarang, kau kehilangan satu cincin.",
   "@mod.name": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
@@ -1107,7 +1108,7 @@
   "@story.doctor": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c509bb2368e643164e8beb7b55825daabffb97c93fbe3718cbb9d6f3661ce964",
+      "sourceHash": "ea3b9d7eee3489efe390eceda205d963e25a5d6c6957d24c4c323b86c2c3267e",
       "reviewed": false
     }
   },
@@ -1254,7 +1255,7 @@
   "@desk.lock": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "b7c36150c9ff042e8bd28d1093c5aa16ef7fdad96d4c33e557e30313c68db272",
+      "sourceHash": "f20793516b43c6fb35910bffe780363985def65c553e635ecaad244daaa57d4e",
       "reviewed": false
     }
   },
@@ -2434,6 +2435,13 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "8386170ca9d02971fb2f017899f39487a292d6b9c443a09e5f5dc99d6e94fb5f",
+      "reviewed": false
+    }
+  },
+  "@long.drop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b2a4fa64d4496fc30641a993cf7fc7f21dd8b51fff1ffd4b6dd5c524b6945ab",
       "reviewed": false
     }
   }

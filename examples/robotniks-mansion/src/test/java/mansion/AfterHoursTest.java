@@ -48,6 +48,38 @@ class AfterHoursTest {
         assertFalse(p.shelf.files.containsKey("night.bak"));
     }
 
+    @Test void leavingALooseRingCostsOneAndReplayingTheDoorCannotBuyItBack() {
+        open();
+        p.longNight();
+        p.press(A);
+        p.reelIn(77);
+        p.press(A);
+        p.hold(A, 67);
+        for (int i = 0; i < 570 && !p.h.after.droppingRing(); i++) {
+            Tug t = p.h.tug;
+            int lean = t.side > 0 ? LEFT : RIGHT;
+            p.hold(t.phase == Tug.Phase.PULL ? lean | (t.canHeave() ? A : 0) : 0, 1);
+        }
+        assertTrue(p.h.after.droppingRing());
+        p.press(START);
+        p.waitFor(180);
+        assertEquals(3, p.h.after.games.rings);
+        p.press(DOWN);
+        p.press(A);
+        assertEquals(EXTRAS, p.h.page);
+        p.h = new House(p.shelf);
+        p.extras();
+        p.longNight();
+        assertEquals(2, p.h.after.games.rings);
+        assertFalse(p.h.tug.clean);
+        p.reelIn(77);
+        assertEquals(2, p.h.after.games.rings);
+        p.press(A);
+        p.reelIn(77);
+        assertEquals(3, p.h.after.games.rings);
+        assertEquals(NIGHT, p.shelf.files.get("night.sav"));
+    }
+
     @Test void losingTheLastRingEndsOnlyTheExpeditionAndRetriesNeverDoubleCount() {
         open();
         p.longNight();
@@ -135,6 +167,38 @@ class AfterHoursTest {
             g.cleared(true);
             assertEquals(7, g.score);
         }
+    }
+
+    @Test void exitRetriesTheStarAndANewInvitationKeepsTheDoorsOpen() {
+        open();
+        p.press(A);
+        p.press(A);
+        p.press(A);
+        p.waitFor(60);
+        var menu = new MenuLayout(320, true);
+        var shelf = p.h.after.seek;
+        p.shelf.full = true;
+        p.h.tap(menu, menu.itemX(shelf, shelf.target), 81);
+        assertEquals(SAVE_ERROR, p.h.page);
+        p.press(DOWN);
+        p.press(A);
+        assertEquals(SEEK, p.h.page);
+        p.shelf.full = false;
+        p.h.close();
+        p.h = new House(p.shelf);
+        assertEquals(1, p.h.after.games.stars(Room.HALL));
+        assertEquals(0, p.h.after.games.series);
+        p.press(DOWN);
+        p.press(A);
+        assertEquals(REPLACE, p.h.page);
+        p.press(DOWN);
+        p.press(A);
+        p.h = new House(p.shelf);
+        assertEquals(0, p.h.journal.step());
+        p.extras();
+        p.longNight();
+        assertEquals(DOORS, p.h.page);
+        assertEquals(1, p.h.after.games.stars(Room.HALL));
     }
 
     @Test void anUnknownGamesFileStaysIntactUntilExplicitReplacement() {

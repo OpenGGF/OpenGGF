@@ -224,7 +224,7 @@ final class Pages {
         body.paragraph(c, m - 74, top + 25, wrap, (invitation ? 37 : 53) + extra, l.normal);
         if (invitation) centre(c, "story.aunt", m + (compact ? 23 : 47), top + 70 + extra, 171, l.blue);
         a.icon(c, 15, m + (compact ? 116 : 136) + wave(h.tick, 32, 2), top + 13);
-        if (h.journal.finished() && h.line != House.Line.DOCTOR) footer(c, "ui.more");
+        if (h.canReread()) footer(c, "ui.more");
         else l.next(c, m, 208);
     }
 
@@ -411,7 +411,7 @@ final class Pages {
         if (!layout.compact) cap(c, (text + right) / 2, 207, l.key, "ui.choose", right - text);
         if (h.canBuy() && h.cursor == 1) a.icon(c, 19, m + 3, 122 + wave(t, 15, 3));
         if (h.journal.fitting != Fitting.BARE)
-            a.treasure(c, h.journal.fitting.source.ordinal(), m + 3, 103 + wave(t, 52, 2), 28);
+            a.treasure(c, h.journal.fitting.source().ordinal(), m + 3, 103 + wave(t, 52, 2), 28);
     }
 
     private void fittings(SceneCanvas c, int m) {
@@ -427,7 +427,7 @@ final class Pages {
             if (h.cursor == i) SceneMenuChrome.focus(c, x - r, y - 22, r * 2, 44);
             int bob = h.cursor == i ? wave(h.tick, 42, 2) : 0;
             if (f == Fitting.BARE) a.horn(c, x - 2, y + bob + 1, 1, h.tick / 6 % 4);
-            else if (f.available(h.journal)) a.treasure(c, f.source.ordinal(), x, y + bob, w + 4);
+            else if (f.available(h.journal)) a.treasure(c, f.source().ordinal(), x, y + bob, w + 4);
             else {
                 a.icon(c, 30, x, y, a.shadow);
                 a.icon(c, 11, x, y);
@@ -437,9 +437,9 @@ final class Pages {
         }
         Fitting current = h.fittings[h.cursor];
         boolean found = current.available(h.journal);
-        centre(c, found ? current.name : places[current.source.ordinal()], m, 91, w * 4, found ? l.gold : l.blue);
+        centre(c, found ? current.name : places[current.source().ordinal()], m, 91, w * 4, found ? l.gold : l.blue);
         int width = layout.compact ? Math.min(196, c.width() - 174) : 242;
-        String hint = found ? current.help : clue[Journal.GUESTS + current.source.ordinal()];
+        String hint = found ? current.help : clue[Journal.GUESTS + current.source().ordinal()];
         l.words(hint, width).paragraph(c, m - width / 2, 102, width, 59, l.normal);
         button(c, m, !found ? "ui.lost" : current == h.journal.fitting ? "fit.on" : "fit.apply", found);
         footer(c, "ui.choose");
@@ -489,12 +489,15 @@ final class Pages {
         centre(c, name, (label + end) / 2, 122, end - label - 1, l.gold);
         c.fill(label, 130, end - label, 1, HEAD);
         String hint;
+        Room missing = null;
         if (kitchen) hint = h.canBuy() ? workshop() : "desk.map";
         else {
             Room r = h.rooms[h.cursor];
             if (!h.journal.open(r)) {
-                if (r.first != h.journal.step() || !h.canBuy()) hint = "desk.lock";
-                else hint = switch (r) {
+                if (r != h.journal.nextRoom() || !h.canBuy()) {
+                    missing = h.journal.nextRoom();
+                    hint = "desk.lock";
+                } else hint = switch (r) {
                     case MUSIC -> "desk.hint_reel";
                     case TOWER -> "desk.hint_wheel";
                     default -> "desk.hint";
@@ -506,7 +509,8 @@ final class Pages {
         }
         int start = layout.compact ? label : label + 4;
         int space = (layout.compact ? end : m + 125) - start;
-        l.words(hint, space).paragraph(c, start, 137, space, 51, l.normal);
+        l.words(hint, space).paragraph(c, start, 135, space, missing == null ? 53 : 40, l.normal);
+        if (missing != null) centre(c, places[missing.ordinal()], start + space / 2, 185, space, l.blue);
         footer(c, "ui.visit");
     }
 

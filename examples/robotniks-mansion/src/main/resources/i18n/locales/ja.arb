@@ -139,7 +139,7 @@
   "story.stoker": "あの機械、逆にお湯を沸かすんだ！ お茶を注いだら雪玉が出たよ。",
   "story.wheel": "はずみ車を１周させればカギがぬけるよ。金色になるまで待って！",
   "story.key": "時計のねじを巻いたら、ワシのほうが巻きこまれた！ ここから出さんか！",
-  "story.doctor": "招待状を送ったのはワシじゃ。お前はワシの発明を壊す天才じゃからな。",
+  "story.doctor": "おばさんの名で出したのはワシじゃ。ワシの発明を壊すならお前が一番じゃからな！",
   "story.boast": "仕事が１時間増えるぞ！ 代金は小さな思い出ひとつ。ワシが自分で試したんじゃ。",
   "story.rebuke": "その１時間を手放して、もっと仕事をするのかい？ もう、この子ったら。こっちへおいで。",
   "story.dishes": "１時間、おまけしてあげるわ。お皿は台所にあるわよ。",
@@ -160,7 +160,7 @@
   "desk.title": "いつでもどうぞ。お湯をわかしておくよ。",
   "desk.hint": "台所でロングホースをつけよう。",
   "desk.lid": "大きな銀のふたにロングホースを使おう。",
-  "desk.lock": "ひとつ前の部屋でお客さんを探そう。",
+  "desk.lock": "まずはこの部屋のオバケをつかまえよう",
   "desk.complete": "全部屋に明かりがついたね。シールもそろった？",
   "help.hide": "明かりを消して",
   "help.hide_body": "目に近づいて、{key}を長押し。明かりをかくしたら、オバケが顔を出した時にはなそう。金色に光るまで待つと時間がのびるよ。待ちすぎるとにげちゃうぞ！",
@@ -222,6 +222,7 @@
   "note.laundry": "右のくつ下。左のほうはお先に失礼。",
   "note.boiler": "とっても小さなカップ１杯ぶんのお茶がわかせる。",
   "note.tower": "願い事をどうぞ！ もう１時間っていうのはダメ。",
+  "long.drop": "今出るとリングを１個失うぞ。",
   "@mod.name": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
@@ -1107,7 +1108,7 @@
   "@story.doctor": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c509bb2368e643164e8beb7b55825daabffb97c93fbe3718cbb9d6f3661ce964",
+      "sourceHash": "ea3b9d7eee3489efe390eceda205d963e25a5d6c6957d24c4c323b86c2c3267e",
       "reviewed": false
     }
   },
@@ -1254,7 +1255,7 @@
   "@desk.lock": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "b7c36150c9ff042e8bd28d1093c5aa16ef7fdad96d4c33e557e30313c68db272",
+      "sourceHash": "f20793516b43c6fb35910bffe780363985def65c553e635ecaad244daaa57d4e",
       "reviewed": false
     }
   },
@@ -2434,6 +2435,13 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "8386170ca9d02971fb2f017899f39487a292d6b9c443a09e5f5dc99d6e94fb5f",
+      "reviewed": false
+    }
+  },
+  "@long.drop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b2a4fa64d4496fc30641a993cf7fc7f21dd8b51fff1ffd4b6dd5c524b6945ab",
       "reviewed": false
     }
   }

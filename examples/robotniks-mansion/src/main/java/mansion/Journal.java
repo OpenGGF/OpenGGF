@@ -20,6 +20,8 @@ final class Journal {
     Room room = Room.HALL;
     private int punches;
     int secrets, foil, clean, tricks, gear;
+    // A new invitation keeps the extra game open even if it has never been played.
+    boolean returning;
     Fitting fitting = Fitting.BARE;
     int courage = 3;
     Stop stop = Stop.ROOM;
@@ -114,7 +116,8 @@ final class Journal {
             boolean modern = version.equals(CURRENT);
             return version + "|" + j.room.id + "|" + (modern ? j.punches : j.step())
                     + "|" + j.secrets + "|" + j.foil + "|" + j.courage + "|" + j.gear + "|" + landing
-                    + (modern ? "|" + j.clean + "|" + j.tricks + "|" + j.fitting.id : "");
+                    + (modern ? "|" + j.clean + "|" + j.tricks + "|" + j.fitting.id : "")
+                    + (j.returning ? "|again" : "");
         }
 
         @Override public ModSaveLoadResult<Journal> decode(String text) {
@@ -127,8 +130,10 @@ final class Journal {
             if (!modern && !legacy && !version.equals("Mansion/2")) return ModSaveLoadResult.rejected(INCOMPATIBLE);
             if (text.length() > 256) return ModSaveLoadResult.rejected(CORRUPT);
             String[] s = text.split("[|]", -1);
-            if (s.length != (modern ? 11 : 8)) return ModSaveLoadResult.rejected(CORRUPT);
+            if (modern ? s.length != 11 && s.length != 12 : s.length != 8)
+                return ModSaveLoadResult.rejected(CORRUPT);
             Journal j = new Journal();
+            j.returning = s.length == 12 && s[11].equals("again");
             for (Room r : j.rooms) if (s[1].equals(r.id)) j.room = r;
             try {
                 int progress = Integer.parseInt(s[2]);

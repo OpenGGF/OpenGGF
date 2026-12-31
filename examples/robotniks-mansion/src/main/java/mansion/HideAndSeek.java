@@ -7,9 +7,9 @@ import static mansion.RoomProps.Kind.*;
  * of nearly the same colour, or require an answer by colour alone. */
 final class HideAndSeek {
     enum Beat { LOOK, DARK, FIND, AGAIN, FOUND }
-    private static final RoomProps.Kind[] DECK = {
+    private final RoomProps.Kind[] deck = {
             BOOK, RED_HAT, POT, CAKE, COG, QUILL, VASE, ROSES, BELL, BRUSH, SOCK, SPANNER };
-    private final RoomProps.Kind[] pool = DECK.clone();
+    private final RoomProps.Kind[] pool = deck.clone();
     static final int BLINK = 44;
     Room room = Room.HALL;
     Beat beat = Beat.LOOK;
@@ -37,7 +37,7 @@ final class HideAndSeek {
         foot = position(selected) * 8;
         facing = 1;
         beat = Beat.LOOK;
-        System.arraycopy(DECK, 0, pool, 0, DECK.length);
+        System.arraycopy(deck, 0, pool, 0, deck.length);
         for (int i = 0; i <= places(); i++) {
             int j = i + choose(pool.length - i);
             var next = pool[j];

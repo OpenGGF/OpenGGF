@@ -55,7 +55,10 @@ final class GamesView {
             case BREAK -> {
                 p.panel(c, m - 106, 47, 212, 132);
                 p.header(c, "ui.pause", m, 69, 174);
-                a.boy(c, m, 102, 36, h.tick, a.plain);
+                if (h.after.inRun() && h.after.droppingRing()) {
+                    int w = layout.compact ? 156 : 182;
+                    l.words("long.drop", w).paragraph(c, m - w / 2, 83, w, 41, l.gold);
+                } else a.boy(c, m, 102, 36, h.tick, h.after.unlocked() ? a.plain : a.shadow);
                 p.choice(c, "ui.return", 0, layout.confirm);
                 p.choice(c, h.after.inRun() ? "ui.extras" : "seek.title", 1, layout.confirm);
             }
@@ -72,13 +75,15 @@ final class GamesView {
         p.panel(c, m - half, 13, 2 * half, 170);
         p.header(c, "ui.extras", m, 30, half * 2 - 26);
         for (int i = 0; i < labels.length; i++) {
-            String label = i == 1 && g.active() ? "ui.continue" : labels[i];
-            p.choice(c, label, i, layout.games);
+            p.choice(c, labels[i], i, layout.games);
             if (i == 1 && !h.after.unlocked() || i == 2 && !h.journal.sticker(0))
                 a.icon(c, 30, m + layout.games.width() / 2 - 5, layout.games.y(i));
+            else if (i == 0 && Integer.bitCount(g.stars) == 30 || i == 1 && g.best == 13
+                    || i == 2 && h.journal.ribbons() == 24)
+                a.star(c, m + layout.games.width() / 2 - 7, layout.games.y(i), 1);
         }
         if (!layout.compact) {
-            a.boy(c, m - 106, 78 + wave(h.tick, 66, 2), 46, h.tick, a.plain);
+            a.boy(c, m - 106, 78 + wave(h.tick, 66, 2), 46, h.tick, h.after.unlocked() ? a.plain : a.shadow);
             a.star(c, m + 105, 78 + wave(h.tick + 30, 66, 3), 2);
         }
         c.fill(m - half + 9, 117, half * 2 - 18, 1, HEAD);
@@ -241,7 +246,8 @@ final class GamesView {
         a.actor(c, walking ? Art.RUN + s.stride / 5 % 4 : Art.LOOK, px, 164, 1, s.facing > 0 ? a.plain : a.flip);
         if (s.beat == LOOK || found || s.beat == AGAIN) {
             int child = m + (px <= m ? 1 : -1) * (layout.compact ? 32 : 65);
-            a.boy(c, child, 159 + wave(h.tick, 61, 2), 38, h.tick, found ? a.plain : a.moon);
+            a.boy(c, child, 159 + wave(h.tick, 61, 2), 38, h.tick,
+                    !h.after.unlocked() ? a.shadow : found ? a.plain : a.moon);
             if (found) {
                 a.piece(c, s.original(), 0, child, 127, a.plain, a.flip);
                 if (s.wrong == 0) a.star(c, m, 125 + wave(h.tick, 29, 2), 1);

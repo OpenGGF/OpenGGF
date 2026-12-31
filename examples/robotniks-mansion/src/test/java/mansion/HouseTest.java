@@ -263,7 +263,11 @@ class HouseTest {
         p.press(DOWN);
         p.press(A);
         assertEquals(STORY, p.h.page);
-        p.press(START);
+        p.waitFor(16);
+        p.press(B);
+        assertEquals(LAB, p.h.page);
+        p.press(A);
+        p.readScene(START);
         assertEquals(RESULTS, p.h.page);
         p.press(A);
         assertEquals(PHOTO, p.h.page);
@@ -335,6 +339,11 @@ class HouseTest {
         p.press(B);
         assertEquals(House.Line.DOCTOR, p.h.line);
         p.press(START);
+        assertEquals(House.Line.DOCTOR, p.h.line);
+        p.waitFor(16);
+        p.press(START);
+        assertEquals(House.Line.BOAST, p.h.line);
+        p.readScene(START);
         assertEquals(RESULTS, p.h.page);
         p.h = new House(p.shelf);
         p.press(A);

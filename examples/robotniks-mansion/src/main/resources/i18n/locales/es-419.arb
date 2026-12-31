@@ -139,7 +139,7 @@
   "story.stoker": "¡Su máquina hierve el agua al revés! Serví té y salió una bola de nieve.",
   "story.wheel": "Una vuelta del volante sacará la llave. ¡Espera al brillo dorado!",
   "story.key": "¡Le di cuerda al reloj y me la dio A MÍ! ¡Socorro!",
-  "story.doctor": "Claro que te invité. Eres un experto en romper mis inventos.",
+  "story.doctor": "Firmé con el nombre de mi tía. ¡Nadie destroza mis inventos como tú!",
   "story.boast": "¡Una hora más de trabajo! A cambio, solo olvidas una cosita. Lo probé yo mismo.",
   "story.rebuke": "¿Y regalaste esa hora para TRABAJAR más? Ven acá, travieso.",
   "story.dishes": "Quédate con esa hora, cariño. Los platos te esperan.",
@@ -160,7 +160,7 @@
   "desk.title": "Vuelve cuando quieras. Prepararé té.",
   "desk.hint": "Monta la manguera larga en la cocina.",
   "desk.lid": "Usa la manguera larga en la tapa de plata.",
-  "desk.lock": "Busca huéspedes en la sala anterior.",
+  "desk.lock": "Atrapa primero a los fantasmas de esta sala",
   "desk.complete": "Luces encendidas. ¿Tienes todas las estampas?",
   "help.hide": "A oscuras",
   "help.hide_body": "Ve hacia los ojos. Mantén {key} para tapar la luz y suelta al ver al fantasma. Si esperas al brillo dorado, ganas tiempo. ¡Si tardas, se escapa!",
@@ -222,6 +222,7 @@
   "note.laundry": "Es el derecho. El otro se fue por su cuenta.",
   "note.boiler": "Prepara justo el té que cabe en una tacita.",
   "note.tower": "¡Pide un deseo! No, no puedes pedir otra hora.",
+  "long.drop": "Si sales ahora, perderás un anillo.",
   "@mod.name": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
@@ -1107,7 +1108,7 @@
   "@story.doctor": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "c509bb2368e643164e8beb7b55825daabffb97c93fbe3718cbb9d6f3661ce964",
+      "sourceHash": "ea3b9d7eee3489efe390eceda205d963e25a5d6c6957d24c4c323b86c2c3267e",
       "reviewed": false
     }
   },
@@ -1254,7 +1255,7 @@
   "@desk.lock": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "b7c36150c9ff042e8bd28d1093c5aa16ef7fdad96d4c33e557e30313c68db272",
+      "sourceHash": "f20793516b43c6fb35910bffe780363985def65c553e635ecaad244daaa57d4e",
       "reviewed": false
     }
   },
@@ -2434,6 +2435,13 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "8386170ca9d02971fb2f017899f39487a292d6b9c443a09e5f5dc99d6e94fb5f",
+      "reviewed": false
+    }
+  },
+  "@long.drop": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b2a4fa64d4496fc30641a993cf7fc7f21dd8b51fff1ffd4b6dd5c524b6945ab",
       "reviewed": false
     }
   }

@@ -537,7 +537,7 @@
   "@story.key": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.doctor": "Of course I sent the invitation. You’re very good at breaking my inventions.",
+  "story.doctor": "I signed Auntie’s name. I needed someone good at breaking my inventions!",
   "@story.doctor": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -621,9 +621,9 @@
   "@desk.lid": {
     "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
   },
-  "desk.lock": "Find the guests in the previous room.",
+  "desk.lock": "Clear this room first",
   "@desk.lock": {
-    "description": "Tails at the kitchen workbench. Keep to three short lines of 22 letters each."
+    "description": "Small map. The name of the room with guests to catch appears underneath."
   },
   "desk.complete": "All the lights are on. Found all the stickers?",
   "@desk.complete": {
@@ -1231,5 +1231,9 @@
   "cue.next": "Next",
   "@cue.next": {
     "description": "After-hours games in the mansion. Keep short."
+  },
+  "long.drop": "Leave now and you’ll lose a ring.",
+  "@long.drop": {
+    "description": "Pause warning. Leaving a catch now forfeits one loose ring."
   }
 }
