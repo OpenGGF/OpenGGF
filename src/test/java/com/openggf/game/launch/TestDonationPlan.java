@@ -55,6 +55,15 @@ class TestDonationPlan {
     }
 
     @Test
+    void rejectInvalidSpecialMovesWithoutReassigningThemToAnotherSlot() {
+        for (String value : List.of("s1+special=unknown,s2", "s1+special=drop_dash+special=original,s2",
+                "s1,s2+special=drop_dash")) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> DonationPlan.parse(S1, List.of("sonic", "tails"), value), value);
+        }
+    }
+
+    @Test
     void aMissingCreatorLeaderDoesNotMoveTheOtherPlayersSources() {
         var plan = DonationPlan.parse(S1, List.of("sample:runner", "sonic", "tails"), "s1,scd,s2");
         var stock = LaunchProfile.stockFor(GameEntry.SONIC_1);

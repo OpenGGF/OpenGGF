@@ -126,7 +126,7 @@ class TestTranslatedMenuRendering {
                         export(language.tag() + "-launch-" + prompt);
                     }
                     var mixed = com.openggf.game.launch.DonationPlan.parse(GameId.S1,
-                            List.of("sonic", "sonic", "sonic", "sonic"), "s1,s2,s3k+sound=s2,scd");
+                            List.of("sonic", "sonic", "sonic", "sonic"), "s1+special=drop_dash,s2,s3k+sound=s2,scd");
                     var game = MasterTitleScreen.GameEntry.SONIC_1;
                     var team = new LaunchConfigPanel(game,
                             com.openggf.game.launch.LaunchProfile.stockFor(game).withDonations(mixed),
@@ -138,11 +138,11 @@ class TestTranslatedMenuRendering {
                             case "team" -> click(team, input, 80, team.rowY(LaunchConfigPanel.Item.TEAM) + 3);
                             case "advanced" -> {
                                 click(team, input, 118, 65);
-                                click(team, input, 75, 164);
+                                click(team, input, 60, 190);
                             }
                             case "gameplay" -> {
                                 team.update(input, new com.openggf.control.MenuInput.Pointer(0, 0, true, false, true, 0));
-                                click(team, input, 232, 164);
+                                click(team, input, 150, 190);
                             }
                         }
                         // Leave the native width last for the next pointer event and optional screenshot.
@@ -160,6 +160,13 @@ class TestTranslatedMenuRendering {
                                     language.tag() + " missing " + title + " on " + page);
                         }
                         export(language.tag() + "-donation-" + page);
+                        if (page.equals("team")) {
+                            for (String move : List.of("homing", "default", "shield")) {
+                                click(team, input, 280, 151);
+                                clear(); draws.clear(); team.render(320);
+                                recordBounds(draws, language.tag() + " special move " + move, failures);
+                            }
+                        }
                     }
                     var editor = new MenuTextEditor(UiMessages.text("menu.text.type_normally_down_selects_the_keypad"),
                             UiMessages.text("menu.text.type_normally_down_selects_the_keypad").repeat(12),

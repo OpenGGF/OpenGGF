@@ -34295,6 +34295,62 @@
       "reviewed": false
     }
   },
+  "launch.team.special_move": "खास चाल",
+  "@launch.team.special_move": {
+    "x-openggf": {
+      "sourceHash": "4c9a76ff0b3b032d7ac863ecaf36e67febc2165ef4b7ac25788fd9357cf555fa",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.drop_dash": "ड्रॉप डैश",
+  "@launch.team.drop_dash": {
+    "x-openggf": {
+      "sourceHash": "b1befc2e6f9105ff4dd723435410855e46a6c311824dd0d70c099ba90f70639f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.default_hint": "उन्नत में चुनी गई छलाँग की क्षमता इस्तेमाल करें।",
+  "@launch.team.default_hint": {
+    "x-openggf": {
+      "sourceHash": "753efa4a0fd5ecd6ec40dddffc973daab43c60039f51c0bd8d532015aa582f46",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.drop_dash_hint": "हवा में {key} दबाए रखें। उतरते ही तेज़ दौड़ें।",
+  "@launch.team.drop_dash_hint": {
+    "x-openggf": {
+      "sourceHash": "5efef2822fa535846cb254304e8047655d79920b8ac0e66ba40bbf8dcd51120b",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.homing_attack": "होमिंग अटैक",
+  "@launch.team.homing_attack": {
+    "x-openggf": {
+      "sourceHash": "25028523cd764f6d038831a079c330d755d4b5b30e3f7c8129454c1f027d4cf6",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.shield_hint": "थोड़ी देर के लिए ढाल पाने को फिर से छलाँग का बटन दबाएँ।",
+  "@launch.team.shield_hint": {
+    "x-openggf": {
+      "sourceHash": "ee2df76587959d4a2430fe025e33bd33f5f36eeb0b476072a2d03377ac299808",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "launch.team.homing_hint": "पास के दुश्मन पर हमला करने के लिए फिर से छलाँग का बटन दबाएँ।",
+  "@launch.team.homing_hint": {
+    "x-openggf": {
+      "sourceHash": "6f9a06785f66de9aa51f4d7874e618c9e613fb5821033abfd0f3f99762c16b1c",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "launch.team.charge": "चार्ज वाली चालें",
   "@launch.team.charge": {
     "x-openggf": {
