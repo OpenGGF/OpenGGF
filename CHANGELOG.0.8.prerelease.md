@@ -72,6 +72,9 @@ under the matching area heading; see the
   earlier error is now logged and no longer stops the game as a level starts,
   and crash reports name your graphics card. Tiles drawn right after a rectangle
   or a full-screen effect no longer go missing. Thanks to Wafi for reporting this!
+- You can now play **Typing of the Hedgehog** with the first releases of
+  **Sonic 1** and **Sonic 2**. Both story chapters used to stop at “RAIL FAULT”.
+  Thanks to Amar Aliji for reporting this!
 - The hills and water on **Putt Putt Paradise**'s title screen now move
   smoothly. They used to jump along eight pixels at a time. Thanks to
   Raiscan for spotting this!
