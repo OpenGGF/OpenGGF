@@ -1,7 +1,7 @@
 package com.openggf.game.sonic2.specialstage.look;
 
 import java.io.IOException;
-import java.util.List;
+import java.util.Queue;
 
 /**
  * One way of drawing the Sonic 2 half-pipe.
@@ -19,11 +19,12 @@ import java.util.List;
  */
 public interface HalfpipeLook {
     /**
-     * What creates the shaders, meshes and textures. Every step runs once, in this order, before the first picture.
-     * When a player changes the display in the middle of a stage they are spread over many pictures, and the game must
-     * not stop for any of them: one step makes one shader program, or takes no longer than that.
+     * Adds what creates the shaders, meshes and textures. Every step runs once, in this order, before the first picture,
+     * and may add more to the end. When a player changes the display in the middle of a stage they are spread over many
+     * pictures, and the game must not stop for any of them: a step makes one small shader program, or a part of a large
+     * one ({@link LookKit.Program#inSteps}), or takes no longer than that.
      */
-    List<Step> open(HalfpipeArt art);
+    void open(HalfpipeArt art, Queue<Step> steps);
 
     interface Step {
         void run() throws IOException;

@@ -525,8 +525,9 @@ Sonic 2's half-pipe is a set of 56 pictures, so it moves in steps. Choose
 | **3D (L)** | A track that moves smoothly, as blocky as the original |
 | **3D (M)** | The same track with twice the detail, so its dots match the characters' |
 | **3D (H)** | The same track, sharp at your window's full resolution |
+| **Modern** | A new look for the whole stage: a glass track with glowing lamps, solid rings and bombs, smoother characters and sharp counters |
 
-On a 120 or 144 Hz screen, the 3D choices show that many pictures a second.
+On a 120 or 144 Hz screen, the 3D choices and Modern show that many pictures a second.
 Phones and tablets show 60.
 
 Press `H` during a special stage to go from one to the next. You can do that at any
@@ -534,10 +535,10 @@ moment, even while the game is paused. The choice is saved, and you can rebind t
 key under **Controls**.
 
 Only the picture changes. The stage plays exactly the same, and so do recordings
-and rewinds. All four fill a wide screen. In two-player Competition, the special
+and rewinds. All five fill a wide screen. In two-player Competition, the special
 stage always uses the original pictures.
 
-In `config.yaml` the choices are `ORIGINAL`, `3D_LOW`, `3D_MEDIUM` and `3D_HIGH`:
+In `config.yaml` the choices are `ORIGINAL`, `3D_LOW`, `3D_MEDIUM`, `3D_HIGH` and `MODERN`:
 
 ```yaml
 display:

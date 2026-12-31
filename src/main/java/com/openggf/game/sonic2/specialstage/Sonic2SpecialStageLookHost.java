@@ -13,6 +13,7 @@ import com.openggf.game.sonic2.specialstage.look.HalfpipeTick;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.sonic2.specialstage.look.LookKit;
 import com.openggf.game.sonic2.specialstage.look.PlainLook;
+import com.openggf.game.sonic2.specialstage.look.modern.ModernLook;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PaletteFadePresentation;
 import com.openggf.graphics.PaletteUploadPresentation;
@@ -31,6 +32,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 import static com.openggf.game.sonic2.specialstage.Sonic2SpecialStageSlotPool.ArtRole;
 import static com.openggf.game.sonic2.specialstage.Sonic2SpecialStageSlotPool.Handle;
@@ -47,24 +49,21 @@ import static com.openggf.platform.gl.GL.*;
  * between them. It never writes to the stage, so replays, rewinds and scores cannot differ from the
  * original's, and the choice may change for any picture.</p>
  *
- * <p>A player who has only seen the original pays for nothing else. The first 3D display is made ready a little
- * with each picture, and the original stays on the screen until then. From there on this keeps following the stage
- * even while the original is on the screen, and both draw in turn behind the white screen that a stage loads
- * behind. Every later switch then costs one ordinary picture and carries straight on.</p>
+ * <p>A player who has only seen the original pays for nothing else. What draws another display is made ready a little
+ * with each picture when the player first chooses it, and the display before stays on the screen until then. From there
+ * on this keeps following the stage even while the original is on the screen, and all that the player has used draw in
+ * turn behind the white screen that a stage loads behind. Every later switch then costs one ordinary picture and
+ * carries straight on.</p>
  */
 final class Sonic2SpecialStageLookHost {
-    /** Obj5A_MapUnc_35E1E's pictures. 7, 10 and 11 are half letters that the ROM never shows alone. */
-    private static final String MESSAGE_LETTERS = "GETRINS\0OL\0\0PAYMW!";
+    /** Obj5A_MapUnc_35E1E's pictures. 10 and 11 are half letters that the ROM never shows alone. */
+    private static final String MESSAGE_LETTERS = "GETRINSCOL\0\0PAYMW!";
     private static final double SECONDS_PER_UPDATE = 1 / 39.0;
     /** When the stage is told to stop, the camera rolls to rest over this much of its last step each update. */
     private static final double ROLL_OUT = 0.8;
     private static final int LOCAL_LINES = HalfpipeFrame.PALETTE_COLOURS / 16;
     /** In the middle of a stage no picture starts another step of the opening after this many nanoseconds. */
-    private static final long PATIENCE = 3_000_000;
-
-    private static final String ORIGINAL = "ORIGINAL";
-    /** How many lines high the 3D displays draw the track, or 0 for one to each real pixel. The ROM drew 112. */
-    private static final Map<String, Integer> TRACK_LINES = Map.of("3D_LOW", 112, "3D_MEDIUM", 224, "3D_HIGH", 0);
+    private static final long PATIENCE = 5_000_000;
 
     private final Sonic2SpecialStageManager stage;
     private final HalfpipeMotion motion = new HalfpipeMotion();
@@ -79,22 +78,47 @@ final class Sonic2SpecialStageLookHost {
 
     private HalfpipeTrack track;
     private byte[] trackLayout;
+    private HalfpipeArt art;
     private Map<Integer, Character> digits;
     private float[] timeAt = new float[4096];
 
     private LongSupplier clock = System::nanoTime;
-    private HalfpipeLook look;
+    private final Painter plain = new Painter(PlainLook::new), modern = new Painter(ModernLook::new);
+    private final List<Painter> painters = List.of(plain, modern);
+    /** What there is besides the original, by the setting's values. The ROM drew the track with 112 lines. */
+    private final Map<String, Display> displays = Map.of("3D_LOW", new Display(plain, 112),
+            "3D_MEDIUM", new Display(plain, 224), "3D_HIGH", new Display(plain, 0), "MODERN", new Display(modern, 0));
     private Object lookContext;
-    /** What is left to do before {@link #look} can draw. */
-    private final ArrayDeque<HalfpipeLook.Step> steps = new ArrayDeque<>();
-    /** The look has yet to draw. Its first picture takes longer than the rest, so it has one to itself that nobody sees. */
-    private boolean rehearse;
-    /** The look has drawn a picture for the player in this stage. */
-    private boolean seen;
-    /** The latest 3D display that the player has seen, or null before the first. */
-    private String recent;
+    /** What the latest picture showed, or null for the original. */
+    private Display shown;
     private int hiddenPictures;
     private boolean wide;
+
+    /** @param trackLines how many lines high the track is drawn, or 0 for one to each real pixel */
+    private record Display(Painter painter, int trackLines) { }
+
+    /** A look and how far it is on its way to the screen. */
+    private static final class Painter {
+        final Supplier<HalfpipeLook> maker;
+        HalfpipeLook look;
+        /** What is left to do before {@link #look} can draw. */
+        final ArrayDeque<HalfpipeLook.Step> steps = new ArrayDeque<>();
+        /** It has yet to draw. Its first picture takes longer than the rest, so it has one to itself that nobody sees. */
+        boolean rehearse;
+        /** It has drawn a picture for the player in this stage. */
+        boolean seen;
+        /** The latest of its displays that the player has chosen, or null before the first. */
+        Display latest;
+
+        Painter(Supplier<HalfpipeLook> maker) {
+            this.maker = maker;
+        }
+
+        void forget() {
+            look = null;
+            steps.clear();
+        }
+    }
 
     private record ImageKey(int[] pieces) {
         @Override public boolean equals(Object other) {
@@ -117,9 +141,13 @@ final class Sonic2SpecialStageLookHost {
         clock = nanoseconds;
     }
 
-    /** Whether the player has chosen one of the 3D displays. */
+    /** Whether the player has chosen anything but the original. */
     boolean smooth() {
-        return TRACK_LINES.containsKey(stage.lookSetting(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY));
+        return chosen() != null;
+    }
+
+    private Display chosen() {
+        return displays.get(stage.lookSetting(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY));
     }
 
     private static boolean canDraw(GraphicsManager graphics) {
@@ -129,7 +157,7 @@ final class Sonic2SpecialStageLookHost {
     /** The stage has finished an update. */
     void afterUpdate(GraphicsManager graphics) {
         if (!canDraw(graphics)) return;
-        if (recent != null) capture(graphics);
+        if (plain.latest != null || modern.latest != null) capture(graphics);
         else if (wideScreen()) flights.follow(stage.getNativeRenderStates(), stage.lookUpdate());
     }
 
@@ -137,68 +165,83 @@ final class Sonic2SpecialStageLookHost {
         return stage.getSpecialStageViewport().logicalWidth() > SpecialStageViewport.NATIVE_WIDTH;
     }
 
-    /** The display to draw now: the player's choice, or whichever has its turn behind the white screen. */
-    private String next() {
-        String chosen = stage.lookSetting(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY);
-        if (TRACK_LINES.containsKey(chosen)) recent = chosen;
-        if (recent == null || stage.isEntryPresentationReady()) return chosen;
-        return hiddenPictures++ % 2 == 0 ? recent : ORIGINAL;
+    /**
+     * The display to draw now, or null for the original: the player's choice, or behind the white screen whichever has its
+     * turn of those that the player has used.
+     */
+    private Display next() {
+        Display chosen = chosen();
+        if (chosen != null) chosen.painter.latest = chosen;
+        if (stage.isEntryPresentationReady()) return chosen;
+        List<Display> turns = new ArrayList<>();
+        for (Painter painter : painters) if (painter.latest != null) turns.add(painter.latest);
+        turns.add(null);
+        return turns.get(hiddenPictures++ % turns.size());
     }
 
     /** Draws the stage and returns true, or returns false when the original should. */
     boolean draw(GraphicsManager graphics) {
         wide = false;
         if (!canDraw(graphics)) return false;
-        Integer trackLines = TRACK_LINES.get(next());
-        if (trackLines == null || !ready(graphics)) {
-            wide = wideScreen();
-            return false;
+        if (lookContext != GL.getCapabilities()) {
+            painters.forEach(Painter::forget);
+            shown = null;
         }
+        lookContext = GL.getCapabilities();
+        Display next = next(), unseen = null;
+        // Until the next one can draw, the one before stays.
+        if (next == null || ready(graphics, next.painter)) {
+            if (next != null && next.painter.rehearse) unseen = next;
+            else shown = next;
+        }
+        wide = shown == null && wideScreen();
+        if (shown == null && unseen == null) return false;
         HalfpipeTick newest = motion.newest();
         if (newest == null || newest.update() != stage.lookUpdate()) capture(graphics);
         HalfpipeFrame frame = motion.show(clock.getAsLong() / 1e9);
-        // A look draws the ROM's pixels as wide as a TV did, on a screen this wide. The original's are square here,
-        // and a switch should move nothing, so give it more columns to fit in.
-        float logicalWidth = stage.getSpecialStageViewport().logicalWidth() * HalfpipeTarget.H32_PIXEL_ASPECT;
-        boolean unseen = rehearse;
+        frame.sonicName = stage.lookLeaderName();
+        frame.tailsName = stage.lookFollowerName();
         graphics.flushPatternBatch();
-        graphics.registerCommand((x, y, width, height) -> render(graphics, trackLines, frame, logicalWidth, unseen));
-        rehearse = false;
-        seen |= !unseen;
-        wide = unseen && wideScreen();
-        return !unseen;
+        if (unseen != null) {
+            unseen.painter.rehearse = false;
+            render(graphics, unseen, frame, true);
+        }
+        if (shown == null) return false;
+        shown.painter.seen = true;
+        render(graphics, shown, frame, false);
+        return true;
     }
 
     /**
-     * Gets the look ready to draw, and says whether it is. Behind the white screen that is done all at once. In the
+     * Gets a look ready to draw, and says whether it is. Behind the white screen that is done all at once. In the
      * middle of a stage every picture does a little of it.
      */
-    private boolean ready(GraphicsManager graphics) {
-        if (lookContext != GL.getCapabilities()) {
-            look = null;
-            steps.clear();
-        }
-        lookContext = GL.getCapabilities();
-        if (look != null && steps.isEmpty()) return true;
-        boolean begun = look != null, atOnce = seen || !stage.isEntryPresentationReady();
+    private boolean ready(GraphicsManager graphics, Painter painter) {
+        if (painter.look != null && painter.steps.isEmpty()) return true;
+        boolean begun = painter.look != null, atOnce = painter.seen || !stage.isEntryPresentationReady();
         guarded(graphics, () -> {
-            if (look == null) {
-                look = new PlainLook();
-                steps.addAll(look.open(new HalfpipeArt(sky(graphics))));
+            if (!begun) {
+                if (art == null) art = new HalfpipeArt(sky(graphics));
+                painter.look = painter.maker.get();
+                painter.look.open(art, painter.steps);
             }
-            step(atOnce ? Long.MAX_VALUE : clock.getAsLong() + PATIENCE);
+            step(painter, atOnce ? Long.MAX_VALUE : clock.getAsLong() + PATIENCE);
         });
-        rehearse = begun && !atOnce;
-        return steps.isEmpty() && !rehearse;
+        painter.rehearse = begun && !atOnce;
+        return painter.steps.isEmpty() && !painter.rehearse;
     }
 
-    private void step(long until) {
+    private void step(Painter painter, long until) {
         try {
-            do steps.remove().run(); while (!steps.isEmpty() && clock.getAsLong() < until);
+            do {
+                painter.steps.remove().run();
+                // Some drivers put work off to a thread of their own. Wait for that, so that the clock sees all of it.
+                glFlush();
+                glCheckFramebufferStatus(GL_FRAMEBUFFER);
+            } while (!painter.steps.isEmpty() && clock.getAsLong() < until);
         } catch (IOException e) {
-            look = null;
-            steps.clear();
-            throw new UncheckedIOException("Cannot open the 3D special stage display", e);
+            painter.forget();
+            throw new UncheckedIOException("Cannot open the special stage display", e);
         }
     }
 
@@ -216,19 +259,25 @@ final class Sonic2SpecialStageLookHost {
     }
 
     /** @param unseen draws it aside, where it leaves nothing on the screen */
-    private void render(GraphicsManager graphics, int trackLines, HalfpipeFrame frame, float logicalWidth, boolean unseen) {
-        colours(graphics, frame);
-        int[] viewport = new int[4];
-        glGetIntegerv(GL_VIEWPORT, viewport);
-        int framebuffer = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
-        guarded(graphics, () -> {
-            if (!unseen) {
-                look.draw(frame, new HalfpipeTarget(framebuffer, viewport[0], viewport[1], viewport[2], viewport[3], logicalWidth, trackLines));
-                return;
-            }
-            try (LookKit.Canvas aside = new LookKit.Canvas(1).begin(viewport[2], viewport[3])) {
-                look.draw(frame, new HalfpipeTarget(glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING), 0, 0, viewport[2], viewport[3], logicalWidth, trackLines));
-            }
+    private void render(GraphicsManager graphics, Display display, HalfpipeFrame frame, boolean unseen) {
+        // A look draws the ROM's pixels as wide as a TV did, on a screen this wide. The original's are square here,
+        // and a switch should move nothing, so give it more columns to fit in.
+        float logicalWidth = stage.getSpecialStageViewport().logicalWidth() * HalfpipeTarget.H32_PIXEL_ASPECT;
+        graphics.registerCommand((x, y, width, height) -> {
+            colours(graphics, frame);
+            int[] viewport = new int[4];
+            glGetIntegerv(GL_VIEWPORT, viewport);
+            int framebuffer = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
+            HalfpipeLook look = display.painter.look;
+            guarded(graphics, () -> {
+                if (!unseen) {
+                    look.draw(frame, new HalfpipeTarget(framebuffer, viewport[0], viewport[1], viewport[2], viewport[3], logicalWidth, display.trackLines));
+                    return;
+                }
+                try (LookKit.Canvas aside = new LookKit.Canvas(1).begin(viewport[2], viewport[3])) {
+                    look.draw(frame, new HalfpipeTarget(glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING), 0, 0, viewport[2], viewport[3], logicalWidth, display.trackLines));
+                }
+            });
         });
     }
 
@@ -254,17 +303,20 @@ final class Sonic2SpecialStageLookHost {
         if (failure instanceof RuntimeException runtime) throw runtime;
     }
 
-    /** Release everything before the stage changes. The next 3D picture opens it again. */
+    /** Release everything before the stage changes. The next picture that needs a look opens it again. */
     void close(GraphicsManager graphics) {
-        if (look != null && lookContext == GL.getCapabilities()) {
-            guarded(graphics, () -> {
-                if (!steps.isEmpty()) step(Long.MAX_VALUE);
-                look.close();
-            });
+        for (Painter painter : painters) {
+            if (painter.look != null && lookContext == GL.getCapabilities()) {
+                guarded(graphics, () -> {
+                    if (!painter.steps.isEmpty()) step(painter, Long.MAX_VALUE);
+                    painter.look.close();
+                });
+            }
+            painter.forget();
+            painter.rehearse = painter.seen = false;
         }
-        look = null;
-        steps.clear();
-        rehearse = seen = false;
+        shown = null;
+        art = null;
         hiddenPictures = 0;
         track = null;
         motion.reset();
@@ -395,6 +447,8 @@ final class Sonic2SpecialStageLookHost {
         }
         Map<Handle, List<Sonic2SpecialStageSpriteAssembly.Group>> byOwner = new java.util.LinkedHashMap<>();
         for (var group : stage.lookSprites(wanted)) {
+            // Knuckles' counter has a name of five tiles that show nothing.
+            if (group.fragments().isEmpty()) continue;
             byOwner.computeIfAbsent(group.owner(), ignored -> new ArrayList<>()).add(group);
         }
         return byOwner;
@@ -532,7 +586,7 @@ final class Sonic2SpecialStageLookHost {
             letter = MESSAGE_LETTERS.charAt(state.mappingFrame());
         }
         return new HalfpipeSprite(id(state.identity().handle(), part), role, image(groups, x, y), x, y,
-                state.mappingFrame(), letter, order);
+                state.mappingFrame(), letter, order, state.xFlip(), state.yFlip());
     }
 
     private Map<Integer, Character> digits() {

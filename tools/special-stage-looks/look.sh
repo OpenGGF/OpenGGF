@@ -10,7 +10,7 @@
 #   look.sh film OPTIONS                   film a stage; SpecialStageLookCaptureTool lists the options
 #   look.sh cameras                        after a change to the pipe: the table that joins the wide original's sides on
 #
-# DISPLAY is a value of display.s2SpecialStage, such as 3D_HIGH.
+# DISPLAY is a value of display.s2SpecialStage, such as 3D_HIGH or MODERN.
 OUT=${LOOK_CLASSES:-target/look-classes}; CP=target/look-cp.txt; TRACES=src/test/resources/traces/s2
 RUN=$TRACES/runs/s2-sonic-tails-complete-emeralds; STAGE1=$TRACES/special_stage
 [ -d target/classes/com/openggf ] || { echo "Compile once first: python3 tools/testing/maven_queue.py -Dmse=off compile"; exit 1; }
@@ -70,7 +70,7 @@ case "$1" in
     work=target/look-check; rm -rf "$work"; mkdir -p "$work"; bad=0
     for api in desktop es; do run $api com.openggf.tools.HalfpipeLookCheck > "$work/$api.txt" & done
     film --recording $STAGE1 --display ORIGINAL --view display --size 320x224 --no-video --states --out "$work/original" > "$work/original.txt" &
-    film --recording $STAGE1 --display ORIGINAL --display 3D_LOW --display 3D_MEDIUM --display 3D_HIGH --swap 45 \
+    film --recording $STAGE1 --display ORIGINAL --display 3D_LOW --display 3D_MEDIUM --display 3D_HIGH --display MODERN --swap 45 \
       --view display --size 640x360 --no-video --states --out "$work/swapped" > "$work/swapped.txt" &
     wait
     for api in desktop es; do
@@ -82,7 +82,7 @@ case "$1" in
     else
       echo "FAILED, the stage changed or the film stopped"; tail -12 "$work/swapped.txt"; bad=1
     fi
-    for name in ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH; do
+    for name in ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH MODERN; do
       echo "$name: $(film --recording $STAGE1 --display $name --view display --size 2560x1440 --no-video --timings --rows 2200-3100 \
         --out "$work/time" | grep "processor median")"
     done

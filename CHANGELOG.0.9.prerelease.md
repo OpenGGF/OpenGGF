@@ -10,10 +10,11 @@ and are part of this branch too. Add entries under the matching area heading; se
 - **Sonic 2**’s special stage can now move smoothly. Pick **S2 Special Stage
   display** in Settings → Display, or press H during a stage to switch at any
   time. **3D (L)** is as blocky as the original, **3D (M)** is finer and
-  **3D (H)** is sharp. All three can use the full speed of a 120 or 144 Hz
-  screen. It plays exactly the same whichever you choose.
-  **Original** is still the default, and now fills the whole screen in
-  widescreen. Thanks to moomeow96 for asking!
+  **3D (H)** is sharp. **Modern** gives the whole stage a new look, with a
+  shiny glass track, glowing lamps and solid rings and bombs. All of them can
+  use the full speed of a 120 or 144 Hz screen. It plays exactly the same
+  whichever you choose. **Original** is still the default, and now fills the
+  whole screen in widescreen. Thanks to moomeow96 for asking!
 - In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and
   Knuckles to the cartridge’s own Special Stages to earn Chaos Emeralds.
 - Both players can bind **X, Y and Z** in **Settings > Controls**. Mods can use

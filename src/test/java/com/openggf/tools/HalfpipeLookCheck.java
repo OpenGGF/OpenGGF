@@ -12,37 +12,40 @@ import com.openggf.game.sonic2.specialstage.look.HalfpipeTarget;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTick;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.sonic2.specialstage.look.PlainLook;
+import com.openggf.game.sonic2.specialstage.look.modern.ModernLook;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static com.openggf.platform.gl.GL.*;
 
 /**
- * Plays the look through a made-up stage that has a bit of everything in it, with no ROM.
+ * Plays both looks through a made-up stage that has a bit of everything in it, with no ROM.
  *
- * <p>It must survive every moment of a stage at every screen shape and track resolution without a GL error,
+ * <p>A look must survive every moment of a stage at every screen shape and track resolution without a GL error,
  * draw the same picture for the same frame however it got there, and delete all it created. Run
  * {@link #main} with {@code -Dopenggf.headless.egl.api=es} to do so on OpenGL ES 3.0.</p>
  */
 final class HalfpipeLookCheck {
     private static final byte[] LAYOUT = {3, 0, 4, (byte) 0x81, 2, 3, (byte) 0x84, (byte) 0x80, 1, 2};
     private static final int UPDATES = 700, STEP = 7;
-    private static final int[] TRACK_LINES = {112, 224, 0};
     /** Rough stage colours for entries that looks ask for by number. */
     private static final int[][] COLOURS = {{49, 0x00B6DB}, {51, 0x0092B6}, {54, 0x006D92}, {50, 0xFFB624}, {52, 0xDB9224},
             {53, 0xB66D24}, {55, 0xFFFF00}, {59, 0xFF2400}, {60, 0x24DB00}, {61, 0x2424FF}, {62, 0xFFFFFF}, {63, 0x000000}};
 
     private final HalfpipeTrack track = new HalfpipeTrack(LAYOUT);
     private final HalfpipeImage sky = disc(0, 256, 256, 3, 5), body = disc(1, 32, 40, 1, 2), tails = disc(2, 24, 16, 3, 4),
-            ring = disc(3, 24, 24, 55, 0), bomb = disc(4, 24, 24, 59, 63), text = disc(5, 40, 16, 2, 6), small = disc(6, 8, 16, 7, 9);
+            ring = disc(3, 24, 24, 55, 0), bomb = disc(4, 24, 24, 59, 63), text = disc(5, 40, 16, 2, 6), small = disc(6, 8, 16, 7, 9),
+            plate = disc(7, 48, 24, 2, 6);
 
-    /** For a quick check by hand; an argument names a file for one of the pictures. */
+    /** For a quick check by hand; an argument names a folder for a picture of each look. */
     public static void main(String[] args) throws Exception {
         try (var ignored = PresentationOffscreenTestContext.open(800, 224)) {
             new HalfpipeLookCheck().run(args.length == 0 ? null : Path.of(args[0]));
@@ -50,23 +53,31 @@ final class HalfpipeLookCheck {
         }
     }
 
-    void run(Path picture) throws Exception {
+    void run(Path pictures) throws Exception {
+        run("Plain", PlainLook::new, pictures, 112, 224, 0);
+        run("Modern", ModernLook::new, pictures, 0);
+    }
+
+    private void run(String name, Supplier<HalfpipeLook> maker, Path pictures, int... resolutions) throws Exception {
         int[] before = leftovers();
-        HalfpipeLook look = open();
-        for (int trackLines : TRACK_LINES) {
-            for (int width : new int[] {320, 400, 528, 800}) play(look, width, trackLines, picture);
+        HalfpipeLook look = open(maker);
+        for (int trackLines : resolutions) {
+            for (int width : new int[] {320, 400, 528, 800}) {
+                play(name + ", " + width + " wide, " + trackLines + " track lines", maker, look, width, trackLines,
+                        pictures == null || width != 400 ? null : pictures.resolve(name + ".png"));
+            }
         }
         look.close();
-        error("Closing");
+        error(name + ", closing");
         int[] after = leftovers();
         for (int i = 0; i < after.length; i++) after[i] -= before[i];
         if (Arrays.stream(after).anyMatch(count -> count != 0)) {
-            throw new AssertionError("GL objects left behind (textures, buffers, framebuffers, renderbuffers, "
+            throw new AssertionError(name + " left GL objects behind (textures, buffers, framebuffers, renderbuffers, "
                     + "vertex arrays, shaders and programs): " + Arrays.toString(after));
         }
     }
 
-    private void play(HalfpipeLook look, int width, int trackLines, Path picture) throws Exception {
+    private void play(String name, Supplier<HalfpipeLook> maker, HalfpipeLook look, int width, int trackLines, Path picture) throws Exception {
         HalfpipeMotion motion = new HalfpipeMotion();
         HalfpipeTarget target = new HalfpipeTarget(0, 0, 0, width, 224, width, trackLines);
         for (int update = 0; update < UPDATES; update++) {
@@ -75,26 +86,28 @@ final class HalfpipeLookCheck {
             if (update % STEP != 0) continue;
             HalfpipeFrame frame = motion.show(now + 0.004);
             colours(frame, update);
-            String what = "Update " + update + ", " + width + " wide, " + trackLines + " track lines";
+            String what = name + ", update " + update;
             draw(what, look, frame, target);
             if (update % (STEP * 25) != 0) continue;
             byte[] seen = read(width);
-            if (picture != null && update == STEP * 50 && width == 400) save(seen, width, picture);
+            if (picture != null && update == STEP * 50) save(seen, width, picture);
             boolean blank = true;
             for (int i = 4; i < seen.length && blank; i++) blank = seen[i] == seen[i % 4];
             if (blank && frame.fade == HalfpipeFrame.Fade.NONE) throw new AssertionError(what + ": nothing drawn");
             draw(what, look, frame, target);
             same(what + ": different the second time", seen, read(width));
-            HalfpipeLook fresh = open();
+            HalfpipeLook fresh = open(maker);
             draw(what, fresh, frame, target);
             same(what + ": different when it has just been switched on", seen, read(width));
             fresh.close();
         }
     }
 
-    private HalfpipeLook open() throws Exception {
-        HalfpipeLook look = new PlainLook();
-        for (HalfpipeLook.Step step : look.open(new HalfpipeArt(sky))) step.run();
+    private HalfpipeLook open(Supplier<HalfpipeLook> maker) throws Exception {
+        HalfpipeLook look = maker.get();
+        var steps = new ArrayDeque<HalfpipeLook.Step>();
+        look.open(new HalfpipeArt(sky), steps);
+        while (!steps.isEmpty()) steps.remove().run();
         error("Opening");
         return look;
     }
@@ -199,8 +212,9 @@ final class HalfpipeLookCheck {
                     new HalfpipeSprite(9, Role.EMERALD, small, 128, 90, 0, '\0', 5), null));
         }
         List<HalfpipeSprite> overlay = new ArrayList<>(), spilled = new ArrayList<>(), shadows = new ArrayList<>();
-        overlay.add(sprite(20, Role.HUD, text, 24, 24, '\0'));
-        overlay.add(sprite(21, Role.HUD, text, 200, 24, '\0'));
+        overlay.add(sprite(20, Role.HUD, plate, 24, 24, '\0'));
+        overlay.add(sprite(21, Role.HUD, plate, 200, 24, '\0'));
+        overlay.add(sprite(24, Role.HUD, text, 128, 24, '\0'));
         overlay.add(sprite(22, Role.NUMBER, small, 70, 24, '4'));
         if (update < 60) overlay.add(sprite(23, Role.BANNER, text, 128, 4 - Math.max(0, update - 40) * 4, '\0'));
         if (update > 60 && update < 130) {
@@ -226,6 +240,9 @@ final class HalfpipeLookCheck {
     }
 
     private static void colours(HalfpipeFrame frame, int update) {
+        frame.sonicName = "SONIC";
+        // A look need not have a drawing of every letter there is.
+        frame.tailsName = "ÆON";
         for (int i = 0; i < 64; i++) set(frame.plainPalette, i, i * 0x3A1B07 & 0xFFFFFF);
         for (int[] colour : COLOURS) set(frame.plainPalette, colour[0], colour[1]);
         System.arraycopy(frame.plainPalette, 0, frame.palette, 0, frame.plainPalette.length);

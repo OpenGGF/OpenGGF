@@ -22,7 +22,7 @@ class TestSpecialStageDisplayController {
         var config = SonicConfigurationService.createStandalone(directory);
         var controller = new SpecialStageDisplayController(config);
         var input = new InputHandler();
-        for (String next : List.of("3D_LOW", "3D_MEDIUM", "3D_HIGH", "ORIGINAL")) {
+        for (String next : List.of("3D_LOW", "3D_MEDIUM", "3D_HIGH", "MODERN", "ORIGINAL")) {
             press(controller, input, GLFW_KEY_H, S2_SPECIAL_STAGE_DISPLAY);
             assertEquals(next, config.getString(S2_SPECIAL_STAGE_DISPLAY), "a held key counts once");
             assertEquals(next, SonicConfigurationService.createStandalone(directory).getString(S2_SPECIAL_STAGE_DISPLAY));

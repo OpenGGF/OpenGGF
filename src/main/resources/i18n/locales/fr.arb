@@ -17927,6 +17927,14 @@
       "reviewed": false
     }
   },
+  "settings.value.MODERN": "Moderne",
+  "@settings.value.MODERN": {
+    "x-openggf": {
+      "sourceHash": "2280dd4c7f32f6c0e17cd1356b2132f96a70f9fd98e639cc32cdd1b345d7b1da",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "settings.value.CENTER_SCALED": "Zone morte centrale native",
   "@settings.value.CENTER_SCALED": {
     "x-openggf": {
@@ -27895,10 +27903,10 @@
       "reviewed": false
     }
   },
-  "settings.key.s2_special_stage_display.help": "Original utilise les images du jeu. La 3D fait avancer la piste en douceur : L est aussi pixelisé que l’original, M plus fin et H net.",
+  "settings.key.s2_special_stage_display.help": "Original utilise les images du jeu. La 3D fait avancer la piste en douceur : L est aussi pixelisé que l’original, M plus fin et H net. Moderne a un tout nouveau style.",
   "@settings.key.s2_special_stage_display.help": {
     "x-openggf": {
-      "sourceHash": "062b998bbb99d0c07394bd03d1934de7d37abd2d822ef2470b03ad7ff202f619",
+      "sourceHash": "c3b2c1e426389b38c850751d7cc01ae1a686d39240e39db1dfbecd045b272b7f",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }
