@@ -1,0 +1,42 @@
+package com.openggf.game.coop;
+
+import com.openggf.control.PlayerInputState;
+import com.openggf.game.CharacterKey;
+import com.openggf.game.GameplayLaunchTeam;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static com.openggf.control.PlayerInputState.Action.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class TestCoopRoster {
+    @Test
+    void identicalCharactersHaveIndependentSixButtonEdgesAcrossARewind() {
+        var sonic = CharacterKey.SONIC;
+        var roster = new CoopRoster(new GameplayLaunchTeam(sonic, List.of(sonic, sonic, sonic)));
+        assertEquals(4, roster.seats().stream().map(CoopRoster.Seat::bodyCode).distinct().count());
+        var start = new CoopInputFrame(8, 4, 0x480, 0x10);
+        var next = new CoopInputFrame(0, 0, 0x780, 0x70);
+        roster.admit(start);
+        assertTrue(roster.input(2).startPressed());
+        var saved = roster.controls();
+        roster.admit(next);
+        List<PlayerInputState> expected = roster.seats().stream().map(s -> roster.input(s.slot())).toList();
+        assertEquals(8, next.released(0, start));
+        assertFalse(roster.input(2).startPressed());
+        assertTrue(roster.input(2).actionPressed(X) && roster.input(2).actionPressed(Y));
+        assertFalse(roster.input(2).actionPressed(Z));
+        assertTrue(roster.input(3).actionPressed(A) && roster.input(3).actionPressed(C));
+        assertFalse(roster.input(3).actionPressed(B));
+        roster.admit(CoopInputFrame.NEUTRAL);
+        roster.restoreControls(saved);
+        roster.admit(next);
+        assertEquals(expected, roster.seats().stream().map(s -> roster.input(s.slot())).toList());
+        assertEquals(2, roster.controls().tick());
+        for (int held = 0; held <= 0x7ff; held++) {
+            var frame = new CoopInputFrame(0, 0, 0, held);
+            assertEquals(held, CoopInputFrame.encode(frame.input(3, CoopInputFrame.NEUTRAL)));
+        }
+    }
+}
