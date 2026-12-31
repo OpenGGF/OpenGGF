@@ -5,6 +5,11 @@ import com.openggf.data.Rom;
 import com.openggf.game.ZoneFeatureProvider;
 import com.openggf.game.sonic2.Sonic2Level;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
+import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.SonicCdZoneRegistry;
+import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.game.session.SessionManager;
 import com.openggf.graphics.GraphicsManager;
@@ -928,6 +933,34 @@ public class TestIncrementalBgTilemapWindow {
         ensure(manager, features);
         assertFalse(Arrays.equals(before, manager.getBackgroundTilemapData()));
         assertArrayEquals(wholeWidthWindow(), manager.getBackgroundTilemapData());
+    }
+
+    @Test
+    void cdFullBackgroundPreservesStaticRowsAndReusesDirectColumns() throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
+            var loader = new CdStageLoader(disc);
+            for (var payload : List.of(CdStagePayload.R31A, CdStagePayload.R71C)) {
+                int zone = SonicCdZoneRegistry.zoneIndex(payload);
+                var stage = loader.load(payload, zone, false);
+                var layout = LevelGeometry.forLevel(stage);
+                var full = new LevelTilemapManager(layout, graphicsManager, null);
+                var reference = new LevelTilemapManager(layout, graphicsManager, null);
+                reference.setCurrentBgPeriodWidth(layout.bgWidthPx());
+                int[] lookups = {0};
+                LevelTilemapManager.BlockLookup read = (layer, x, y) -> {
+                    lookups[0]++;
+                    return LevelLayoutLookup.blockAt(stage, layout, false, layer, x, y);
+                };
+                full.ensureBackgroundTilemapData(read, new StubZoneFeatures(false, false), zone, null, false);
+                int fullLookups = lookups[0];
+                lookups[0] = 0;
+                reference.ensureBackgroundTilemapData(read, new StubZoneFeatures(true, false), zone, null, false);
+                assertArrayEquals(reference.getBackgroundTilemapData(), full.getBackgroundTilemapData(), payload.name());
+                if (payload == CdStagePayload.R71C) {
+                    assertTrue(fullLookups < lookups[0], "repeated blocks should avoid layout reads");
+                }
+            }
+        }
     }
 
     @Test

@@ -227,6 +227,11 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         return backgroundRows == null ? sourceX : backgroundRows.backgroundLayoutX(sourceX, sourceY, windowWidth);
     }
 
+    @Override
+    public boolean hasDirectBackgroundColumns(int windowWidth) {
+        return backgroundRows == null;
+    }
+
     private static com.openggf.game.internal.BackgroundRowLayout readWwzBackgroundRows(
             CdStagePayload payload, CdStageImage image) {
         // DrawLevelBG1 (Level/Wacky Workbench/Scroll (Act 1 Present).asm:731-772) and
