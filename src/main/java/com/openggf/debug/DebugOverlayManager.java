@@ -163,7 +163,7 @@ public class DebugOverlayManager {
     }
 
     /** True when {@code chord} is a modified chord on {@code keyCode} and is satisfied now. */
-    private static boolean claims(InputHandler handler, KeyChord chord, int keyCode) {
+    static boolean claims(InputHandler handler, KeyChord chord, int keyCode) {
         return chord != null && chord.isBound() && chord.keyCode() == keyCode
                 && !chord.modifiers().isEmpty() && modifiersMatch(handler, chord);
     }

@@ -14,7 +14,7 @@ public final class DebugAssistInput {
     public static boolean pressed(InputHandler input,
                                        SonicConfigurationService configuration) {
         for (DebugOverlayToggle toggle : DebugOverlayToggle.values()) {
-            if (ScreenshotKey.overlayTogglePressed(input, toggle.keyCode())) {
+            if (ScreenshotKey.overlayTogglePressed(input, toggle.keyCode(), configuration)) {
                 return true;
             }
         }
