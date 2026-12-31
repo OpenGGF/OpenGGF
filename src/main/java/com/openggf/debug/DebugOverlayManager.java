@@ -86,7 +86,7 @@ public class DebugOverlayManager {
         if (handler == null) {
             return;
         }
-        if (togglePressed(handler, DebugOverlayToggle.PERFORMANCE.keyCode(), captureToggle,
+        if (togglePressed(handler, DebugOverlayToggle.PERFORMANCE, captureToggle,
                 debugShortcutsEnabled)) {
             setEnabled(DebugOverlayToggle.PERFORMANCE,
                     !isEnabled(DebugOverlayToggle.PERFORMANCE));
@@ -99,7 +99,7 @@ public class DebugOverlayManager {
             if (toggle == DebugOverlayToggle.PERFORMANCE) {
                 continue;
             }
-            if (togglePressed(handler, toggle.keyCode(), captureToggle, true)) {
+            if (togglePressed(handler, toggle, captureToggle, true)) {
                 setEnabled(toggle, !isEnabled(toggle));
             }
         }
@@ -117,25 +117,31 @@ public class DebugOverlayManager {
     }
 
     /**
-     * A hardcoded overlay toggle fires on its bare key, but must not consume a
+     * Most hardcoded overlay toggles fire on their bare key, except
+     * {@link DebugOverlayToggle#OBJECT_ART_VIEWER} which requires {@code Shift+F12}
+     * so plain {@code F12} stays dedicated to screenshots. No toggle may consume a
      * keystroke a chord has already claimed — OBJECT_DEBUG (O) would otherwise
      * fire on the {@code SHIFT+O} that starts a recording, and PERFORMANCE (P)
      * on the Ctrl+P that copies the stats.
      *
-     * <p>Only those exact chords block it. A blanket "no modifier held" rule
-     * would disable all sixteen toggles for as long as any modifier is down —
-     * and P2's jump defaults to RIGHT_SHIFT, so in a two-player session P2
-     * holding jump would silently switch every debug overlay shortcut off, as
-     * would the Shift a developer holds for debug fast movement.
+     * <p>Only those exact chords block bare-key toggles. A blanket "no modifier held"
+     * rule would disable them for as long as any modifier is down — and P2's jump
+     * defaults to RIGHT_SHIFT, so in a two-player session P2 holding jump would
+     * silently switch every debug overlay shortcut off, as would the Shift a
+     * developer holds for debug fast movement.
      *
      * <p>And a toggle only stands down for an action that can actually run.
      * The stats copy is behind the debug-shortcuts gate, so it reserves nothing
      * while that gate is shut; live capture is not gated, so its chord reserves
      * its key whatever the debug setting is.
      */
-    private static boolean togglePressed(InputHandler handler, int keyCode, KeyChord captureToggle,
-            boolean debugShortcutsEnabled) {
+    private static boolean togglePressed(InputHandler handler, DebugOverlayToggle toggle,
+            KeyChord captureToggle, boolean debugShortcutsEnabled) {
+        int keyCode = toggle.keyCode();
         if (!handler.isKeyPressed(keyCode)) {
+            return false;
+        }
+        if (toggle == DebugOverlayToggle.OBJECT_ART_VIEWER && !shiftOnlyHeld(handler)) {
             return false;
         }
         if (debugShortcutsEnabled && keyCode == PERFORMANCE_STATS_COPY.keyCode()
@@ -143,6 +149,13 @@ public class DebugOverlayManager {
             return false;
         }
         return !claims(handler, captureToggle, keyCode);
+    }
+
+    private static boolean shiftOnlyHeld(InputHandler handler) {
+        return handler.isShiftDown()
+                && !handler.isControlDown()
+                && !handler.isAltDown()
+                && !handler.isSuperDown();
     }
 
     /**

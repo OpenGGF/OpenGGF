@@ -4040,7 +4040,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void observeScreenshotRequests() {
-		screenshotRequested |= inputHandler.isKeyPressed(GLFW_KEY_F12)
+		screenshotRequested |= isScreenshotShortcutPressed(inputHandler)
 				&& com.openggf.game.TitleInputOwnership.allowsScreenshot(getCurrentGameMode(), masterTitleScreen);
 		if (isUserPauseScreenshotSuppressionKeyPressed(inputHandler)) {
 			userPauseIndicatorHiddenUntilNanos = userPauseIndicatorHiddenUntilAfterScreenshotKey(System.nanoTime());
@@ -4694,9 +4694,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return userPaused && nowNanos >= hiddenUntilNanos;
 	}
 
+	static boolean isScreenshotShortcutPressed(InputHandler inputHandler) {
+		return inputHandler != null && inputHandler.isKeyPressedWithoutModifiers(GLFW_KEY_F12);
+	}
+
 	static boolean isUserPauseScreenshotSuppressionKeyPressed(InputHandler inputHandler) {
 		return inputHandler != null
-				&& (inputHandler.isKeyPressed(GLFW_KEY_F12)
+				&& (isScreenshotShortcutPressed(inputHandler)
 				|| inputHandler.isKeyPressed(GLFW_KEY_PRINT_SCREEN));
 	}
 

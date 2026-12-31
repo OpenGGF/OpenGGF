@@ -84,12 +84,69 @@ public class TestDebugOverlayManagerReset {
         DebugOverlayManager manager = DebugOverlayManager.getInstance();
         manager.resetState();
         InputHandler input = new InputHandler();
+        input.handleKeyEvent(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_PRESS);
         input.handleKeyEvent(GLFW.GLFW_KEY_F12, GLFW.GLFW_PRESS);
 
         manager.updateInput(input, false);
 
         assertFalse(manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER),
-                "F12 must not enable the art viewer when debug shortcuts are disabled");
+                "Shift+F12 must not enable the art viewer when debug shortcuts are disabled");
+        manager.resetState();
+    }
+
+    @Test
+    public void artViewerTogglesOnShiftF12AndLeavesPlainF12ForScreenshots() {
+        DebugOverlayManager manager = DebugOverlayManager.getInstance();
+        manager.resetState();
+
+        assertEquals("Shift+F12", DebugOverlayToggle.OBJECT_ART_VIEWER.shortcutLabel());
+        assertEquals("Shift+F12 Art Viewer: Off",
+                manager.buildShortcutLines().get(DebugOverlayToggle.OBJECT_ART_VIEWER.ordinal()));
+
+        InputHandler plainF12 = new InputHandler();
+        plainF12.handleKeyEvent(GLFW.GLFW_KEY_F12, GLFW.GLFW_PRESS);
+        manager.updateInput(plainF12, true, captureToggle());
+        assertFalse(manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER),
+                "Plain F12 must stay reserved for screenshots and not toggle the art viewer");
+
+        InputHandler ctrlF12 = new InputHandler();
+        ctrlF12.handleKeyEvent(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_PRESS);
+        ctrlF12.handleKeyEvent(GLFW.GLFW_KEY_F12, GLFW.GLFW_PRESS);
+        manager.updateInput(ctrlF12, true, captureToggle());
+        assertFalse(manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER),
+                "Ctrl+F12 must not toggle the art viewer");
+
+        InputHandler ctrlShiftF12 = new InputHandler();
+        ctrlShiftF12.handleKeyEvent(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_PRESS);
+        ctrlShiftF12.handleKeyEvent(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_PRESS);
+        ctrlShiftF12.handleKeyEvent(GLFW.GLFW_KEY_F12, GLFW.GLFW_PRESS);
+        manager.updateInput(ctrlShiftF12, true, captureToggle());
+        assertFalse(manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER),
+                "Ctrl+Shift+F12 must not toggle the art viewer");
+
+        InputHandler leftShiftF12 = new InputHandler();
+        leftShiftF12.handleKeyEvent(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_PRESS);
+        leftShiftF12.handleKeyEvent(GLFW.GLFW_KEY_F12, GLFW.GLFW_PRESS);
+        manager.updateInput(leftShiftF12, true, captureToggle());
+        assertTrue(manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER),
+                "Left Shift+F12 must enable the art viewer");
+
+        InputHandler rightShiftF12 = new InputHandler();
+        rightShiftF12.handleKeyEvent(GLFW.GLFW_KEY_RIGHT_SHIFT, GLFW.GLFW_PRESS);
+        rightShiftF12.handleKeyEvent(GLFW.GLFW_KEY_F12, GLFW.GLFW_PRESS);
+        manager.updateInput(rightShiftF12, true, captureToggle());
+        assertFalse(manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER),
+                "Right Shift+F12 must disable the art viewer");
+
+        SonicConfigurationService config = SonicConfigurationService.createStandalone(configDir);
+        config.setConfigValue(SonicConfiguration.CAPTURE_TOGGLE_KEY, "SHIFT+F12");
+        InputHandler claimedShiftF12 = new InputHandler();
+        claimedShiftF12.handleKeyEvent(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_PRESS);
+        claimedShiftF12.handleKeyEvent(GLFW.GLFW_KEY_F12, GLFW.GLFW_PRESS);
+        manager.updateInput(claimedShiftF12, true,
+                config.getKeyChord(SonicConfiguration.CAPTURE_TOGGLE_KEY));
+        assertFalse(manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER),
+                "Shift+F12 must yield when capture.toggleKey claims SHIFT+F12");
         manager.resetState();
     }
 

@@ -1456,12 +1456,13 @@ Some shortcuts are hardcoded and consume a keystroke whatever a binding says:
 Shift/Ctrl/Alt+`B` (bonus-stage debug, exactly one modifier), Shift+`Tab`, left
 Ctrl+`P` (copy performance stats — debug-only, see below), the editor's
 `Tab`-without-Shift and Ctrl+`Z`/`S`/`Y`, and the display shader picker's confirm
-key. The sixteen debug-overlay toggles
-(`F1`-`F8`, `F10`-`F12`, `K`, `` ` ``, `=`, `P`, `O`) are hardcoded too. They fire
-on their bare key with any modifier held — a modifier is usually held for an
-unrelated reason, and player two's jump defaults to right Shift — but stand aside
-for the frame a chord bound to the *same* key is satisfied, which is what stops
-the `SHIFT+O` capture default toggling the object-debug overlay. Binding
+key. The sixteen debug-overlay toggles are hardcoded too. `OBJECT_ART_VIEWER`
+requires `Shift+F12` so plain `F12` stays dedicated to screenshots; the other
+fifteen (`F1`-`F8`, `F10`-`F11`, `K`, `` ` ``, `=`, `P`, `O`) fire on their bare
+key with any modifier held — a modifier is usually held for an unrelated reason,
+and player two's jump defaults to right Shift. All sixteen stand aside for the
+frame a chord bound to the *same* key is satisfied, which is what stops the
+`SHIFT+O` capture default toggling the object-debug overlay. Binding
 `capture.toggleKey` to one of these keys with no modifier makes both fire on the
 same keystroke.
 

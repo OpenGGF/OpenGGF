@@ -759,15 +759,36 @@ public class TestGameLoop {
     public void userPauseIndicatorScreenshotSuppressionUsesF12AndPrintScreenEdges() {
         InputHandler input = new InputHandler();
 
+        assertFalse(Engine.isScreenshotShortcutPressed(input));
         assertFalse(Engine.isUserPauseScreenshotSuppressionKeyPressed(input));
 
         input.handleKeyEvent(GLFW_KEY_F12, GLFW_PRESS);
+        assertTrue(Engine.isScreenshotShortcutPressed(input));
         assertTrue(Engine.isUserPauseScreenshotSuppressionKeyPressed(input));
 
         input.update();
+        assertFalse(Engine.isScreenshotShortcutPressed(input));
         assertFalse(Engine.isUserPauseScreenshotSuppressionKeyPressed(input));
 
         input.handleKeyEvent(GLFW_KEY_F12, GLFW_RELEASE);
+        input.update();
+        input.handleKeyEvent(GLFW_KEY_LEFT_SHIFT, GLFW_PRESS);
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_PRESS);
+        assertFalse(Engine.isScreenshotShortcutPressed(input),
+                "Shift+F12 toggles the Art Viewer and must not request a screenshot");
+        assertFalse(Engine.isUserPauseScreenshotSuppressionKeyPressed(input),
+                "Shift+F12 must not suppress the user pause indicator as a screenshot key");
+
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_RELEASE);
+        input.handleKeyEvent(GLFW_KEY_LEFT_SHIFT, GLFW_RELEASE);
+        input.update();
+        input.handleKeyEvent(GLFW_KEY_RIGHT_SHIFT, GLFW_PRESS);
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_PRESS);
+        assertFalse(Engine.isScreenshotShortcutPressed(input),
+                "Right Shift+F12 must not request a screenshot");
+
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_RELEASE);
+        input.handleKeyEvent(GLFW_KEY_RIGHT_SHIFT, GLFW_RELEASE);
         input.update();
         input.handleKeyEvent(GLFW_KEY_PRINT_SCREEN, GLFW_PRESS);
         assertTrue(Engine.isUserPauseScreenshotSuppressionKeyPressed(input));

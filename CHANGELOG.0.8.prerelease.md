@@ -8,6 +8,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- The **Art Viewer** now toggles with **Shift+F12**, leaving plain **F12** for
+  screenshots without also opening the viewer (or saving a screenshot when you
+  open it).
 - In **Sonic 2**’s **Casino Night** boss fight, Eggman winces when you hit
   him, laughs when you or a partner get hurt and looks singed as his ship
   explodes. He still takes a while to notice the first hit, just like on

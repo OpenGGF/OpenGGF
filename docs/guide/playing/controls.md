@@ -279,7 +279,7 @@ These toggle visual debug information drawn over the game scene. They require
 | K | **Ring bounds** -- Ring collision areas |
 | F10 | **Plane switchers** -- Plane switcher trigger zones |
 | F11 | **Touch response** -- Object touch/collision areas |
-| F12 | **Art viewer** -- Loaded sprite art atlas |
+| Shift+F12 | **Art viewer** -- Loaded sprite art atlas |
 | Backtick | **Collision view** -- Level collision overlay |
 | = | **Tile priority** -- Priority visualization |
 | O | **Object debug** -- Object diagnostic overlay |
@@ -287,7 +287,7 @@ These toggle visual debug information drawn over the game scene. They require
 `P` toggles the performance overlay even when debug tools are disabled. With
 debug tools enabled, left Ctrl+P copies performance statistics to the clipboard.
 
-F12 also saves a screenshot as `screenshot_yyyyMMdd_HHmmss.png` in the working
+Plain F12 saves a screenshot as `screenshot_yyyyMMdd_HHmmss.png` in the working
 directory. PNG encoding and disk writing run in the background, with at most
 two screenshots in flight. If both slots are busy, the new request is skipped
 and logged. Successful writes and failures are logged; shutdown allows up to
@@ -347,9 +347,9 @@ These shortcuts require **Debug tools**. Tab enters or exits a Special Stage;
 the remaining keys apply during a stage. Unsupported tools are
 unavailable for the active game's stage provider and do not silently call a
 stage no-op or consume a stage rewind boundary. The global debug-overlay
-bindings remain active during the stage; F1/F3/F4/F12 can toggle their general
-overlays (and F12 can take a screenshot), so those states may be visible after
-leaving the stage.
+bindings remain active during the stage; F1/F3/F4 and Shift+F12 can toggle their
+general overlays (and plain F12 can take a screenshot), so those states may be
+visible after leaving the stage.
 Sonic 2 exposes the sprite, plane, alignment, and lag diagnostics. Sonic 1
 exposes only direct movement through the normal debug-mode key. Sonic 3&K
 exposes stage/layout navigation; its sprite, plane, alignment, and lag tools

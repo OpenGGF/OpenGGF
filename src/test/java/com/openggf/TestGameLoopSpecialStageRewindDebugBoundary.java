@@ -41,10 +41,12 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_F4;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_F6;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_F7;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_F12;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_X;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_Z;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
+import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 class TestGameLoopSpecialStageRewindDebugBoundary {
     private SonicConfigurationService config;
@@ -154,8 +156,22 @@ class TestGameLoopSpecialStageRewindDebugBoundary {
         assertEquals(!overlayBefore, overlays.isEnabled(DebugOverlayToggle.OVERLAY));
         assertEquals(!playerPanelBefore, overlays.isEnabled(DebugOverlayToggle.PLAYER_PANEL));
         assertEquals(!sensorLabelsBefore, overlays.isEnabled(DebugOverlayToggle.SENSOR_LABELS));
-        assertEquals(!artViewerBefore, overlays.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER));
+        assertEquals(artViewerBefore, overlays.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER),
+                "plain F12 stays reserved for screenshots and must not toggle the art viewer");
         assertTrue(boundaries.isEmpty(), "global overlay toggles must not create a stage rewind boundary");
+
+        input.handleKeyEvent(GLFW_KEY_F1, GLFW_RELEASE);
+        input.handleKeyEvent(GLFW_KEY_F3, GLFW_RELEASE);
+        input.handleKeyEvent(GLFW_KEY_F4, GLFW_RELEASE);
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_RELEASE);
+        input.update();
+        input.handleKeyEvent(GLFW_KEY_LEFT_SHIFT, GLFW_PRESS);
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_PRESS);
+
+        loop.step();
+
+        assertEquals(!artViewerBefore, overlays.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER));
+        assertTrue(boundaries.isEmpty(), "Shift+F12 art viewer toggle must not create a stage rewind boundary");
         assertFalse(order.contains("toggleAlignmentTestMode"));
         assertFalse(order.contains("toggleLagCompensationDisplay"));
     }

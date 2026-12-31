@@ -44,7 +44,8 @@ public enum DebugOverlayToggle {
     }
 
     public String shortcutLabel() {
-        return glfwKeyToString(keyCode);
+        String keyLabel = glfwKeyToString(keyCode);
+        return this == OBJECT_ART_VIEWER ? "Shift+" + keyLabel : keyLabel;
     }
 
     private static String glfwKeyToString(int key) {
