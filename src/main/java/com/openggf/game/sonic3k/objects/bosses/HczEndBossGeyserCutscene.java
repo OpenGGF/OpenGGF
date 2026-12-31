@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.PlayableEntity;
@@ -427,6 +428,7 @@ public class HczEndBossGeyserCutscene extends AbstractObjectInstance
         if (geyserY - GRAB_Y_OFFSET < playerY) {
             // Grab the player (ROM: loc_6B882 grab branch)
             // ROM: move.b #$81,object_control(a1)
+            CutsceneControl.takingMovement(player);
             ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(player));
             player.setXSpeed((short) 0);
             player.setYSpeed((short) 0);

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
@@ -125,6 +126,7 @@ public final class FbzEndEggCapsuleInstance extends AbstractS3kEggCapsuleInstanc
     }
 
     private void setEndingPose(AbstractPlayableSprite sprite) {
+        CutsceneControl.takingMovement(sprite);
         ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(sprite));
         sprite.setSpindash(false);
         sprite.setPushing(false);

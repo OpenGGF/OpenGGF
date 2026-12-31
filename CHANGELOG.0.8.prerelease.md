@@ -8,6 +8,20 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 3 & Knuckles**, you can now see the explosions when you break
+  the giant robot’s fingers in **Death Egg** and when you beat it. Thanks
+  to MILES for spotting the missing finger explosions! We also fixed missing
+  explosions in **Launch Base**, **Lava Reef**, **Sky Sanctuary** and the
+  earlier **Death Egg Act 2** fight.
+- In the chase after the giant robot, Eggman now looks beaten when you
+  land the last hit. On widescreen his ship flies all the way off screen
+  after each hit and comes back on time. Races keep the old flight path.
+  Thanks to MILES for reporting both problems!
+- **Sonic 1** now skips Special Stages you’ve already beaten. In **Sonic 1**
+  and **Sonic 2**, loading a save picks up at the right Special Stage again.
+  Your old saves still work too. Thanks to SuperSpongy for reporting this!
+- On **Sonic 1**’s TRY AGAIN screen, the words are back and Eggman juggles
+  the right Chaos Emeralds in their proper colours. Thanks to SuperSpongy!
 - The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
   Thanks to MILES for spotting this!
 - In **Sonic 2**, rewinding to before the Death Egg Robot stomps or explodes
@@ -25,6 +39,11 @@ under the matching area heading; see the
   the red frame in widescreen and stay visible when you pause.
   In two-player mode, you no longer see a second set of reels below the machine.
   Thanks to Ralsei peluche for reporting this!
+- You and your partners now change back from **Super** or **Hyper** when a
+  cutscene takes over. You can't transform or use special moves until you get
+  control back. This fixes Sonic missing the Tornado or falling off it at the
+  end of **Wing Fortress**. It also stops Sonic staying yellow after the
+  **Angel Island** intro. Thanks to MILES and jesseeneh9-cell for the reports!
 
 ## Mods
 
@@ -36,6 +55,9 @@ under the matching area heading; see the
 
 ## Android
 
+- Mod menus now fit the picture when the main menu is wider. In **Boss Rush**,
+  you can see the fight count and button hints on the right again.
+  Thanks to MILES for reporting this!
 - You can now enter title screen codes by touch, including Level Select in
   **Sonic 1** and **Sonic 2**. Thanks to Jayden for reporting this!
 

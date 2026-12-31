@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
@@ -109,6 +110,7 @@ public final class HpzEmeraldTheftPlayerControlObjectInstance extends AbstractOb
                 spawnDynamicObjectLowestFreeSlot(
                         SongFadeTransitionInstance.transitionTo(Sonic3kMusic.MINIBOSS_S3.id));
                 p1.setControlLocked(false);
+                CutsceneControl.takingMovement(p1);
                 ObjectControlState.nativeBit7FullControl().applyTo(p1);
                 p1.setObjectMappingFrameControl(true);
                 p1.setMappingFrame(p1 instanceof Tails ? 0xB0 : 0xC4);
@@ -144,7 +146,7 @@ public final class HpzEmeraldTheftPlayerControlObjectInstance extends AbstractOb
                 }
                 phase = PHASE_WAIT_GROUNDED;
                 directedControlPlayers.add(p1);
-                p1.setControlLocked(true);
+                CutsceneControl.lockInput(p1);
                 // st (Ctrl_1_locked) without a Ctrl_1_logical write: Sonic_Control stops copying
                 // the pad, so the held bits latched this frame (e.g. a jump still held) keep
                 // driving movement until loc_64DE0 writes the walk input. The press byte latched
@@ -264,7 +266,7 @@ public final class HpzEmeraldTheftPlayerControlObjectInstance extends AbstractOb
     /** {@code st (Ctrl_1_locked).w} with {@code Ctrl_1_logical} held bits. */
     private void lock(AbstractPlayableSprite p1, int heldMask) {
         directedControlPlayers.add(p1);
-        p1.setControlLocked(true);
+        CutsceneControl.lockInput(p1);
         p1.clearLogicalInputState();
         p1.setForcedInputMask(heldMask);
     }

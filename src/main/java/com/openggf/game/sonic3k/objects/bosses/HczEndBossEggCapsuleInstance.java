@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
@@ -111,6 +112,7 @@ public class HczEndBossEggCapsuleInstance extends AbstractS3kUprightEggCapsuleIn
 
     private void lockForResults(AbstractPlayableSprite sprite) {
         resultControlOwners.add(sprite);
+        CutsceneControl.takingMovement(sprite);
         ObjectControlState.nativeBit7FullControl().applyTo(sprite);
         // Set_PlayerEndingPose does not write Ctrl_1_locked/Ctrl_2_locked.
         sprite.setControlLocked(false);
