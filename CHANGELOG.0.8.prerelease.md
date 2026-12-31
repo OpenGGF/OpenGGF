@@ -52,8 +52,8 @@ under the matching area heading; see the
   the red frame in widescreen and stay visible when you pause.
   In two-player mode, you no longer see a second set of reels below the machine.
   Thanks to Ralsei peluche for reporting this!
-- In **Sonic 3 Competition**, the highlighted level's picture has its proper
-  colours again when you choose a level, and the others are grey.
+- In **Sonic 3 Competition**, the highlighted level's picture now has its
+  proper colours when you choose a level, and the others are grey.
   Thanks to Wafi for reporting this!
 - You and your partners now change back from **Super** or **Hyper** when a
   cutscene takes over. You can't transform or use special moves until you get
