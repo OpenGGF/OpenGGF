@@ -17,7 +17,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * Run with no arguments to emit ExampleModCapture input for an empty save,
  * or choose the opening with "quick" or "hints". "dodge" and "umbrella"
  * take the same route to the Cloakroom and play the two finishes. "dust"
- * turns the torch back and forth in the same room.
+ * turns the torch back and forth in the same room. "seek" and "long"
+ * show each game. "tour" plays everything from an empty save.
  * Both the test and the recording play the house exclusively through step().
  */
 final class NightWalk {
@@ -28,6 +29,22 @@ final class NightWalk {
             if (mask != 0) System.out.println(walk.h.tick + "," + mask + "," + (mask & ~walk.previous));
         };
         if (args.length == 0) walk.finishNight();
+        else if (args[0].equals("tour")) walk.tour();
+        else if (args[0].equals("seek")) {
+            walk.extras();
+            walk.press(A);
+            walk.waitFor(94);
+            walk.press(A);
+            walk.spot();
+        } else if (args[0].equals("long")) {
+            walk.finishNight();
+            walk.press(START);
+            walk.press(UP);
+            walk.press(A);
+            walk.extras();
+            walk.longNight();
+            walk.riskAll();
+        }
         else if (args[0].equals("dodge") || args[0].equals("umbrella") || args[0].equals("dust")) {
             walk.press(START);
             walk.press(START);
@@ -46,7 +63,7 @@ final class NightWalk {
             boolean hints = switch (args[0]) {
                 case "hints" -> true;
                 case "quick" -> false;
-                default -> throw new IllegalArgumentException("Expected quick, hints, dodge, umbrella, dust or no argument");
+                default -> throw new IllegalArgumentException("Expected quick, hints, dodge, umbrella, dust, seek, long, tour or no argument");
             };
             walk.enter(hints);
             if (hints) walk.fumble();
@@ -169,8 +186,9 @@ final class NightWalk {
 
     void reelIn(int shade, boolean bait) {
         boolean rematch = h.page == ENCORE;
+        boolean expedition = h.page == RUN;
         boolean snagged = false;
-        if (!rematch) assertEquals(ROOM, h.page);
+        if (!rematch && !expedition) assertEquals(ROOM, h.page);
         int before = h.journal.step();
         waitFor(h.card);
         if (h.listening()) waitFor(h.whisper);
@@ -180,7 +198,8 @@ final class NightWalk {
         assertEquals(PEEK, h.tug.phase);
         waitFor(14);
         assertEquals(FLASH, h.tug.phase);
-        for (int i = 0; h.journal.step() == before && (!rematch || h.page == ENCORE) && i < 1300; i++) {
+        for (int i = 0; h.journal.step() == before && (!rematch || h.page == ENCORE)
+                && (!expedition || h.page == RUN) && i < 1580; i++) {
             int lean = h.tug.side > 0 ? LEFT : RIGHT;
             if (bait && h.tug.phase == DODGE && h.tug.volley.targeting()) {
                 int dx = h.tug.volley.plate - h.x;
@@ -197,8 +216,8 @@ final class NightWalk {
             else if (h.tug.phase == SIP || h.tug.phase == POP) waitFor(1);
             else hold(lean, 1);
         }
-        if (!bait || !rematch) assertEquals(bait, snagged);
-        assertEquals(rematch ? before : before + 1, h.journal.step(),
+        if (!expedition && (!bait || !rematch)) assertEquals(bait, snagged);
+        assertEquals(rematch || expedition ? before : before + 1, h.journal.step(),
                 () -> h.page + " " + h.journal.room + " " + h.tug.phase + " at " + h.tug.hits);
         waitFor(before == 0 && !rematch ? 161 : 95);
     }
@@ -229,6 +248,69 @@ final class NightWalk {
         press(A);
         assertTrue(h.journal.found(h.journal.room));
         waitFor(84);
+    }
+
+    void extras() {
+        assertEquals(TITLE, h.page);
+        waitFor(80);
+        press(UP);
+        press(UP);
+        press(A);
+        assertEquals(EXTRAS, h.page);
+        waitFor(90);
+    }
+
+    void longNight() {
+        press(DOWN);
+        press(A);
+        if (h.page == LONG_INTRO) {
+            waitFor(164);
+            press(A);
+        }
+    }
+
+    void riskAll() {
+        int doors = 0;
+        while (h.page == DOORS && ++doors <= 7) {
+            waitFor(55);
+            if (!h.after.games.finale()) press(RIGHT);
+            waitFor(87);
+            press(A);
+            assertEquals(RUN, h.page);
+            reelIn(75);
+        }
+        assertEquals(SCORE, h.page);
+        waitFor(130);
+    }
+
+    void spot() {
+        assertEquals(SEEK, h.page);
+        HideAndSeek s = h.after.seek;
+        for (int round = 0; round < 3; round++) {
+            var before = new RoomProps.Kind[s.places()];
+            for (int i = 0; i < before.length; i++) before[i] = s.item(i);
+            waitFor(129);
+            press(A);
+            waitFor(106);
+            assertEquals(HideAndSeek.Beat.FIND, s.beat);
+            int id = -1;
+            for (int i = 0; i < before.length; i++) {
+                if (s.item(i) != before[i]) {
+                    assertEquals(-1, id);
+                    id = i;
+                }
+            }
+            assertTrue(id >= 0);
+            for (int i = 0; i < 6 && s.selected != id; i++) {
+                press(s.selected < id ? RIGHT : LEFT);
+                waitFor(15);
+            }
+            press(A);
+            assertEquals(HideAndSeek.Beat.FOUND, s.beat);
+            waitFor(91);
+            press(A);
+        }
+        assertEquals(CABINET, h.page);
     }
 
     void next() {
@@ -292,6 +374,66 @@ final class NightWalk {
         press(A);
         assertEquals(ROOM, h.page);
         assertEquals(destination, h.journal.room);
+    }
+
+    /** One uninterrupted input movie for the scene host, including a
+     * fitting, the eight tricks, all thirty finds and a thirteen-hour run. */
+    void tour() {
+        finishNight();
+        waitFor(60);
+        press(START);
+        for (int i = 0; i < 3; i++) press(DOWN);
+        press(A);
+        assertEquals(LAB, h.page);
+        waitFor(91);
+        press(UP);
+        press(UP);
+        press(A);
+        assertEquals(FITTINGS, h.page);
+        waitFor(49);
+        for (int i = 0; i < Fitting.FORK.ordinal(); i++) {
+            press(RIGHT);
+            waitFor(80);
+        }
+        press(A);
+        assertEquals(Fitting.FORK, h.journal.fitting);
+        waitFor(76);
+        press(UP);
+        press(A);
+        assertEquals(BOOK, h.page);
+        waitFor(90);
+        for (int i = 0; i < Journal.STICKERS && h.cursor != 0; i++) press(RIGHT);
+        press(A);
+        for (Tug.Guest g : Tug.Guest.values()) {
+            assertEquals(CHALLENGE, h.page);
+            assertEquals(g.ordinal(), h.spreads[h.cursor]);
+            waitFor(127);
+            press(A);
+            reelIn(g == Tug.Guest.PORTER ? 27 : g == Tug.Guest.CLOCK ? 76 : 64, g != Tug.Guest.PORTER);
+            waitFor(26);
+            press(RIGHT);
+        }
+        assertEquals(24, h.journal.ribbons());
+        press(B);
+        press(B);
+        assertEquals(LAB, h.page);
+        press(DOWN);
+        press(DOWN);
+        press(A);
+        extras();
+        press(A);
+        for (int i = 0; i < h.rooms.length; i++) {
+            waitFor(84);
+            press(A);
+            spot();
+            press(RIGHT);
+        }
+        assertEquals(30, Integer.bitCount(h.after.games.stars));
+        waitFor(60);
+        press(B);
+        longNight();
+        riskAll();
+        assertEquals(13, h.after.games.best);
     }
 
     void finishNight() {

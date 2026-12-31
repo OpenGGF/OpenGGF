@@ -15,11 +15,12 @@ final class Pages {
     private final Art a;
     private final House h;
     private final RoomView room;
+    private final GamesView games;
     private final String[] story = new String[House.Line.values().length];
     private final String[] places, sticker, clue, note, feat;
     private final String[] pause = {"ui.return", "ui.map", "ui.book", "ui.lab", "ui.how", "ui.title"};
     private final String[] prologue = {"ui.return", "ui.skip", "ui.how", "ui.title"};
-    private final String[] title = {"ui.continue", "ui.new", "ui.how", "ui.exit"};
+    private final String[] title = {"ui.continue", "ui.new", "ui.how", "ui.extras", "ui.exit"};
     private final String[] lab = {"ui.map", "ui.fit", "ui.book", "fit.title", "ui.title"};
     private final String[] help = {"help.hide", "help.pull", "help.incoming", "help.seek"};
     private final String[] lessons = {"help.hide_body", "help.pull_body", "help.incoming_body", "help.seek_body"};
@@ -31,6 +32,7 @@ final class Pages {
         a = art;
         h = house;
         room = view;
+        games = new GamesView(this, art, house);
         for (House.Line line : House.Line.values()) story[line.ordinal()] = "story." + line.name().toLowerCase(Locale.ROOT);
         places = new String[h.rooms.length];
         for (Room r : h.rooms) places[r.ordinal()] = "place." + r.id;
@@ -53,7 +55,8 @@ final class Pages {
         int m = c.width() / 2;
         switch (h.page) {
             case TITLE, LEAVE -> title(c, m);
-            case REPLACE, SAVE_ERROR -> confirm(c, m);
+            case REPLACE, REPLACE_GAMES, SAVE_ERROR -> confirm(c, m);
+            case EXTRAS, BREAK, CABINET, SEEK, DOORS, LONG_INTRO, SCORE -> games.draw(c, l, layout);
             case STORY -> story(c, m, edge);
             case BELL -> ringing(c, m);
             case PAUSE -> {
@@ -73,7 +76,7 @@ final class Pages {
             case PHOTO -> snapshot(c, m);
             case POSTCARD -> postcard(c, m);
             case HOW -> instruction(c, m);
-            case ROOM, ENCORE -> room.draw(c, l, edge, true);
+            case ROOM, ENCORE, RUN -> room.draw(c, l, edge, true);
         }
     }
 
@@ -85,12 +88,12 @@ final class Pages {
         int blink = h.tick % 243;
         if (blink >= 146 && blink < 152 || blink >= 161 && blink < 165)
             c.fill(sign + 166, 50, 8, 7, 0xff000024);
-        int count = h.hasSave ? 4 : 3;
-        int height = count * 18 + 12;
+        int count = h.hasSave ? 5 : 4;
+        int height = count * 16 + 9;
         int menu = layout.title.x();
         int shift = (menu - m + 78) / 2;
         panel(c, menu - 65, 103, 131, height);
-        for (int i = 0; i < count; i++) choice(c, title[i + 4 - count], i, layout.title);
+        for (int i = 0; i < count; i++) choice(c, title[i + title.length - count], i, layout.title);
         int bob = wave(h.tick, 67, 3);
         // On the narrowest glass keep the porter up by the clock. Either
         // lower corner can contain the D-pad.
@@ -134,8 +137,10 @@ final class Pages {
             default -> "save.replace";
         };
         int w = layout.compact ? Math.min(242, c.width() - 130) : 242;
-        header(c, error ? "save.warning" : "ui.new", m, 60, w);
-        l.words(error ? "save.failed" : warning, w).paragraph(c, m - w / 2, 76, w, 46, l.normal);
+        boolean records = h.page == House.Page.REPLACE_GAMES;
+        header(c, error ? "save.warning" : records ? "ui.extras" : "ui.new", m, 60, w);
+        String prompt = error ? h.gameWrite() ? "ui.failed" : "save.failed" : records ? "ui.records" : warning;
+        l.words(prompt, w).paragraph(c, m - w / 2, 76, w, 46, l.normal);
         choice(c, error ? "ui.retry" : "ui.cancel", 0, layout.confirm);
         choice(c, error ? "ui.later" : "ui.replace", 1, layout.confirm);
         if (error) cap(c, m, 202, l.key, "ui.choose", 204);
@@ -153,7 +158,7 @@ final class Pages {
         boolean compact = room.touch && c.width() < 384;
         int wrap = compact ? 184 : 209;
         var body = l.words(story[h.line.ordinal()], wrap);
-        int extra = invitation ? Math.clamp(body.image().height() - 37, 0, 22) : 0;
+        int extra = Math.clamp(body.image().height() - (invitation ? 37 : 53), 0, invitation ? 22 : 11);
         int top = invitation && !compact ? 65 - extra / 2 : 11;
         panel(c, m - 151, top, 302, 86 + extra);
         panel(c, m - 144, top + 8 + extra / 2, 60, 66);
@@ -216,7 +221,7 @@ final class Pages {
             }
         }
         l.words(who).paragraph(c, m - 74, top + 7, compact ? 169 : 185, 16, l.gold);
-        body.paragraph(c, m - 74, top + 25, wrap, invitation ? 37 + extra : 53, l.normal);
+        body.paragraph(c, m - 74, top + 25, wrap, (invitation ? 37 : 53) + extra, l.normal);
         if (invitation) centre(c, "story.aunt", m + (compact ? 23 : 47), top + 70 + extra, 171, l.blue);
         a.icon(c, 15, m + (compact ? 116 : 136) + wave(h.tick, 32, 2), top + 13);
         if (h.journal.finished() && h.line != House.Line.DOCTOR) footer(c, "ui.more");
@@ -435,12 +440,12 @@ final class Pages {
         centre(c, found ? current.name : places[current.source.ordinal()], m, 91, w * 4, found ? l.gold : l.blue);
         int width = layout.compact ? Math.min(196, c.width() - 174) : 242;
         String hint = found ? current.help : clue[Journal.GUESTS + current.source.ordinal()];
-        l.words(hint, width).paragraph(c, m - width / 2, 105, width, 53, l.normal);
+        l.words(hint, width).paragraph(c, m - width / 2, 102, width, 59, l.normal);
         button(c, m, !found ? "ui.lost" : current == h.journal.fitting ? "fit.on" : "fit.apply", found);
         footer(c, "ui.choose");
     }
 
-    private void button(SceneCanvas c, int m, String id, boolean enabled) {
+    void button(SceneCanvas c, int m, String id, boolean enabled) {
         panel(c, m - 58, 171, 116, 26);
         if (enabled) {
             SceneMenuChrome.focus(c, m - 53, 176, 106, 16);
@@ -588,7 +593,7 @@ final class Pages {
     private void challenge(SceneCanvas c, int m) {
         outside(c, m);
         int id = h.spreads[h.cursor];
-        int side = layout.arrow + 15;
+        int side = layout.arrow + 26;
         panel(c, m - side, 4, 2 * side, 163);
         header(c, "feat.title", m - 21, 17, 2 * side - 66);
         l.number(c, h.journal.ribbons(), m + side - 43, 17);
@@ -596,21 +601,21 @@ final class Pages {
         l.number(c, Journal.GUESTS * 3, m + side - 16, 17);
         for (int d = -1; d <= 1; d += 2)
             a.icon(c, 15, m + d * (layout.arrow + wave(h.tick, 40, 2)), 51, d < 0 ? a.flip : a.plain);
-        a.portrait(c, id, h.tick / 18 % 2, m - layout.arrow + 30, 51 + wave(h.tick, 51, 2), 50);
-        centre(c, sticker[id], m + 21, 52, 2 * layout.arrow - 68, l.gold);
+        a.portrait(c, id, h.tick / 18 % 2, m - layout.arrow + 30, 46 + wave(h.tick, 51, 2), 42);
+        centre(c, sticker[id], m + 21, 46, 2 * layout.arrow - 68, l.gold);
         for (int i = 0; i < 3; i++) {
-            int y = 81 + i * 22;
+            int y = 73 + i * 20;
             int flags = i == 0 ? h.journal.foil : i == 1 ? h.journal.clean : h.journal.tricks;
             int tint = i == 0 ? GOLD : i == 1 ? CYAN : GREEN;
             boolean earned = (flags & (1 << id)) != 0;
-            int edge = layout.compact && i == 2 ? Math.min(side - 10, m - 92) : side - 13;
+            int edge = layout.compact && i == 2 ? Math.min(side - 10, m - 86) : side - 9;
             int x = m - edge + 6;
             pin(c, x, y, earned ? tint : HEAD);
             if (h.age < 115 && (h.reward & (1 << i)) != 0)
                 a.icon(c, 19, x + wave(h.age, 31, 10), y + wave(h.age + 8, 31, 9));
             int width = edge * 2 - 22;
             String goal = i == 0 ? "feat.gold" : i == 1 ? "feat.clean" : feat[id];
-            if (i == 2) l.words(goal, width).paragraph(c, x + 14, y - 7, width, 41, earned ? l.green : l.normal);
+            if (i == 2) l.words(goal, width).paragraph(c, x + 14, y - 7, width, 54, earned ? l.green : l.normal);
             else centre(c, goal, m + 10, y, width, earned ? i == 0 ? l.gold : l.blue : l.normal);
         }
         button(c, m, "ui.practice", true);
@@ -685,13 +690,20 @@ final class Pages {
             c.fill(x, 24, 7, 2, 0xffb62449);
             c.fill(x + 7, 24, 6, 2, 0xff244992);
         }
-        c.fill(m - w / 2, 84, w, 1, 0xffdb9249);
-        a.boy(c, m - 25, 55, 44, h.tick, a.plain);
-        a.star(c, m + 15, 56, 2);
+        int ps = layout.compact ? Math.min(m - 94, w / 2) : w / 2;
+        var note = l.words("story.postcard", w);
+        var sign = l.words("story.ps", 2 * ps);
+        // Keep the note at native size where possible. Longer scripts
+        // borrow a few rows from the two drawings at the top.
+        int post = Math.min(148, 182 - Math.min(47, sign.image().height()));
+        int first = Math.clamp(post - note.image().height() - 5, 67, 90);
+        c.fill(m - w / 2, first - 5, w, 1, 0xffdb9249);
+        int mid = (first + 21) / 2;
+        a.boy(c, m - 25, mid, Math.min(44, first - 35), h.tick, a.plain);
+        a.star(c, m + 15, mid, 2);
         var ink = a.plain.withTint(INK);
-        l.words("story.postcard", w).paragraph(c, m - w / 2, 90, w, 50, ink);
-        int ps = layout.compact ? m - 100 : w / 2;
-        l.words("story.ps", 2 * ps).paragraph(c, m - ps, 146, 2 * ps, 32, ink);
+        note.paragraph(c, m - w / 2, first, w, post - first - 3, ink);
+        sign.paragraph(c, m - ps, post, 2 * ps, 182 - post, ink);
         footer(c, "ui.more");
     }
 
@@ -729,7 +741,7 @@ final class Pages {
         footer(c, "ui.more");
     }
 
-    private void panel(SceneCanvas c, int x, int y, int w, int height) {
+    void panel(SceneCanvas c, int x, int y, int w, int height) {
         c.fill(x + 3, y + 3, w, height, 0xa0000024);
         c.fill(x, y + 2, w, height - 4, INK);
         c.fill(x + 2, y, w - 4, height, INK);
@@ -745,16 +757,16 @@ final class Pages {
         }
     }
 
-    private void header(SceneCanvas c, String id, int x, int y, int w) {
+    void header(SceneCanvas c, String id, int x, int y, int w) {
         c.fill(x - w / 2, y + 9, w, 1, HEAD);
         centre(c, id, x, y, w - 8, l.gold);
     }
 
-    private void centre(SceneCanvas c, String id, int x, int y, int w, SceneDraw style) {
+    void centre(SceneCanvas c, String id, int x, int y, int w, SceneDraw style) {
         l.words(id).centre(c, x, y, w, style);
     }
 
-    private void choice(SceneCanvas c, String label, int i, MenuLayout.Rows rows) {
+    void choice(SceneCanvas c, String label, int i, MenuLayout.Rows rows) {
         int x = rows.x(), y = rows.y(i), w = rows.width();
         boolean selected = h.cursor == i;
         if (selected) {
@@ -766,7 +778,7 @@ final class Pages {
         words.centre(c, x + shift, y, w - 21, selected ? l.gold : l.normal);
     }
 
-    private void footer(SceneCanvas c, String id) {
+    void footer(SceneCanvas c, String id) {
         SceneMenuChrome.footer(c, List.of(SceneMenuChrome.hint(l.key, l.label(id)),
                 SceneMenuChrome.hint(l.back, l.label("ui.back"))));
     }

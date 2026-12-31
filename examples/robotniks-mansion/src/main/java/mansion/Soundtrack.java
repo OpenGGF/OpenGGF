@@ -47,6 +47,11 @@ final class Soundtrack {
             case LAB -> track == supper && h.journal.finished() ? supper : kitchen;
             case PHOTO, POSTCARD, RESULTS, BELL -> supper;
             case STORY -> h.journal.finished() ? supper : h.journal.inLab() ? kitchen : track;
+            case EXTRAS, LONG_INTRO -> hall;
+            case CABINET, SEEK -> kitchen;
+            case SCORE -> h.after.games.won ? supper : hall;
+            case DOORS -> h.after.games.finale() ? tower : chase;
+            case RUN -> h.place().boss() ? boss(h.place()) : chase;
             case ENCORE -> h.place().boss() ? boss(h.place()) : pulling ? chase : track;
             case ROOM -> room(h, pulling);
             default -> track; // Pause, the book and the map can interrupt any bar.
@@ -63,7 +68,9 @@ final class Soundtrack {
         }
 
         int target = switch (h.page) {
-            case ROOM, ENCORE -> level(h, pulling);
+            case ROOM, ENCORE, RUN -> level(h, pulling);
+            case SEEK -> h.after.seek.beat == HideAndSeek.Beat.DARK ? 16 : 78;
+            case BREAK, DOORS -> 51;
             case STORY -> h.line == House.Line.INVITATION ? 0 : 62;
             case BELL -> h.chimes.supper() ? 55 : 8;
             case PAUSE, HOW, BOOK, CHALLENGE, FITTINGS, MAP, SAVE_ERROR -> 62;

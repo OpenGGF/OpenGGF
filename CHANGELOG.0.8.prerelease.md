@@ -74,7 +74,11 @@ under the matching area heading; see the
   drifts through the moonlight. Turn the torch away and the specks keep
   glowing as they float past. In the cloakroom, watch where the hat
   lands. There’s a way to catch Swoosh in two pulls. You can try it
-  again from his sticker.
+  again from his sticker. All eight guests now have three challenges
+  each. Take souvenirs to the kitchen to try four new fittings, choose
+  which room to visit first upstairs and follow the clues to a new
+  ending. **After hours** adds **Hide and Seek** and **The Long Night**.
+  Your earlier mansion saves still work.
 
 - In **Chaos Mode**, tapping the title menu now picks the option you touched.
   You can change settings with the arrows, drag either effect list to scroll

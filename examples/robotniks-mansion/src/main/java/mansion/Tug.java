@@ -50,6 +50,7 @@ final class Tug {
     int hits, needed, misses, strain, stun, goldAge, focus, temper;
     boolean lesson, close, gold, lid, key, stand;
     Fitting fitting;
+    Games.Rule rule;
     Trick device;
     boolean clean, trick, guarded;
     int springX, spark;
@@ -78,6 +79,7 @@ final class Tug {
         trick = false;
         spark = 0;
         equip(Fitting.BARE);
+        rule = Games.Rule.PLAIN;
         steady = tread = 0;
         dragged = false;
         passed = false;
@@ -93,6 +95,11 @@ final class Tug {
 
     int releaseTime() { return RELEASE_WINDOW + (fitting == Fitting.POT ? 32 : 0); }
     int perfectTime() { return fitting == Fitting.FORK ? 36 : fitting == Fitting.POT ? 12 : 20; }
+
+    void dare(Games.Rule next) {
+        rule = next;
+        if (rule == Games.Rule.EXTRA) needed++;
+    }
 
     boolean obstacle() { return lid || key; }
     boolean chorus() { return guest == Guest.CLOCK && !key && hits == needed - 1; }
@@ -306,7 +313,7 @@ final class Tug {
                 x = ease(startX, end + side * length(), age, 21);
                 y = ease(startY, 112, age, 21) + arc(age, 21, 13);
                 if (age >= 21) {
-                    if (strain >= 3) enter(Phase.ESCAPED);
+                    if (strain >= 3 || rule == Games.Rule.FRAY) enter(Phase.ESCAPED);
                     else prepare();
                 }
             }
@@ -359,6 +366,8 @@ final class Tug {
     private void prepare() {
         steady = 0;
         if (passed) startPull();
+        else if (hits == 0 && rule == Games.Rule.STEAM) enter(Phase.STEAM);
+        else if (hits == 0 && rule == Games.Rule.HUSH) enter(Phase.SHUSH);
         else if (trick && (hits == 2 && (device == Trick.BOOK || device == Trick.VALVE)
                 || hits == 3 && (device == Trick.LID || device == Trick.NOTES))) startPull();
         else if (volley.start(this, length())) enter(Phase.DODGE);
@@ -375,7 +384,8 @@ final class Tug {
         boolean boss = guest.pulls == 4 && !obstacle();
         boolean feint = guest == Guest.SERVICE && hits == 2;
         tow.latch(sonic, x, side, length(), feint ? 18 : hits == 0 ? 22 : 25,
-                boss ? 30 : 26, !obstacle() && (boss || guest == Guest.PORTER && hits == 0
+                (boss ? 30 : 26) + (rule == Games.Rule.GALE ? 10 : 0),
+                !obstacle() && (rule == Games.Rule.GALE || boss || guest == Guest.PORTER && hits == 0
                         || guest == Guest.SCARF && hits == 1 || guest == Guest.MIRROR && hits == 2
                         || guest == Guest.STOKER && hits == 1));
         enter(Phase.PULL);

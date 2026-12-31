@@ -76,7 +76,7 @@ final class PropView {
         // While the horn pulls, the clock runs backwards.
         int hand = wound ? 16 - props.wind.beat / 4 : h.lit() ? h.clock / 60 : 0;
         a.panel(c, 1664, hand & 15, x, 81, 92, a.plain);
-        if (h.lit() || h.page == House.Page.ENCORE) return;
+        if (h.lit() || h.page == House.Page.ENCORE || h.page == House.Page.RUN) return;
         int y = 112 + RoomView.wave(h.clock, wound ? 13 : 128, wound ? 7 : 2);
         int index = wound ? h.clock / 3 % 4 : 0;
         a.pilot(c, x, y, wound ? 2 : 0);

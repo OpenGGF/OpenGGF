@@ -1087,5 +1087,149 @@
   "story.last": "Five nuts! Back to the kitchen! The clock’s got its maker by the moustache!",
   "@story.last": {
     "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "ui.extras": "After hours",
+  "@ui.extras": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "ui.records": "Replace the after-hours records? Your story is safe.",
+  "@ui.records": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "ui.failed": "Couldn’t save these records. Retry now or keep playing.",
+  "@ui.failed": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "ui.guests": "Catch your first guest to open the book.",
+  "@ui.guests": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "ui.stamps": "Try each guest’s challenge. Win three pins per sticker.",
+  "@ui.stamps": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "long.title": "The Long Night",
+  "@long.title": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.lock": "Finish the story to open these doors.",
+  "@long.lock": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.intro": "Six doors, then the clock. Risk a harder catch for an extra hour. Catch cleanly to get a ring back.",
+  "@long.intro": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.hint": "Win back thirteen hours in seven catches.",
+  "@long.hint": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.ready": "Pick up at your last door.",
+  "@long.ready": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.hours": "Hours",
+  "@long.hours": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.best": "Best",
+  "@long.best": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.wins": "Wins",
+  "@long.wins": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.plain": "An ordinary catch",
+  "@long.plain": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.steam": "Duck the first blast",
+  "@long.steam": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.hush": "Start in silence",
+  "@long.hush": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.ambush": "Dodge at the start",
+  "@long.ambush": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.fray": "One slip costs a ring",
+  "@long.fray": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.extra": "One extra pull",
+  "@long.extra": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.gale": "Stronger tugs",
+  "@long.gale": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.finale": "One last hour…",
+  "@long.finale": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.win": "Morning at last!",
+  "@long.win": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.full": "All thirteen hours!",
+  "@long.full": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.out": "Out of rings",
+  "@long.out": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.try": "Try again",
+  "@long.try": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "long.begin": "Start",
+  "@long.begin": {
+    "description": "The Long Night. Six pairs of doors and a final fight. Keep short."
+  },
+  "seek.title": "Hide and Seek",
+  "@seek.title": {
+    "description": "Hide and Seek. A memory game about objects that move in the dark."
+  },
+  "seek.hint": "Look carefully. One thing will change when the lights go out.",
+  "@seek.hint": {
+    "description": "Hide and Seek. A memory game about objects that move in the dark."
+  },
+  "tip.study": "Study the shelf",
+  "@tip.study": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.find": "What changed?",
+  "@tip.find": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.oops": "Try another one",
+  "@tip.oops": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.spotted": "You found it!",
+  "@tip.spotted": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.done": "Room clear!",
+  "@tip.done": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "cue.ready": "Lights out",
+  "@cue.ready": {
+    "description": "After-hours games in the mansion. Keep short."
+  },
+  "cue.pick": "Pick",
+  "@cue.pick": {
+    "description": "After-hours games in the mansion. Keep short."
+  },
+  "cue.next": "Next",
+  "@cue.next": {
+    "description": "After-hours games in the mansion. Keep short."
   }
 }

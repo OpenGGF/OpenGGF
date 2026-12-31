@@ -9,7 +9,7 @@ import static mansion.Tug.Phase.*;
 /** The little speech bubble points at the player. Its pad shows both the
  * required direction and whether the player is already holding it. */
 final class Prompt {
-    enum Cue { HOLD, RELEASE, PULL, BRACE, SWITCH, TAP, LIFT, OPEN, SEARCH, STILL, DUCK }
+    enum Cue { HOLD, RELEASE, PULL, BRACE, SWITCH, TAP, LIFT, OPEN, SEARCH, STILL, DUCK, READY, PICK, NEXT }
 
     private final Art a;
     private final House h;

@@ -6,6 +6,8 @@ hear your name, don’t answer.
 
 Ten rooms lead from the front door to the clock tower. Eight kinds of
 guest are waiting, including three bosses. Each room hides a souvenir.
+Look closely at the handwriting on the invitation. The guests seem to
+know more about it than the host does.
 This example runs on the published Mod API 0.8.0 with the player's
 locked-on Sonic 3 & Knuckles game.
 
@@ -34,8 +36,9 @@ Switch it on, choose **Apply**, then start its card on the games shelf.
 
 You can also tap a menu choice or click it with the mouse. On the map,
 use the arrows to change floors and tap a door to go there. In the sticker
-book, tap a guest to read the entry and tap the selected guest again for
-a rematch. The arrows beside the page number turn the pages.
+book, tap a guest to read the entry. Tap the selected guest again to see
+their challenges, then choose **Rematch**. The arrows beside the page
+number turn the pages.
 
 Read the invitation and press A, C or Space to walk in together. Once the
 furniture starts moving, run clear of the red crosses on the rug. Tails
@@ -81,12 +84,50 @@ long hose reaches further. The twin reel catches a pair in one flash.
 The flywheel takes a little longer to wind up. Use the same lamp button
 for all three. When the horn rings, it’s Tails calling from the kitchen.
 
-A gold ribbon takes a close startle and quick pulls. Select a guest in the
-book for a free rematch, even in the middle of another catch. Once a room lights
-up, check the furniture for a sparkle. Each secret has a hint in the book.
-The map takes you back to any room you have opened. If you lose all three
-rings, Tails puts the kettle on and you can try again. After supper you can
-still explore, practise and hunt for the last of the 18 stickers.
+Once a room lights up, check the furniture for a sparkle. Each secret has
+a hint in the book. On the map you can tackle the Gallery and Library in
+either order. The Laundry and Boiler Room work the same way. Leave a room
+halfway through and the guest you caught will still be in the book.
+If you lose all three rings, Tails puts the kettle on and you can try again.
+
+### Fittings and challenges
+
+Pick **Fittings** in the kitchen to attach one of four souvenirs to the horn.
+It costs nothing to switch or go back to the plain horn.
+
+| Fitting | What changes |
+| --- | --- |
+| Red top hat | Stops the first hit in a catch. Take it off to earn a clean pin. |
+| Teapot | More time to release the lamp, less time for a gold pull. |
+| Tuning fork | A longer window for gold pulls. Tap too early and the reel sticks for longer. |
+| Odd sock | Find your footing faster during a pull. Walk more slowly in the dark. |
+
+Each guest has three pins. Flash on gold and pull quickly for the gold
+ribbon. For a clean catch, leave the hat behind and avoid hits, slips and
+early taps. The third pin is for a trick peculiar to that guest. Try luring
+a throw onto the brass plate, then run clear. You can earn the pins on
+different visits. The book offers free rematches even in the middle of a
+fight. Afterwards you return to the same spot with the same rings.
+
+After supper you can still explore, practise, replay the last scene in
+the kitchen and find all 18 stickers. Look on both sides of the photo.
+
+### After hours
+
+Choose **After hours** on the title screen. **Challenges** opens the
+sticker book after the first catch. There are two other games.
+
+- **Hide and Seek** is open from the start. Pick a room and study the
+  shelf for as long as you like. Press the lamp button to turn off the
+  lights. Which object changed? Point to it and confirm, or tap it.
+  Each room has three rounds. Find the change on your first guess for
+  a star. Miss one and you can keep looking. There are 30 stars to find.
+- **The Long Night** opens after the story. Choose between two doors
+  six times, then visit the clock. The blue door is worth one hour.
+  The red door adds a dare and pays two. Take them all to win back
+  thirteen hours. You start with two rings, all three upgrades and
+  a plain horn. A clean catch restores one ring, up to three.
+  Pause to take a break. You can pick up at the same door later.
 
 ## Saves
 
@@ -97,8 +138,13 @@ in the room. If you left during the opening, you’ll have the gadget ready
 for your first catch. If you left during supper, the conversation starts again.
 Use Back to reread a line. A broken entry can recover from the spare copy.
 A newer save stays untouched until you explicitly choose to start over.
-The second save format reads the first wing's checkpoints. You keep your hose,
-stickers and gold ribbons, even if you already finished that wing.
+The third save format reads both earlier formats. You keep your purchases,
+stickers and gold ribbons. If you finished an earlier version, you can see
+the new ending from the kitchen.
+
+The two after-hours games share a separate `hours.sav` and `hours.bak`.
+Your chosen door, rings, records and stars survive starting a new story.
+If you came here from a different game, its save is untouched.
 
 ## How it works
 
@@ -124,6 +170,14 @@ stickers and gold ribbons, even if you already finished that wing.
   heave before the scarf comes loose. Missing it costs no ground.
 - [Journal](src/main/java/mansion/Journal.java) stores stable room names and a
   versioned checkpoint. Doors and brass nuts follow the guests already found.
+- [Trick](src/main/java/mansion/Trick.java) connects a guest to a particular
+  room. [Fitting](src/main/java/mansion/Fitting.java) checks the souvenir
+  pages. [Chimes](src/main/java/mansion/Chimes.java) gives the player all
+  the time they need for the last input.
+- [AfterHours](src/main/java/mansion/AfterHours.java) borrows the rematch
+  equipment and keeps the story packed away. [Games](src/main/java/mansion/Games.java)
+  reconstructs the same doors from the saved deal. [HideAndSeek](src/main/java/mansion/HideAndSeek.java)
+  deals distinct shapes from the room props so colour alone is never the clue.
 - [Art](src/main/java/mansion/Art.java) assembles one sheet on scene entry.
   [RoomView](src/main/java/mansion/RoomView.java) cuts the torch beam from
   the lit half of each plate. [RoomProps](src/main/java/mansion/RoomProps.java)
@@ -146,6 +200,9 @@ stickers and gold ribbons, even if you already finished that wing.
 - [NightWalk](src/test/java/mansion/NightWalk.java) plays through with button
   inputs. [HouseTest](src/test/java/mansion/HouseTest.java) also interrupts a
   catch and exercises damaged, newer and unwritable saves.
+  [WorkshopTest](src/test/java/mansion/WorkshopTest.java) tries the rooms
+  in reverse order and collects the 24 pins. [AfterHoursTest](src/test/java/mansion/AfterHoursTest.java)
+  checks the deals, the separate save and the memory game.
 
 ### Replay a complete game
 
@@ -163,10 +220,12 @@ cp="target/test-classes:target/classes:$(cat target/examples-classpath.txt)"
 out=$(mktemp -d target/mansion-run-XXXXXX)
 mkdir "$out/tests"
 javac --release 25 -cp "$cp" -d "$out/tests" "$mod"/src/{main,test}/java/mansion/*.java
+java -cp "$out/tests:$cp:$mod/src/main/resources" org.junit.platform.console.ConsoleLauncher \
+  execute --select-package mansion --fail-if-no-tests
 java -cp "$out/tests:$cp:$mod/src/main/resources" mansion.NightWalk > "$out/night.csv"
 java --enable-native-access=ALL-UNNAMED -Dopenggf.headless.gl=surfaceless-egl -cp "$cp" \
   com.openggf.mods.code.ExampleModCapture --rom s3k.gen --mod "$mod" --out "$out" \
-  --input-csv "$out/night.csv" --ticks "$(tail -1 "$out/night.csv" | cut -d, -f1)" \
+  --input-csv "$out/night.csv" --ticks "$((1 + $(tail -1 "$out/night.csv" | cut -d, -f1)))" \
   --every 3000 --width 400 --audio "$out/mix.wav"
 ```
 
@@ -180,6 +239,10 @@ to keep all 60 frames per second. Change `--width` to 320, 352, 528 or
 Pass `dodge` or `umbrella` to play the two routes through Swoosh’s catch,
 or `dust` to walk past the window and turn the torch. The three recordings
 begin with the same trip through the hall.
+
+Use `seek` for one shelf, `long` for the story followed by a Long Night,
+or `tour` for one continuous run with all 18 stickers, 24 pins, 30 stars
+and 13 hours. Keep the same input file when comparing widths.
 
 ## Art and sound
 
@@ -204,6 +267,13 @@ studies only. No concept pixels are included.
 | `manor.png` | Drew the moonlit house, trees, clouds and ironwork in layers on the pixel grid. |
 | `lettering.png` | Drew each capital and its bevel as an original outline, then finished the highlights, eyes and ruby in [Aseprite](tools/art/lettering.aseprite). The 224 × 98 sign uses 15 opaque colours. Export the visible layers at 1× to keep the blink inside the O. |
 | `album.png` | Drew a stitched album, brass clasps and ribbons, then made miniature versions of the rooms for the cutaway map. |
+
+[Keepsake](src/main/java/mansion/Keepsake.java) contains the original
+pixel drawings from the invitation. Both poses and the little star are
+drawn by hand, one character per pixel, and packed below the dust on the
+actor sheet. The brass plates, challenge pins and door frames are drawn
+in code. The shelf uses the loose objects from the rooms. All these
+additions use the same MIT licence.
 
 [ArrivalView](src/main/java/mansion/ArrivalView.java) uses the same artwork
 for the parts on the desk and the kitchen doorway. The cord and the shaft

@@ -98,6 +98,7 @@ final class Volley {
             case DUET -> hit == 1 || hit == 3 ? 2 : 0;
             case CLOCK -> hit == (t.key ? 1 : 0) ? (t.key ? 2 : 3) : 0;
         };
+        if (hit == 0 && t.rule == Games.Rule.AMBUSH) count = 1;
         if (count == 0) return false;
         // Leave enough room for the guest to make its next run. The
         // player can always run at least one safe lane from either wall.

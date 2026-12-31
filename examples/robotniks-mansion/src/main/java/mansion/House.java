@@ -13,7 +13,8 @@ import static mansion.Tug.Phase.*;
  */
 final class House {
     enum Page { TITLE, REPLACE, STORY, ROOM, ENCORE, PAUSE, MAP, LAB, FITTINGS, BOOK, CHALLENGE,
-        RESULTS, PHOTO, POSTCARD, BELL, HOW, SAVE_ERROR, LEAVE }
+        RESULTS, PHOTO, POSTCARD, BELL, HOW, SAVE_ERROR, LEAVE, EXTRAS, REPLACE_GAMES,
+        LONG_INTRO, DOORS, RUN, BREAK, SCORE, CABINET, SEEK }
     enum Line {
         INVITATION, PORTER, WATCH, SCARF, PART, HOSE, LID, SUPPER, CAKE, TEA,
         FOLIO, GOGGLES, SECOND, REEL, DUET, MIRROR, STOKER, WHEEL, KEY,
@@ -23,7 +24,8 @@ final class House {
     }
     enum Tip { NONE, LOOK, NEARER, HOLD, WAIT, GOLD, LEFT, RIGHT, DIG, KEEP, TAP, TURN, AGAIN,
         SECRET, SEARCH, SPARKLE, NEXT, UP, LID, LOCKED, BACK, TO_LAB, CAUGHT, FOIL, FLEE, ROLL, STILL, DUCK,
-        CHARGE, BOTH, HELP, GLASS, KEY, DODGE, RING, BAIT, SNAP, FITTING, LISTEN, MOVED }
+        CHARGE, BOTH, HELP, GLASS, KEY, DODGE, RING, BAIT, SNAP, FITTING, LISTEN, MOVED,
+        STUDY, FIND, OOPS, SPOTTED, DONE }
     // Driver SFX queue numbers, all from the running S3&K game.
     static final int RING = 0x33, SKID = 0x36, BUBBLE = 0x38, FLASH_SOUND = 0x42, SPIN = 0x3c,
             GRAB = 0x4a, POP_SOUND = 0x63, CLICK = 0x5b, PAGE = 0x56,
@@ -46,6 +48,8 @@ final class House {
     private Visit suspended;
     private record Visit(int x, int facing, int speed, int clock, Tip toast, int tipTicks, int shine, int glow, int missTime, int card) { }
     final ModSaveSlot<Journal> slot;
+    private ModSaveSlot<?> retrySlot;
+    final AfterHours after;
     Journal journal;
     ModSaveLoadResult.Status status;
     Page page, parent, interrupted;
@@ -77,10 +81,11 @@ final class House {
         journal = read.value().orElse(null);
         hasSave = journal != null;
         if (!hasSave) journal = new Journal();
+        after = new AfterHours(this, storage);
         open(Page.TITLE, 0);
     }
 
-    private void open(Page target, int choice) {
+    void open(Page target, int choice) {
         page = target;
         cursor = choice;
         age = 0;
@@ -100,23 +105,33 @@ final class House {
             saveTime = 58;
         } else {
             mustReplace = !slot.writable();
-            interrupted = page;
-            interruptedCursor = cursor;
-            open(Page.SAVE_ERROR, 0);
+            failed(slot);
         }
     }
 
+    void failed(ModSaveSlot<?> owner) {
+        retrySlot = owner;
+        interrupted = page;
+        interruptedCursor = cursor;
+        open(Page.SAVE_ERROR, 0);
+    }
+
+    boolean gameWrite() { return retrySlot == after.slot; }
+
     private void resumeSave(boolean retry) {
-        if (retry && !slot.retry().saved()) {
-            mustReplace = !slot.writable();
+        if (retry && !retrySlot.retry().saved()) {
+            if (!gameWrite()) mustReplace = !slot.writable();
             sound = CLUNK;
             return;
         }
         if (retry) {
-            mustReplace = false;
-            status = ModSaveLoadResult.Status.VALID;
+            if (!gameWrite()) {
+                mustReplace = false;
+                status = ModSaveLoadResult.Status.VALID;
+            }
             saveTime = 58;
         }
+        retrySlot = null;
         open(interrupted, interruptedCursor);
     }
 
@@ -185,9 +200,12 @@ final class House {
     }
 
     boolean canBuy() { return journal.canBuy(); }
-    boolean playing() { return page == Page.ROOM || page == Page.ENCORE; }
+    boolean playing() { return page == Page.ROOM || page == Page.ENCORE || page == Page.RUN; }
+    boolean active() { return playing() || page == Page.SEEK; }
+    int gear() { return page == Page.RUN ? Journal.WHEEL : journal.gear; }
+    boolean hose() { return gear() >= Journal.HOSE; }
     Room place() {
-        return page == Page.ENCORE ? encore(practice.guest) : journal.room;
+        return tug == practice ? encore(practice.guest) : journal.room;
     }
 
     static Room encore(Tug.Guest guest) {
@@ -202,7 +220,7 @@ final class House {
             case CLOCK -> Room.TOWER;
         };
     }
-    boolean lit() { return page != Page.ENCORE && journal.clear(journal.room); }
+    boolean lit() { return tug == live && journal.clear(journal.room); }
     boolean atLeft() { return x < 54; }
     boolean atRight() { return x > 419; }
     boolean atSecret() {
@@ -266,7 +284,8 @@ final class House {
             case FLASH, PULL -> tipTicks > 0 && !tug.canHeave() ? toast : Tip.NONE;
             case CROSS -> Tip.TURN;
             case SLIP -> toast;
-            case SIP, POP, CAUGHT -> tug.lid ? Tip.LID : tug.key ? Tip.KEY : tug.gold ? Tip.FOIL : Tip.CAUGHT;
+            case SIP, POP, CAUGHT -> page == Page.RUN ? Tip.CAUGHT
+                    : tug.lid ? Tip.LID : tug.key ? Tip.KEY : tug.gold ? Tip.FOIL : Tip.CAUGHT;
             default -> Tip.NONE;
         };
     }
@@ -277,7 +296,7 @@ final class House {
     void tap(MenuLayout menu, int x, int y) {
         int previous = cursor;
         int row = switch (page) {
-            case TITLE -> menu.title.hit(x, y, hasSave ? 4 : 3);
+            case TITLE -> menu.title.hit(x, y, hasSave ? 5 : 4);
             case PAUSE -> menu.pause.hit(x, y, arrival.staged() ? 4 : 6);
             case LAB -> menu.lab.hit(x, y, 5);
             case FITTINGS -> {
@@ -322,7 +341,7 @@ final class House {
                 yield choice;
             }
             case STORY, HOW, PHOTO, POSTCARD, BELL -> cursor;
-            default -> -1;
+            default -> after.tap(menu, x, y);
         };
         if (row >= 0) cursor = row;
         step(0, row >= 0 ? A : 0, 0);
@@ -356,9 +375,9 @@ final class House {
         if (!playing() && (yes || back)) sound = back ? PAGE : GRAB;
         switch (page) {
             case TITLE -> {
-                cycle(direction, hasSave ? 4 : 3);
+                cycle(direction, hasSave ? 5 : 4);
                 // A second Back after closing the guide must not eject the player.
-                if (back) cursor = hasSave ? 3 : 2;
+                if (back) cursor = hasSave ? 4 : 3;
                 else if (yes) {
                     if (hasSave && cursor == 0) continueNight();
                     else switch (cursor - (hasSave ? 1 : 0)) {
@@ -367,7 +386,8 @@ final class House {
                             else start();
                         }
                         case 1 -> subpage(Page.HOW, 0);
-                        case 2 -> open(Page.LEAVE, 0);
+                        case 2 -> after.enter();
+                        case 3 -> open(Page.LEAVE, 0);
                     }
                 }
             }
@@ -393,10 +413,13 @@ final class House {
                 else if (chimes.step(this, held, yes)) show(Line.BED);
             }
             case ROOM -> play(held, pressed);
-            case ENCORE -> {
+            case ENCORE, RUN -> {
                 clock++;
                 if (tipTicks > 0) tipTicks--;
-                if (back || (pressed & START) != 0) endPractice(false);
+                if (back || (pressed & START) != 0) {
+                    if (page == Page.RUN) after.pause();
+                    else endPractice(false);
+                }
                 else if (tug.phase == HIDDEN) {
                     if (!waitRelease && (held & ACTION) != 0) {
                         tug.begin(x, face);
@@ -538,6 +561,8 @@ final class House {
                     }
                 } else if (yes) photo();
             }
+            case EXTRAS, REPLACE_GAMES, LONG_INTRO, DOORS, BREAK, SCORE, CABINET, SEEK ->
+                    after.step(direction, (repeated & (UP | DOWN)) != 0, back, (pressed & START) != 0, yes);
             case LEAVE -> { }
         }
         if (playing()) {
@@ -584,16 +609,32 @@ final class House {
     // checkpoints, currency, room visits or rings change during the rematch.
     private void startPractice() {
         suspended = new Visit(x, face, speed, clock, toast, tipTicks, shine, glow, missTime, card);
+        stage(Tug.Guest.values()[spreads[cursor]], Page.ENCORE, journal.gear, journal.fitting);
+    }
+
+    void startRun(Tug.Guest guest, Games.Rule rule) {
+        stage(guest, Page.RUN, Journal.WHEEL, Fitting.BARE);
+        tug.dare(rule);
+        sound = DOOR;
+    }
+
+    void endRun() {
+        tug = live;
+        props = furniture;
+        card = 0;
+        waitRelease = true;
+    }
+
+    private void stage(Tug.Guest guest, Page target, int gear, Fitting fitting) {
         tug = practice;
         props = rehearsal;
-        Tug.Guest guest = Tug.Guest.values()[spreads[cursor]];
-        tug.hide(encore(guest), guest, 240, false, journal.gear, false);
-        tug.equip(journal.fitting);
+        tug.hide(encore(guest), guest, 240, false, gear, false);
+        tug.equip(fitting);
         x = 142;
         face = 1;
         speed = clock = tipTicks = shine = glow = missTime = 0;
         waitRelease = true;
-        open(Page.ENCORE, cursor);
+        open(target, cursor);
         card = place().boss() ? ENTRANCE : 0;
         props.set(place());
     }
@@ -676,7 +717,7 @@ final class House {
         waitRelease = tug.phase == HIDDEN;
     }
 
-    private void subpage(Page target, int initial) {
+    void subpage(Page target, int initial) {
         parent = page;
         parentCursor = cursor;
         open(target, initial);
@@ -693,7 +734,7 @@ final class House {
         subpage(Page.MAP, journal.open(next) ? lastRoom : rooms.length);
     }
 
-    private void cycle(int direction, int count) {
+    void cycle(int direction, int count) {
         if (direction != 0) {
             cursor = Math.floorMod(cursor + direction, count);
             sound = CLICK;
@@ -824,6 +865,10 @@ final class House {
         x = tug.sonic;
         position = x * 16;
         face = tug.side;
+        if (before == DODGE && tug.phase != DODGE && tug.volley.loose() && page == Page.RUN) {
+            after.hit(false);
+            if (page != Page.RUN) return;
+        }
         if (before == DODGE && tug.phase != DODGE && tug.volley.loose() && page == Page.ROOM) {
             // Keep the checkpoint valid even during a chance to retrieve
             // the last ring. Rematches cannot spend the real night's rings.
@@ -866,10 +911,12 @@ final class House {
                 case POP -> sound = POP_SOUND;
                 case CAUGHT -> {
                     if (page == Page.ENCORE) endPractice(true);
+                    else if (page == Page.RUN) after.caught();
                     else caught();
                 }
                 case ESCAPED -> {
                     if (page == Page.ENCORE) endPractice(false);
+                    else if (page == Page.RUN) after.hit(true);
                     else escaped();
                 }
                 case HIDDEN -> say(tug.guest == Tug.Guest.CLOCK ? Tip.CHARGE

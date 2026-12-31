@@ -15,14 +15,15 @@ final class MenuLayout {
 
     final int width, middle, arrow;
     final boolean touch, compact;
-    final Rows title, pause, lab, confirm, results;
+    final Rows title, pause, lab, confirm, results, games;
 
     MenuLayout(int width, boolean touch) {
         this.width = width;
         this.touch = touch;
         middle = width / 2;
         compact = touch && width < 480;
-        title = new Rows(touch ? Math.max(middle - 78, 164) : middle - 78, 118, 18, 111);
+        title = new Rows(touch ? Math.max(middle - 78, 164) : middle - 78, 116, 16, 111);
+        games = new Rows(middle, 58, 24, compact ? Math.min(158, width - 122) : 170);
         pause = new Rows(middle, 60, 22, 135);
         lab = new Rows(compact ? middle : middle - 146 + 111 / 2, 148, 16, 111);
         int lane = touch ? Math.max(111, width - 210) : width;
@@ -40,6 +41,32 @@ final class MenuLayout {
     }
     boolean confirmHit(int x, int y) { return Math.abs(x - middle) <= 55 && y >= 169 && y < 202; }
     boolean arrowHit(int x, int y) { return Math.abs(Math.abs(x - middle) - arrow) < 17 && y >= 31 && y < 72; }
+
+    int doorX(int i) { return middle + (i == 0 ? -1 : 1) * (compact ? 46 : 61); }
+    int doorHit(int x, int y, boolean finalDoor) {
+        if (y < 33 || y >= 120) return -1;
+        if (finalDoor) return Math.abs(x - middle) <= 43 ? 0 : -1;
+        for (int i = 0; i < 2; i++) if (Math.abs(x - doorX(i)) <= 43) return i;
+        return -1;
+    }
+    int cabinetW() { return compact ? Math.min(48, (width - 112) / 5) : 54; }
+    int cabinetH() { return compact ? 41 : 49; }
+    int cabinetX(int i) { return middle + (i % 5 - 2) * cabinetW(); }
+    int cabinetY(int i) { return 31 + (i / 5) * cabinetH(); }
+    int roomHit(int x, int y) {
+        for (int i = 0; i < 10; i++) {
+            if (Math.abs(x - cabinetX(i)) <= cabinetW() / 2 && y >= cabinetY(i)
+                    && y < cabinetY(i) + cabinetH()) return i;
+        }
+        return -1;
+    }
+    int stepWidth() { return compact ? Math.min(42, (width - 116) / 6) : 46; }
+    int itemX(HideAndSeek game, int i) { return middle + game.position(i) * stepWidth() / 2; }
+    int objectHit(HideAndSeek game, int x, int y) {
+        if (Math.abs(y - 81) <= 30)
+            for (int i = 0; i < game.places(); i++) if (Math.abs(x - itemX(game, i)) <= stepWidth() / 2) return i;
+        return -1;
+    }
 
     static int floor(House h) {
         int room = h.cursor == h.rooms.length ? h.lastRoom : h.cursor;
