@@ -17,6 +17,12 @@ under the matching area heading; see the
   land the last hit. On widescreen his ship flies all the way off screen
   after each hit and comes back on time. Races keep the old flight path.
   Thanks to MILES for reporting both problems!
+- **Sonic 1** now skips Special Stages you’ve already beaten. In **Sonic 1**
+  and **Sonic 2**, loading a save picks up at the right Special Stage again.
+  Your old saves still work too. Thanks to SuperSpongy for reporting this!
+- On **Sonic 1**’s TRY AGAIN screen, the words are back and Eggman juggles
+  the right Chaos Emeralds in their proper colours. Thanks to SuperSpongy!
+
 - The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
   Thanks to MILES for spotting this!
 - In **Sonic 2**, rewinding to before the Death Egg Robot stomps or explodes
