@@ -5,7 +5,7 @@ sharing a level. It separates the work already on `next` from what still
 needs a playthrough and the ideas under consideration. See the
 [development changelog](CHANGELOG.0.9.prerelease.md) for changes as they land.
 
-The [0.8 roadmap](docs/project/v0.8-roadmap.md) records the previous release plan.
+The [0.8 roadmap](docs/project/v0.8-roadmap.md) tracks maintenance on `develop`.
 0.7 shipped as 0.7.20261105, re-scoped: the [0.7 campaign roadmap](docs/project/v0.7-roadmap.md)
 milestones it did not meet moved to 0.8 as accepted limitations (see the
 [release summary](docs/changelog/v0.7-release-summary.md#known-limitations-and-release-status)).
