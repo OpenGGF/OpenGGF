@@ -12,7 +12,8 @@ and are part of this branch too. Add entries under the matching area heading; se
   next team member. On touchscreens the extra buttons appear in mod scenes,
   modded levels and Heroes mode. A, B and C still jump in the original games.
 - Turn on **Input visualiser** in **Settings > Display > HUD** to see which
-  buttons player one is holding on a six-button pad as you play or watch a replay.
+  buttons player one is holding as you play or watch a replay. The pad from
+  the OpenGGF videos now has a smaller row of X, Y and Z buttons above A, B and C.
 - On a variable refresh rate display with interpolation off, frames are shown at
   even intervals once OpenGGF detects that the display follows the game. The
   performance panel (and Ctrl+P) shows the measured swap interval and the VRR
