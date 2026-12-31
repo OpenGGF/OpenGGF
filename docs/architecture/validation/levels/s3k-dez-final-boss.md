@@ -954,3 +954,19 @@ loc_6310 (sonic3k.asm:7788-7796). The first stage object pass follows
 at loc_6468 (sonic3k.asm:7880-7885).
 The same test covers both Doomsday choices and Hydrocity Act 1.
 It stops before the fight ends and leaves the separate route checks in place.
+
+## Boss explosion art
+
+The fingers, the core and the escape sequence all use the same renderer.
+`TestS3kBossExplosionArt` loads the final arena and checks that the renderer
+tracks the patterns at `$500` when loc_7FEC6 (sonic3k.asm:171146-171151)
+loads them. A separate capture checked visible bursts in normal play and
+Boss Rush at 320 and 400 pixels, including a rewind in normal play.
+
+## Escape ship
+
+`TestDezCoreExplosions` checks the final hit before and after a rewind
+for both Robotnik and Egg Robo. It checks when the ship can take damage,
+when it returns and when it leaves at the end. The width cases cover
+320, 352, 400, 528 and 800 pixels, including a published race at 800.
+See the [widescreen exception](../../../S3K_KNOWN_DISCREPANCIES.md#death-egg-escape-ship-on-widescreen).

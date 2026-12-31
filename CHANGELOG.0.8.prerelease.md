@@ -8,6 +8,15 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 3 & Knuckles**, you can now see the explosions when you break
+  the giant robot’s fingers in **Death Egg** and when you beat it. Thanks
+  to MILES for spotting the missing finger explosions! We also fixed missing
+  explosions in **Launch Base**, **Lava Reef**, **Sky Sanctuary** and the
+  earlier **Death Egg Act 2** fight.
+- In the chase after the giant robot, Eggman now looks beaten when you
+  land the last hit. On widescreen his ship flies all the way off screen
+  after each hit and comes back on time. Races keep the old flight path.
+  Thanks to MILES for reporting both problems!
 - The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
   Thanks to MILES for spotting this!
 - In **Sonic 2**, rewinding to before the Death Egg Robot stomps or explodes

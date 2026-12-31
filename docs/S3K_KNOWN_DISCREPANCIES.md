@@ -331,6 +331,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 34. [Moving rings during an interrupted object pass](#moving-rings-during-an-interrupted-object-pass) — Hardware limit
 35. [Detached poses and boss art](#detached-poses-and-boss-art) — Engine feature
 36. [Cutscene control](#cutscene-control) — Engine feature
+37. [Death Egg escape ship on widescreen](#death-egg-escape-ship-on-widescreen) — Engine feature
 
 ---
 
@@ -1297,6 +1298,23 @@ LRZ's seamless act rebase and DEZ's escape, then resets with fresh zone state.
 The native 320px LRZ arrival matches all 600 pre-change CSV rows; the 800px
 arrival matches the same gameplay rows with camera X exactly 240 pixels left.
 This is engine regression evidence, not a new native parity certification.
+
+## Death Egg escape ship on widescreen
+
+**Kind:** Engine feature
+
+After a hit, loc_80264 (sonic3k.asm:171480-171498) lets the camera
+catch up to the ship at `$100` pixels. After the last hit, loc_802C0
+(sonic3k.asm:171515-171523) retires it past `$180`. Both distances assume
+a 320-pixel picture. At 800 pixels the player could see the whole turn
+and watch the defeated ship disappear in mid-air.
+
+In campaign, practice and Boss Rush, `DezFinalEscapeShip` travels the
+extra distance to the right edge in the same time, in both Native and
+Edge modes. Its hit box travels with it. The original motion still sets
+the return and departure times. Published races and their replays keep
+the original positions and removal point at every width for compatibility
+with the 0.8 racing build. The explosions and beaten face appear in all modes.
 
 ## SSZ Act 2 Widescreen Background Columns
 
