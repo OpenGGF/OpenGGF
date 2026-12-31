@@ -199,7 +199,9 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
                     : !linked && (source != GameServices.level() || LevelFrameRuntimeAccess.onRunwayStrip(source));
             if (opened && start < 0) {
                 assertEquals(id, driver.restStopSplitId());
-                if (!linked && source == GameServices.level()) com.openggf.level.RunwayGroundCheck.departure(id);
+                if (!linked && source == GameServices.level()) {
+                    com.openggf.level.RunwayGroundCheck.departure(id, driver.exitExtensionX());
+                }
                 input.handleKeyEvent(jump, GLFW_RELEASE);
                 start = i;
                 ringsAtOpening = driver.handle.playerRings();

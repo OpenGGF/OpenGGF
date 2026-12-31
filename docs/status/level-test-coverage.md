@@ -150,6 +150,11 @@ attacks and recovery, exits, linked retries, flight fuel and record isolation.
 assisted hits. `TestBossRushHardInputs` replays recorded button presses
 from a cold launch through results, including both halves of each linked
 fight. Run all legal choices with `-Dopenggf.test.allBossRushInputs=true`.
+At 800 pixels, the Hill Top exit can keep part of the native hillside
+in view after the first wrap. Check those columns against the original
+map and the repeated floor against its donor bank. The Normal regression
+`TestBossRushIsland.wideFlyingBatteryApproachKeepsTheRotatingPlatformsOutOfTheRunway`
+crosses from Launch Base to the cage fight at the same width.
 These runs leave stock cartridge coverage and hands-on balance checks
 as separate obligations.
 

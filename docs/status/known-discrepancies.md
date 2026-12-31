@@ -1327,12 +1327,18 @@ A known cosmetic consequence at widescreen: when the camera is locked at `maxX`,
 `TestRightBoundary` pins the pure-function math; `TestPlayableSpriteMovement.rightLevelBoundaryIsViewportIndependentAtWidescreen` drives `doLevelBoundary` with a 528px camera and asserts the clamp still lands at the native level edge.
 
 The free-running strip between hosted encounters has a separate boundary.
-Its terrain repeats across the whole visible width. The camera maximum is
-the strip end minus that width, so the movement clamp adds the same width
-back. Adding 320 there could stop a runner before the next wrap on an
-800-pixel screen. Ordinary levels, active arenas and supply rooms keep
-their own walls. `TestBossRushIsland.hardThroughResults` exercises the
-transfers with `-Dopenggf.test.trackWidth=800`.
+The last visible left edge is the strip end minus the viewport width.
+`LevelRunway.releaseBounds` converts that edge to the native camera
+coordinate before setting the movement wall. Treating the visible edge
+as the native one could stop a runner before the first wrap at 800 pixels.
+Ordinary levels, active arenas and supply rooms keep their own walls.
+
+The incoming room can run its first sprite pass before the approach
+is visible. Keep placements behind the entrance deferred through that
+pass. Otherwise the rotating platform in Flying Battery can push the
+runner backwards before the cage fight. The live approach takes over
+placement filtering when the new room appears. Its arena trigger returns
+the native ground and objects to the fight.
 
 ---
 

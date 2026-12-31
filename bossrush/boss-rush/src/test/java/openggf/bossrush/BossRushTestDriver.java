@@ -117,6 +117,10 @@ public final class BossRushTestDriver implements ModScene {
         return route.get(index).linked();
     }
 
+    public int exitExtensionX() {
+        return run.splits().getLast().encounter().departure().bank().extensionX();
+    }
+
     public static BossRushTestDriver cartridges(String characterCode, String... ids) {
         var character = java.util.Arrays.stream(BossRushSettings.Character.values())
                 .filter(option -> option.code.equals(characterCode)).findFirst().orElseThrow();

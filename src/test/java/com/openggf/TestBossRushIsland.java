@@ -1036,6 +1036,12 @@ class TestBossRushIsland extends BossRushClassicRoute {
         });
     }
 
+    @Test
+    void wideFlyingBatteryApproachKeepsTheRotatingPlatformsOutOfTheRunway() throws Exception {
+        withViewport(800, HEIGHT, () -> play("sonic",
+                BossRushTestDriver.cartridges("sonic", "LBZ2", "BEAM", "FBZ1").withPitStops("OFF")));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"sonic", "tails", "knuckles"})
     void uninterrupted(String character) throws Exception {
