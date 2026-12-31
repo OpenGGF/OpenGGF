@@ -737,7 +737,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return -1;
 	}
 
-	static String buildWindowTitle() {
+	public static String buildWindowTitle() {
 		return "OpenGGF " + AppVersion.get();
 	}
 

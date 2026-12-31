@@ -1,5 +1,6 @@
 package com.openggf.debug;
 
+import com.openggf.DisplayDriverDiagnostics;
 import com.openggf.configuration.KeyChord;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -179,6 +180,13 @@ public class DebugOverlayManager {
 
     private void copyPerformanceStatsToClipboard() {
         StringBuilder sb = new StringBuilder();
+
+        String card = DisplayDriverDiagnostics.card();
+        sb.append("Graphics: ").append(card.isBlank() ? "unknown" : card).append('\n');
+        sb.append(com.openggf.Engine.buildWindowTitle()).append('\n');
+        sb.append("OS: ").append(System.getProperty("os.name", "unknown")).append(' ')
+                .append(System.getProperty("os.version", "unknown")).append(" (")
+                .append(System.getProperty("os.arch", "unknown")).append(")\n\n");
 
         // Performance profiler stats
         ProfileSnapshot snapshot = GameServices.profiler().getSnapshot();
