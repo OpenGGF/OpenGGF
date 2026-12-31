@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.GameServices;
+import com.openggf.game.crash.PitStopReport;
 import com.openggf.game.internal.NativeArenaCameraFraming;
 import com.openggf.game.mutators.MonitorContent;
 import com.openggf.graphics.PaletteUploadPresentation;
@@ -349,7 +350,7 @@ public final class RunwayStop {
             sampled = true;
             sample = PitStopRecorder.begin(graphics, level.gameModule.getGameId().code()
                     + " zoneIndex=" + level.getCurrentZone() + " act=" + (level.getCurrentAct() + 1)
-                    + " left=" + left() + " floor=" + floorY());
+                    + " left=" + left() + " floor=" + floorY(), PitStopReport::write);
         }
         try {
             if (!shader) graphics.setUseSpritePriorityShader(true);

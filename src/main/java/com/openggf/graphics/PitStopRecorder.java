@@ -1,15 +1,9 @@
 package com.openggf.graphics;
 
-import com.openggf.game.crash.CrashReportFile;
-import com.openggf.version.AppVersion;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import java.util.logging.Logger;
+import java.util.function.ObjIntConsumer;
 
 import static com.openggf.platform.gl.GL.*;
 
@@ -19,21 +13,23 @@ public final class PitStopRecorder implements GLCommandable {
     private final int number = reports;
     private final GraphicsManager graphics;
     private final String scene;
+    private final ObjIntConsumer<String> report;
     private final Set<String> paths = new LinkedHashSet<>();
     private int queued, missing, noPalette, draws;
     private int previousError, setupError, drawError;
     private String state;
 
-    private PitStopRecorder(GraphicsManager graphics, String scene) {
+    private PitStopRecorder(GraphicsManager graphics, String scene, ObjIntConsumer<String> report) {
         this.graphics = graphics;
         this.scene = scene;
+        this.report = report;
     }
 
     // Queue both markers even when every lookup misses and no batch is emitted.
-    public static PitStopRecorder begin(GraphicsManager graphics, String scene) {
+    public static PitStopRecorder begin(GraphicsManager graphics, String scene, ObjIntConsumer<String> report) {
         if (reports >= 10 || isEmbedded()) return null;
         reports++;
-        var sample = new PitStopRecorder(graphics, scene);
+        var sample = new PitStopRecorder(graphics, scene, report);
         graphics.registerCommand((x, y, w, h) -> {
             sample.previousError = glGetError();
             graphics.pitStopDraw = sample;
@@ -88,8 +84,7 @@ public final class PitStopRecorder implements GLCommandable {
 
     @Override public void execute(int x, int y, int width, int height) {
         discard();
-        var text = "OpenGGF " + AppVersion.get()
-                + "\nGPU=" + glGetString(GL_RENDERER) + "\nOpenGL/driver=" + glGetString(GL_VERSION)
+        var text = "GPU=" + glGetString(GL_RENDERER) + "\nOpenGL/driver=" + glGetString(GL_VERSION)
                 + "\n" + scene + " picture=" + width + "x" + height
                 + "\ntiles queued=" + queued + " skipped=" + (missing + noPalette)
                 + " missingAtlas=" + missing + " missingPalette=" + noPalette
@@ -98,12 +93,6 @@ public final class PitStopRecorder implements GLCommandable {
                 + (draws == 0 ? " draw=n/a" : " setup=0x" + Integer.toHexString(setupError)
                         + " draw=0x" + Integer.toHexString(drawError))
                 + "\n" + (state == null ? state() : state) + "\n";
-        try {
-            var directory = Files.createDirectories(CrashReportFile.DEFAULT_DIRECTORY);
-            Files.writeString(directory.resolve("pit-stop-" + System.currentTimeMillis() + "-" + number + ".txt"),
-                    text, StandardOpenOption.CREATE_NEW);
-        } catch (IOException | SecurityException failure) {
-            Logger.getLogger(PitStopRecorder.class.getName()).warning("Could not save pit stop report");
-        }
+        report.accept(text, number);
     }
 }
