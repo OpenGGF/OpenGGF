@@ -1,21 +1,12 @@
 package com.openggf.tests;
 
 import com.openggf.game.rules.GameRules;
-import com.openggf.game.PlayableEntity;
-import com.openggf.graphics.GLCommand;
-import com.openggf.level.objects.ObjectInstance;
-import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.SolidObjectParams;
-import com.openggf.level.objects.SolidObjectProvider;
-import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SidekickCpuController;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -32,6 +23,35 @@ class TestSidekickCpuControllerLevelStart {
     @AfterEach
     void tearDown() {
         TestEnvironment.resetAll();
+    }
+
+    @Test
+    void reloadedChainUsesOneSpawnAnchorEvenNearTheLeftEdge() {
+        var sonic = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
+        AbstractPlayableSprite leader = sonic;
+        var team = new java.util.ArrayList<TestableTailsSprite>();
+        for (int i = 0; i < 3; i++) {
+            var follower = new TestableTailsSprite("tails_p" + (i + 2), (short) 0, (short) 0);
+            follower.setCpuControlled(true);
+            var cpu = new SidekickCpuController(follower, leader);
+            cpu.setSidekickCount(3);
+            follower.setCpuController(cpu);
+            team.add(follower);
+            leader = follower;
+        }
+        sonic.setCentreX((short) 0x2600);
+        for (var follower : team) follower.getCpuController().update(1);
+        // A donated team has no native P2 placement step. Reuse the same
+        // controllers, as a full act reload does, with a new leader position.
+        sonic.setCentreX((short) 0x50);
+        sonic.setCentreY((short) 0xFC);
+        for (var follower : team) follower.getCpuController().reset();
+        for (var follower : team) {
+            follower.getCpuController().update(1);
+            assertEquals(0x30, follower.getCentreX(), follower.getCode());
+            assertEquals(0x100, follower.getCentreY(), follower.getCode());
+        }
+        assertEquals(0x30, team.get(1).getCentreX(ROM_FOLLOW_DELAY_FRAMES));
     }
 
     @Test

@@ -1,18 +1,27 @@
 # OpenGGF 0.9.prerelease — Development changelog
 
-Unreleased. Changes on `next` since [0.8.20261226](CHANGELOG.0.8.md). Fixes made on
+Unreleased. Changes on `next` since [0.8.20261229.1](CHANGELOG.0.8.md). Fixes made on
 `develop` for the next 0.8 update are in [its own changelog](CHANGELOG.0.8.prerelease.md)
 and are part of this branch too. Add entries under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
 ## Playing
 
+- In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and
+  Knuckles to the cartridge’s own Special Stages to earn Chaos Emeralds.
 - Both players can bind **X, Y and Z** in **Settings > Controls**. Mods can use
   all six buttons. In Heroes mode, press X or Z to switch to the previous or
   next team member. On touchscreens the extra buttons appear in mod scenes,
   modded levels and Heroes mode. A, B and C still jump in the original games.
+- Mushroom Hill Act 1 in standalone Sonic & Knuckles skips the rival scene
+  and its artwork. Loading the act used to try to read the missing Sonic 3
+  cartridge. Knuckles still has his own intro.
+- Leave **Sonic & Knuckles** at the title screen for 18 seconds to see
+  Knuckles in Mushroom Hill. Sonic takes over for Flying Battery, Sandopolis
+  and a Special Stage. Press Start to return to the title.
 - Turn on **Input visualiser** in **Settings > Display > HUD** to see which
-  buttons player one is holding on a six-button pad as you play or watch a replay.
+  buttons player one is holding as you play or watch a replay. The pad from
+  the OpenGGF videos now has a smaller row of X, Y and Z buttons above A, B and C.
 - On a variable refresh rate display with interpolation off, frames are shown at
   even intervals once OpenGGF detects that the display follows the game. The
   performance panel (and Ctrl+P) shows the measured swap interval and the VRR
@@ -32,6 +41,9 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Modding and tools
 
+- Paint several poses for a playable skin with the [Creator Kit](docs/modding/quickstarts/playable-skin.md).
+  Give `ggfmod skin template` a list such as `--frame 1,2`, then use `ggfmod skin pack`
+  to turn your drawings into one checked JAR. Your reference pictures stay out of the pack.
 - Make your own levels, sprites and mods in the
   [level editor](docs/guide/creating/level-editor.md):
   - Draw animated sprites in the new
@@ -57,18 +69,25 @@ and are part of this branch too. Add entries under the matching area heading; se
     background, and a copy keeps its moving tiles. The project hub keeps your last five
     saves and recovers unsaved work after a crash. If another editor or a sync program
     changed a project since you opened it, your save leaves that file alone and asks what
-    to do. A stock level you edit in place is guarded the same way.
+    to do. A stock level you edit in place is guarded the same way. Moving a project
+    to Trash also keeps a new save that arrives during the move.
   - Share a level as one file with a cover picture. A friend drops it on the
     window and plays. Later it starts from **Play** in **Mods**, and New Game stays
     the original game. Bundle several levels into a campaign, add your own music, and
     share single sprites too.
   - Title cards show the name of your level in any alphabet. Levels that share a
     name are the acts of one zone.
-- Sonic 3 & Knuckles campaigns made in the editor go on after their second level.
+- Levels made from a template keep their goal sign in later acts of Sonic 1
+  and Sonic 2 campaigns. If the sign was missing in an older bundle, share it
+  again from the editor. Sonic 3 & Knuckles campaigns go on after their second level.
 - Custom levels show spikes, springs and badniks in Sonic 2 and Sonic 3 & Knuckles
   with their usual colours.
 - The questions of the setup guide can be answered with the keys or a controller
   while the mouse rests on them.
+- Starting or replaying an input recording could leave the screen black
+  while the level played on. You can now see the level in both cases,
+  even after changing the aspect ratio. The stop message clears when you
+  leave the game and the playback panel leaves the score visible.
 - Accented capital letters are as tall as plain ones in menus.
 - Custom Sonic 3 & Knuckles levels keep their score labels and terrain colours
   when they load while another level is still fading in.
@@ -82,8 +101,8 @@ and are part of this branch too. Add entries under the matching area heading; se
   - Two desktop players can pair controllers without giving a mod network access.
   - Android 14 and later can import Java mods prepared with the
     [converter](android/README.md#import-a-mod). Android 10 to 13 accept data packs.
-  - The code-mod **Marketplace** has no feed. No build includes one, and the isolated player
-    makes no request for it.
+  - The isolated player has no **Marketplace** feed and makes no request for it.
+    The standard player still offers [signed Marketplace mods](docs/modding/installing-mods.md).
 - Start an OpenGGF project from a Sonic 3 A.I.R. mod you made with
   [`ggfmod import-air`](docs/modding/ggfmod.md#start-from-a-sonic-3-air-mod-you-made).
   It carries over replacement music, redrawn characters and monitors, then lists
@@ -96,5 +115,7 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Maintenance and release preparation
 
-- Brought `next` up to 0.8.20261226 and the fixes on `develop` after it. The entries
+- Brought `next` up to 0.8.20261229.1 and the fixes on `develop` after it. The entries
   previously listed here shipped in 0.8 and are in [its changelog](CHANGELOG.0.8.md).
+- A failed scan for Sonic 3 & Knuckles level data no longer leaves the
+  wrong table addresses in memory for the next cartridge.

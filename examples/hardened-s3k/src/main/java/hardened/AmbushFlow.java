@@ -31,6 +31,7 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
     private final EncounterState encounter;
     private final Canvas canvas;
     private final ModMessages messages;
+    private final String unavailable;
     private Level installedLevel;
     private Screen screen = Screen.ENTRY;
     private int presentationTicks;
@@ -39,10 +40,11 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
     private boolean freshRetry;
     private InputHandler liveInput;
 
-    AmbushFlow(EncounterState encounter, Canvas canvas, ModMessages messages) {
+    AmbushFlow(EncounterState encounter, Canvas canvas, ModMessages messages, String unavailable) {
         this.encounter = encounter;
         this.canvas = canvas;
         this.messages = messages;
+        this.unavailable = unavailable;
     }
     private String t(String id) { return messages != null ? messages.text(id) : id; }
     private String t(String id, Map<String, ?> args) { return messages != null ? messages.text(id, args) : id; }
@@ -68,7 +70,11 @@ public final class AmbushFlow implements GameplayFrameController, RewindSnapshot
             boolean nativePost = level != null && level.getObjects().stream().anyMatch(spawn ->
                     spawn.objectId() == 0x34 && spawn.subtype() == EncounterPlan.POST_INDEX
                     && spawn.x() == EncounterPlan.POST_X && spawn.y() == EncounterPlan.POST_Y);
-            if (nativePost) change(Screen.ENTRY);
+            // Launchers may skip the title. Keep an unsupported session out of play there too.
+            if (unavailable != null) {
+                encounter.abort(unavailable);
+                change(Screen.FAILED);
+            } else if (nativePost) change(Screen.ENTRY);
             else {
                 encounter.abort("result.abort.checkpoint");
                 change(Screen.FAILED);

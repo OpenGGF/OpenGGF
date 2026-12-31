@@ -473,6 +473,8 @@ public final class WwzPlayerProfile implements CdZonePlayerProfile {
      * it kills; the hurt hook clears the charge, pole bits and move lock first.
      */
     public static void hurtPlayer(AbstractPlayableSprite player, int sourceX) {
+        // Sonic CD has no Super form. A borrowed one keeps its rings and takes no damage.
+        if (player.isSuperSonic()) return;
         // .ClearShield / FindObjSlot: with rings and no shield the hit scatters them
         // (object $11); with neither it reaches .CheckKill (Player Object Collision.asm:240-249).
         boolean hadRings = player.getRingCount() > 0;

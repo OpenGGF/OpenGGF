@@ -504,8 +504,11 @@ public class Sonic3kMonitorObjectInstance extends AbstractMonitorObjectInstance
                     // Monitor_Give_Invincibility preserves boss/countdown music (air_left <= 12).
                     var gameState = services.gameState();
                     var drowning = player.getDrowningController();
-                    if ((gameState == null || gameState.getCurrentBossId() == 0)
-                            && !com.openggf.level.AuthoredRules.bossFight(services.levelManager())
+                    boolean locked = gameState != null && gameState.getCurrentBossId() != 0;
+                    if (services.levelEventProvider() instanceof com.openggf.game.sonic3k.Sonic3kLevelEventManager events) {
+                        locked = events.bossLocksPowerUpMusic(locked);
+                    }
+                    if (!locked && !com.openggf.level.AuthoredRules.bossFight(services.levelManager())
                             && (drowning == null || drowning.getRemainingAir() > 12)) {
                         services.playMusic(GameMusic.INVINCIBILITY);
                     }

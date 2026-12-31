@@ -121,7 +121,7 @@ jobs:
         run: python3 -m unittest discover -s tools/modding -p 'test_*.py'
       - name: Build matching candidate artifacts
         if: steps.pr_state.outputs.skip != 'true'
-        run: mvn -B -Dmse=off -DskipTests -Puniversal-jar verify
+        run: mvn -B -Dmse=off -Dmaven.test.skip=true -Puniversal-jar verify
       - name: Assemble reproducible creator kit
         if: steps.pr_state.outputs.skip != 'true'
         run: |

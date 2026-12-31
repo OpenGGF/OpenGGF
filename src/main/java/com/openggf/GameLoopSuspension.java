@@ -32,6 +32,7 @@ final class GameLoopSuspension {
 
     interface CaptureEffects {
         WorldSession publishedWorld();
+        MasterTitleEntry.ModGame playingModCard();
         boolean editorPlaytestActive();
         AudioLogicalSnapshot captureAudioIfEnabled();
         void fadeMusic();
@@ -40,7 +41,7 @@ final class GameLoopSuspension {
         int thumbnailHeight();
         SuspendedSettings suspendSettings();
         SuspendedGame.CameraPosition captureCameraPosition();
-        void resumeSettings(SuspendedSettings settings, MasterTitleEntry entry, boolean inLevel);
+        void resumeSettings(SuspendedSettings settings, MasterTitleEntry.Suspended card);
         void restoreCamera(SuspendedGame.CameraPosition position);
         void restoreAudio(AudioLogicalSnapshot snapshot);
     }
@@ -204,7 +205,8 @@ final class GameLoopSuspension {
             displayAct = media.displayAct(world.getCurrentZone(), world.getCurrentAct());
         }
         pendingSuspend = new SuspendedGame.Pending(audio,
-                SuspendedGame.card(game.code(), mode, SuspendedGame.location(mode, zone, displayAct)));
+                SuspendedGame.card(game.code(), mode, SuspendedGame.location(mode, zone, displayAct),
+                        operation.capture().playingModCard()));
         pendingSuspendThumbnail = null;
         suspendThumbnailRequested = true;
         operation.capture().fadeMusic();
@@ -251,7 +253,7 @@ final class GameLoopSuspension {
             operation.hub().currentScreen().cleanup();
             operation.hub().publishScreen(null);
         }
-        operation.capture().resumeSettings(game.settings(), game.card().game(), game.mode() == GameMode.LEVEL);
+        operation.capture().resumeSettings(game.settings(), game.card());
         operation.hub().refreshCachedConfig();
         unpark(game.mode());
         operation.hub().applyDisplayDimensions();

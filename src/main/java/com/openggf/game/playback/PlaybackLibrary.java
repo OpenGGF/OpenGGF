@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 
 public record PlaybackLibrary(List<PlaybackEntry> entries, List<String> issues) {
     public PlaybackLibrary {
@@ -23,20 +24,24 @@ public record PlaybackLibrary(List<PlaybackEntry> entries, List<String> issues) 
         issues = List.copyOf(issues);
     }
 
+    /** @throws CancellationException if the scanning thread is interrupted */
     public static PlaybackLibrary scan(Path workspace, Path traceRoot, Path configuredMoviePath,
                                        BuildIdentity identity) {
         Objects.requireNonNull(workspace, "workspace");
+        checkCancelled();
         Path base = workspace.toAbsolutePath().normalize();
         List<PlaybackEntry> entries = new ArrayList<>();
         List<String> issues = new ArrayList<>();
         Set<Path> representedMovies = new HashSet<>();
         scanRecordings(base, identity, entries, issues, representedMovies);
+        checkCancelled();
         if (traceRoot != null) {
             Path traces = resolve(base, traceRoot);
             if (readableDirectory(traces, "Trace catalog", issues)) {
                 try {
                     HostedGameMedia.Availability cdMedia = null;
                     for (var trace : TraceCatalog.scan(traces, issues::add)) {
+                        checkCancelled();
                         if (trace.cdPayload() != null && cdMedia == null) {
                             cdMedia = PlaybackEntry.Trace.probeCdMedia();
                         }
@@ -48,18 +53,27 @@ public record PlaybackLibrary(List<PlaybackEntry> entries, List<String> issues) 
                 }
             }
         }
+        checkCancelled();
         if (configuredMoviePath != null && !configuredMoviePath.toString().isBlank()) {
             Path movie = resolve(base, configuredMoviePath);
             if (representedMovies.add(identityPath(movie))) {
                 entries.add(entry("", UserRecordingCatalog.inspectMovie(movie, identity)));
             }
         }
+        checkCancelled();
         entries.sort(Comparator.comparing(PlaybackEntry::gameId)
                 .thenComparing(PlaybackEntry::kind)
                 .thenComparing(PlaybackLibrary::modifiedAt, Comparator.reverseOrder())
                 .thenComparing(PlaybackEntry::label, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(item -> item.path().toString()));
+        checkCancelled();
         return new PlaybackLibrary(entries, issues);
+    }
+
+    private static void checkCancelled() {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new CancellationException("Playback library scan interrupted");
+        }
     }
 
     private static void scanRecordings(Path base, BuildIdentity identity, List<PlaybackEntry> entries,
@@ -68,9 +82,11 @@ public record PlaybackLibrary(List<PlaybackEntry> entries, List<String> issues) 
         if (!readableDirectory(recordings, "Recordings", issues)) return;
         try (var directories = Files.list(recordings)) {
             for (Path directory : directories.filter(Files::isDirectory).sorted().toList()) {
+                checkCancelled();
                 String gameId = directory.getFileName().toString();
                 try {
                     for (var movie : UserRecordingCatalog.scanMovies(base, gameId, identity)) {
+                        checkCancelled();
                         if (representedMovies.add(identityPath(movie.path()))) entries.add(entry(gameId, movie));
                     }
                 } catch (IOException | UncheckedIOException | SecurityException failure) {

@@ -1,6 +1,6 @@
 package com.openggf.audio.presentation;
 
-import com.openggf.audio.InterpretedAllocationProbe;
+import com.openggf.tests.InterpretedAllocationProbe;
 import com.openggf.audio.LiveCaptureAudioHandle;
 import com.openggf.audio.StreamedMusicPort;
 import com.openggf.audio.output.AudioPresentationSink;

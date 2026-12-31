@@ -34,6 +34,14 @@ All local variants compile the engine with Maven in a fresh directory under
 `target/android/`. This keeps obsolete classes from earlier desktop builds
 out of the APK. The Gradle wrapper writes the debuggable build to
 `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+When only the Android host changes, keep the engine JAR from the last
+successful debug build in this checkout. From `android/`, run
+`./gradlew :app:assembleDebug` to repeat the Gradle step. Gradle checks
+that the JAR exists but cannot tell whether the engine inputs changed.
+Run the Python build again after changing engine sources, resources, mods,
+dependencies, packaging tools or revisions, and for final verification.
+
 For signed release packaging (`com.openggf.android`, R8 keeping the whole engine like the local builds),
 supply keystore credentials via `OPENGFF_KEYSTORE_PATH`,
 `OPENGFF_KEYSTORE_PASSWORD`, `OPENGFF_KEY_ALIAS` and `OPENGFF_KEY_PASSWORD`
@@ -82,13 +90,17 @@ python3 tools/android/android_mods.py --apk android/app/build/outputs/apk/releas
 ```
 
 The second command checks the APK. Its built-in mods must be exactly the
-desktop all-mods edition's list (the `all-builtin-mods` profile in `pom.xml`)
-less the projects in
-[`tools/android/android-mods-excluded.json`](../tools/android/android-mods-excluded.json).
-Each archive must match its pinned hash, no mod may start switched on and
-the package may hold no WAD file. Every mod starts off until the player turns
-it on in **Mods**. The app runs only the code compiled into the APK. It never
-downloads or imports code.
+release's list, each archive must match its pinned hash, no mod may start
+switched on and the package may hold no WAD file. If the release leaves out
+mods, the app must hold the marketplace's address and keys. Every mod starts off until
+the player turns it on in **Mods**.
+
+While the [marketplace settings](../src/main/resources/META-INF/openggf/marketplace.properties)
+have no address, the list is every example Android can run. Once they have
+one, it is the three mods in every desktop download: **Time Attack**, **Boss
+Rush** and **MICA and TALON** (`openggf.bundled.mods` in `pom.xml`). A player
+who had one of the others switched on is then offered it back as a download in
+**Mods**. Their choices, mod order and saves stay either way.
 
 The first start with a voiced mod decodes its Vorbis clips, which can take
 several seconds; a spinner shows over the game while it runs. Decoded clips go
@@ -97,9 +109,10 @@ cache format, sample rate and channel count, and capped at 128 MB with the
 oldest removed first. Each entry carries a digest of its samples. A missing,
 short or damaged entry, a full disk or a cleared cache means a normal decode.
 
-The exclusion file gives each left-out mod's reason. **Will It Run?** is left
-out because Android has no way to supply its Doom WAD. **Stageplay Demo** is
-left out because Stageplay scenes need a second program that Android cannot
+[`android-mods-excluded.json`](../tools/android/android-mods-excluded.json)
+names the mods that cannot run on Android, each with its reason. Neither build
+carries them. **Will It Run?** is left out because Android has no way to supply
+its Doom WAD. **Stageplay Demo** is left out because Stageplay scenes need a second program that Android cannot
 run. For the same reason no Stageplay scene plays on Android: **Three Islands**
 shows its written version of each cutscene instead. **Time Attack** offers
 solo runs only on Android: the app has no multiplayer, so the Mode row with its
@@ -108,7 +121,7 @@ desktop. **Putt-Putt Paradise** shows only Practice and Local Two Players on
 Android: Host and Join need a typed address and show no message when nobody
 answers. The plain `release` type still builds without mods.
 
-Three more built-in mods have Android limits:
+Three more mods have Android limits:
 
 - **Post Two Ambush** (`hardened-s3k`) starts only with Sonic alone and a 4:3
   picture. Choose both in the Sonic 3&K **Game Setup** before you press
@@ -135,21 +148,23 @@ Open **Mods → Discover** on the game shelf. Swipe left and right to change
 category or up and down to browse. Tap an example to read its description, then
 tap **Show in Mods**. Tap its row to switch it on and choose **Apply**.
 The app remembers your choices.
-For example, **Act Practice** appears under **Extras**. **Flappy Tails**
-launches when you open Sonic 3 & Knuckles. Try one startup replacement at a
-time for each game. Mods still require their usual games and play settings.
+Playable mods such as **Flappy Tails** and **Act Practice** then have their own
+cards on the games shelf, or under **All cards** when the shelf is full. You can
+leave several switched on. Mods still require their usual games and play settings.
 
 In mod scenes, steer with the directional pad and use **A**, **B**, **C**,
 **X**, **Y**, **Z** and **Start**. Tap or drag on the picture for mouse controls. Android Back
 opens the pause menu. Keyboard-specific actions still need a keyboard.
 Android's multiplayer restrictions still apply.
 
-The build takes the same list as the signed mod release: the desktop all-mods
-list less the Android exclusions. It validates and
-compiles their Java code into the APK and keeps each mod's assets in its
-own verified archive. Examples start switched off. Android runs only code
-linked into the APK at build time and skips external mod discovery and
-installation. The ordinary Android builds omit the example catalog.
+The build takes every mod in the `all-builtin-mods` profile of `pom.xml` less
+the Android exclusions. Check its APK with `android_mods.py --examples --apk PATH`.
+It validates and compiles their Java code into the APK and keeps each mod's
+assets in its own verified archive. Time Attack offers solo play. Its Android
+code cannot start the desktop recording uploader. The original mod archive
+stays intact for the asset and ownership checks.
+Examples start switched off. Standard builds can also run [verified Marketplace mods](../docs/modding/installing-mods.md).
+They cannot load arbitrary code from files. The ordinary Android builds omit the example catalog.
 
 For background on running mods in a separate process, see the
 [draw list benchmark](../docs/architecture/validation/performance/2026-12-20-android-mod-sandbox.md)
@@ -158,7 +173,7 @@ Both reports describe experiments.
 
 ## Build the isolated mod player
 
-The builds above run built-in mods inside the game, as in 0.8. For development,
+The builds above run built-in and verified Marketplace mods inside the game. For development,
 a separate app runs every mod in its own [isolated service](https://developer.android.com/guide/topics/manifest/service-element).
 Nothing in the other apps can start one: they carry no isolated service and
 cannot import or load a creator's own code.
@@ -209,7 +224,7 @@ The worker checks the package and links its Android bytecode only inside the iso
 
 The isolated apps verify catalogue signatures with Bouncy Castle on all
 devices. The Android [system signature provider](https://developer.android.com/reference/java/security/Signature)
-only supports Ed25519 from API 33. They include WebZone's public key. No build
+only supports Ed25519 from API 33. They include WebZone's public key. Neither isolated build
 carries a [Marketplace feed](../tools/mod-isolation/catalog/README.md).
 
 After building and installing the isolated app, run the instrumentation on a disposable device. It restarts the app and uses private test storage.
@@ -271,7 +286,73 @@ For the earlier designs, see the [four-way Java scene benchmark](../docs/archite
 and the [three-scene prototype](../docs/architecture/validation/performance/2026-12-21-android-isolated-scenes.md).
 Both measured scenes drawn by the host. The current worker sends finished pictures.
 
+## Prepared game code
+
+A freshly installed Android app runs interpreted until the system has watched
+it for a while, which leaves slow devices short of full speed for minutes.
+Every non-debuggable build therefore carries a list of the methods play uses.
+Gradle compiles `app/gameplay-profile.txt` against the app's final code and
+stops when over 5% of the classes it names are gone. `build_apk.py` then
+rejects an APK whose profiles are missing, compressed or made for other code.
+To check a finished or signed APK:
+
+```sh
+python3 tools/android/gameplay_profile.py check PATH
+```
+
+Android 15 and later read the list during any installation. Earlier versions
+only accept it from an installer app, so there `ProfileInstall` offers to
+install the same APK again with the list beside it. It asks on the first
+start, and after an update only if the player accepted before. The same step
+stays under Advanced → Speed up this device until Android has used the list.
+Devices that are already prepared see neither.
+
+Android closes the app to replace it and does not let it reopen itself. OpenGGF
+cannot be opened until Android has compiled the code. That took 3.5 seconds on
+a fast emulator and about a minute with every core slowed to 10%, and adds about
+50 MB to the installed size. Android then records OpenGGF as its own installer.
+
+### Refresh before a release
+
+Use a recent APK built from the release candidate, the checkout's verified
+Sonic 1, Sonic 2 and Sonic 3 & Knuckles ROMs and the US Sonic CD CHD.
+On Linux with Java 25 and surfaceless EGL, run this from the repository root.
+
+```sh
+python3 tools/android/gameplay_profile.py refresh --apk PATH
+```
+
+The command compiles the desktop engine and runs each game's level start
+and title screen, Sonic 2's halfpipe and all three Sonic 3 & Knuckles bonus
+stages. It keeps earlier trace coverage for classes still in the APK, adds
+engine classes that HotSpot initializes or compiles and drops missing classes.
+Initialization catches one-off work such as preparing menu art. The source
+rules cover all methods of a sampled class and its D8 lambda classes.
+It stops if a game is missing or a requested mode never appears.
+Build the APK again to include the updated list.
+
+Add `--verify-only` to replay the scenes without changing the profile. The check fails
+if the APK contains a sampled engine class that the source rules omit.
+Each run saves its samples in `target/gameplay-hits.txt`. To check the final
+APK and the source rules against this file or saved `-XX:+PrintCompilation`
+logs, run
+`python3 tools/android/gameplay_profile.py check PATH --samples LOG...`.
+The ordinary APK check above still verifies both embedded profiles against
+the actual DEX files. For a full replacement from your own recordings,
+`collect --apk PATH LOG...` uses only the supplied logs.
+
 ## Run in an emulator window
+
+Finish building and checking the APK before booting a shared machine's
+emulator. Group checks of the same build and AVD in one session when they
+can share app data. Keep cold starts, clean installs and upgrades separate
+where the starting state matters. Shut down the emulator you started as
+soon as you have collected the results.
+
+Before a long performance run on a new AVD, take a short
+[performance report](#performance-report). Check the maximum in
+`Java heap used (bytes)` and the blocking GC time. The heap size in the
+AVD configuration can differ from the limit the app actually received.
 
 Start an API 29 or later phone AVD in Android Studio's Device Manager. You can
 also use the SDK's `emulator -avd <name>` command. From the repository root:
@@ -283,13 +364,16 @@ adb shell am start -n com.openggf.android.dev/com.openggf.android.MainActivity
 
 If more than one device is connected, pass `-s <serial>` to each `adb` command.
 
-In **Your Games**, choose **Locate a game** and select your Sonic 1, Sonic 2 and
-Sonic 3 & Knuckles ROMs. Long-press the first file in the picker to select
+In **Your Games**, choose **Locate a game** and select your cartridge images
+or a Sonic CD (USA) `.chd`. If you skip setup and restart without any games,
+**Add your games** opens the same Android picker. Long-press the first file to select
 multiple files. If the folder contains only files you want to import, you can
 also choose **Select all** in the picker menu. The app copies selections into
 private storage excluded from backup. Settings and saves live in the app's
 data and survive restarts. **Locate a game** can import files from Download.
-Folder scans need a different folder or a subfolder.
+Folder scans need a different folder or a subfolder. In **Settings → Files**,
+select a game to replace its file or **ROM folder** to scan for games.
+Review the changes and choose **Save** to keep them.
 
 ## Choose the game picture
 
@@ -403,6 +487,20 @@ The report describes the first gameplay scene, settings and device, then
 summarises the whole run. Stay in the same act for comparisons. The verdict
 is an estimate. Graphics chip time is unavailable, because the timer queries can
 crash a phone's own graphics driver (seen on a Mali-G78).
+
+The engine CPU percentage compares thread time with elapsed time between
+swaps during play. It includes work outside the timed phases. CPU_ONE_UPDATE
+shows the timed work for pictures with exactly one game update. SWAP_WALL
+includes time waiting in swap, while SWAP measures only CPU time. The report
+also counts batches and divides total update time by the number of updates.
+Process age and the installed compiler settings help compare runs. Every eleventh
+picture splits drawing CPU time into texture and buffer uploads, draws and
+target changes, overlays (including touch controls) and the rest. These
+samples include the cost of reading the clock. Percentiles needn't add up.
+There’s no countdown during measurement. About once a second the game reads
+the thread’s last core and that core’s current frequency if available.
+The readings are consecutive, so the thread may move between them. A star
+marks the driver’s value, which may be the requested speed.
 
 Advanced → Show performance panel turns on the live panel that desktop players
 open with P. It stays on through game launches and level loads until you turn

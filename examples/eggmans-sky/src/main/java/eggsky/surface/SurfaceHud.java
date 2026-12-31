@@ -17,6 +17,11 @@ import java.util.Map;
 
 /** The surface heads-up display, the analysis visor and dialog boxes. */
 public final class SurfaceHud {
+    private static final int OBJECTIVE_PANEL = 0xD0201040;
+    private static final int HINT_PANEL = 0xA0081028;
+    /** How far below the middle of the screen the Egg Mobile's feet reach when it rests on the ground. */
+    private static final int EGG_MOBILE_FEET = 34;
+
     private SurfaceHud() {
     }
 
@@ -77,27 +82,27 @@ public final class SurfaceHud {
         if (showsSheltered(s)) {
             f.right(c, g.t("hud.sheltered"), g.width - 5, 5 + lh * 3, 0xFF80FF80);
         }
-        // Objective, bottom left.
+        // Bottom of the screen: the objective, with a controls reminder over it for a little while after landing.
+        // When both are too tall to fit under the Egg Mobile they take turns instead.
         String objective = s.objective();
+        Lines objectiveLines = objective == null ? null
+                : lines(f, Ui.wrap(f, objective, g.width - 24, g.langTag()), 0);
+        int objectiveTop = objective == null ? g.height - 23
+                : g.height - 11 - f.lineHeight(g.t("hud.objective")) - objectiveLines.height();
+        long turn = (g.ticks / 240) % 3;
+        if (p.pinned == 0 && p.tutorial <= 1 && s.playing() && turn != 2) {
+            Lines controls = lines(f, Ui.hintRows(f, g.t("hud.surface_controls"), g.width - 16), 10);
+            int plateH = controls.height() + 3;
+            int plateY = objectiveTop - 3 - plateH;
+            if (plateY >= g.height / 2 + EGG_MOBILE_FEET) {
+                controls(g, c, controls, plateY, plateH);
+            } else if (turn == 0) {
+                controls(g, c, controls, g.height - 5 - plateH, plateH);
+                objective = null;
+            }
+        }
         if (objective != null) {
-            String objHead = g.t("hud.objective");
-            List<String> objLines = Ui.wrap(f, objective, g.width - 24, g.langTag());
-            int objLh = f.lineHeight(objLines);
-            int headLh = f.lineHeight(objHead);
-            int w = f.width(objHead) + 12;
-            for (String ol : objLines) {
-                w = Math.max(w, f.width(ol) + 12);
-            }
-            w = Math.min(g.width - 10, w);
-            int h = 6 + headLh + objLines.size() * objLh;
-            int top = g.height - 5 - h;
-            Ui.panel(c, 4, top, w, h, 0xD0201040);
-            f.draw(c, objHead, 9, top + 3, Ui.GOLD);
-            int oy = top + 3 + headLh;
-            for (String ol : objLines) {
-                f.draw(c, ol, 9, oy, 0xFFFFFFFF);
-                oy += objLh;
-            }
+            objective(g, c, objectiveLines, objectiveTop);
         }
         // Laser heat and launch charge, near the pod.
         float shipSx = s.screenX(s.ship.x);
@@ -119,21 +124,42 @@ public final class SurfaceHud {
             f.centre(c, g.t("hud.invincible", Map.of("seconds", s.invincibleTicks() / 60 + 1)),
                     g.width / 2, 24, 0xFFFFFFFF);
         }
-        // Controls reminder for a little while after landing.
-        if (p.pinned == 0 && p.tutorial <= 1 && s.playing() && (g.ticks / 240) % 3 != 2) {
-            String controls = g.t("hud.surface_controls");
-            List<String> clines = Ui.hintRows(f, controls, g.width - 16);
-            int clh = Math.max(10, f.lineHeight(clines));
-            int maxW = 0;
-            for (String cl : clines) {
-                maxW = Math.max(maxW, f.width(cl));
-            }
-            int plateH = clines.size() * clh + 3;
-            int plateY = g.height - 26 - plateH;
-            Ui.panel(c, g.width / 2 - maxW / 2 - 5, plateY, maxW + 10, plateH, 0xA0081028);
-            for (int i = 0; i < clines.size(); i++) {
-                f.centre(c, clines.get(i), g.width / 2, plateY + 3 + i * clh, 0xFFFFFFFF);
-            }
+    }
+
+    /** Text already split to fit, with its line pitch and widest line. */
+    private record Lines(List<String> text, int pitch, int width) {
+        int height() {
+            return text.size() * pitch;
+        }
+    }
+
+    private static Lines lines(Font f, List<String> text, int minPitch) {
+        int width = 0;
+        for (String line : text) {
+            width = Math.max(width, f.width(line));
+        }
+        return new Lines(text, Math.max(minPitch, f.lineHeight(text)), width);
+    }
+
+    private static void objective(Game g, SceneCanvas c, Lines lines, int top) {
+        Font f = g.font;
+        String head = g.t("hud.objective");
+        int w = Math.min(g.width - 10, Math.max(f.width(head), lines.width()) + 12);
+        Ui.panel(c, 4, top, w, g.height - 5 - top, OBJECTIVE_PANEL);
+        f.draw(c, head, 9, top + 3, Ui.GOLD);
+        int y = top + 3 + f.lineHeight(head);
+        for (String line : lines.text()) {
+            f.draw(c, line, 9, y, 0xFFFFFFFF);
+            y += lines.pitch();
+        }
+    }
+
+    private static void controls(Game g, SceneCanvas c, Lines lines, int top, int height) {
+        Ui.panel(c, g.width / 2 - lines.width() / 2 - 5, top, lines.width() + 10, height, HINT_PANEL);
+        int y = top + 3;
+        for (String line : lines.text()) {
+            g.font.centre(c, line, g.width / 2, y, 0xFFFFFFFF);
+            y += lines.pitch();
         }
     }
 

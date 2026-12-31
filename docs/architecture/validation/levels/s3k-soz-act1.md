@@ -886,3 +886,17 @@ Tails at 263–332, all in the corresponding `soz` segment. All three
 windows now start without a previous contact. The comparison checked
 the player’s retained slot separately from the solid beneath them.
 Movement was unchanged.
+
+## Golem room in wide pictures (2026-12-28)
+
+`TestNativeWidescreenFrontPlanes` plays Sonic into the room at 352, 400, 528
+and 800 pixels in both widescreen draw modes. While the pyramid rises, the door
+opens and the Golem stands up, the 320-pixel window inside each picture must
+equal the 320-pixel game exactly. The margins must agree between the modes, and
+each run repeats its last picture after a rewind.
+
+A positioned capture with Tails went on through the fight, results and playable
+Act 2. It matched the 320-pixel picture in every sampled frame at all four
+`NATIVE` widths, apart from two frames at the reopening where the side curtain
+covers part of the view. Those later stages are capture evidence only.
+The issue was [#1482](https://github.com/OpenGGF/OpenGGF/issues/1482).

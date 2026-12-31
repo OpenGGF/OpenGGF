@@ -5,6 +5,32 @@ The flight controller queues its entry art before the first level loop. The
 last boss requests the named level exit that starts the rescue. Check the
 queue at entry and the destination at exit.
 
+**Heroes flight (2026-12-28).** `TestHeroesDoomsday` switches leaders before
+a level load at 320 and 352 pixels, checks admission with Sonic in either
+slot, each flyer's tier, the shared countdown and a rewind across a handoff.
+It also covers a teammate without a Super form and a Tails and Knuckles
+team returning to Tails. The native controller clears Player 2 at loc_815DC.
+Heroes keeps eligible followers under the same controller so that none run
+ground collision or take a second hit. Local guided runs covered both boss
+phases, ring loss, retry and the rescue load. The short test skips the Death
+Egg fight. Rewind history starts afresh at a level load.
+
+`TestS3kSpecialStageSave` loads Tails and Knuckles saves with Sonic in the
+second slot, saves from the Death Egg boss arena, reloads through Data
+Select and checks that the top grade is awarded only at Doomsday's exit.
+The original grade table assumes those campaigns finish earlier.
+Local disk checks also switched from Sonic to each partner and quit during
+flight. The original team and incomplete Doomsday slot survived both loads.
+
+**Ordinary widescreen flight (2026-12-28).** `TestS3kWidescreenRightEdge`
+plays `ddz-super-fresh-320.bk2` at 352 pixels in Native mode and checks
+visible ship pixels against the ROM layout. Boss Rush already let the
+flight controller draw Plane A beyond the level bounds. Ordinary flight
+lost the ship and robot when the finite foreground clip switched to camera
+coordinates in `49586cd86c`. Both bodies use an independent layout window.
+Local 320/352 Native and Edge captures also checked the second phase.
+The pixel test covers the first phase only.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and

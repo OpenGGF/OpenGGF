@@ -50,6 +50,25 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /** Exercises the actual title, ROM menu, runtime replacement and production draw owner. */
 @RequiresRom(SonicGame.SONIC_2)
 class TestSonic2NativeMenuLaunch {
+    @Test
+    void batchedRippleAndCurvedEmblemMatchTheScissoredTitle() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(400, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            waitForTitle(session);
+            var graphics = GameServices.graphics();
+            assertTrue(graphics.isInstancedBatchingEnabled());
+            var batched = session.render();
+            graphics.setInstancedBatchingEnabled(false);
+            try {
+                assertArrayEquals(batched.pixels(), session.render().pixels());
+            } finally {
+                graphics.setInstancedBatchingEnabled(true);
+            }
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void optionsOnePlayerStartsWithTheRetailContinueCount(boolean enterCheat) throws Exception {
@@ -255,6 +274,38 @@ class TestSonic2NativeMenuLaunch {
             assertEquals(GameMode.COMPETITION, session.loop().getCurrentGameMode());
             assertNonblank(session.render());
         }
+    }
+
+    @Test
+    void chemicalPlantDemoReturnsToTheOriginalSegaColours() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null, null, true, false);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var bootLogo = heldSegaLogo(session);
+
+            // Let the two-player Emerald Hill demo finish and the next title time out.
+            awaitCompetitionAct(session, 2500);
+            for (int i = 0; i < 4000 && session.loop().getCurrentGameMode() != GameMode.LEVEL; i++) {
+                session.step(null);
+            }
+            assertEquals(GameMode.LEVEL, session.loop().getCurrentGameMode());
+            assertEquals(Sonic2ZoneConstants.ZONE_CPZ, GameServices.level().getCurrentZone());
+            for (int i = 0; i < 3000 && session.loop().getCurrentGameMode() != GameMode.TITLE_SCREEN; i++) {
+                session.step(null);
+            }
+            assertEquals(GameMode.TITLE_SCREEN, session.loop().getCurrentGameMode());
+            // SegaScreen_Contin (s2.asm:4157-4164) loads PalID_SEGA directly into the active palette.
+            assertArrayEquals(bootLogo.pixels(), heldSegaLogo(session).pixels(),
+                    "PalLoad_Now replaces the demo's faded colours before the SEGA wipe");
+        }
+    }
+
+    private static RgbaImage heldSegaLogo(GameplayCaptureSession session) {
+        // The wipe has finished and the logo holds while the SEGA sample plays.
+        for (int i = 0; i < 120; i++) session.step(null);
+        assertEquals(TitleScreenProvider.State.SEGA_LOGO, session.loop().getTitleScreenProvider().getState());
+        return session.render();
     }
 
     @ParameterizedTest

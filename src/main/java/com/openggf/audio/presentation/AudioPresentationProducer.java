@@ -124,14 +124,21 @@ public final class AudioPresentationProducer {
 
     /**
      * Whether a forward packet depends only on audio-owned state. Scene PCM,
-     * overlays, captures and recorded replays belong to code that runs with
-     * the game, so they keep the presentation on the host.
+     * external overlays, captures and recorded replays stay on the host.
+     * Only the forward service itself can lend its own PCM with the driver.
      */
     public boolean canPresentAwayFromHost() {
         assertOwnerThread();
         return !closed && !presenting && smpsSession != null && captureCount == 0
-                && scenePcmSource == null && pcmOverlays.isEmpty()
+                && scenePcmSource == null && overlaysCanPresentAwayFromHost()
                 && recordedReplayCount == 0 && activeReplay == null && outgoing == null;
+    }
+
+    private boolean overlaysCanPresentAwayFromHost() {
+        return pcmOverlays.isEmpty() || (pcmOverlays.size() == 1
+                && pcmOverlays.getFirst() == forwardService
+                && forwardService instanceof GamePcmContributor contributor
+                && contributor.canPresentAwayFromHost());
     }
 
     private boolean canChangePcmOverlays() {
@@ -1198,7 +1205,11 @@ public final class AudioPresentationProducer {
         try {
             previous.close();
         } finally {
-            if (scenePcmSource != null) scenePcmSource.onSpeakerFailure();
+            // Attaching the first speaker after a reset must not pause a running scene.
+            if (scenePcmSource != null && (!(previous instanceof NoDeviceAudioSink)
+                    || replacement instanceof NoDeviceAudioSink)) {
+                scenePcmSource.onSpeakerFailure();
+            }
         }
     }
 

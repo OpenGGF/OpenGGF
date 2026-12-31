@@ -157,14 +157,7 @@ public final class S3kSlotMachinePanelAnimator {
         }
     }
 
-    static int[] destinationPatternBasesForTest() {
-        return DEST_PATTERN_BASES.clone();
-    }
 
-    static Pattern[] buildVisibleWindowPatternsForTest(
-            byte[][] faces, int face, int nextFace, float offset) {
-        return buildVisibleWindowPatterns(faces, face, nextFace, offset);
-    }
 
     private static void decodeFaces(byte[] romData, byte[][] outputFaces) {
         for (int face = 0; face < NUM_FACES; face++) {

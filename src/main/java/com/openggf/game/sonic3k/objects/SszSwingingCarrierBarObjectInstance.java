@@ -290,8 +290,6 @@ public final class SszSwingingCarrierBarObjectInstance extends AbstractObjectIns
     @Override public int getOnScreenHalfWidth() { return 0x18; }
     @Override public int getOnScreenHalfHeight() { return 0x0C; }
 
-    public boolean carriedForTest(int slot) { return carried(slot); }
-
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.SSZ_ELEVATOR_BAR);

@@ -140,8 +140,8 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     private int bossCollisionRoutine;
 
     // Generator positions for defeat fall-off animation
-    private int rightGenX, rightGenY;  // Right generator (sub2 in ROM)
-    private int leftGenX, leftGenY;    // Left generator (sub5 in ROM)
+    private int rightGenX, rightGenY;  // sub2 (electrodeFrame)
+    private int leftGenX, leftGenY;    // sub5 (generatorFrame)
 
     // Multi-sprite mapping frames
     private int mainMapFrame;       // Electricity overlay frame, or frame 0 for none
@@ -149,12 +149,10 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     private int electricityTimer;   // Timer for electricity animation
 
     // Electrode/generator animation
-    // ROM: sub2 (electrode) and sub5 (generator) are separate sprites
-    // Their frames are controlled by Boss_AnimationArray based on collision mode:
-    // - LOWER mode: animation frozen at initial frames (electrode small, generator left)
-    // - ZAP mode: animation running (electrode extended, generator right)
-    private int electrodeFrame;     // Current electrode frame (3 or 4)
-    private int generatorFrame;     // Current generator frame (1 or 2)
+    // ROM: sub2 (electrode) and sub5 (generator) are separate sprites whose frames
+    // follow Boss_AnimationArray+3 and +9; see updateClawFrames().
+    private int electrodeFrame;     // sub2_mapframe: 4 (closed) or 5 (open)
+    private int generatorFrame;     // sub5_mapframe: 2 (closed) or 3 (open)
 
     // Generator fall-off state during defeat
     private int leftGenYVel;   // ROM: objoff_2E
@@ -358,6 +356,21 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
 
         alignGeneratorPositions();
         updateFaceAnimation(player);
+        updateClawFrames();
+    }
+
+    /**
+     * ROM: AnimateBoss (s2.asm:61427-61495) with Ani_obj51 scripts 1 and 2. Every routine
+     * that changes the attack writes 0 (closed) or $20 (open) to Boss_AnimationArray+3 and
+     * +9, and the claws follow in the same update. The defeat routines never call it, so
+     * the claws keep their last frames there.
+     */
+    private void updateClawFrames() {
+        if (state.routine == ROUTINE_DEFEAT_EXPLODE || state.routine == ROUTINE_DEFEAT_BOUNCE) {
+            return;
+        }
+        electrodeFrame = bossAnimArray[3] == 0 ? FRAME_ELECTRODE_SMALL : FRAME_ELECTRODE_EXTENDED;
+        generatorFrame = bossAnimArray[9] == 0 ? FRAME_GENERATOR_LEFT : FRAME_GENERATOR_RIGHT;
     }
 
     @Override
@@ -427,8 +440,8 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
                     triggerCount++;
                     state.routine = ROUTINE_POST_TRIGGER;
                     bossAnimArray[0] = ANIM_FACE_NORMAL;
-                    bossAnimArray[3] = 0;  // Reset anim timer at offset 3
-                    bossAnimArray[9] = 0;  // Reset anim timer at offset 9
+                    bossAnimArray[3] = 0;  // Close the claws until the ball is released
+                    bossAnimArray[9] = 0;
                     bossCollisionRoutine = COLLISION_OFF;
                     // ROM loc_31AB6 compares against stale x_pos(a0), then loc_31C08
                     // copies the freshly-moved Boss_X_pos into x_pos(a0). The engine's
@@ -482,9 +495,6 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
             bossAnimArray[3] = 0x20;
             bossAnimArray[9] = 0x20;
             bossAnimArray[0] = ANIM_ZAP_MODE;
-            // ROM: Animation running in ZAP mode - show extended/active frames
-            electrodeFrame = FRAME_ELECTRODE_EXTENDED;
-            generatorFrame = FRAME_GENERATOR_RIGHT;
         } else {
             // Lower collision mode - narrow electricity
             mainMapFrame = FRAME_ELEC_LOWER_1;
@@ -493,9 +503,6 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
             bossAnimArray[3] = 0;
             bossAnimArray[9] = 0;
             bossAnimArray[0] = ANIM_LOWER_COLLISION;
-            // ROM: Animation frozen in LOWER mode - show initial/small frames
-            electrodeFrame = FRAME_ELECTRODE_SMALL;
-            generatorFrame = FRAME_GENERATOR_LEFT;
         }
         electricityTimer = 0;
     }
@@ -738,47 +745,23 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
             return;
         }
 
-        // Left generator falls first (at countdown <= 0x78)
-        if (bossCountdown <= 0x78) {
-            // Move horizontally based on facing
-            if ((state.renderFlags & 1) != 0) {
-                leftGenX++;
-            } else {
-                leftGenX--;
-            }
+        // loc_31EAE (s2.asm:67089-67143), shipped fixBugs=0: sub5 always drifts left and
+        // sub2 always drifts right. The fixed branch reverses them when he faces right.
+        // The old speed moves the piece, then gravity is added. A landed piece stays where
+        // it stopped, which can be past $6F0.
+        if (bossCountdown > 0x78) return;
+        leftGenX--;
+        leftGenYAccum += leftGenYVel;
+        leftGenYVel += GRAVITY;
+        leftGenY = leftGenYAccum >> 8;
+        if (leftGenY >= GENERATOR_FLOOR_Y) leftGenYVel = 0;
 
-            // Apply gravity
-            leftGenYVel += GRAVITY;
-            leftGenYAccum += leftGenYVel;
-            leftGenY = leftGenYAccum >> 8;
-
-            // Clamp at floor
-            if (leftGenY >= GENERATOR_FLOOR_Y) {
-                leftGenY = GENERATOR_FLOOR_Y;
-                leftGenYVel = 0;
-            }
-        }
-
-        // Right generator falls later (at countdown <= 60)
-        if (bossCountdown <= 60) {
-            // Move opposite direction
-            if ((state.renderFlags & 1) != 0) {
-                rightGenX--;
-            } else {
-                rightGenX++;
-            }
-
-            // Apply gravity
-            rightGenYVel += GRAVITY;
-            rightGenYAccum += rightGenYVel;
-            rightGenY = rightGenYAccum >> 8;
-
-            // Clamp at floor
-            if (rightGenY >= GENERATOR_FLOOR_Y) {
-                rightGenY = GENERATOR_FLOOR_Y;
-                rightGenYVel = 0;
-            }
-        }
+        if (bossCountdown > 60) return;
+        rightGenX++;
+        rightGenYAccum += rightGenYVel;
+        rightGenYVel += GRAVITY;
+        rightGenY = rightGenYAccum >> 8;
+        if (rightGenY >= GENERATOR_FLOOR_Y) rightGenYVel = 0;
     }
 
     /**
@@ -957,10 +940,6 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
         int currentPropellerFrame = ((lastVIntRunCount >> 3) & 1) == 0
                 ? FRAME_PROPELLER_1 : FRAME_PROPELLER_2;
 
-        // Note: electrode/generator frames are controlled by collision mode in updatePeriodicModeToggle()
-        // - LOWER mode: electrode small (3), generator left (1)
-        // - ZAP mode: electrode extended (4), generator right (2)
-
         // ROM renders 4 child sub-sprites at the boss position in this order:
         // (Rendering order matters for proper layering)
         // - sub2 = frame 5 (electrode extended; cycles frames 4,5 via Anim 1)
@@ -971,7 +950,8 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
         // Additionally, mainspr_mapframe holds the electricity overlay frame (or 0 for none)
         //
         // 1. Render sub2: electrode/claws (animated between frames 4-5)
-        renderer.drawFrameIndex(electrodeFrame, state.x, state.y, flipped, false);
+        // On defeat it drops off the ship with the frame it last had.
+        renderer.drawFrameIndex(electrodeFrame, rightGenX, rightGenY, flipped, false);
 
         // 2. Render sub3: main boss body (frame 1)
         renderer.drawFrameIndex(FRAME_BOSS_BODY, state.x, state.y, flipped, false);
@@ -979,29 +959,13 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
         // 3. Render sub4: propeller animation (frames 6-7)
         renderer.drawFrameIndex(currentPropellerFrame, state.x, state.y, flipped, false);
 
-        // 4. Render sub5: generator arm (separate from electrode)
-        // ROM: sub5 uses generator frames (1-2), not electrode frames (3-4)
-        // During defeat, this detaches and falls separately
-        if (!state.defeated || leftGenY == state.y) {
-            renderer.drawFrameIndex(generatorFrame, state.x, state.y, flipped, false);
-        }
+        // 4. Render sub5: the other claw, which drops off first
+        renderer.drawFrameIndex(generatorFrame, leftGenX, leftGenY, flipped, false);
 
         // 5. Render mainspr_mapframe: electricity overlay if active
         // ROM frames $0C-$0E = lower electricity, $0F-$11 = wide zap.
         if (mainMapFrame >= FRAME_ELEC_LOWER_1 && mainMapFrame <= FRAME_ZAP_WIDE_3) {
             renderer.drawFrameIndex(mainMapFrame, state.x, state.y, flipped, false);
-        }
-
-        // 6. Render fallen generator arms during defeat (at their fallen positions)
-        // Left generator (sub5) falls at countdown <= 0x78
-        // Right generator (sub2 electrode) falls at countdown <= 60
-        if (state.defeated) {
-            if (leftGenY != state.y) {
-                renderer.drawFrameIndex(FRAME_GENERATOR_LEFT, leftGenX, leftGenY, flipped, false);
-            }
-            if (rightGenY != state.y) {
-                renderer.drawFrameIndex(FRAME_GENERATOR_RIGHT, rightGenX, rightGenY, flipped, false);
-            }
         }
     }
 

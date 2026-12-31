@@ -14,6 +14,7 @@ import com.openggf.game.sonic3k.objects.AizBattleshipInstance;
 import com.openggf.game.sonic3k.objects.AizBattleshipPropellerInstance;
 import com.openggf.game.sonic3k.objects.AizShipBombInstance;
 import com.openggf.graphics.GLCommand;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternRenderCommand;
 import com.openggf.level.LevelManager;
@@ -116,11 +117,16 @@ public final class AizBattleshipRenderFeature implements SpecialRenderEffect, Sp
         // Render attached bombs BEFORE the scissor so the full bomb sprite is
         // visible as it emerges from the port.  The ship strip drawn afterwards
         // (within scissor) covers the portion behind the hull via painter's algorithm.
-        renderAttachedBombs(levelManager);
+        try (var bombs = GraphicsSceneInternalAccess.orderedPatterns(graphicsManager)) {
+            renderAttachedBombs(levelManager);
+        }
         graphicsManager.registerCommand(prepareOverlayCommand);
-        renderShipStrip(camera, battleship, screenWidth, pendingStripHeight);
-        renderPropellers(levelManager);
-        graphicsManager.registerCommand(cleanupOverlayCommand);
+        try (var ship = GraphicsSceneInternalAccess.orderedPatterns(graphicsManager)) {
+            renderShipStrip(camera, battleship, screenWidth, pendingStripHeight);
+            renderPropellers(levelManager);
+        } finally {
+            graphicsManager.registerCommand(cleanupOverlayCommand);
+        }
 
         if (!loggedFirstRender) {
             loggedFirstRender = true;

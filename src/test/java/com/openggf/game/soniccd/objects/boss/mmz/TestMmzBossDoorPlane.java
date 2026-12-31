@@ -2,15 +2,15 @@ package com.openggf.game.soniccd.objects.boss.mmz;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
-import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.zones.mmz.MmzStageSignals;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
@@ -27,14 +27,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * layout and collision keep them.
  */
 class TestMmzBossDoorPlane {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final int DOOR_X = 0xF00;
     private static final int DOOR_Y = 0x180;
 
     @ParameterizedTest
     @EnumSource(value = CdStagePayload.class, names = {"R83C", "R83D"})
     void openingDoorClearsTheVisibleArenaFromPlaneAOnly(CdStagePayload payload) throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
                     SonicCdZoneRegistry.actIndex(payload));
             var camera = GameServices.camera();

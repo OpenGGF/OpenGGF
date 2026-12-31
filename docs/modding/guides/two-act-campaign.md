@@ -10,8 +10,11 @@ and [data-only manifest contract](../ggfmod.md#data-only-editor-campaigns).
 
 Place `openggf:authored-goal` in every act to use its native signpost/results
 flow, including later acts where numeric stock signposts retire. It is a
-host-provided placement in all three games. The editor does not infer a goal from
-the right edge of the terrain.
+host-provided placement in all three games. The playable templates include one.
+On export, a later act with just one ordinary Sonic 1 or Sonic 2 signpost gets
+the same goal in the campaign copy. The editor leaves the saved project, custom
+signposts and levels with several goals alone. Re-export older bundles to get
+the fix. The right edge of the terrain is never a goal on its own.
 
 The code-backed example below remains useful for custom gates, streamed assets,
 stock-campaign insertion and bespoke runtime services.

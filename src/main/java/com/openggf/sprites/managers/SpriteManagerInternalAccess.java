@@ -1,5 +1,6 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.control.InputHandler;
 import com.openggf.game.session.EngineCallerInspectionBootstrap;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableMutatorPolicySource;
@@ -181,6 +182,12 @@ public final class SpriteManagerInternalAccess {
     public static void runNativeCompetitionTitlePlayablePass(SpriteManager manager) {
         manager.runNativeCompetitionTitlePlayablePass();
     }
+    /** A detached runner skips the normal player pass that handles this shortcut. */
+    public static boolean superShortcutPressed(SpriteManager sprites, InputHandler input) {
+        requireEngineCaller();
+        return sprites.superShortcutPressed(input);
+    }
+
     /** Suppress live debug actions while a movie or recording owns gameplay input. */
     public static void suppressLiveDebugInput(SpriteManager sprites, boolean suppressed) {
         requireEngineCaller();

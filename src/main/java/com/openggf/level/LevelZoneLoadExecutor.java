@@ -1,6 +1,7 @@
 package com.openggf.level;
 
 import com.openggf.game.LevelLoadMode;
+import com.openggf.game.RespawnState;
 
 import java.io.IOException;
 
@@ -18,6 +19,11 @@ final class LevelZoneLoadExecutor {
             int zone, int act, LevelLoadMode loadMode,
             boolean titleCardRequiredInHeadlessMode,
             boolean queueFreshLevelRuntimeArt) throws IOException {
+        execute(zone, act, loadMode, titleCardRequiredInHeadlessMode, queueFreshLevelRuntimeArt, null);
+    }
+
+    void execute(int zone, int act, LevelLoadMode loadMode, boolean titleCardRequiredInHeadlessMode,
+                 boolean queueFreshLevelRuntimeArt, RespawnState entryCheckpoint) throws IOException {
         LevelContinuationCarry.beginLoad(transitions, zone, act);
         boolean succeeded = false;
         try {
@@ -30,7 +36,9 @@ final class LevelZoneLoadExecutor {
             levelManager.writeCurrentZone(zone);
             // Manual changes discard checkpoints. A bonus return has already
             // prepared its saved position for the load profile, before ScreenInit.
-            if (!transitions.isBonusStageReturn()) {
+            if (entryCheckpoint != null) {
+                levelManager.checkpointCoordinator.beginAtCheckpoint(entryCheckpoint);
+            } else if (!transitions.isBonusStageReturn()) {
                 levelManager.checkpointCoordinator.clear();
             }
             levelManager.loadCurrentLevel(

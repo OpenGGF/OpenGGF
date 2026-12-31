@@ -297,6 +297,11 @@ public final class RestrictedMultiplayerHost implements AutoCloseable {
         return state.get();
     }
 
+    /** A handshake can still hold the single worker slot while the host reports LISTENING. */
+    boolean handshakeInProgress() {
+        return handshakeInProgress.get();
+    }
+
     public HostStatus status() {
         SessionConnection session = activeSession.get();
         ActiveInvitation invitation = activeInvitation.get();

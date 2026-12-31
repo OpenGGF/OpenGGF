@@ -5,11 +5,11 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.level.CdStageLoader;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.ppz.PpzObjectArt;
 import com.openggf.game.soniccd.objects.projector.ProjectorArt;
@@ -25,6 +25,7 @@ import com.openggf.level.rings.LostRingObjectInstance;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
@@ -47,6 +48,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * list of the camera's section (Level/Section Art Load.asm:7-48). Every stage of the USA disc.
  */
 class TestCdSectionArt {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     /** MapSpr_GoalSignpost frame of the goal post: move.b #5,oMapFrame(a0) (Level End/Main.asm:618). */
     private static final int GOAL_FRAME = 5;
     private static final int SPRING_ID = 0x0A;
@@ -55,15 +59,14 @@ class TestCdSectionArt {
     @Test
     void everyPlacedObjectDrawsTheOnePictureTheDiscHasOfIt() throws Exception {
         var pictures = new TreeMap<String, Map<String, Set<String>>>();
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
-            var loader = new CdStageLoader(disc);
-            for (var payload : CdStagePayload.values()) {
-                var image = loader.readStage(payload);
-                var level = loader.load(payload, image, 0, false);
-                var art = new CdObjectArtProvider(() -> level, () -> image);
-                art.loadArtForZone(0);
-                for (var spawn : level.getObjects()) placed(art, payload, spawn, level.subtype2(spawn), pictures);
-            }
+        var disc = DISC.borrow();
+        var loader = new CdStageLoader(disc);
+        for (var payload : CdStagePayload.values()) {
+            var image = loader.readStage(payload);
+            var level = loader.load(payload, image, 0, false);
+            var art = new CdObjectArtProvider(() -> level, () -> image);
+            art.loadArtForZone(0);
+            for (var spawn : level.getObjects()) placed(art, payload, spawn, level.subtype2(spawn), pictures);
         }
         var wrong = new ArrayList<String>();
         pictures.forEach((object, byPicture) -> {
@@ -82,7 +85,8 @@ class TestCdSectionArt {
      */
     @Test
     void theLevelLoopChoosesTheSectionAndRewindRestoresIt() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var payload = CdStagePayload.R71A;
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
             var sonic = (com.openggf.sprites.playable.AbstractPlayableSprite) GameServices.camera().getFocusedSprite();
@@ -119,7 +123,8 @@ class TestCdSectionArt {
     @ParameterizedTest
     @EnumSource(value = CdStagePayload.class, names = {"R31A", "R42B", "R52B", "R71A", "R81A"})
     void aCameraMoveAloneChangesNoZoneObjectsArt(CdStagePayload payload) throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
             var camera = GameServices.camera();
             var sonic = (com.openggf.sprites.playable.AbstractPlayableSprite) camera.getFocusedSprite();
@@ -162,21 +167,21 @@ class TestCdSectionArt {
      */
     @Test
     void aSectionKeepsTheArtItsOwnListLeavesOut() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
-            var art = stageArt(disc, CdStagePayload.R12B);
-            var pictures = new TreeSet<String>();
-            for (int x : new int[] {6808, 7688, 7928}) {
-                String key = PpzObjectArt.key(art, PpzObjectArt.PPZ_SWING, art.objectTileId(PpzObjectArt.TILE_ID_SWING, 0), x - 0xA0);
-                pictures.add(picture(art.getSheet(key), 0));
-            }
-            assertEquals(1, pictures.size(), "one swing picture in every section");
-            assertFalse(pictures.getFirst().isEmpty(), "the swing is visible");
+        var disc = DISC.borrow();
+        var art = stageArt(disc, CdStagePayload.R12B);
+        var pictures = new TreeSet<String>();
+        for (int x : new int[] {6808, 7688, 7928}) {
+            String key = PpzObjectArt.key(art, PpzObjectArt.PPZ_SWING, art.objectTileId(PpzObjectArt.TILE_ID_SWING, 0), x - 0xA0);
+            pictures.add(picture(art.getSheet(key), 0));
         }
+        assertEquals(1, pictures.size(), "one swing picture in every section");
+        assertFalse(pictures.getFirst().isEmpty(), "the swing is visible");
     }
 
     @Test
     void floatingBlockSkipsDrawOnRelease() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var payload = CdStagePayload.R11A;
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
             var sonic = GameServices.camera().getFocusedSprite();
@@ -285,7 +290,8 @@ class TestCdSectionArt {
 
     @Test
     void gameOverWaitsOneTurnBeforeSliding() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue()); var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var payload = CdStagePayload.R11A;
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
             com.openggf.game.NativeGameStateOps.restoreLives(GameServices.gameState(), 0);

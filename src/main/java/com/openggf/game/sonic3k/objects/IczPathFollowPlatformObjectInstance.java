@@ -628,9 +628,6 @@ public class IczPathFollowPlatformObjectInstance extends AbstractObjectInstance
         return phase.routineByte;
     }
 
-    public int getWaitTimerForTesting() {
-        return waitTimer;
-    }
 
     public int getXVelocityForTesting() {
         return xVel;

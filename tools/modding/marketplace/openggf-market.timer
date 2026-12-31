@@ -1,0 +1,9 @@
+[Unit]
+Description=Check daily whether the list of OpenGGF's own mods needs a new expiry date
+
+[Timer]
+OnCalendar=*-*-* 04:45:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

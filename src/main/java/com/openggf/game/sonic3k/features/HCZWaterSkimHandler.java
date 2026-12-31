@@ -497,24 +497,8 @@ public final class HCZWaterSkimHandler {
         }
     }
 
-    /** Returns true if P1 is currently skimming across water. */
-    public static boolean isSkimActiveP1() {
-        return skimActiveP1;
-    }
 
-    /** Returns true if P2 is currently skimming across water. */
-    public static boolean isSkimActiveP2() {
-        return skimActiveP2;
-    }
 
-    /** Returns the skim state for the main player (0) or any configured sidekick. */
-    public static boolean isSkimActive(int playerIndex) {
-        if (playerIndex == 0) return skimActiveP1;
-        if (playerIndex == 1) return skimActiveP2;
-        if (playerIndex < 0 || playerIndex >= lastParticipants.size()) return false;
-        ExtensionSkimState state = extensionStates.get(lastParticipants.get(playerIndex));
-        return state != null && state.active;
-    }
 
     /**
      * Delete_Current_Sprite clears the skim status/child sprites after this

@@ -10,7 +10,6 @@ public final class EndingBackgroundPriorityEffect implements SpecialRenderEffect
     @Override public void render(SpecialRenderEffectContext context){
         // Use the existing per-scanline/window replay. The ordinary rear-composite
         // priority metadata already supplies the matching low-sprite mask.
-        var displayed=com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(context.levelManager());
-        if(displayed!=null)HczBgHighPriorityTileRenderer.render(context,false,false,displayed);
+        HczBgHighPriorityTileRenderer.render(context,false,false);
     }
 }

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.events.S3kTransitionWriteSupport;
@@ -113,6 +114,45 @@ class TestHydrocityActTransition {
         dispatch(fixture, manager, events);
         assertEquals(0x702, primary.getCentreY());
         assertEquals(1, manager.activeObjectsOfType(HczTransitionBubbleInstance.class).size());
+    }
+
+    @Test
+    void extraFollowersDescendWithTheCarrierAndResumeAfterRewind() throws Exception {
+        var config = GameServices.configuration();
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, "tails,knuckles,tails");
+        try {
+            var fixture = HeadlessTestFixture.builder().withZoneAndAct(ZONE_HCZ, 1).build();
+            fixture.stepIdleFrames(2);
+            var events = (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
+            var objects = GameServices.level().getObjectManager();
+            var followers = GameServices.sprites().getSidekicks();
+            assertEquals(3, followers.size());
+            fixture.sprite().setInWater(true);
+            fixture.sprite().setCentreY((short) 0x824);
+            for (var follower : followers) {
+                follower.setControlLocked(true);
+                follower.setInWater(true);
+                follower.setCentreY((short) 0x824);
+            }
+            events.getHczEvents().startPostTransitionCutscene();
+            dispatch(fixture, objects, events);
+            var registry = fixture.gameplayMode().getRewindRegistry();
+            var riding = registry.capture();
+            for (int pass = 0; pass < 2; pass++) {
+                if (pass == 1) registry.restore(riding);
+                dispatch(fixture, objects, events);
+                for (var follower : followers) assertEquals(0x826, follower.getCentreY(), follower.getCode());
+                dispatch(fixture, objects, events);
+                for (var follower : followers) {
+                    assertEquals(0x828, follower.getCentreY());
+                    assertFalse(follower.isControlLocked());
+                    assertFalse(follower.isObjectControlled());
+                    assertEquals(-1, follower.getForcedAnimationId());
+                }
+            }
+        } finally {
+            config.clearSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE);
+        }
     }
 
     private static void dispatch(HeadlessTestFixture fixture, ObjectManager objects,

@@ -72,6 +72,15 @@ class TestCdSpecialStageWidescreen {
             var adapter = new CdSpecialStageRewindAdapter(provider);
             var checkpoint = adapter.capture();
             RgbaImage before = session.render();
+            // The original per-run scissors and instanced row clips must agree on every line.
+            var graphics = com.openggf.game.GameServices.graphics();
+            assertTrue(graphics.isInstancedBatchingEnabled());
+            graphics.setInstancedBatchingEnabled(false);
+            try {
+                assertArrayEquals(before.pixels(), session.render().pixels(), "legacy scissor path");
+            } finally {
+                graphics.setInstancedBatchingEnabled(true);
+            }
             var turn = new Bk2FrameInput(0, 8, 0, false, "turn right");
             for (int i = 0; i < 15; i++) session.step(turn);
             assertFalse(Arrays.equals(before.pixels(), session.render().pixels()), "turning moves the picture");

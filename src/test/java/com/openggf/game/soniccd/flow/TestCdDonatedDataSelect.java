@@ -14,6 +14,7 @@ import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.backupram.CdSaveRecord;
 import com.openggf.game.soniccd.backupram.CdSaveVariables;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.common.CdHud;
 import com.openggf.game.soniccd.objects.common.CdTimeIcon;
 import com.openggf.game.soniccd.objects.common.CdTitleCard;
@@ -24,6 +25,7 @@ import com.openggf.level.PaletteDisplayColor;
 import com.openggf.tests.RomCatalogueFixture;
 import com.openggf.tests.RomTestUtils;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,12 +39,15 @@ import java.util.HashMap;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestCdDonatedDataSelect {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private record SavedSessionOverride(SonicConfiguration key, boolean overridden, Object value) { }
 
     @ParameterizedTest
     @ValueSource(booleans = { false, true })
     void titleOpensBorrowedMenuAndResumesNativeCheckpoint(boolean custom, @TempDir Path saveRoot) throws Exception {
-        CdTestMedia.usaCue();
+        Path cue = CdTestMedia.usaCue();
         File s3kRom = RomTestUtils.ensureSonic3kRomAvailable();
         Assumptions.assumeTrue(s3kRom != null,
                 "S3K donor ROM is required for Sonic CD donated Data Select");
@@ -78,7 +83,7 @@ class TestCdDonatedDataSelect {
             // Evict any stale secondary ROM reader cached earlier in this reused fork.
             GameServices.crossGameFeatures().resetState();
             GameServices.rom().close();
-            try (var flow = new CdFlowHarness(module -> {
+            try (var flow = new CdFlowHarness(DISC.borrow(cue), module -> {
                 var record = CdSaveRecord.decode(new byte[CdSaveRecord.FILE_BYTES]);
                 record.store(new CdSaveVariables(0x0206, 3, 0x60, 6, 0, 4, 0x15));
                 CdFlowHarness.attachReadOnlySave(module, record);

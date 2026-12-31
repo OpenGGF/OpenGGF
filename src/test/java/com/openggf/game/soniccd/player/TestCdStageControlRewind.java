@@ -4,18 +4,18 @@ import com.openggf.game.GameServices;
 import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.session.SessionManager;
-import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.common.CdBigRing;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Check real stage control changes across the title card, signpost and big ring in Stardust Speedway. */
 class TestCdStageControlRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     /** Frames played past each change before the restore. */
     private static final int AHEAD = 61;
 
@@ -33,8 +36,8 @@ class TestCdStageControlRewind {
 
     @Test
     void restoreAcrossControlLockChangesInBothDirectionsResumesLivePlay() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var payload = CdStagePayload.R71A;
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
                     SonicCdZoneRegistry.actIndex(payload));
@@ -141,8 +144,8 @@ class TestCdStageControlRewind {
 
     @Test
     void restoringAcrossBigRingContactRestoresTheStageRequestAndFlash() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var payload = CdStagePayload.R71A;
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
                     SonicCdZoneRegistry.actIndex(payload));

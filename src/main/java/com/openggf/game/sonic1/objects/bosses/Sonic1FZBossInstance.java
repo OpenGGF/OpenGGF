@@ -19,6 +19,7 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.NativeLevelExitInternalAccess;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -1053,8 +1054,12 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
         // Engine parity path: transition to the dedicated ending zone/act variant.
         // .ending (_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma Balls.asm:559-569)
         // is FZ's exit; an isolated act completes here instead.
-        com.openggf.level.objects.NativeLevelExitInternalAccess.exitAct(services(),
-                () -> services().requestZoneAndAct(Sonic1ZoneConstants.ZONE_ENDING, endingAct, true));
+        NativeLevelExitInternalAccess.exitAct(services(), () -> {
+            NativeLevelExitInternalAccess.markCampaignClear(services());
+            // Save Final Zone before its non-playable ending replaces the level.
+            services().requestSessionSave(com.openggf.game.save.SaveReason.PROGRESSION_SAVE);
+            services().requestZoneAndAct(Sonic1ZoneConstants.ZONE_ENDING, endingAct, true);
+        });
     }
 
     // === SolidObjectProvider interface ===

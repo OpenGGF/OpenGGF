@@ -1,6 +1,6 @@
 # Configuration Reference
 
-This reference follows **0.8 on develop**, which matches 0.8.20261227. Published 0.7 packages may
+This reference follows **0.8 on develop**, which matches 0.8.20261229.1. Published 0.7 packages may
 have fewer settings and different menus.
 
 The native build keeps `config.yaml` beside the executable. On macOS
@@ -150,8 +150,9 @@ ui:
 | `DISPLAY_HUD_ANCHOR` | `display.hudAnchor` | string | `"DEFAULT"` | Horizontal position of the score/time/rings/lives HUD on widescreen profiles: `"DEFAULT"` keeps the centered native-frame position; `"LEFT_EDGE"` anchors it to the screen's left edge. Both settings produce the same position at native 4:3. |
 | `DISPLAY_HUD_TIME_HUNDREDTHS` | `display.hudTimeHundredths` | bool | `false` | Show hundredths of a second in the HUD's TIME (`0:00.00`), as Sonic CD does, in each game's own HUD digits (the point is the lower dot of the game's colon). The original three games show whole seconds. Read when a level starts. Mods can also ask for it during a run (`RunHandle.setHudTimeHundredths`). |
 | `DISPLAY_INPUT_VISUALISER` | `display.inputVisualiser` | bool | `false` | Highlight player one’s held Mega Drive buttons on a small controller during play and replays. Takes effect on save. |
-| `DISPLAY_SPRITE_SCANLINE_LIMIT` | `display.spriteScanlineLimit` | bool | `false` | Settings → Display → Picture: Sprite scanline limit. Enforce the original per-scanline sprite-piece and declared-pixel-width budgets (H40: 20 pieces / 320 pixels; H32: 16 / 256). Turn off to remove both per-line budgets, overflow carry and total sprite-table capacity. Explicit sprite masks still apply. Normal play defaults to off. TraceCaptureTool temporarily enables native budgets for ROM image comparisons and restores the caller preference on completion or failure. Other visual parity probes must explicitly enable it. Applies when preparing the next sprite table after saving; does not change gameplay or trace comparison state. |
+| `DISPLAY_SPRITE_SCANLINE_LIMIT` | `display.spriteScanlineLimit` | bool | `false` | Settings → Display → Picture: Sprite scanline limit. Enforce the original per-scanline sprite-piece and declared-pixel-width budgets (H40: 20 pieces / 320 pixels; H32: 16 / 256). Turn off to remove both per-line budgets, overflow carry and total sprite-table capacity. Explicit sprite masks still apply. Objects wholly outside the picture take no place in the table, as in the original games, and partners beyond the original roster take none either. Normal play defaults to off. TraceCaptureTool temporarily enables native budgets for ROM image comparisons and restores the caller preference on completion or failure. Other visual parity probes must explicitly enable it. Applies when preparing the next sprite table after saving; does not change gameplay or trace comparison state. |
 | `DISPLAY_JAPANESE_GRAPHICS` | `display.japaneseGraphics` | bool | `false` | **Settings → Display → Picture → Japanese graphics** selects the Japanese artwork in Sonic 2 and Sonic 3 & Knuckles on the next launch. The games show Miles where the international graphics say Tails and omit the corresponding trademark symbols. Menu language and PAL/NTSC timing are independent. |
+| `DISPLAY_HUB_SCREENSAVER` | `display.hubScreensaver` | bool | `true` | **Settings → Display → Picture → Hub screensaver** shows the flying OpenGGF letters after one minute without input on the games shelf. The first key, controller input, mouse movement, click, scroll or tap returns you to the same selection. Takes effect on save. |
 
 ### Object slots
 
@@ -368,7 +369,7 @@ set, and classifies skips with
 
 | Key | YAML path | Type | Default | Description |
 |-----|-----------|------|---------|-------------|
-| `SHOW_LEGAL_DISCLAIMER_ON_STARTUP` | `startup.legalDisclaimer` | bool | `true` | Show the legal disclaimer screen on engine startup before the master title screen. White text on black, 5-second readability gate, any-key dismiss, fade-in/out transitions. Set `false` for headless tests, trace replay sessions, or CI runs that should not have to drive past this screen. |
+| `SHOW_LEGAL_DISCLAIMER_ON_STARTUP` | `startup.legalDisclaimer` | bool | `true` | Show the legal disclaimer screen on engine startup before the master title screen. The five-second wait applies once per local calendar day. Continuing records the date in `machine-state/startup-notice.date`. After the first visit, **Don't show again** (Tab, View or a tap) sets this to `false` when you continue. Re-enable it in Settings. Set `false` for headless tests, trace replay sessions, or CI runs that should not have to drive past this screen. |
 | `MASTER_TITLE_SCREEN_ON_STARTUP` | `startup.masterTitleScreen` | bool | `true` | Show the master title / game-selection screen on launch. When `false`, boots directly into the game set by `DEFAULT_ROM`. |
 | `TITLE_SCREEN_ON_STARTUP` | `startup.titleScreen` | bool | `true` | Show the game-specific title screen (e.g. Sonic 2 title screen) before gameplay. Ignored when `MASTER_TITLE_SCREEN_ON_STARTUP` is true and game selection is pending. |
 | `SKIP_MOD_ZONE_TITLE_CARDS` | `mods.skipModZoneTitleCards` | bool | `true` | Skip the Sonic 2 title card of a mod zone whose acts have no name of their own. Levels made in the editor and levels from a level file have one, so they always show their card. |
@@ -504,7 +505,7 @@ Up/Down moves between rows. Left/Right or `Enter` changes the value.
 **Soundtrack** defaults to **Sonic 3&K**. Choose **Sonic 3** and save to use
 the original songs from the Sonic 3 half of the same ROM, including the title,
 Data Select, Knuckles' theme, minibosses, extra lives and credits. Sound effects
-stay the same. The hub's optional title music follows the saved choice. A
+stay the same. The hub's optional music follows the saved choice. A
 suspended game keeps its current soundtrack until you start a new game.
 
 Rewind, Debug tools and Aspect ratio follow the all-games Settings value until a
@@ -620,14 +621,14 @@ The per-game **Playback** action opens the same browser filtered to that game.
 Automatic test mode locks the browser to traces. Bare BK2 files without recorded
 launch metadata show **Needs setup**; invalid files and source errors retain details. Help is also
 available directly from the hub footer (`F1` or the controller north button). Each enabled mod may add one
-entry of its own under the **Extras** tab, including when only one mod contributes
+entry of its own, which its card and the **Extras** tab both open, including when only one mod contributes
 an entry; existing function-key shortcuts remain optional accelerators. Global
 display and capture shortcuts remain available while the game card is focused,
 but yield to the other hub rows and child pages so typing or rebinding a key
 cannot change unrelated settings. Playback shortcuts do not run on the master title.
 
 In **Playback**, a recording has a separate options page for the target frame, pause-on-desync,
-fast-forward, playback, and full recording details. The Time Attack example adds its own entry under **Extras**.
+fast-forward, playback, and full recording details. The Time Attack example has its own card on the games shelf and an entry under **Extras**.
 See the [Time Attack example](#time-attack-bundled-mod). Mods exposes **Details**, **Order**, **Notices**, and
 **Apply**, with paginated findings and confirmations. Trace replay lists,
 loading/failure pages, standalone New Game/Continue, and help share the same
@@ -752,7 +753,7 @@ chosen.
 | `AUDIO_ENABLED` | `audio.enabled` | bool | `true` | Master switch for all audio output (music and SFX). |
 | `AUDIO_MUSIC_VOLUME` | `audio.musicVolume` | int | `100` | Music volume, 0–100 percent. Each sound-chip channel takes the volume of the track type that last wrote to it, so sound effects that borrow a music channel keep the sound-effect volume. `0` gives game audio with sound effects and no music, for example for recordings. Presentation only: the driver, gameplay, rewind and traces are unchanged. Applies as soon as it is saved. |
 | `AUDIO_SFX_VOLUME` | `audio.sfxVolume` | int | `100` | Sound-effect volume, 0–100 percent, applied the same way. |
-| `AUDIO_HUB_MUSIC_ENABLED` | `audio.hubMusicEnabled` | bool | `false` | Play the selected stock game's ROM title theme in the hub. |
+| `AUDIO_HUB_MUSIC_ENABLED` | `audio.hubMusicEnabled` | bool | `false` | Loop music from the selected game's ROM or disc in the hub. |
 | `AUDIO_HUB_MUSIC_VOLUME` | `audio.hubMusicVolume` | int | `20` | Hub theme volume, 0–100 percent; the theme is filtered and quieter while a child menu is open. |
 | `REGION` | `audio.region` | string | `"NTSC"` | Hardware region: `"NTSC"` (60 Hz) or `"PAL"` (50 Hz). Selects the outer simulation/audio service cadence and affects SMPS tempo timing and DAC sample rates. Under NTSC, each region service advances the sound chips by one NTSC hardware frame (896,040 master clocks), so at a 60 Hz service cadence music sounds about 1.29 per mille higher and faster than on a 59.92 Hz console. Under PAL, each region service advances the chips by 1/50 s, because PAL chip clocks are not modelled. |
 | `DAC_INTERPOLATE` | `audio.dacInterpolate` | bool | `false` | Optional smoothing with no hardware counterpart: `true` writes a linearly interpolated value between DAC (drum) samples when the chip bus is idle. Off by default to preserve the hardware's stepped output; it never changes sample pitch or length. |
@@ -1007,7 +1008,7 @@ Audio: headless capture installs `HeadlessSmpsAudioBackend`, a true no-device SM
 ## Time Attack (bundled mod)
 
 The **Time Attack** example includes multiplayer racing and starts enabled on desktop.
-Open it through **Extras → Time Attack**. Switch it off or on in **Mods**.
+Open its card on the games shelf, or **Extras → Time Attack**. Switch it off or on in **Mods**.
 The engine no longer owns `timeAttack.*` settings. On its first opening, the mod imports
 previous retry, network and minimap preferences from `config.yaml` or legacy `config.json`,
 including the engine's `.bak` and numbered backup files, if it has no `settings.txt` yet.
@@ -1144,6 +1145,10 @@ startup; recreate services after rotating files.
 The authenticated `GET /admin/health` endpoint returns 204 when the master's
 listeners are running. `racing-server healthcheck --config master.yaml` checks it
 with bounded HTTP timeouts, without exposing the token in its arguments.
+The same loopback listener serves aggregate [multiplayer stats](racing/deploy/README.md#multiplayer-stats)
+at `GET /admin/stats`. Run `racing-server stats --config master.yaml` on the
+master for a summary or add `--json` for the counters. The master keeps up to
+seven UTC days in `racing-stats.json` under its `--data` directory.
 Operator host admissions use `POST /admin/host-admission/grant` (`fingerprint`,
 `approvedBy`, `identityCheck`, `reason`), `POST /admin/host-admission/withdraw`
 (`fingerprint`, `withdrawnBy`, `reason`) and `GET /admin/host-admission/list`.
@@ -1444,7 +1449,12 @@ size, opacity and vibration in the app's device preferences.
 | `CONTROLLER_PLAYER1` | `input.controller.player1` | `"auto"` | auto | Physical controller assignment for Player 1 (`auto` or `none`). The on-screen pad always controls Player 1. |
 | `CONTROLLER_PLAYER2` | `input.controller.player2` | `"auto"` | auto | Controller assignment for Player 2 (`auto` or `none`). |
 
-The gamepad Back/Select/View button on the primary connected pad is a hardcoded (not remappable, no config key) stand-in for the keyboard `Tab` key on the main-menu game-select screen (`MasterTitleScreen`) and its per-game options panel (`LaunchConfigPanel`): it opens the options panel for the selected game and closes it again, mirroring `Tab`'s role in that specific flow only. It has no effect on `Tab`'s other keyboard uses elsewhere (level editor toggle, Special Stage entry, art viewer), which are unrelated screens/modes.
+On the games shelf, View (Back, Share or Select) on the primary pad opens
+Game Setup and saves and closes it, like Tab. In play, hold View alone for
+one second on any pad to return to the shelf, even during fast-forward.
+Pressing another button, pulling a trigger or moving either stick past halfway
+on the same pad cancels the hold until View is released. Release View
+before pressing it to open Game Setup. These shortcuts are fixed.
 
 | `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start can also toggle this pause. In campaign levels with the cartridge slow-motion cheat unlocked, both bindings enter the cartridge pause loop, where A exits to title, held B plays every other frame, C advances one frame, and Start resumes. |
 | `FRAME_STEP_KEY` | `debug.keys.frameStep` | `81` | Q | Advance one frame while paused. The gamepad right bumper (RB/R1) on the primary connected pad also steps a frame, unconditionally (not remappable). |
@@ -1494,7 +1504,7 @@ music/menu cues continue; host pause retains the engine's silent presentation.
 | Key | YAML path | Default | Key Name | Description |
 |-----|-----------|---------|----------|-------------|
 | `SUPER_SONIC_DEBUG_KEY` | `debug.keys.superSonic` | `85` | U | Toggle Super Sonic transformation (requires `DEBUG_VIEW_ENABLED` and all emeralds). |
-| `GIVE_EMERALDS_KEY` | `debug.keys.giveEmeralds` | `69` | E | Instantly award all Chaos Emeralds (debug shortcut). |
+| `GIVE_EMERALDS_KEY` | `debug.keys.giveEmeralds` | `69` | E | Instantly award all Chaos Emeralds, or all Time Stones in Sonic CD outside its Time Attack (debug shortcut). |
 | `HYPER_FORM_DEBUG_KEY` | `debug.keys.hyperForm` | `SHIFT+U` | Shift+U | Toggle the highest S3K form unlocked by Super Emeralds: Hyper Sonic, Super Tails, or Hyper Knuckles. |
 | `GIVE_SUPER_EMERALDS_KEY` | `debug.keys.giveSuperEmeralds` | `SHIFT+E` | Shift+E | Instantly award all Super Emeralds (debug shortcut). |
 
@@ -1583,6 +1593,32 @@ limit defaults to 128 MiB. Change it or clear downloaded previews in
 versions live in `mods/.catalogue/`. Keep the same source and key for that
 profile. [Android builds](android/README.md#build-with-a-data-pack-catalogue)
 pin the URL and key at build time.
+
+### OpenGGF's own mods
+
+The [marketplace settings](src/main/resources/META-INF/openggf/marketplace.properties) pin
+the address and public keys for our own signed mods. Desktop and Android builds read
+the same file. While its values are empty the marketplace is off and Discover shows only
+the data catalogue.
+
+`-Dopenggf.marketplace.url=` turns the marketplace off in any build. The other properties below only work
+in a rehearsal build, made with `mvn -Dopenggf.marketTest=true package`. Its version ends in
+`-market-test`. Setting any of them there replaces all the built-in settings. Every other build
+ignores them.
+
+Android rehearsals use the Gradle properties `openggfMarketplaceUrl`, `openggfMarketplaceListKeys`,
+`openggfMarketplaceCodeKeys` and `openggfMarketplaceRedirectHosts` with an `openggfVersionName`
+which ends in `-market-test`. Without that name the build stops. With it the app is
+`com.openggf.android.markettest`, installs beside the real one, is signed with the debug key, and the
+build stops if it is given a release keystore.
+
+| Property | Value |
+| --- | --- |
+| `openggf.marketplace.url` | HTTPS directory containing the signed list. |
+| `openggf.marketplace.directory` | Local directory for a rehearsal. Mutually exclusive with the URL. |
+| `openggf.marketplace.listKeys` | Comma-separated Base64 Ed25519 public keys. Any of them may sign the list and withdrawals. |
+| `openggf.marketplace.codeKeys` | Comma-separated public keys. Only these can introduce code. |
+| `openggf.marketplace.redirectHosts` | Comma-separated hosts which package downloads may be redirected to. |
 
 ### Build properties for bundled mods
 
@@ -1710,6 +1746,10 @@ notice once. Developers gate or release a game in
 `GameSupportNotices.DEFAULT_STAGES`.
 
 ### Hub history and game discovery
+
+The launcher remembers pinned mod IDs in `hub.keptModGames` and recent
+ones in `hub.recentModGames`. Both are comma-separated lists. Only enabled
+mods with a playable card appear. Pinning a card keeps it on the shelf.
 
 The hub remembers the last focused game, falling back to Sonic 2 if that entry is
 no longer available. History is persisted under `hub.lastGame` and is maintained

@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.boss;
 
+import com.openggf.game.soniccd.audio.CdSubCpuAudio;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.common.CdExplosion;
@@ -145,7 +146,17 @@ public abstract class CdBossPart extends CdObject
 
     protected final void fmSound(int id) { services().playSfx(id); }
 
-    protected final void subCpu(int command) { services().playMusic(command); }
+    protected final void subCpu(int command) {
+        var request = CdSubCpuAudio.command(command);
+        if (request != null && request.action() == CdSubCpuAudio.Action.CDDA_REPEAT) {
+            // All seven bosses send their return-to-stage command here too. PCM
+            // effects such as MMZ's stomp must not release the disc music.
+            boolean regularBoss = command == CdSubCpuAudio.commandId("SCMD_BOSSMUS");
+            flags().bossMusic |= regularBoss;
+            flags().bossTrackPlaying = regularBoss || command == CdSubCpuAudio.commandId("SCMD_FINALMUS");
+        }
+        services().playMusic(command);
+    }
 
     /** {@code jmp DeleteObject}: the slot is cleared and the part is not drawn this frame. */
     protected final void deleteObject() { setDestroyed(true); }

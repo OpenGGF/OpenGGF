@@ -26,8 +26,12 @@ Every key is listed under [level editor controls](../playing/controls.md#experim
 
 ### New project
 
-**New project**, on the hub or under **Projects and files**, needs the ROM of the game you
-choose. Pick the zone with left and right, or see all of them in a list. Acts of a zone that
+When the hub has no projects, choose a game and open a starting point to use its
+default zone. To choose a different zone, open **New project** under **Projects
+and files**. Once you've saved a project, the hub also offers **New project**.
+
+You'll need the ROM of the game you choose. Pick the zone with left and right,
+or see all of them in a list. Acts of a zone that
 look different are listed one by one.
 
 The new level has the art, palettes, background, music and objects of that act. In Sonic 3 &

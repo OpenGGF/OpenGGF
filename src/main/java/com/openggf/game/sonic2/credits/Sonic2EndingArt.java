@@ -360,36 +360,12 @@ public class Sonic2EndingArt {
     // Accessors
     // ========================================================================
 
-    public Pattern[] getCharacterPatterns() {
-        return characterPatterns;
-    }
-
     public Pattern[] getFinalTornadoPatterns() {
         return finalTornadoPatterns;
     }
 
-    public Pattern[] getPicsPatterns() {
-        return picsPatterns;
-    }
-
-    public Pattern[] getMiniTornadoPatterns() {
-        return miniTornadoPatterns;
-    }
-
-    public Pattern[] getCloudPatterns() {
-        return cloudPatterns;
-    }
-
-    public Pattern[] getAnimalPatterns() {
-        return animalPatterns;
-    }
-
     public Palette[] getEndingPalettes() {
         return endingPalettes;
-    }
-
-    public EndingRoutine getLoadedRoutine() {
-        return loadedRoutine;
     }
 
     public Pattern[] getPlayerPatterns() {

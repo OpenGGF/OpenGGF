@@ -7,6 +7,9 @@ right first means you won't have to redo pages of drawings later.
 You need the [creator kit set up](../getting-started.md) and your own Sonic 2 ROM. There's a
 little Java, and you'll change one number at a time.
 
+If you want new pictures with the usual moves, try a
+[playable skin](playable-skin.md). You can draw it and pack it without Java code.
+
 ## 1. Make the starter project
 
 Run this from the unpacked kit folder.
@@ -142,6 +145,12 @@ drawings, or art you have permission to share, and don't include sprites taken f
 [installing guide](../installing-mods.md) is there for your players.
 
 ## Where to go next
+
+For a first move, try the [native spindash](../characters.md#native-ground-abilities)
+in Sonic 2. The host game decides which moves are available. Sonic 1 keeps
+its original rules. For a flying character, read about the
+[Tails flight model](../characters.md#tails-archetype-and-flight-extensions)
+and follow [the course on moves and partners](../guides/original-character/05-moves-and-duo.md).
 
 - Take a character from first sketch to finished sprites in
   [the original character course](../guides/original-character/README.md). It's the natural next step.

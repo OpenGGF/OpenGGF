@@ -26,6 +26,14 @@
   "@loading.entering_atmosphere": {
     "description": "Loading card title while building a planet."
   },
+  "title.rom_required": "Eggman and the Egg Mobile could not load. Select the original Sonic 3 & Knuckles ROM or set up Sonic 3 and Sonic & Knuckles separately.",
+  "@title.rom_required": {
+    "description": "Shown instead of the title when required Egg Mobile art is unavailable."
+  },
+  "title.return_to_hub": "Confirm to return to the hub",
+  "@title.return_to_hub": {
+    "description": "Confirm leaves the ROM notice for the main menu."
+  },
   "title.tagline": "A galaxy of worlds remixed from every zone",
   "@title.tagline": {
     "description": "Subtitle below the title logo."

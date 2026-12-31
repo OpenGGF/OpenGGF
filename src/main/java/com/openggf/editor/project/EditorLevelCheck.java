@@ -105,8 +105,10 @@ public final class EditorLevelCheck {
         }
     }
 
+    public static final String GOAL_SIGN = "openggf:authored-goal";
+
     private static final Set<String> BUILTIN_KEYS = Set.of(
-            "openggf:authored-goal",
+            GOAL_SIGN,
             "openggf:camera-zone",
             "openggf:music-zone",
             "openggf:warp",
@@ -252,8 +254,9 @@ public final class EditorLevelCheck {
     }
 
     public static boolean isGoal(GameId game, ObjectSpawn spawn) {
-        if ("openggf:authored-goal".equals(spawn.objectKey())) return true;
-        return spawn.objectKey() == null && (spawn.objectId() == 0x0D || spawn.objectId()==0x3E) && (game == GameId.S1 || game == GameId.S2);
+        if (GOAL_SIGN.equals(spawn.objectKey())) return true;
+        return spawn.objectKey() == null && (spawn.objectId() == 0x0D || spawn.objectId() == 0x3E)
+                && (game == GameId.S1 || game == GameId.S2);
     }
 
     public static List<ObjectSpawn> findGoals(EditorProjectDocument document) {

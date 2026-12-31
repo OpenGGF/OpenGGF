@@ -128,9 +128,6 @@ public final class SszGhzBossShieldChild extends AbstractObjectInstance
         visibleThisFrame = true;
     }
 
-    /** True on the frames {@code loc_7A568} reaches its draw and its collision-list entry. */
-    public boolean isVisibleForTest() { return visibleThisFrame; }
-
     // loc_7A568 submits the shield on each visible even pass, up to the
     // chain handoff (sonic3k.asm:162957-162972).
     @Override public boolean publishesTouchResponseListEntryThisFrame() { return visibleThisFrame; }

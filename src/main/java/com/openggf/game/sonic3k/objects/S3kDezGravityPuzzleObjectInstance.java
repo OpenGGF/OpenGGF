@@ -10,6 +10,7 @@ import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.MultiBucketRenderable;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
@@ -34,30 +35,18 @@ import java.util.List;
  * {@code $00} — inside the {@code $5F} turbine corridor's {@code $500} px reach, so it is the
  * obstacle in the turbine room rather than a feature of its own.
  *
- * <p><b>The shaft bobs and the panels are a shared RAM byte.</b> {@code angle(a0)} advances by
- * one an update and {@code GetSineCosine >> 2} of the previous value is added to the stored
- * centre in {@code $46(a0)} (:96150-96156), so the whole 32x48 block rides a ±64-subpixel sine.
- * Six 16x16 marker panels — three down each side at {@code ±$1C, -$20/0/+$20}
- * ({@code byte_49A5A}, :96282-96291) — live on a child sprite whose Y follows the same bob
- * (:96158-96166). Each panel's <em>pressed</em> state is one bit of
- * {@code MHZ_pollen_counter} ({@code bset d0,(MHZ_pollen_counter).w}, :96275): Mushroom Hill's
- * particle counter is reused here as the puzzle's panel bitfield, which is why this class keeps
- * it in {@link S3kDezZoneRuntimeState} rather than anywhere near the MHZ spawner.
- *
- * <p><b>The mapping frames read backwards from what the names suggest.</b>
- * {@code Map_DEZGravityPuzzle} frames 3 and 4 are <em>empty</em> (both point at
- * {@code word_49AAC}, zero pieces) and frames 1 and 2 are the single mirrored 16x16 marker. The
- * init loop hands each piece frame 3 (left column) or 4 (right), and a push runs
- * {@code subq.b #2} on it (:96280), so pressing a panel is what makes its marker appear.
- * {@code cmpi.b #3,(a2,d0.w) / blo} (:96278-96279) is the guard that stops a second push on the
- * same panel lowering the frame twice.
+ * <p>The shaft and its child move together in {@code loc_49986} (sonic3k.asm:96184-96203).
+ * The six 8x32 markers in {@code byte_49A5A} (sonic3k.asm:96282-96291) use empty frames 3
+ * and 4 until pressed. {@code sub_49A0E} (sonic3k.asm:96244-96279) sets a shared bit in
+ * {@code MHZ_pollen_counter} and selects frame 1 or 2 to cover the yellow lamp in red.
+ * The child restores those frames from the same bits when the shaft comes back into view.
  *
  * <p><b>The panel a push marks is a clamped row, and a known ROM ordering bug picks the wrong
  * player for it.</b> {@code sub_49A0E} (:96244-96281) takes {@code y_pos(a1) - y_pos(a0) + $30},
  * floors it at 0, and replaces anything {@code >= $60} with {@code $40} — not {@code $60} —
  * before {@code lsr.w #5}, giving rows 0-2; {@code x_pos(a1) - x_pos(a0)} without a borrow adds
  * 3 for the right-hand column. Player 1's branch loads {@code a1} before calling it
- * (:96216-96217); <b>Player 2's branch calls it first and loads {@code a1} afterwards</b>
+ * (:96215-96216); <b>Player 2's branch calls it first and loads {@code a1} afterwards</b>
  * (:96223-96225). With {@code FixBugs = 0} that is kept: when both players push on the same
  * update, Player 2's push marks the panel under <em>Player 1</em>. When only Player 2 pushes,
  * {@code a1} still holds Player 2 from {@code SolidObjectFull2}'s own tail (:41102-41103) and
@@ -71,7 +60,7 @@ import java.util.List;
  */
 public final class S3kDezGravityPuzzleObjectInstance extends AbstractObjectInstance
         implements SolidObjectProvider, SolidObjectListener, SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
-        RomObjectCodePointerProvider {
+        RomObjectCodePointerProvider, MultiBucketRenderable {
 
     @Override
     public int romObjectCodePointerHighWord() {
@@ -85,20 +74,20 @@ public final class S3kDezGravityPuzzleObjectInstance extends AbstractObjectInsta
 
     // Native shaft and six marker-panel frames describe gravity settings, not horizontal-facing bodies.
 
-    /** {@code move.w #$23,d1 / #$30,d2 / #$31,d3} before {@code SolidObjectFull2} (:96167-96170). */
+    /** {@code move.w #$23,d1 / #$30,d2 / #$31,d3} in {@code loc_499AC} (sonic3k.asm:96196-96208). */
     private static final SolidObjectParams SOLID_PARAMS = SolidObjectParams.of(0x23, 0x30, 0x31);
 
-    /** {@code asr.w #2,d0} (:96153): the bob is the sine quarter-scaled. */
+    /** {@code asr.w #2,d0} (:96188): the bob is the sine quarter-scaled. */
     private static final int BOB_SHIFT = 2;
 
-    /** {@code addi.w #$30,d0} (:96252) then {@code lsr.w #5} (:96263). */
+    /** {@code addi.w #$30,d0} (:96254) then {@code lsr.w #5} (:96264). */
     private static final int ROW_BIAS = 0x30;
-    /** {@code cmpi.w #$60,d0 / blo} (:96258-96259). */
+    /** {@code cmpi.w #$60,d0 / blo} (:96259-96260). */
     private static final int ROW_LIMIT = 0x60;
-    /** {@code moveq #$40,d0} (:96260): the replacement, which is not the limit. */
+    /** {@code moveq #$40,d0} (:96261): the replacement, which is not the limit. */
     private static final int ROW_CLAMP = 0x40;
     private static final int ROW_SHIFT = 5;
-    /** {@code moveq #3,d1} (:96250): the right-hand column's first panel. */
+    /** {@code moveq #3,d1} (:96249): the right-hand column's first panel. */
     private static final int RIGHT_COLUMN = 3;
 
     /** {@code move.w #$C00,x_vel(a1)} (:96097). */
@@ -108,11 +97,13 @@ public final class S3kDezGravityPuzzleObjectInstance extends AbstractObjectInsta
     private static final int[] PIECE_DX = { -0x1C, -0x1C, -0x1C, 0x1C, 0x1C, 0x1C };
     private static final int[] PIECE_DY = { -0x20, 0x00, 0x20, -0x20, 0x00, 0x20 };
     private static final int[] PIECE_FRAME = { 3, 3, 3, 4, 4, 4 };
-    /** {@code subq.b #2,-1(a2)} / {@code subq.b #2,(a2,d0.w)} (:96174, :96280). */
+    /** {@code subq.b #2,-1(a2)} / {@code subq.b #2,(a2,d0.w)} (:96175, :96275). */
     private static final int PRESSED_FRAME_DROP = 2;
 
     /** {@code move.w #$280,priority(a0)} (:96139). */
     private static final int PRIORITY_WORD = 0x280;
+    private static final int PANEL_BUCKET = RenderPriority.fromS3kWord(0x200);
+    private static final int[] PANEL_BUCKETS = { PANEL_BUCKET };
 
     /** {@code angle(a0)}. */
     private int bobAngle;
@@ -210,7 +201,7 @@ public final class S3kDezGravityPuzzleObjectInstance extends AbstractObjectInsta
 
     @Override
     public void onSolidContact(PlayableEntity player, SolidContact contact, int frameCounter) {
-        // swap d6 / andi.w #1|2,d6 (:96172-96173) reads returned side-contact bits,
+        // swap d6 / andi.w #1|2,d6 (:96209-96210) reads returned side-contact bits,
         // set by loc_1E094 even in air; status pushing bits are a separate value.
         if (player == null || !contact.touchSide()) {
             return;
@@ -241,7 +232,7 @@ public final class S3kDezGravityPuzzleObjectInstance extends AbstractObjectInsta
 
     /** {@code sub_49A0E} :96244-96281. */
     private void markPanel(AbstractPlayableSprite player) {
-        // move.w x_pos(a1),d0 / sub.w x_pos(a0),d0 / bcs (:96247-96249): an unsigned borrow,
+        // move.w x_pos(a1),d0 / sub.w x_pos(a0),d0 / bcs (:96246-96248): an unsigned borrow,
         // so a player at exactly the shaft's X counts as the right-hand column.
         int column = (player.getCentreX() & 0xFFFF) >= (getX() & 0xFFFF) ? RIGHT_COLUMN : 0;
         int row = (short) (player.getCentreY() - getY()) + ROW_BIAS;
@@ -255,8 +246,8 @@ public final class S3kDezGravityPuzzleObjectInstance extends AbstractObjectInsta
     }
 
     /**
-     * {@code bset d0,(MHZ_pollen_counter).w} (:96275) plus the {@code cmpi.b #3 / blo} guard on
-     * the piece's own frame (:96278-96279). A bit that is already set has a frame below 3, so
+     * {@code bset d0,(MHZ_pollen_counter).w} (:96266) plus the {@code cmpi.b #3 / blo} guard on
+     * the piece's own frame (:96273-96274). A bit that is already set has a frame below 3, so
      * the guard and the bit are the same fact.
      */
     private void setPanelPressed(int index) {
@@ -300,20 +291,26 @@ public final class S3kDezGravityPuzzleObjectInstance extends AbstractObjectInsta
 
     // --- rendering ---
 
-    /**
-     * {@code Map_DEZGravityPuzzle} through {@code make_art_tile(ArtTile_DEZMisc2+$31,1,0)}
-     * (:96134-96135). Frame 0 is the shaft itself, six 16x16 pieces; the marker panels are
-     * frames 1 and 2 and only exist once pressed, because their unpressed frames 3 and 4 are
-     * empty mapping entries.
-     *
-     * <p>The ROM draws the markers from a child object at priority {@code $200} against the
-     * shaft's {@code $280} (:96145-96146, :96139). They are drawn here in the shaft's own
-     * bucket instead, retaining the child's SST reservation: the markers sit at
-     * {@code ±$1C} either side of a {@code $20}-wide shaft,
-     * so the two never overlap and the ordering is not observable.
-     */
+    // Obj_DEZGravityPuzzle (sonic3k.asm:96133-96155) puts the child at $200,
+    // ahead of the $280 shaft. Map_DEZGravityPuzzle frames 1 and 2 cover the
+    // outer eight pixels of the shaft on each side, replacing the yellow lamps.
+    @Override
+    public int[] extraRenderBuckets() {
+        return PANEL_BUCKETS;
+    }
+
+    @Override
+    public boolean isHighPriority(int bucket) {
+        return false;
+    }
+
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
+        appendRenderCommands(commands, getPriorityBucket());
+    }
+
+    @Override
+    public void appendRenderCommands(List<GLCommand> commands, int bucket) {
         ObjectRenderManager renderManager = getRenderManager();
         if (renderManager == null) {
             return;
@@ -325,7 +322,10 @@ public final class S3kDezGravityPuzzleObjectInstance extends AbstractObjectInsta
         }
         boolean hFlip = (spawn.renderFlags() & 1) != 0;
         boolean vFlip = (spawn.renderFlags() & 2) != 0;
-        renderer.drawFrameIndex(0, getX(), getY(), hFlip, vFlip);
+        if (bucket == getPriorityBucket()) {
+            renderer.drawFrameIndex(0, getX(), getY(), hFlip, vFlip);
+            return;
+        }
         for (int piece = 0; piece < PIECE_FRAME.length; piece++) {
             int frame = frameForPiece(piece);
             if (frame >= RIGHT_COLUMN) {
@@ -337,7 +337,7 @@ public final class S3kDezGravityPuzzleObjectInstance extends AbstractObjectInsta
         }
     }
 
-    /** {@code move.b (a3)+,(a2)+} then {@code subq.b #2} per set bit (:96170-96174). */
+    /** {@code move.b (a3)+,(a2)+} then {@code subq.b #2} per set bit (:96172-96175). */
     public int frameForPiece(int piece) {
         if (piece < 0 || piece >= PIECE_FRAME.length) {
             return 0;

@@ -6,6 +6,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.resources.LevelResourcePlan;
 import com.openggf.level.LevelManager;
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -92,6 +93,11 @@ public final class Sonic3kPlcLoader {
     /** Applies an inline {@code Load_PLC_Raw} body without inventing a numeric PLC id. */
     public static List<TileRange> applyRawToLevel(List<RawPlcEntry> entries,
                                                    Sonic3kLevel level, Rom rom) throws IOException {
+        // Inline cues such as the Lava Reef miniboss explosion have the same
+        // direct pattern writes as the numbered cues in applyToLevel.
+        if (ObjectConstructionContext.isProbeConstruction()) {
+            return List.of();
+        }
         List<TileRange> modified = new ArrayList<>(entries.size());
         var graphics = GameServices.graphics();
         graphics.beginPatternAtlasBatch();
@@ -252,7 +258,6 @@ public final class Sonic3kPlcLoader {
         }
     }
 
-    public static int fbzEndBossPlcId() { return 0x6F; }
     private static final Logger LOG = Logger.getLogger(Sonic3kPlcLoader.class.getName());
 
     private Sonic3kPlcLoader() {}
@@ -302,6 +307,13 @@ public final class Sonic3kPlcLoader {
      * @return list of tile ranges that were modified
      */
     public static List<TileRange> applyToLevel(PlcDefinition definition, Sonic3kLevel level, Rom rom) throws IOException {
+        // Native widescreen steps detached layout objects with a temporary camera.
+        // They can reach real boss gates (Obj_LBZFinalBossKnux, sonic3k.asm:152572-152582,
+        // and loc_7767C, sonic3k.asm:158871-158881). These direct Nemesis writes are
+        // outside the queue's rewind journal. Only a live dispatch may publish them.
+        if (ObjectConstructionContext.isProbeConstruction()) {
+            return List.of();
+        }
         List<TileRange> modified = new ArrayList<>();
 
         var graphics = GameServices.graphics();

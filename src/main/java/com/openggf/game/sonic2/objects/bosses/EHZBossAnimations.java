@@ -102,10 +102,10 @@ final class EHZBossAnimations {
                 List.of(3, 4, 3, 4, 3, 4),
                 SpriteAnimationEndAction.SWITCH,
                 1));
-        // Ani_obj56_c script 4: dc.b $F,6,6,6,6,6,6,6,6,6,6,6,$FD,1 (top flying off)
+        // Ani_obj56_c (s2.asm:64212-64227) holds frame 6 for ten 16-tick entries.
         set.addScript(4, new SpriteAnimationScript(
                 0x0F,
-                List.of(6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6),
+                List.of(6, 6, 6, 6, 6, 6, 6, 6, 6, 6),
                 SpriteAnimationEndAction.SWITCH,
                 1));
         return set;

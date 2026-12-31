@@ -95,6 +95,8 @@ public final class CdPcmDevice {
     private static final int LOOP_MARKER = 0xFF;
 
     private final byte[] wave = new byte[WAVE_RAM_BYTES];
+    // Only the last capture or restore is needed to share unchanged banks. Playback reads wave directly.
+    private CdPcmState previousSnapshot;
     // MAME pcm_channel: env, pan, start, addr (unsigned 32-bit, 11 fraction bits), step, loopst.
     private final int[] env = new int[CHANNEL_COUNT];
     private final int[] pan = new int[CHANNEL_COUNT];
@@ -123,6 +125,7 @@ public final class CdPcmDevice {
     /** Power-on state: wave RAM, registers and progress clear, chip silent, PAN {@code FF}. */
     public void reset() {
         Arrays.fill(wave, (byte) 0);
+        previousSnapshot = null;
         Arrays.fill(env, 0);
         Arrays.fill(pan, RESET_PAN);
         Arrays.fill(start, 0);
@@ -273,7 +276,9 @@ public final class CdPcmDevice {
             channels.add(new CdPcmState.Channel(Integer.toUnsignedLong(addr[c]), start[c], loopStart[c],
                     step[c], env[c], pan[c]));
         }
-        return new CdPcmState(channels, keyedOn, registerChannel, waveBank, sounding, lastLeft, lastRight, wave);
+        previousSnapshot = new CdPcmState(channels, keyedOn, registerChannel, waveBank, sounding,
+                lastLeft, lastRight, wave, previousSnapshot);
+        return previousSnapshot;
     }
 
     public void restoreState(CdPcmState state) {
@@ -293,7 +298,8 @@ public final class CdPcmDevice {
         sounding = state.chipEnabled();
         lastLeft = state.leftOutput();
         lastRight = state.rightOutput();
-        System.arraycopy(state.waveRam(), 0, wave, 0, WAVE_RAM_BYTES);
+        state.copyWaveRamTo(wave);
+        previousSnapshot = state;
     }
 
     /**

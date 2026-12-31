@@ -12,6 +12,8 @@ import java.util.List;
 public final class EncounterPlan {
     public static final String ID = "post-two-ambush";
     public static final String ROM_SHA1 = "CFBF98C36C776677290A872547AC47C53D2761D6";
+    // Same surveyed game data, with J instead of U at the Sonic 3 region byte (0x2001F0).
+    static final String REGION_J_SHA1 = "B711A909CCE238CA4AF3E517A2EDCA306228EFA5";
     public static final int LEVEL_INDEX = 0xce;
     public static final int START_X = 0x1d30, START_Y = 0x1a8;
     public static final int POST_X = 0x1d60, POST_Y = 0x1a8, POST_INDEX = 2;

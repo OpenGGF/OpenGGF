@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
@@ -137,9 +138,6 @@ public class CutsceneKnucklesCnz2AInstance extends AbstractObjectInstance
         return phase != Phase.INIT && !isDestroyed();
     }
 
-    public CutsceneKnuxCnz2WallInstance getSpawnedWallForTest() {
-        return blockingWall;
-    }
 
     void rewindAttachBlockingWall(CutsceneKnuxCnz2WallInstance wall) {
         blockingWall = wall;
@@ -153,9 +151,6 @@ public class CutsceneKnucklesCnz2AInstance extends AbstractObjectInstance
         clearActiveInstance();
     }
 
-    public static void setActiveInstanceForTests(CutsceneKnucklesCnz2AInstance instance) {
-        activeInstance = instance;
-    }
 
     @Override
     public boolean isPersistent() {
@@ -224,7 +219,7 @@ public class CutsceneKnucklesCnz2AInstance extends AbstractObjectInstance
     private void routineCameraLock() {
         animateRaw();
         if (!cameraGate.update(services().camera(),
-                () -> services().playMusic(Sonic3kMusic.KNUCKLES.id))) {
+                () -> S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.KNUCKLES.id))) {
             return;
         }
         timer = PRE_JUMP_WAIT;

@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Zeitangriff",
-  "mod.description": "Fahre jeden kuratierten Akt gegen deinen besten Geist mit sofortigem Neustart, Zwischenzeiten und importierten Geistern oder fahre gegen andere Spieler im LAN oder über einen Master-Server. Mit OpenGGF gebündelt; zu öffnen über Extras > Zeitangriff.",
+  "mod.description": "Fahre jeden kuratierten Akt gegen deinen besten Geist mit sofortigem Neustart, Zwischenzeiten und importierten Geistern oder fahre gegen andere Spieler im LAN oder über einen Master-Server. Mit OpenGGF gebündelt.",
   "mod.title_entry": "Zeitangriff",
   "common.on": "An",
   "common.off": "Aus",
@@ -640,7 +640,7 @@
   "@mod.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "sourceHash": "961ce6e7711362d2ca8b9d32d0978faea55ca288a237923509dcf9121424e08c",
       "reviewed": false
     }
   },

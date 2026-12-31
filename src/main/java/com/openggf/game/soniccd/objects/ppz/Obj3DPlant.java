@@ -1,7 +1,6 @@
 package com.openggf.game.soniccd.objects.ppz;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.common.CdObject;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;

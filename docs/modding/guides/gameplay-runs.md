@@ -4,7 +4,8 @@ A **run** lets your mod send a player into a normal act of Sonic 1, Sonic 2,
 Sonic 3 & Knuckles or Sonic CD. Your mod can time the player and show the result.
 The bundled Time Attack mod does this.
 
-1. [Add a choice to the title screen](#register-a-title-entry). Open it from **Extras**.
+1. [Add a choice to the title screen](#register-a-title-entry). Players open it from your mod's card
+   on the games shelf, or from **Extras**.
 2. [Launch an act](#launch-a-run) and choose where to start. For your first
    attempt, stick to one game, one character and one act.
 3. [Choose the rules](#the-run-policy) and [handle the result](#the-run-host)
@@ -33,8 +34,9 @@ public final class DrillsMod implements GgfMod {
   `any` patch. Per-game patches need no scene. Zones, ROM-art intake,
   launch teams, input/HUD policies and decoded level patches still
   require a single base game.
-- The entry never replaces a game's title screen. The master title shows **EXTRAS** and a
-  chooser for registered entries, including when only one mod contributes an entry.
+- The entry never replaces a game's title screen. An enabled mod gets its own card on the
+  games shelf, which opens the entry. **Extras** lists the registered entries too,
+  including when only one mod contributes an entry.
 - The scene opens without a loaded game, so `ctx.art().rom()` is null.
   Use `ctx.art().availableGames()` and `ctx.art().rom(gameId)` to draw from a
   supplied cartridge or disc. The host opens each source on demand and

@@ -10,6 +10,8 @@ import com.openggf.control.InputHandler;
 import com.openggf.game.internal.HostedGameMedia.MediaKind;
 import com.openggf.game.launch.MasterTitleLaunchCoordinator;
 import com.openggf.game.soniccd.CdReleaseVariant;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.media.SyntheticProgramDisc;
 import com.openggf.i18n.UiMessages;
 import com.openggf.platform.HostCapabilities;
@@ -22,13 +24,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Isolated;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -42,8 +50,9 @@ import static org.mockito.Mockito.when;
 
 /**
  * The setup guide driven through the real menu input path, keyboard and controller, with settings checked in
- * the configuration file the guide wrote. The library is fixed per test, so the worktree's ROMs never leak in.
+ * the configuration file the guide wrote. Libraries use fixed entries or isolated temporary media.
  */
+@Isolated
 class TestMenuSetupGuide {
     @TempDir Path dir;
 
@@ -165,6 +174,7 @@ class TestMenuSetupGuide {
                     SonicConfiguration.LAUNCH_S2_ASPECT, "WIDE_16_10"));
             var guide = atStyle(new SetupGuideSession(true));
             assertEquals(SetupGuidePreset.KEEP, guide.styles().get(guide.focus()));
+            assertFalse(guide.styles().contains(SetupGuidePreset.MULTIPLAYER), "this host has no multiplayer");
             var page = draw(guide);
             assertTrue(page.texts.stream().anyMatch(t -> t.text().contains("Accurate FM uses more CPU")));
             var row = page.texts(t -> t.text().equals("Performance (Fast FM)")).getFirst();
@@ -637,6 +647,414 @@ class TestMenuSetupGuide {
         guide.acceptFindings(SetupGuideLibrary.locate(europe, SetupGuideLibrary.games()));
         assertEquals(SetupGuideLibrary.Status.WRONG_RELEASE, guide.status(cd));
         assertEquals(MediaKind.OTHER_RELEASE, SetupGuideLibrary.locate(europe, SetupGuideLibrary.games()).findings().getFirst().kind());
+    }
+
+    @Nested class DiscDiscovery {
+        private final SetupGuideLibrary.Game cd = SetupGuideLibrary.games().getLast();
+        private final AtomicInteger probes = new AtomicInteger();
+        private final CompletableFuture<Thread> background = new CompletableFuture<>();
+        private int catalogues;
+        private final SetupGuideSession session = new SetupGuideSession(false);
+        private final MenuSetupGuide.Host host = new MenuSetupGuide.Host() {
+            @Override public boolean onlineAvailable() { return true; }
+            @Override public void libraryChanged() { libraryChanges++; }
+        };
+        private CdTestMedia.Restore restore;
+        private SonicConfigurationService config;
+        private InputHandler input;
+        private Path folder;
+        private MenuSetupGuide guide;
+
+        @BeforeEach void isolate() throws IOException {
+            restore = CdTestMedia.withoutDiscProperties();
+            config = config();
+            folder = Files.createDirectory(dir.resolve("games"));
+            config.setConfigValue(SonicConfiguration.ROMS_DIRECTORY, folder.toString());
+            for (var game : SetupGuideLibrary.games()) config.setConfigValue(game.key(), "");
+            input = keyboard(config);
+        }
+
+        @AfterEach void close() {
+            if (guide != null) guide.close();
+            restore.close();
+        }
+
+        private void open() {
+            guide = new MenuSetupGuide(config, session, host, false, this::countingLibrary);
+            keepLanguage(guide, input);
+        }
+
+        private SetupGuideLibrary.Current countingLibrary(SonicConfigurationService service) {
+            catalogues++;
+            var live = SetupGuideLibrary.current(service);
+            Thread menu = Thread.currentThread();
+            return new SetupGuideLibrary.Current() {
+                @Override public boolean available(SetupGuideLibrary.Game game) {
+                    if (game.hosted()) {
+                        probes.incrementAndGet();
+                        if (Thread.currentThread() != menu) background.complete(Thread.currentThread());
+                    }
+                    return live.available(game);
+                }
+                @Override public Optional<Path> file(SetupGuideLibrary.Game game) {
+                    if (game.hosted()) probes.incrementAndGet();
+                    return live.file(game);
+                }
+                @Override public boolean cartridgesCurrent() { return live.cartridgesCurrent(); }
+                @Override public boolean hasTierTwoDump() { return live.hasTierTwoDump(); }
+            };
+        }
+
+        private void stationary() {
+            var page = new TestHubDialogGeometry.Recorder();
+            int before = probes.get();
+            for (int width : new int[] {320, 400, 320}) {
+                guide.update(input);
+                guide.render(page.font, width);
+                guide.render(page.font, width);
+            }
+            assertFalse(page.texts.isEmpty());
+            assertEquals(before, probes.get(), "steady updates, layout, rows and footer never rediscover media");
+        }
+
+        @Test void drawsShareOneCheckAndReentryReadsTheActualDiscAgain() throws Exception {
+            open();
+            assertEquals(1, probes.get());
+            assertEquals(0, guide.focus());
+            stationary();
+            Path cue = SyntheticProgramDisc.write(folder.resolve("a/b"), CdReleaseVariant.USA);
+            key(guide, input, GLFW_KEY_ESCAPE);
+            keepLanguage(guide, input);
+            assertEquals(2, guide.focus());
+            assertEquals(SetupGuideLibrary.Status.FOUND, guide.status(cd));
+            assertEquals("1 game ready", guide.gamesHeading());
+            int before = probes.get();
+            guide.acceptFindings(SetupGuideLibrary.scan(Files.createDirectory(dir.resolve("empty")), SetupGuideLibrary.games()));
+            assertEquals(before + 1, probes.get(), "an empty scan refreshes the page once");
+            stationary();
+            key(guide, input, GLFW_KEY_ENTER);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Step.READY, guide.step());
+            stationary();
+            assertThrows(IOException.class, () -> new CdHostedMedia().openConfiguredMedia(config),
+                    "a matching synthetic header cannot pass whole-disc verification");
+            assertEquals("scd", guide.playGame());
+            Files.delete(cue.resolveSibling("audio12.bin"));
+            writeCartridge(folder);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Exit.HUB, guide.outcome().exit(), "Play cannot substitute a different game");
+        }
+
+        private void openReady() {
+            session.keep(new SetupGuideSession.Progress(MenuSetupGuide.Step.READY, SetupGuidePreset.BALANCED, 0, null));
+            guide = new MenuSetupGuide(config, session, host, false, this::countingLibrary);
+        }
+
+        private TestHubDialogGeometry.Text drawButton(String label) {
+            var page = new TestHubDialogGeometry.Recorder();
+            guide.render(page.font, 400);
+            return page.texts(row -> row.text().equalsIgnoreCase(label)).getFirst();
+        }
+
+        @Test void enterBetweenDrawsCannotSubstituteACartridgeForTheDiscShown() throws Exception {
+            writeCartridge(folder);
+            Path cue = SyntheticProgramDisc.write(folder.resolve("cd"), CdReleaseVariant.USA);
+            config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, "scd");
+            openReady();
+            for (int i = 1; i < 120; i++) guide.update(input);
+            Files.delete(cue);
+            guide.update(input); // 120 dispatches a check and draws at 30 FPS.
+            drawButton("Play Sonic CD");
+            assertTrue(background.get(5, TimeUnit.SECONDS).join(java.time.Duration.ofSeconds(5)));
+            guide.update(input); // 121 consumes the result without presenting a new picture.
+            assertEquals(SetupGuideLibrary.Status.MISSING, guide.status(cd));
+            assertEquals(2, probes.get());
+            key(guide, input, GLFW_KEY_ENTER); // 122 confirms before the next draw.
+            assertEquals(new MenuSetupGuide.Outcome(MenuSetupGuide.Exit.HUB, null), guide.outcome());
+        }
+
+        @Test void aTapOnTheOnlyHubButtonStillGoesToTheHubAfterDiscovery() throws Exception {
+            openReady();
+            var button = drawButton("Go to all games");
+            SyntheticProgramDisc.write(folder.resolve("cd"), CdReleaseVariant.USA);
+            awaitStatus(SetupGuideLibrary.Status.FOUND);
+            guide.pointer(button.x(), button.y(), false, true, false, 0);
+            guide.update(input);
+            assertEquals(new MenuSetupGuide.Outcome(MenuSetupGuide.Exit.HUB, null), guide.outcome());
+        }
+
+        @Test void aControllerConfirmsTheDrawnGameEvenAfterThePreferenceChanges() throws Exception {
+            writeCartridge(folder);
+            SyntheticProgramDisc.write(folder.resolve("cd"), CdReleaseVariant.USA);
+            config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
+            config.setConfigValue(SonicConfiguration.CONTROLLER_PLAYER1, "auto");
+            config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, "scd");
+            var pad = new Pad();
+            input = new InputHandler(InputBindingFactory.supplier(config), pad);
+            openReady();
+            drawButton("Play Sonic CD");
+            config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, "s1");
+            guide.update(input);
+            pad.press(guide, input, GLFW_GAMEPAD_BUTTON_A);
+            assertEquals(new MenuSetupGuide.Outcome(MenuSetupGuide.Exit.PLAY, "scd"), guide.outcome());
+        }
+
+        @Test void theNextDrawCanOfferTheNewGame() throws Exception {
+            writeCartridge(folder);
+            Path cue = SyntheticProgramDisc.write(folder.resolve("cd"), CdReleaseVariant.USA);
+            config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, "scd");
+            openReady();
+            drawButton("Play Sonic CD");
+            Files.delete(cue);
+            awaitStatus(SetupGuideLibrary.Status.MISSING);
+            var button = drawButton("Play Sonic 1");
+            guide.pointer(button.x(), button.y(), false, true, false, 0);
+            guide.update(input);
+            assertEquals(new MenuSetupGuide.Outcome(MenuSetupGuide.Exit.PLAY, "s1"), guide.outcome());
+        }
+
+        @Test void withoutADrawReadyUsesTheLatestChoice() throws Exception {
+            openReady();
+            SyntheticProgramDisc.write(folder.resolve("cd"), CdReleaseVariant.USA);
+            awaitStatus(SetupGuideLibrary.Status.FOUND);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(new MenuSetupGuide.Outcome(MenuSetupGuide.Exit.PLAY, "scd"), guide.outcome());
+        }
+
+        @Test void continueReadyAndPlayReuseCartridgesButCheckTheDiscEachTime() throws Exception {
+            writeCartridge(folder);
+            config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, "scd");
+            open();
+            assertEquals("s1", guide.playGame());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Step.STYLE, guide.step());
+            SyntheticProgramDisc.write(folder.resolve("cd"), CdReleaseVariant.USA);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Step.READY, guide.step());
+            assertEquals("scd", guide.playGame());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(new MenuSetupGuide.Outcome(MenuSetupGuide.Exit.PLAY, "scd"), guide.outcome());
+            assertEquals(4, probes.get(), "Games, Continue, Ready and Play each check live hosted media");
+            assertEquals(1, catalogues, "resolving the same cartridge ties again would hash every image");
+        }
+
+        private void selectMultiplayer() {
+            open();
+            key(guide, input, GLFW_KEY_ENTER);
+            key(guide, input, GLFW_KEY_DOWN);
+            key(guide, input, GLFW_KEY_DOWN);
+            assertEquals(SetupGuidePreset.MULTIPLAYER, guide.styles().get(guide.focus()));
+        }
+
+        @Test void repeatedPlayTogetherVisitsReuseCartridgeTiesWithoutSearchingForADisc() throws Exception {
+            writeCartridge(folder.resolve("a.bin"), 0x100000, "SONIC THE HEDGEHOG 2");
+            writeCartridge(folder.resolve("b.bin"), 0x100000, "SONIC THE HEDGEHOG 2");
+            selectMultiplayer();
+            for (int visit = 0; visit < 4; visit++) {
+                key(guide, input, GLFW_KEY_ENTER);
+                assertEquals(MenuSetupGuide.Step.TOGETHER, guide.step());
+                stationary();
+                assertTrue(guide.twoPlayerAvailable());
+                key(guide, input, GLFW_KEY_ESCAPE);
+            }
+            assertEquals(2, probes.get(), "only Games and Continue need hosted media");
+            assertEquals(1, catalogues, "Play Together can reuse the choice made on Games");
+        }
+
+        @Test void playTogetherRechecksCartridgeSettingsAndFilesOnEntry() throws Exception {
+            Path image = writeCartridge(folder.resolve("two.bin"), 0x100000, "SONIC THE HEDGEHOG 2");
+            selectMultiplayer();
+            config.setConfigValue(SonicConfiguration.SONIC_2_ROM, dir.resolve("missing.gen").toString());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertFalse(guide.twoPlayerAvailable(), "an explicit missing path rules out the scanned game");
+            key(guide, input, GLFW_KEY_ESCAPE);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(2, catalogues, "the revised settings need just one new catalogue");
+            key(guide, input, GLFW_KEY_ESCAPE);
+            config.setConfigValue(SonicConfiguration.SONIC_2_ROM, "");
+            key(guide, input, GLFW_KEY_ENTER);
+            assertTrue(guide.twoPlayerAvailable());
+            key(guide, input, GLFW_KEY_ESCAPE);
+            Files.delete(image);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertFalse(guide.twoPlayerAvailable());
+            key(guide, input, GLFW_KEY_DOWN);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertNull(guide.outcome(), "a removed cartridge cannot start a two-player game");
+        }
+
+        @Test void resumingPlayTogetherChecksCartridgesAndDetailsStillFindsANewDisc() throws Exception {
+            writeCartridge(folder.resolve("two.bin"), 0x100000, "SONIC THE HEDGEHOG 2");
+            session.keep(new SetupGuideSession.Progress(
+                    MenuSetupGuide.Step.TOGETHER, SetupGuidePreset.MULTIPLAYER, 1, null));
+            guide = new MenuSetupGuide(config, session, host, true, this::countingLibrary);
+            assertTrue(guide.twoPlayerAvailable());
+            assertEquals(0, probes.get());
+            SyntheticProgramDisc.write(folder.resolve("cd"), CdReleaseVariant.USA);
+            key(guide, input, GLFW_KEY_F1);
+            assertTrue(probes.get() > 0, "opening Details checks hosted media explicitly");
+            assertEquals(SetupGuideLibrary.Status.KEPT, guide.status(cd));
+            assertEquals(1, catalogues);
+        }
+
+        @Test void aRemovedCartridgeCannotLaunchFromTheCachedCatalogue() throws Exception {
+            Path image = writeCartridge(folder);
+            openReady();
+            drawButton("Play Sonic 1");
+            Files.delete(image);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(new MenuSetupGuide.Outcome(MenuSetupGuide.Exit.HUB, null), guide.outcome());
+        }
+
+        @Test void replacingTheHeaderWithoutChangingFileMetadataInvalidatesPlay() throws Exception {
+            Path image = writeCartridge(folder);
+            openReady();
+            drawButton("Play Sonic 1");
+            var modified = Files.getLastModifiedTime(image);
+            Files.write(image, new byte[0x80000]);
+            Files.setLastModifiedTime(image, modified);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(new MenuSetupGuide.Outcome(MenuSetupGuide.Exit.HUB, null), guide.outcome());
+        }
+
+        @Test void readyFindsAnOverrideThatAppearedOutsideTheRomFolder() throws Exception {
+            SyntheticProgramDisc.write(folder.resolve("cd"), CdReleaseVariant.USA);
+            config.setConfigValue(SonicConfiguration.SONIC_1_ROM, dir.resolve("one.bin").toString());
+            config.setConfigValue(SonicConfiguration.HUB_LAST_GAME, "s1");
+            openReady();
+            drawButton("Play Sonic CD");
+            key(guide, input, GLFW_KEY_ESCAPE);
+            writeCartridge(dir);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals("s1", guide.playGame());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(new MenuSetupGuide.Outcome(MenuSetupGuide.Exit.PLAY, "s1"), guide.outcome(),
+                    "a new visit without a draw must not reuse the previous visit's button");
+        }
+
+        @Test void aNewExplicitCartridgePathTakesEffectEvenOnConfirm() throws Exception {
+            writeCartridge(folder);
+            openReady();
+            drawButton("Play Sonic 1");
+            config.setConfigValue(SonicConfiguration.SONIC_1_ROM, dir.resolve("missing.gen").toString());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(new MenuSetupGuide.Outcome(MenuSetupGuide.Exit.HUB, null), guide.outcome());
+        }
+
+        @Test void confirmingHubCannotStartADiscThatJustAppeared() throws Exception {
+            openReady();
+            stationary();
+            assertNull(guide.playGame());
+            Path cue = SyntheticProgramDisc.write(folder, CdReleaseVariant.USA);
+            config.setConfigValue(cd.key(), cue.toString());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(MenuSetupGuide.Exit.HUB, guide.outcome().exit());
+        }
+
+        @Test void idleUpdatesDetectExternalChangesAndRespectAnExplicitMissingPath() throws Exception {
+            open();
+            Path cue = SyntheticProgramDisc.write(folder.resolve("a/b"), CdReleaseVariant.USA);
+            awaitStatus(SetupGuideLibrary.Status.FOUND);
+            config.setConfigValue(cd.key(), dir.resolve("missing.cue").toString());
+            guide.update(input);
+            assertEquals(SetupGuideLibrary.Status.MISSING, guide.status(cd), "a named file rules out automatic fallback");
+            config.setConfigValue(cd.key(), cue.toString());
+            guide.update(input);
+            assertEquals(SetupGuideLibrary.Status.FOUND, guide.status(cd));
+            Files.delete(cue.resolveSibling("audio12.bin"));
+            awaitStatus(SetupGuideLibrary.Status.MISSING);
+            SyntheticProgramDisc.write(cue.getParent(), CdReleaseVariant.USA);
+            awaitStatus(SetupGuideLibrary.Status.FOUND);
+            Files.delete(cue);
+            awaitStatus(SetupGuideLibrary.Status.MISSING);
+            key(guide, input, GLFW_KEY_F1);
+            SyntheticProgramDisc.write(cue.getParent(), CdReleaseVariant.USA);
+            key(guide, input, GLFW_KEY_ESCAPE);
+            assertEquals(SetupGuideLibrary.Status.FOUND, guide.status(cd), "returning from details refreshes immediately");
+        }
+
+        private Path writeCartridge(Path directory) throws IOException {
+            return writeCartridge(directory.resolve("one.bin"), 0x80000, "SONIC THE HEDGEHOG");
+        }
+
+        private Path writeCartridge(Path path, int size, String name) throws IOException {
+            byte[] cartridge = new byte[size];
+            byte[] title = name.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            System.arraycopy(title, 0, cartridge, 0x120, title.length);
+            return Files.write(path, cartridge);
+        }
+
+        @Test void aDiscThatArrivesDuringSetupProtectsItsFolderWhenACartridgeIsAdded() throws Exception {
+            open();
+            var selected = SetupGuideLibrary.locate(writeCartridge(dir), SetupGuideLibrary.games());
+            SyntheticProgramDisc.write(folder.resolve("a/b"), CdReleaseVariant.USA);
+            guide.acceptFindings(selected);
+            assertEquals(folder.toString(), saved().getString(SonicConfiguration.ROMS_DIRECTORY));
+            assertEquals("2 games ready", guide.gamesHeading());
+            stationary();
+            guide.close();
+            guide = new MenuSetupGuide(config, session, host, true, this::countingLibrary);
+            assertEquals(MenuSetupGuide.Step.GAMES, guide.step());
+            assertEquals(SetupGuideLibrary.Status.KEPT, guide.status(cd));
+            stationary();
+        }
+
+        private void awaitStatus(SetupGuideLibrary.Status expected) throws InterruptedException {
+            int before = probes.get();
+            for (int i = 0; i < 120; i++) guide.update(input);
+            for (int i = 0; i < 500 && guide.status(cd) != expected; i++) {
+                Thread.sleep(5);
+                guide.update(input);
+            }
+            assertEquals(expected, guide.status(cd));
+            assertEquals(before + 1, probes.get(), "one background check for the whole page");
+        }
+
+        @Test void anUnreadableSelectionCannotBeAddedOrReplaceAWorkingDisc() throws Exception {
+            open();
+            Path cue = SyntheticProgramDisc.write(dir.resolve("chosen"), CdReleaseVariant.USA);
+            var selected = SetupGuideLibrary.locate(cue, SetupGuideLibrary.games());
+            Files.delete(cue.resolveSibling("audio12.bin"));
+            guide.acceptFindings(selected);
+            assertEquals(SetupGuideLibrary.Status.UNREADABLE, guide.status(cd));
+            assertEquals("", config.getString(cd.key()));
+            Path good = SyntheticProgramDisc.write(dir.resolve("good"), CdReleaseVariant.USA);
+            guide.acceptFindings(SetupGuideLibrary.locate(good, SetupGuideLibrary.games()));
+            assertEquals(SetupGuideLibrary.Status.FOUND, guide.status(cd));
+            assertEquals(1, libraryChanges);
+            SyntheticProgramDisc.write(cue.getParent(), CdReleaseVariant.USA);
+            guide.acceptFindings(SetupGuideLibrary.locate(cue, SetupGuideLibrary.games()));
+            assertTrue(guide.promptOpen());
+            Files.delete(cue);
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(good.toString(), saved().getString(cd.key()));
+            assertEquals(1, libraryChanges);
+            assertNotNull(guide.message());
+        }
+
+        @Test void aScanChecksForNewConflictsAndKeepsOnlyUsableMediaInTheCount() throws Exception {
+            open();
+            Path candidate = SyntheticProgramDisc.write(dir.resolve("candidate"), CdReleaseVariant.USA);
+            var located = SetupGuideLibrary.locate(candidate, SetupGuideLibrary.games());
+            Path existing = SyntheticProgramDisc.write(folder, CdReleaseVariant.USA);
+            guide.acceptFindings(located);
+            assertTrue(guide.promptOpen(), "a disc appeared after the page opened");
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals("", config.getString(cd.key()), "Keep leaves automatic discovery in place");
+            assertEquals(0, libraryChanges);
+            guide.acceptFindings(SetupGuideLibrary.scan(candidate.getParent(), SetupGuideLibrary.games()));
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(candidate.toString(), saved().getString(cd.key()));
+            assertEquals(1, libraryChanges);
+            Files.delete(candidate);
+            key(guide, input, GLFW_KEY_ESCAPE);
+            keepLanguage(guide, input);
+            assertTrue(Files.exists(existing));
+            assertEquals(SetupGuideLibrary.Status.MISSING, guide.status(cd));
+            assertNull(guide.playGame(), "neither the old scan nor an unrelated disc can replace a missing named file");
+        }
     }
 
     @Test void everyStepRendersWithoutTruncationWarningsAt320And400() {

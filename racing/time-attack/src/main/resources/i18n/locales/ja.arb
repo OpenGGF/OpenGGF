@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "タイムアタック",
-  "mod.description": "厳選されたアクトで自己ベストのゴーストと競争できます。即時リトライ、区間タイム、ゴースト読み込みに対応し、LANやマスターサーバーで他プレイヤーとも対戦できます。OpenGGF同梱。「エクストラ > タイムアタック」から開けます。",
+  "mod.description": "厳選されたアクトで自己ベストのゴーストと競争できます。即時リトライ、区間タイム、ゴースト読み込みに対応し、LANやマスターサーバーで他プレイヤーとも対戦できます。OpenGGF同梱。",
   "mod.title_entry": "タイムアタック",
   "common.on": "オン",
   "common.off": "オフ",
@@ -640,7 +640,7 @@
   "@mod.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "sourceHash": "961ce6e7711362d2ca8b9d32d0978faea55ca288a237923509dcf9121424e08c",
       "reviewed": false
     }
   },

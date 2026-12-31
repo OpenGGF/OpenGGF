@@ -442,13 +442,6 @@ public class RomOffsetFinder {
         return results;
     }
 
-    /**
-     * Get the offset calculator (for adding runtime anchors).
-     */
-    public RomOffsetCalculator getOffsetCalculator() {
-        return offsetCalculator;
-    }
-
     public void close() {
         testTool.close();
     }

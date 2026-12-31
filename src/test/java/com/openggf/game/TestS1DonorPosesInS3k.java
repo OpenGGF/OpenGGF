@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Verifies that Sonic 1 Sonic borrowed into Sonic 3 & Knuckles remains visible on
  * Angel Island swinging vines and on every other S3K object-controlled pose, using
- * existing Sonic 1 ROM frames.
+ * his own Sonic 1 ROM tiles.
  */
 @Isolated
 @RequiresRom(SonicGame.SONIC_3K)
@@ -114,9 +114,7 @@ class TestS1DonorPosesInS3k {
                     "Borrowed S1 Sonic on AIZ vine (raw frame 0x" + Integer.toHexString(rawVineFrame)
                             + ") drew only " + vineDiffPixels + " visible pixels (expected visible hanging sprite)");
             int drawnVineFrame = com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player);
-            assertTrue(drawnVineFrame == 0x41 || drawnVineFrame == 0x42,
-                    "Expected S1 hang frame (0x41/0x42) for S3K vine pose 0x"
-                            + Integer.toHexString(rawVineFrame) + ", got 0x" + Integer.toHexString(drawnVineFrame));
+            assertHangsUpright(player, drawnVineFrame, "S3K vine pose 0x" + Integer.toHexString(rawVineFrame));
 
             // Unload the vine so no stage object overwrites Sonic's position or mappingFrame
             // while we verify real SAT + DPLC rendering for frame 0 and every S3K object pose.
@@ -186,6 +184,20 @@ class TestS1DonorPosesInS3k {
                                 + Integer.toHexString(hostFrame) + " (resolved 0x" + Integer.toHexString(resolved) + ")");
             }
 
+            // Around a full swing his hands stay on the handle, which sits opposite his offset from it.
+            int[][] handle = {{0, -0x18}, {-0x12, -0x13}, {-0x18, 0}, {-0x12, 0x13},
+                    {0, 0x18}, {0x12, 0x13}, {0x18, 0}, {0x12, -0x13}};
+            for (int step = 0; step < handle.length; step++) {
+                player.setMappingFrame(0x78 + step);
+                int drawn = com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player);
+                var bounds = com.openggf.level.render.SpritePieceRenderer
+                        .computeFrameBounds(artFrames.get(drawn).pieces(), false, false);
+                int x = handle[step][0], y = handle[step][1];
+                assertTrue(x >= bounds.minX() - 8 && x <= bounds.maxX() + 8
+                                && y >= bounds.minY() - 8 && y <= bounds.maxY() + 8,
+                        "Swing pose " + step + " lets go of the handle: " + bounds);
+            }
+
             // Semantic pose spot checks (existing S1 ROM frames, no new art):
             player.setObjectMappingFrameControl(true);
             player.setMappingFrame(0x55); // CNZ/HCZ/MGZ twist -> S1 FLOAT2 twirl (0x3C/0x3D/0x53/0x3E/0x54)
@@ -202,8 +214,7 @@ class TestS1DonorPosesInS3k {
             player.setObjectMappingFrameControl(false);
             player.setMappingFrame(0x91);
             int carriedFrame = com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player);
-            assertTrue(carriedFrame == 0x41 || carriedFrame == 0x42,
-                    "Expected S1 hang frame for carried raw frame 0x91, got 0x" + Integer.toHexString(carriedFrame));
+            assertHangsUpright(player, carriedFrame, "carried raw frame 0x91");
 
             // Exhaustive safety net: every non-zero frame byte (1..0xFF) under objectMappingFrameControl
             // must resolve to a valid, non-empty S1 frame so borrowed Sonic can never turn invisible.
@@ -216,6 +227,36 @@ class TestS1DonorPosesInS3k {
                         "Non-zero host frame 0x" + Integer.toHexString(f)
                                 + " resolved to non-drawable S1 frame 0x" + Integer.toHexString(resolved));
             }
+        }
+    }
+
+    /** The Labyrinth grip lies along a pole. On a vine his hands go above him and his feet below. */
+    private static void assertHangsUpright(AbstractPlayableSprite player, int drawn, String pose) {
+        var frames = com.openggf.sprites.render.PlayerResidentBanks
+                .presentationArt(player.getSpriteRenderer()).mappingFrames();
+        assertTrue(drawn > 0xFF && drawn < frames.size(), pose + " drew 0x" + Integer.toHexString(drawn));
+        var hanging = com.openggf.level.render.SpritePieceRenderer
+                .computeFrameBounds(frames.get(drawn).pieces(), false, false);
+        var sideways = com.openggf.level.render.SpritePieceRenderer
+                .computeFrameBounds(frames.get(0x41 + (drawn & 1)).pieces(), false, false);
+        assertEquals(sideways.width(), hanging.height(), pose);
+        assertEquals(sideways.height(), hanging.width(), pose);
+        assertEquals(sideways.minX(), hanging.minY(), pose + " keeps the grip at the same reach");
+    }
+
+    @Test
+    void otherHostsKeepTheDonorSheetAndItsOwnGrip() throws Exception {
+        Path s2Rom = RomTestUtils.ensureSonic2RomAvailable().toPath();
+        Path s1Rom = RomTestUtils.ensureSonic1RomAvailable().toPath();
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "s1",
+                s1Rom, null, null, null, false, false);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(s2Rom, 0, 0, settings);
+            var player = session.player();
+            player.setMappingFrame(0x41);
+            assertEquals(0x41, com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player));
+            assertEquals(0x58, com.openggf.sprites.render.PlayerResidentBanks
+                    .presentationArt(player.getSpriteRenderer()).mappingFrames().size());
         }
     }
 

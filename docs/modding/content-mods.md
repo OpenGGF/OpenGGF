@@ -811,7 +811,7 @@ Diagnostics sort participants so scan order does not change the reason.
 
 The default singular policies use the later application for a startup scene,
 required display width, stock art key, stock music id or fresh-game destination,
-scoped to the receiving game. Tagged zones, objects, characters and destination
+scoped to the receiving game and to the mods which that card runs. Tagged zones, objects, characters and destination
 launch/input/HUD policies compose under their verified identity. Service contracts
 use exact `Class` identity; owner-defined types do not collide by binary name.
 Zone runtime facilities replace only that owner's selected act lifetime.

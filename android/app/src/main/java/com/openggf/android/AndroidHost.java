@@ -24,11 +24,13 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 final class AndroidHost implements PlayerPlatform, com.openggf.platform.PerformanceReport.Host {
+    final AndroidAudioFocus audioFocus;
     private AudioTrackDevice liveDevice;
     private Boolean savedReport;
 
@@ -45,6 +47,9 @@ final class AndroidHost implements PlayerPlatform, com.openggf.platform.Performa
         return ReportProvider.OFFER;
     }
     @Override public void shareReport() { session.withActivity(ReportProvider::share); }
+
+    private final ProfileInstall speedSetup;
+    @Override public ProfileInstall speedSetup() { return speedSetup; }
 
     private final AndroidSession session;
     private final Application application;
@@ -73,6 +78,8 @@ final class AndroidHost implements PlayerPlatform, com.openggf.platform.Performa
     AndroidHost(AndroidSession session, Application application) {
         this.session = session;
         this.application = application;
+        audioFocus = new AndroidAudioFocus(application.getSystemService(android.media.AudioManager.class),
+                session.ui, AudioTrackDevice.ATTRIBUTES);
         downloadedCode = new DownloadedCode(application.getCodeCacheDir());
         Path files = application.getFilesDir().toPath();
         try {
@@ -86,6 +93,7 @@ final class AndroidHost implements PlayerPlatform, com.openggf.platform.Performa
         touchSettings = application.getSharedPreferences("touch", 0);
         touchPreferences = readTouchPreferences();
         sessions = IsolatedSessionLauncher.create(application);
+        speedSetup = new ProfileInstall(application, session);
     }
 
     private TouchPreferences readTouchPreferences() {
@@ -105,7 +113,7 @@ final class AndroidHost implements PlayerPlatform, com.openggf.platform.Performa
         return new TouchPreferences(size, opacity, right, vibration);
     }
 
-    /** The isolated builds never run mod code in this process. The other builds link only their built-in mods. */
+    /** The isolated builds never run mod code in this process. Other builds also accept signed Marketplace mods. */
     @Override public Role modRole() { return sessions != null ? Role.PLAYER : ModExecutionHost.ordinaryRole(); }
 
     /** Null when this build has no isolated sessions. */
@@ -165,9 +173,9 @@ final class AndroidHost implements PlayerPlatform, com.openggf.platform.Performa
     @Override public StorageLocations storage() { return storage; }
     @Override public CatalogueFeed catalogueFeed() { return catalogue; }
     @Override public MarketplaceFeed marketplaceFeed() { return marketplace; }
-    @Override public ClassLoader modClasses(String sha256, byte[] code) throws IOException {
+    @Override public ClassLoader modClasses(String sha256, byte[] code, Set<String> packages) throws IOException {
         if (sessions != null) throw new IOException("Mods run only in an isolated session");
-        return downloadedCode.load(sha256, code);
+        return downloadedCode.load(sha256, code, packages);
     }
     @Override public HostCapabilities capabilities() {
         return new HostCapabilities(false, false, false, BuildConfig.EXAMPLE_MODS || sessions != null, false, false, true,
@@ -207,7 +215,7 @@ final class AndroidHost implements PlayerPlatform, com.openggf.platform.Performa
         return new AndroidWindow(session, application, events);
     }
     @Override public PcmDevice openPcmDevice(boolean isolated) {
-        var device = new AudioTrackDevice(application, session.ui);
+        var device = new AudioTrackDevice(application, session.ui, audioFocus);
         if (!isolated) liveDevice = device;
         return device;
     }

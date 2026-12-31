@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
@@ -484,7 +485,7 @@ public class AizEndBossInstance extends AbstractBossInstance
 
     /** Obj_AIZEndBossMusic (sonic3k.asm:138107-138112) installs the main handler for the next dispatch. */
     private void startBossMusic() {
-        services().playMusic(Sonic3kMusic.BOSS.id);
+        S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.BOSS.id);
         waitTimer = 0;
         waitCallback = WaitCallback.START_MAIN_INIT;
     }

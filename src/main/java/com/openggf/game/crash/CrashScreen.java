@@ -44,6 +44,7 @@ public final class CrashScreen {
     private static final int TOP = 35;
     private static final int LEFT = 8;
     private static final int GAP = 6;
+    private static final int BUTTON_GAP = 4;
     private static final int MAX_ERROR_LINES = 3;
     private static final float[] QR_DARK = {0f, 0f, 0f};
 
@@ -51,7 +52,7 @@ public final class CrashScreen {
     private final Optional<Path> file;
     private final Host host;
     private int selected;
-    /** The picture is focused instead of a button; it sits left of the button grid. */
+    /** The picture is focused instead of a button; it is reachable from either edge of a row. */
     private boolean pictureFocused;
     private boolean showingQr;
     private CrashQrCode qr;
@@ -80,7 +81,7 @@ public final class CrashScreen {
 
     /** The issue form's QR code, built on first use. */
     CrashQrCode qrCode() {
-        if (qr == null) qr = CrashQrCode.of(report, ART_SIZE);
+        if (qr == null) qr = CrashQrCode.of(report, artBox().width());
         return qr;
     }
 
@@ -112,8 +113,7 @@ public final class CrashScreen {
         int count = Choice.values().length;
         int previous = selected;
         boolean previousPicture = pictureFocused;
-        // A two-by-two grid with the picture to its left: across steps through picture and the
-        // two columns, up and down swap the row.
+        // Across wraps through the picture. Up and down swap rows in the same column.
         if (MenuInput.textLeft(input)) across(-1);
         if (MenuInput.textRight(input)) across(1);
         if (!pictureFocused && (MenuInput.textUp(input) || MenuInput.textDown(input))) selected = (selected + 2) % count;
@@ -215,7 +215,10 @@ public final class CrashScreen {
     }
 
     /** Where the renderer draws MICA's gag, in menu coordinates (y down). */
-    Box artBox() { return new Box(LEFT + 2, TOP + 2, ART_SIZE, ART_SIZE); }
+    Box artBox() {
+        int size = Math.min(ART_SIZE, captionY() - TOP - 7);
+        return new Box(LEFT + 2, TOP + 2, size, size);
+    }
 
     List<Button> buttons() { return buttons; }
 
@@ -251,17 +254,15 @@ public final class CrashScreen {
         if (pictureFocused) MenuChrome.focus(font, art.x(), art.y(), art.width(), art.height(), ticks);
         if (showingQr) drawQr(font, art);
         int bombs = report.kind().bombs();
-        int pitch = MenuChrome.ICON_SIZE + 3;
-        int rowWidth = bombs * pitch - 3;
-        int bombX = art.x() + (art.width() - rowWidth) / 2;
-        int bombY = art.y() + art.height() + 7;
-        for (int i = 0; i < bombs; i++) MenuChrome.icon(font, MenuChrome.Icon.BOMB, bombX + i * pitch, bombY, MenuChrome.WHITE);
-        int y = bombY + MenuChrome.ICON_SIZE + 6;
-        String caption = showingQr ? UiMessages.text("crash.caption.qr") : caption(report.kind());
-        for (String line : MenuStyle.wrap(caption, art.width() + 4, MenuStyle.COMPACT)) {
-            MenuChrome.compact(font, line, art.x() - 2, y + MenuChrome.compactMetrics().above(), MenuChrome.MUTED);
-            y += pitch();
+        int step = MenuChrome.ICON_SIZE + 3;
+        int bombY = captionY() + (MenuChrome.compactLineHeight() - MenuChrome.ICON_SIZE) / 2;
+        for (int i = 0; i < bombs; i++) {
+            MenuChrome.icon(font, MenuChrome.Icon.BOMB, LEFT + i * step, bombY, MenuChrome.WHITE);
         }
+        int x = LEFT + bombs * step + 4;
+        String caption = showingQr ? UiMessages.text("crash.caption.qr") : caption(report.kind());
+        MenuChrome.compact(font, MenuStyle.pageText(caption, width - x - LEFT, MenuStyle.COMPACT, ticks),
+                x, captionY() + MenuChrome.compactMetrics().above(), MenuChrome.MUTED);
     }
 
     /** Dark modules on a white tile centred in the art box, whole pixels per module. */
@@ -288,44 +289,52 @@ public final class CrashScreen {
         List<String> headline = MenuStyle.wrap(headline(report.kind()), textWidth - 12, MenuStyle.COMPACT);
         MenuChrome.icon(font, MenuChrome.Icon.WARNING, x, y + MenuChrome.compactMetrics().above(), MenuChrome.RED);
         for (String line : headline) {
+            if (linesLeft(y) == 0) break;
             MenuChrome.compact(font, line, x + 12, y + MenuChrome.compactMetrics().above(), MenuChrome.RED);
             y += pitch();
         }
-        y += 4;
-        y = paragraph(font, meaning(), x, y, textWidth, MenuChrome.TEXT, Integer.MAX_VALUE);
-        y += 4;
+        // Keep a line for the exception even in scripts with tall glyphs.
+        y += 3;
+        y = paragraph(font, meaning(), x, y, textWidth, MenuChrome.TEXT, Math.max(1, linesLeft(y + 3) - 1));
+        y += 3;
         int column = x + labelColumn();
         y = field(font, UiMessages.text("crash.field.error"), report.redact(report.error()), x, column, y, MAX_ERROR_LINES);
         y = field(font, UiMessages.text("crash.field.where"), report.where(), x, column, y, 2);
-        // The page names the folder and file; Details carries the whole path.
-        String location = file.map(CrashScreen::shortLocation).orElseGet(this::reportLocation);
+        // Draw the label only if its value fits too. Details always carries the full path.
+        if (linesLeft(y) == 0) return;
+        int room = this.width - column - LEFT;
         List<String> path = file.isPresent()
-                ? MenuStyle.wrapPath(location, this.width - column - LEFT, MenuStyle.COMPACT)
-                : MenuStyle.wrap(location, this.width - column - LEFT, MenuStyle.COMPACT);
+                ? MenuStyle.wrapPath(reportLocation(), room, MenuStyle.COMPACT)
+                : MenuStyle.wrap(reportLocation(), room, MenuStyle.COMPACT);
+        if (file.isPresent() && path.size() > linesLeft(y)) {
+            // Spending a whole line on the folder can push the file name off the page.
+            path = MenuStyle.chunks(shortLocation(file.get()), room, MenuStyle.COMPACT);
+        }
+        if (path.size() > linesLeft(y)) return;
         MenuChrome.compact(font, UiMessages.text("crash.field.report"), x, y + MenuChrome.compactMetrics().above(), MenuChrome.CYAN);
         for (String line : path) {
-            if (y + pitch() > buttonTop() - 4) break;
             MenuChrome.compact(font, line, column, y + MenuChrome.compactMetrics().above(), MenuChrome.DIM);
             y += pitch();
         }
     }
 
     private int field(PixelFont font, String label, String value, int x, int column, int y, int maxLines) {
+        if (linesLeft(y) == 0) return y;
         MenuChrome.compact(font, label, x, y + MenuChrome.compactMetrics().above(), MenuChrome.CYAN);
-        return paragraph(font, value, column, y, this.width - column - LEFT, MenuChrome.TEXT, maxLines);
+        return paragraph(font, value, column, y, this.width - column - LEFT, MenuChrome.TEXT, maxLines) + 2;
     }
 
     /** Wraps by measured width; a value cut short ends in an ellipsis, and Details shows all of it. */
     private int paragraph(PixelFont font, String text, int x, int y, int width, float[] color, int maxLines) {
         List<String> lines = MenuStyle.wrap(MenuDetailsScreen.readable(text), width, MenuStyle.COMPACT);
-        int shown = Math.min(lines.size(), maxLines);
+        int shown = Math.min(Math.min(lines.size(), maxLines), linesLeft(y));
         for (int i = 0; i < shown; i++) {
             String line = lines.get(i);
             if (i == shown - 1 && shown < lines.size()) line = MenuStyle.fit(line + " …", width);
             MenuChrome.compact(font, line, x, y + MenuChrome.compactMetrics().above(), color);
             y += pitch();
         }
-        return y + 2;
+        return y;
     }
 
     private int labelColumn() {
@@ -337,23 +346,27 @@ public final class CrashScreen {
         return widest + 8;
     }
 
-    private int textLeft() { return LEFT + ART_SIZE + 4 + GAP; }
+    private int textLeft() { return LEFT + artBox().width() + 4 + GAP; }
 
-    /** Two columns of buttons under the facts, clear of MICA's column and caption. */
+    /** Two full-width rows. Each label gets its measured width and half the spare space. */
     private void layout() {
-        int left = textLeft();
-        int columnWidth = (width - left - LEFT - 4) / 2;
-        int top = MenuChrome.FOOTER_Y - 5 - 2 * buttonHeight() - 4;
+        int room = width - 2 * LEFT - BUTTON_GAP;
+        int top = MenuChrome.FOOTER_Y - 5 - 2 * buttonHeight() - BUTTON_GAP;
         List<Button> placed = new ArrayList<>();
-        for (Choice choice : Choice.values()) {
-            int column = choice.ordinal() % 2;
-            int row = choice.ordinal() / 2;
-            placed.add(new Button(choice, left + column * (columnWidth + 4), top + row * (buttonHeight() + 4), columnWidth));
+        Choice[] choices = Choice.values();
+        for (int i = 0; i < choices.length; i += 2) {
+            Choice first = choices[i];
+            Choice second = choices[i + 1];
+            int difference = MenuChrome.compactWidth(label(first)) - MenuChrome.compactWidth(label(second));
+            int split = (room + difference) / 2;
+            placed.add(new Button(first, LEFT, top, split));
+            placed.add(new Button(second, LEFT + split + BUTTON_GAP, top, room - split));
+            top += buttonHeight() + BUTTON_GAP;
         }
         buttons = List.copyOf(placed);
     }
 
-    private int buttonTop() { return buttons.isEmpty() ? MenuChrome.FOOTER_Y : buttons.get(0).y(); }
+    private int captionY() { return buttons.getFirst().y() - 6 - MenuChrome.compactLineHeight(); }
 
     /** The plain headline for a kind of fault; never taken from the exception's message. */
     static String headline(FaultKind kind) {
@@ -382,7 +395,9 @@ public final class CrashScreen {
         };
     }
 
-    private static int buttonHeight() { return Math.max(12, MenuChrome.compactLineHeight() + 3); }
+    private static int buttonHeight() { return Math.max(14, MenuChrome.compactLineHeight() + 4); }
 
-    private static int pitch() { return Math.max(10, MenuChrome.compactLineHeight() + 1); }
+    private int linesLeft(int y) { return Math.max(0, (captionY() - 3 - y) / pitch()); }
+
+    private static int pitch() { return Math.max(9, MenuChrome.compactLineHeight()); }
 }

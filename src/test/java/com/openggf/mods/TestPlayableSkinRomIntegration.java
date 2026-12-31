@@ -31,8 +31,7 @@ import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
-import com.openggf.tools.modsdk.ArtConverter;
-import com.openggf.tools.modsdk.JarPackager;
+import com.openggf.tools.modsdk.GgfModCli;
 import com.openggf.tools.modsdk.PlayableSkinTool;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -76,6 +75,35 @@ class TestPlayableSkinRomIntegration {
                 () -> PlayableSkinTool.generateTemplate(rom, "s2", "sonic", 1, temp.resolve("wrong"), false));
         assertTrue(wrongGame.getMessage().contains("--game s2"), wrongGame::getMessage);
         assertFalse(Files.exists(temp.resolve("wrong")));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void multipleTemplatesShareOneManifestAndDoNotOverwriteEarlierDrawings() throws Exception {
+        Path work = temp.resolve("poses");
+        String[] args = {"skin", "template", "--rom", RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath(),
+                "--game", "s2", "--char", "sonic", "--frame", "1,2", "--out-dir", work.toString(),
+                "--id", "two-poses"};
+        var output = new ByteArrayOutputStream();
+        try (var log = new PrintStream(output)) {
+            Path second = Files.createDirectories(work).resolve("pose-2.png");
+            Files.writeString(second, "existing drawing");
+            assertEquals(1, GgfModCli.run(args, log));
+            assertEquals("existing drawing", Files.readString(second));
+            assertFalse(Files.exists(work.resolve("pose-1.png")));
+            Files.delete(second);
+            assertEquals(0, GgfModCli.run(args, log), output::toString);
+        }
+        ModManifest manifest = new ModManifestParser().parse(Files.readAllBytes(
+                work.resolve("pack/META-INF/openggf-mod.yaml")));
+        assertEquals(2, manifest.artOverrides().size());
+        for (int frame : List.of(1, 2)) {
+            String stem = "pose-" + frame;
+            assertEquals("art/" + stem + ".ggfs", manifest.artOverrides().get("playable:sonic:" + frame));
+            assertTrue(Files.isRegularFile(work.resolve(stem + ".png")));
+            assertTrue(Files.isRegularFile(work.resolve(stem + "-sheet.yaml")));
+            assertFalse(Files.exists(work.resolve(stem + "-reference.png")));
+        }
     }
 
     @Test
@@ -131,18 +159,19 @@ class TestPlayableSkinRomIntegration {
                 edited.setRGB(x, y, creatorRgb);
             }
         }
-        Path editedPng = temp.resolve("creator-pose.png");
-        PngCodec.write(editedPng, edited);
+        PngCodec.write(templatePng, edited);
 
-        // 4. Bake .ggfs with ArtConverter and strictly package a data-only jar (no Java, no entrypoint).
+        // 4. Follow the template's one-step command and activate its data-only result below.
         Path modSrc = templateDir.resolve("pack");
         assertTrue(Files.isRegularFile(modSrc.resolve("META-INF/openggf-mod.yaml")));
-        assertTrue(templateOut.toString(StandardCharsets.UTF_8).contains("--out rom-sonic-pose.jar --warnings error"));
-        new ArtConverter().convert(editedPng, templateYaml, modSrc.resolve("art/pose-" + standingFrame + ".ggfs"));
+        assertTrue(templateOut.toString(StandardCharsets.UTF_8).contains(
+                "ggfmod skin pack --input \"" + templateDir + "\" --out rom-sonic-pose.jar"));
 
         Path modsRoot = Files.createDirectory(temp.resolve("mods"));
         Path skinJar = modsRoot.resolve("rom-sonic-pose.jar");
-        assertTrue(JarPackager.packageDirectoryWithReport(modSrc, skinJar, true).valid());
+        assertEquals(0, GgfModCli.run(new String[] {"skin", "pack", "--input", templateDir.toString(),
+                "--out", skinJar.toString()}, new PrintStream(templateOut)), templateOut::toString);
+        assertFalse(Files.exists(modSrc.resolve("art/pose-" + standingFrame + ".ggfs")));
 
         // 5. Capture stock baseline rendering for standingFrame and neighborFrame on a real Sonic 2 playable.
         HeadlessTestFixture stockFixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();

@@ -57,10 +57,6 @@ public final class LbzKnuxPillarInstance extends AbstractObjectInstance implemen
         return y;
     }
 
-    public boolean isArtPriorityForTest() {
-        return artPriority;
-    }
-
     @Override
     public boolean isHighPriority() {
         return artPriority;
@@ -69,10 +65,6 @@ public final class LbzKnuxPillarInstance extends AbstractObjectInstance implemen
     @Override
     public int getPriorityBucket() {
         return RenderPriority.clamp(priority / 0x80);
-    }
-
-    public int getPriorityForTest() {
-        return priority;
     }
 
     private int launchYDelta() {

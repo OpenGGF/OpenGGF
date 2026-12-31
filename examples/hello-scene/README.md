@@ -26,7 +26,7 @@ and a ROM sprite by address, the controller and the mouse, music and sound effec
 `high-jump`) with no custom menu code. Enable Hello Scene in **Mods** and
 choose **Apply**. Open **Settings → Mods → Hello Scene** at the hub, change
 **Rings per wave** and choose **Save changes**. Back out of Settings and
-start Sonic 3 & Knuckles to try the change.
+start the **Hello Scene** card to try the change.
 
 OpenGGF validates the schema, renders standard switches,
 choices, and bounded sliders, and writes the saved values to this mod's owner-scoped

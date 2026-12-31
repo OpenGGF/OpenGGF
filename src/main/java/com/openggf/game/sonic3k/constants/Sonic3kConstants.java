@@ -2704,6 +2704,10 @@ public class Sonic3kConstants {
     public static final int ART_NEM_BOSS_EXPLOSION_ADDR = 0x0D73CE;
 
     // ===== Signpost (Obj_EndSign) - End of act signpost =====
+    // ContinueScreen: palette and ArtNem_ContinueIcons.
+    public static final int CONTINUE_PALETTE_ADDR = 0x5CBCA;
+    public static final int ART_NEM_CONTINUE_ICONS_ADDR = 0x5D3C6;
+
     // ArtUnc_EndSigns - Uncompressed end-of-act signpost art (3328 bytes)
     public static final int ART_UNC_END_SIGNS_ADDR = 0x0DCC76;
     public static final int ART_UNC_END_SIGNS_SIZE = 3328;
@@ -3002,14 +3006,4 @@ public class Sonic3kConstants {
 
     /** ROM sub_13ECA off-screen marker X for despawned Tails. sonic3k.asm:26846. */
     public static final int TAILS_CPU_DESPAWN_X = 0x7F00;
-
-    private static boolean scanned = false;
-
-    public static boolean isScanned() {
-        return scanned;
-    }
-
-    public static void setScanned(boolean value) {
-        scanned = value;
-    }
 }

@@ -65,12 +65,38 @@ public final class PresentationGraphicsAccess {
         private final GraphicsManager graphics;
         private Batch(GraphicsManager graphics) { this.graphics = graphics; }
         public boolean boundTo(GraphicsManager graphics) { return this.graphics == graphics; }
+        /** Replay screen-space fills through the same ordered queue as a live LevelOverlayCanvas. */
+        public boolean queueScreenRect(SpritePresentation.Geometry geometry, boolean first) {
+            if (!(geometry instanceof GLCommand.PresentationPrimitive rect) || rect.screenSpaceHeight() == 0) {
+                return false;
+            }
+            if (first) {
+                graphics.flushPatternBatch();
+                graphics.enqueueDebugLineState();
+            }
+            // screenSpaceRect stores each ARGB byte divided by 255 in the immutable primitive.
+            int argb = Math.round(rect.alpha() * 255) << 24 | Math.round(rect.red() * 255) << 16
+                    | Math.round(rect.green() * 255) << 8 | Math.round(rect.blue() * 255);
+            GLCommand.queueScreenRect(graphics, rect.screenSpaceHeight(), rect.x1(), rect.y1(),
+                    rect.x2(), rect.y2(), argb);
+            return true;
+        }
+
         public void restoreFrozenPattern(SpritePresentation.PatternVersion version, int id) {
             graphics.restoreFrozenPattern(version, id);
         }
         public void restoreFrozenPatterns(SpritePresentation.Frame frame) {
             graphics.restoreFrozenPatterns(frame);
         }
+        /** Caller owns the batch until flushPatternBatch. A false result leaves the queue untouched. */
+        public boolean beginTileRegions() { return graphics.beginEffectPatterns(); }
+
+        /** Half-open bounds in a displayed 8 by 8 tile. Only valid inside a successful beginTileRegions. */
+        public void renderTileRegion(int id, int palette, boolean flipX, boolean flipY, boolean priority,
+                                     int x, int y, int left, int right, int top, int bottom) {
+            graphics.drawPatternRegion(id, palette, flipX, flipY, priority, x, y, left, right, top, bottom);
+        }
+
         public void renderTileRows(int id, Object descriptor, int palette, boolean hFlip, boolean vFlip,
                                    boolean priority, int x, int y, int start, int end) {
             graphics.renderPatternRowsWithId(id, descriptor, palette, hFlip, vFlip, priority, x, y, start, end);

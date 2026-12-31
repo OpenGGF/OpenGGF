@@ -53,6 +53,22 @@
       "reviewed": false
     }
   },
+  "title.rom_required": "無法載入蛋頭博士和蛋頭飛行器。請選擇原版 Sonic 3 & Knuckles ROM，或分別設定 Sonic 3 和 Sonic & Knuckles。",
+  "@title.rom_required": {
+    "x-openggf": {
+      "sourceHash": "d491d443ff4abb2a0ab50ff62871873d45bddf9860ac8d4e39ce341dd8ca3b10",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "title.return_to_hub": "按確認鍵返回主選單",
+  "@title.return_to_hub": {
+    "x-openggf": {
+      "sourceHash": "551665c56b2bc4dddbded5fdf6e5b86f421fb9fb507dfcb0b210636ab74e2210",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "title.tagline": "由各大區域混編而成的群星銀河",
   "@title.tagline": {
     "x-openggf": {

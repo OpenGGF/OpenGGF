@@ -20,6 +20,7 @@ import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.audio.smps.SmpsSequencerHost;
 import com.openggf.audio.synth.Synthesizer;
 import com.openggf.audio.synth.VirtualSynthesizer;
+import com.openggf.tests.JavaSourceIndex;
 import com.openggf.tests.SharedArchUnitClasses;
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -136,8 +137,17 @@ class TestAudioPresentationArchitectureGuard {
     private static final Set<String> REVERSE_RELEASE_INJECTION_OWNER = Set.of(
             "audio/AudioManager.java");
 
+    private static final String SPEAKER_PUMP = "GameServices.audio().update()";
+    private static final String OPENAL_IMPORT = "import org.lwjgl.openal";
+    private static final String CLOCK_CONSTRUCTION = "new AudioFrameClock(";
+    private static final String HISTORY_CONSTRUCTION = "new PcmHistoryRing(";
+    private static final String REVERSE_CURSOR = "PcmHistoryRing.ReverseCursor";
+    private static final String RELEASE_FAILURE = "failNextReverseRelease";
+    private static final String SPEAKER_OUTPUT = "sink.accept(";
+    private static final String CAPTURE_OUTPUT = "onPresentationFrame(";
+
     private static final List<String> OPENAL_TOKENS = List.of(
-            "import org.lwjgl.openal",
+            OPENAL_IMPORT,
             "alGenSources",
             "alSourcePlay",
             "alSourceQueueBuffers",
@@ -146,6 +156,25 @@ class TestAudioPresentationArchitectureGuard {
             "alSourcei(",
             "AL_LOOPING",
             "AL_PITCH");
+
+    private final JavaSourceIndex productionSites = new JavaSourceIndex(PRODUCTION_ROOT,
+            FORBIDDEN_RUNTIME_TOKENS, OPENAL_TOKENS,
+            List.of(CLOCK_CONSTRUCTION, HISTORY_CONSTRUCTION, REVERSE_CURSOR,
+                    RELEASE_FAILURE, SPEAKER_OUTPUT, CAPTURE_OUTPUT, SPEAKER_PUMP));
+
+    @Test
+    void productionIndexKeepsEveryMatchingRuleButOnlyOneEntryPerFile(
+            @org.junit.jupiter.api.io.TempDir Path root) throws IOException {
+        Path java = Files.writeString(root.resolve("Foreign.java"),
+                "import org.lwjgl.openal.AL10; // alGenSources alGenSources");
+        Files.writeString(root.resolve("notes.txt"), "alGenSources");
+        JavaSourceIndex sites = new JavaSourceIndex(root, OPENAL_TOKENS);
+        assertEquals(List.of(java), sites.containing(OPENAL_IMPORT));
+        assertEquals(List.of(java), sites.containing("alGenSources"));
+        assertEquals(List.of(), sites.containing("alSourcePlay"));
+        assertEquals(List.of(java), sites.containingAny(OPENAL_TOKENS));
+        assertThrows(IllegalArgumentException.class, () -> sites.containing("unknown"));
+    }
 
     @Test
     void mutatorAccessOwnsColdManagerLifetimeBindingAndCompleteFeedbackProtocol() throws Exception {
@@ -2316,21 +2345,10 @@ class TestAudioPresentationArchitectureGuard {
 
     @Test
     void openAlImportsExistOnlyInTheDesktopDevice() throws IOException {
-        try (var files = Files.walk(AUDIO_ROOT.getParent())) {
-            List<Path> offenders = files
-                    .filter(path -> path.toString().endsWith(".java"))
-                    .filter(path -> {
-                        try {
-                            return Files.readString(path)
-                                    .contains("import org.lwjgl.openal");
-                        } catch (IOException failure) {
-                            throw new IllegalStateException(failure);
-                        }
-                    })
-                    .filter(path -> !path.endsWith("desktop/OpenAlDevice.java"))
-                    .toList();
-            assertTrue(offenders.isEmpty(), offenders::toString);
-        }
+        List<Path> offenders = productionSites.containing(OPENAL_IMPORT).stream()
+                .filter(path -> !path.endsWith("desktop/OpenAlDevice.java"))
+                .toList();
+        assertTrue(offenders.isEmpty(), offenders::toString);
     }
 
     @Test
@@ -2356,25 +2374,17 @@ class TestAudioPresentationArchitectureGuard {
     @Test
     void productionPumpsTheSpeakerExactlyOnceAtTheOuterFrameBoundary()
             throws IOException {
-        Path productionRoot = Path.of("src/main/java/com/openggf");
-        try (var files = Files.walk(productionRoot)) {
-            List<String> pumps = files
-                    .filter(path -> path.toString().endsWith(".java"))
-                    .flatMap(path -> {
-                        try {
-                            return Files.readAllLines(path).stream()
-                                    .filter(line -> line.contains(
-                                            "GameServices.audio().update()"))
-                                    .map(line -> path + ": " + line.trim());
-                        } catch (IOException failure) {
-                            throw new IllegalStateException(failure);
-                        }
-                    })
-                    .toList();
-            assertEquals(List.of(
-                    Path.of("src/main/java/com/openggf/Engine.java")
-                            + ": GameServices.audio().update();"), pumps);
+        List<String> pumps = new ArrayList<>();
+        for (Path path : productionSites.containing(SPEAKER_PUMP)) {
+            for (String line : Files.readAllLines(path)) {
+                if (line.contains(SPEAKER_PUMP)) {
+                    pumps.add(path + ": " + line.trim());
+                }
+            }
         }
+        assertEquals(List.of(
+                Path.of("src/main/java/com/openggf/Engine.java")
+                        + ": GameServices.audio().update();"), pumps);
     }
 
     @Test
@@ -2390,19 +2400,19 @@ class TestAudioPresentationArchitectureGuard {
     @Test
     void onlyProducerOwnsAudioFrameClockAndPcmHistory() throws IOException {
         assertEquals(List.of(),
-                productionOffenders("new AudioFrameClock(",
+                productionOffenders(CLOCK_CONSTRUCTION,
                         AUDIO_FRAME_CLOCK_OWNERS, Set.of()),
                 "AudioFrameClock construction outside the producer, its "
                         + "capture handles, and the clocked-silence handle");
         assertEquals(List.of(),
-                productionOffenders("new PcmHistoryRing(",
+                productionOffenders(HISTORY_CONSTRUCTION,
                         PCM_HISTORY_OWNERS, PCM_HISTORY_ITSELF),
                 "PcmHistoryRing construction outside the producer");
         // No trailing space: a reintroduced second cursor is at least as likely
         // to appear as `new PcmHistoryRing.ReverseCursor(...)`, a generic type
         // argument or a cast as it is as a bare field declaration.
         assertEquals(List.of(),
-                productionOffenders("PcmHistoryRing.ReverseCursor",
+                productionOffenders(REVERSE_CURSOR,
                         PCM_HISTORY_OWNERS, PCM_HISTORY_ITSELF),
                 "PcmHistoryRing reverse cursor ownership outside the producer");
 
@@ -2427,7 +2437,7 @@ class TestAudioPresentationArchitectureGuard {
                 "superseded runtime installation / capture-lease switch tokens");
 
         assertEquals(List.of(),
-                productionOffenders("failNextReverseRelease",
+                productionOffenders(RELEASE_FAILURE,
                         REVERSE_RELEASE_INJECTION_OWNER, Set.of()),
                 "the reverse-release failure injection is manager-private");
     }
@@ -2475,11 +2485,11 @@ class TestAudioPresentationArchitectureGuard {
     void onlyTheProducerFansOnePacketOutToSpeakerAndCaptureConsumers()
             throws IOException {
         assertEquals(List.of(),
-                productionOffenders("sink.accept(",
+                productionOffenders(SPEAKER_OUTPUT,
                         PRESENTATION_FAN_OUT_OWNER, Set.of()),
                 "speaker packets are handed out only by the producer");
         assertEquals(List.of(),
-                productionOffenders("onPresentationFrame(",
+                productionOffenders(CAPTURE_OUTPUT,
                         PRESENTATION_FAN_OUT_OWNER,
                         PRESENTATION_LISTENER_CONTRACT),
                 "capture packets are handed out only by the producer");
@@ -2530,25 +2540,15 @@ class TestAudioPresentationArchitectureGuard {
      *                     contain {@code token}; matched on the path so a
      *                     same-named file elsewhere is not exempted
      */
-    private static List<String> productionOffenders(
+    private List<String> productionOffenders(
             String token, Set<String> allowedPaths,
             Set<String> ignoredPaths) throws IOException {
-        try (var files = Files.walk(PRODUCTION_ROOT)) {
-            return files
-                    .filter(path -> path.toString().endsWith(".java"))
-                    .filter(path -> !matchesAny(path, allowedPaths))
-                    .filter(path -> !matchesAny(path, ignoredPaths))
-                    .filter(path -> {
-                        try {
-                            return Files.readString(path).contains(token);
-                        } catch (IOException failure) {
-                            throw new IllegalStateException(failure);
-                        }
-                    })
-                    .map(path -> token + " @ " + path)
-                    .sorted()
-                    .toList();
-        }
+        return productionSites.containing(token).stream()
+                .filter(path -> !matchesAny(path, allowedPaths))
+                .filter(path -> !matchesAny(path, ignoredPaths))
+                .map(path -> token + " @ " + path)
+                .sorted()
+                .toList();
     }
 
     private static boolean matchesAny(Path path, Set<String> pathSuffixes) {

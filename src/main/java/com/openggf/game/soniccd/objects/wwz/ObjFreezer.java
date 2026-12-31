@@ -139,7 +139,7 @@ public final class ObjFreezer extends WwzObject implements ObjectVisualFacing.No
 
     /** FreezerCheckPlayerOverlap (objects/r6/freezer.asm:284-314). */
     private boolean canFreeze(AbstractPlayableSprite player) {
-        if (player.getInvincibleFrames() > 0) return false;      // tst.b invincible
+        if (player.getInvincibleFrames() > 0 || player.isSuperSonic()) return false;   // tst.b invincible; a borrowed form too
         if (CdTimeTravel.starsActive(services().gameModule())) return false;
         if (player.isHurt() || player.getDead()) return false;   // cmpi.b #4,oRoutine(a1) / bcc.s
         if (WwzPlayerProfile.playerControl(player) != 0) return false;   // tst.b oPlayerCtrl(a1)

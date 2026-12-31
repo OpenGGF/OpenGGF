@@ -12,6 +12,7 @@ import com.openggf.game.MasterTitleScreen.GameEntry;
 import com.openggf.game.internal.HostedGameMedia.MediaKind;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.i18n.UiMessages;
+import com.openggf.platform.PlatformRuntime;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
@@ -20,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -89,6 +91,8 @@ public final class SetupGuideLibrary {
     /** Reads the current library: which games are available now, and through which file. */
     public interface Current {
         boolean available(Game game);
+        /** Can another page reuse the cartridge choices with the same configuration? */
+        default boolean cartridgesCurrent() { return true; }
         default boolean hasTierTwoDump() { return false; }
         /** The file the game currently plays from, if it is one whole file. */
         Optional<Path> file(Game game);
@@ -110,10 +114,75 @@ public final class SetupGuideLibrary {
         return games;
     }
 
+    private record Stamp(long size, FileTime modified, Object key) {
+        static Stamp read(Path path) {
+            try {
+                if (!Files.isReadable(path)) return null;
+                var attrs = Files.readAttributes(path, BasicFileAttributes.class);
+                return new Stamp(attrs.size(), attrs.lastModifiedTime(), attrs.fileKey());
+            } catch (IOException | SecurityException unavailable) {
+                return null;
+            }
+        }
+    }
+
+    /** Track all candidates, including split parts and configured files outside the scanned folder. */
+    private static Map<Path, Stamp> cartridgeFiles(SonicConfigurationService config, RomImageCatalogue catalogue) {
+        var files = new LinkedHashMap<Path, Stamp>();
+        for (var image : catalogue.images()) files.put(image.path(), Stamp.read(image.path()));
+        // An absent override may appear without touching the ROM folder.
+        var base = PlatformRuntime.storage().roms().toAbsolutePath();
+        var keys = new ArrayList<>(RomImageCatalogue.SUPPLEMENTAL_KEYS.values());
+        for (var game : RomGame.values()) keys.add(game.configurationKey());
+        for (var key : keys) {
+            String name = config.getString(key);
+            if (!name.isBlank()) files.putIfAbsent(base.resolve(name).normalize(), null);
+        }
+        return files;
+    }
+
+    /** A same-size rewrite can preserve timestamps. Check the chosen parts without hashing the ties again. */
+    private static boolean sameCartridgeHeaders(RomImageCatalogue catalogue) {
+        try {
+            for (var game : RomGame.values()) {
+                var choice = catalogue.resolve(game.identity());
+                if (choice.isEmpty()) continue;
+                for (var part : choice.get().parts()) {
+                    var image = part.image();
+                    var live = PhysicalImage.probe(image.path());
+                    if (live.size() != image.size() || live.headerAt0() != image.headerAt0()
+                            || live.headerAtLockOn() != image.headerAtLockOn()) return false;
+                }
+            }
+            return true;
+        } catch (IOException | SecurityException unavailable) {
+            return false;
+        }
+    }
+
     /** The live library from the ROM catalogue and each hosted game's probe. */
     public static Current current(SonicConfigurationService config) {
         RomImageCatalogue catalogue = RomImageCatalogue.forCurrentWorkingDirectory(config);
+        var files = cartridgeFiles(config, catalogue);
+        String directoryName = config.getString(SonicConfiguration.ROMS_DIRECTORY);
+        var folder = PlatformRuntime.storage().roms().resolve(directoryName.isBlank() ? "." : directoryName).normalize();
         return new Current() {
+            private Stamp directory = Stamp.read(folder);
+
+            @Override public boolean cartridgesCurrent() {
+                for (var file : files.entrySet()) {
+                    if (!Objects.equals(file.getValue(), Stamp.read(file.getKey()))) return false;
+                }
+                var now = Stamp.read(folder);
+                if (!Objects.equals(directory, now)) {
+                    // Check additions with the catalogue's own filters. Listing headers doesn't break ties.
+                    var fresh = RomImageCatalogue.forCurrentWorkingDirectory(config);
+                    if (!files.equals(cartridgeFiles(config, fresh))) return false;
+                    directory = now;
+                }
+                return sameCartridgeHeaders(catalogue);
+            }
+
             @Override public boolean hasTierTwoDump() {
                 return catalogue.isAvailable(RomIdentity.KIS2_CHIP);
             }
@@ -309,12 +378,33 @@ public final class SetupGuideLibrary {
         return find(file, false, games, false);
     }
 
+    /** A disc can change while the scan completes or the player considers a replacement. */
+    static Findings recheckHosted(Findings found, List<Game> games) {
+        for (Game game : games) {
+            if (!game.hosted()) continue;
+            var choice = found.best(game.id()).filter(Finding::usable).orElse(null);
+            if (choice == null) continue;
+            var latest = inspect(choice.file(), List.of(game));
+            if (latest.stream().anyMatch(Finding::usable)) continue;
+            var checked = new ArrayList<>(found.findings());
+            checked.remove(choice);
+            checked.addAll(0, latest);
+            found = new Findings(checked, found.notice());
+        }
+        return found;
+    }
+
     static Findings find(Path selection, boolean folder, List<Game> games, boolean preferComposite) throws IOException {
         return findings(discover(selection, folder, preferComposite), folder, games);
     }
 
     static Findings findCopies(List<Path> selections, List<Game> games, boolean preferComposite) throws IOException {
-        return findings(discover(selections, false, MAX_SCAN_ENTRIES, preferComposite), true, games);
+        return findings(discoverCopies(selections, preferComposite), true, games);
+    }
+
+    // A tree grant also delivers individual files, each in its own private directory.
+    static DiscoveryResult discoverCopies(List<Path> selections, boolean preferComposite) throws IOException {
+        return discover(selections, false, MAX_SCAN_ENTRIES, preferComposite);
     }
 
     private static Findings findings(DiscoveryResult result, boolean includeNotice, List<Game> games) {
@@ -351,7 +441,6 @@ public final class SetupGuideLibrary {
         Map<SonicConfiguration, Object> writes = new LinkedHashMap<>();
         List<Game> added = new ArrayList<>();
         List<Conflict> conflicts = new ArrayList<>();
-        boolean anyAvailable = games.stream().anyMatch(current::available);
         Path folder = null;
         for (Game game : games) {
             Optional<Finding> found = findings.best(game.id()).filter(Finding::usable);
@@ -371,7 +460,8 @@ public final class SetupGuideLibrary {
             added.add(game);
             if (folder == null && !game.hosted()) folder = file.getParent();
         }
-        if (!anyAvailable && folder != null) writes.put(SonicConfiguration.ROMS_DIRECTORY, folder.toString());
+        if (folder != null && games.stream().noneMatch(current::available))
+            writes.put(SonicConfiguration.ROMS_DIRECTORY, folder.toString());
         return new Plan(writes, added, conflicts);
     }
 
@@ -387,10 +477,15 @@ public final class SetupGuideLibrary {
 
     /** A game's status for the guide's list, combining the live library with this visit's findings. */
     public static Status status(Game game, Current current, Findings findings, boolean upgrade) {
-        if (current.available(game)) return upgrade ? Status.KEPT : game.hosted() ? Status.FOUND : Status.READY;
+        return status(game, current.available(game), findings, upgrade);
+    }
+
+    static Status status(Game game, boolean available, Findings findings, boolean upgrade) {
+        if (available) return upgrade ? Status.KEPT : game.hosted() ? Status.FOUND : Status.READY;
         if (findings == null) return Status.MISSING;
         return findings.best(game.id()).map(f -> switch (f.kind()) {
-            case READY -> game.hosted() ? Status.FOUND : Status.READY;
+            // A successful scan can outlive the file. Only the current library can offer Play.
+            case READY -> Status.MISSING;
             case INCOMPLETE -> Status.INCOMPLETE;
             case OTHER_RELEASE -> Status.WRONG_RELEASE;
             case UNREADABLE -> Status.UNREADABLE;

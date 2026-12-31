@@ -33,6 +33,7 @@ class TestMutatorCatalogueScreen {
     @TempDir Path temp;
     String oldRoot;
     private MutatorConfigurationScreen levelScreen;
+    private int capabilityReads;
     @BeforeEach void setup() {
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
         SessionManager.clear();
@@ -298,6 +299,25 @@ class TestMutatorCatalogueScreen {
         assertFalse(state.requested().get("catalogue:bonus").enabled());
     }
 
+    @Test void aCatalogueFrameReadsLevelSupportOnceEvenWithMixedRowHeights() throws Exception {
+        var screen = new MutatorConfigurationScreen(open("s2"), "Catalogue", null, cue -> {});
+        screen.initialize();
+        var input = new InputHandler();
+        press(screen, input, GLFW_KEY_DOWN, false);
+        press(screen, input, GLFW_KEY_ENTER, false);
+        var field = MutatorConfigurationScreen.class.getDeclaredField("font");
+        field.setAccessible(true);
+        field.set(screen, org.mockito.Mockito.mock(com.openggf.graphics.MenuPixelFont.class));
+        var render = MutatorConfigurationScreen.class.getDeclaredMethod("renderPage", boolean.class);
+        render.setAccessible(true);
+        for (int frame = 0; frame < 2; frame++) {
+            capabilityReads = 0;
+            screen.update(input);
+            render.invoke(screen, false);
+            assertEquals(1, capabilityReads, "Layout and painting share one fresh view of level support");
+        }
+    }
+
     @Test void anOptionsPageNamesItsSharedBoundaryOnceAndItsSwitchRowReadsEnabled() throws Exception {
         var world=open("s2");
         var screen=new MutatorConfigurationScreen(world,"Catalogue",null,c->{});screen.initialize();
@@ -307,12 +327,13 @@ class TestMutatorCatalogueScreen {
         press(screen,input,GLFW_KEY_ENTER,false);
         var rows=MutatorConfigurationScreen.class.getDeclaredMethod("rows");rows.setAccessible(true);
         var shared=MutatorConfigurationScreen.class.getDeclaredMethod("sharedBoundary");shared.setAccessible(true);
-        var height=MutatorConfigurationScreen.class.getDeclaredMethod("rowHeight");height.setAccessible(true);
         var list=(List<?>)rows.invoke(screen);
+        var height=MutatorConfigurationScreen.class.getDeclaredMethod("rowHeight",list.getFirst().getClass());
+        height.setAccessible(true);
         var label=list.getFirst().getClass().getDeclaredMethod("label");label.setAccessible(true);
         assertEquals("Enabled",label.invoke(list.getFirst()),"the caption names the mutator; the switch row does not repeat it");
         assertEquals("Applies at Start",shared.invoke(screen),"every row applies at Start before play");
-        assertEquals(15,height.invoke(screen),"with nothing row-specific to say, each option is one line");
+        assertEquals(15,height.invoke(screen,list.getFirst()),"with nothing row-specific to say, each option is one line");
     }
 
     @Test void theMutatorListNamesItsSharedTimingOnceAndHeldPlayHasNoOpaqueBackCap() throws Exception {
@@ -657,8 +678,8 @@ class TestMutatorCatalogueScreen {
                         org.mockito.ArgumentMatchers.anyFloat(),org.mockito.ArgumentMatchers.anyFloat());
         var fontField=MutatorConfigurationScreen.class.getDeclaredField("font");fontField.setAccessible(true);fontField.set(screen,font);
         var age=MutatorConfigurationScreen.class.getDeclaredField("pageAge");age.setAccessible(true);age.set(screen,30);
-        var render=MutatorConfigurationScreen.class.getDeclaredMethod("renderRows",List.class,int.class,int.class,int.class,int.class,boolean.class);
-        render.setAccessible(true);render.invoke(screen,List.of(item),10,160,286,13,false);
+        var render=MutatorConfigurationScreen.class.getDeclaredMethod("renderRows",List.class,int.class,int.class,int.class,boolean.class);
+        render.setAccessible(true);render.invoke(screen,List.of(item),10,160,286,false);
         assertTrue(seen.contains(label),"the complete action fits its row; a nonexistent value must not force paging");
     }
 
@@ -723,6 +744,7 @@ class TestMutatorCatalogueScreen {
                 if(type==WorldSessionPolicyProvider.class) return type.cast(new MutatorWorldProvider(catalogue));
                 if(type==MutatorSupportProfile.class) return type.cast(new MutatorSupportProfile() {
                     public Set<MutatorCapability> capabilities(int z,int a) {
+                        capabilityReads++;
                         var all=EnumSet.allOf(MutatorCapability.class);if(!game.equals("s3k")) all.remove(MutatorCapability.NO_BONUS_STAGES);return Set.copyOf(all);
                     }
                     public boolean supportsPlayer(String key,boolean leader){return true;}

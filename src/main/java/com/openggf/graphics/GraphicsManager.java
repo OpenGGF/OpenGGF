@@ -100,6 +100,8 @@ public class GraphicsManager {
 	private boolean spriteMaskRequested = false;
 	private SpriteSatMaskPostProcessor.LogicalViewport spriteSatViewport;
     private java.util.function.BooleanSupplier spriteScanlineLimitSource = () -> true;
+    /** Current submissions belong to a partner the original game never had. */
+    boolean submittingExtraPartner;
 	private List<SpriteSatEntry> spriteSatFragments;
     private final ArrayList<SpriteSatEntry> spriteSatFragmentScratch = new ArrayList<>();
     private boolean submittingNativeSpriteOwnership;
@@ -410,9 +412,13 @@ public class GraphicsManager {
 		flushPatternBatch();
 		var command=PatternRenderCommand.obtainRows(entry,palette,paletteIndex,hFlip,vFlip,priority,0,0,rowStart,rowEnd,this);
 		command.presentation(quad,hue,opacity,tint);
+        registerAdjacentPattern(command);
+    }
+
+    private void registerAdjacentPattern(PatternRenderCommand command) {
         // The queue is the painter-order boundary, including captured commands.
         // Never merge across a primitive, normal instance batch, or state command.
-        List<GLCommandable> target = commandCaptureTarget != null ? commandCaptureTarget : commands;
+        List<GLCommandable> target = activeCommandQueue();
         if (!batchingEnabled || target.isEmpty()
                 || !(target.getLast() instanceof PatternRenderCommand previous)
                 || !previous.appendPresentation(command)) registerCommand(command);
@@ -931,12 +937,17 @@ public class GraphicsManager {
 	 */
 	public void reuploadDirtyPatterns(java.util.BitSet dirtyIndices,
 									  com.openggf.level.Level level) {
-		if (headlessMode || !glInitialized) return;
-		for (int i = dirtyIndices.nextSetBit(0); i >= 0;
-			 i = dirtyIndices.nextSetBit(i + 1)) {
-			if (i < level.getPatternCount()) {
-				updatePatternTexture(level.getPattern(i), i);
+		if (headlessMode || !glInitialized || dirtyIndices.isEmpty()) return;
+		boolean batch = PatternAtlasInternalAccess.beginEmbeddedBatch(this);
+		try {
+			for (int i = dirtyIndices.nextSetBit(0); i >= 0;
+				 i = dirtyIndices.nextSetBit(i + 1)) {
+				if (i < level.getPatternCount()) {
+					updatePatternTexture(level.getPattern(i), i);
+				}
 			}
+		} finally {
+			if (batch) endPatternAtlasBatch();
 		}
 	}
 
@@ -2349,10 +2360,35 @@ public class GraphicsManager {
                 java.util.Objects.requireNonNull(spritePresentationSubject, "presentation subject"),
                 null, getCurrentSpriteTileOcclusionPaletteMask(), currentSpritePixelOperation,
                 ghostRenderEffectActive ? new SpriteSatEntry.Ghost(ghostRenderAlpha, ghostRenderPreservesColour) : null,
-                spriteMotionOwner);
+                spriteMotionOwner, submittingExtraPartner);
         if (entry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15) validateShadowEntry(entry);
 		(spriteSatFragments == null ? spriteSatEntries : spriteSatFragments).add(entry);
 	}
+
+    /** Position in the open sprite table before one display object submits its pieces; -1 without limits. */
+    int spriteSatObjectStart() {
+        return spriteSatCollectionActive && spriteSatFragments == null && spriteScanlineLimitSource.getAsBoolean()
+                ? spriteSatEntries.size() : -1;
+    }
+
+    /**
+     * Drops the pieces submitted since {@code start} when none of them reaches the raster.
+     * The ROM skips an off-screen object before it takes one of the 80 table places or any line
+     * budget: BuildSprites (s2.asm:30523-30629) and Render_Sprites (sonic3k.asm:36358-36428).
+     * An object with any piece on screen keeps its off-screen pieces, which do use both. A sprite
+     * mask acts on whole lines wherever its marker stands, so its object is always kept.
+     */
+    void dropOffscreenSpriteSatObject(int start) {
+        if (start < 0 || !spriteSatCollectionActive || spriteSatFragments != null) return;
+        int left = spriteSatViewport.x(), right = left + spriteSatViewport.width();
+        int top = spriteSatViewport.y(), bottom = top + spriteSatViewport.height();
+        for (int i = start, end = spriteSatEntries.size(); i < end; i++) {
+            SpritePiece piece = spriteSatEntries.get(i).piece();
+            if (piece.endXExclusive() > left && piece.x() < right && piece.endYExclusive() > top && piece.y() < bottom
+                    || SpriteSatMaskPostProcessor.isMaskMarkerPiece(piece)) return;
+        }
+        for (int i = spriteSatEntries.size() - 1; i >= start; i--) spriteSatEntries.remove(i);
+    }
 
     /**
      * Admit native geometry once while retaining scattered resident art as immutable
@@ -2486,7 +2522,7 @@ public class GraphicsManager {
 			// batching is unavailable — the original direct per-tile commands.
 			withNativeSpriteOwnership(() -> {
 			setCurrentSpriteHighPriority(false);
-			if (canBatchSpriteSatReplay()) {
+			if (canBeginInstancedBatch()) {
 				replaySpriteSatEntriesBatched(processedEntries);
 				return;
 			}
@@ -2504,7 +2540,35 @@ public class GraphicsManager {
 		}
 	}
 
-	private boolean canBatchSpriteSatReplay() {
+    /** One tile inside an engine-owned, fixed-state batch of screen-space regions. */
+    void drawPatternRegion(int id, int palette, boolean flipX, boolean flipY, boolean priority,
+                           int x, int y, int left, int right, int top, int bottom) {
+        var entry = getPatternAtlasEntry(id);
+        if (entry == null || resolveEffectivePatternPaletteTextureId() == null) return;
+        if (instancedPatternRenderer.addPatternRegion(entry, palette, flipX, flipY, priority,
+                x, y, left, right, top, bottom)) return;
+        // The atlas page or instance capacity changed. Finish the prefix in painter order.
+        flushPatternBatch();
+        restartPatternBatch(true, false, entry.atlasIndex());
+        if (!instancedPatternRenderer.addPatternRegion(entry, palette, flipX, flipY, priority,
+                x, y, left, right, top, bottom)) {
+            throw new IllegalStateException("Fresh pattern batch rejected its first region");
+        }
+    }
+
+    // Effect producers submit one uninterrupted sequence of ordinary patterns.
+    // A nested producer already appends to the caller's batch and must not end it.
+    boolean beginEffectPatterns() {
+        if (headlessMode || spritePresentationBuilder != null || !canBeginInstancedBatch()
+                || (batchedRenderer != null && batchedRenderer.isBatchActive())
+                || spritePresentationSubject.paletteReplay() != null || getShaderProgram() instanceof WaterShaderProgram) {
+            return false;
+        }
+        beginPatternBatch();
+        return true;
+    }
+
+	private boolean canBeginInstancedBatch() {
 		return batchingEnabled
 				&& instancedBatchingEnabled
 				&& instancedPatternRenderer != null
@@ -2518,7 +2582,7 @@ public class GraphicsManager {
         Integer paletteTextureId = resolveSpriteSatReplayPaletteTextureId();
         int palette = paletteTextureId == null ? -1 : paletteTextureId;
         setCurrentSpriteHighPriority(false);
-        if (canBatchSpriteSatReplay()) {
+        if (canBeginInstancedBatch()) {
             try {
                 satReplayBatchOpen = false;
                 for (SpriteSatEntry entry : entries) {
@@ -2716,8 +2780,9 @@ public class GraphicsManager {
                 || entry.pixelOperation() == SpriteSatEntry.PixelOperation.SHADOW_15) {
             prepareReplayDesc(entry,patternIndex,pieceHFlip,pieceVFlip,paletteIndex);
             flushSatReplayBatch();
-            registerCommand(obtainReplayCommand(entry,atlasEntry,paletteTextureId,paletteIndex,
-                    pieceHFlip,pieceVFlip,drawX,drawY,rowStart,rowEnd));return;
+            registerAdjacentPattern(obtainReplayCommand(entry, atlasEntry, paletteTextureId, paletteIndex,
+                    pieceHFlip, pieceVFlip, drawX, drawY, rowStart, rowEnd));
+            return;
         }
 		prepareReplayDesc(entry, patternIndex, pieceHFlip, pieceVFlip, paletteIndex);
 		if (addToSatReplayBatch(entry, atlasEntry, paletteIndex, pieceHFlip, pieceVFlip, drawX, drawY,

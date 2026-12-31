@@ -13,6 +13,21 @@ public final class GraphicsSceneInternalAccess {
         graphics.noteLevelViewport(viewport, foreignTarget);
     }
 
+    /** The target must have a private, disposable 8-bit stencil attachment. */
+    public static void withOwnedStencil(GraphicsManager graphics, int target, Runnable draw) {
+        graphics.nativeSpriteScratch().withOwnedStencil(target, draw);
+    }
+
+    public interface PatternRun extends AutoCloseable {
+        @Override void close();
+    }
+
+    /** One ordered run of tiles with fixed render state. Keep shader, clip and mask
+     * commands outside the run. Existing batches stay owned by their caller. */
+    public static PatternRun orderedPatterns(GraphicsManager graphics) {
+        return graphics.beginEffectPatterns() ? graphics::flushPatternBatch : () -> { };
+    }
+
     public static void flushHostScene(GraphicsManager graphics) {
         graphics.flushHostScene();
     }

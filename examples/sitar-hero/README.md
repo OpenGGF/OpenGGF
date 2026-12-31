@@ -239,7 +239,7 @@ entrypoint: sitarhero.SitarHeroMod
 public final class SitarHeroMod implements GgfMod {
     @Override public void register(ModContext context) {
         context.requireDisplayWidth(400);               // lay out for a 400x224 screen
-        context.registerStartupScene(SitarScene::new);  // replaces the game's title screen
+        context.registerStartupScene(SitarScene::new);  // opens from the mod's own card
     }
 }
 ```

@@ -30,8 +30,6 @@ public final class CdTimeStars extends CdObject implements FixedRuntimeObjectIns
         ObjectVisualFacing.NonDirectional, ZeroScalarArgsRewindRecreatable {
     /** {@code cmpi.b #$18,d1}: the trail phase steps 4 bytes up to $14 (Powerup/Main.asm:118-126). */
     private static final int PHASE_WRAP = 0x18;
-    /** {@code cmpi.b #6,zone}: Metallic Madness chooses the tile priority by layer (Powerup/Main.asm:96-101). */
-    private static final int METALLIC_MADNESS = 6;
 
     private int animation;
     private boolean initialised;

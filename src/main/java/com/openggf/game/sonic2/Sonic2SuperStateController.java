@@ -7,6 +7,7 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.PhysicsProfile;
+import com.openggf.game.internal.DonorSuperSonicArt;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.PowerUpRules;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -82,8 +83,9 @@ public class Sonic2SuperStateController extends SuperStateController
     private static final int COLORS_PER_FRAME = 4;
     /** Byte offset at which fade-in is complete (frame 6). */
     private static final int FADE_COMPLETE_OFFSET = 0x30;
-    /** Byte offset at which cycling wraps (frame 16, with fixBugs: inclusive). */
+    // PalCycle_SuperSonic.normal (s2.asm:3199-3221). fixBugs=0 skips $78, the fixed branch includes it.
     private static final int CYCLE_WRAP_OFFSET = 0x78;
+    private static final int CYCLE_TIMER = 7;
 
     public Sonic2SuperStateController(AbstractPlayableSprite player) {
         super(player);
@@ -172,24 +174,30 @@ public class Sonic2SuperStateController extends SuperStateController
 
     @Override
     public void loadRomData(RomByteReader reader) {
+        var presentation = loadPresentation(reader);
+        if (presentation == null) return;
+        paletteData = presentation.cycle();
+        paletteReader = reader;
+        superAnimSet = presentation.scripts();
+    }
+
+    static DonorSuperSonicArt.Presentation loadPresentation(RomByteReader reader) {
         int addr = address(reader, Sonic2Constants.CYCLING_PAL_SS_TRANSFORMATION_ADDR);
         int len = Sonic2Constants.CYCLING_PAL_SS_TRANSFORMATION_LEN;
         if (addr == 0 || addr + len > reader.size()) {
             LOGGER.warning("Super Sonic palette data not available at ROM address 0x"
                     + Integer.toHexString(addr));
-            return;
+            return null;
         }
-        paletteData = reader.slice(addr, len);
-        paletteReader = reader;
         LOGGER.fine("Loaded Super Sonic palette data: " + len + " bytes from ROM 0x"
                 + Integer.toHexString(addr));
 
-        // Load Super Sonic animation set
-        Sonic2PlayerArt playerArt = new Sonic2PlayerArt(reader);
-        superAnimSet = playerArt.loadSuperSonicAnimationSet();
-        if (superAnimSet != null) {
-            LOGGER.fine("Loaded Super Sonic animation set");
-        }
+        // Obj01 shares mappings and DPLCs. SuperSonicAniData (s2.asm:38773-38819)
+        // keeps the roll scripts and places SupSonAni_Transform at $1F.
+        var scripts = new Sonic2PlayerArt(reader).loadSuperSonicAnimationSet();
+        // PalCycle_SuperSonic (s2.asm:3131-3143) writes four words from Normal_palette+4.
+        return new DonorSuperSonicArt.Presentation(scripts, reader.slice(addr, len),
+                CYCLE_WRAP_OFFSET / (COLORS_PER_FRAME * Short.BYTES), CYCLE_TIMER);
     }
 
     @Override
@@ -287,8 +295,9 @@ public class Sonic2SuperStateController extends SuperStateController
      * one-pass delay of the sound is not reproduced.
      */
     private void startDonatedTransformationAudio(CrossGameFeatureProvider moves) {
-        com.openggf.game.internal.HostedSuperForm.prepareMusic(player);
-        GameServices.audio().playDonorMusic(moves.getDonorGameId(), GameMusic.SUPER);
+        if (com.openggf.game.internal.HostedSuperForm.prepareMusic(player)) {
+            GameServices.audio().playDonorMusic(moves.getDonorGameId(), GameMusic.SUPER);
+        }
         CrossGameFeatureInternalAccess.playTransformationSound(player, moves, Sonic2AudioConstants.SFX_SUPER_TRANSFORM);
     }
 
@@ -374,7 +383,7 @@ public class Sonic2SuperStateController extends SuperStateController
         paletteTimer--;
         if (paletteTimer >= 0) return;
 
-        paletteTimer = 7;
+        paletteTimer = CYCLE_TIMER;
 
         // Read current frame offset, then advance
         int frameOffset = paletteFrame;
@@ -610,11 +619,6 @@ public class Sonic2SuperStateController extends SuperStateController
         if (paletteState == 2) {
             updatePaletteFade();
         }
-    }
-
-    /** Returns the current palette state (0=off, 1=fading in, -1=cycling, 2=fading out). */
-    public int getPaletteState() {
-        return paletteState;
     }
 
     /** Returns the current palette frame byte offset. */

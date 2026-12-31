@@ -149,6 +149,11 @@ The look works in every level of this project and in what you share from it, inc
 a campaign. The game itself doesn't change. Your project and shared files hold only the
 pixels you changed, and the rest comes from each player's own ROM.
 
+To share a character's look for use outside your project, make a
+[playable skin](../../modding/quickstarts/playable-skin.md) with the Creator Kit.
+For a separate character with their own moves, start with the
+[Sonic 2 character lesson](../../modding/quickstarts/character.md).
+
 Some objects can't be redrawn in every level. The game gives each pose a fixed amount
 of room, and the studio says so if a drawing needs more.
 

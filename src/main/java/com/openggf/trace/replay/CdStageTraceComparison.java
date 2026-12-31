@@ -73,22 +73,6 @@ public final class CdStageTraceComparison {
         return end;
     }
 
-    /**
-     * The first row of row {@code row}'s level frame: the row whose pass the following same-counter rows repeat
-     * ({@link #completedRow}'s other end). A native event first seen on a plateau row (an object a later slot of
-     * that pass created after the sample) belongs to the engine row that ran the pass.
-     */
-    public static int levelFrameStart(TraceData trace, int row) {
-        int start = row;
-        while (start > 0
-                && trace.getFrame(start).gameplayFrameCounter() == trace.getFrame(start - 1).gameplayFrameCounter()
-                && TraceReplayBootstrap.phaseForReplay(trace, trace.getFrame(start - 1), trace.getFrame(start))
-                == TraceExecutionPhase.VBLANK_ONLY) {
-            start--;
-        }
-        return start;
-    }
-
     /** Every completed stage pass compares the ring bank along with the player's motion. */
     public static TraceBinder binder() {
         return new TraceBinder(tolerances());
@@ -96,15 +80,6 @@ public final class CdStageTraceComparison {
 
     public static ToleranceConfig tolerances() {
         return ToleranceConfig.DEFAULT;
-    }
-
-    /** {@link #compare} with a native row standing in for the engine (the rule's own checks). */
-    public static FrameComparison compareNative(TraceBinder binder, TraceFrame expected, TraceFrame actual) {
-        EngineDiagnostics diag = new EngineDiagnostics(actual.routine(), -1, -1, actual.rings(), actual.statusByte(),
-                actual.cameraX(), actual.cameraY(), -1, -1, -1, -1, "", actual.xSub(), actual.ySub(), -1, -1,
-                actual.animationId(), actual.mappingFrame());
-        return binder.compareFrame(expected, actual.x(), actual.y(), actual.xSpeed(), actual.ySpeed(), actual.gSpeed(),
-                actual.angle(), actual.air(), actual.rolling(), actual.groundMode(), diag);
     }
 
     /**

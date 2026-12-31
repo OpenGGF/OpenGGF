@@ -133,7 +133,7 @@ final class DefaultObjectRewindPolicies {
             "wreckingBall"
     );
 
-    private static final Map<FieldKey, RewindFieldPolicy> EXACT_FIELD_POLICIES = Map.ofEntries(
+    private static final Map<FieldKey, RewindFieldPolicy> EXACT_FIELD_POLICIES = Map.<FieldKey, RewindFieldPolicy>ofEntries(
             Map.entry(CNZ_RING_PRIZE_COUNTER, RewindFieldPolicy.CAPTURED),
             // Original-slot fan platform retains its allocated fan by stable object identity.
             Map.entry(new FieldKey("com.openggf.game.sonic3k.objects.HCZCGZFanObjectInstance$FanPlatformChild", "fanChild"), RewindFieldPolicy.CAPTURED),

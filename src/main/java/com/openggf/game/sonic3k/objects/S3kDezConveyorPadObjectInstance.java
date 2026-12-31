@@ -180,8 +180,6 @@ public final class S3kDezConveyorPadObjectInstance extends AbstractObjectInstanc
         if(renderer!=null&&renderer.isReady())renderer.drawFrameIndex(mappingFrame,getX(),getY(),false,(spawn.renderFlags()&2)!=0);
     }
     public int routineForTest(){return routine;}
-    public int floorRoutineForTest(){return floorRoutine;}
-    public int animationForTest(){return animation;}
     public int mappingFrameForTest(){return mappingFrame;}
     public int remainingForTest(){return remaining;}
     public int yVelocityForTest(){return yVelocity;}

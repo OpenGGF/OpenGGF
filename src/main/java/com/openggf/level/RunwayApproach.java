@@ -5,7 +5,6 @@ import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.game.GameServices;
 import com.openggf.game.mutation.MutationEffects;
 import com.openggf.graphics.PreparedLevelGraphics;
-import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.resources.DeferredLevelResourceManifest;
 import com.openggf.physics.Direction;
 
@@ -381,7 +380,6 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         camera.setYPosBias((short) Math.clamp(bias & ~1, Camera.getLookDownBias(), Camera.getLookUpBias()));
         camera.setXCopy(camera.getX());
         camera.setYCopy(camera.getY());
-        retireBehind();
     }
 
     private int displayedLeft(int x) {
@@ -389,11 +387,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     }
 
     boolean coversViewport(int x) {
-        return joinX - displayedLeft(x) >= level.cachedScreenWidth;
-    }
-
-    private void retireBehind() {
-        if (landing != null) ObjectManagerInternalAccess.retireRunwayObjects(level.objectManager, this::extendsGround);
+        return !arenaOwnsRoom() && joinX - displayedLeft(x) >= level.cachedScreenWidth;
     }
 
     void beforePlacement() {
@@ -416,24 +410,12 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         // A centred lock can keep the last cell of overscan resident for
         // the entire fight. Once its player wall has passed the entrance,
         // retire the bank as soon as its complete decoration is offscreen.
-        // Only the left wall protects the bank. Reopening the right wall
-        // can spawn an unpositioned controller for the next room. It must
-        // survive even while a wide picture still includes the decoration.
         boolean lockedBeyondBank = camera.getWidth() > 320 && camera.getMinX() >= pastExtension;
         if (left >= pastExtension || (lockedBeyondBank && left >= extensionEnd + MARGIN)) {
             // Only a fully departed strip can be retired. Reversing during the
             // crossing samples the same world-space join in both directions.
             if (camera.getMinX() < extensionEnd) camera.setMinX((short) extensionEnd);
             level.runway.approach = null;
-        } else if (!lockedBeyondBank && level.runway.awaitingArena()) {
-            // Stop scanning for placements once the closed wall keeps
-            // the player out. Later scripts need no world position.
-            // An entrance can lie inside its own arena (Casino Night
-            // locks $2860-$28E0 around $2918). After the trigger the
-            // boss and its children range over the extension. The
-            // runway snapshot carries the hold, so a rewind to before
-            // the trigger resumes the scan.
-            retireBehind();
         }
     }
 
@@ -443,6 +425,13 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     LevelFrameRuntimeAccess.RunwayJoin drawnJoin() { return drawnJoin; }
 
     View view(int x, int y) {
+        // A wide camera can hold the entrance in view for the entire fight.
+        // Stop the wipe, support and HUD split when the arena takes its floor
+        // back. Keep the approach itself for placement and rewind.
+        if (arenaOwnsRoom()) {
+            drawnJoin = null;
+            return null;
+        }
         x = displayedLeft(x);
         // The outgoing animation stays on the live gameplay clock until
         // the support hides it. Only the destination scenery uses its native
