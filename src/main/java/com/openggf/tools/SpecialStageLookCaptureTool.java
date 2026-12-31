@@ -1,0 +1,359 @@
+package com.openggf.tools;
+
+import com.openggf.GameLoop;
+import com.openggf.audio.LiveCaptureAudioHandle;
+import com.openggf.capture.FfmpegEncoder;
+import com.openggf.capture.GlReadPixelsGrabber;
+import com.openggf.configuration.ConfigCatalog;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.configuration.WidescreenAspect;
+import com.openggf.game.GameServices;
+import com.openggf.game.SpecialStageEntryPresentationController;
+import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.sonic2.Sonic2SpecialStageProvider;
+import com.openggf.graphics.FadeManager;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.graphics.ScreenshotCapture;
+
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+
+import static org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT;
+import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
+import static org.lwjgl.opengl.GL11.GL_RENDERER;
+import static org.lwjgl.opengl.GL11.glClear;
+import static org.lwjgl.opengl.GL11.glClearColor;
+import static org.lwjgl.opengl.GL11.glFinish;
+import static org.lwjgl.opengl.GL11.glGetError;
+import static org.lwjgl.opengl.GL11.glGetString;
+import static org.lwjgl.opengl.GL15.GL_QUERY_RESULT;
+import static org.lwjgl.opengl.GL15.glBeginQuery;
+import static org.lwjgl.opengl.GL15.glEndQuery;
+import static org.lwjgl.opengl.GL15.glGenQueries;
+import static org.lwjgl.opengl.GL33.GL_TIME_ELAPSED;
+import static org.lwjgl.opengl.GL33.glGetQueryObjecti64;
+
+/**
+ * Films a recorded Sonic 2 special stage as the original and as another display, side by side, from
+ * one run of the stage: the original on the left, the other on the right.
+ *
+ * <pre>
+ * --recording DIR   a trace folder with metadata.json (required)
+ * --out DIR         where to write (required)
+ * --display NAME    a value of display.s2SpecialStage; default 3D_HIGH. With --swap, name several and they take turns
+ * --view VIEW       both (default), display, or difference
+ * --size WxH        each picture; default 1280x720
+ * --rows A-B        film these rows only; default the whole stage. 60 rows are one second
+ * --stills A,B,C    also save these rows as PNG
+ * --slow N          draw N pictures for each row, so the film is N times slower and the 3D displays still move on every one
+ * --swap N          switch every N rows, as a player would: between several displays, or one and the original
+ * --audio           include the game's sound
+ * --no-music        leave the music out of it
+ * --no-sfx          leave the sound effects out of it
+ * --crf N           x264 quality, lower is better; default 16
+ * --no-video        stills and measurements only
+ * --states          write a checksum of the whole stage after every row to states.csv
+ * --hud-edge        put the counters at the edges, as the player's HUD setting can
+ * --timings         report the processor and graphics time of the pictures, and of switches by themselves
+ * </pre>
+ */
+public final class SpecialStageLookCaptureTool {
+    private static final int FPS = 60;
+    /** Rows drawn before the first wanted one, so the smoothing is already in motion. */
+    private static final int WARM_UP = 30;
+    /** The fade to white after the emerald, during which the stage stands still. */
+    private static final int EXIT_FADE = 24;
+
+    private Path recording, out;
+    private static final String ORIGINAL = "ORIGINAL";
+    private final List<String> displays = new ArrayList<>();
+    private String view = "both";
+    private int width = 1280, height = 720;
+    private int from = -1, to = Integer.MAX_VALUE, swap, slow = 1, crf = 16;
+    private final Set<Integer> stills = new TreeSet<>();
+    private boolean audio, music = true, sfx = true, video = true, states, timings, hudAtEdge;
+
+    private GameLoop loop;
+    private GraphicsManager graphics;
+    private Sonic2SpecialStageProvider stage;
+    private float logicalWidth;
+    private final List<Long> processor = new ArrayList<>(), graphicsTime = new ArrayList<>(), switches = new ArrayList<>();
+    private String shown;
+    private int query;
+
+    public static void main(String[] args) throws Exception {
+        new SpecialStageLookCaptureTool().run(args);
+    }
+
+    private void run(String[] args) throws Exception {
+        for (int i = 0; i < args.length; i++) {
+            switch (args[i]) {
+                case "--recording" -> recording = Path.of(args[++i]);
+                case "--out" -> out = Path.of(args[++i]);
+                case "--display" -> displays.add(args[++i]);
+                case "--view" -> view = args[++i];
+                case "--size" -> {
+                    String[] size = args[++i].split("x");
+                    width = Integer.parseInt(size[0]);
+                    height = Integer.parseInt(size[1]);
+                }
+                case "--rows" -> {
+                    String[] rows = args[++i].split("-");
+                    from = Integer.parseInt(rows[0]);
+                    to = Integer.parseInt(rows[1]);
+                }
+                case "--stills" -> Arrays.stream(args[++i].split(",")).map(Integer::valueOf).forEach(stills::add);
+                case "--slow" -> slow = Integer.parseInt(args[++i]);
+                case "--swap" -> swap = Integer.parseInt(args[++i]);
+                case "--crf" -> crf = Integer.parseInt(args[++i]);
+                case "--audio" -> audio = true;
+                case "--no-music" -> music = false;
+                case "--no-sfx" -> sfx = false;
+                case "--no-video" -> video = false;
+                case "--states" -> states = true;
+                case "--hud-edge" -> hudAtEdge = true;
+                case "--timings" -> timings = true;
+                default -> throw new IllegalArgumentException("Unknown option " + args[i]);
+            }
+        }
+        if (recording == null || out == null) throw new IllegalArgumentException("--recording and --out are required");
+        if (displays.isEmpty()) displays.add("3D_HIGH");
+        List<String> choices = ConfigCatalog.meta(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY).choices();
+        if (!choices.containsAll(displays)) throw new IllegalArgumentException("The displays are " + choices);
+        if (displays.size() > 1 && swap == 0) throw new IllegalArgumentException("Several displays need --swap");
+        if (slow > 1 && audio) throw new IllegalArgumentException("A slowed film has no sound");
+        Files.createDirectories(out);
+        // The nearest supported screen shape decides what the original shows at the sides.
+        double shape = 224.0 * width / height;
+        WidescreenAspect aspect = Arrays.stream(WidescreenAspect.values())
+                .min((a, b) -> Double.compare(Math.abs(a.pixelWidth() - shape), Math.abs(b.pixelWidth() - shape))).orElseThrow();
+        logicalWidth = aspect.pixelWidth();
+        List<String> team = SpecialStageRecording.team(recording);
+        try (HeadlessGameBoot boot = new HeadlessGameBoot(width, height, aspect.pixelWidth(), 224)) {
+            configure(aspect, team);
+            Path rom = TraceToolRomLocations.resolve("s2", GameServices.configuration(), Path.of(""));
+            loop = boot.boot(rom, 0, 0);
+            graphics = GameServices.graphics();
+            graphics.setViewport(0, 0, width, height);
+            stage = (Sonic2SpecialStageProvider) GameServices.module().getSpecialStageProvider();
+            film(new SpecialStageRecording(recording, stage));
+        }
+    }
+
+    private void configure(WidescreenAspect aspect, List<String> team) {
+        SonicConfigurationService config = GameServices.configuration();
+        config.clearSessionOverrides();
+        config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
+        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+        config.setSessionOverride(SonicConfiguration.DISPLAY_HUD_ANCHOR, hudAtEdge ? "LEFT_EDGE" : "DEFAULT");
+        config.setSessionOverride(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE, false);
+        config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH, aspect.pixelWidth());
+        config.setSessionOverride(SonicConfiguration.SCREEN_HEIGHT, 224);
+        config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, false);
+        config.setSessionOverride(SonicConfiguration.LIVE_REWIND_ENABLED, false);
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, team.get(0));
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE, team.get(1));
+        config.setSessionOverride(SonicConfiguration.AUDIO_ENABLED, audio);
+        config.setSessionOverride(SonicConfiguration.AUDIO_MUSIC_VOLUME, music ? 100 : 0);
+        config.setSessionOverride(SonicConfiguration.AUDIO_SFX_VOLUME, sfx ? 100 : 0);
+        config.resolveDisplayAspect();
+    }
+
+    private void film(SpecialStageRecording run) throws Exception {
+        boolean pair = view.equals("both");
+        int filmWidth = pair ? width * 2 : width;
+        byte[] film = new byte[filmWidth * height * 4], other = new byte[width * height * 4];
+        Path silent = out.resolve("silent.mp4"), pcm = out.resolve("audio.pcm");
+        int[] row = {0}, part = {0};
+        stage.displayClock(() -> (row[0] * slow + part[0]) * 1_000_000_000L / (FPS * slow));
+        List<String> turns = displays.size() > 1 ? displays : List.of(displays.getFirst(), ORIGINAL);
+        int last = Math.min(to, run.finishRow() + EXIT_FADE);
+        FadeManager fade = graphics.getFadeManager();
+        var entry = new SpecialStageEntryPresentationController();
+        long updates = 0, filmed = 0, began = System.nanoTime();
+        Process encoder = video ? encoder(filmWidth, silent) : null;
+        try (var grabber = new GlReadPixelsGrabber(width, height);
+             LiveCaptureAudioHandle sound = audio ? GameServices.audio().beginLiveCaptureAudio(FPS) : null;
+             OutputStream sounds = audio ? new java.io.BufferedOutputStream(Files.newOutputStream(pcm)) : null;
+             BufferedWriter sums = states ? Files.newBufferedWriter(out.resolve("states.csv")) : null) {
+            short[] samples = sound == null ? null : new short[sound.maxStereoFramesPerPacket() * 2];
+            int sampleRate = sound == null ? 0 : sound.sampleRate();
+            Runnable music = () -> {
+                if (sound != null) GameServices.audio().playMusic(stage.getStageMusic());
+            };
+            entry.begin(stage, false, fade, music);
+            for (; row[0] <= last; row[0]++) {
+                int r = row[0];
+                if (r <= run.finishRow()) {
+                    updates += run.step();
+                    if (sums != null) sums.write(r + "," + Long.toHexString(run.state()) + "\n");
+                    entry.update(stage, fade, music);
+                } else if (r == run.finishRow() + 1) {
+                    fade.startFadeToWhite(null, Integer.MAX_VALUE);
+                }
+                fade.update();
+                if (sound != null) {
+                    loop.presentOuterFrame(false, false);
+                    int count = sound.drainPresentationFrame(samples) * 2;
+                    if (r >= from) {
+                        for (int i = 0; i < count; i++) {
+                            sounds.write(samples[i] & 255);
+                            sounds.write(samples[i] >> 8 & 255);
+                        }
+                    }
+                }
+                String chosen = turns.get(swap > 0 ? r / swap % turns.size() : 0);
+                if (r < from) {
+                    // The game draws behind the white screen too, which is when the displays get ready.
+                    // Later on, keep the smoothing warm, so the first filmed picture is already in motion.
+                    if (!stage.isEntryPresentationReady() || r >= from - WARM_UP) picture(chosen);
+                    continue;
+                }
+                if (encoder == null && !timings && !states && !nearStill(r) && stage.isEntryPresentationReady()) continue;
+                for (part[0] = 0; part[0] < slow; part[0]++) {
+                    if (pair || view.equals("difference")) {
+                        picture(ORIGINAL);
+                        grabber.grabInto(other);
+                        if (pair) place(other, film, 0);
+                    }
+                    timed(chosen);
+                    byte[] seen = grabber.grab();
+                    if (view.equals("difference")) difference(seen, other);
+                    place(seen, film, pair ? width : 0);
+                    filmed++;
+                    if (encoder != null) encoder.getOutputStream().write(film);
+                }
+                part[0] = 0;
+                if (stills.contains(r)) still(film, filmWidth, out.resolve(String.format(Locale.ROOT, "%05d.png", r)));
+            }
+            if (encoder != null) {
+                encoder.getOutputStream().close();
+                if (encoder.waitFor() != 0) throw new IOException("ffmpeg failed; see its messages above");
+                if (sounds != null) sounds.close();
+                finish(silent, sound == null ? null : pcm, sampleRate);
+            }
+        }
+        System.out.printf(Locale.ROOT, "%s: %d rows, %d updates, %d pictures in %.1f s; stage %s; %s%n",
+                String.join(" / ", displays), last + 1,
+                updates, filmed, (System.nanoTime() - began) / 1e9, stage.isFinished() ? "finished" : "not finished",
+                glGetString(GL_RENDERER));
+        if (timings) System.out.println(report("processor", processor) + "; " + report("graphics", graphicsTime));
+        if (timings && swap > 0) System.out.println(report("the " + switches.size() + " switches", switches));
+    }
+
+    /** Nothing else is worth drawing when only stills are wanted. */
+    private boolean nearStill(int row) {
+        for (int still : stills) {
+            if (still >= row && still - row <= WARM_UP) return true;
+        }
+        return false;
+    }
+
+    private void picture(String display) {
+        GameServices.configuration().setSessionOverride(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY, display);
+        if (stage.isEntryFadeToWhiteActive()) {
+            // The game still shows the level here, fading to white.
+            glClearColor(1, 1, 1, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+            return;
+        }
+        stage.setClearColor();
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        GameServices.camera().setX((short) 0);
+        GameServices.camera().setY((short) 0);
+        stage.setSpecialStageViewport(SpecialStageViewport.fromLogicalWidth((int) logicalWidth));
+        stage.draw();
+        graphics.flush();
+        var ui = graphics.getUiRenderPipeline();
+        if (ui != null) ui.renderFadePass();
+        int error = glGetError();
+        if (error != 0) {
+            throw new IllegalStateException(display + ": GL error 0x" + Integer.toHexString(error));
+        }
+    }
+
+    private void timed(String display) {
+        if (!timings) {
+            picture(display);
+            return;
+        }
+        glFinish();
+        if (query == 0) query = glGenQueries();
+        glBeginQuery(GL_TIME_ELAPSED, query);
+        long before = System.nanoTime();
+        picture(display);
+        long took = System.nanoTime() - before;
+        processor.add(took);
+        if (shown != null && !shown.equals(display)) switches.add(took);
+        shown = display;
+        glEndQuery(GL_TIME_ELAPSED);
+        graphicsTime.add(glGetQueryObjecti64(query, GL_QUERY_RESULT));
+    }
+
+    private static String report(String name, List<Long> nanos) {
+        long[] sorted = nanos.stream().mapToLong(Long::longValue).sorted().toArray();
+        if (sorted.length == 0) return name + " not measured";
+        return String.format(Locale.ROOT, "%s median %.2f ms, 95%% under %.2f ms, most %.2f ms", name,
+                sorted[sorted.length / 2] / 1e6, sorted[(int) (sorted.length * 0.95)] / 1e6, sorted[sorted.length - 1] / 1e6);
+    }
+
+    /** OpenGL gives the bottom line first. */
+    private void place(byte[] picture, byte[] film, int x) {
+        int wide = film.length / height;
+        for (int y = 0; y < height; y++) {
+            System.arraycopy(picture, (height - 1 - y) * width * 4, film, y * wide + x * 4, width * 4);
+        }
+    }
+
+    private static void difference(byte[] picture, byte[] original) {
+        for (int i = 0; i < picture.length; i++) {
+            picture[i] = (byte) ((i & 3) == 3 ? 255 : Math.abs((picture[i] & 255) - (original[i] & 255)));
+        }
+    }
+
+    private void still(byte[] film, int wide, Path file) throws IOException {
+        int[] pixels = new int[wide * height];
+        for (int i = 0; i < pixels.length; i++) {
+            pixels[i] = 0xFF000000 | (film[i * 4] & 255) << 16 | (film[i * 4 + 1] & 255) << 8 | film[i * 4 + 2] & 255;
+        }
+        ScreenshotCapture.savePNG(new RgbaImage(wide, height, pixels), file);
+    }
+
+    private Process encoder(int wide, Path file) throws IOException {
+        String ffmpeg = FfmpegEncoder.findFfmpeg().orElseThrow(() -> new IOException("ffmpeg is not on the path")).toString();
+        return new ProcessBuilder(ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba",
+                "-s", wide + "x" + height, "-r", String.valueOf(FPS), "-i", "pipe:0",
+                "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "veryfast", "-crf", String.valueOf(crf),
+                "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+                "-threads", "4", "-g", "60", file.toString())
+                .redirectError(ProcessBuilder.Redirect.INHERIT).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+    }
+
+    private void finish(Path silent, Path pcm, int sampleRate) throws Exception {
+        Path file = out.resolve(view.equals("both") ? "compare.mp4" : view + ".mp4");
+        if (pcm == null) {
+            Files.move(silent, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } else {
+            Process mux = new ProcessBuilder(FfmpegEncoder.findFfmpeg().orElseThrow().toString(), "-y", "-loglevel", "error",
+                    "-i", silent.toString(), "-f", "s16le", "-ar", String.valueOf(sampleRate), "-ac", "2", "-i", pcm.toString(),
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", file.toString())
+                    .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+            if (mux.waitFor() != 0) throw new IOException("ffmpeg could not add the sound");
+            Files.delete(silent);
+            Files.delete(pcm);
+        }
+        System.out.println(file.toAbsolutePath());
+    }
+}

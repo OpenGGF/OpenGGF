@@ -1,0 +1,219 @@
+# Special stage displays
+
+Issue [#1718](https://github.com/OpenGGF/OpenGGF/issues/1718). Status on
+31 December 2026: Sonic 2's special stage has a setting with four displays. A
+fifth, Modern, is being designed from the best parts of six prototypes.
+
+| Setting | Track |
+| --- | --- |
+| Original (default) | The game's own 56 pictures, carried on past their edges to fill a wide screen |
+| 3D (L) | Drawn in 3D and moving smoothly, 112 lines high like the original |
+| 3D (M) | The same, 224 lines high, so a dot is the size of a sprite's pixel |
+| 3D (H) | The same, at the window's full resolution |
+
+A player asked for special stages that move smoothly, like Sonic Origins. The
+owner asked for more than that: displays that can be swapped at any moment, even
+mid-stage, that leave physics and replays exactly as they are, fill a wide
+screen, run fast on weak devices and still look like the original.
+
+## Why the originals look like stop motion
+
+| Stage | What moves in steps |
+| --- | --- |
+| Sonic 1 maze | Turns in 64 steps a circle, about 4 a second at its starting speed |
+| Sonic 2 half-pipe | 56 ready-drawn pictures. The game asks for 12 a second at normal speed; the recorded stage 1 shows about 8, because a third of its frames are lag |
+| Sonic 3 & Knuckles spheres | Nine ready-drawn floor pictures, with spheres placed from 16 forward and 7 turning tables |
+
+The stage itself updates more often than its picture: about 39 times a second
+in the recorded stage 1. So most of the smoothness is already there, unseen.
+
+## What the official remakes did
+
+| Remake | What changed | What people said |
+| --- | --- | --- |
+| Sonic CD (2011) | "The 3D plane turns much more smoothly as the UFOs scale properly in the 3D space", and 16:9 "in both regular and special stages" ([Sonic Retro preview](https://sonicretro.org/2011/08/pax-show-floor-hands-on-preview-of-sonic-cd-on-xbox-live-arcade/)) | |
+| Sonic 2 on mobile (2013) | A real polygon half-pipe at 60 fps. Characters, rings and bombs stay sprites ([TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/YMMV/SonicTheHedgehog2), [Spindash](https://spindash.de/all-review-list/sonic-the-hedgehog-2-review-ios-android)) | "Glorious gliding 3D environment", "almost hypnotic" ([Sonic Stadium](https://old.sonicstadium.org/2014/01/tss-review-sonic-the-hedgehog-2-ios/)) |
+| 3D Sonic 2 for 3DS (2015) | M2 tried the polygon version and dropped it because "it would have turned out to be a completely different product". They rebuilt the original pre-drawn pictures with a depth for each pixel, and kept the collision ([interview](https://nintendobserver.com/?p=51323)) | The stage "aged the worst; a slightly shoddy frame rate" ([Nintendo Life](https://nintendolife.com/reviews/3ds-eshop/3d_sonic_the_hedgehog_2)) |
+| Sonic Mania (2017) | Sonic 3's spheres at 60 fps, as a bonus stage | Players argue whether it is faster or only smoother ([Steam](https://steamcommunity.com/app/584400/discussions/0/1742231705672899380)) |
+| Sonic Origins (2022) | "A completely rebuilt half pipe special stage and update at 60 FPS"; Sonic 1's maze turns "on a per pixel level"; Sonic CD's at 60 ([Digital Foundry summary](https://nintendoeverything.com/sonic-origins-tech-analysis/)) | "So smooth it's eerie" ([Prima](https://primagames.com/reviews/sonic-origins-pc-review)). Sonic 1's is "much faster smooth rotation, which makes them harder" ([GameFAQs](https://gamefaqs.gamespot.com/boards/321892-sonic-origins/80067424?page=1)) |
+
+In the store screenshot we found, the Origins half-pipe is plain: flat polygons
+without texture, drawn at low resolution, with hard brightness bands and a
+visible seam behind the original sprites.
+
+### What that means for us
+
+- **Smoothness is what people love.** Nearly all the praise above is about
+  movement.
+- **The picture is where there is room.** Nothing we found gives the half-pipe
+  light or material.
+- **Changing the art changes the game for some people.** M2 threw a finished
+  method away over it. So the original stays the default, and one key brings
+  it back.
+- **Smoothing must not change how it plays.** Mania's players can't agree on
+  whether the spheres got faster. Ours can be checked: the stage runs the same
+  code whichever display is showing.
+- **Sonic 1 needs its own care.** Some players find the smooth maze harder.
+
+## How it works
+
+```
+stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame ──> HalfpipeLook
+(unchanged)      what changed     steady movement    one picture's      draws it
+                                                     worth of facts
+```
+
+- **The setting** is `S2_SPECIAL_STAGE_DISPLAY`. The stage reads it for every picture.
+  `SpecialStageDisplays` tells the engine which setting belongs to the stage on the
+  screen, so the shortcut and its message know nothing about Sonic 2. Another
+  game's stage can join by implementing that interface with a setting of its own.
+- **The stage never sees a display.** Ticks are copies. `Sonic2SpecialStageLookHost`
+  makes them only once a 3D display has been shown, and nothing can be written back.
+  A player who stays with the original pays for none of this.
+- **`HalfpipeTrack`** turns the ROM's layout into a 3D path. The half-pipe was
+  modelled in 3D before it was stored as pictures, and measuring those pictures
+  gives back the shape, the camera and the turn and hill rates.
+- **`HalfpipeMotion`** spreads the uneven updates into steady movement for any
+  refresh rate. The updates come in bursts, so following each one as it arrives
+  makes the picture pulse. Instead it rolls on at their average rate, about 30 ms
+  behind the newest. The game also starts on some pictures later than on others, so
+  the scene keeps the screen's own even beat, not the time of each start.
+- **Lag stays part of the game.** In play the stage skips about a third of its updates,
+  as the console did. A skipped update has no number of its own. With one, the smoothing
+  would take every skip for a rewind and start again.
+- **A picture for every refresh.** On a computer, `LiveFrameRuntime` gives a 3D display
+  as many pictures as the screen can show. When drawing takes longer than that, it goes
+  back to one for each frame of the game. The original stays at 60, because it has
+  nothing to show in between. So do phones, to save power. The setting that smooths
+  levels plays no part in this.
+- **`HalfpipeLook`** has three methods: `open`, which is a list of small steps,
+  `draw` and `close`. It must draw the same picture for the same frame, so a replay,
+  a rewind or a swap can't upset it. `PlainLook` draws all three 3D displays; only the number of
+  track lines differs.
+- **Characters and counters come from the ROM** through the frame, so a modded or
+  donated character works in every display. No Sega art ships in the engine.
+- **A switch moves nothing.** The 3D displays keep the original's proportions and
+  its places for the counters, so only the track's movement and detail change. A
+  television showed the game's pixels a quarter wider than that.
+- **Switching doesn't interrupt play.** The first 3D display needs shaders and textures.
+  In the middle of a stage the host makes those a few milliseconds at a time, one part
+  with each picture, and the original stays on the screen until everything is ready.
+  Done all at once, that stopped the game for 0.1 to 0.2 seconds. From then on the host
+  keeps following the stage while the original is showing. Stages load behind a white
+  screen, and both kinds of picture are drawn there in turn, so a later switch costs
+  one ordinary picture and the movement carries straight on.
+
+### What is checked
+
+| Promise | Check |
+| --- | --- |
+| Physics and replays are identical | A checksum of the whole stage after every row of a recorded stage, with the original only and with the displays taking turns (`TestSonic2SpecialStageDisplays`, `look.sh check`) |
+| A display can start at any moment | Every tested frame is drawn by a look that has been running and by one just opened; the pictures must match (`TestHalfpipeLook`, `look.sh check`) |
+| Switching moves nothing | The counters are compared dot by dot between the displays, in both places the player can put them |
+| Low-end graphics | `look.sh check` repeats the test on an OpenGL ES 3.2 context, using ES 3.0 features only |
+| Movement is even | The smoothing gets pictures that begin up to 3 ms late, miss a turn or move to another screen (`TestHalfpipeLook`). The frame loop runs against screens of 120 to 240 Hz (`TestLiveFrameLoadShedding`). Skipped updates must leave no gap in the numbers (`Sonic2SpecialStageBootstrapCadenceTest`) |
+| Everything lines up | Films place the original and another display side by side from one run. The shared layer was also measured against the ROM's sprite positions over all seven recorded stages (below) |
+| The wide original only adds | The ROM's own columns are compared pixel by pixel at 16:9 and 32:9, and each picture's joins against the ROM's edges (`TestHalfpipeSidePictures`) |
+
+### How closely things line up
+
+Distance from the ROM's own sprite to where a 3D display is told to draw it, in pixels
+of the original 256x224 screen, over the seven recorded stages:
+
+| What | Half are within | 90% are within |
+| --- | --- | --- |
+| Runners, on the ground or jumping | 2 | 4 |
+| Their shadows | 6 | 12 |
+| Emerald, on the track | 2 | 4 |
+| Rings and bombs ahead | 5 | 13 |
+| Rings and bombs level with the runners | 9 | 26 |
+
+The worst moments are on hills: a runner can be about 25 pixels out for a moment,
+because a few of the ROM's hill pictures don't follow the curve of the rest.
+
+The 3D displays leave out one ROM fault on purpose. The height of a ring's or bomb's circle is
+one signed byte, so `loc_351F8 (s2.asm:71112-71116)` reads 128 and above as a
+negative number. On a few hill pictures the object is then drawn 256 lines too high
+and vanishes for a moment.
+
+## The original on a wide screen
+
+The ROM's pictures end at the console's 256 columns, and there used to be black bars
+beside them. On a wide screen the original now leaves those columns exactly as they are
+and draws only what belongs beside them. A 4:3 screen keeps the two narrow bars that the
+console's 320-dot modes make of 256 columns.
+
+- **The track.** Each of the ROM's 56 pictures is 128 by 112 dots, shown two pixels
+  wide and two high. The 3D pipe agrees with about 95% of them, so it can draw the
+  same pictures wider, in the same dots and the same colours. This happens in
+  memory when the stage first shows them. No picture ships with the engine.
+- **The joins.** Some of the ROM's pictures sit a little off the smooth ride, so each
+  has its own small camera correction. After that, each new side slides up or down,
+  line by line, to meet the ROM's edge. `look.sh cameras` works the corrections out
+  again after a change to the pipe.
+- **Rings of straights.** A straight is the same four pictures over and over, and its
+  striped rings leave the ROM's columns before they are out of sight. In one picture of
+  the four, the sides show such a ring passing the camera. Without it the bands seemed
+  to vanish instead of going by.
+- **Sprites past the edge.** The ROM deletes letters and knocked-out rings at its own
+  edges, and hides rings and bombs level with the camera.
+  `Sonic2SpecialStageFlights` carries the first kind on along their paths.
+  `Sonic2PerspectiveData.nearer` places the second kind one step nearer than the
+  ROM's table goes. Neither exists for the stage itself. A letter flies out whole, so
+  for a moment part of it shows inside the old edge after the ROM has dropped it. In
+  476 pictures from all seven stages, that was the only change to the ROM's columns.
+- **Sprites on the edge.** The console shows 16 sprites on a line, and the counters use
+  most of them up. The sides are drawn with limits of their own, or sprites there
+  lose a slice at the height of the counters.
+- **Counters** stay in the middle or move to the corners, as the player's HUD setting
+  says.
+- **Very wide screens.** The walls fill the bottom corners at every width up to 32:9.
+  Their rims stay in sight, with sky above.
+
+## Try it
+
+Choose **Settings → Display → Picture → S2 Special Stage display**, or press H during a
+stage. `tools/special-stage-looks/look.sh film` films any part of a recorded stage as
+one display or two side by side, and `look.sh check` runs the checks above in about a
+minute.
+
+## The prototypes
+
+Six looks were made separately by AI agents from one brief, with the same tools and the
+same recordings. The key that says who made which was sealed before work began (SHA-256
+`27e449f1395795a178c6867c5b405150e512b9df042e9d5bc46e21d450cdef43`) and opened after the
+choices below: A and C are by Claude Opus 5.6, B and F by Gemini 4 Neon, D and E by
+GPT-6.3 Astra.
+
+The first plan was to compare them blind and pick one. After seeing them beside the
+plain 3D track, the owner chose to keep the displays above, and to build one Modern
+display from the best parts of all six:
+
+| Part | Taken from |
+| --- | --- |
+| Track surface | A and D, see-through like F, with hoops set into the floor |
+| Floor stripes and arrows | A, with E's arrows |
+| Rails | A's tubes and C's glow, with brackets to hold them |
+| Arches and lamps | A, C and D |
+| Background | A, without its jumps on hills |
+| Counters and messages | A, redrawn as shapes that are sharp at any size |
+| Sonic and Tails | Between A, B and F: crisp, but not in pixels |
+| Rings | B |
+| Bombs | C, in D's stronger colours |
+| Picking up a ring | A's stars, faster, and C's halo, fainter |
+| Far end of the pipe | A and F, in D's soft light |
+| Emerald | A or C |
+
+## Limits so far
+
+- Java 25's own compiler can crash on a deeply nested loop. One in the wide
+  original's code did it in about one start of five, until it became a method of
+  its own. Test a new look with the compiler's `StressIGVN` and `RepeatCompilation`
+  options.
+- On a Galaxy S21 Ultra at its full 3200x1440, the prototypes took 10 to 13 ms a
+  picture, of the 16.7 ms that 60 a second allows, and the plain 3D track 12. Drawing at
+  75% of the width and height takes 6 to 8.
+- Competition's special stage has a renderer of its own for its split screen, and always
+  shows the original pictures. Sonic 1's maze and Sonic 3's spheres have no displays yet.
+  The same split into tick, motion, frame and look should suit the spheres, but only the
+  half-pipe has been built.

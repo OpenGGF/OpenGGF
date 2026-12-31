@@ -34,6 +34,7 @@ accessible, then restart before saving any changes.
 - [How do I enable live rewind?](#how-do-i-enable-live-rewind)
 - [How do I mute audio?](#how-do-i-mute-audio)
 - [How do I make colors less bright?](#how-do-i-make-colors-less-bright)
+- [How do I make Sonic 2's special stage smoother?](#how-do-i-make-sonic-2s-special-stage-smoother)
 - [How do I use a wider display aspect?](#how-do-i-use-a-wider-display-aspect)
 - [How do I switch between NTSC and PAL?](#how-do-i-switch-between-ntsc-and-pal)
 - [How do I use different ROM filenames?](#how-do-i-use-different-rom-filenames)
@@ -511,6 +512,37 @@ Accepted values are `"RAW_RGB"`, `"MD_ANALOG"`, and `"NTSC_SOFT"`. During play, 
 `V` to cycle profiles; the selected profile is saved to `config.yaml` and a short
 confirmation appears in the bottom-left corner. The key can be rebound with
 `display.colorProfileToggleKey`.
+
+## How do I make Sonic 2's special stage smoother?
+
+Sonic 2's half-pipe is a set of 56 pictures, so it moves in steps. Choose
+**Settings → Display → Picture → S2 Special Stage display** to draw the track in
+3D instead:
+
+| Choice | What you see |
+|--------|--------------|
+| **Original** | The game's own pictures. This is the default. |
+| **3D (L)** | A track that moves smoothly, as blocky as the original |
+| **3D (M)** | The same track with twice the detail, so its dots match the characters' |
+| **3D (H)** | The same track, sharp at your window's full resolution |
+
+On a 120 or 144 Hz screen, the 3D choices show that many pictures a second.
+Phones and tablets show 60.
+
+Press `H` during a special stage to go from one to the next. You can do that at any
+moment, even while the game is paused. The choice is saved, and you can rebind the
+key under **Controls**.
+
+Only the picture changes. The stage plays exactly the same, and so do recordings
+and rewinds. All four fill a wide screen. In two-player Competition, the special
+stage always uses the original pictures.
+
+In `config.yaml` the choices are `ORIGINAL`, `3D_LOW`, `3D_MEDIUM` and `3D_HIGH`:
+
+```yaml
+display:
+  s2SpecialStage: "3D_HIGH"
+```
 
 ## How do I use a wider display aspect?
 

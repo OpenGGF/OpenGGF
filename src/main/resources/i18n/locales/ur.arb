@@ -17895,6 +17895,38 @@
       "reviewed": false
     }
   },
+  "settings.value.ORIGINAL": "اصل",
+  "@settings.value.ORIGINAL": {
+    "x-openggf": {
+      "sourceHash": "dab275b8f7e96ff7421c776d1d30a61e043a76b2cd3ac28899de298aa4090034",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.3D_LOW": "3D (L)",
+  "@settings.value.3D_LOW": {
+    "x-openggf": {
+      "sourceHash": "8cd22e264c16eb6991d46efe4475be824e6fca8ae2f05084f89ac0ea9083a884",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.3D_MEDIUM": "3D (M)",
+  "@settings.value.3D_MEDIUM": {
+    "x-openggf": {
+      "sourceHash": "4d1beeae5557c6f5ef81086c5d8e984de008ea675a2a0eef094ada271be6f3c4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.3D_HIGH": "3D (H)",
+  "@settings.value.3D_HIGH": {
+    "x-openggf": {
+      "sourceHash": "0be3f54679494f3c3fd83cb158e79568e8ea51902b55f3f7b696f783df0e65b7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "settings.value.CENTER_SCALED": "اصل مرکزی ڈیڈ زون",
   "@settings.value.CENTER_SCALED": {
     "x-openggf": {
@@ -27855,6 +27887,38 @@
       "reviewed": false
     }
   },
+  "settings.key.s2_special_stage_display.label": "S2 اسپیشل اسٹیج ڈسپلے",
+  "@settings.key.s2_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "d842b8e417de365e39b9a7bc7f39e7dbb25401097cd9e04e9ab355fd33c02bb3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s2_special_stage_display.help": "’اصل‘ گیم کی اپنی تصویریں استعمال کرتا ہے۔ 3D میں ٹریک ہموار چلتا ہے: L اصل جتنا ہی پکسل دار، M زیادہ باریک اور H بالکل صاف ہے۔",
+  "@settings.key.s2_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "062b998bbb99d0c07394bd03d1934de7d37abd2d822ef2470b03ad7ff202f619",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.special_stage_display_toggle_key.label": "اسپیشل اسٹیج ڈسپلے شارٹ کٹ",
+  "@settings.key.special_stage_display_toggle_key.label": {
+    "x-openggf": {
+      "sourceHash": "6c390d29c6f8c1a1b787b989c6ff78b437d849be8825b8f5c1925287beed4e5f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.special_stage_display_toggle_key.help": "کھیلتے ہوئے بدلیں کہ اسپیشل اسٹیج کیسے بنایا جائے۔",
+  "@settings.key.special_stage_display_toggle_key.help": {
+    "x-openggf": {
+      "sourceHash": "72e691748edcb1a32e1e02477f7d2838b26aeb35bc036b93aadc4e1dd46e2c7c",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "settings.key.display_interpolation_toggle_key.help": "کھیل کے دوران حرکت کی انٹرپولیشن ٹوگل اور محفوظ کریں۔ کلید کی تبدیلی دوبارہ شروع کرنے کے بعد لاگو ہوگی۔",
   "@settings.key.display_interpolation_toggle_key.help": {
     "x-openggf": {
@@ -29668,6 +29732,14 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "772c58bc6ffa1cc8f1fa922e94bea08d8b9b468bf4051e78dc2f92d7e64f5890",
+      "reviewed": false
+    }
+  },
+  "menu.display_toast.special_stage": "اسپیشل اسٹیج: {display}",
+  "@menu.display_toast.special_stage": {
+    "x-openggf": {
+      "sourceHash": "cd806b146e85fad8aa9c8c0b737d39c290f10ec222c7790a7c36112c9b0304f7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },

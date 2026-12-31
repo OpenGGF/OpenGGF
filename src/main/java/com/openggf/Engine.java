@@ -227,6 +227,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private static final long USER_PAUSE_SCREENSHOT_HIDE_NANOS = 1_000_000_000L;
 	private DisplayColorProfileController displayColorProfileController;
 	private com.openggf.graphics.DisplayInterpolationController displayInterpolationController;
+	private com.openggf.graphics.SpecialStageDisplayController specialStageDisplayController;
 	private DisplayShaderController displayShaderController;
 	private DisplayShaderPickerController displayShaderPickerController;
 	private final DisplayShaderPickerRenderer displayShaderPickerRenderer = new DisplayShaderPickerRenderer();
@@ -1511,6 +1512,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		com.openggf.graphics.SpriteSatInternalAccess.allowDefaultStencilReuse(graphicsManager);
 		com.openggf.graphics.GraphicsProjectionAccess.install(graphicsManager, this);
 		displayInterpolationController = new com.openggf.graphics.DisplayInterpolationController(configService);
+		specialStageDisplayController = new com.openggf.graphics.SpecialStageDisplayController(configService);
 		displayColorProfileController = DisplayColorProfileController.fromConfig(
 				configService,
 				graphicsManager,
@@ -3977,10 +3979,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						suspension.requiresScenePicture() || liveStepPicturePending,
 						FrameRateResolver.pacing(configService), output,
 						endpoints.speakerRegulated().getAsBoolean(),
-						configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION), screenshotRequested,
+						configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION) || smoothSpecialStage(), screenshotRequested,
 						FrameRateResolver.automaticPresentation(configService));
 			}
 			public boolean tick(boolean interpolationActive) {
+				// A smooth special stage keeps a history of its own; the level's follows the saved preference.
+				boolean levelMotion = interpolationActive && configService.getBoolean(SonicConfiguration.DISPLAY_INTERPOLATION);
 				var report = PerformanceReport.active();
 				if (report != null) updateReportScene(report, endpoints);
 				long cpu = report == null ? 0 : report.beginUpdate();
@@ -3991,14 +3995,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 					graphicsManager.runPendingRenderThreadTasks();
 					long started = System.nanoTime();
 					measuringRegionWork = true;
-					prepareLiveMotion(interpolationActive);
+					prepareLiveMotion(levelMotion);
 					try { liveFrame = advanceWindowFrame(); }
 					finally {
 						measuringRegionWork = false;
 						pendingRegionWorkNanos += System.nanoTime() - started;
 					}
 					graphicsManager.runPendingRenderThreadTasks();
-					observeLiveMotion(interpolationActive);
+					observeLiveMotion(levelMotion);
 				}, Engine.this::discardAbortedLiveFrame, gameLoop::returnToMasterTitle, Engine.this::captureEngineFault);
 				if (report != null) report.updated(cpu);
 				if (diagnostics != null) diagnostics.sample(FrameDiagnostics.Phase.UPDATE, System.nanoTime() - start);
@@ -4009,6 +4013,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (gameLoop.protectedInputSession()) return 1;
 				return LiveFrameRuntime.MOBILE_BATCH;
 			}
+			public boolean showsAnyMoment() { return smoothSpecialStage(); }
 			public boolean requiresOwnPicture() {
 				return gameLoop.presentationModeForOuterFrame(liveFrame.displayInputConsumed(), liveFrame.frameStepRequested())
 						!= com.openggf.audio.presentation.PresentationMode.FORWARD;
@@ -4386,8 +4391,27 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				() -> {
 					if (displayColorProfileController != null) displayColorProfileController.update(inputHandler);
 					if (displayInterpolationController != null) displayInterpolationController.update(inputHandler);
+					if (specialStageDisplayController != null) specialStageDisplayController.update(inputHandler, specialStageDisplay());
 				},
 				() -> { if (displayShaderController != null) displayShaderController.update(inputHandler); });
+	}
+
+	/** The special stage on the screen if the player can choose how it is drawn, or null. */
+	private com.openggf.game.internal.SpecialStageDisplays specialStageDisplays() {
+		return getCurrentGameMode() == GameMode.SPECIAL_STAGE && gameLoop.getActiveSpecialStageProvider()
+				instanceof com.openggf.game.internal.SpecialStageDisplays displays ? displays : null;
+	}
+
+	/** The setting that chooses how the special stage on the screen is drawn, or null. */
+	private SonicConfiguration specialStageDisplay() {
+		var displays = specialStageDisplays();
+		return displays == null ? null : displays.displaySetting();
+	}
+
+	/** Whether a special stage has something new to show between two updates. Phones keep to 60 pictures a second. */
+	private boolean smoothSpecialStage() {
+		var displays = isEmbedded() ? null : specialStageDisplays();
+		return displays != null && displays.smooth();
 	}
 
 	/** Decisions sampled before input acknowledgment, retained through live capture. */
@@ -5095,6 +5119,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (notice == null && displayColorProfileController != null) {
 			notice = displayColorProfileController.notice();
 		}
+		if (notice == null && specialStageDisplayController != null) notice = specialStageDisplayController.notice();
 		String text = displayProfileToasts.text(notice);
 		if (text == null) {
 			return;

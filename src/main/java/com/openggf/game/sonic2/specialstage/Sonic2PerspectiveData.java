@@ -120,6 +120,26 @@ public class Sonic2PerspectiveData {
     }
 
     /**
+     * Where an object one step nearer than {@code depth} is, going by the entries there and one step
+     * behind. The table's first entry is as near as the ROM's screen needs; a wider one shows a little
+     * more. A radius is one over the distance, so its inverse falls evenly with the depth, and the
+     * middle moves in step with the radius.
+     *
+     * @return the object's x and y, then its shadow's
+     */
+    int[] nearer(int trackFrame, int depth, int angle, boolean trackFlipped) {
+        PerspectiveEntry first = readEntry(trackFrame, depth), second = readEntry(trackFrame, depth + 1);
+        double xRadius = 1 / (2.0 / first.xRadius - 1.0 / second.xRadius);
+        double yRadius = 1 / (2.0 / first.yRadius - 1.0 / second.yRadius);
+        double on = (yRadius - first.yRadius) / (first.yRadius - second.yRadius);
+        double x = first.xBase + (first.xBase - second.xBase) * on, y = first.yBase + (first.yBase - second.yBase) * on;
+        double right = TrigLookupTable.cosHex(angle) / 256.0 * xRadius, down = TrigLookupTable.sinHex(angle) / 256.0 * yRadius;
+        if (trackFlipped) x = 0x100 - x;
+        return new int[] {(int) Math.round(x + right), (int) Math.round(y + down),
+                (int) Math.round(x + right * 1.25), (int) Math.round(y + down * 1.25)};
+    }
+
+    /**
      * Gets the maximum depth count for a track frame.
      */
     public int getMaxDepthCount(int trackFrame) {

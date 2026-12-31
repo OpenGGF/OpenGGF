@@ -184,6 +184,22 @@
   "@settings.key.display_color_profile_toggle_key.help": {
     "description": "Settings help for stable configuration key DISPLAY_COLOR_PROFILE_TOGGLE_KEY. Technical YAML documentation remains separate."
   },
+  "settings.key.s2_special_stage_display.label": "S2 Special Stage display",
+  "@settings.key.s2_special_stage_display.label": {
+    "description": "Settings label for stable configuration key S2_SPECIAL_STAGE_DISPLAY (display.s2SpecialStage)."
+  },
+  "settings.key.s2_special_stage_display.help": "Original uses the game's own pictures. 3D moves the track smoothly: L is as blocky as the original, M is finer and H is sharp.",
+  "@settings.key.s2_special_stage_display.help": {
+    "description": "Settings help for stable configuration key S2_SPECIAL_STAGE_DISPLAY, which chooses how Sonic 2's half-pipe is drawn. Original, L, M and H are its choices: see settings.value.ORIGINAL and settings.value.3D_LOW, 3D_MEDIUM and 3D_HIGH. Technical YAML documentation remains separate."
+  },
+  "settings.key.special_stage_display_toggle_key.label": "Special stage display shortcut",
+  "@settings.key.special_stage_display_toggle_key.label": {
+    "description": "Settings label for stable configuration key SPECIAL_STAGE_DISPLAY_TOGGLE_KEY (display.specialStageToggleKey)."
+  },
+  "settings.key.special_stage_display_toggle_key.help": "Change how a special stage is drawn while you play it.",
+  "@settings.key.special_stage_display_toggle_key.help": {
+    "description": "Settings help for stable configuration key SPECIAL_STAGE_DISPLAY_TOGGLE_KEY. Technical YAML documentation remains separate."
+  },
   "settings.key.display_interpolation_toggle_key.label": "Interpolation shortcut",
   "@settings.key.display_interpolation_toggle_key.label": {
     "description": "Settings label for stable configuration key DISPLAY_INTERPOLATION_TOGGLE_KEY (display.interpolationToggleKey)."
@@ -1603,6 +1619,22 @@
   "settings.value.RAW_RGB": "Raw RGB",
   "@settings.value.RAW_RGB": {
     "description": "OpenGGF host UI: settings.value.RAW_RGB. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.ORIGINAL": "Original",
+  "@settings.value.ORIGINAL": {
+    "description": "Choice for how a special stage is drawn: the game's own pictures. Also shown in menu.display_toast.special_stage."
+  },
+  "settings.value.3D_LOW": "3D (L)",
+  "@settings.value.3D_LOW": {
+    "description": "Choice for how a special stage is drawn: in 3D, at a low resolution. L, M and H are the names of these choices in every language."
+  },
+  "settings.value.3D_MEDIUM": "3D (M)",
+  "@settings.value.3D_MEDIUM": {
+    "description": "Choice for how a special stage is drawn: in 3D, at a medium resolution. L, M and H are the names of these choices in every language."
+  },
+  "settings.value.3D_HIGH": "3D (H)",
+  "@settings.value.3D_HIGH": {
+    "description": "Choice for how a special stage is drawn: in 3D, at the screen's own resolution. L, M and H are the names of these choices in every language."
   },
   "settings.value.CENTER_SCALED": "Native centre deadzone",
   "@settings.value.CENTER_SCALED": {

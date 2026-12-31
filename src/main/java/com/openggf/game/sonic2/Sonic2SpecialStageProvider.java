@@ -8,7 +8,9 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.GameServices;
 import com.openggf.game.ResultsScreen;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.internal.NativeSpecialStageResultsClock;
+import com.openggf.game.internal.SpecialStageDisplays;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.SpecialStageAccessType;
 import com.openggf.game.SpecialStageDebugCapabilities;
@@ -45,8 +47,12 @@ import java.util.Optional;
  * Chaos Emeralds upon successful completion.
  */
 public class Sonic2SpecialStageProvider implements SpecialStageProvider, TouchStageControls,
-        com.openggf.game.internal.NativeSpecialStagePacing, NativeSpecialStageResultsClock {
+        com.openggf.game.internal.NativeSpecialStagePacing, NativeSpecialStageResultsClock, SpecialStageDisplays {
     @Override public Directions touchDirections() { return Directions.HORIZONTAL; }
+
+    @Override public SonicConfiguration displaySetting() { return SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY; }
+    @Override public boolean smooth() { return manager.smoothDisplay(); }
+    @Override public void displayClock(java.util.function.LongSupplier nanoseconds) { manager.setDisplayClock(nanoseconds); }
 
     private final Sonic2SpecialStageManager manager;
     private SpecialStageViewport viewport = SpecialStageViewport.nativeViewport();

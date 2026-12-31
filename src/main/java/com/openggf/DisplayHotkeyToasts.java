@@ -58,6 +58,8 @@ final class DisplayHotkeyToasts {
             case DisplayHotkeyNotice.Interpolation interpolation -> interpolation.enabled()
                     ? UiMessages.text("menu.display_toast.interpolation_on")
                     : UiMessages.text("menu.display_toast.interpolation_off");
+            case DisplayHotkeyNotice.SpecialStage stage -> UiMessages.text("menu.display_toast.special_stage",
+                    Map.of("display", UiMessages.text("settings.value." + stage.display())));
             case DisplayHotkeyNotice.ColorProfile color -> switch (color.profile()) {
                 case RAW_RGB -> UiMessages.text("menu.display_toast.colour_raw_rgb");
                 case MD_ANALOG -> UiMessages.text("menu.display_toast.colour_md_analog");

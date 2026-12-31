@@ -52,6 +52,11 @@ final class InterpolationLoadPolicy {
                 && drawNanos + Math.max(refreshPeriodNanos, swapNanos) < nanosUntilService;
     }
 
+    /** Whether recent pictures left the host free again within their refresh, give or take half of one. */
+    boolean keepsPace(long refreshPeriodNanos) {
+        return !suspended && drawNanos + swapNanos < refreshPeriodNanos * 3 / 2;
+    }
+
     /** One admitted service while the host permits interpolation; {@code late} is a missed service deadline. */
     void observeService(long now, boolean late) {
         long t = eligible(now);

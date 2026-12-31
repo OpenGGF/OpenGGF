@@ -58,7 +58,7 @@ drivers still need testing on hardware.
 ```bash
 python3 tools/testing/maven_queue.py --no-roms -Dmse=off -Dopenggf.headless.egl.api=es \
   -Dopenggf.surefire.reports=target/gles-reports \
-  "-Dtest=TestSceneRenderer,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay" test
+  "-Dtest=TestSceneRenderer,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay,TestHalfpipeLook" test
 ```
 
 The [Android rendering comparison](../../docs/architecture/validation/performance/2026-12-20-android-rendering-parity.md)

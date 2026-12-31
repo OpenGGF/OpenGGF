@@ -214,6 +214,8 @@ public final class GameplayCaptureSession implements AutoCloseable {
 
     private boolean showTitleCard;
     private boolean completeSpecialStage;
+    /** How many video frames long the film is so far. */
+    private long filmFrames;
     private boolean interpolation;
     private final LevelMotionAccess.Paced pacedMotion = new LevelMotionAccess.Paced();
 
@@ -572,6 +574,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
     }
 
     private void stepRecordedInput(Bk2FrameInput input) {
+        filmFrames++;
         Bk2FrameInput current = input != null ? input : neutral(previousInput);
         loop.getInputHandler().setLogicalOverride(RecordedInputSnapshots.fromBk2(current, previousInput));
         previousInput = current;
@@ -618,6 +621,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
     /** Optional interactive owner; one input-log row is one presentation, including menu and hold rows. */
     void stepPresentation(Bk2FrameInput input, MutatorGameplayCaptureTool.PresentationInput driver) {
         requireBooted();
+        filmFrames++;
         pacedMotion.beginService(interpolation);
         try (var recordedInput = RecordedInputOwnership.acquire(loop.getInputHandler())) {
             driver.step(loop, input, showTitleCard, () -> loop.stepPresentationFrameWithMotion(pacedMotion));
@@ -843,6 +847,9 @@ public final class GameplayCaptureSession implements AutoCloseable {
         camera.setY((short) 0);
         if (provider != null) {
             provider.setSpecialStageViewport(com.openggf.game.SpecialStageViewport.fromLogicalWidth(width));
+            if (provider instanceof com.openggf.game.internal.SpecialStageDisplays displays) {
+                displays.displayClock(() -> filmFrames * 1_000_000_000L / GameServices.audio().presentationFrameRate());
+            }
             if (com.openggf.game.SpecialStageDebugCapabilities.orNone(provider.debugCapabilities()).spriteViewer()
                     && provider.isSpriteDebugMode() && provider.getDebugProvider() != null) {
                 provider.getDebugProvider().draw();

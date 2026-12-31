@@ -47,6 +47,8 @@ final class LiveFrameRuntime {
          * to retain interpolation history after advancing; false drops old history. */
         boolean tick(boolean interpolationActive);
         default int automaticBatchLimit() { return MAX_TICKS_PER_BATCH; }
+        /** The scene can show any moment, not only services and blends of two. It then gets one picture for every refresh. */
+        default boolean showsAnyMoment() { return false; }
         /** A completed service may require an individual picture, e.g. a reverse selection. */
         default boolean requiresOwnPicture() { return false; }
         /** Fractional Game Speed. Drawn only while the saved interpolation preference is on. */
@@ -233,9 +235,11 @@ final class LiveFrameRuntime {
         // Drop optional host interpolation before sharing a window picture.
         boolean governed = usable(host) && !changed && cadence instanceof Exact;
         if (!governed) load.interrupt();
+        boolean flowing = governed && !recovering && owner.showsAnyMoment() && load.keepsPace(refreshPeriod(host));
         if ((governed || automatic) && batch.ticks() > 0) {
-            boolean late = recovering || batch.discardedWallNanos() > 0
-                    || batch.tickRemainderUnits() / regionHz >= SECOND / (2L * regionHz);
+            // The swap before a service may hold it up by one refresh when every refresh has a picture.
+            long grace = Math.max(SECOND / (2L * regionHz), flowing ? refreshPeriod(host) * 5 / 4 : 0);
+            boolean late = recovering || batch.discardedWallNanos() > 0 || batch.tickRemainderUnits() / regionHz >= grace;
             if (late) lateServices++;
             if (governed) load.observeService(anchor, late);
         }
@@ -302,9 +306,11 @@ final class LiveFrameRuntime {
         if (governed && !eligible) load.interrupt();
         boolean probing = cadence instanceof Probing;
         // At full rate, a completed batch needs a picture even between render deadlines.
+        // A flowing scene keeps to those deadlines alone, so its pictures come evenly.
         // A probe measures every swap, so it presents on each paced return.
+        flowing &= active && owner.showsAnyMoment();
         boolean present = probing || changed || forcedPicture || host.screenshotPending()
-                || scheduler.fullPictureRate() && completed > 0
+                || scheduler.fullPictureRate() && completed > 0 && !flowing
                 || batch.render() && (unpresented || active && !latestBarrier);
         pendingTicks = changed || paused ? 0 : batch.pendingTicks();
         // Input can start a rewind or recording inside the first service.
@@ -320,7 +326,7 @@ final class LiveFrameRuntime {
         if (mobile && completed > 1) skippedPictures += completed - 1;
         if (!present) return new Step(completed, false, wake, reanchorDelay);
         // An optional redraw between services yields when it would delay the next one.
-        if (active && completed == 0 && !unpresented && !probing && !forcedPicture && !host.screenshotPending()
+        if (active && !flowing && completed == 0 && !unpresented && !probing && !forcedPicture && !host.screenshotPending()
                 && !load.optionalFits(anchor + tickDelay - clock.getAsLong(),
                         refreshPeriod(host))) {
             skippedPictures++;

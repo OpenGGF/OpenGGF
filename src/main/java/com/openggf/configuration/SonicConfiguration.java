@@ -807,6 +807,11 @@ public enum SonicConfiguration {
 	DISPLAY_INPUT_VISUALISER,
 
 	/** Let the games shelf show the OpenGGF screensaver after a minute without input. */
-	@EngineOnly DISPLAY_HUB_SCREENSAVER;
+	@EngineOnly DISPLAY_HUB_SCREENSAVER,
+
+	/** How Sonic 2's special stage is drawn. It plays the same either way. */
+	@EngineOnly S2_SPECIAL_STAGE_DISPLAY,
+	/** Key that changes how the special stage on the screen is drawn. */
+	@EngineOnly SPECIAL_STAGE_DISPLAY_TOGGLE_KEY;
 
 }
