@@ -26,6 +26,11 @@ public final class CheckedGlDriver extends LwjglGlDriver {
 
     @Override public void initializeContext() {
         super.initializeContext();
+        start();
+    }
+
+    /** The game's own window makes its context without calling initializeContext, so the first call starts this. */
+    private void start() {
         ready = true;
         int[] left = new int[4];
         for (int i = 0; i < left.length; i++) left[i] = super.glGetError();
@@ -68,12 +73,13 @@ public final class CheckedGlDriver extends LwjglGlDriver {
     }
 
     private void before(String name) {
-        if (ready) read("BEFORE " + name + " (left by something outside the game's own calls)", () -> NONE);
+        if (!ready) start();
+        read("BEFORE " + name + " (left by something outside the game's own calls)", () -> NONE);
     }
 
     private void after(String name, Supplier<Object[]> arguments) {
         calls++;
-        if (ready) read(name, arguments);
+        read(name, arguments);
     }
 
     private void read(String name, Supplier<Object[]> arguments) {
