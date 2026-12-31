@@ -77,11 +77,11 @@ to another host later without a new build. A `pages.dev` address can't.
 
 ## Publish a player-made Java mod
 
-1. Use the approved source export and our sandbox build on the separate build host. Check
+1. **Build host.** Use the approved source export and our sandbox build. Check
    the build report against the owner's approval, including the SHA-256 of **our** `built.jar`.
    Never run the submitted build or use its JAR. Keep source, reports and accounts off the
    signing host. Stop if the export says the mod is hidden or withdrawn.
-2. Put only our JAR and the approved cover in a private folder outside Git. Use the exact
+2. **Build host.** Put only our JAR and the approved cover in a private folder outside Git. Use the exact
    manifest ID for the folder name. The cover is a 104 × 60 opaque, non-interlaced RGB PNG
    (8 bits per channel, at most 24 KiB). Mark it **PLAYER MOD**. Released Discover screens
    show the picture and the manifest authors. They don't show the signed credit in
@@ -92,8 +92,13 @@ to another host later without a new build. A `pages.dev` address can't.
        cp /private/art/cloud-jump.png /private/approved/cloud-jump/cover.png
        sha256sum /private/approved/cloud-jump/{built.jar,cover.png}
 
-3. Add one object to [creators.json](../../tools/modding/marketplace/creators.json) by PR.
-   Replace the example values. Use the credit as it appears in the manifest and a category
+3. **Development checkout.** Open a PR for [creators.json](../../tools/modding/marketplace/creators.json).
+   On first approval, also append the ID and public credit (e.g. `"cloud-jump": "Sky"`) to
+   [owners.json](../../tools/modding/marketplace/owners.json). This record is permanent.
+   Never remove or reassign an ID, even after a withdrawal. Reserve our new mods here as
+   `OpenGGF` too. Check the same person submitted any update, even if the public names match.
+   The credit must match a manifest author. No creator mod can credit OpenGGF.
+   Replace the example values and choose a category
    from `mods.json`. Omit `unavailable` if it runs everywhere and `minimumEngine` if the
    shared minimum works. Give a reason for each excluded platform. Java must work for
    the installation check. Keep all private review information out of this file.
@@ -111,22 +116,36 @@ to another host later without a new build. A `pages.dev` address can't.
    }
    ```
 
-4. Land the approval in every checkout that will cut a release **before** publishing a new
-   ID. Finish any release already in progress first. From that clean checkout, use the
-   command below for step 1 of [Publish](#publish). Supply all listed creators every time.
-   Only the named files are read. The build checks both hashes before conversion, adds
-   Android code where supported and checks the manifest, API and installs as for our mods.
+4. **Release lead.** Finish any release in progress first.
+   - For a new or returning ID, land the listing on every branch cutting releases **before**
+     publishing. An absent creator is fine. An unknown ID stops the release.
+   - For an update, review the higher version and fresh hashes in the PR. **Publish from
+     the reviewed PR commit first**, then land the updated listing once the new version
+     is live. Landing it early would require a version the site doesn't yet offer.
+     If supported platforms change, pause releases through both steps. Check that every
+     planned release meets the new minimum engine before publishing.
+5. **Signing computer.** Transfer just the approved `ID/built.jar` and `ID/cover.png` pairs
+   into `/private/approved` here. Use the clean checkout from step 4, Linux with Bubblewrap
+   and a dedicated directory for test keys. Supply every listed creator on each build.
 
        python3 tools/modding/marketplace/build.py --creators /private/approved --output /private/review
 
-5. Check the credit, version, platform exclusions and cover. Follow steps 2–5 of
-   [Publish](#publish), including the printed `--verify` command before upload.
-   For an update repeat the review with a higher version and fresh hashes.
+   The builder checks both hashes before conversion. With creators listed, Bubblewrap
+   isolates creator Android conversion, package inspection and installation (including
+   `--verify`) from the network and signing keys. A sandbox failure stops the command.
+   Only use reviewed builds. The tools read classes, manifests, pictures and other assets,
+   including Ogg through native code. The sandbox does not establish that a mod is safe.
+6. **Signing computer.** Read `review.md` as plain text. Check the authors against the
+   approved credit, version, requirements, conflicts, platform exclusions and cover.
+   Follow steps 2–5 of [Publish](#publish), including the printed `--verify` command
+   before upload. Check its report too.
 
 ### Withdraw or hide a creator mod
 
 A portal visibility change alone leaves the signed list untouched. Act on the export's
 `withdrawn.json` and check the current list. Pause other publishes until both agree.
+Run publication commands on the signing computer. Remove only the listing from
+`creators.json` in the development PR. Always leave the entry in `owners.json`.
 
 - **Withdraw** unsafe or recalled packages immediately. Run `openggf-market withdraw cloud-jump`
   to find the **published** SHA-256 values. Android conversion can change the hash. Follow
@@ -151,6 +170,10 @@ An unknown ID still stops a release. A checkout predating an approval, including
 the old exact-list check, cannot rebuild against that live list. Use its verified archived
 release file for inspection or cut a release from an updated checkout. This doesn't change
 what installed games can read. They still read format 3.
+
+Older tags default to running the smallest available code mod, which could be a creator's.
+Do not rerun those release workflows without explicitly using
+`--check-marketplace hello-scene` on both attempts. New builds default to Hello Scene.
 
 ## Publish
 

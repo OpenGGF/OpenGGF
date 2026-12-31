@@ -82,6 +82,8 @@ def check(files, pins, engine=None):
     # The signed list cannot be trimmed. A new ID needs a checkout which knows it.
     for name, mod in creators().items():
         if name in listed:
+            market.require(listed[name][1]["whatsNew"] == "Player-made by " + mod["credit"],
+                           f"{name}: signed creator credit differs from the approved owner.")
             expected[name] = mod["version"], set(mod.get("unavailable", {}))
     market.require(set(listed) == set(expected), "The marketplace and this checkout name different mods: "
                   + ", ".join(sorted(set(listed) ^ set(expected))))

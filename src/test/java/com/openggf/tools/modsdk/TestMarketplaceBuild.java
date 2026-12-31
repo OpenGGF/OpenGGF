@@ -64,6 +64,7 @@ class TestMarketplaceBuild {
                 name: Sample
                 version: 1.0.0
                 authors: [Sky, River]
+                composition: {conflictsWith: [another-game]}
                 description: A sample.
                 engineApiRange: ">=0.8.0 <0.9.0"
                 type: patch
@@ -139,7 +140,13 @@ class TestMarketplaceBuild {
         assertEquals(List.of("Sky", "River"), offer.authors());
         assertEquals("Player-made by Sky", offer.whatsNew());
         assertEquals(ModShelf.Kind.CHALLENGE, offer.kind());
-        assertTrue(Files.readString(output.resolve("review.md")).contains("Lowest engine build: 0.8.2"));
+        Path verified = temp.resolve("verified");
+        MarketplaceBuild.verify(output.resolve("feed"), new ObjectMapper().readTree("{\"mods\":" + mods + "}"),
+                properties.getProperty("listKeys"), properties.getProperty("codeKeys"), verified);
+        String report = Files.readString(verified.resolve("review.md"));
+        assertTrue(report.contains("Lowest engine build: 0.8.2"));
+        assertTrue(report.contains("| Sky, River | Player-made by Sky |"));
+        assertTrue(report.contains("| another-game |"));
     }
 
     @Test void withdrawingACreatorCannotTakeAnOpenGgfModWithIt() throws Exception {

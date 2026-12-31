@@ -87,6 +87,8 @@ class MarketTest(unittest.TestCase):
             details = {"id": name, "minimumEngine": "0.8.0", "unavailable": {}, "whatsNew": "",
                        "requires": {"base": "1.0.0"} if name == "addon" else {},
                        "cover": {"sha256": picture, "size": len(cover)}}
+            if name == "cloud":
+                details["whatsNew"] = "Player-made by Sky"
             details["signature"] = self.sign_test(market.statement(releases[-1], details))
             official.append(details)
         files["catalogue.json"] = market.encode({"formatVersion": 3, "revision": 1, "expires": market.stamp(self.moment),
@@ -392,11 +394,18 @@ class MarketTest(unittest.TestCase):
         folder.mkdir()
         (folder / "submitted.jar").write_bytes(b"theirs")
         (folder / "cover.png").write_bytes(b"picture")
+        owners = json.loads((build.HERE / "owners.json").read_bytes())
+        owners.update({"retired": "OpenGGF", "cloud-jump": "Sky"})
+        (self.root / "owners.json").write_bytes(market.encode(owners))
         approvals = self.root / "creators.json"
         with mock.patch.object(build, "HERE", self.root):
             for reserved in [*data["mods"], *data["builtIn"], *data["heldBack"], *market.GAME_ONLY, "../other"]:
                 approvals.write_bytes(market.encode([dict(creator, id=reserved)]))
                 with self.assertRaisesRegex(SystemExit, "creator ID"):
+                    build.creators(data)
+            for changed in (dict(creator, id="retired"), dict(creator, credit="River"), dict(creator, id="unclaimed")):
+                approvals.write_bytes(market.encode([changed]))
+                with self.assertRaisesRegex(SystemExit, "permanent owner"):
                     build.creators(data)
             for bad in [[creator, creator], [dict(creator, notes="private")]]:
                 approvals.write_bytes(market.encode(bad))
@@ -411,6 +420,10 @@ class MarketTest(unittest.TestCase):
 
         with self.assertRaisesRegex(SystemExit, "built.jar"):
             stage()
+        (folder / "built.jar").symlink_to(folder / "submitted.jar")
+        with self.assertRaisesRegex(SystemExit, "regular built.jar"):
+            stage()
+        (folder / "built.jar").unlink()
         (folder / "built.jar").write_bytes(b"theirs")
         with self.assertRaisesRegex(SystemExit, "SHA-256"):
             stage()
@@ -427,7 +440,7 @@ class MarketTest(unittest.TestCase):
         self.patch(sys, "path", [str(Path(__file__).parent / "marketplace"), *sys.path])
         import offline
         pins = offline.settings.parse(self.run_market("check", "--pins").partition("\n\n")[2])
-        approved = {"cloud": {"version": "1.0.0"}}
+        approved = {"cloud": {"version": "1.0.0", "credit": "Sky"}}
         self.patch(offline.market, "fetch", self.fetch)
         self.patch(offline, "inventory", lambda: {"base": ("1.0.0", set())})
         self.patch(offline, "creators", lambda: approved)
@@ -439,6 +452,13 @@ class MarketTest(unittest.TestCase):
         check()
         self.publish(base="1.0.0", cloud="2.0.0")
         check()  # Older checkout with this ID, newer signed version.
+        with mock.patch.dict(approved["cloud"], credit="River"), self.assertRaisesRegex(offline.market.Stop, "owner"):
+            check()
+        with mock.patch.dict(approved["cloud"], version="3.0.0"), self.assertRaisesRegex(offline.market.Stop, "cloud 2.0.0"):
+            check()
+        with mock.patch.dict(approved["cloud"], unavailable={"android": "Keyboard"}), self.assertRaisesRegex(
+                offline.market.Stop, "where it runs"):
+            check()
         with mock.patch.object(offline, "creators", lambda: {}), self.assertRaisesRegex(offline.market.Stop, "cloud"):
             check()
         self.run_market("prepare", str(self.build(base="1.0.0")), "--drop", "cloud", "--go")

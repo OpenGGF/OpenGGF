@@ -3,6 +3,8 @@ package com.openggf.tools.modsdk;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.io.ModAssetRoot;
+import com.openggf.mods.ModManifest;
+import com.openggf.mods.ModManifestException;
 import com.openggf.mods.SemanticVersion;
 import com.openggf.mods.catalogue.CatalogueClient;
 import com.openggf.mods.catalogue.CatalogueFiles;
@@ -110,6 +112,8 @@ final class MarketplaceBuild {
             if (listed.isMissingNode())
                 throw new IOException(id + ": " + settings.path("heldBack").path(id).asText("Not listed in this checkout"));
             checkCreator(item.release(), item.details().cover(), listed);
+            if (listed.has("credit") && !item.details().whatsNew().equals(credit(listed)))
+                throw new IOException(id + ": signed creator credit differs from creators.json");
         }
         Files.createDirectory(output);
         boolean passed = false;
@@ -119,7 +123,7 @@ final class MarketplaceBuild {
             zip(feed, items, downloads.resolve(ALL_MODS));
             rehearse(feed, downloads, items, builtIn(settings), listKeys, codeKeys, output);
             Files.delete(output.resolve("test-feed.args")); // Only for feeds signed with test keys.
-            report(items, "Revision " + list.revision() + ", expires " + list.expires() + ".", output.resolve("review.md"));
+            report(feed, items, "Revision " + list.revision() + ", expires " + list.expires() + ".", output.resolve("review.md"));
             passed = true;
         } finally {
             if (!passed) delete(output);
@@ -225,7 +229,7 @@ final class MarketplaceBuild {
         for (Item item : items) download(feed, item, downloads);
         zip(feed, items, downloads.resolve(ALL_MODS));
         rehearse(feed, downloads, items, builtIn, publicKey(keys, "list"), publicKey(keys, "code"), output);
-        report(items, "Signed with test keys. Nothing here is live.", output.resolve("review.md"));
+        report(feed, items, "Signed with test keys. Nothing here is live.", output.resolve("review.md"));
         System.out.println(items.size() + " mods checked, signed with test keys and installed from the feed and from files");
     }
 
@@ -249,8 +253,7 @@ final class MarketplaceBuild {
             if (entries.contains(ModClassLoaderFactory.ANDROID_CODE) == unavailable.containsKey("android"))
                 throw new IOException("Expected Android code, or a reason why the mod does not run there");
 
-            var manifest = new com.openggf.mods.ModManifestParser(CataloguePack.LIMITS).parse(assets.readBounded(
-                    com.openggf.mods.DefaultModRepositoryScanner.MANIFEST_PATH, CataloguePack.LIMITS.maxMetadataBytes()));
+            var manifest = manifest(assets);
             // Anything outside the published Mod API, down to single methods, would tie the mod to one engine build.
             var checked = new ModValidator(ModValidator.ValidationMode.SUPPORTED_ONLY)
                     .validate(assets.immutableContentPath(), manifest.entrypoint());
@@ -266,23 +269,34 @@ final class MarketplaceBuild {
             JsonNode news = listed.path("whatsNew");
             if (!news.isMissingNode() && !news.path(release.version()).isTextual())
                 throw new IOException("Say what is new in " + release.version());
-            String whatsNew = listed.has("credit") ? "Player-made by " + listed.get("credit").asText()
-                    : news.path(release.version()).asText("");
+            String whatsNew = listed.has("credit") ? credit(listed) : news.path(release.version()).asText("");
             var requires = CataloguePack.requires(manifest);
             var details = new Official(release.id(), minimum, unavailable, requires, whatsNew, picture,
                     Base64.getEncoder().encodeToString(sign(code,
                             Official.statement(release, minimum, unavailable, requires, whatsNew))));
             return new Item(release, details, cover);
-        } catch (com.openggf.mods.ModManifestException invalid) {
+        }
+    }
+
+    private static ModManifest manifest(ModAssetRoot assets) throws IOException {
+        try {
+            return new com.openggf.mods.ModManifestParser(CataloguePack.LIMITS).parse(assets.readBounded(
+                    com.openggf.mods.DefaultModRepositoryScanner.MANIFEST_PATH, CataloguePack.LIMITS.maxMetadataBytes()));
+        } catch (ModManifestException invalid) {
             throw new IOException(invalid.getMessage(), invalid);
         }
     }
+
+    /** Format 3 signs this field. The release check also compares it to the permanent owner. */
+    private static String credit(JsonNode listed) { return "Player-made by " + listed.get("credit").asText(); }
 
     private static void checkCreator(Release release, Screenshot cover, JsonNode listed) throws IOException {
         if (!listed.has("credit")) return;
         if (!release.version().equals(listed.required("version").asText()))
             throw new IOException(release.id() + ": version differs from creators.json");
         // Released clients compare the full listing to the manifest, including every author.
+        if (release.authors().stream().anyMatch(author -> author.toLowerCase(java.util.Locale.ROOT).contains("openggf")))
+            throw new IOException(release.id() + ": creator mods cannot name OpenGGF as an author");
         if (!release.authors().contains(listed.get("credit").asText()))
             throw new IOException(release.id() + ": creator credit missing from manifest authors");
         if (!cover.sha256().equals(listed.required("coverSha256").asText()))
@@ -381,20 +395,35 @@ final class MarketplaceBuild {
                 .orElseThrow(() -> new IOException("Not on the shelf: " + id));
     }
 
-    private static void report(List<Item> items, String signed, Path file) throws IOException {
+    private static String cell(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace("|", "&#124;")
+                .replace("\n", " ").replace("\r", " ").replace("[", "&#91;");
+    }
+
+    private static void report(Path feed, List<Item> items, String signed, Path file) throws IOException {
         var text = new StringBuilder("# Marketplace feed for review\n\n" + signed + "\n\n"
-                + "| Mod | Version | Kind | Game | Size | Needs | Not available on | What's new |\n|---|---|---|---|---:|---|---|---|\n");
+                + "| Mod | Version | Kind | Game | Manifest authors | Credit / What's new | Size | Requires | conflictsWith | Not available on |"
+                + "\n|---|---|---|---|---|---|---:|---|---|---|\n");
         long total = 0;
         for (Item item : items) {
             Release mod = item.release();
             total += mod.size();
+            // conflictsWith is only in the manifest. Read it after the signed feed has passed rehearsal.
+            Path jar = feed.resolve("packages").resolve(mod.fileName());
+            ModManifest manifest;
+            try (var assets = ModAssetRoot.jar(jar.getParent(), jar, CataloguePack.LIMITS, mod.size())) {
+                manifest = manifest(assets);
+            }
             var reasons = new ArrayList<String>();
-            item.details().unavailable().forEach((platform, reason) -> reasons.add(platform + ": " + reason));
-            text.append("| ").append(mod.name()).append(" | ").append(mod.version()).append(" | ")
+            item.details().unavailable().forEach((platform, reason) -> reasons.add(platform + ": " + cell(reason)));
+            text.append("| ").append(cell(mod.name())).append(" | ").append(mod.version()).append(" | ")
                     .append(mod.kind().name().toLowerCase(java.util.Locale.ROOT)).append(" | ").append(mod.baseGame())
+                    .append(" | ").append(cell(String.join(", ", manifest.authors())))
+                    .append(" | ").append(cell(item.details().whatsNew()))
                     .append(" | ").append(size(mod.size())).append(" | ").append(String.join("<br>", item.details().requires()
                             .entrySet().stream().map(need -> need.getKey() + " " + need.getValue()).toList()))
-                    .append(" | ").append(String.join("<br>", reasons)).append(" | ").append(item.details().whatsNew()).append(" |\n");
+                    .append(" | ").append(String.join(", ", manifest.composition().conflictsWith()))
+                    .append(" | ").append(String.join("<br>", reasons)).append(" |\n");
         }
         text.append("\n**").append(items.size()).append(" mods, ").append(size(total)).append(".** Lowest engine build: ")
                 .append(items.stream().map(item -> SemanticVersion.parse(item.details().minimumEngine()))
