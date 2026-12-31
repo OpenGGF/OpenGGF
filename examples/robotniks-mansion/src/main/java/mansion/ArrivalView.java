@@ -54,7 +54,7 @@ final class ArrivalView {
             // needs a little more room than the left end of the runway.
             desk = Math.max(desk, 368 - width);
         }
-        // The walk is on the floor. Pan right only after Tails jumps
+        // The walk is on the floor. Pan right only after Tails flies
         // above the pad. Leave a clear lane for every red mark and shot.
         int stop = touch ? Math.min(centre - width / 2, BENCH_X - 121) : centre - width / 2;
         int pan = switch (h.arrival.beat) {
@@ -101,15 +101,13 @@ final class ArrivalView {
         switch (scene.beat) {
             case WALK -> {
                 door(c, left, 32 - ease(0, 32, t - 37, 18), false);
-                boolean stride = t >= 12 && t < 66;
-                int pose = stride ? Art.FOX_WALK + (t - 12) / 4 % 8
-                        : Art.TAILS + (t % 124 < 8 ? t / 4 % 2 + 1 : 0);
+                int pose = t >= 12 && t < 66 ? Art.FOX_WALK + (t - 12) / 4 % 8
+                        : t >= DARK ? Art.BEND : Art.TAILS;
                 int face = t >= CALL + 7 && t < ANSWER + 17 ? -1 : 1;
-                if (t >= 62 && t < DARK) shadows(c, left, pose, stride, face);
+                if (t >= 62 && t < DARK) shadows(c, left, pose, face);
                 desk(c, left, 0);
                 a.icon(c, 10, x, 185);
-                if (!stride) a.actor(c, tail(), x, 169, face);
-                a.actor(c, t >= DARK ? Art.BEND : pose, x, 169, face);
+                fox(c, pose, x, 169, face);
             }
             case BUILD -> build(c, left);
             case TOSS -> {
@@ -128,15 +126,13 @@ final class ArrivalView {
                 if (t >= 190) {
                     a.icon(c, 10, x, 185);
                     int step = ease(0, 20, t - 204, 18);
-                    a.actor(c, Art.FOX_WALK + t / 3 % 8, x, y - step, 1, step < 12 ? a.flip : a.shadowFlip);
-                } else if (t >= 157) a.actor(c, Art.JUMP, x, y, -1);
+                    a.fox(c, Art.FOX_WALK + t / 3 % 8, x, y - step, h.clock, 1, step < 12 ? a.flip : a.shadowFlip);
+                } else if (t >= 157) fox(c, Art.JUMP, x, y, -1);
                 else fox(c, t < 64 ? Art.POINT : Art.TAILS, x, y, h.x < BENCH_X ? -1 : 1);
             }
             default -> { }
         }
     }
-
-    private int tail() { return Art.TAIL + h.clock / 4 % 5; }
 
     private void door(SceneCanvas c, int left, int open, boolean leaving) {
         if (open < 1) return;
@@ -148,11 +144,10 @@ final class ArrivalView {
     }
 
     private void fox(SceneCanvas c, int pose, int x, int y, int face) {
-        a.actor(c, tail(), x, y, face);
-        a.actor(c, pose, x, y, face);
+        a.fox(c, pose, x, y, h.clock, 1, face > 0 ? a.plain : a.flip);
     }
 
-    private void shadows(SceneCanvas c, int left, int foxPose, boolean walking, int face) {
+    private void shadows(SceneCanvas c, int left, int foxPose, int face) {
         int t = scene.time;
         int x = scene.foxX() - left - 12, y = 119;
         // Only the wall catches the light. The two projections share
@@ -162,9 +157,8 @@ final class ArrivalView {
             int start = 53 - left - row;
             a.solid(c, start, 34 + 5 * row, 234 + 4 * row, 5, haze[level]);
         }
-        if (!walking) a.actor(c, tail(), x, y, 2, face > 0 ? black : blackBack);
-        a.actor(c, foxPose, x + 1, y, 2, face > 0 ? rim : rimBack);
-        a.actor(c, foxPose, x, y, 2, face > 0 ? black : blackBack);
+        a.fox(c, foxPose, x + 1, y, h.clock, 2, face > 0 ? rim : rimBack);
+        a.fox(c, foxPose, x, y, h.clock, 2, face > 0 ? black : blackBack);
         int sx = h.x - left + 2;
         // The late shadow takes two more steps after both friends stop.
         if (t >= COUNT - 34) {
@@ -189,15 +183,19 @@ final class ArrivalView {
     private void build(SceneCanvas c, int left) {
         int t = scene.time, x = scene.foxX() - left;
         int y = 169 - ease(0, 58, t - 5, 27) - arc(t - 5, 27, 36) - arc(t - 215, 55, 33);
-        if (t >= 5 && t < 32 || t >= 216 && t < 245) {
-            a.actor(c, Art.JUMP, x, y, t < 32 ? 1 : -1);
-        } else {
-            int pose = t < 5 || t >= 245 && t < 260 ? Art.TAILS
-                    : t >= 121 && t < 159 || t >= 340 ? Art.RAISE
-                    : t < 47 || t >= 108 && t < 176 || t >= 211 && t < 289 ? Art.POINT
-                    : t % 34 < 10 ? Art.BEND : Art.FIT + t / 4 % 4;
-            fox(c, pose, x, y, t >= 211 && t < 254 ? -1 : 1);
+        int pose;
+        if (t < 5) pose = Art.TAILS;
+        else if (t < 32) pose = t < 23 ? Art.RISE : Art.FLY;
+        else if (t >= 216 && t < 270) pose = t < 243 ? Art.RISE : Art.FLY;
+        else if (t >= 121 && t < 159 || t >= 340) pose = Art.RAISE;
+        else if (t < 47 || t >= 108 && t < 176 || t >= 211 && t < 289) pose = Art.POINT;
+        else if (t % 34 < 10) pose = Art.BEND;
+        else {
+            // Hover just over the fittings, dipping to pick up the next one.
+            pose = Art.FLY;
+            y -= arc(t % 34 - 10, 24, 5);
         }
+        fox(c, pose, x, y, t >= 211 && t < 259 ? -1 : 1);
         desk(c, left, t);
         if (t > 25) a.icon(c, t % 104 < 9 ? 31 : 11, 220 - left, 104 + wave(t, 32, 3));
         if (t >= 70 && t < 113 || t >= 179 && t < 213 || t >= 289 && t < 356) {
@@ -237,7 +235,8 @@ final class ArrivalView {
             a.piece(c, COG, t < 180 ? t / 2 % 8 : 0, x, y, a.plain, a.upsideDown);
         }
         int bell = ease(rope, work + 10, t - 244, 50);
-        int drop = ease(77, 116, t - 244, 50) - arc(t - 244, 50, 6);
+        // Toss it up over the spinning tails before it lands on the bench.
+        int drop = ease(77, 116, t - 244, 50) - arc(t - 244, 50, 48);
         a.piece(c, BELL, t < 244 ? 0 : (16 - Math.min(4, (t - 244) / 10)) & 15, bell, drop, a.plain, a.upsideDown);
     }
 
@@ -322,7 +321,9 @@ final class ArrivalView {
             ribbon(c, x, y, w, 46, sonic ? blue : gold);
             int px = x - w / 2 + 31;
             a.solid(c, px + 26, y - 18, 1, 36, sonic ? blue : brass);
-            a.speaker(c, sonic ? Art.IDLE : Art.TAILS + (h.clock % 145 < 7 ? 2 : 0), px, y);
+            if (sonic) a.actor(c, Art.IDLE, px, y, 1);
+            else if (line == Speech.IDEA) fox(c, Art.FLY, px + 7, y + 4 + wave(h.clock, 34, 1), 1);
+            else a.tails(c, px + 6, y, h.clock, 1);
             x += 27;
         }
         l.speak(c, line, x, y, unknown ? l.blue : l.normal);

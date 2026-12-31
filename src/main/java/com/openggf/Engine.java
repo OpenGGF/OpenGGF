@@ -737,7 +737,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return -1;
 	}
 
-	static String buildWindowTitle() {
+	public static String buildWindowTitle() {
 		return "OpenGGF " + AppVersion.get();
 	}
 
@@ -954,7 +954,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			touchContext = next;
 			touchControls.context(next);
 		}
-		touchControls.mapControls(gameLoop.touchMenus.touchDirections(), gameLoop.touchMenus.touchConfirmUsesFaceButton());
+		touchControls.mapControls(gameLoop.touchMenus.touchDirections());
 		return next;
 	}
 
@@ -1011,7 +1011,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (context == TouchControlContext.SCENE) {
 			touchPointer.touchScene(inputHandler, pointer, action, x, y);
 		} else if (context == TouchControlContext.ENGINE || context == TouchControlContext.TITLE
-				|| context == TouchControlContext.MENU) {
+				|| context.titleControls() || context == TouchControlContext.MENU || context == TouchControlContext.SOUND_TEST) {
 			touchPointer.touch(inputHandler, pointer, action, x, y,
 					size.height() * layout.scale() / windowHeight,
 					() -> tapTouchPicture(context, x, y));
@@ -1020,7 +1020,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private boolean tapTouchPicture(TouchControlContext context, double x, double y) {
-		if (context == TouchControlContext.TITLE) {
+		if (context == TouchControlContext.TITLE || context == TouchControlContext.TITLE_PAD) {
 			touchControls.tapStart();
 			touchPulse();
 			return true;
@@ -1028,8 +1028,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		int width = (int) projectionWidth;
 		int[] point = com.openggf.graphics.LogicalMouse.map(window, graphicsManager, x, y, width, (int) realHeight);
 		if (point == null || point[2] == 0) return false;
-		if (context == TouchControlContext.MENU) {
+		if (context != TouchControlContext.ENGINE) {
 			var result = gameLoop.touchMenus.tapNativeChoice(point[0], point[1]);
+			// A direct row tap still selects first. Elsewhere the picture acts as Start.
+			if (context.titleControls() && result == NativeTouchMenu.Tap.IGNORED) {
+				result = NativeTouchMenu.Tap.CONFIRM_WITH_START;
+			}
 			if (result == NativeTouchMenu.Tap.CONFIRM_WITH_START) touchControls.tapStart();
 			if (result == NativeTouchMenu.Tap.CONFIRMED || result == NativeTouchMenu.Tap.CONFIRM_WITH_START) {
 				touchPulse();
@@ -2999,7 +3003,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void enterConfiguredStartupMode() {
 		if (ModSceneLauncher.openStartupScene(gameLoop, configService, window, graphicsManager,
-				(int) projectionWidth, (int) realHeight)) {
+				(int) realWidth, (int) realHeight)) {
 			return;
 		}
 		if (!configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)
@@ -3224,7 +3228,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 	}
 
-	/** Opens a mod's master-title entry; the scene may launch runs and is resumed after each. */
+	/** The scene and its pointer mapping keep the game picture width across runs, even when the title is wider. */
 	void openTitleEntryScene(com.openggf.mods.code.OwnedTitleEntry entry, List<String> availableGames) {
 		selectModCard(entry.ownerModId());
 		if (masterTitleScreen != null) {
@@ -3232,7 +3236,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen = null;
 		}
 		ModSceneLauncher.openTitleEntryScene(gameLoop, window, graphicsManager,
-				(int) projectionWidth, (int) realHeight, entry,
+				(int) realWidth, (int) realHeight, entry,
 				new SceneRunLauncher(gameLoop, entry.scene()::guard, availableGames,
 						this::startSceneHostedRun, this::returnToHostScene, this::fingerprintForGame));
 	}
@@ -3769,6 +3773,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private Map<String, java.util.function.Supplier<String>> crashSessionFacts() {
 		var facts = new java.util.LinkedHashMap<String, java.util.function.Supplier<String>>();
+		facts.put("Graphics", DisplayDriverDiagnostics::card);
 		facts.put("Mode", () -> String.valueOf(getCurrentGameMode()));
 		facts.put("Game", () -> GameServices.module().getGameId().code());
 		facts.put("Zone index", () -> String.valueOf(levelManager.getCurrentZone()));
@@ -4036,7 +4041,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void observeScreenshotRequests() {
-		screenshotRequested |= inputHandler.isKeyPressed(GLFW_KEY_F12)
+		screenshotRequested |= com.openggf.debug.ScreenshotKey
+				.screenshotPressed(inputHandler, gameLoop != null && gameLoop.debugShortcutsEnabled())
 				&& com.openggf.game.TitleInputOwnership.allowsScreenshot(getCurrentGameMode(), masterTitleScreen);
 		if (isUserPauseScreenshotSuppressionKeyPressed(inputHandler)) {
 			userPauseIndicatorHiddenUntilNanos = userPauseIndicatorHiddenUntilAfterScreenshotKey(System.nanoTime());

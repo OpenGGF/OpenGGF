@@ -41,6 +41,7 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_F4;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_F6;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_F7;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_F12;
+import static org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_X;
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_Z;
@@ -90,6 +91,9 @@ class TestGameLoopSpecialStageRewindDebugBoundary {
             shortcut.setup().apply(provider);
             activateSpecialStage(provider);
 
+            if (shortcut.key() == GLFW_KEY_F12) {
+                input.handleKeyEvent(GLFW_KEY_LEFT_SHIFT, GLFW_PRESS);
+            }
             input.handleKeyEvent(shortcut.key(), GLFW_PRESS);
 
             loop.step();
@@ -147,10 +151,12 @@ class TestGameLoopSpecialStageRewindDebugBoundary {
         input.handleKeyEvent(GLFW_KEY_F1, GLFW_PRESS);
         input.handleKeyEvent(GLFW_KEY_F3, GLFW_PRESS);
         input.handleKeyEvent(GLFW_KEY_F4, GLFW_PRESS);
+        input.handleKeyEvent(GLFW_KEY_LEFT_SHIFT, GLFW_PRESS);
         input.handleKeyEvent(GLFW_KEY_F12, GLFW_PRESS);
 
         loop.step();
 
+        assertFalse(order.contains("toggleSpriteDebugMode"));
         assertEquals(!overlayBefore, overlays.isEnabled(DebugOverlayToggle.OVERLAY));
         assertEquals(!playerPanelBefore, overlays.isEnabled(DebugOverlayToggle.PLAYER_PANEL));
         assertEquals(!sensorLabelsBefore, overlays.isEnabled(DebugOverlayToggle.SENSOR_LABELS));
@@ -158,6 +164,34 @@ class TestGameLoopSpecialStageRewindDebugBoundary {
         assertTrue(boundaries.isEmpty(), "global overlay toggles must not create a stage rewind boundary");
         assertFalse(order.contains("toggleAlignmentTestMode"));
         assertFalse(order.contains("toggleLagCompensationDisplay"));
+    }
+
+    @Test
+    void recordingOnShiftF12LeavesTheViewersAndDebugAssistAlone() throws Exception {
+        activateSpecialStage(new RecordingProvider(order));
+        config.setConfigValue(SonicConfiguration.CAPTURE_TOGGLE_KEY, "SHIFT+F12");
+        input.handleKeyEvent(GLFW_KEY_LEFT_SHIFT, GLFW_PRESS);
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_PRESS);
+        assertFalse(DebugAssistInput.pressed(input, config));
+
+        loop.step();
+
+        assertFalse(order.contains("toggleSpriteDebugMode"));
+        assertFalse(DebugOverlayManager.getInstance().isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER));
+        assertTrue(boundaries.isEmpty());
+    }
+
+    @Test
+    void screenshotFollowsTheLiveDebugSettingLikeTheViewerDoes() {
+        input.handleKeyEvent(GLFW_KEY_LEFT_SHIFT, GLFW_PRESS);
+        input.handleKeyEvent(GLFW_KEY_F12, GLFW_PRESS);
+        // Replays put their recorded setting in force without refreshing Engine's draw cache.
+        for (boolean debugTools : new boolean[] {true, false}) {
+            config.setConfigValue(SonicConfiguration.DEBUG_VIEW_ENABLED, debugTools);
+            assertEquals(debugTools, loop.debugShortcutsEnabled());
+            assertEquals(!debugTools, com.openggf.debug.ScreenshotKey
+                    .screenshotPressed(input, loop.debugShortcutsEnabled()));
+        }
     }
 
     @Test

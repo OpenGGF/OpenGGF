@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
@@ -79,7 +80,7 @@ public final class LevelIntroPlayerRunInstance extends AbstractObjectInstance im
             captureStartTarget(leader.getCentreX(), leader.getCentreY());
         }
         // loc_44A26: Ctrl_1_locked = 1, Ctrl_1_logical = button_right_mask<<8 (held, no press).
-        visualControlOwners.acquire(leader).setControlLocked(true);
+        CutsceneControl.lockInput(visualControlOwners.acquire(leader));
         visualControlOwners.acquire(leader).setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
         services().camera().requestForcedScroll(targetX, targetY);
         if (((leader.getCentreX() + RELEASE_MARGIN) & 0xFFFF) < targetX) {

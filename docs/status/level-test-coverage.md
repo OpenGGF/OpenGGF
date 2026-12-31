@@ -1,5 +1,11 @@
 # Level test coverage backlog
 
+`TestSolidObjectManager.s1PushesEachEligiblePlayerOnce` checks Star Light
+fans and Scrap Brain Act 2 belts with a leader and three partners. It covers
+each rider's height before a staircase moves them, airborne belt exclusion
+and preservation of horizontal subpixels. Full team routes, viewport and
+donor combinations and rewind across these interactions remain open.
+
 `TestS1MovingBlockHandoff` checks the Labyrinth Act 1 shortcut raft before,
 during and after the switch press. `TestAirBubbleObjectControl` checks a
 large bubble against a drowning player and a living partner in Labyrinth
@@ -443,6 +449,19 @@ capsule checker rewind, landing lift and hit-flash collision restore. The
 records the remaining campaign comparisons. Continuous run-chain replay,
 whole-route rewind and additional viewport and team combinations remain open.
 
+S2 Casino Night Act 2 has focused face coverage in
+`TestCNZBossArtAndAnimation`. It checks the delayed first hit, later hits,
+lead and extra partner damage, rewind and forward playback during a laugh,
+the burnt face through takeoff and the published racing animation. The
+400-pixel solo capture exercises contact and defeat. Other widths, donor
+routes and a full team fight with rewind remain open.
+
+`TestSonic2BossFaces` checks the drawn mappings for partner damage in
+Emerald Hill, Chemical Plant and Aquatic Ruin Act 2, the drill grin in
+Mystic Cave Act 2 and the laugh, hit and defeat in Metropolis Act 3.
+These are focused object checks. Full team, viewport, donor and rewind
+coverage of those fights remains open.
+
 S2 Emerald Hill Act 2 has separate Stageplay pose coverage.
 `TestStageplayObjectCastRom` captures all seven managed boss parts including
 the off-camera drill, checks the visual proxy and seeks away and back.
@@ -747,6 +766,12 @@ The standalone Act 2 replay compares the later conveyor contact with the
 resulting object slot allocation. More player configurations and rewind at
 the range boundary remain open.
 
+The [S2 Mecha Sonic check](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestS2MechaSonicGraphRewind.java)
+starts in Death Egg, supplies the final hit and checks the music request and
+window slot through defeat, scrolling away, restoring the cleared room and
+replaying the fight. It also checks the published solo race exception.
+Other teams, donors, widths and a full timed attempt remain open.
+
 The S2 Death Egg Robot ($C7) has an
 [initial head contact check](../../src/test/java/com/openggf/tests/TestDEZDeathEggRobot.java),
 and complete-emerald campaign replay coverage for the ordinary fight route
@@ -1028,6 +1053,10 @@ obligations remain inherited.
 The [live sidekick boundary check](../architecture/validation/levels/s3k-aiz2.md#live-sidekick-death-boundary-16-december-2026)
 covers ordinary and hurt movement across a resize, with replay after restore
 in both gravity directions. S2 retains its separate CPU limit.
+
+AIZ2 Boss Rush waterfall (2026-12-31): the [Act 2 matrix](../architecture/validation/levels/s3k-aiz2.md#obligations)
+covers player priority at the arena trigger for both entrances. Full team and
+native picture coverage remain open.
 
 AIZ2 end-boss camera scroll (2026-11-23): the [Act 2 matrix](../architecture/validation/levels/s3k-aiz2.md#obligations)
 records the focused first-dispatch and exit checks and the Sonic+Tails route

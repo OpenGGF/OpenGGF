@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.boss.ssz;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.level.CdStageImage;
@@ -341,7 +342,7 @@ public final class SszAmyRose extends SszBossPiece implements TouchResponseListe
         int mask = hold & 0x0F;
         if ((hold & 0x70) != 0) mask |= AbstractPlayableSprite.INPUT_JUMP;
         AbstractPlayableSprite held = heldPlayers.acquire(player);
-        held.setControlLocked(true);
+        CutsceneControl.lockInput(held);
         // playerCtrlHold is the held byte, playerCtrlTap the pressed byte; the ROM's forced
         // writes set both (Level/_Objects/Level End/Main.asm:501, 831-834).
         int pressed = (flags.playerCtrlHold & 0x70) != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0;
