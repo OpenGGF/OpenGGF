@@ -121,4 +121,31 @@ class WorkshopTest {
         assertFalse(p.h.tug.guarded);
         assertFalse(p.h.tug.clean);
     }
+
+    @Test void aFalseCallOnlyMovesTheHidingPlaceAndTheRealBellAlwaysWaits() {
+        start("Mansion/2|gallery|7|0|0|3|1|0");
+        assertTrue(p.h.listening());
+        int original = p.h.tug.home;
+        p.press(A);
+        assertFalse(p.h.listening());
+        assertNotEquals(original, p.h.tug.home);
+        assertEquals(3, p.h.journal.courage);
+        p.catchOne();
+        start("Mansion/2|tower|18|511|127|2|3|supper");
+        for (int i = 0; i < 10 && p.h.page == STORY; i++) {
+            p.waitFor(20);
+            p.press(A);
+        }
+        assertEquals(BELL, p.h.page);
+        p.waitFor(Chimes.BEAT + 23);
+        p.hold(A, 145);
+        assertEquals(1, p.h.chimes.calls);
+        p.waitFor(600);
+        assertTrue(p.h.chimes.supper());
+        assertEquals(Journal.Stop.SUPPER, new House(p.shelf).journal.stop);
+        p.press(A);
+        assertEquals(House.Line.BED, p.h.line);
+        p.press(START);
+        assertEquals(RESULTS, p.h.page);
+    }
 }

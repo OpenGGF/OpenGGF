@@ -14,7 +14,8 @@ final class Arrival {
     static final int CALL = 95, ANSWER = 168, DENIAL = 243, COUNT = 326, THIRD = 443, DARK = 504;
     static final int WAKE = DARK + 60, RELEASE = 37, RECEIVE = 76;
     static final int BENCH_X = 111;
-    private static final int SLAM = 0x91, BREATH = 0x97, CHAIN = 0x94, OMINOUS = 0xa1,
+    static final int BREATH = 0x97;
+    private static final int SLAM = 0x91, CHAIN = 0x94, OMINOUS = 0xa1,
             RATTLE = 0x7c, CLANK = 0x9e, SPARK = 0x5c, JUMP = 0x62;
 
     Beat beat = Beat.OFF;

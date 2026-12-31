@@ -124,24 +124,24 @@
   "story.idea": "계속 움직여! 좋은 생각이 났어!",
   "story.catch": "소닉! 받아!",
   "story.bench": "난 부엌에 있을게. 나팔이 울리면 나야.",
-  "story.porter": "손님, 외투를 맡아 드릴까요? 그림자는 벌써 맡아 뒀습니다.",
-  "story.scarf": "꼬리가 두 개야? 나도 두 개야. 양쪽 먼지를 한꺼번에 털 수 있지.",
+  "story.porter": "세 번째 그림자요? 제 겁니다. 속삭인 건 시계예요. 설마 대답하셨나요?",
+  "story.scarf": "어떤 아이가 내 양 끝을 묶었어. 오늘이 풀어져 버리면 안 된대.",
   "story.part": "황동 너트가 다섯 개야! 더 긴 호스를 달 수 있어. 부엌에서 보자.",
   "story.hose": "다 달았어! 식당에 있는 커다란 은색 뚜껑에 써 봐.",
   "story.lid": "내가 아끼는 뚜껑이! 한 접시 더 먹으려면 나부터 잡아야지!",
-  "story.supper": "시계가 열세 번 울렸어! 한 번 울릴 때마다 한 명씩 몸이 투명해져.",
-  "story.folio": "쉿! 이 족보는 반납일이 지났어요. 저 고글 쓴 애가 책을 안 돌려줬거든요.",
-  "story.goggles": "어디서 많이 본 장갑인데… 잠깐! 이거 족보야, 손님 명단이야?",
+  "story.supper": "시계에 대답하면 가장 좋아하는 한 시간을 빼앗겨. 우린 그 시간이 남긴 흔적이야!",
+  "story.folio": "고글 쓴 아이가 시계 설계도를 빌렸어. 대출 카드에 그린 별이 보여?",
+  "story.goggles": "한쪽 끝이 휘었네! 초대장 경고문 밑에도 똑같은 별이 있어.",
   "story.second": "오르간이 혼자 연주해! 부엌에 너트 다섯 개를 가져와. 쌍둥이 릴을 달자.",
   "story.reel": "한 명에 릴 하나씩! 두 무용수가 다 나타나면 놓아.",
-  "story.duet": "그 사람이 딱 한 시간만 돌라고 태엽을 감아 줬어. 지난 화요일에 말이야.",
-  "story.mirror": "그 사람 타임머신으로 내일을 봤어. 빨래는 그대로더라.",
-  "story.stoker": "저 기계가 끓어 넘치고 있어! 빨리 부엌에 너트를 가져다줘.",
+  "story.duet": "생일 축하곡을 연주했더니 한 번만 더 춤추고 싶대. 그게 지난 화요일이야.",
+  "story.mirror": "거울에 고글이 보이지? 박사가 사라져도 아이는 그대로야.",
+  "story.stoker": "저 기계는 물을 거꾸로 끓여! 차를 따랐더니 눈덩이가 나오잖아.",
   "story.wheel": "회전 바퀴를 한 바퀴 돌리면 열쇠가 빠질 거야. 금빛이 될 때까지 기다려!",
   "story.key": "내가 시계태엽을 감았는데 오히려 내가 감겼잖아! 어서 꺼내 줘!",
-  "story.doctor": "당연히 내가 보냈지! 내 발명품에서 날 꺼내 줄 녀석이 너 말고 누가 있겠냐?",
-  "story.boast": "손님 한 명당 한 시간씩. 하루가 25시간이면 내가 얼마나 많은 일을 하겠느냐!",
-  "story.rebuke": "내 손님들 시간을 훔치고, 유령으로 만들고, 내 이름으로 서명까지 했어?",
+  "story.doctor": "당연히 내가 초대했지. 내 발명품을 부수는 덴 네가 최고잖아.",
+  "story.boast": "일할 시간이 한 시간 더 생겨! 작은 추억 하나면 돼. 내가 직접 시험해 봤지.",
+  "story.rebuke": "일을 더 하겠다고 그 시간을 줬단 말이니? 이리 오렴, 요 철부지야.",
   "story.dishes": "한 시간 더 줄게, 얘야. 설거지할 그릇은 부엌에 있단다.",
   "story.kind": "물기는 내가 닦을게. 누가 더 빠른지 볼까?",
   "story.tea": "차 한잔해. 네가 잡은 손님은 여기 다 무사히 있어. 그 방에 다시 가 보자.",
@@ -1002,14 +1002,14 @@
   "@story.porter": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "8a8db88e19ad209c9344287f316196e8d060eaa6ecd26f7247599602800eb619",
+      "sourceHash": "540964eccbd35b283d5dea573a5d4424482fd3a218a700ab657d1fac3d7685f3",
       "reviewed": false
     }
   },
   "@story.scarf": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "0b4ee30fe083f49a57025dc7e0c0e83e503c0645e6cf88e77c827b061952efce",
+      "sourceHash": "7845c985857b5326d74a289bee5805213ef5244f6e80273f51f63d3e56b8a7d8",
       "reviewed": false
     }
   },
@@ -1037,21 +1037,21 @@
   "@story.supper": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "ba3e39a9356f3d4afa77eb07522d7d7ffe4939979697513c4ae48926d1c01bf4",
+      "sourceHash": "f3bbefa41ad09027605d121a0fd65e1ddf0c31b36ddf217a4031196739b5bc85",
       "reviewed": false
     }
   },
   "@story.folio": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "3f2d02c91645f37185211612291e664bd02b1d389a7733cf0a07c2a7bf47fc73",
+      "sourceHash": "d4bef0f5a0ce0d4f64204ca5bb31f89909dd0b37046d3db0359e84b96dba1efd",
       "reviewed": false
     }
   },
   "@story.goggles": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "2796fe51cc8150a24d99ce8dcc9c33b26e19671931b3138ae8ef052eba441f5f",
+      "sourceHash": "77b1d288cf4364a4b9c0f53276c75736d4bed9bb7f503587c49e025cd37cf3f9",
       "reviewed": false
     }
   },
@@ -1072,21 +1072,21 @@
   "@story.duet": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "dbda0d4617e957fc4b17bb54dc7101c0bfb9e2dbc092507197b52a9eda4251a4",
+      "sourceHash": "6c2df398ab83e41a8123ecd32a0188e4f0a0d94e98c7ce7aa432dca671133ba7",
       "reviewed": false
     }
   },
   "@story.mirror": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "e3e9c4b6fb7c9048167fd7192d3ac4c1b119c8b913cffd43e98200b6151ab224",
+      "sourceHash": "88f47807c9c7217fbcf280f2e7bb4b390f4e7eddfd079510346a51065afc400b",
       "reviewed": false
     }
   },
   "@story.stoker": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "074617f6f5de39b0f9f11b132b77b984387bce8b1bdf02ac260da364b1c04468",
+      "sourceHash": "7b70e0c904ee16e82f983568fba76777341b779ffc8aedfe4f2bfdfe19cc94fc",
       "reviewed": false
     }
   },
@@ -1107,21 +1107,21 @@
   "@story.doctor": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "8dd095680f7e6713e0bd22741343b85a674c465d1ae5b545e59f96e230b0a523",
+      "sourceHash": "c509bb2368e643164e8beb7b55825daabffb97c93fbe3718cbb9d6f3661ce964",
       "reviewed": false
     }
   },
   "@story.boast": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "f6e708917764e6938d519f80f63d9ea0b119e66406f6817869327c2202889d4e",
+      "sourceHash": "fbba37f9c85c69f987df9f41f9f7b6e5ddfe74a5a0fa1553537a336c6054e1ae",
       "reviewed": false
     }
   },
   "@story.rebuke": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "a50428a4bfa0a00f74e66eba28aec37118b01343860bd0a8ff4884c15984c9e8",
+      "sourceHash": "18c2942722f4ded96a4e5b85630bd42345e33a7acb930e1e5824b2d8c872b43c",
       "reviewed": false
     }
   },
@@ -1978,6 +1978,174 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "51137f6217d8d2a26a45476902208b760c22015c40d6928018cf541b3e1a088f",
+      "reviewed": false
+    }
+  },
+  "who.boy": "고글 쓴 아이",
+  "who.both": "둘이 동시에",
+  "story.watch": "소닉, 봐! 내 시계만 한 시간 앞서 갔어.",
+  "story.cake": "아이 하나에게 생일 케이크를 열네 개나! 초에 불을 켤 때마다 어제가 돼.",
+  "story.warning": "하지만 맨 마지막 줄은… 내가 안 썼어. 내 자리는 또 왜 두 개나 있지?",
+  "story.missing": "시계에 뭘 줬어, 박사?",
+  "story.empty": "그게… 기억이 안 나.",
+  "story.quiet": "또 불러! 저녁 종이 보일 때까지 아무것도 누르지 마. 보이면 울려!",
+  "story.bed": "잘 시간이야, 우리 푸딩!",
+  "story.minutes": "딱 5분만 더!",
+  "story.crayon": "경고는 내가 썼어. 네가 돌아와 촛불을 끌 때까지 기다렸어.",
+  "story.spoons": "내 생일! 숟가락으로 바늘을 단 시계를 만들었지. 저녁 시간이 영원히 계속됐으면 했어.",
+  "story.return": "어! 시계가 다시 맞아. 다들 한 시간을 되찾았어.",
+  "story.postcard": "미래의 나에게. 누군가와 한 시간 더 있고 싶으면 그냥 더 있다 가라고 해 봐.",
+  "story.ps": "추신. 이번엔 숟가락은 내가 챙길게.",
+  "ui.turn": "뒤집기",
+  "tip.listen": "나팔 소리가 안 나면 대답하지 마!",
+  "tip.moved": "움직였어! 눈을 따라가!",
+  "bell.tails": "테일즈…",
+  "bell.ring": "저녁 종 치기",
+  "story.last": "너트 다섯 개야! 부엌으로 와! 시계가 제 발명가의 콧수염을 붙잡았어!",
+  "@who.boy": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "327b4edb484809573e89469adf38c783a553355716d4bad7a772fc662f6b858c",
+      "reviewed": false
+    }
+  },
+  "@who.both": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c204418da984ff91b5650caddabe57e96b8a199696ea2b66879bf0250c3a1d79",
+      "reviewed": false
+    }
+  },
+  "@story.watch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "65910ff685ffb51e3c27b60860b7465381f8bcfc22683232ae843b02a575521d",
+      "reviewed": false
+    }
+  },
+  "@story.cake": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b2b054ff2438cce5365cdc05af85d2dd723c71d1d5ade3848dcba764ae2ced13",
+      "reviewed": false
+    }
+  },
+  "@story.warning": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c233ea8fd57c47d6d8d9b03db4e5dff5d0665756bc8898e71fb129bbdb30fda2",
+      "reviewed": false
+    }
+  },
+  "@story.missing": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b4c0716fe6c0b1da7d26adbb7d09dcb4bd5526f7de2e6f634f22ad20e70f2b60",
+      "reviewed": false
+    }
+  },
+  "@story.empty": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2731309a8d25dcbbf97b8794dda90ff5042e50fceba134e1fcae26fbe6dab451",
+      "reviewed": false
+    }
+  },
+  "@story.quiet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "18f2aba5d265ed2513991be2481d05ebeca85e38445c9b34bfe6683dbc0bd32b",
+      "reviewed": false
+    }
+  },
+  "@story.bed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dae134ee4b9917b759648995087d17cb86b28844a8c5ef4b36ef4c051901b4ae",
+      "reviewed": false
+    }
+  },
+  "@story.minutes": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "16771f2662cece5e0945fab7466bd1f208e86c076e1ed991759898da12f7428f",
+      "reviewed": false
+    }
+  },
+  "@story.crayon": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a67cc67b88f967ad1d0a4a8f9a585ff4cccaa56136d328219382456c25901d72",
+      "reviewed": false
+    }
+  },
+  "@story.spoons": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e4782b9d1b545bca4436b4712b507fc072eb40d1367d13165bf5c1a5c51a4802",
+      "reviewed": false
+    }
+  },
+  "@story.return": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e1c0a12815a16b2800e16862e2e8b50c2dc03fef65860636a94e737bc2030aaf",
+      "reviewed": false
+    }
+  },
+  "@story.postcard": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2d8b6ba2c2116bf1abec408402d366a87393603245a0e4098daab677405dff46",
+      "reviewed": false
+    }
+  },
+  "@story.ps": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ed72ad22bbfc2fa69067096b6a98c34af7f2c6a69abd8ca7b8bb27f6e40069ed",
+      "reviewed": false
+    }
+  },
+  "@ui.turn": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b2ddd08da425d5cc5668a5b6c0c8108629519c4470ed499e6dec0860f547b2f9",
+      "reviewed": false
+    }
+  },
+  "@tip.listen": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c43d265d67677b48bb5b11e1fe176f2218937e9b4f305a0566c191566025add4",
+      "reviewed": false
+    }
+  },
+  "@tip.moved": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "42c62bbbcc0f7209d9072f111ac76f4c06ae50cfd29003cde37373122c122bcb",
+      "reviewed": false
+    }
+  },
+  "@bell.tails": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ed6a7e0da972e636a85a5062d9ee6903c60ff384f9e5d6ae6391901d43841dcb",
+      "reviewed": false
+    }
+  },
+  "@bell.ring": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "576ce55db8648ba1b977d39164bbf9a9d4c40735511376997145571449d3b343",
+      "reviewed": false
+    }
+  },
+  "@story.last": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8ee5d351b505c62672eda14efcfc15fce82c5e5623ae32bccaecd0e7af8dfbf8",
       "reviewed": false
     }
   }

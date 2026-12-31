@@ -288,10 +288,28 @@ final class RoomView {
         int time = h.clock, x = t.x - left, y = t.y;
         if (t.phase == HIDDEN) {
             if (h.missTime > 0) return;
+            if (h.listening()) {
+                int echo = Chimes.WHISPER - h.whisper;
+                int ghost = Tug.ease(h.x, t.home, echo, Chimes.WHISPER) - left;
+                for (int k = 0; k < 6; k++) {
+                    int dx = (echo + 6 * k) % 36;
+                    a.icon(c, 20, ghost + (k % 2 == 0 ? dx : -dx), 102 - dx, a.moon);
+                }
+                a.icon(c, 11, ghost, 96 + wave(echo, 59, 3));
+                return;
+            }
             if (t.obstacle()) a.guest(c, pose(t), time / 14 % 2, x, 104 + wave(time, 31, 1), 64, a.plain);
             else {
                 int blink = time % (t.guest == Tug.Guest.MIRROR ? 66 : 126);
                 int eyes = blink < 6 || blink >= 12 && blink < 17 ? 31 : 11;
+                if (h.glint > 0 && (h.place() == Room.GALLERY || h.place() == Room.BOILER)
+                        && t.guest != Tug.Guest.MIRROR) {
+                    // Leave the last ripple of the unanswered call around
+                    // the real pair of eyes, even through their next blink.
+                    int r = 11 + h.glint / 4 + wave(time, 21, 2);
+                    a.icon(c, 19, x - r, y + wave(time, 33, 5));
+                    a.icon(c, 19, x + r, y - wave(time, 33, 5));
+                }
                 if (t.guest == Tug.Guest.MIRROR) {
                     int fake = 480 - t.home - left;
                     if (h.reflected()) a.small(c, 12, fake, 89, a.moon);
@@ -612,6 +630,11 @@ final class RoomView {
                 int px = gauge - (t.needed - 1) * 8 + i * 16;
                 a.bead(c, i < t.hits ? 1 : 0, px, 16, i < t.hits ? 7 : 5);
             }
+        }
+        if (h.listening()) {
+            int d = letters.width(Arrival.Speech.WHISPER);
+            band(c, centre - d / 2 - 12, 42, d + 24, 24, redPaint);
+            letters.speak(c, Arrival.Speech.WHISPER, centre, 54, letters.normal);
         }
         prompt.caption(c, letters);
         if (h.page == House.Page.ENCORE) letters.practice(c, x + 50, 16);

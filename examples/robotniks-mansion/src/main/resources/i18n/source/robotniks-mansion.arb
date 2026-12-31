@@ -477,11 +477,11 @@
   "@story.bench": {
     "description": "Tails heads to his workbench. The brass horn doubles as a telephone."
   },
-  "story.porter": "Your coat, sir? I’ve already taken your shadow.",
+  "story.porter": "The third shadow? Mine, sir. The whisper was the clock. Oh dear. Did you answer?",
   "@story.porter": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.scarf": "Two tails? I have two as well. Mine are for dusting both sides at once.",
+  "story.scarf": "A little boy tied my ends together. Said he didn’t want today to come apart.",
   "@story.scarf": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -497,15 +497,15 @@
   "@story.lid": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.supper": "The clock struck thirteen! Every time it rings, one of us goes see-through.",
+  "story.supper": "Answer that clock and it takes your favourite hour. We’re what’s left of those hours!",
   "@story.supper": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.folio": "Shh! This family tree is overdue. That boy in goggles owes me a book.",
+  "story.folio": "A boy in goggles borrowed the clock plans. See the star he drew on his card?",
   "@story.folio": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.goggles": "Those gloves look familiar… Hey! Is this a family tree or a guest list?",
+  "story.goggles": "One bent point! There’s a star just like it under the warning on our invitation.",
   "@story.goggles": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -517,15 +517,15 @@
   "@story.reel": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.duet": "He wound us up for one hour. That was last Tuesday.",
+  "story.duet": "We played his birthday tune. He asked for one more dance. That was last Tuesday.",
   "@story.duet": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.mirror": "I saw tomorrow in his time machine. The washing was still there.",
+  "story.mirror": "See those goggles in the mirror? The boy’s there even when the doctor’s gone.",
   "@story.mirror": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.stoker": "His machine’s boiling over! Quick, take those nuts to the kitchen.",
+  "story.stoker": "His machine boils the water backwards! I poured a cup of tea and got a snowball.",
   "@story.stoker": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -537,15 +537,15 @@
   "@story.key": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.doctor": "Of course I sent the note! Who else could get me out of my own invention?",
+  "story.doctor": "Of course I sent the invitation. You’re very good at breaking my inventions.",
   "@story.doctor": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.boast": "One hour from each guest. Just think what I could do with a 25-hour day!",
+  "story.boast": "An extra hour to work! All it costs is one little memory. I tested it myself.",
   "@story.boast": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
-  "story.rebuke": "You stole my guests’ time, turned them into ghosts AND signed my name?",
+  "story.rebuke": "And you gave that hour away to do more WORK? Come here, you silly boy.",
   "@story.rebuke": {
     "description": "Short speech. Aim for 80 characters or fewer. Children should understand the joke."
   },
@@ -1003,5 +1003,89 @@
   "feat.clock": "Aim the middle cross at the plate. Pull when it rings!",
   "@feat.clock": {
     "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "who.boy": "Boy in goggles",
+  "@who.boy": {
+    "description": "Dialogue speaker name."
+  },
+  "who.both": "Both of them",
+  "@who.both": {
+    "description": "Dialogue speaker name."
+  },
+  "story.watch": "Sonic, look! My watch just jumped an hour. Yours didn’t.",
+  "@story.watch": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.cake": "Fourteen birthday cakes for one little boy. Every time I light the candle, it’s yesterday.",
+  "@story.cake": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.warning": "But that last line… I didn’t write it. And why are there TWO places for me?",
+  "@story.warning": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.missing": "What did you give the clock, Doc?",
+  "@story.missing": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.empty": "I… I don’t remember.",
+  "@story.empty": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.quiet": "It’s calling again! Hands off until you see the supper bell. Then ring it!",
+  "@story.quiet": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.bed": "Time for bed, little pudding!",
+  "@story.bed": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.minutes": "Five more minutes!",
+  "@story.minutes": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.crayon": "I wrote the warning. I’ve been waiting for you to come back and blow out the candle.",
+  "@story.crayon": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.spoons": "My birthday! We built a clock with spoons for hands. I wanted supper to last forever.",
+  "@story.spoons": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.return": "Hey! Our watches match again. Everybody’s got their hour back.",
+  "@story.return": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.postcard": "Dear future me, the next time you want an extra hour with someone, just ask them to stay.",
+  "@story.postcard": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "story.ps": "P.S. This time I’m keeping the spoons.",
+  "@story.ps": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
+  },
+  "ui.turn": "Turn over",
+  "@ui.turn": {
+    "description": "A short menu label for a 320-pixel screen."
+  },
+  "tip.listen": "Silent horn? Don’t answer!",
+  "@tip.listen": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.moved": "It moved! Follow the eyes.",
+  "@tip.moved": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "bell.tails": "Tails…",
+  "@bell.tails": {
+    "description": "After-hours games in the mansion. Keep short."
+  },
+  "bell.ring": "Ring for supper!",
+  "@bell.ring": {
+    "description": "After-hours games in the mansion. Keep short."
+  },
+  "story.last": "Five nuts! Back to the kitchen! The clock’s got its maker by the moustache!",
+  "@story.last": {
+    "description": "Dialogue in a cosy mystery for children. Aim for three short lines."
   }
 }

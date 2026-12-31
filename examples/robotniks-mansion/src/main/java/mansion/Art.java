@@ -73,6 +73,7 @@ final class Art {
         // 32 x 160 left between the temple marks and the control icons.
         copy(pixels, 480, PROPS + 736, umbrella);
         motes(pixels);
+        Keepsake.ink(pixels, WIDTH, DETAILS + 74);
         copy(pixels, 512, 0, company);
         looseHorn(pixels, details);
         // The stove through the kitchen door, beside the dust masks.
@@ -172,6 +173,17 @@ final class Art {
 
     void mote(SceneCanvas c, int n, int x, int y, SceneDraw colour) {
         c.drawRegion(sheet, n * 5, DETAILS + 64, 5, 5, x - 2, y - 2, 5, 5, colour);
+    }
+
+    void boy(SceneCanvas c, int x, int y, int height, int time, SceneDraw style) {
+        int w = 32 * height / 36;
+        c.drawRegion(sheet, time % 143 < 7 ? 32 : 0, DETAILS + 74, 32, 36,
+                x - w / 2, y - height / 2, w, height, style);
+    }
+
+    void star(SceneCanvas c, int x, int y, int scale) {
+        c.drawRegion(sheet, 64, DETAILS + 74, 18, 14, x - 9 * scale, y - 7 * scale,
+                18 * scale, 14 * scale, plain);
     }
 
     private void put(int[] pixels, SceneSprite sprite, int index) {

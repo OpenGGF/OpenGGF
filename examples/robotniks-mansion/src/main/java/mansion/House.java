@@ -13,15 +13,17 @@ import static mansion.Tug.Phase.*;
  */
 final class House {
     enum Page { TITLE, REPLACE, STORY, ROOM, ENCORE, PAUSE, MAP, LAB, FITTINGS, BOOK, CHALLENGE,
-        RESULTS, PHOTO, HOW, SAVE_ERROR, LEAVE }
+        RESULTS, PHOTO, POSTCARD, BELL, HOW, SAVE_ERROR, LEAVE }
     enum Line {
-        INVITATION, PORTER, SCARF, PART, HOSE, LID, SUPPER, TEA,
+        INVITATION, PORTER, WATCH, SCARF, PART, HOSE, LID, SUPPER, CAKE, TEA,
         FOLIO, GOGGLES, SECOND, REEL, DUET, MIRROR, STOKER, WHEEL, KEY,
-        DOCTOR, BOAST, REBUKE, DISHES, KIND
+        // The supper pages are read in order, with the bell between QUIET and BED.
+        LAST, DOCTOR, BOAST, WARNING, MISSING, EMPTY, QUIET, BED, MINUTES, CRAYON, SPOONS,
+        REBUKE, RETURN, DISHES, KIND
     }
     enum Tip { NONE, LOOK, NEARER, HOLD, WAIT, GOLD, LEFT, RIGHT, DIG, KEEP, TAP, TURN, AGAIN,
         SECRET, SEARCH, SPARKLE, NEXT, UP, LID, LOCKED, BACK, TO_LAB, CAUGHT, FOIL, FLEE, ROLL, STILL, DUCK,
-        CHARGE, BOTH, HELP, GLASS, KEY, DODGE, RING, BAIT, SNAP, FITTING }
+        CHARGE, BOTH, HELP, GLASS, KEY, DODGE, RING, BAIT, SNAP, FITTING, LISTEN, MOVED }
     // Driver SFX queue numbers, all from the running S3&K game.
     static final int RING = 0x33, SKID = 0x36, BUBBLE = 0x38, FLASH_SOUND = 0x42, SPIN = 0x3c,
             GRAB = 0x4a, POP_SOUND = 0x63, CLICK = 0x5b, PAGE = 0x56,
@@ -32,6 +34,8 @@ final class House {
     static final int ACCEPT = ACTION | START;
 
     final Room[] rooms = Room.values();
+    private final Line[] lines = Line.values();
+    final Chimes chimes = new Chimes();
     final Fitting[] fittings = Fitting.values();
     final Arrival arrival = new Arrival();
     final FirstCatch lesson = new FirstCatch();
@@ -52,7 +56,7 @@ final class House {
     private int position, parentCursor, interruptedCursor;
     private Page photoReturn;
     private int photoCursor;
-    int lastRoom, glint, reward;
+    int lastRoom, glint, reward, whisper;
     // Six beats of the march. Only the first arrival gets an introduction.
     static final int ENTRANCE = 150;
     int card;
@@ -145,6 +149,8 @@ final class House {
         toast = Tip.NONE;
         waitRelease = true;
         hide();
+        whisper = (room == Room.GALLERY || room == Room.BOILER)
+                && journal.progress(room) == room.first ? Chimes.WHISPER : 0;
         arrival.set(journal.step() == 0 ? Arrival.Beat.FIRST_CATCH : Arrival.Beat.OFF);
         open(Page.ROOM, 0);
         int bit = 1 << room.ordinal();
@@ -234,6 +240,7 @@ final class House {
 
     Tip tip() {
         if (arrival.staged()) return Tip.NONE;
+        if (listening()) return Tip.LISTEN;
         if (tug.lesson && tug.phase != SIP && tug.phase != POP) return lesson.tip(this);
         if (tipTicks > 0 && tug.phase == HIDDEN && !(atSecret() && shine == 0)) return toast;
         return switch (tug.phase) {
@@ -314,7 +321,7 @@ final class House {
                 }
                 yield choice;
             }
-            case STORY, HOW, PHOTO -> cursor;
+            case STORY, HOW, PHOTO, POSTCARD, BELL -> cursor;
             default -> -1;
         };
         if (row >= 0) cursor = row;
@@ -379,6 +386,11 @@ final class House {
                     if (back && journal.finished()) previousLine();
                     else if (yes || back) story((pressed & START) != 0 || back);
                 } else sound = 0;
+            }
+            case BELL -> {
+                if (back) show(Line.QUIET);
+                else if ((pressed & START) != 0) story(true);
+                else if (chimes.step(this, held, yes)) show(Line.BED);
             }
             case ROOM -> play(held, pressed);
             case ENCORE -> {
@@ -504,8 +516,13 @@ final class House {
                 else cycle(yes ? 1 : direction, 4);
             }
             case PHOTO -> {
-                if (back || yes) open(photoReturn, photoCursor);
+                if (back) open(photoReturn, photoCursor);
+                else if (yes) open(Page.POSTCARD, 0);
                 else if (age == 18) sound = FLASH_SOUND;
+            }
+            case POSTCARD -> {
+                if (back) open(Page.PHOTO, 0);
+                else if (yes) open(photoReturn, photoCursor);
             }
             case RESULTS -> {
                 cycle(direction, 3);
@@ -608,13 +625,8 @@ final class House {
     }
 
     private void previousLine() {
-        switch (line) {
-            case BOAST -> show(Line.DOCTOR);
-            case REBUKE -> show(Line.BOAST);
-            case DISHES -> show(Line.REBUKE);
-            case KIND -> show(Line.DISHES);
-            default -> sound = CLUNK;
-        }
+        if (line == Line.DOCTOR) sound = CLUNK;
+        else show(lines[line.ordinal() - 1]);
     }
 
     private void story(boolean skip) {
@@ -635,18 +647,26 @@ final class House {
                     sound = DOOR;
                 }
             }
-            case PORTER -> {
+            case PORTER, WATCH -> {
+                if (!skip && line == Line.PORTER) {
+                    show(Line.WATCH);
+                    return;
+                }
                 arrival.set(skip ? Arrival.Beat.OFF : Arrival.Beat.EXIT);
                 resume();
                 if (!skip) face = x < Arrival.BENCH_X ? 1 : -1;
             }
             case HOSE, REEL, WHEEL, TEA -> open(Page.LAB, 0);
+            case SUPPER -> { if (skip) resume(); else show(Line.CAKE); }
             case FOLIO -> { if (skip) resume(); else show(Line.GOGGLES); }
-            case DOCTOR -> show(Line.BOAST);
-            case BOAST -> show(Line.REBUKE);
-            case REBUKE -> show(Line.DISHES);
-            case DISHES -> show(Line.KIND);
-            default -> resume();
+            case QUIET -> {
+                chimes.reset();
+                open(Page.BELL, 0);
+            }
+            default -> {
+                if (journal.finished()) show(lines[line.ordinal() + 1]);
+                else resume();
+            }
         }
     }
 
@@ -684,6 +704,8 @@ final class House {
         return ((held & RIGHT) != 0 ? 1 : 0) - ((held & LEFT) != 0 ? 1 : 0);
     }
 
+    boolean listening() { return whisper > 0 && page == Page.ROOM; }
+
     private void play(int held, int pressed) {
         if ((pressed & (START | B)) != 0) {
             sound = PAGE;
@@ -718,6 +740,24 @@ final class House {
         }
         boolean action = !waitRelease && (pressed & ACTION) != 0;
         boolean up = (pressed & UP) != 0 && horizontal == 0;
+        if (listening()) {
+            // A fake call has no answering horn. An early press sends
+            // the guest to the other end of the wall, never costs a ring
+            // and never traps a player who needs to visit the map.
+            if (whisper == Chimes.WHISPER) sound = Arrival.BREATH;
+            if (action) {
+                tug.home = tug.x = x < 240 ? 360 : 120;
+                whisper = 0;
+                waitRelease = true;
+                say(Tip.MOVED, 94);
+                sound = CROSS_SOUND;
+            } else if (--whisper == 0) {
+                sound = LATCH;
+                glint = 80;
+            }
+            walk(horizontal);
+            return;
+        }
         if ((up || action) && atSecret()) {
             int n = journal.room.ordinal();
             journal.secrets |= 1 << n;
@@ -893,7 +933,8 @@ final class House {
             case 9, 11 -> journal.canBuy() ? Line.SECOND : null;
             case 12 -> Line.DUET;
             case 13 -> debut ? Line.MIRROR : null;
-            case 14, 16 -> journal.canBuy() ? Line.STOKER : punch == 16 && debut ? Line.MIRROR : null;
+            case 14, 16 -> journal.canBuy() ? Line.LAST : punch == 16 && debut ? Line.MIRROR : null;
+            case 15 -> Line.STOKER;
             case 17 -> Line.KEY;
             case 18 -> Line.DOCTOR;
             default -> null;

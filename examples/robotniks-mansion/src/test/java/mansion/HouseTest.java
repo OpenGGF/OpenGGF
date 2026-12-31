@@ -298,6 +298,9 @@ class HouseTest {
         p.h = new House(p.shelf);
         p.press(A);
         p.walkTo(164);
+        assertEquals(House.Tip.LISTEN, p.h.tip());
+        p.waitFor(p.h.whisper);
+        assertEquals(House.Tip.HOLD, p.h.tip());
         p.hold(A, 66);
         p.hold(LEFT, 170);
         var t = p.h.tug;

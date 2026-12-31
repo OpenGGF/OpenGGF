@@ -124,24 +124,24 @@
   "story.idea": "別停！我有辦法了！",
   "story.catch": "索尼克！接住！",
   "story.bench": "我去廚房囉。要是喇叭響了，就是我在叫你。",
-  "story.porter": "先生，外套交給我吧。您的影子我已經收好了。",
-  "story.scarf": "兩條尾巴？我也有兩條。一次就能把兩邊的灰塵都撣乾淨。",
+  "story.porter": "第三個影子？是我的，先生。剛才輕聲說話的是鐘。糟糕，您回應它了嗎？",
+  "story.scarf": "有個小男孩把我的兩頭綁在一起，說這樣今天就不會散掉了。",
   "story.part": "五顆黃銅螺帽！我可以裝一根更長的軟管了。廚房見！",
   "story.hose": "裝好了！快去餐廳，拿那個大銀蓋子試試吧。",
   "story.lid": "我最好的蓋子！想再來一份？那得先抓到我！",
-  "story.supper": "鐘敲了十三下！每響一聲，我們就有一個人變透明。",
-  "story.folio": "噓！這本家譜早該還了。那個戴護目鏡的小子還欠我一本書。",
-  "story.goggles": "那雙手套好眼熟……喂！這到底是家譜，還是賓客名單？",
+  "story.supper": "你一回應，那座鐘就會拿走你最喜歡的一小時。我們就是那段時光留下的影子！",
+  "story.folio": "有個戴護目鏡的男孩借走了鐘的設計圖。看到他畫在借書證上的星星了嗎？",
+  "story.goggles": "有個角是彎的！邀請函的警告下面也有一顆一模一樣的星星。",
   "story.second": "管風琴自己彈起來了！帶五顆螺帽來廚房，我給你裝雙線軸。",
   "story.reel": "一人一個線軸！等兩位舞者都現身，再鬆手。",
-  "story.duet": "他給我們上了一小時的發條。那是上週二的事了。",
-  "story.mirror": "我用他的時光機看到了明天。那堆衣服還沒洗。",
-  "story.stoker": "他的機器燒開了！快把螺帽送到廚房去。",
+  "story.duet": "我們替他演奏生日歌，他說還想再跳一支舞。那是上週二的事了。",
+  "story.mirror": "看到鏡子裡的護目鏡了嗎？就算博士走了，男孩還在。",
+  "story.stoker": "他的機器能把水反過來煮沸！我倒了杯茶，倒出來一顆雪球。",
   "story.wheel": "飛輪轉滿一圈就能拔出鑰匙。等它變成金色！",
   "story.key": "我給鐘上發條，結果鐘把我捲進去了！快把我弄出去！",
-  "story.doctor": "邀請函當然是我寄的！還有誰能把我從自己的發明裡救出來？",
-  "story.boast": "每位客人只要拿出一小時。想想看，一天有二十五小時，我能做多少事！",
-  "story.rebuke": "你偷了客人的時間，把他們變成鬼，居然還冒用我的名字簽了名？",
+  "story.doctor": "當然是我寄的邀請函。說到拆我的發明，誰比得過你？",
+  "story.boast": "每天能多工作一小時！只要付出一小段回憶。我親自試過了。",
+  "story.rebuke": "你居然拿那一小時去換更多工作？快過來，你這傻孩子。",
   "story.dishes": "這多出來的一小時歸你了，親愛的。盤子都在廚房裡。",
   "story.kind": "我來擦！比比誰快！",
   "story.tea": "先喝杯茶吧。你抓到的客人都在這裡，很安全。再一起去那個房間試試吧。",
@@ -1002,14 +1002,14 @@
   "@story.porter": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "8a8db88e19ad209c9344287f316196e8d060eaa6ecd26f7247599602800eb619",
+      "sourceHash": "540964eccbd35b283d5dea573a5d4424482fd3a218a700ab657d1fac3d7685f3",
       "reviewed": false
     }
   },
   "@story.scarf": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "0b4ee30fe083f49a57025dc7e0c0e83e503c0645e6cf88e77c827b061952efce",
+      "sourceHash": "7845c985857b5326d74a289bee5805213ef5244f6e80273f51f63d3e56b8a7d8",
       "reviewed": false
     }
   },
@@ -1037,21 +1037,21 @@
   "@story.supper": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "ba3e39a9356f3d4afa77eb07522d7d7ffe4939979697513c4ae48926d1c01bf4",
+      "sourceHash": "f3bbefa41ad09027605d121a0fd65e1ddf0c31b36ddf217a4031196739b5bc85",
       "reviewed": false
     }
   },
   "@story.folio": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "3f2d02c91645f37185211612291e664bd02b1d389a7733cf0a07c2a7bf47fc73",
+      "sourceHash": "d4bef0f5a0ce0d4f64204ca5bb31f89909dd0b37046d3db0359e84b96dba1efd",
       "reviewed": false
     }
   },
   "@story.goggles": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "2796fe51cc8150a24d99ce8dcc9c33b26e19671931b3138ae8ef052eba441f5f",
+      "sourceHash": "77b1d288cf4364a4b9c0f53276c75736d4bed9bb7f503587c49e025cd37cf3f9",
       "reviewed": false
     }
   },
@@ -1072,21 +1072,21 @@
   "@story.duet": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "dbda0d4617e957fc4b17bb54dc7101c0bfb9e2dbc092507197b52a9eda4251a4",
+      "sourceHash": "6c2df398ab83e41a8123ecd32a0188e4f0a0d94e98c7ce7aa432dca671133ba7",
       "reviewed": false
     }
   },
   "@story.mirror": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "e3e9c4b6fb7c9048167fd7192d3ac4c1b119c8b913cffd43e98200b6151ab224",
+      "sourceHash": "88f47807c9c7217fbcf280f2e7bb4b390f4e7eddfd079510346a51065afc400b",
       "reviewed": false
     }
   },
   "@story.stoker": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "074617f6f5de39b0f9f11b132b77b984387bce8b1bdf02ac260da364b1c04468",
+      "sourceHash": "7b70e0c904ee16e82f983568fba76777341b779ffc8aedfe4f2bfdfe19cc94fc",
       "reviewed": false
     }
   },
@@ -1107,21 +1107,21 @@
   "@story.doctor": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "8dd095680f7e6713e0bd22741343b85a674c465d1ae5b545e59f96e230b0a523",
+      "sourceHash": "c509bb2368e643164e8beb7b55825daabffb97c93fbe3718cbb9d6f3661ce964",
       "reviewed": false
     }
   },
   "@story.boast": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "f6e708917764e6938d519f80f63d9ea0b119e66406f6817869327c2202889d4e",
+      "sourceHash": "fbba37f9c85c69f987df9f41f9f7b6e5ddfe74a5a0fa1553537a336c6054e1ae",
       "reviewed": false
     }
   },
   "@story.rebuke": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
-      "sourceHash": "a50428a4bfa0a00f74e66eba28aec37118b01343860bd0a8ff4884c15984c9e8",
+      "sourceHash": "18c2942722f4ded96a4e5b85630bd42345e33a7acb930e1e5824b2d8c872b43c",
       "reviewed": false
     }
   },
@@ -1978,6 +1978,174 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "51137f6217d8d2a26a45476902208b760c22015c40d6928018cf541b3e1a088f",
+      "reviewed": false
+    }
+  },
+  "who.boy": "戴護目鏡的男孩",
+  "who.both": "兩人齊聲",
+  "story.watch": "索尼克，快看！我的錶突然快了一小時，你的卻沒變。",
+  "story.cake": "一個孩子，十四個生日蛋糕！我每次點燃蠟燭，時間就回到昨天。",
+  "story.warning": "可是最後一行……不是我寫的。還有，為什麼幫我留了兩個位子？",
+  "story.missing": "博士，你把什麼給了那座鐘？",
+  "story.empty": "我……想不起來了。",
+  "story.quiet": "它又在叫了！先別按鍵，看到晚餐鈴再按，把鈴敲響！",
+  "story.bed": "該睡覺了，小布丁！",
+  "story.minutes": "再給我五分鐘！",
+  "story.crayon": "警告是我寫的。我一直在等你回來吹蠟燭。",
+  "story.spoons": "我的生日！我們用湯匙做了鐘的指針。我真希望那頓晚餐永遠吃不完。",
+  "story.return": "嘿！我們的錶又對上了。大家都找回了自己的一小時！",
+  "story.postcard": "寫給未來的我，下次想和誰多待一小時，直接請對方留下來就好。",
+  "story.ps": "附註，這次湯匙歸我。",
+  "ui.turn": "翻面",
+  "tip.listen": "喇叭沒響？別回應！",
+  "tip.moved": "它換地方了！跟著眼睛走。",
+  "bell.tails": "塔爾斯……",
+  "bell.ring": "敲響晚餐鈴",
+  "story.last": "五顆螺帽！快回廚房！那座鐘揪住了發明家的鬍子！",
+  "@who.boy": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "327b4edb484809573e89469adf38c783a553355716d4bad7a772fc662f6b858c",
+      "reviewed": false
+    }
+  },
+  "@who.both": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c204418da984ff91b5650caddabe57e96b8a199696ea2b66879bf0250c3a1d79",
+      "reviewed": false
+    }
+  },
+  "@story.watch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "65910ff685ffb51e3c27b60860b7465381f8bcfc22683232ae843b02a575521d",
+      "reviewed": false
+    }
+  },
+  "@story.cake": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b2b054ff2438cce5365cdc05af85d2dd723c71d1d5ade3848dcba764ae2ced13",
+      "reviewed": false
+    }
+  },
+  "@story.warning": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c233ea8fd57c47d6d8d9b03db4e5dff5d0665756bc8898e71fb129bbdb30fda2",
+      "reviewed": false
+    }
+  },
+  "@story.missing": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b4c0716fe6c0b1da7d26adbb7d09dcb4bd5526f7de2e6f634f22ad20e70f2b60",
+      "reviewed": false
+    }
+  },
+  "@story.empty": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2731309a8d25dcbbf97b8794dda90ff5042e50fceba134e1fcae26fbe6dab451",
+      "reviewed": false
+    }
+  },
+  "@story.quiet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "18f2aba5d265ed2513991be2481d05ebeca85e38445c9b34bfe6683dbc0bd32b",
+      "reviewed": false
+    }
+  },
+  "@story.bed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dae134ee4b9917b759648995087d17cb86b28844a8c5ef4b36ef4c051901b4ae",
+      "reviewed": false
+    }
+  },
+  "@story.minutes": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "16771f2662cece5e0945fab7466bd1f208e86c076e1ed991759898da12f7428f",
+      "reviewed": false
+    }
+  },
+  "@story.crayon": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a67cc67b88f967ad1d0a4a8f9a585ff4cccaa56136d328219382456c25901d72",
+      "reviewed": false
+    }
+  },
+  "@story.spoons": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e4782b9d1b545bca4436b4712b507fc072eb40d1367d13165bf5c1a5c51a4802",
+      "reviewed": false
+    }
+  },
+  "@story.return": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e1c0a12815a16b2800e16862e2e8b50c2dc03fef65860636a94e737bc2030aaf",
+      "reviewed": false
+    }
+  },
+  "@story.postcard": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2d8b6ba2c2116bf1abec408402d366a87393603245a0e4098daab677405dff46",
+      "reviewed": false
+    }
+  },
+  "@story.ps": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ed72ad22bbfc2fa69067096b6a98c34af7f2c6a69abd8ca7b8bb27f6e40069ed",
+      "reviewed": false
+    }
+  },
+  "@ui.turn": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b2ddd08da425d5cc5668a5b6c0c8108629519c4470ed499e6dec0860f547b2f9",
+      "reviewed": false
+    }
+  },
+  "@tip.listen": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c43d265d67677b48bb5b11e1fe176f2218937e9b4f305a0566c191566025add4",
+      "reviewed": false
+    }
+  },
+  "@tip.moved": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "42c62bbbcc0f7209d9072f111ac76f4c06ae50cfd29003cde37373122c122bcb",
+      "reviewed": false
+    }
+  },
+  "@bell.tails": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ed6a7e0da972e636a85a5062d9ee6903c60ff384f9e5d6ae6391901d43841dcb",
+      "reviewed": false
+    }
+  },
+  "@bell.ring": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "576ce55db8648ba1b977d39164bbf9a9d4c40735511376997145571449d3b343",
+      "reviewed": false
+    }
+  },
+  "@story.last": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8ee5d351b505c62672eda14efcfc15fce82c5e5623ae32bccaecd0e7af8dfbf8",
       "reviewed": false
     }
   }
