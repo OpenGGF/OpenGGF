@@ -12,6 +12,7 @@ import com.openggf.game.sonic2.specialstage.look.HalfpipeTarget;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTick;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.sonic2.specialstage.look.LookKit;
+import com.openggf.game.sonic2.specialstage.look.LookPace;
 import com.openggf.game.sonic2.specialstage.look.PlainLook;
 import com.openggf.game.sonic2.specialstage.look.modern.ModernLook;
 import com.openggf.graphics.GraphicsManager;
@@ -83,7 +84,9 @@ final class Sonic2SpecialStageLookHost {
     private float[] timeAt = new float[4096];
 
     private LongSupplier clock = System::nanoTime;
-    private final Painter plain = new Painter(PlainLook::new), modern = new Painter(ModernLook::new);
+    /** Kept from one stage to the next, so that a slow device only has to find out once. */
+    private final LookPace pace = new LookPace();
+    private final Painter plain = new Painter(PlainLook::new), modern = new Painter(() -> new ModernLook(pace));
     private final List<Painter> painters = List.of(plain, modern);
     /** What there is besides the original, by the setting's values. The ROM drew the track with 112 lines. */
     private final Map<String, Display> displays = Map.of("3D_LOW", new Display(plain, 112),
@@ -208,6 +211,7 @@ final class Sonic2SpecialStageLookHost {
         }
         if (shown == null) return false;
         shown.painter.seen = true;
+        if (shown.painter == modern && stage.isEntryPresentationReady()) pace.picture(frame.time);
         render(graphics, shown, frame, false);
         return true;
     }

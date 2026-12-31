@@ -11,6 +11,7 @@ import com.openggf.game.sonic2.specialstage.look.HalfpipeSprite.Role;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTarget;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTick;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
+import com.openggf.game.sonic2.specialstage.look.LookPace;
 import com.openggf.game.sonic2.specialstage.look.PlainLook;
 import com.openggf.game.sonic2.specialstage.look.modern.ModernLook;
 import com.openggf.graphics.RgbaImage;
@@ -55,7 +56,14 @@ final class HalfpipeLookCheck {
 
     void run(Path pictures) throws Exception {
         run("Plain", PlainLook::new, pictures, 112, 224, 0);
-        run("Modern", ModernLook::new, pictures, 0);
+        run("Modern", () -> new ModernLook(new LookPace()), pictures, 0);
+        LookPace slow = new LookPace();
+        for (int i = 0; i < 20; i++) {
+            slow.picture(i);
+            double pixels = 400.0 * slow.lines(400, 896);
+            if (slow.timing()) slow.took(pixels, pixels);
+        }
+        run("Modern on a slow device", () -> new ModernLook(slow), pictures, 0);
     }
 
     private void run(String name, Supplier<HalfpipeLook> maker, Path pictures, int... resolutions) throws Exception {

@@ -195,9 +195,15 @@ its own geometry, shaders and lettering in `look/modern`.
   painted from the ROM's picture instead.
 - **The sky** (`Sky`) moves as the ROM's does: sideways with the bends, and up or down only
   on a hill, where it rolls round twice.
-- **Weaker devices.** `ModernLook.Detail` can lower the scene's resolution and its
-  smoothing and leave out the glow, while the lettering stays sharp. The game always uses
-  full detail so far.
+- **Slow devices.** When pictures fall behind, Modern times the next four and, if they
+  take long, four more that are a little smaller (`LookPace`). If those are quicker, the
+  scene from then on gets only as many pixels as the device can draw in 6 ms, though never
+  fewer than the game's own picture has. If they aren't, fewer pixels wouldn't help, and it
+  keeps them all. Counters and messages always have the screen's full resolution. The host
+  remembers the answer from one stage to the next, so a slow device finds out once. A device
+  that keeps up is never timed, and neither are films, which tell the time by their own
+  pictures. `ModernLook.Detail` can also do with less smoothing or without the glow, if a
+  phone turns out to need that.
 
 ## Try it
 

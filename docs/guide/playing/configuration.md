@@ -528,7 +528,8 @@ Sonic 2's half-pipe is a set of 56 pictures, so it moves in steps. Choose
 | **Modern** | A new look for the whole stage: a glass track with glowing lamps, solid rings and bombs, smoother characters and sharp counters |
 
 On a 120 or 144 Hz screen, the 3D choices and Modern show that many pictures a second.
-Phones and tablets show 60.
+Phones and tablets show 60. If Modern is too much for your device, it lowers the
+resolution of its track and characters until it keeps up. The counters stay sharp.
 
 Press `H` during a special stage to go from one to the next. You can do that at any
 moment, even while the game is paused. The choice is saved, and you can rebind the

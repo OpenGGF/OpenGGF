@@ -8,6 +8,7 @@ import com.openggf.game.sonic2.specialstage.look.HalfpipeSprite;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTarget;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.sonic2.specialstage.look.LookKit;
+import com.openggf.game.sonic2.specialstage.look.LookPace;
 
 import java.util.Arrays;
 import java.util.List;
@@ -64,22 +65,21 @@ public final class ModernLook implements HalfpipeLook {
     private HalfpipeTarget whole, target;
     private double lean;
 
-    /**
-     * What a slower device may do without: the most lines the scene is drawn with (0 for as many as the screen has),
-     * samples to a pixel, the glow, and what its shaders leave out.
-     */
-    public record Detail(int lines, int samples, boolean glow, String... without) {
-        static final Detail FULL = new Detail(0, 4, true);
+    /** What a slower device may do without: samples to a pixel, the glow, and what its shaders leave out. */
+    public record Detail(int samples, boolean glow, String... without) {
+        static final Detail FULL = new Detail(4, true);
     }
 
     private final Detail detail;
+    private final LookPace pace;
 
-    public ModernLook() {
-        this(Detail.FULL);
+    public ModernLook(LookPace pace) {
+        this(Detail.FULL, pace);
     }
 
-    public ModernLook(Detail detail) {
+    public ModernLook(Detail detail, LookPace pace) {
         this.detail = detail;
+        this.pace = pace;
     }
 
     @Override public void open(HalfpipeArt art, Queue<Step> steps) {
@@ -131,7 +131,8 @@ public final class ModernLook implements HalfpipeLook {
         double[] right = frame.camera.right.clone(), up = frame.camera.up.clone();
         try {
             leanIntoTheBend(right, up);
-            draw();
+            if (pace.timing()) drawTimed();
+            else draw();
         } finally {
             System.arraycopy(right, 0, frame.camera.right, 0, 3);
             System.arraycopy(up, 0, frame.camera.up, 0, 3);
@@ -140,9 +141,19 @@ public final class ModernLook implements HalfpipeLook {
         }
     }
 
+    /** The scene has fewer lines on a device that is too slow for all of them. Counters and messages keep the screen's own. */
     private HalfpipeTarget scaled(HalfpipeTarget to) {
-        if (detail.lines == 0 || to.height <= detail.lines) return to;
-        return new HalfpipeTarget(to.framebuffer, 0, 0, Math.round((float) to.width * detail.lines / to.height), detail.lines, to.logicalWidth, to.trackLines);
+        int lines = pace.lines(to.width, to.height);
+        if (lines == to.height) return to;
+        return new HalfpipeTarget(to.framebuffer, 0, 0, Math.round((float) to.width * lines / to.height), lines, to.logicalWidth, to.trackLines);
+    }
+
+    private void drawTimed() {
+        glFinish();
+        long begun = System.nanoTime();
+        draw();
+        glFinish();
+        pace.took((System.nanoTime() - begun) / 1e9, (double) target.width * target.height);
     }
 
     /** Only the camera rolls, and only for this look: the frame gets its own back afterwards. */
