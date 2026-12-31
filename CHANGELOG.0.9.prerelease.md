@@ -27,6 +27,9 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Modding and tools
 
+- Paint several poses for a playable skin with the [Creator Kit](docs/modding/quickstarts/playable-skin.md).
+  Give `ggfmod skin template` a list such as `--frame 1,2`, then use `ggfmod skin pack`
+  to turn your drawings into one checked JAR. Your reference pictures stay out of the pack.
 - Make your own levels, sprites and mods in the
   [level editor](docs/guide/creating/level-editor.md):
   - Draw animated sprites in the new

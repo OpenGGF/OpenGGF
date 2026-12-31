@@ -52,7 +52,8 @@ import java.util.TreeMap;
  * <p>Invocation (wireable under {@code ggfmod skin}):
  * <ul>
  *   <li>{@code poses --game <s1|s2|s3k|scd> [--rom <romPath> --char <character>]}</li>
- *   <li>{@code template --rom <romPath> --game <s1|s2|s3k> --char <character> --frame <index> --out-dir <dir> [--id <mod-id>] [--include-reference]}</li>
+ *   <li>{@code template --rom <romPath> --game <s1|s2|s3k> --char <character> --frame <index[,index...]> --out-dir <dir> [--id <mod-id>] [--include-reference]}</li>
+ *   <li>{@code pack --input <template-dir> --out <mod.jar>}</li>
  * </ul>
  */
 public final class PlayableSkinTool {
@@ -81,6 +82,7 @@ public final class PlayableSkinTool {
             return switch (args[0]) {
                 case "poses" -> runPoses(args, out);
                 case "template" -> runTemplate(args, out);
+                case "pack" -> runPack(args, out);
                 default -> usage(out);
             };
         } catch (IllegalArgumentException invalid) {
@@ -124,15 +126,9 @@ public final class PlayableSkinTool {
         Path imagePath = dir.resolve(stem + ".png");
         Path sheetPath = dir.resolve(stem + "-sheet.yaml");
         Path referencePath = includeReference ? dir.resolve(stem + "-reference.png") : null;
-        if (Files.exists(imagePath)) {
-            throw new IOException("Template image already exists: " + imagePath);
-        }
-        if (Files.exists(sheetPath)) {
-            throw new IOException("Template sheet already exists: " + sheetPath);
-        }
-        if (referencePath != null && Files.exists(referencePath)) {
-            throw new IOException("Template reference image already exists: " + referencePath);
-        }
+        requireNew(imagePath);
+        requireNew(sheetPath);
+        if (referencePath != null) requireNew(referencePath);
 
         PixelImage blankCanvas = PixelImage.blank(layout.widthPixels(), layout.heightPixels());
         int chromaArgb = 0xFF000000 | paletteRgb[0];
@@ -266,15 +262,14 @@ public final class PlayableSkinTool {
         Path rom = Path.of(requireFlag(parsed.values(), "--rom"));
         String game = requireFlag(parsed.values(), "--game");
         String character = requireFlag(parsed.values(), "--char");
-        String frameRaw = requireFlag(parsed.values(), "--frame");
-        if (!frameRaw.matches("0|[1-9][0-9]*")) {
-            throw new IllegalArgumentException("--frame must be a canonical nonnegative integer: " + frameRaw);
-        }
-        int frame;
-        try {
-            frame = Integer.parseInt(frameRaw);
-        } catch (NumberFormatException overflow) {
-            throw new IllegalArgumentException("--frame exceeds integer range: " + frameRaw, overflow);
+        List<PlayableArtOverrideKey> poses = new ArrayList<>();
+        Set<Integer> seen = new HashSet<>();
+        for (String number : requireFlag(parsed.values(), "--frame").split(",", -1)) {
+            var key = PlayableSkinValidation.validateKey(game, PlayableArtOverrideKey.PREFIX + character + ":" + number);
+            if (!seen.add(key.frameIndex())) {
+                throw new IllegalArgumentException("Duplicate pose in --frame: " + number);
+            }
+            poses.add(key);
         }
         Path outDir = Path.of(requireFlag(parsed.values(), "--out-dir"));
         boolean includeReference = parsed.switches().contains("--include-reference");
@@ -286,7 +281,46 @@ public final class PlayableSkinTool {
                 throw new IOException("The pack folder already exists. Choose a new --out-dir: " + pack);
             }
         }
-        TemplateResult result = generateTemplate(rom, game, character, frame, outDir, includeReference);
+        var donor = requireDonorProvider(GameModuleRegistry.createStockModule(GameId.fromCode(game)), game);
+        StockSource source = loadSource(rom, game, character, donor);
+        // Check the whole selection first so adding a batch cannot stop halfway at an existing drawing.
+        for (var pose : poses) {
+            String stem = "pose-" + pose.frameIndex();
+            requireNew(outDir.resolve(stem + ".png"));
+            requireNew(outDir.resolve(stem + "-sheet.yaml"));
+            if (includeReference) requireNew(outDir.resolve(stem + "-reference.png"));
+        }
+        var overrides = new StringBuilder("artOverrides:\n");
+        for (var pose : poses) {
+            TemplateResult result = writeTemplate(game, pose, source.art(), source.palette(), outDir, includeReference);
+            String asset = PlayableSkinPack.assetName(pose.frameIndex());
+            String entry = pose.canonicalKey() + ": " + asset;
+            overrides.append("  ").append(entry).append('\n');
+            describeTemplate(out, result);
+            if (id == null) {
+                out.println("Manifest entry: " + entry);
+                out.println("ggfmod convert art --image \"" + result.imagePath() + "\" --sheet \"" + result.sheetPath()
+                        + "\" --out \"<mod-dir>/" + asset + "\"");
+            }
+        }
+        if (id != null) {
+            Files.createDirectory(pack);
+            Files.createDirectory(pack.resolve("art"));
+            ProjectScaffolder.writePatchManifest(pack, id, "Original playable pose.", game, "{}", overrides.toString());
+            out.println("Created " + pack.resolve("META-INF/openggf-mod.yaml"));
+            out.println("Paint your own art on each blank canvas, then run");
+            out.println("ggfmod skin pack --input \"" + outDir + "\" --out " + id + ".jar");
+        }
+        return 0;
+    }
+
+    private static void requireNew(Path path) throws IOException {
+        if (Files.exists(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Template file already exists: " + path);
+        }
+    }
+
+    private static void describeTemplate(PrintStream out, TemplateResult result) {
         out.println("Created blank creator canvas: " + result.imagePath());
         out.println("Created art sheet manifest:   " + result.sheetPath());
         if (result.referencePath() != null) {
@@ -295,22 +329,14 @@ public final class PlayableSkinTool {
         }
         out.println("Geometry: " + result.widthPixels() + "x" + result.heightPixels()
                 + " px (" + result.tileCount() + " tiles; stock bankSize=" + result.stockBankSize() + ")");
-        String asset = "art/pose-" + frame + ".ggfs";
-        String entry = result.key().canonicalKey() + ": " + asset;
-        if (id != null) {
-            Files.createDirectory(pack);
-            Files.createDirectory(pack.resolve("art"));
-            ProjectScaffolder.writePatchManifest(pack, id, "Original playable pose.", game, "{}",
-                    "artOverrides:\n  " + entry + "\n");
-            out.println("Created " + pack.resolve("META-INF/openggf-mod.yaml"));
-        }
-        out.println("Manifest entry: " + entry);
-        out.println("Paint original art on " + result.imagePath().getFileName() + ", then run");
-        out.println("ggfmod convert art --image \"" + result.imagePath() + "\" --sheet \"" + result.sheetPath()
-                + "\" --out \"" + (id == null ? "<mod-dir>/" + asset : pack.resolve(asset)) + "\"");
-        if (id != null) {
-            out.println("ggfmod package --input \"" + pack + "\" --out " + id + ".jar --warnings error");
-        }
+    }
+
+    private static int runPack(String[] args, PrintStream out) throws IOException {
+        ParsedFlags parsed = parseFlags(args, 1, Set.of("--input", "--out"), Set.of());
+        Path input = Path.of(requireFlag(parsed.values(), "--input"));
+        Path jar = Path.of(requireFlag(parsed.values(), "--out"));
+        int count = PlayableSkinPack.pack(input, jar);
+        out.println("Packed " + count + (count == 1 ? " pose" : " poses") + " into " + jar);
         return 0;
     }
 
@@ -578,7 +604,8 @@ public final class PlayableSkinTool {
         out.println("  poses --game <" + String.join("|", StockGameCatalog.stockCodes())
                 + "> [--rom <romPath> --char <character>]");
         out.println("  template --rom <romPath> --game <" + String.join("|", StockGameCatalog.cartridgeCodes())
-                + "> --char <character> --frame <index> --out-dir <dir> [--id <mod-id>] [--include-reference]");
+                + "> --char <character> --frame <index[,index...]> --out-dir <dir> [--id <mod-id>] [--include-reference]");
+        out.println("  pack --input <template-dir> --out <mod.jar>");
         return 1;
     }
 

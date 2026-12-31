@@ -1,17 +1,32 @@
 # Contributing to OpenGGF
 
-OpenGGF is a Java game engine for research and preservation of classic Mega Drive /
-Genesis platform games. The project values ROM accuracy first: physics, rendering,
-object timing, audio, and trace replay behavior should match the original games as
-closely as the engine can prove.
+## Make a mod
 
-This file is the short entry point. Deeper contributor docs live in
-[`docs/guide/contributing/`](docs/guide/contributing/).
+You can give players a new character without changing the engine. Pick the
+smallest project that does what you want.
+
+| Goal | Start here | Try it in play |
+| --- | --- | --- |
+| Redraw a character in a level you're building | [Sprite Studio](docs/guide/creating/sprite-studio.md#redraw-a-character-or-object) in the editor | Play your level, then share it and play the copy. |
+| Share a skin that keeps the original moves | [Draw a pose](docs/modding/quickstarts/playable-skin.md) with the Creator Kit and a PNG editor | Check the new pose, the next frame and the original with the pack off. |
+| Add a selectable character with their own moves | [Build a Sonic 2 character](docs/modding/quickstarts/character.md) with a little Java | Change one jump setting and try the same jump again. |
+
+The [creator handbook](docs/modding/index.md) covers levels, art, music and
+standalone games. The [MICA and TALON course](docs/modding/guides/original-character/README.md)
+takes a new character from a first drawing through abilities, partners and endings.
+Share your own work and leave game assets out of your pack.
+
+## Work on the engine
+
+Start with the [development setup](#development-setup) and
+[contributor guides](docs/guide/contributing/). OpenGGF reimplements classic
+Mega Drive and Genesis games in Java for research and preservation. Check
+changes to physics, rendering, timing and audio against the original game.
 
 To add or improve a language without editing Java, see the
 [translation guide](docs/guide/contributing/translations.md).
 
-## What To Work On
+### What To Work On
 
 Good contributions include:
 
@@ -22,7 +37,7 @@ Good contributions include:
 
 Current priority is completing and validating the stock campaigns, especially Sonic 3 &
 Knuckles character routes and finales. Preserve AIZ → HCZ while choosing later-zone work
-by current route blockers and trace frontiers. Start with the [0.7 roadmap](docs/project/v0.7-roadmap.md),
+by current route blockers and trace frontiers. Start with the [roadmap](ROADMAP.md),
 [game status](docs/guide/playing/game-status.md), [coverage backlog](docs/status/level-test-coverage.md),
 and [trace frontier log](docs/status/trace-frontier-log.md). The per-game object checklists
 record implementation coverage, not proof that a complete route matches the ROM.
