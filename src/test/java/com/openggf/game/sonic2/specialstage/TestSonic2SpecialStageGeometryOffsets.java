@@ -168,20 +168,122 @@ class TestSonic2SpecialStageGeometryOffsets {
         assertTrue(animator.isNativeOrientationFlipped(), "orientation also runs on non-drawing slices");
     }
 
+    /** The console's own flag changes at every Straight2, so back-to-back straights can each pick a side. */
     @Test
-    void deferredObjectTurnReadsItsPreparedOffsetsBeforeTheCurrentGateWritesTheNextPair() throws Exception {
+    void eachStraightCanChangeTheDirectionOfTheNextTurn() throws Exception {
+        boolean[] mirrored = {false, false, true, true, true, false, false, false, false};
+        layout((byte) 4, (byte) 2, (byte) 0x83, (byte) 0x84, (byte) 2, (byte) 3, (byte) 4, (byte) 2, (byte) 3);
+        int turningPictures = 0;
+        while (animator.getCurrentSegmentIndex() < mirrored.length - 1) {
+            int segment = animator.getCurrentSegmentIndex();
+            animator.drawTrackFrame(0);
+            int type = animator.getNativeSegmentType(), picture = animator.getNativeFrameInSegment();
+            if (type == 2 || type == 4 && picture >= 4) {
+                turningPictures++;
+                assertEquals(mirrored[segment], animator.isNativeOrientationFlipped(),
+                        "segment " + segment + " picture " + picture);
+            }
+        }
+        assertEquals(3 * (7 + 12), turningPictures);
+    }
+
+    /**
+     * SSSetGeometryOffsets comes before RunObjects in the main loops of SpecialStage
+     * (s2.asm:6679-6688, 6694-6720), so the players use its new pair at once.
+     */
+    @Test
+    void playersMoveToTheNewOffsetsInThePassThatWritesThem() throws Exception {
         display(4, false);
-        set(manager, "drawingIndex", 3);
+        set(manager, "drawingIndex", 2);
         set(manager, "recurringMainPassPending", true);
-        manager.update(); // VInt advances to4; previous pass must still consume128/54.
-        assertOffsets(137, 44);
+        manager.update();
+        assertOffsets(128, 54);
         assertEquals(128, manager.getSonicPlayer().getXPos());
         assertEquals(164, manager.getSonicPlayer().getYPos());
-        assertEquals(182, manager.getTailsPlayer().getYPos());
-        manager.update(); // The next pending turn consumes the prepared curve pair.
+        manager.update(); // Drawing index 4
+        assertOffsets(137, 44);
         assertEquals(137, manager.getSonicPlayer().getXPos());
         assertEquals(154, manager.getSonicPlayer().getYPos());
         assertEquals(172, manager.getTailsPlayer().getYPos());
+    }
+
+    /**
+     * SSTrack_Draw builds a picture on the hidden plane, which Vint_S2SS swaps in after the
+     * picture's last pass (s2.asm:871-905). Objects move to it at drawing index 4 (s2.asm:6918-6927).
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {12, 6})
+    void thePictureOnTheScreenIsTheLastFinishedOne(int speed) throws Exception {
+        layout((byte) 4, (byte) 3);
+        animator.setSpeedFactor(speed);
+        animator.tickVintTimer();
+        int last = animator.getPlayerAnimFrameTimer();
+        int[] pictures = {0x11, 0x12, 0x13};
+        int shown = -1, perspective = 0;
+        for (int picture : pictures) {
+            for (int draw = 0; draw <= last; draw++) {
+                animator.drawTrackFrame(draw);
+                if (draw == 4) perspective = picture;
+                if (draw == last) shown = picture;
+                assertEquals(picture, animator.getNativeMappingFrame());
+                assertEquals(shown, animator.getShownMappingFrame(), "drawing index " + draw);
+                assertEquals(perspective, animator.getPerspectiveMappingFrame(), "drawing index " + draw);
+            }
+        }
+    }
+
+    @Test
+    void theShownPictureKeepsItsSideWhileTheNextChangesDirection() throws Exception {
+        layout((byte) 0x81, (byte) 3);
+        do { for (int draw = 0; draw < 5; draw++) animator.drawTrackFrame(draw); }
+        while (animator.getNativeMappingFrame() != 0x19);
+        animator.drawTrackFrame(0);
+        assertTrue(animator.isNativeOrientationFlipped());
+        assertEquals(0x19, animator.getShownMappingFrame());
+        assertFalse(animator.isShownOrientationFlipped());
+        for (int draw = 1; draw < 5; draw++) animator.drawTrackFrame(draw);
+        assertEquals(0x1A, animator.getShownMappingFrame());
+        assertTrue(animator.isShownOrientationFlipped());
+    }
+
+    /** MapSpec_Rise14 is entry $D of Map_SpecialStageTrack (s2.asm:8741). */
+    @Test
+    void aRiseTurnsOnItsFourteenthPicture() throws Exception {
+        layout((byte) 0x80, (byte) 3);
+        do { animator.drawTrackFrame(0); } while (animator.getNativeMappingFrame() != 0x0C);
+        assertFalse(animator.isNativeOrientationFlipped());
+        animator.drawTrackFrame(0);
+        assertEquals(0x0D, animator.getNativeMappingFrame());
+        assertTrue(animator.isNativeOrientationFlipped());
+    }
+
+    /** The y base is one signed byte (loc_351F8, s2.asm:71113-71118); mirroring turns the hidden range around (loc_35260). */
+    @Test
+    void objectsUseThePerspectiveBytesTheWayTheConsoleDoes() {
+        var entry = new Sonic2PerspectiveData.PerspectiveEntry(128, 0xDD, 137, 172, 0x10, 0x30);
+        assertEquals(-35, entry.yBase);
+        assertEquals(0x48, new Sonic2PerspectiveData.PerspectiveEntry(0, 0x48, 0, 0, 0, 0).yBase);
+        for (int angle = 0; angle < 256; angle++) {
+            assertEquals(angle < 0x10 || angle >= 0x30, entry.isAngleVisible(angle, false), "angle " + angle);
+            assertEquals(angle < 0x50 || angle >= 0x70, entry.isAngleVisible(angle, true), "mirrored angle " + angle);
+        }
+    }
+
+    /**
+     * SS_ScrollBG runs once per main-loop pass, but not in the start-up waits of SpecialStage
+     * (s2.asm:6644-6663, 6679-6688).
+     */
+    @Test
+    void theSkyWaitsForTheMainLoop() throws Exception {
+        layout((byte) 2, (byte) 3);
+        animator.drawTrackFrame(0);
+        set(manager, "drawingIndex", 1);
+        set(manager, "playerBootstrapPhase", Sonic2SpecialStageManager.PlayerBootstrapPhase.WAIT_SECOND_DURATION_WRAP);
+        manager.update();
+        assertEquals(0, manager.getSkydomeScrollXForTest());
+        set(manager, "playerBootstrapPhase", Sonic2SpecialStageManager.PlayerBootstrapPhase.INITIALIZED);
+        manager.update();
+        assertEquals(-2, manager.getSkydomeScrollXForTest(), "byte_6E04");
     }
 
     @Test

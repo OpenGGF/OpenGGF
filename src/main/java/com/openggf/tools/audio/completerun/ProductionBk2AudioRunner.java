@@ -87,6 +87,8 @@ public final class ProductionBk2AudioRunner {
             requireExclusiveFrameDrive(
                     loop.externalFrameOrInputOwnerActive());
             engine.initializeConfiguredHeadlessSession(input, backend);
+            com.openggf.game.session.GameplayRunRouting.beginOriginalRecordingReplay(
+                    com.openggf.game.session.SessionManager.getCurrentWorldSession());
             requireRetainedIdentity(audio, loop, input, backend);
             driveRows(audio, loop, input, backend, cursor,
                     observations, consumer);

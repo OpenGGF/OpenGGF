@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.events.S3kIczEventWriteSupport;
@@ -64,6 +65,7 @@ public final class IczTailsIntroInstance extends AbstractObjectInstance implemen
             player.setAnimationId(2);
             holdFrames = 30;
         }
+        CutsceneControl.takingInput(player);
         if (holdFrames > 0 && visualControlOwners.isEmpty()) {
             // A suspended controller can return before its native hold expires.
             ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);

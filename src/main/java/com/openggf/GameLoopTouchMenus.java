@@ -45,10 +45,11 @@ final class GameLoopTouchMenus {
 
     TouchControlContext touchControlContext(boolean modal) {
         var currentGameMode = loop.getCurrentGameMode();
-        boolean titleMenu = currentGameMode == GameMode.TITLE_SCREEN
-                && loop.getTitleScreenProviderLazy() instanceof NativeTouchMenu menu
-                && menu.showsChoices();
-        var context = TouchControlContexts.resolve(currentGameMode, modal, titleMenu, demoOwnsInput.getAsBoolean());
+        NativeTouchMenu menu = switch (currentGameMode) {
+            case TITLE_SCREEN, OPTIONS, LEVEL_SELECT -> touchMenuProvider() instanceof NativeTouchMenu m ? m : null;
+            default -> null;
+        };
+        var context = TouchControlContexts.resolve(currentGameMode, modal, menu, demoOwnsInput.getAsBoolean());
         Camera view = camera.get();
         if (context == TouchControlContext.GAMEPLAY && view != null && !view.isLevelStarted()) {
             var player = view.getFocusedSprite();
@@ -86,12 +87,6 @@ final class GameLoopTouchMenus {
     void leavePause(boolean preserveVisit) {
         if (preserveVisit) loop.suspension.leave();
         else loop.fadeOutTo(loop::returnToMasterTitle);
-    }
-
-    boolean touchConfirmUsesFaceButton() {
-        return loop.getCurrentGameMode() == GameMode.OPTIONS
-                && touchMenuProvider() instanceof NativeTouchMenu menu
-                && menu.touchConfirmUsesFaceButton();
     }
 
     private Object touchMenuProvider() {

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
@@ -706,7 +707,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 continue;
             }
             if (candidate instanceof AbstractPlayableSprite sprite) {
-                visualControlOwners.acquire(sprite).setControlLocked(true);
+                CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
                 if (sprite.getCpuController() != null) {
                     sprite.getCpuController().setController2SignedLocked(true);
                 }
@@ -742,8 +743,8 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
     private void applyEndingPose(PlayableEntity player) {
         if (player instanceof AbstractPlayableSprite sprite) {
+            CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
             ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(sprite));
-            visualControlOwners.acquire(sprite).setControlLocked(true);
             sprite.setXSpeed((short) 0);
             sprite.setYSpeed((short) 0);
             sprite.setGSpeed((short) 0);
@@ -822,7 +823,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             return;
         }
         ObjectControlState.none().applyTo(visualControlOwners.relinquish(sprite));
-        visualControlOwners.acquire(sprite).setControlLocked(true);
+        CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
         int targetX = cameraX() + 0xA0;
         int dx = targetX - (sprite.getCentreX() & 0xFFFF);
         if (Math.abs(dx) >= 4) {
@@ -875,7 +876,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     private void restorePlayerForLaunch(PlayableEntity player) {
         if (player instanceof AbstractPlayableSprite sprite) {
             restorePlayableForLaunch(sprite);
-            visualControlOwners.acquire(sprite).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
             sprite.setForcedInputMask(0);
         }
     }
@@ -967,8 +968,8 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         if (sprite == null) {
             return;
         }
+        CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(visualControlOwners.acquire(sprite));
-        visualControlOwners.acquire(sprite).setControlLocked(true);
         // loc_72C68/sub_72C8E only write control and animation counters.
         // FixBugs=0 clears the boss anim byte, not P2's; P2 is cleared by
         // loc_72C9E on the next dispatch. The fixed branch clears P2 here.

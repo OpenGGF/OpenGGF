@@ -398,6 +398,14 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
     @Override
     public void restore(Snapshot snapshot) {
         Objects.requireNonNull(snapshot, "snapshot");
+        // Keep the mutable planes only between completed presentations. Check
+        // both phases before overwriting the live state and tail flags.
+        var saved = snapshot.obj34();
+        boolean reuse = obj34 != null && saved != null && !deferredInitialSetup
+                && state == TitleCardState.COMPLETE && !exitTailActive && !presentationOmitted
+                && snapshot.state() == TitleCardState.COMPLETE && !snapshot.exitTailActive()
+                && !snapshot.presentationOmitted() && obj34.canRestoreInPlace(saved);
+
         state = snapshot.state();
         stateTimer = snapshot.stateTimer();
         frameCounter = snapshot.frameCounter();
@@ -416,8 +424,14 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
         titleCard2RawPatterns = snapshot.titleCard2RawPatterns;
         titleCardBasePatterns = snapshot.titleCardBasePatterns;
 
-        obj34 = snapshot.obj34() == null ? null : new Obj34();
-        if (obj34 != null) obj34.restore(snapshot.obj34());
+        if (saved == null) {
+            obj34 = null;
+            return;
+        }
+        if (!reuse) {
+            obj34 = new Obj34();
+        }
+        obj34.restore(saved);
     }
 
     @Override

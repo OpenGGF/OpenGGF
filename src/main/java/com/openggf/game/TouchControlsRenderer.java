@@ -60,11 +60,12 @@ public final class TouchControlsRenderer {
                 if (context.floating()) drawStick(font, layout, appearance, opacity);
             }
             Disc jump = layout.jump();
+            float menuOpacity = context.compactPad() ? opacity : 1f;
             switch (context.primary) {
                 case JUMP -> drawControl(font, jump, appearance.jump(), MenuChrome.Icon.UP,
                         Math.max(1, jump.radius() / 12), opacity);
-                case OK -> drawMenuAction(font, jump, MenuChrome.Icon.CHECK, true, appearance.jump());
-                case SIX_BUTTONS -> {
+                case OK -> drawMenuAction(font, jump, MenuChrome.Icon.CHECK, true, appearance.jump(), menuOpacity);
+                case ABC, SIX_BUTTONS -> {
                     var buttons = layout.scene();
                     drawLabel(font, jump, appearance.jump(), "A", MenuChrome.Icon.CHECK, opacity);
                     drawLabel(font, buttons.b(), appearance.b(), "B", MenuChrome.Icon.LEFT, opacity);
@@ -80,7 +81,7 @@ public final class TouchControlsRenderer {
             Disc secondary = layout.pause();
             switch (context.secondary) {
                 case PAUSE -> drawControl(font, secondary, appearance.secondary(), MenuChrome.Icon.PAUSE, 1, opacity);
-                case BACK -> drawMenuAction(font, secondary, MenuChrome.Icon.LEFT, false, appearance.secondary());
+                case BACK -> drawMenuAction(font, secondary, MenuChrome.Icon.LEFT, false, appearance.secondary(), menuOpacity);
                 case SKIP -> drawLabel(font, secondary, appearance.secondary(), UiMessages.text("touch.skip"), MenuChrome.Icon.RIGHT, opacity);
                 default -> { }
             }
@@ -114,13 +115,13 @@ public final class TouchControlsRenderer {
     }
 
     private static void drawMenuAction(PixelFont font, Disc disc, MenuChrome.Icon glyph,
-                                       boolean primary, boolean pressed) {
+                                       boolean primary, boolean pressed, float opacity) {
         if (disc.radius() < 5) return;
-        MenuChrome.touchMenuDisc(font, disc.x(), disc.y(), disc.radius(), primary, pressed);
+        MenuChrome.touchMenuDisc(font, disc.x(), disc.y(), disc.radius(), primary, pressed, opacity);
         int scale = Math.max(1, disc.radius() / (primary ? 7 : 8));
         int half = MenuChrome.ICON_SIZE * scale / 2;
         MenuChrome.icon(font, glyph, disc.x() - half, disc.y() - half,
-                primary ? MenuChrome.GOLD : MenuChrome.TEXT, 1f, scale);
+                primary ? MenuChrome.GOLD : MenuChrome.TEXT, opacity, scale);
     }
 
     private static void padArrow(PixelFont font, MenuChrome.Icon glyph, int x, int y,

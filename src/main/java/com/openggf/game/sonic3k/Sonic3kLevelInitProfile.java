@@ -3,9 +3,11 @@ package com.openggf.game.sonic3k;
 import com.openggf.game.AbstractLevelInitProfile;
 import com.openggf.game.InitStep;
 import com.openggf.game.InitialProcessSpritesLifecycle;
+import com.openggf.game.LevelLoadCause;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadRuntimeAccess;
 import com.openggf.game.PlayerCharacter;
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.SidekickSpawnOffset;
@@ -48,6 +50,17 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         @Override public void run() {
             com.openggf.game.internal.NativePhysicalLevelLoad.clearFresh(
                     java.lang.invoke.MethodHandles.lookup(), this, profile, context);
+            // LevelLoop (sonic3k.asm:7916-7928) branches back to Level on restart.
+            // loc_5FC4 (sonic3k.asm:7543-7547) abandons both Kos queues before
+            // Obj_TitleCardInit submits its archives. The outgoing world can
+            // still queue art during our fade, so clear at the load boundary.
+            // Fast hosted retries omit this title loop.
+            if ((context.getLoadCause() == LevelLoadCause.FULL_DEATH_RELOAD
+                    || context.getLoadCause() == LevelLoadCause.FULL_RESTART)
+                    && context.isShowTitleCard()
+                    && GameServices.level().runPolicy().deathRestart() == GameplayRunPolicy.DeathRestart.STOCK) {
+                S3kRuntimeArtCoordinator.current().clearForLevelEntry();
+            }
             // loc_60DE's Object_RAM clear (sonic3k.asm:7649-7652) also ends the last level's
             // Obj_TitleCard. An act that starts without a card would otherwise keep running it.
             var card = GameServices.module().getTitleCardProvider();
@@ -95,7 +108,7 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
         // The death fade branches back to Level, including the display
         // clear and the title's terrain handoff (sonic3k.asm:7555-7573,
         // 7760-7795). A titleless fast respawn never enters this path.
-        boolean restart = ctx.getLoadCause() == com.openggf.game.LevelLoadCause.FULL_DEATH_RELOAD
+        boolean restart = ctx.getLoadCause() == LevelLoadCause.FULL_DEATH_RELOAD
                 && ctx.isShowTitleCard() && manager.getTransitions().isLevelRoutineReentry();
         boolean nativeEntry = ctx.isQueueFreshLevelRuntimeArt() || callerOwnedTitle || restart;
         if (!ctx.permitsInitialProcessSpritesRequest() || !nativeEntry
@@ -795,9 +808,9 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     // first Process_Sprites; core-only seamless loads skip this step.
                     if (GameServices.level().getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animator)
                         animator.resetFreshLevelRingAnimation(ctx.getLoadCause());
-                    else if (ctx.getLoadCause() != com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF)
+                    else if (ctx.getLoadCause() != LevelLoadCause.SEAMLESS_HANDOFF)
                         Sonic3kLevelAnimationManager.releaseAbandonedLevelFade();
-                    if (ctx.getLoadCause() == com.openggf.game.LevelLoadCause.SEAMLESS_HANDOFF
+                    if (ctx.getLoadCause() == LevelLoadCause.SEAMLESS_HANDOFF
                             && GameServices.runtimeArtCoordinatorOrNull() instanceof S3kRuntimeArtCoordinator art) {
                         var objects = GameServices.level().getObjectManager();
                         if (objects != null) bindDiagnosticRom(art.vintDmaLedger(), objects.getObjectServices());

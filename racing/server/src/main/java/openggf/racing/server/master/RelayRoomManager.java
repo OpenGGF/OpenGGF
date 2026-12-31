@@ -28,6 +28,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
 import java.util.function.LongSupplier;
 import com.openggf.net.protocol.VerdictCodec;
 
@@ -48,6 +49,19 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
         void release() { if (delivery != null) delivery.close(); }
     }
     private record TierHint(boolean isNew, long observedAtMillis) { }
+
+    /** Keep the first minimum in traversal order, including when timestamps tie. */
+    private static final class OldestTierHint implements BiConsumer<String, TierHint> {
+        private String fingerprint;
+        private long observedAtMillis;
+
+        @Override public void accept(String key, TierHint hint) {
+            if (fingerprint == null || hint.observedAtMillis() < observedAtMillis) {
+                fingerprint = key;
+                observedAtMillis = hint.observedAtMillis();
+            }
+        }
+    }
 
     @FunctionalInterface
     public interface PlayerCountSink {
@@ -319,10 +333,10 @@ public final class RelayRoomManager implements RoomBroker.RelayRoomDirectory, Au
                 now - entry.getValue().observedAtMillis() >= TIER_HINT_MILLIS);
         if (!newTierByFingerprint.containsKey(fingerprint)
                 && newTierByFingerprint.size() >= MAX_IDENTITY_HINTS) {
-            newTierByFingerprint.entrySet().stream()
-                    .min(java.util.Comparator.comparingLong(entry ->
-                            entry.getValue().observedAtMillis()))
-                    .ifPresent(entry -> newTierByFingerprint.remove(entry.getKey()));
+            // ConcurrentHashMap's entry stream wraps every mapping. Visit keys and values directly.
+            var oldest = new OldestTierHint();
+            newTierByFingerprint.forEach(oldest);
+            if (oldest.fingerprint != null) newTierByFingerprint.remove(oldest.fingerprint);
         }
         newTierByFingerprint.put(fingerprint, new TierHint(isNew, now));
     }

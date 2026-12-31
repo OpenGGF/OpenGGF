@@ -256,6 +256,7 @@ final class GameplayTeamBootstrapContext {
             ModSubsystem.disableCurrentSessionForDeterminism();
             openHostedAndLoad(loop, engineServices, module, module, launch,
                     session.level().zone(), session.level().act(), gameplay -> {
+                        com.openggf.game.session.GameplayRunRouting.beginOriginalRecordingReplay(gameplay.getWorldSession());
                         gameplay.getLevelManager().loadZoneAndAct(session.level().zone(), session.level().act());
                         session.validateLoadedStage();
                     });

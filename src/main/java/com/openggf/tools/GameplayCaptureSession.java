@@ -37,7 +37,7 @@ import java.util.Objects;
 import static org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.glClear;
-import static org.lwjgl.opengl.GL11.glFinish;
+import static com.openggf.platform.gl.GL.glFinish;
 
 /**
  * A booted, steppable, renderable gameplay session for arbitrary captures.
@@ -284,13 +284,22 @@ public final class GameplayCaptureSession implements AutoCloseable {
         }
     }
 
+    void useOriginalRecordingForNextBoot() {
+        boot.useOriginalRecordingForNextBoot();
+    }
+
     void declareNativeLevelStart() {
         boot.setEntryProvenance(com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START);
     }
 
     /** Boots the level, consumes the title card, and optionally teleports the leader. */
     public void boot(Path romPath, int zone, int act, Settings settings) throws IOException {
-        boot(() -> boot.boot(romPath, zone, act), settings);
+        boot(romPath, zone, act, settings, null);
+    }
+
+    /** Keep the seed at the normal pre-level boot boundary for repeatable opening benchmarks. */
+    void boot(Path romPath, int zone, int act, Settings settings, Long seed) throws IOException {
+        boot(() -> boot.boot(romPath, zone, act, seed), settings);
     }
 
     /**

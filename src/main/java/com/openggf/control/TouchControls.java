@@ -4,6 +4,7 @@ import com.openggf.platform.HostWindow;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.platform.TouchPreferences.Control;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,6 +77,7 @@ public final class TouchControls implements GamepadStateSource {
             int top = (int) Math.ceil(safe.top() / scale) + margin;
             int bottom = (int) Math.floor((framebufferHeight - safe.bottom()) / scale) - margin;
             boolean six = context.primary == SIX_BUTTONS;
+            boolean letterButtons = six || context.primary == ABC;
             boolean clearCenter = framebufferWidth * 9L >= framebufferHeight * 20L;
             // Inside the picture, keep A and the pad clear of the standard scene key hints.
             if (context == TouchControlContext.SCENE && !clearCenter) {
@@ -89,16 +91,29 @@ public final class TouchControls implements GamepadStateSource {
             // On narrow displays the lower-left controls share space with the lives counter.
             int leftBottom = !clearCenter && context.floating()
                     ? Math.min(bottom, (int) ((height - 224) / 2 + 196)) : bottom;
-            var west = new Side(left, clearCenter ? (int) Math.floor(center - 160) : (int) (width * .36),
-                    leftBottom, false);
-            var east = new Side(clearCenter ? (int) Math.ceil(center + 160) : (int) (width * .64), right,
-                    bottom, true);
+            boolean compact = context.compactPad();
+            int westEdge = clearCenter ? (int) Math.floor(center - 160) : (int) (width * .36);
+            int eastEdge = clearCenter ? (int) Math.ceil(center + 160) : (int) (width * .64);
+            int rightBottom = bottom;
+            if (compact && (!clearCenter || right - center < 184 || center - left < 184)) {
+                // Leave the banner wings clear. The copyright extends almost to the
+                // right edge of the 320-wide picture, below the outside of the logo.
+                int halfSpan = context == TouchControlContext.TITLE_SELECT ? 130 : 118;
+                westEdge = Math.max(left + 24, (int) Math.floor(center - halfSpan));
+                eastEdge = Math.min(right - 24, (int) Math.ceil(center + halfSpan));
+                if (context.titleControls()) {
+                    rightBottom = Math.min(bottom, (int) ((height - 224) / 2 + 192));
+                }
+            }
+            var west = new Side(left, westEdge, leftBottom, false);
+            var east = new Side(eastEdge, right, rightBottom, true);
             Side movement = preferences.onRight(Control.MOVEMENT) ? east : west;
             Side action = preferences.onRight(Control.JUMP) ? east : west;
             Side secondary = preferences.onRight(Control.PAUSE) ? east : west;
             Side history = preferences.onRight(Control.REWIND) ? east : west;
             int padding = Math.max(2, (int) Math.round(2 * mm));
-            if (six) padding = Math.min(padding, (bottom - top) / 48);
+            if (letterButtons) padding = Math.min(padding, (bottom - top) / 48);
+            if (compact) padding = Math.min(padding, 3);
             int gap = 2 * padding + 2;
             int heightLimit = (bottom - top) / 4;
 
@@ -107,14 +122,14 @@ public final class TouchControls implements GamepadStateSource {
             boolean showRewind = rewindAllowed && context.rewind;
             boolean paired = showPause && showRewind && secondary == history;
             int smallLimit = paired ? (secondary.width() - gap) / 4 : secondary.width() / 2;
-            if (six) smallLimit = Math.min(smallLimit, 16);
+            if (letterButtons) smallLimit = Math.min(smallLimit, 16);
             int smallRadius = radius(4.5 * mm * size, smallLimit, heightLimit / 2);
-            // With six actions, Start occupies the corner opposite Pause. Rewind sits next
+            // With letter buttons, Start occupies the corner opposite Pause. Rewind sits next
             // to the corner control on its configured side, including mirrored layouts.
             Side startSide = secondary == west ? east : west;
-            boolean pairStart = six && showRewind && history == startSide;
+            boolean pairStart = letterButtons && showRewind && history == startSide;
             int startLimit = pairStart ? (startSide.width() - gap) / 4 : startSide.width() / 2;
-            int startRadius = six ? radius(5.5 * mm * size, startLimit, Math.min(18, heightLimit / 2)) : 0;
+            int startRadius = letterButtons ? radius(5.5 * mm * size, startLimit, Math.min(18, heightLimit / 2)) : 0;
             int rewindRadius = paired ? smallRadius : pairStart ? startRadius
                     : radius(4.5 * mm * size, history.width() / 2, heightLimit / 2);
             Disc pause = new Disc(secondary.x(smallRadius, 0), top + smallRadius, showPause ? smallRadius : 0);
@@ -124,23 +139,32 @@ public final class TouchControls implements GamepadStateSource {
             int padTop = top;
             if (showPause && secondary == movement) padTop = pause.y() + pause.radius() + 2;
             if (showRewind && history == movement) padTop = rewind.y() + rewind.radius() + 2;
-            int lift = Math.max(margin, (int) Math.round(3 * mm));
+            int lift = compact ? 0 : Math.max(margin, (int) Math.round(3 * mm));
             int padHeightLimit = Math.max(0, movement.bottom - padTop) / 2;
             int padRadius = context.pad
                     ? radius(13.5 * mm * size, movement.width() / 2, Math.min(heightLimit, padHeightLimit)) : 0;
             int jumpRadius = context.primary != NONE ? radius(9.5 * mm * size, action.width() / 2, heightLimit) : 0;
+            if (compact) {
+                // Scale the resting sizes too, even when phone density would cap all three settings.
+                padRadius = Math.clamp((int) Math.round(movement.width() * .4 * size), Math.min(10, padRadius), padRadius);
+                jumpRadius = Math.min(jumpRadius, (int) Math.round(action.width() * .3 * size));
+            }
             int jumpBottom = action.bottom - lift;
             SceneButtons buttons = null;
             Disc jump;
-            if (six) {
+            if (letterButtons) {
                 Disc start = new Disc(startSide.x(startRadius, 0), top + startRadius, startRadius);
                 padTop = top + 2 * Math.max(smallRadius, startRadius) + gap;
                 if (movement == action) {
-                    // Reserve an independent steering area below the six actions.
-                    padRadius = Math.min(padRadius, Math.max(0, (jumpBottom - padTop - 3 * gap) / 6));
+                    // Reserve an independent steering area below the actions.
+                    padRadius = Math.min(padRadius, Math.max(0, (jumpBottom - padTop - 3 * gap) / (six ? 6 : 5)));
                     jumpBottom -= 2 * padRadius + gap;
                 }
-                buttons = sixButtons(action, padTop, jumpBottom, gap, 6.5 * mm * size, start);
+                if (six) {
+                    buttons = sixButtons(action, padTop, jumpBottom, gap, 6.5 * mm * size, start);
+                } else {
+                    buttons = threeButtons(action, padTop, jumpBottom, gap, mm, size, compact, margin, start);
+                }
                 jump = buttons.a();
                 if (movement == action) padTop = jumpBottom + gap;
                 padRadius = Math.min(padRadius, Math.max(0, movement.bottom - padTop) / 2);
@@ -158,12 +182,25 @@ public final class TouchControls implements GamepadStateSource {
                     jumpBottom -= 2 * padRadius + separation;
                     padTop = jumpBottom + 2;
                 }
-                jump = new Disc(action.x(jumpRadius, margin), jumpBottom - jumpRadius, jumpRadius);
+                jump = new Disc(action.x(jumpRadius, compact ? 0 : margin), jumpBottom - jumpRadius, jumpRadius);
             }
-            Disc pad = new Disc(movement.x(padRadius, margin),
+            Disc pad = new Disc(movement.x(padRadius, compact ? 0 : margin),
                     Math.max(padTop + padRadius, movement.bottom - lift - padRadius), padRadius);
             return new Layout(scale, width, height, pad, jump, pause, rewind, buttons,
                     movement.left, movement.right, padTop, bottom, movement.bottom, padding);
+        }
+
+        private static SceneButtons threeButtons(Side side, int top, int bottom, int gap, double mm,
+                                                 double size, boolean compact, int margin, Disc start) {
+            // Title and sound-test menus use only ABC. Leave the extra contacts inactive.
+            int r = radius(6.5 * mm * size, side.width() / 2, (bottom - top - 2 * gap) / 6);
+            if (compact) r = Math.min(r, Math.max(7, (int) Math.round(side.width() * .26 * size)));
+            int x = side.x(r, compact ? 0 : margin);
+            int y = bottom - r;
+            int step = 2 * r + gap;
+            Disc absent = new Disc(0, 0, 0);
+            return new SceneButtons(new Disc(x, y, r), new Disc(x, y - step, r), new Disc(x, y - 2 * step, r),
+                    absent, absent, absent, start);
         }
 
         private static SceneButtons sixButtons(Side side, int top, int bottom, int gap, double desired, Disc start) {
@@ -240,11 +277,9 @@ public final class TouchControls implements GamepadStateSource {
     private long lastTouch;
     private TouchControlContext context = TouchControlContext.GAMEPLAY;
     private TouchStageControls.Directions directions = TouchStageControls.Directions.ALL;
-    private boolean confirmUsesFaceButton;
 
-    public void mapControls(TouchStageControls.Directions directions, boolean confirmUsesFaceButton) {
+    public void mapControls(TouchStageControls.Directions directions) {
         this.directions = directions;
-        this.confirmUsesFaceButton = confirmUsesFaceButton;
     }
     private final Map<Integer, Contact> contacts = new HashMap<>();
     private Integer padPointer;
@@ -347,8 +382,7 @@ public final class TouchControls implements GamepadStateSource {
             return steering;
         }
         if (layout.jump().contains(x, y, layout.hitPadding())) {
-            if (context.primary != OK) return JUMP;
-            return confirmUsesFaceButton ? BUTTON_C : START;
+            return context.primary == OK ? START : JUMP;
         }
         if (layout.scene() != null) {
             int button = layout.scene().buttonAt(x, y, layout.hitPadding());
@@ -360,6 +394,14 @@ public final class TouchControls implements GamepadStateSource {
     }
 
     private int direction(double dx, double dy, int radius) {
+        // Title sequences compare one fresh direction at a time. Leave a neutral
+        // wedge between the arrows so rolling a thumb never sends a diagonal.
+        if (context.compactPad()) {
+            if (Math.hypot(dx, dy) <= radius * .25) return 0;
+            if (Math.abs(dx) > Math.abs(dy) * 1.25) return dx < 0 ? LEFT : RIGHT;
+            if (Math.abs(dy) > Math.abs(dx) * 1.25) return dy < 0 ? UP : DOWN;
+            return 0;
+        }
         return directionBits(dx, dy, radius)
                 & ((directions.up ? UP : 0) | (directions.down ? DOWN : 0) | LEFT | RIGHT);
     }
@@ -400,10 +442,14 @@ public final class TouchControls implements GamepadStateSource {
     }
 
     @Override public List<DeviceState> pollDevices() {
-        return pollDevices(true);
+        return pollDevices(true, false);
     }
 
-    List<DeviceState> pollDevices(boolean hardwareEnabled) {
+    /**
+     * Touch and hardware normally take turns as player one. With {@code touchKeepsPlayerOne}
+     * the touch pad stays on screen as the first device and hardware pads follow it.
+     */
+    List<DeviceState> pollDevices(boolean hardwareEnabled, boolean touchKeepsPlayerOne) {
         List<DeviceState> devices = hardwareEnabled ? physical.pollDevices() : List.of();
         if (devices.isEmpty()) {
             physicalActive = false;
@@ -415,17 +461,26 @@ public final class TouchControls implements GamepadStateSource {
                 if (device == null || !device.connected()) continue;
                 long bits = activity(device);
                 long previous = physicalState.getOrDefault(device.joystickId(), 0L);
-                if ((bits & ~previous) != 0) {
+                if (!touchKeepsPlayerOne && (bits & ~previous) != 0) {
                     physicalActive = true;
                     cancel();
                 }
                 connectedScratch.put(device.joystickId(), bits);
             }
-            if (connectedScratch.isEmpty()) physicalActive = false;
+            if (touchKeepsPlayerOne || connectedScratch.isEmpty()) physicalActive = false;
             physicalState.clear();
             physicalState.putAll(connectedScratch);
         }
         if (!enabled || !visible()) return devices;
+        List<DeviceState> touch = touchDevice();
+        if (!touchKeepsPlayerOne || devices.isEmpty()) return touch;
+        List<DeviceState> both = new ArrayList<>(devices.size() + 1);
+        both.addAll(touch);
+        both.addAll(devices);
+        return both;
+    }
+
+    private List<DeviceState> touchDevice() {
         int sample = (held & DIRECTIONS) == 0 ? held | latched : held | (latched & ~DIRECTIONS);
         if (sample == lastTouchSample && cachedTouchDeviceList != null) {
             return cachedTouchDeviceList;

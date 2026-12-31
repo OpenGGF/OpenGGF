@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects.bosses;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -1073,7 +1074,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
             // previous logical jump/left word survives for Sonic_JumpHeight.
             // loc_3D93C writes forced RIGHT on the next dispatch (s2.asm:83140-83142).
             int latchedLogicalInput = player.getLogicalInputState();
-            visualControlOwners.acquire(player).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(player));
             if (defeatWalkFrameCounter == 0) {
                 // The latched word keeps its pressed byte as well as its held byte.
                 PlayableSpriteInternalAccess.setForcedInputMasks(visualControlOwners.acquire(player), latchedLogicalInput,
@@ -1115,7 +1116,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
     private void updateDefeatSetupEnding(int vIntRunCount, AbstractPlayableSprite player) {
         // Keep player controls locked and forcing right
         if (player != null) {
-            visualControlOwners.acquire(player).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(player));
             visualControlOwners.acquire(player).setForceInputRight(true);
             // Prevent pit death: clamp player Y to ground level during ending walk.
             // The level collision may not extend far enough, so force the player to
@@ -1599,7 +1600,7 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
                 }
                 endingControlledPlayers.add(player);
             }
-            visualControlOwners.acquire(player).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(player));
             visualControlOwners.acquire(player).setForceInputRight(true);
             clampPlayerToGround(player);
         }

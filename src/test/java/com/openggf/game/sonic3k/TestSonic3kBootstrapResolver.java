@@ -172,6 +172,30 @@ public class TestSonic3kBootstrapResolver {
     }
 
     @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void knucklesGetsSkyOnEntryAndAfterStarPostRestart() {
+        TestEnvironment.configureRomFixture(TestEnvironment.currentRom());
+        var config = SonicConfigurationService.getInstance();
+        Object oldChar = config.getConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE);
+        try {
+            config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, "knuckles");
+            HeadlessTestFixture.builder().withZoneAndAct(0, 0).withFreshLevelStartLifecycle().build();
+            var manager = GameServices.level();
+            var first = manager.getCurrentLevel();
+            assertEquals(0x4B, first.getBlock(0x98).getChunkDesc(0, 7).get());
+
+            manager.getCheckpointState().restoreFromSaved(0x2778, 0x25C, 0x26D8, 0x1FC, 1);
+            manager.restartCurrentLevelFromCheckpointAfterDeath();
+            var restarted = manager.getCurrentLevel();
+            assertNotSame(first, restarted);
+            assertEquals(0x4B, restarted.getBlock(0x98).getChunkDesc(0, 7).get());
+            assertEquals(0x40A, restarted.getBlock(0x7F).getChunkDesc(7, 3).get());
+        } finally {
+            config.setConfigValue(SonicConfiguration.MAIN_CHARACTER_CODE, oldChar);
+        }
+    }
+
+    @Test
     public void resolvesSkipIntroForSessionSelectedKnucklesEvenWhenConfigIsSonic() {
         SonicConfigurationService config = SonicConfigurationService.getInstance();
         Object oldSkip = config.getConfigValue(SonicConfiguration.S3K_SKIP_INTROS);

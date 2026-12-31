@@ -846,7 +846,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         // context. Level clears both Kos queues before the new title can submit
         // its art (loc_5FC4, sonic3k.asm:7543-7547).
         if (GameServices.runtimeArtCoordinatorOrNull() instanceof S3kRuntimeArtCoordinator art) {
-            art.clearForNewGame();
+            art.clearForLevelEntry();
         }
     }
 

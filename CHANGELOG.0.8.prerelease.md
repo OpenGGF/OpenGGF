@@ -1,149 +1,108 @@
 # OpenGGF 0.8.prerelease — Development changelog
 
-Unreleased. Changes on `develop` since [0.8.20261229.1](CHANGELOG.0.8.md). Add entries
+Unreleased. Changes on `develop` since [0.8.20261230](CHANGELOG.0.8.md). Add entries
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
 ## Editor
 
-- **Route paths** take less memory to draw on long replays. The editor skips stretches outside
-  the level view and draws the rest in small batches, even when the whole route fits on screen.
-
 ## Gameplay and presentation
 
-- In **Sonic 1**, fireballs from right-facing gargoyles in **Labyrinth Act 3**
-  and **Scrap Brain Act 3** now face the way they travel. Thanks to MILES!
-- With **Debug tools** on, pressing **E** or **Shift+E** to get the emeralds
-  now plays the checkpoint chime and keeps the music going, including in
-  Boss Rush. Thanks to MILES!
-- **Sonic CD’s Sonic** now curls into a ball when a spinning spring or ramp
-  sends him tumbling in Sonic 2 or Sonic 3 & Knuckles. He used to cycle through
-  unrelated poses, including drowning. Thanks to Q's Stuff!
-- In **Sonic 2**, the bushes in both acts of **Aquatic Ruin** no longer
-  cut off and pop back into view as you run in 21:9 or 32:9. The same fix
-  keeps the backgrounds scrolling smoothly in **Final Zone** and the original
-  revision of **Sonic 1**, and in **Hydrocity Act 2** and **IceCap Act 1**
-  in **Sonic 3 & Knuckles**.
+- In **Boss Rush**, you can now see Knuckles in front of the waterfall
+  when he fights EggRobo in **Angel Island Act 2**.
+  Thanks to SonicTheHedgehog for reporting this!
+- In **Sonic 2**’s **Casino Night** boss fight, Eggman winces when you hit
+  him, laughs when you or a partner get hurt and looks singed as his ship
+  explodes. He still takes a while to notice the first hit, just like on
+  the Mega Drive. Thanks to MILES for spotting this!
+- We found a few more of Eggman’s missing reactions in **Sonic 2**.
+  Watch him grin when the drills catch you in **Mystic Cave**, or wince
+  when you hit him in **Metropolis**. He also notices when your partners
+  get hurt in **Emerald Hill**, **Chemical Plant** and **Aquatic Ruin**.
+  Races keep the old expressions in all six fights.
 
-- Borrow **Tails** from Sonic 2 or Sonic 3 & Knuckles in **Sonic 1** and his feet
-  now touch the ground. He used to float four pixels above it. Thanks to Pumpkin Sonic!
-
-- In **Sonic 3 & Knuckles**, Sonic could stay grey or white if you went Super
-  or Hyper again while he was fading back to blue. He now gets his colours back.
-  Thanks to MILES!
-- The treetops line up with the trunks in **Mushroom Hill Act 2** during the
-  boss chase in Native widescreen. Thanks to TBirdMcG for spotting it! The dark
-  static at the edges of the screen also stays out of the chase in both
-  widescreen modes, including when the forest loops. The same fix applies
-  to the scrolling section before the Lava Reef boss.
-- Playing as **Sonic CD’s Sonic** in Sonic 1, Sonic 2 or Sonic 3 & Knuckles
-  no longer cuts parts out of the music when you stand still, spin dash or
-  use the Super Peel-Out. Thanks to HunterG-g7u for reporting it!
-
-- In **Sonic 3 & Knuckles**, you can now end a game while Angel Island is on fire
-  and start Act 2 from Level Select without a crash. Thanks to Ralsei peluche!
-
-- Starting a level in **native widescreen** uses less temporary memory. The engine
-  prepares the objects at the edges of the screen without building a full set of
-  drawing lists for each pose.
-- In **Sonic 1 special stages**, the engine draws the player's tiles together.
-  This cuts 15 draw calls from a typical picture of Sonic rolling through the maze.
-- **Sonic 2 special stages** spend less CPU time checking the renderer's
-  identity when the halfpipe fills with rings, bombs and shadows.
-- In **Sonic 2 special stages**, neighbouring shadow tiles now draw together.
-  This cuts the number of small buffer uploads when several rings appear at once.
-- **Sonic CD** draws the scrolling scenery in special stages and the water on the
-  title screen in batches when each scanline fills a whole number of pixels.
-- The **Sonic 2 title screen** draws the rippling water and curved edge of the logo
-  in batches at whole-number scales, cutting dozens of draw calls per frame.
-
-- With **Sonic 2 sprites**, Super Tails' fur now glows while his gloves, shoes and tail tips
-  keep their grey shading. His birds have white faces and flash yellow again. Thanks to MILES!
-- **Sonic CD** now looks up each stage’s object numbers once. This cuts the work
-  of checking monitors and time posts as you move through the level.
-- In **Sonic 3 & Knuckles**, the Angel Island fire curtain, battleship and IceCap snow pile
-  now draw groups of tiles together. This cuts hundreds of draw calls from busy pictures.
-
-- In **Sonic 3 & Knuckles**, animated scenery in Angel Island, Flying Battery and
-  Sandopolis takes less CPU time, including with mods like MICA and TALON enabled.
-  The engine recognises unchanged sprite tiles without comparing every pixel again.
-
-- **Sonic CD** spends less time drawing groups of rings on Android. Rings
-  in a group share access to their renderer while the manager stays the same.
-- On **Android**, Sonic CD now sends level art to the graphics chip in batches.
-  Sonic 2 does the same for competition, special stage results and Hill Top's
-  scrolling scenery. This cuts hundreds of small uploads when a level starts.
-- **Audio and drawing** can now run together. When the audio thread is on, the engine can start drawing
-  a frame while the thread finishes its sound. This now includes **Sonic CD** disc music
-  and sound effects. Videos still play their sound on the game thread.
-- With **Sonic 3 & Knuckles moves** in Sonic 2, Sonic, Tails and Knuckles stand properly on the Tornado
-  at the end of Wing Fortress. They were showing pieces of a running pose. Borrowed characters also no longer flash
-  a wrong pose when leaving Death Egg launchers, Flying Battery chains or Mushroom Hill swing bars,
-  or as they stop in Sonic 1's ending.
-- In **Sonic CD**, when only the timer changes, the game now refreshes just
-  the clock digits. The other HUD tiles stay in place.
-- In **Sky Sanctuary**, your partners now roll up out of the arrival beam where you can see them.
-  They stayed invisible until they landed.
-- The **window and Mac app icon** is now the current OpenGGF mark. The old round badge is gone.
-- **Heroes mode** teams now finish the act even if a partner is still jumping back on screen
-  when the leader passes the sign. In 0.8.20261229.1 a team member could also keep their
-  Super colours. Thanks to MILES for reporting the partner who stayed yellow!
-
-- **Returning Sonic partners** now land on top of the block at the Marble Zone boss
-  and jump across the lava to catch up. They also jump over the open capsule
-  instead of running against it until the results appear. Thanks to MILES for both reports!
+- In **Sonic 3 & Knuckles**, you can now see the explosions when you break
+  the giant robot’s fingers in **Death Egg** and when you beat it. Thanks
+  to MILES for spotting the missing finger explosions! We also fixed missing
+  explosions in **Launch Base**, **Lava Reef**, **Sky Sanctuary** and the
+  earlier **Death Egg Act 2** fight.
+- The giant robot’s chest laser in **Death Egg** now reaches the right
+  edge of the screen. On widescreen it can hit you all the way across
+  too, except in races. Thanks to MILES for spotting this!
+- In the chase after the giant robot, Eggman now looks beaten when you
+  land the last hit. On widescreen his ship flies all the way off screen
+  after each hit and comes back on time. Races keep the old flight path.
+  Thanks to MILES for reporting both problems!
+- **Sonic 1** now skips Special Stages you’ve already beaten. In **Sonic 1**
+  and **Sonic 2**, loading a save picks up at the right Special Stage again.
+  Your old saves still work too. Thanks to SuperSpongy for reporting this!
+- On **Sonic 1**’s TRY AGAIN screen, the words are back and Eggman juggles
+  the right Chaos Emeralds in their proper colours. Thanks to SuperSpongy!
+- The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
+  Thanks to MILES for spotting this!
+- In **Sonic 2**, rewinding to before the Death Egg Robot stomps or explodes
+  now stops the screen shaking. Rewind partway through and the shake lasts
+  just as long as it did the first time. Thanks to MILES for reporting this!
+- In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
+  The conveyor belts in **Scrap Brain Act 2** carry them as well.
+  Thanks to Wafi for reporting the fans!
+- In **Sonic 2**, Eggman’s window stays shut after you beat **Mecha Sonic**.
+  It used to disappear and leave a black hole in the wall. Thanks to MILES!
+- The boss music now carries on until you reach the **Death Egg Robot** in
+  **Sonic 2**. The stage music used to start up again partway through.
+  Thanks to MILES for spotting this!
+- In **Sonic 2**, the slot machine reels in **Casino Night** now fit inside
+  the red frame in widescreen and stay visible when you pause.
+  In two-player mode, you no longer see a second set of reels below the machine.
+  Thanks to Ralsei peluche for reporting this!
+- In **Sonic 3 Competition**, the highlighted level's picture now has its
+  proper colours when you choose a level, and the others are grey.
+  Thanks to Wafi for reporting this!
+- You and your partners now change back from **Super** or **Hyper** when a
+  cutscene takes over. You can't transform or use special moves until you get
+  control back. This fixes Sonic missing the Tornado or falling off it at the
+  end of **Wing Fortress**. It also stops Sonic staying yellow after the
+  **Angel Island** intro. Thanks to MILES and jesseeneh9-cell for the reports!
 
 ## Mods
 
-- **Example mod captures** now use the loaded ROM for SMPS tracks that borrow
-  instruments from the game. If a track fails to prepare, the capture stops
-  before it can record the stock music by mistake.
-
-- In **Tractor Factor**, holding nitro against a wall in mid-air no longer sends
-  you through the floor or ceiling. Thanks to MILES for reporting it!
-- In **Boss Rush**, Super and Hyper colours keep cycling through pit stops between
-  bosses in the same act. If you transform during the stop, you finish changing
-  there too. Thanks to MILES!
-
-- In **Boss Rush**, you can keep jumping on the way out of Hydrocity and still reach
-  the next boss. A Bubble Shield could make the same stretch last forever in Marble
-  Garden too. Thanks to MILES for reporting the endless floor in Hydrocity!
-- **Mod Manager** reuses the layout of long reports while you read or scroll through Notices.
-  The page still updates as new findings come in.
-- **Mod Manager** opens faster when it needs to put a large collection of mods in dependency order.
+- **Putt Putt Paradise**'s title menu no longer makes a drawing call that some
+  graphics drivers reject. The leftover error could crash the game as a hole
+  started. Clicking away from a mod's screen could leave a similar error. An
+  earlier error is now logged and no longer stops the game as a level starts,
+  and crash reports name your graphics card. Tiles drawn right after a rectangle
+  or a full-screen effect no longer go missing. Thanks to Wafi for reporting this!
+- You can now play **Typing of the Hedgehog** with the first releases of
+  **Sonic 1** and **Sonic 2**. Both story chapters used to stop at “RAIL FAULT”.
+  Thanks to Amar Aliji for reporting this!
+- The hills and water on **Putt Putt Paradise**'s title screen now move
+  smoothly. They used to jump along eight pixels at a time. Thanks to
+  Raiscan for spotting this!
 
 ## Setup
 
-- **The desktop file picker** lists large folders faster when you're looking for a game.
+- **F12** just takes a screenshot now. With debug tools on, it used to open
+  the art viewer as well. Hold left **Shift** and press **F12** to open the
+  viewer instead. Thanks to Raiscan for spotting this!
 
 ## Android
 
-- Android can now prepare more of the code for title screens, level starts,
-  Sonic 2's halfpipe and Sonic 3 & Knuckles bonus stages during installation.
-
-- Opening **Sonic 1** and starting Green Hill takes fewer graphics calls. The engine
-  sends groups of tiles together, including the scenery behind the title screen.
-- **Sonic 2** and **Sonic 3 & Knuckles** upload menu artwork in groups to reduce
-  pauses when opening a screen.
-- With a mod such as **MICA and TALON** enabled, drawing the rings you drop when you get hit
-  takes less work. The engine was checking which game supplied the drawing rules several times per ring.
-  Thank you Ralsei peluche!
-- On larger screens, **Sonic 3 & Knuckles** bonus stages now draw the scenery at the
-  game's resolution before enlarging it, reducing the work for the graphics chip.
-- If you import a mod in **Discover** that isn't from the Marketplace, OpenGGF now says so. On Android
-  it explains that only Marketplace mods can be added. On a computer it tells you how to add your own.
-  A damaged Marketplace download still says it could not be verified.
+- You can now play with a friend using touch and one controller. Set
+  **Settings → Controls → Player 1 controller** to **none**, and the controller
+  becomes Player 2 while touch stays Player 1. Player 2 can fly
+  **Sonic 3 & Knuckles**’ Tails and carry you! Before, using a controller
+  always switched touch off. Thanks to Ralsei peluche and Raiscan!
+- In **Sonic 2**, there's less to draw when the ground moves in **Hill Top**
+  and when the **Casino Night** reels line up on a larger screen.
+  Thanks to Ralsei peluche for reporting both slowdowns!
+- Mod menus now fit the picture when the main menu is wider. In **Boss Rush**,
+  you can see the fight count and button hints on the right again.
+  Thanks to MILES for reporting this!
+- You can now enter title screen codes by touch, including Level Select in
+  **Sonic 1** and **Sonic 2**. Thanks to Jayden for reporting this!
 
 ## Multiplayer
 
-- **Time Attack** no longer opens your imported ghost files when you browse, host or join a room.
-  Solo still picks up to seven matching ghosts to race alongside you.
-
 ## Playback
 
-- **Recording playback** uses less memory to check for desyncs. Opening a long recording could run out of
-  memory before playback started, especially when both players changed inputs often.
-- When you go back while **Playback** is loading, it stops scanning traces and skips the remaining
-  recordings. It also allocates less memory when counting frames in long traces.
-- **BK2 movies** with Reset or Power columns now create fewer temporary objects when you load them or
-  count their frames.
+## Routes and Stageplay

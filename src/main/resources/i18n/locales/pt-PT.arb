@@ -33575,6 +33575,46 @@
       "reviewed": false
     }
   },
+  "menu.mods.catalogue.timeout": "A ligação excedeu o tempo limite.",
+  "@menu.mods.catalogue.timeout": {
+    "x-openggf": {
+      "sourceHash": "49aa43d53840ed9d50c979ab0c9ed73afea009aa2534a9a9c26ed6a789ed51b5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.secure": "Falha na ligação segura.",
+  "@menu.mods.catalogue.secure": {
+    "x-openggf": {
+      "sourceHash": "a98bea18cab7d78ddd04129651c775633c6b7f2c9ea3cad137332bab5de2e8ee",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.refused": "Não foi possível verificar a lista de mods.",
+  "@menu.mods.catalogue.refused": {
+    "x-openggf": {
+      "sourceHash": "b660aff5095d07ce3151a8ff6db2a045f86b1356b78ccf7a6881412cf23e93ce",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.inaccessible": "Sem acesso ao armazenamento de mods.",
+  "@menu.mods.catalogue.inaccessible": {
+    "x-openggf": {
+      "sourceHash": "9d1e4fcc4e1a52133e774ee34c1d5b6fc080cdfd63c89c7432a49411c0bfe0ce",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.catalogue.checkClock": "A lista de mods expirou. Verifica a data e a hora.",
+  "@menu.mods.catalogue.checkClock": {
+    "x-openggf": {
+      "sourceHash": "31d04df1ef4ce51f86b6ceeabc9de10b851d5c254f36f6ac3e71fcab4f3c081e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "menu.mods.catalogue.offline": "Offline",
   "@menu.mods.catalogue.offline": {
     "x-openggf": {

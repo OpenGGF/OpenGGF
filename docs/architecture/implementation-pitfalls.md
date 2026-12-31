@@ -21,6 +21,12 @@ delay. The [live clock comparison](validation/performance/2026-12-20-android-fra
 also checks that catch-up cannot manufacture a display lock on immediate
 swaps or compound a bottleneck in gameplay itself.
 
+**Measure repeated and changing geometry separately.** Both halfpipe
+survey checkpoints rebuild the track. Sampling only those two pictures
+misses all reuse between changes. Count the ordinary and shadow passes,
+compare the emitted instances and measure upload traffic separately from
+draw CPU. See the [strip grid comparison](validation/performance/2026-12-30-s2-strip-grid.md).
+
 **Check the complete Android window when batching clipped draws.** Joining
 strips across tile columns passed the Linux GLES comparison but changed
 the Sonic 2 emblem on Android at fractional scale. Keep the column edges

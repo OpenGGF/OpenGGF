@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.graphics.GLCommand;
@@ -110,7 +111,7 @@ public final class HczMinibossEndSignControl extends S3kBossDefeatSignpostFlow {
                 if (player instanceof AbstractPlayableSprite main) {
                     visualControlOwners.acquire(main);
                     main.clearLogicalInputState();
-                    main.setControlLocked(true);
+                    CutsceneControl.lockInput(main);
                     ObjectControlState.engineScriptedTouchSuppressedMovementActive().applyTo(main);
                 }
                 if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite sidekick) {

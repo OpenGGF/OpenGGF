@@ -1,6 +1,7 @@
 package com.openggf.net.hub;
 
 import com.openggf.net.client.ClientHandshake;
+import com.openggf.net.client.ClientRaceSession;
 import com.openggf.net.ghost.GhostFrame;
 import com.openggf.net.ghost.GhostFrameCodec;
 import com.openggf.net.identity.PlayerIdentity;
@@ -179,6 +180,59 @@ class TestRoomHostLobby {
         assertEquals(new ControlMessage.ReadyReset(true), afterStart.get(roundStart + 1),
                 "ready is re-applied right after RoundStart clears it");
         assertTrue(room.isReady(host.slot()) && room.isReady(guest.slot()));
+    }
+
+    @Test
+    void onlyTheNewcomerGetsOneReadySnapshotOnceTheRoomIsAutomatic() throws Exception {
+        Member host = admitOwner();
+        send(host, new ControlMessage.SetReady(true));
+        for (Member guest : admitGuests(4)) send(guest, new ControlMessage.SetReady(true));
+        Member sixth = admit("Sixth", dir.resolve("sixth"));
+        assertEquals(List.of(new ControlMessage.ReadyReset(true)), all(sixth, ControlMessage.ReadyReset.class),
+                "the transition to automatic already resets the whole room");
+
+        var pending = new FakeHubConnection();
+        room.onConnected(pending); // A pending handshake has no ready flag in the roster.
+        host.connection().text.clear();
+        Member late = admit("Late", dir.resolve("late"));
+        room.onDisconnected(pending);
+        var self = new ControlMessage.PlayerReady(late.slot(), true);
+        assertEquals(List.of(self), all(host, ControlMessage.PlayerReady.class));
+        assertTrue(all(host, ControlMessage.ReadyReset.class).isEmpty());
+        assertEquals(List.of(self), all(late, ControlMessage.PlayerReady.class));
+        assertEquals(List.of(new ControlMessage.ReadyReset(true)), all(late, ControlMessage.ReadyReset.class));
+
+        var client = new ClientRaceSession(() -> now);
+        for (var message : messages(late.connection())) {
+            if (message instanceof ControlMessage.JoinAccepted accepted) client.applyJoin(accepted);
+            else client.onControl(message);
+        }
+        assertEquals(room.players(), client.players());
+        assertTrue(client.playersNotReady().isEmpty(), "the reset must follow the roster");
+        assertTrue(client.isLocalReady());
+    }
+
+    @Test
+    void aManualOptOutOrARequiredJoinNeverShowsEveryoneReady() throws Exception {
+        Member host = admitOwner();
+        send(host, new ControlMessage.SetReadyRule("AUTO"));
+        Member guest = admit("Guest", dir.resolve("guest"));
+        send(guest, new ControlMessage.SetReady(false));
+        Member late = admit("Late", dir.resolve("late"));
+        var readyPeers = List.of(new ControlMessage.PlayerReady(host.slot(), true),
+                new ControlMessage.PlayerReady(late.slot(), true));
+        assertEquals(readyPeers, all(late, ControlMessage.PlayerReady.class));
+        assertTrue(all(late, ControlMessage.ReadyReset.class).isEmpty());
+        assertFalse(room.isReady(guest.slot()));
+
+        room.onDisconnected(guest.connection());
+        send(host, new ControlMessage.SetReadyRule("REQUIRED"));
+        assertTrue(room.readyToStart());
+        Member again = admit("Guest", dir.resolve("guest"));
+        assertEquals(guest.slot(), again.slot());
+        assertEquals(readyPeers, all(again, ControlMessage.PlayerReady.class));
+        assertTrue(all(again, ControlMessage.ReadyReset.class).isEmpty());
+        assertFalse(room.readyToStart());
     }
 
     @Test

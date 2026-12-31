@@ -1,6 +1,12 @@
 package com.openggf.i18n;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.io.UncheckedIOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -34,6 +40,67 @@ class TestBundledUiCatalogs {
             assertFalse(view.text("settings.unsaved_count", Map.of("count", 2)).isBlank());
             assertTrue(repository.loadedPackCount() <= 2,
                     () -> "Expected only active locale and parent(s) in RAM, got " + repository.loadedPackCount());
+        }
+    }
+
+    @Test
+    void unindexedHostLoadsOnlyTheRequestedChainAndKeepsTranslationChecks(@TempDir Path temp) throws Exception {
+        Path root = Files.createDirectories(temp.resolve("host #1/i18n"));
+        Files.createFile(root.resolve(CatalogRepository.HOST_MARKER));
+        Path source = Files.createDirectories(root.resolve("source"));
+        Path locales = Files.createDirectories(root.resolve("locales"));
+        Files.writeString(source.resolve("100% #1.arb"), """
+                {"@@locale":"en","save":"Save"}
+                """);
+        String stamp = CatalogRepository.directory(root).sourceHash("save");
+        Files.writeString(locales.resolve("es.arb"), """
+                {"@@locale":"es","save":"Guardar","@save":{"x-openggf":{"sourceHash":"%s"}}}
+                """.formatted(stamp));
+        Files.writeString(locales.resolve("es-419.arb"), """
+                {"@@locale":"es-419","@@parents":["es"],"save":"Unstamped"}
+                """);
+        Files.writeString(locales.resolve("fr.arb"), """
+                {"@@locale":"fr","save":"Obsolete","@save":{"x-openggf":{"sourceHash":"old"}}}
+                """);
+
+        try (var loader = new URLClassLoader(new URL[]{root.getParent().toUri().toURL()}, null)) {
+            var repo = CatalogRepository.bundled(loader);
+            assertEquals("Save", repo.view("en", 0).text("save"));
+            assertEquals(0, repo.loadedPackCount());
+            assertEquals(CatalogRepository.directory(root).languages(), repo.languages());
+            assertEquals(0, repo.loadedPackCount());
+            assertEquals("Guardar", repo.view("es-419", 0).text("save"));
+            assertEquals(2, repo.loadedPackCount());
+            assertEquals("Save", repo.view("fr", 0).text("save"));
+            assertEquals(1, repo.loadedPackCount());
+        }
+    }
+
+    @Test
+    void unindexedHostDefersBrokenLocaleDocumentsButDirectoryAuditsStayEager(@TempDir Path temp) throws Exception {
+        Path root = Files.createDirectories(temp.resolve("i18n"));
+        Files.createFile(root.resolve(CatalogRepository.HOST_MARKER));
+        Path source = Files.createDirectories(root.resolve("source")).resolve("core.arb");
+        Files.writeString(source, """
+                {"@@locale":"en","save":"Save"}
+                """);
+        Path locale = Files.createDirectories(root.resolve("locales")).resolve("de.arb");
+        Files.writeString(locale, "{");
+        try (var loader = new URLClassLoader(new URL[]{temp.toUri().toURL()}, null)) {
+            var repo = CatalogRepository.bundled(loader);
+            assertEquals("Save", repo.view("en", 0).text("save"));
+            assertThrows(IllegalArgumentException.class, repo::languages);
+            assertThrows(IllegalArgumentException.class, () -> repo.view("de", 0));
+            assertThrows(IllegalArgumentException.class, repo::validateAll);
+            assertThrows(IllegalArgumentException.class, () -> CatalogRepository.directory(root));
+
+            // A decoder that stops at the JSON object's closing brace would miss this.
+            Files.writeString(locale, "{\"@@locale\":\"de\"}" + " ".repeat(65536));
+            Files.write(locale, new byte[]{(byte) 0xff}, java.nio.file.StandardOpenOption.APPEND);
+            assertThrows(UncheckedIOException.class, () -> repo.view("de", 0));
+            assertThrows(UncheckedIOException.class, repo::languages);
+            Files.write(source, new byte[]{(byte) 0xff});
+            assertThrows(UncheckedIOException.class, () -> CatalogRepository.bundled(loader));
         }
     }
 

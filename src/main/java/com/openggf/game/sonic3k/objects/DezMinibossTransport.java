@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
@@ -60,7 +61,7 @@ final class DezMinibossTransport extends AbstractObjectInstance implements Spawn
             }
             case 1 -> {
                 if(services().gameState().isEndOfLevelActive()) return;
-                state=2; visualControlOwners.acquire(player).setControlLocked(true);
+                state=2; CutsceneControl.lockInput(visualControlOwners.acquire(player));
                 spawnFreeChild(()->new P2Hold(new ObjectSpawn(0,0,0,0,0,false,0)));
                 fromRight=(player.getCentreX()&0xFFFF)>=0x140;
                 walk(player);
@@ -185,7 +186,7 @@ final class DezMinibossTransport extends AbstractObjectInstance implements Spawn
                 ObjectLifetimeOps.deleteNoRespawn(this); return;
             }
             var cpu=p2.getCpuController();
-            if(!initialized) { initialized=true; visualControlOwners.acquire(p2).setControlLocked(true); if(cpu!=null) cpu.clearManualControlTimer(); }
+            if(!initialized) { initialized=true; CutsceneControl.lockInput(visualControlOwners.acquire(p2)); if(cpu!=null) cpu.clearManualControlTimer(); }
             if(!p2.isControlLocked()) {
                 if(cpu!=null) cpu.setController2Input(0,0);
                 ObjectLifetimeOps.deleteNoRespawn(this); return;

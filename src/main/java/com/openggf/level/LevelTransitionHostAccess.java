@@ -1,8 +1,14 @@
 package com.openggf.level;
 
-/** Internal host-loop view of the level-inactive flag, without a pending bonus request. */
+/** Internal host and screen-event access to level transitions. */
 public final class LevelTransitionHostAccess {
     private LevelTransitionHostAccess() { }
+
+    /** Native reloads that scan two disjoint regions of object memory. */
+    public static SeamlessLevelTransitionRequest.Builder withAdditionalObjectOffsetRange(
+            SeamlessLevelTransitionRequest.Builder builder, int start, int endExclusive) {
+        return builder.additionalRomWorldObjectOffsetRange(start, endExclusive);
+    }
 
     /**
      * Whether a transition already in progress freezes the host iteration. A

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.events;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.sonic1.objects.Sonic1EndingSonicObjectInstance;
 import com.openggf.level.objects.ObjectManager;
@@ -91,7 +92,7 @@ class Sonic1EndingEvents extends Sonic1ZoneEvents {
         // ROM GM_Ending init: face left, lock controls, force LEFT input, inertia = -$800.
         for (AbstractPlayableSprite participant : participants(player)) {
             participant.setDirection(Direction.LEFT);
-            participant.setControlLocked(true);
+            CutsceneControl.lockInput(participant);
             participant.setForcedInputMask(AbstractPlayableSprite.INPUT_LEFT);
             participant.setGSpeed((short) -0x800);
         }
@@ -106,7 +107,7 @@ class Sonic1EndingEvents extends Sonic1ZoneEvents {
         // ROM End_MoveSonic state 0 -> 2
         eventRoutine = END_MOVE_RUN_RIGHT;
         for (AbstractPlayableSprite participant : participants(player)) {
-            participant.setControlLocked(true);
+            CutsceneControl.lockInput(participant);
             participant.setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
         }
     }
@@ -128,6 +129,7 @@ class Sonic1EndingEvents extends Sonic1ZoneEvents {
             // suppresses movement and touch, but Sonic_Animate/LoadGfx still
             // run once before End_MoveSon3 replaces the Sonic object.
             participant.setControlLocked(false);
+            CutsceneControl.takingMovement(participant);
             ObjectControlState.nativeBit7FullControl().applyTo(participant);
             int waiting = participant.resolveAnimationId(CanonicalAnimation.WAIT);
             participant.setAnimationId(waiting);
@@ -150,7 +152,7 @@ class Sonic1EndingEvents extends Sonic1ZoneEvents {
             participant.setGSpeed((short) 0);
             participant.setXSpeed((short) 0);
             participant.clearForcedInputMask();
-            participant.setControlLocked(true);
+            CutsceneControl.lockInput(participant);
             participant.setHidden(true);
             // End_MoveSon3 changes obID to EndSonic (sonic.asm:3807-3810).
             // The separate ending object owns presentation now; retire the

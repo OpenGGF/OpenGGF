@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.options;
 
 import com.openggf.audio.GameSound;
 import com.openggf.control.InputHandler;
+import com.openggf.control.TouchControlContext;
 import com.openggf.game.GameServices;
 import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.nativemenu.NativeMenuScreen;
@@ -139,8 +140,8 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen, com.openggf.
         // Player_option, Two_player_items and Sound_test_sound survive a menu reset.
     }
 
-    @Override public boolean touchConfirmUsesFaceButton() {
-        return options.selectedRow() == 2;
+    @Override public TouchControlContext touchContext() {
+        return options.selectedRow() == 2 ? TouchControlContext.SOUND_TEST : TouchControlContext.MENU;
     }
 
     @Override public Tap tapChoice(int x, int y) {
@@ -155,7 +156,7 @@ public final class Sonic2OptionsScreen implements NativeMenuScreen, com.openggf.
             return Tap.SELECTED;
         }
         lastTappedRow = -1;
-        if (touchConfirmUsesFaceButton()) playSoundAndCheckCheats(options.soundTestValue() + 0x80);
+        if (row == 2) playSoundAndCheckCheats(options.soundTestValue() + 0x80);
         else exit = options.confirmCurrentRow();
         return Tap.CONFIRMED;
     }
