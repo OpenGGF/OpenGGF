@@ -11,6 +11,7 @@ from unittest.mock import patch
 import level_report as report
 import level_suite as suite
 import level_sweep as sweep
+import level_transitions as transitions
 
 
 def frame(index, **values):
@@ -277,6 +278,96 @@ class Levels(unittest.TestCase):
         p.write_text(json.dumps(a) + "\n" + json.dumps(b))
         with self.assertRaisesRegex(ValueError, "identical"):
             report.surface(p, allow_refresh_changes=True)
+
+    def transition_batch(self, name, *runs, **settings):
+        directory = self.root / name
+        directory.mkdir()
+        data = dict(version=1, revision="abcd", dirty=False, audio=True, rewind=True, paced=False, java="test", limit=None,
+                    repeat=len(runs), completed=True, cases=suite.cases("openings", "^s2-ehz1-open$", 4),
+                    runs=[dict(capture(directory, r, i + 1), cartridge="test", movie_sha256=None)
+                          for i, r in enumerate(runs)])
+        data.update(settings)
+        suite.write_json(directory / "suite.json", data)
+        return directory
+
+    def test_compares_all_transitions_and_catches_cost_moved_one_frame_earlier(self):
+        old = [frame(0, level_tick=50), frame(1, work_ns=19_000_000),
+               frame(2), frame(3, mode="TITLE_CARD")]
+        new = [frame(0, level_tick=50, work_ns=19_000_000), frame(1),
+               frame(2, texture_bytes=64), frame(3, mode="TITLE_CARD")]
+        a = self.transition_batch("old", old)
+        b = self.transition_batch("new", new, revision="fedc", dirty=True)
+        out = self.root / "compared"
+        transitions.write([a], [b], out, 1)
+        with (out / "changes.csv").open() as stream:
+            reload, title = csv.DictReader(stream)
+        self.assertEqual(("LEVEL", "LEVEL", "1"), tuple(reload[k] for k in ("previous_mode", "mode", "frame")))
+        self.assertEqual("1000000", reload["after_work_ns"])
+        self.assertEqual("19000000", reload["after_other_peak_ns"])
+        self.assertEqual(reload["before_window_work_ns"], reload["after_window_work_ns"])
+        self.assertEqual("1", reload["after_window_misses"])
+        self.assertEqual("TITLE_CARD", title["mode"])
+        self.assertEqual("", title["before_next_start_ns"])
+        self.assertEqual("3", title["window_last"])
+        with (out / "runs.csv").open() as stream:
+            run = next(csv.DictReader(stream))
+            self.assertEqual("1", run["texture_bytes_changed_frames"])
+            self.assertEqual(("abcd", "fedc", "True"), tuple(run[k] for k in (
+                "before_revision", "after_revision", "after_dirty")))
+        with self.assertRaises(FileExistsError):
+            transitions.write([a], [b], out)
+
+    def test_rejects_unmatched_controls_even_outside_transition_windows(self):
+        rows = [frame(i) for i in range(4)]
+        a = self.transition_batch("control", rows, rows)
+        for key in ("rng", "has_player"):
+            changed = [*rows[:-1], frame(3, **{key: 1 if key == "rng" else 0})]
+            b = self.transition_batch(key, rows, changed)
+            with self.assertRaisesRegex(ValueError, "repeat 2"):
+                transitions.compare([a], [b])
+        for option, value in (("jfr", True), ("gpu_frame", 0), ("tasks", {}), ("completed", False), ("rewind", False)):
+            b = self.transition_batch(option, rows, rows, **{option: value})
+            with self.assertRaises(ValueError):
+                transitions.compare([a], [b])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            transitions.compare([a, a], [a])
+        (a / "s2-ehz1-open-r2.csv").write_text("replaced")
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            transitions.compare([a], [a])
+
+    def test_no_demo_transitions_after_title_and_no_silent_loss_of_empty_cases(self):
+        rows = [frame(0, mode="TITLE_SCREEN"), frame(1), frame(2), frame(3, mode="TITLE_CARD")]
+        a = self.transition_batch("control", rows)
+        pairs, events = transitions.compare([a], [a])
+        self.assertEqual([], events)
+        self.assertEqual(0, pairs[0]["changes"])
+
+    def test_identical_states_do_not_hide_a_changed_recording_or_trace_cursor(self):
+        rows = []
+        for i in range(4):
+            row = frame(i, act=i // 2)
+            row.update(measured_frame=row.pop("frame"), trace_index=str(10 + i * 2),
+                       trace_x="100", trace_y="0", frame_ms="1")
+            rows.append({"measured_frame": row.pop("measured_frame"), **row})
+
+        def trace(name, movie):
+            directory = self.transition_batch(name, rows)
+            manifest = directory / "suite.json"
+            data = json.loads(manifest.read_text())
+            data["cases"][0]["kind"] = "trace"
+            data["runs"][0]["movie_sha256"] = movie * 64
+            suite.write_json(manifest, data)
+            return directory
+
+        a = trace("reference", "a")
+        _, changes = transitions.compare([a], [a], 0)
+        self.assertEqual("14", changes[0]["trace_index"])
+        self.assertEqual("", changes[0]["before_other_peak_ns"])
+        with self.assertRaisesRegex(ValueError, "inputs"):
+            transitions.compare([a], [trace("other_movie", "b")])
+        rows[0]["trace_index"] = "11"
+        with self.assertRaisesRegex(ValueError, "inputs"):
+            transitions.compare([a], [trace("other_rows", "a")])
 
     def test_device_recording_excludes_old_frames_and_replays_without_a_phone(self):
         p = self.root / "history.jsonl"
