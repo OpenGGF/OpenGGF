@@ -34,6 +34,8 @@ under the matching area heading; see the
   the right Chaos Emeralds in their proper colours. Thanks to SuperSpongy!
 - The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
   Thanks to MILES for spotting this!
+- The game now creates less temporary data when it swaps out the graphics
+  for one act and loads the next.
 - In **Sonic 2**, rewinding to before the Death Egg Robot stomps or explodes
   now stops the screen shaking. Rewind partway through and the shake lasts
   just as long as it did the first time. Thanks to MILES for reporting this!
@@ -49,8 +51,6 @@ under the matching area heading; see the
   the red frame in widescreen and stay visible when you pause.
   In two-player mode, you no longer see a second set of reels below the machine.
   Thanks to Ralsei peluche for reporting this!
-- The game now creates less temporary data when it swaps out the graphics
-  for one act and loads the next.
 - You and your partners now change back from **Super** or **Hyper** when a
   cutscene takes over. You can't transform or use special moves until you get
   control back. This fixes Sonic missing the Tornado or falling off it at the
