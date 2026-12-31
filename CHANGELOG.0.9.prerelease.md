@@ -7,6 +7,10 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- The special stages in **Sonic 3 & Knuckles**, **Sonic & Knuckles** and
+  the **Blue Spheres** game now fill a wide screen. You can see the chequered
+  ball curving away beneath the stars, with more spheres and rings on either
+  side. The middle of the picture and the way you play stay the same.
 - **Sonic 2**’s special stage can now move smoothly. Pick **S2 Special Stage
   display** in Settings → Display, or press H during a stage to switch at any
   time. **3D (L)** is as blocky as the original, **3D (M)** is finer and

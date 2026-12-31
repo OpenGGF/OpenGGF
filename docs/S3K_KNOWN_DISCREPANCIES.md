@@ -333,6 +333,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 36. [Cutscene control](#cutscene-control) — Engine feature
 37. [Death Egg escape ship on widescreen](#death-egg-escape-ship-on-widescreen) — Engine feature
 38. [Death Egg chest laser on widescreen](#death-egg-chest-laser-on-widescreen) — Engine feature
+39. [Blue Spheres on widescreen](#blue-spheres-on-widescreen) — Engine feature
 
 ---
 
@@ -1650,6 +1651,17 @@ position state stays synchronized to native x/y, without a custom restore hook.
   displayed vertical scroll, eliminating the blank entering frame. Rewind
   re-render restores the displayed mode and intermediate HScroll words.
 
+
+## Blue Spheres on widescreen
+
+**Kind:** Engine feature
+
+The [wide picture](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-on-a-wide-screen)
+continues the stars, ball and grid past both edges. The extra cells only
+draw. When the ROM drops a sphere at its edge, a step of up to 11 dots
+outwards keeps the whole sphere visible without covering a native pixel.
+Messages travel on to the wider edges. The middle 320 columns stay the
+same unless the player moves the counters to the corners.
 
 ## Blue Sphere player projection and shadows (local correction, 2026-10-17)
 

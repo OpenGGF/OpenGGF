@@ -570,6 +570,11 @@ Available presets:
 | `"ULTRA_21_9"` | 528 | Experimental; best-effort coverage |
 | `"SUPER_32_9"` | 800 | Experimental; exploratory coverage |
 
+In **Blue Spheres**, a wider screen shows more of the ball and the stars on
+both sides of the original picture. The sphere and ring counters stay where
+they were on a 4:3 screen. Set `display.hudAnchor` to `"LEFT_EDGE"` to put
+them in the top corners instead. This works in both widescreen draw modes.
+
 ### Same game at every width
 
 Wide screens normally wake objects up across the whole screen, so a 16:9 game plays a

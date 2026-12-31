@@ -1,5 +1,7 @@
 package com.openggf.game.sonic3k.specialstage;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.graphics.GraphicsManager;
@@ -202,6 +204,7 @@ public class Sonic3kSpecialStageRenderer {
     private int[] spritePerspectiveWords = new int[16];
     private int spriteCount;
     private final S3kSpecialStageSpriteLayer spriteLayer = new S3kSpecialStageSpriteLayer();
+    private S3kSpecialStageSides sides;
     private boolean spritePixels;
     private boolean planePixels;
 
@@ -241,6 +244,7 @@ public class Sonic3kSpecialStageRenderer {
 
     void onRenderContextGenerationChanged(Object generation) {
         if (renderContextGeneration != generation) {
+            sides = null;
             renderContextGeneration = generation;
             invalidateStaticGeometry();
         }
@@ -248,6 +252,8 @@ public class Sonic3kSpecialStageRenderer {
 
     void resetStageGeometryCache() {
         spriteLayer.reset();
+        if (sides != null && renderContextGeneration == graphicsManager.getPatternAtlas()) sides.release();
+        sides = null;
         staticGeometryStageGeneration++;
         invalidateStaticGeometry();
     }
@@ -310,14 +316,10 @@ public class Sonic3kSpecialStageRenderer {
 
         spriteLayer.begin(graphicsManager, specialStageViewport.outerOriginX());
         var priorityScope = spriteLayer.priorityScope();
-        S3kSpecialStageRasterClip rasterClip =
-                specialStageViewport.logicalWidth() > SpecialStageViewport.NATIVE_WIDTH
-                        && graphicsManager.getShaderProgram() != null
-                        ? new S3kSpecialStageRasterClip(specialStageViewport)
-                        : null;
-        if (rasterClip != null) {
-            graphicsManager.registerCommand(rasterClip.begin());
-        }
+        int side = specialStageViewport.outerOriginX();
+        if (side > 0 && sides == null) sides = new S3kSpecialStageSides(graphicsManager);
+        int countersOut = side > 0 && "LEFT_EDGE".equals(
+                GameServices.configuration().getString(SonicConfiguration.DISPLAY_HUD_ANCHOR)) ? side : 0;
         boolean savedPriorityShader = graphicsManager.isUseSpritePriorityShader();
         // This layer resolves plane occlusion after SAT ownership on indexed pixels.
         graphicsManager.setUseSpritePriorityShader(false);
@@ -326,14 +328,14 @@ public class Sonic3kSpecialStageRenderer {
             renderBackground(manager, player);
             planePixels = true;
             renderFloor(manager, player);
-            renderHudNumbers(manager);
+            renderHudNumbers(manager, countersOut);
             planePixels = false;
 
             // Render_Sprites: icons/banner bucket 0, tails appendage $100,
             // sidekick body $180, main body $200; then Draw_SSSprites, then
             // Draw_SSShadows (loc_84C2). Earlier opaque SAT pixels win.
             spritePixels = true;
-            renderHud(manager);
+            renderHud(countersOut);
             renderBanner(manager);
             renderPlayers(manager, player);
             renderGridSprites3D(manager, grid, player);
@@ -347,9 +349,6 @@ public class Sonic3kSpecialStageRenderer {
                 try {
                     graphicsManager.endPatternAtlasBatch();
                 } finally {
-                    if (rasterClip != null) {
-                        graphicsManager.registerCommand(rasterClip.end());
-                    }
                     priorityScope.endSubmission();
                     graphicsManager.setUseSpritePriorityShader(savedPriorityShader);
                 }
@@ -386,9 +385,12 @@ public class Sonic3kSpecialStageRenderer {
         if (!artLoaded || getBlueSpherePatternBase <= 0 || bannerMappingData == null) return;
 
         Sonic3kSpecialStageBanner banner = manager.getBanner();
-        if (banner == null || !banner.isVisible()) return;
-
-        int slideOffset = banner.getSlideOffset();
+        if (banner == null) return;
+        int side = specialStageViewport.outerOriginX();
+        if (side == 0 && !banner.isVisible()) return;
+        int slideOffset = side == 0 ? banner.getSlideOffset()
+                : sides.bannerOffset(banner, manager.pacingOwner().captureSamples(), side);
+        if (slideOffset < 0) return;
         // Banner center Y: VDP 0xE8 = screen 0xE8-128 = 104
         int centerY = 104;
 
@@ -465,25 +467,25 @@ public class Sonic3kSpecialStageRenderer {
         }
     }
 
-    private void renderHud(Sonic3kSpecialStageManager manager) {
+    private void renderHud(int out) {
         if (!artLoaded) return;
 
         graphicsManager.beginPatternBatch();
 
         // Render icons on top (VDP sprites — in front of plane tiles)
         if (iconsPatternBase > 0) {
-            renderHudIcon(72, 8, 0);   // Sphere icon
-            renderHudIcon(224, 8, 9);  // Ring icon
+            renderHudIcon(72 - out, 8, 0);   // Sphere icon
+            renderHudIcon(224 + out, 8, 9);  // Ring icon
         }
 
         graphicsManager.flushPatternBatch();
     }
 
-    private void renderHudNumbers(Sonic3kSpecialStageManager manager) {
+    private void renderHudNumbers(Sonic3kSpecialStageManager manager, int out) {
         if (!artLoaded || digitsPatternBase <= 0) return;
         graphicsManager.beginPatternBatch();
-        renderThreeDigitNumber(manager.getSpheresLeft(), 16, 8);
-        renderThreeDigitNumber(manager.getRingsCollected(), 240, 8);
+        renderThreeDigitNumber(manager.getSpheresLeft(), 16 - out, 8);
+        renderThreeDigitNumber(manager.getRingsCollected(), 240 + out, 8);
         graphicsManager.flushPatternBatch();
     }
 
@@ -612,9 +614,10 @@ public class Sonic3kSpecialStageRenderer {
 
         graphicsManager.beginPatternBatch();
 
-        // Render visible viewport (40x28 tiles + 1 extra for sub-tile scroll)
+        // The star plane wraps continuously, with an extra tile for sub-tile scroll.
+        int columns = Math.ceilDiv(specialStageViewport.outerOriginX(), TILE_SIZE);
         for (int sy = 0; sy <= SCREEN_TILES_Y; sy++) {
-            for (int sx = 0; sx <= SCREEN_TILES_X; sx++) {
+            for (int sx = -columns; sx <= SCREEN_TILES_X + columns; sx++) {
                 // Map screen tile to plane tile with scroll wrapping
                 int planeX = ((sx + hScrollTile) % BG_PLANE_W + BG_PLANE_W) % BG_PLANE_W;
                 int planeY = ((sy + vScrollTile) % BG_PLANE_H + BG_PLANE_H) % BG_PLANE_H;
@@ -848,6 +851,20 @@ public class Sonic3kSpecialStageRenderer {
             }
         }
 
+        int columns = Math.ceilDiv(specialStageViewport.outerOriginX(), TILE_SIZE);
+        if (columns > 0) {
+            int[] map = sides.floor(floorFrame, columns);
+            reusableDesc.set(unpackDescriptorWord(floorGeometry[0]) & 0xE000);
+            int i = 0;
+            for (int col = 0; col < columns; col++) {
+                for (int row = 0; row < SCREEN_TILES_Y; row++) {
+                    int left = map[i++], right = map[i++];
+                    if (left != 0) renderNativePattern(left, reusableDesc, -(col + 1) * TILE_SIZE, row * TILE_SIZE);
+                    if (right != 0) renderNativePattern(right, reusableDesc, SCREEN_WIDTH + col * TILE_SIZE, row * TILE_SIZE);
+                }
+            }
+        }
+
         graphicsManager.flushPatternBatch();
     }
 
@@ -966,6 +983,20 @@ public class Sonic3kSpecialStageRenderer {
             d5 = (d5 + dir[4]) & dir[5];
         }
 
+        int nativeCount = spriteCount;
+        int side = specialStageViewport.outerOriginX();
+        if (side > 0 && perspFrameOffset >= 0) {
+            // word_98B0 (sonic3k.asm:12265-12296) puts the runner at column 8,
+            // row 6. Continue in the same two grid directions past the table.
+            int across = (axisBit6 ? yPos : xPos) >> 8;
+            for (var cell : sides.cells(animFrame)) {
+                if (cell.x() < -side - 16 || cell.x() >= SCREEN_WIDTH + side + 16) continue;
+                int col = across + dir[2] * cell.across(), row = d1 + dir[4] * cell.ahead();
+                int type = axisBit6 ? grid.getCell(row, col) : grid.getCell(col, row);
+                if (type != CELL_EMPTY) appendSprite(type, cell.outsideX(type), cell.y(), cell.size(), cell.priorityWord());
+            }
+        }
+
         // Apply fly-away effect during clear sequence
         // ROM: Draw_SSSprite_FlyAway modifies sprite positions:
         //   Y -= clearTimer (sprites fly upward)
@@ -974,6 +1005,7 @@ public class Sonic3kSpecialStageRenderer {
 
         graphicsManager.beginPatternBatch();
         for (int i = 0; i < spriteCount; i++) {
+            if (i == nativeCount) spriteLayer.sidesOnly(true);
             int sx = spriteScreenXs[i];
             int sy = spriteScreenYs[i];
             if (clearTimer > 0) {
@@ -983,6 +1015,7 @@ public class Sonic3kSpecialStageRenderer {
             renderPerspectiveSprite(spriteCellTypes[i], sx, sy, spriteSizeIndices[i], ringAnim,
                     spritePerspectiveWords[i]);
         }
+        spriteLayer.sidesOnly(false);
 
         graphicsManager.flushPatternBatch();
     }

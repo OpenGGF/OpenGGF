@@ -1,6 +1,7 @@
 package com.openggf.widescreen;
 
 import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2MovieLoader;
 import com.openggf.game.GameServices;
@@ -27,12 +28,7 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Checks the native boss-room crop in widescreen and verifies that Blue Spheres clips its sub-tile scrolling
- * background strictly to the centred 320px native raster in widescreen, leaving
- * clean black pillarbox margins with no 8-pixel blue right-edge strip (straight
- * or turning) while keeping native 320px unchanged.
- */
+/** Native boss-room crops and Blue Spheres' scrolling edges in real gameplay. */
 @Isolated
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kWidescreenRightEdge {
@@ -141,19 +137,19 @@ class TestS3kWidescreenRightEdge {
     }
 
     @Test
-    void blueSpheresClipsStarfieldToCentred320pxRasterInWidescreen() throws Exception {
+    void blueSpheresKeepsTheNativePictureAndFillsBothSidesEvenWhileTurning() throws Exception {
         Path rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
-        StringBuilder failures = new StringBuilder();
-        var upAndRight = new com.openggf.debug.playback.Bk2FrameInput(
-                0,
-                com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP
-                        | com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT,
-                0, false, 0, 0, false, false, false, false, false, false, "");
+        RgbaImage nativeStraight = null, nativeTurn = null;
+        var upAndRight = new Bk2FrameInput(0,
+                AbstractPlayableSprite.INPUT_UP | AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
 
-        for (int width : new int[]{320, 400, 528, 800}) {
+        for (int width : new int[]{320, 352, 400, 528, 800}) {
             var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off",
-                    null, null, null, null, false, false);
+                    null, null, null, null, false, false, null, null, false, null, false, false,
+                    width == 528 ? "NATIVE" : "EDGE", "NORMAL");
             try (var session = new GameplayCaptureSession(settings)) {
+                var config = GameServices.configuration();
+                config.setSessionOverride(SonicConfiguration.DISPLAY_HUD_ANCHOR, "DEFAULT");
                 session.boot(rom, 0, 0, settings);
                 session.loop().enterSpecialStage();
                 // Step past entry fade-in while facing straight (hScrollPx == 0).
@@ -164,20 +160,8 @@ class TestS3kWidescreenRightEdge {
                 RgbaImage straight = session.render();
                 saveIfRequested("s3k-bluespheres-" + width + "-straight.png", straight);
 
-                int ox = (width - 320) / 2;
-                if (ox > 0) {
-                    int leftNonBlack = countNonBlack(straight, 0, ox);
-                    int rightNonBlack = countNonBlack(straight, ox + 320, width);
-                    if (leftNonBlack > 0 || rightNonBlack > 0) {
-                        failures.append(String.format(
-                                "Blue Spheres straight width=%d: leftNonBlack=%d rightNonBlack=%d (x=%d..%d sample=#%06X)%n",
-                                width, leftNonBlack, rightNonBlack, ox + 320, Math.min(width, ox + 328) - 1,
-                                rgb(straight, ox + 322, 40)));
-                    }
-                    // Verify the native 320px stage itself still rendered blue sky inside the box.
-                    assertTrue(countNonBlack(straight, ox, ox + 320) > 20_000,
-                            "Expected visible Blue Spheres playfield inside 320px box at width=" + width);
-                }
+                if (width == 320) nativeStraight = straight;
+                else checkWiderPicture(nativeStraight, straight);
 
                 // Drive forward and turn so both VScroll and HScroll change actively.
                 Sonic3kSpecialStageManager manager =
@@ -197,35 +181,47 @@ class TestS3kWidescreenRightEdge {
 
                 RgbaImage turning = session.render();
                 saveIfRequested("s3k-bluespheres-" + width + "-turning.png", turning);
-                if (ox > 0) {
-                    int leftNonBlack = countNonBlack(turning, 0, ox);
-                    int rightNonBlack = countNonBlack(turning, ox + 320, width);
-                    if (leftNonBlack > 0 || rightNonBlack > 0) {
-                        failures.append(String.format(
-                                "Blue Spheres turning width=%d: leftNonBlack=%d rightNonBlack=%d (leftSample=#%06X rightSample=#%06X)%n",
-                                width, leftNonBlack, rightNonBlack,
-                                rgb(turning, ox - 1, 40), rgb(turning, ox + 320, 40)));
-                    }
-                }
+                if (width == 320) nativeTurn = turning;
+                else checkWiderPicture(nativeTurn, turning);
+
+                config.setSessionOverride(SonicConfiguration.DISPLAY_HUD_ANCHOR, "LEFT_EDGE");
+                checkCounterMove(turning, session.render());
             }
         }
-        assertTrue(failures.isEmpty(), "S3K Blue Spheres leaked pixels outside 320px box:\n" + failures);
     }
 
-    private static int countNonBlack(RgbaImage img, int x0, int x1) {
-        int count = 0;
-        for (int y = 0; y < img.height(); y++) {
-            for (int x = x0; x < x1; x++) {
-                if (rgb(img, x, y) != 0x000000) {
-                    count++;
-                }
+    private static void checkWiderPicture(RgbaImage original, RgbaImage wide) {
+        int side = (wide.width() - original.width()) / 2;
+        int left = 0, right = 0, leftJoin = 0, rightJoin = 0;
+        for (int y = 0; y < original.height(); y++) {
+            int src = y * original.width(), dest = y * wide.width();
+            assertTrue(Arrays.equals(original.pixels(), src, src + 320, wide.pixels(), dest + side, dest + side + 320),
+                    "native picture changed on line " + y + " at width " + wide.width());
+            if (wide.argb(side - 1, y) == original.argb(0, y)) leftJoin++;
+            if (wide.argb(side + 320, y) == original.argb(319, y)) rightJoin++;
+            for (int x = 0; x < side; x++) {
+                if ((wide.argb(x, y) & 0xFFFFFF) != 0) left++;
+                if ((wide.argb(wide.width() - 1 - x, y) & 0xFFFFFF) != 0) right++;
             }
         }
-        return count;
+        assertTrue(Math.min(left, right) > side * 200, "black bars or missing tiles at width " + wide.width());
+        // A sky-only extension also fills both sides, but would miss the lower 160 lines here.
+        assertTrue(Math.min(leftJoin, rightJoin) > 160, "checkerboard missing at width " + wide.width());
     }
 
-    private static int rgb(RgbaImage img, int x, int y) {
-        return img.argb(x, y) & 0xFFFFFF;
+    private static void checkCounterMove(RgbaImage centred, RgbaImage corners) {
+        int width = centred.width(), side = (width - 320) / 2;
+        int left = 0, right = 0;
+        for (int y = 0; y < centred.height(); y++) for (int x = 0; x < width; x++) {
+            if (centred.argb(x, y) == corners.argb(x, y)) continue;
+            int d = Math.min(x, width - 1 - x);
+            assertTrue(y >= 8 && y < 32 && (d >= 16 && d < 96 || d >= side + 16 && d < side + 96),
+                    "picture changed outside the counters at " + x + "," + y);
+            if (x < width / 2) left++;
+            else right++;
+        }
+        if (side == 0) assertEquals(0, left + right);
+        else assertTrue(Math.min(left, right) > 500, "both counters should move at width " + width);
     }
 
     private static void saveIfRequested(String name, RgbaImage img) throws Exception {

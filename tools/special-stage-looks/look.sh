@@ -1,6 +1,6 @@
 #!/bin/bash
-# Purpose: compile, film and check Sonic 2's special stage displays in seconds, without Maven.
-# Inputs: one Maven compile of this worktree, and the Sonic 2 ROM the Maven queue already finds.
+# Purpose: compile, film and check Sonic 2 and Blue Spheres special stage displays in seconds, without Maven.
+# Inputs: one Maven compile of this worktree, and the corresponding ROM the Maven queue already finds.
 # Origin: issue #1718. Run it from the worktree's root.
 #
 #   look.sh build                          compile the special stage and its tools
@@ -10,7 +10,10 @@
 #   look.sh film OPTIONS                   film a stage; SpecialStageLookCaptureTool lists the options
 #   look.sh cameras                        after a change to the pipe: the table that joins the wide original's sides on
 #
-# DISPLAY is a value of display.s2SpecialStage, such as 3D_HIGH or MODERN.
+# DISPLAY is a value of display.s2SpecialStage, such as 3D_HIGH or MODERN. For Blue Spheres use:
+#   look.sh film --recording src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/ss \
+#     --rows 160-540 --size 800x448 --out target/look-spheres
+# That compares the original's 320 columns with the wide picture from the same run.
 OUT=${LOOK_CLASSES:-target/look-classes}; CP=target/look-cp.txt; TRACES=src/test/resources/traces/s2
 RUN=$TRACES/runs/s2-sonic-tails-complete-emeralds; STAGE1=$TRACES/special_stage
 [ -d target/classes/com/openggf ] || { echo "Compile once first: python3 tools/testing/maven_queue.py -Dmse=off compile"; exit 1; }
@@ -21,10 +24,12 @@ CLASSPATH_="$OUT:src/main/resources:target/classes:$(cat $CP)"
 
 run() { # ES or desktop GL, class, arguments
   local api=$1; shift
-  agent-run --cores 3 --mem 640M --vram 256M --est "${TAKES:-8s}" --label "Half-pipe displays" -- \
-    java -Xmx900m -XX:ActiveProcessorCount=3 --enable-native-access=ALL-UNNAMED -Dopenggf.headless.gl=surfaceless-egl \
+  agent-run --cores 4 --mem 768M --vram 320M --est "${TAKES:-15s}" --label "Special stage displays" -- \
+    env -u DISPLAY -u WAYLAND_DISPLAY java -Xmx900m -XX:ActiveProcessorCount=3 --enable-native-access=ALL-UNNAMED \
+    -Dopenggf.headless.gl=surfaceless-egl \
     -Dopenggf.headless.egl.api="$api" -cp "$CLASSPATH_" "$@" 2>&1 \
     | grep -v "^WARNING\|^INFO\|^Picked up\|^[A-Z][a-z][a-z] [0-9]*, 20\|^agent-run: requested\|SmpsPhysicalDevice\|^$"
+  return "${PIPESTATUS[0]}"
 }
 film() { run desktop com.openggf.tools.SpecialStageLookCaptureTool "$@"; }
 stills() { # folder, recording, rows, view, size
@@ -35,7 +40,7 @@ case "$1" in
   build)
     mkdir -p $OUT
     javac -proc:none -nowarn -d $OUT -cp "target/classes:$(cat $CP)" \
-      $(find src/main/java/com/openggf/game/sonic2/specialstage -name '*.java') src/main/java/com/openggf/tools/SpecialStage*.java \
+      $(find src/main/java/com/openggf/game/{sonic2,sonic3k}/specialstage -name '*.java') src/main/java/com/openggf/tools/SpecialStage*.java \
       src/test/java/com/openggf/desktop/LwjglGlesDriver.java src/test/java/com/openggf/tools/PresentationOffscreenTestContext.java \
       src/test/java/com/openggf/tools/HalfpipeLookCheck.java 2>&1 | grep -v "^Note:\|^Picked up"
     exit "${PIPESTATUS[0]}" ;;
@@ -67,7 +72,7 @@ case "$1" in
     wait
     ls "$work"/*.png ;;
   check)
-    work=target/look-check; rm -rf "$work"; mkdir -p "$work"; bad=0
+    work=target/look-check; rm -rf target/look-check; mkdir -p "$work"; bad=0
     for api in desktop es; do run $api com.openggf.tools.HalfpipeLookCheck > "$work/$api.txt" & done
     film --recording $STAGE1 --display ORIGINAL --view display --size 320x224 --no-video --states --out "$work/original" > "$work/original.txt" &
     film --recording $STAGE1 --display ORIGINAL --display 3D_LOW --display 3D_MEDIUM --display 3D_HIGH --display MODERN --swap 45 \
@@ -88,5 +93,5 @@ case "$1" in
     done
     film --recording $STAGE1 --view display --size 2560x1440 --no-video --timings --rows 2200-3100 --swap 45 --out "$work/time" | grep "switches"
     exit $bad ;;
-  *) sed -n 2,13p "$0"; exit 1 ;;
+  *) sed -n 2,16p "$0"; exit 1 ;;
 esac

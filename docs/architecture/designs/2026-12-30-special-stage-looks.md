@@ -2,6 +2,8 @@
 
 Issue [#1718](https://github.com/OpenGGF/OpenGGF/issues/1718). Status on
 31 December 2026: Sonic 2's special stage has a setting with five displays.
+The [original Blue Spheres stage](#blue-spheres-on-a-wide-screen) now fills
+a wide screen too.
 
 | Setting | What it shows |
 | --- | --- |
@@ -209,12 +211,65 @@ its own geometry, shaders and lettering in `look/modern`.
   pictures. `ModernLook.Detail` can also do with less smoothing or without the glow, if a
   phone turns out to need that.
 
+## Blue Spheres on a wide screen
+
+The runners give away the camera. `sub_953E (sonic3k.asm:11923-11944)` puts
+the centre of the ball $980 below the camera and $100 ahead.
+`sub_950C (sonic3k.asm:11903-11917)` and `sub_A206 (sonic3k.asm:13411-13431)`
+pitch the view down 45°. The focal length is $100 and the picture is centred
+on (160, 112). The runners stand at radius $800, as in
+`loc_9010 (sonic3k.asm:11471-11477)`.
+
+`S3kSpecialStageBall` uses that camera in both directions.
+
+- **Placing a sphere.** Each column is five degrees of latitude across the
+  ball and each row five degrees of longitude ahead. The sphere centres are
+  8.06 units of $100 from the middle, just above the surface. Those dimensions
+  come from the pictures. Swapping latitude and longitude missed by 10.74
+  dots on average. With latitude across, the mean distance to the centre of
+  a ROM pixel is 0.405 dots and the worst is 0.704. All 1,588 nonzero entries
+  across 23 tables agree on depth and row. The only horizontal differences
+  are 145 ties at exactly x = 160, where the ROM sometimes takes column 159.
+  The original still draws its sprites straight from the tables.
+- **Finding the floor colour.** Cast a ray through each dot, take its first
+  intersection with the ball and undo the turn. Sampling half a dot across
+  and 5/16 down gives the same palette index as the ROM at 641,660 of 645,120
+  dots across the nine maps. The two rolling pictures use all eight indices
+  that `Rotate_SSPal (sonic3k.asm:11053-11079)` cycles. The seven turn pictures
+  use just two. Comparing the columns either side of each join at every
+  palette step, at most five of the 224 lines change colour.
+- **Drawing only the sides.** The 320 original columns keep their ROM tiles.
+  The renderer makes the extra tiles in memory as each picture first appears.
+  Identical tiles share an atlas slot across all nine pictures. The stars wrap,
+  the floor hides the far side of the ball and the extra cells use the same
+  grid, sprite mappings and movement on a clear. Where the ROM drops a whole
+  sphere at the old edge, the first step outside moves it just far enough to
+  show it whole, up to 11 dots. The two halves of each message keep going
+  at 16 dots per update until they leave the wider picture. PERFECT has only
+  one update between taking the last ring and reaching the old edge on entry.
+
+`TestSonic3kSpecialStageWidescreen` measures the camera and the joins against
+the ROM. `TestS3kWidescreenRightEdge` compares the actual pictures at all five
+widths and checks both positions of the counters.
+
 ## Try it
 
 Choose **Settings → Display → Picture → S2 Special Stage display**, or press H during a
 stage. `tools/special-stage-looks/look.sh film` films any part of a recorded stage as
 one display or two side by side, also with another team or a mod's characters, and
 `look.sh check` runs the checks above in about a minute.
+
+For Blue Spheres, give the tool a recorded stage from a run. This films the
+same ticks twice, with the original 320 columns on the left and the wider
+view on the right. Use `--size 1056x448` for 21:9 or `1600x448` for 32:9.
+Add `--hud-edge` to move the counters out to the corners.
+
+```bash
+tools/special-stage-looks/look.sh build
+tools/special-stage-looks/look.sh film \
+  --recording src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/ss \
+  --rows 165-644 --size 800x448 --out target/look-spheres
+```
 
 ## The prototypes
 
@@ -253,6 +308,5 @@ display from the best parts of all six:
   picture, of the 16.7 ms that 60 a second allows, and the plain 3D track 12. Drawing at
   75% of the width and height takes 6 to 8. Modern has yet to be timed on a phone.
 - Competition's special stage has a renderer of its own for its split screen, and always
-  shows the original pictures. Sonic 1's maze and Sonic 3's spheres have no displays yet.
-  The same split into tick, motion, frame and look should suit the spheres, but only the
-  half-pipe has been built.
+  shows the original pictures. Sonic 1's maze and Sonic 3's spheres still have
+  only the original display.
