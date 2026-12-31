@@ -300,7 +300,8 @@ final class GameLoopSpecialStageLifecycle {
         }
 
         // Start fade-to-white, then show results when complete
-        startSpecialStageWhiteout(host.activeProvider(), fadeManager, host::doEnterResultsScreen, false);
+        SpecialStageTransitionSupport.startWhiteout(host, host.activeProvider(), fadeManager,
+                host::doEnterResultsScreen, false);
 
         LOGGER.info("DEBUG: Starting fade-to-white to exit Special Stage");
     }
@@ -518,23 +519,11 @@ final class GameLoopSpecialStageLifecycle {
             // that pair; it never transfers. Vint_Fade (s2.asm:1068-1070) does
             // not call ProcessDMAQueue either, so nothing drains between the
             // mode change and the clear.
-            startSpecialStageWhiteout(ssProvider, fadeManager, host::doEnterResultsScreen, true);
+            SpecialStageTransitionSupport.startWhiteout(host, ssProvider, fadeManager,
+                    host::doEnterResultsScreen, true);
         }
 
         LOGGER.info("Starting fade-to-white to exit Special Stage");
-    }
-
-    private void startSpecialStageWhiteout(SpecialStageProvider provider, FadeManager fade,
-                                           Runnable completion, boolean afterFadeTick) {
-        var context = host.resolvedGameplayContext();
-        if (provider instanceof NativeSpecialStageResultsSetup setup) {
-            GameLoopPlcLifecycle.startCountedWhiteout(context, fade, completion,
-                    setup.whiteoutPassesPerChannel(), afterFadeTick);
-        } else if (afterFadeTick) {
-            GameLoopPlcLifecycle.startToWhiteAfterFrameFadeTick(context, fade, completion);
-        } else {
-            GameLoopPlcLifecycle.startToWhite(context, fade, completion);
-        }
     }
 
     Integer recordedSpecialStageIdentity(GameMode observedMode) {
@@ -645,8 +634,8 @@ final class GameLoopSpecialStageLifecycle {
             var provider = host.activeProvider();
             // Results_MainLoop (Special Stage/Main.asm:373-402) services
             // its VSync before .Done starts FadeToWhite.
-            startSpecialStageWhiteout(provider, fadeManager, () -> resultsExitFadeCompleted = true,
-                    provider instanceof NativeSpecialStageResultsSetup);
+            SpecialStageTransitionSupport.startWhiteout(host, provider, fadeManager,
+                    () -> resultsExitFadeCompleted = true, provider instanceof NativeSpecialStageResultsSetup);
         } else {
             GameLoopPlcLifecycle.startToBlack(host.resolvedGameplayContext(), fadeManager,
                     () -> resultsExitFadeCompleted = true);
