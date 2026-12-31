@@ -46,7 +46,8 @@ final class Lettering {
             int ink = switch (tip) {
                 case GOLD, TAP, SECRET, FOIL, RING -> GOLD;
                 case FLEE, AGAIN, LOCKED, DODGE -> RED;
-                case CAUGHT -> GREEN;
+                case CAUGHT, SNAP, FITTING -> GREEN;
+                case BAIT -> GOLD;
                 default -> TEXT;
             };
             tips[tip.ordinal()] = badge(strip, messages.text("tip." + tip.name().toLowerCase(Locale.ROOT)), "", ink);

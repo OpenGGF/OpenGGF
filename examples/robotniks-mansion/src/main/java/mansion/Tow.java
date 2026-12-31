@@ -28,12 +28,13 @@ final class Tow {
         target = 62 * UNIT;
     }
 
-    void step(int age, int lean, boolean spinningFree) {
+    void step(int age, int lean, boolean spinningFree, boolean extraGrip) {
         if (spinningFree) lean = 0;
         if (lean > 0) releaseGrace = 7;
         else if (lean < 0) releaseGrace = 0;
         else if (releaseGrace > 0) releaseGrace--;
-        grip = Math.clamp(grip + (lean > 0 ? 2 : lean < 0 ? -7 : -4), 0, MAX_GRIP);
+        int gain = extraGrip ? 4 : 2;
+        grip = Math.clamp(grip + (lean > 0 ? gain : lean < 0 ? -7 : -4), 0, MAX_GRIP + (extraGrip ? 4 : 0));
         // The guest braces once as it feels the line winding in. This
         // second kick is provoked by actual ground gained, never a timer.
         if (!countered && counter > 0 && ground >= target / 3) {

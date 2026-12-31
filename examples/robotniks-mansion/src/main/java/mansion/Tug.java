@@ -49,6 +49,10 @@ final class Tug {
     final Volley volley = new Volley();
     int hits, needed, misses, strain, stun, goldAge, focus, temper;
     boolean lesson, close, gold, lid, key, stand;
+    Fitting fitting;
+    Trick device;
+    boolean clean, trick, guarded;
+    int springX, spark;
     int steady, charge;
     int tread;
     boolean dragged;
@@ -58,7 +62,8 @@ final class Tug {
 
     void hide(Room room, Guest kind, int hidingPlace, boolean gentle, int gear, boolean covered) {
         guest = kind;
-        stand = room == Room.CLOAK && kind == Guest.SCARF;
+        device = Trick.in(room, kind);
+        stand = device == Trick.UMBRELLA;
         home = x = hidingPlace;
         y = 123;
         lesson = gentle;
@@ -70,12 +75,24 @@ final class Tug {
         key = covered && guest == Guest.CLOCK;
         hits = misses = strain = stun = goldAge = temper = 0;
         close = gold = false;
+        trick = false;
+        spark = 0;
+        equip(Fitting.BARE);
         steady = tread = 0;
         dragged = false;
         passed = false;
         needed = lid ? 1 : key ? 2 : guest.pulls;
         enter(Phase.HIDDEN);
     }
+
+    void equip(Fitting part) {
+        fitting = part;
+        guarded = part == Fitting.HAT;
+        clean = !guarded;
+    }
+
+    int releaseTime() { return RELEASE_WINDOW + (fitting == Fitting.POT ? 32 : 0); }
+    int perfectTime() { return fitting == Fitting.FORK ? 36 : fitting == Fitting.POT ? 12 : 20; }
 
     boolean obstacle() { return lid || key; }
     boolean chorus() { return guest == Guest.CLOCK && !key && hits == needed - 1; }
@@ -154,6 +171,7 @@ final class Tug {
         int previous = sonic;
         age++;
         if (stun > 0) stun--;
+        if (spark > 0) spark--;
         switch (phase) {
             case PEEK -> {
                 // First the eyes, then the whole guest. It gets right up to the lens.
@@ -171,8 +189,9 @@ final class Tug {
                     }
                     close = age >= charge;
                     gold = close;
+                    trick = guest == Guest.PORTER && !close;
                     enter(Phase.FLASH);
-                } else if (!lesson && age > charge + RELEASE_WINDOW) {
+                } else if (!lesson && age > charge + releaseTime()) {
                     enter(Phase.ESCAPED);
                 }
             }
@@ -209,14 +228,20 @@ final class Tug {
                 boolean done = volley.step(this, horizontal);
                 x += Math.clamp(volley.perch(this, length()) - x, -6, 6);
                 y = ease(startY, 94 + Math.abs(age % 42 - 21) / 2, age, 17);
-                if (stand && volley.crash && Umbrella.under(volley.shots[0].target)) {
-                    // A hit cancels the throw before impact. Only a clean
-                    // landing on the brass plate can spring the umbrella.
-                    passed = true;
-                    goldAge = 0;
-                    side = sonic < Umbrella.X ? 1 : -1;
-                    enter(Phase.SNAG);
-                } else if (done) {
+                if (volley.hurt != 0) clean = false;
+                if (volley.tripped(this)) {
+                    spark = 42;
+                    springX = volley.plate;
+                    if (stand || device == Trick.SUDS || device == Trick.BELL) {
+                        // These three give the player a free opening, even
+                        // at a wall. Keep the boss's other trials intact.
+                        passed = true;
+                        goldAge = 0;
+                        side = sonic < springX ? 1 : -1;
+                        enter(Phase.SNAG);
+                    } else trick = true;
+                }
+                if (done && phase == Phase.DODGE) {
                     passed = true;
                     startPull();
                 }
@@ -224,15 +249,18 @@ final class Tug {
             case SNAG -> {
                 // The hooked scarf buys one free opening. Waiting it out
                 // costs no ring, no heave and no second throw on a slip.
-                sonic = ease(crossFrom, Umbrella.X - side * 64, age, Umbrella.TAUT);
-                x = ease(startX, Umbrella.X + side * 42, age, 16)
+                sonic = ease(crossFrom, springX - side * 64, age, Umbrella.TAUT);
+                x = ease(startX, springX + side * 42, age, 16)
                         + side * ease(0, 15, age - 16, 8);
                 y = ease(startY, 92, age, 24) - arc(Math.min(age, 24), 24, 26);
                 if (canHeave()) {
                     x += side * RoomView.wave(age, 18, 3);
                     y += RoomView.wave(age, 27, 3);
                     goldAge++;
-                    if (pressed && goldAge > 1) heave(needed);
+                    if (pressed && goldAge > 1) {
+                        trick = true;
+                        heave(device == Trick.BELL ? hits + 1 : needed);
+                    }
                     else if (goldAge >= Umbrella.WINDOW) startPull();
                 }
             }
@@ -331,6 +359,8 @@ final class Tug {
     private void prepare() {
         steady = 0;
         if (passed) startPull();
+        else if (trick && (hits == 2 && (device == Trick.BOOK || device == Trick.VALVE)
+                || hits == 3 && (device == Trick.LID || device == Trick.NOTES))) startPull();
         else if (volley.start(this, length())) enter(Phase.DODGE);
         else if (chorus()) enter(Phase.CHORUS);
         else if (guest == Guest.FOLIO && hits != 1 || guest == Guest.CLOCK && !key && hits == 1)
@@ -352,7 +382,7 @@ final class Tug {
     }
 
     private void pull(int horizontal, boolean pressed) {
-        tow.step(age, -side * horizontal, stun > 0);
+        tow.step(age, -side * horizontal, stun > 0, fitting == Fitting.SOCK);
         sonic = tow.player(side);
         x = tow.guest(side);
         int floatY = 100 + Math.abs((age % 32) - 16) / 2;
@@ -366,7 +396,10 @@ final class Tug {
                 return;
             }
             // A premature jab coasts on the freewheel and gives up ground.
-            if (!lesson) stun = FREEWHEEL;
+            if (!lesson) {
+                clean = false;
+                stun = fitting == Fitting.FORK ? 2 * FREEWHEEL : FREEWHEEL;
+            }
         }
         if (!lesson && (goldAge >= window() || age >= 180 && !canHeave())) slip();
     }
@@ -374,13 +407,14 @@ final class Tug {
     private void heave(int count) {
         hits = count;
         passed = false;
-        if (goldAge > 20) gold = false;
+        if (goldAge > perfectTime()) gold = false;
         if (strain > 0) strain--;
         enter(Phase.HEAVE);
     }
 
     private void slip() {
         misses++;
+        clean = false;
         gold = false;
         if (misses > 1 || !close) strain++;
         enter(Phase.SLIP);

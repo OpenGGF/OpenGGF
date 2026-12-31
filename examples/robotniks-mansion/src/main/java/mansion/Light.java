@@ -41,7 +41,7 @@ final class Light {
     static boolean on(House h, int x) {
         if (h.lit()) return true;
         var t = h.tug;
-        return t.phase == POP && h.page != House.Page.ENCORE && h.journal.step + 1 == h.place().end
+        return t.phase == POP && h.page != House.Page.ENCORE && h.journal.progress(h.place()) + 1 == h.place().end
                 && t.age >= 8 && Math.abs(h.x - x) <= (t.age - 8) * 13 + 32;
     }
 

@@ -16,11 +16,11 @@ final class Pages {
     private final House h;
     private final RoomView room;
     private final String[] story = new String[House.Line.values().length];
-    private final String[] places, sticker, clue, note;
+    private final String[] places, sticker, clue, note, feat;
     private final String[] pause = {"ui.return", "ui.map", "ui.book", "ui.lab", "ui.how", "ui.title"};
     private final String[] prologue = {"ui.return", "ui.skip", "ui.how", "ui.title"};
     private final String[] title = {"ui.continue", "ui.new", "ui.how", "ui.exit"};
-    private final String[] lab = {"ui.map", "ui.fit", "ui.book", "ui.title"};
+    private final String[] lab = {"ui.map", "ui.fit", "ui.book", "fit.title", "ui.title"};
     private final String[] help = {"help.hide", "help.pull", "help.incoming", "help.seek"};
     private final String[] lessons = {"help.hide_body", "help.pull_body", "help.incoming_body", "help.seek_body"};
     private final String[] results = {"ui.lab", "ui.book", "ui.title"};
@@ -37,6 +37,7 @@ final class Pages {
         sticker = stickerIds("sticker.");
         clue = stickerIds("clue.");
         note = stickerIds("note.");
+        feat = stickerIds("feat.");
     }
 
     private String[] stickerIds(String prefix) {
@@ -64,7 +65,9 @@ final class Pages {
             }
             case MAP -> map(c, m);
             case LAB -> kitchen(c, m, true);
+            case FITTINGS -> fittings(c, m);
             case BOOK -> book(c, m);
+            case CHALLENGE -> challenge(c, m);
             case RESULTS -> results(c, m);
             case PHOTO -> snapshot(c, m);
             case HOW -> instruction(c, m);
@@ -278,9 +281,9 @@ final class Pages {
         l.number(c, h.journal.bolts(), m + side - 27, 17);
         l.words("#/5").centre(c, m + side - 14, 17, 16, l.quiet);
         // On a tablet, give the controls the two corners. Put Tails'
-        // advice above the bench and the four choices between the pads.
+        // advice above the bench and the choices between the pads.
         int panelHalf = layout.compact ? 65 : 154;
-        panel(c, m - panelHalf, 144, 2 * panelHalf, 76);
+        panel(c, m - panelHalf, 135, 2 * panelHalf, 88);
         int right = layout.compact ? m + 94 : m + 143;
         int text = layout.compact ? m - 94 : m - 19;
         for (int i = 0; i < lab.length; i++) {
@@ -293,6 +296,7 @@ final class Pages {
             case 0 -> h.journal.finished() ? "desk.complete" : "desk.map";
             case 1 -> workshop();
             case 2 -> h.fullBook() ? "desk.photo" : "desk.book";
+            case 3 -> h.journal.fitting == Fitting.BARE ? "fit.bare" : h.journal.fitting.help;
             default -> "desk.title";
         };
         Lettering.Words hint = l.words(prompt, right - text);
@@ -301,6 +305,48 @@ final class Pages {
                 right - text, box, l.normal);
         if (!layout.compact) cap(c, (text + right) / 2, 207, l.key, "ui.choose", right - text);
         if (h.canBuy() && h.cursor == 1) a.icon(c, 19, m + 3, 122 + wave(t, 15, 3));
+        if (h.journal.fitting != Fitting.BARE)
+            a.treasure(c, h.journal.fitting.source.ordinal(), m + 3, 103 + wave(t, 52, 2), 28);
+    }
+
+    private void fittings(SceneCanvas c, int m) {
+        a.plate(c, a.kitchen);
+        int w = layout.spacing();
+        panel(c, m - w * 5 / 2 - 11, 4, w * 5 + 22, 163);
+        header(c, "fit.title", m, 17, w * 5);
+        for (int i = 0; i < h.fittings.length; i++) {
+            Fitting f = h.fittings[i];
+            int x = layout.shelfX(i), y = 56;
+            int r = w / 2 - 2;
+            c.fill(x - r, y - 22, r * 2, 44, 0xff242449);
+            if (h.cursor == i) SceneMenuChrome.focus(c, x - r, y - 22, r * 2, 44);
+            int bob = h.cursor == i ? wave(h.tick, 42, 2) : 0;
+            if (f == Fitting.BARE) a.horn(c, x - 2, y + bob + 1, 1, h.tick / 6 % 4);
+            else if (f.available(h.journal)) a.treasure(c, f.source.ordinal(), x, y + bob, w + 4);
+            else {
+                a.icon(c, 30, x, y, a.shadow);
+                a.icon(c, 11, x, y);
+            }
+            if (f == h.journal.fitting) a.icon(c, 19, x + r - 5, y - 16);
+            c.fill(x - r, y + 21, r * 2, 2, f == h.journal.fitting ? GOLD : HEAD);
+        }
+        Fitting current = h.fittings[h.cursor];
+        boolean found = current.available(h.journal);
+        centre(c, found ? current.name : places[current.source.ordinal()], m, 91, w * 4, found ? l.gold : l.blue);
+        int width = layout.compact ? Math.min(196, c.width() - 174) : 242;
+        String hint = found ? current.help : clue[Journal.GUESTS + current.source.ordinal()];
+        l.words(hint, width).paragraph(c, m - width / 2, 105, width, 53, l.normal);
+        button(c, m, !found ? "ui.lost" : current == h.journal.fitting ? "fit.on" : "fit.apply", found);
+        footer(c, "ui.choose");
+    }
+
+    private void button(SceneCanvas c, int m, String id, boolean enabled) {
+        panel(c, m - 58, 171, 116, 26);
+        if (enabled) {
+            SceneMenuChrome.focus(c, m - 53, 176, 106, 16);
+            a.icon(c, 15, m - 45 + wave(h.tick, 27, 2), 184);
+        }
+        centre(c, id, m + 4, 184, 85, enabled ? l.gold : l.quiet);
     }
 
     private void map(SceneCanvas c, int m) {
@@ -342,15 +388,15 @@ final class Pages {
         else {
             Room r = h.rooms[h.cursor];
             if (!h.journal.open(r)) {
-                if (r.first != h.journal.step || !h.canBuy()) hint = "desk.lock";
+                if (r.first != h.journal.step() || !h.canBuy()) hint = "desk.lock";
                 else hint = switch (r) {
                     case MUSIC -> "desk.hint_reel";
                     case TOWER -> "desk.hint_wheel";
                     default -> "desk.hint";
                 };
-            } else if (h.journal.step == r.first && r == Room.DINING) hint = "desk.lid";
-            else if (h.journal.step == r.first && r == Room.TOWER) hint = "desk.key";
-            else if (!h.journal.clear(r)) hint = clue[r.guest(h.journal.step).ordinal()];
+            } else if (h.journal.progress(r) == r.first && r == Room.DINING) hint = "desk.lid";
+            else if (h.journal.progress(r) == r.first && r == Room.TOWER) hint = "desk.key";
+            else if (!h.journal.clear(r)) hint = clue[r.guest(h.journal.progress(r)).ordinal()];
             else hint = h.journal.found(r) ? "tip.secret" : clue[Journal.GUESTS + h.cursor];
         }
         int start = layout.compact ? label : label + 4;
@@ -397,6 +443,11 @@ final class Pages {
                 if ((h.tick + i * 15) % 90 < 11)
                     a.icon(c, 19, x + layout.bookSize(24), y - layout.bookSize(18));
             }
+            if (have && i < Journal.GUESTS) {
+                int flag = 1 << i, dx = layout.bookSize(17);
+                if ((h.journal.clean & flag) != 0) pin(c, x - dx, y + dx, CYAN);
+                if ((h.journal.tricks & flag) != 0) pin(c, x + dx, y + dx, GREEN);
+            }
         }
         int medal = h.fullBook() ? 6 : Integer.bitCount(h.journal.foil) == Journal.GUESTS ? 5 : 4;
         int page = layout.pageX(), tally = 2 * m - page, y = layout.pageY();
@@ -418,7 +469,52 @@ final class Pages {
         centre(c, have ? sticker[selected] : "ui.lost", (from + to) / 2, top + 11, to - from, have ? l.gold : l.blue);
         String id = have ? note[selected] : clue[selected];
         l.words(id, to - from).paragraph(c, from, top + 20, to - from, 177 - top, l.normal);
-        footer(c, h.canPractise() ? "ui.practice" : h.fullBook() ? "ui.photo" : "ui.more");
+        footer(c, h.canPractise() ? "feat.title" : h.fullBook() ? "ui.photo" : "ui.more");
+    }
+
+    /** The same enamel pins appear on the sticker, the card and the photograph. */
+    private void pin(SceneCanvas c, int x, int y, int colour) {
+        c.fill(x - 3, y, 7, 7, INK);
+        c.fill(x - 2, y, 2, 6, colour);
+        c.fill(x + 1, y, 2, 6, colour);
+        c.fill(x - 5, y - 4, 11, 6, INK);
+        c.fill(x - 3, y - 6, 7, 10, INK);
+        c.fill(x - 4, y - 3, 9, 4, colour);
+        c.fill(x - 2, y - 5, 5, 8, colour);
+        c.fill(x - 1, y - 3, 3, 4, HEAD);
+        c.fill(x - 2, y - 4, 2, 2, TEXT);
+    }
+
+    private void challenge(SceneCanvas c, int m) {
+        outside(c, m);
+        int id = h.spreads[h.cursor];
+        int side = layout.arrow + 15;
+        panel(c, m - side, 4, 2 * side, 163);
+        header(c, "feat.title", m - 21, 17, 2 * side - 66);
+        l.number(c, h.journal.ribbons(), m + side - 43, 17);
+        centre(c, "#/", m + side - 30, 17, 10, l.quiet);
+        l.number(c, Journal.GUESTS * 3, m + side - 16, 17);
+        for (int d = -1; d <= 1; d += 2)
+            a.icon(c, 15, m + d * (layout.arrow + wave(h.tick, 40, 2)), 51, d < 0 ? a.flip : a.plain);
+        a.portrait(c, id, h.tick / 18 % 2, m - layout.arrow + 30, 51 + wave(h.tick, 51, 2), 50);
+        centre(c, sticker[id], m + 21, 52, 2 * layout.arrow - 68, l.gold);
+        for (int i = 0; i < 3; i++) {
+            int y = 81 + i * 22;
+            int flags = i == 0 ? h.journal.foil : i == 1 ? h.journal.clean : h.journal.tricks;
+            int tint = i == 0 ? GOLD : i == 1 ? CYAN : GREEN;
+            boolean earned = (flags & (1 << id)) != 0;
+            int edge = layout.compact && i == 2 ? Math.min(side - 10, m - 92) : side - 13;
+            int x = m - edge + 6;
+            pin(c, x, y, earned ? tint : HEAD);
+            if (h.age < 115 && (h.reward & (1 << i)) != 0)
+                a.icon(c, 19, x + wave(h.age, 31, 10), y + wave(h.age + 8, 31, 9));
+            int width = edge * 2 - 22;
+            String goal = i == 0 ? "feat.gold" : i == 1 ? "feat.clean" : feat[id];
+            if (i == 2) l.words(goal, width).paragraph(c, x + 14, y - 7, width, 41, earned ? l.green : l.normal);
+            else centre(c, goal, m + 10, y, width, earned ? i == 0 ? l.gold : l.blue : l.normal);
+        }
+        button(c, m, "ui.practice", true);
+        footer(c, "ui.practice");
     }
 
     private void results(SceneCanvas c, int m) {

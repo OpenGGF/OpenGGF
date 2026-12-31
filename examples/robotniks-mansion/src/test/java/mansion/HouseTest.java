@@ -121,7 +121,7 @@ class HouseTest {
         p.press(C);
         assertEquals(Prompt.Cue.HOLD, Prompt.cue(h, 0));
         p.catchOne();
-        assertEquals(1, h.journal.step);
+        assertEquals(1, h.journal.step());
         assertTrue(h.lit());
         p.waitFor(230);
         assertEquals(0, h.props.wind.breath);
@@ -150,7 +150,7 @@ class HouseTest {
         p.press(START);
         assertEquals(Arrival.Beat.FIRST_CATCH, p.h.arrival.beat);
         p.catchOne();
-        assertEquals(1, p.h.journal.step);
+        assertEquals(1, p.h.journal.step());
     }
 
     @Test void clockMailAndDustReactToPlayAndFreezeWithTheRoom() {
@@ -216,7 +216,7 @@ class HouseTest {
     @Test void aNightFromTheTitleToTheLastStickerWithOneThumbButton() {
         p.record = ignored -> {
             score.update(p.h, audio);
-            if (p.h.page == ROOM && p.h.journal.step == 0) {
+            if (p.h.page == ROOM && p.h.journal.step() == 0) {
                 assertNull(Prompt.cue(p.h, Prompt.direction(p.h.tug)));
                 if (p.h.tug.phase != Tug.Phase.POP && p.h.tug.phase != Tug.Phase.SIP)
                     assertEquals(House.Tip.NONE, p.h.tip());
@@ -357,13 +357,13 @@ class HouseTest {
         p.press(START);
         assertEquals(ROOM, p.h.page);
         assertEquals(Tug.Phase.HIDDEN, p.h.tug.phase);
-        assertEquals(2, p.h.journal.step);
+        assertEquals(2, p.h.journal.step());
         assertEquals(348, p.h.tug.home);
         assertTrue(p.h.journal.found(Room.HALL));
         p.shelf.files.put("night.sav", "Mansion/1|torn");
         p.h = new House(p.shelf);
         assertEquals(RECOVERED, p.h.status);
-        assertEquals(1, p.h.journal.step);
+        assertEquals(1, p.h.journal.step());
         assertTrue(p.h.journal.found(Room.HALL));
         p.press(A);
         p.catchOne();
@@ -371,7 +371,7 @@ class HouseTest {
     }
 
     @Test void olderReadersNeverEraseNewerProgressAndFailedWritesCanBeRetried() {
-        String future = "Mansion/3|" + "some day".repeat(40);
+        String future = "Mansion/4|" + "some day".repeat(40);
         p.shelf.files.put("night.bak", "Mansion/1|hall|0|0|0|3|0|0");
         p.shelf.files.put("night.sav", future);
         p.h = new House(p.shelf);
@@ -414,8 +414,12 @@ class HouseTest {
         p.press(A);
         assertEquals(BOOK, p.h.page);
         p.press(A);
+        assertEquals(CHALLENGE, p.h.page);
+        p.press(A);
         assertEquals(ENCORE, p.h.page);
         p.catchOne();
+        assertEquals(CHALLENGE, p.h.page);
+        p.press(B);
         assertEquals(BOOK, p.h.page);
         assertEquals(1, p.h.journal.foil);
         assertEquals(1, p.h.journal.bolts());
@@ -483,7 +487,7 @@ class HouseTest {
         p.press(START);
         h.tap(phone, 260, 126);
         var small = new MenuLayout(320, true);
-        h.tap(small, 160, 191);
+        h.tap(small, 160, small.lab.y(2));
         assertEquals(BOOK, h.page);
         h.tap(small, 144, 101);
         assertEquals(6, h.cursor);
@@ -492,7 +496,7 @@ class HouseTest {
         assertEquals(5, h.cursor);
         p.press(B);
         assertEquals(LAB, h.page);
-        h.tap(phone, 171, 157);
+        h.tap(phone, 171, phone.lab.y(0));
         assertEquals(MAP, h.page);
         h.tap(phone, 389, 18);
         h.tap(phone, 192, 62);
@@ -503,7 +507,7 @@ class HouseTest {
         h.tap(phone, 228, 63);
         assertEquals(ROOM, h.page);
         assertEquals(Room.CLOAK, h.place());
-        assertEquals(1, h.journal.step);
+        assertEquals(1, h.journal.step());
     }
 
     @Test void theCardCanPauseOrSkipWithoutStartingACatchOrReplayingAfterTheLid() {
@@ -525,7 +529,7 @@ class HouseTest {
         p.catchOne();
         assertFalse(h.tug.lid);
         assertEquals(0, h.card);
-        assertEquals(6, h.journal.step);
+        assertEquals(6, h.journal.step());
     }
 
     private void letTheHatFly(int rings) {
@@ -579,13 +583,13 @@ class HouseTest {
             p.press(START);
             p.waitFor(120);
             p.press(B);
-            assertEquals(1, new House(p.shelf).journal.step);
+            assertEquals(1, new House(p.shelf).journal.step());
             p.press(step == LEFT ? A : C);
             assertEquals(Tug.Phase.HEAVE, h.tug.phase);
             assertEquals(h.tug.needed, h.tug.hits);
             p.waitFor(Tug.HEAVE + Tug.SIP + Tug.POP);
             var saved = new House(p.shelf).journal;
-            assertEquals(2, saved.step);
+            assertEquals(2, saved.step());
             assertEquals(1, saved.courage);
             assertEquals(2, saved.bolts());
             assertEquals(2, saved.foil);
@@ -623,7 +627,7 @@ class HouseTest {
         }
         assertEquals(2, pulls);
         assertEquals(House.Line.SCARF, p.h.line);
-        assertEquals(2, new House(p.shelf).journal.step);
+        assertEquals(2, new House(p.shelf).journal.step());
     }
 
     @Test void aPlayerCanDiscoverTheShortcutInAScarfRematch() {
@@ -637,12 +641,15 @@ class HouseTest {
         p.press(DOWN);
         p.press(A);
         p.press(A);
+        assertEquals(CHALLENGE, p.h.page);
+        p.press(A);
         assertEquals(ENCORE, p.h.page);
         p.reelIn(66, true);
-        assertEquals(BOOK, p.h.page);
+        assertEquals(CHALLENGE, p.h.page);
+        assertEquals(3, p.h.journal.ribbons());
         var saved = new House(p.shelf).journal;
         assertEquals(2, saved.foil);
-        assertEquals(2, saved.step);
+        assertEquals(2, saved.step());
         assertEquals(2, saved.bolts());
     }
 
@@ -693,7 +700,7 @@ class HouseTest {
         p.press(A);
         assertEquals(LAB, p.h.page);
         assertEquals(3, p.h.journal.courage);
-        assertEquals(1, p.h.journal.step);
+        assertEquals(1, p.h.journal.step());
     }
 
     @Test void thePreviewSaveKeepsItsFoilAndContinuesThroughTheGallery() {
@@ -711,6 +718,6 @@ class HouseTest {
         assertEquals(8, loaded.journal.collected());
         assertEquals(15, loaded.journal.foil);
         assertEquals(2, loaded.journal.bolts());
-        assertTrue(p.shelf.files.get("night.sav").startsWith("Mansion/2|"));
+        assertTrue(p.shelf.files.get("night.sav").startsWith("Mansion/3|"));
     }
 }

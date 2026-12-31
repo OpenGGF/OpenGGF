@@ -911,5 +911,97 @@
   "help.incoming_body": "A shaking red object is aiming at you. Run off the crosses on the rug. If you get hit, grab your ring before it disappears!",
   "@help.incoming_body": {
     "description": "How to keep a ring during a fight. The red objects shake before they fly. Aim for 140 letters."
+  },
+  "fit.title": "Fittings",
+  "@fit.title": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.empty": "Plain horn",
+  "@fit.empty": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.apply": "Fit it",
+  "@fit.apply": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.on": "Fitted",
+  "@fit.on": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.bare": "Find souvenirs and try one on the horn. Swap here for free.",
+  "@fit.bare": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.cloak": "Stops one hit per catch. You can’t earn a clean pin.",
+  "@fit.cloak": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.parlour": "More time to flash. Less time for a gold pull.",
+  "@fit.parlour": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.music": "More time for gold pulls. Early taps jam the reel longer.",
+  "@fit.music": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "fit.laundry": "Dig in faster. Walk slower in the dark.",
+  "@fit.laundry": {
+    "description": "Kitchen workbench. One souvenir can be attached to the horn for free."
+  },
+  "tip.fitting": "New fitting in the lab!",
+  "@tip.fitting": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.bait": "Aim for the brass plate",
+  "@tip.bait": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "tip.snap": "Right on target!",
+  "@tip.snap": {
+    "description": "Short in-play HUD hint. One line, under 24 letters where possible."
+  },
+  "feat.title": "Challenges",
+  "@feat.title": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.gold": "Gold flash, then quick pulls",
+  "@feat.gold": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.clean": "No hits, slips, hat or early taps",
+  "@feat.clean": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.porter": "Flash Pip before the lamp turns gold.",
+  "@feat.porter": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.scarf": "Aim at the stand. Pull when the scarf snags!",
+  "@feat.scarf": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.service": "Land the pot on the plate to spoil his next throw.",
+  "@feat.service": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.folio": "Hit the plate with a book to skip the last hush.",
+  "@feat.folio": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.duet": "Make both sheets land on the same spot.",
+  "@feat.duet": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.mirror": "Hit the plate with a sock. Pull in the bubbles!",
+  "@feat.mirror": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.stoker": "Bounce the cog off the plate to stop the steam.",
+  "@feat.stoker": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
+  },
+  "feat.clock": "Aim the middle cross at the plate. Pull when it rings!",
+  "@feat.clock": {
+    "description": "Guest challenge card. Aim a thrown object at the marked plate and dodge. Keep the goal short."
   }
 }

@@ -26,6 +26,12 @@ final class VolleyView {
             int ring = v.ringX - left;
             if (v.hurt < 16) a.object(c, 8 + v.hurt / 2, ring, 158);
             if (h.tug.lesson) return;
+            if (v.deflected) {
+                int n = v.hurt;
+                a.piece(c, RoomProps.Kind.RED_HAT, (n / 2) & 15, ring - n * h.face,
+                        142 - n * (34 - n) / 6, a.plain, a.flip);
+                return;
+            }
             if (v.reclaimed > 0) {
                 int r = v.reclaimed;
                 for (int d = -1; d <= 1; d += 2)
@@ -42,7 +48,7 @@ final class VolleyView {
             var s = p.shot;
             if (s == null) continue;
             int x = p.x - left, mark = s.target - left;
-            if (h.tug.stand && !s.locked()) {
+            if (h.tug.device.ready(h.tug) && !s.locked()) {
                 // Open sights follow the shoes. Only a fixed target gets
                 // the solid red cross and the full dotted flight path.
                 int gap = 22 - 12 * s.age / Umbrella.TRACK;

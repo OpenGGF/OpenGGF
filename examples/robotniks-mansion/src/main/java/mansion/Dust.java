@@ -95,9 +95,9 @@ final class Dust {
             lift(h.x - sign * 9, 182, -sign, Math.abs(move) > 2 ? 2 : 1);
         }
         if (blast) lift(jet, 169, h.face, 6);
-        if (t.phase == SNAG && t.age == 4) {
-            lift(Umbrella.X, 167, -1, 5);
-            lift(Umbrella.X, 167, 1, 5);
+        if (t.spark == 38) {
+            lift(t.springX, 167, -1, 5);
+            lift(t.springX, 167, 1, 5);
         }
         if (room == Room.HALL && t.phase == FLASH && t.age == 7) lift(220, 65, -1, 5);
         for (int i = 0; i < h.props.count; i++) {

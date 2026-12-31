@@ -24,12 +24,22 @@ final class MenuLayout {
         compact = touch && width < 480;
         title = new Rows(touch ? Math.max(middle - 78, 164) : middle - 78, 118, 18, 111);
         pause = new Rows(middle, 60, 22, 135);
-        lab = new Rows(compact ? middle : middle - 146 + 111 / 2, 157, 17, 111);
+        lab = new Rows(compact ? middle : middle - 146 + 111 / 2, 148, 16, 111);
         int lane = touch ? Math.max(111, width - 210) : width;
         confirm = new Rows(middle, 137, 21, Math.min(178, lane));
         results = new Rows(middle, 128, 23, Math.min(212, lane));
         arrow = touch ? Math.min(middle - 71, 125) : 125;
     }
+
+    int spacing() { return compact ? Math.min(50, (width - 112) / 5) : 54; }
+    int shelfX(int index) { return middle + (index - 2) * spacing(); }
+    int shelfHit(int x, int y, int count) {
+        if (Math.abs(y - 57) < 25)
+            for (int i = 0; i < count; i++) if (Math.abs(x - shelfX(i)) <= spacing() / 2) return i;
+        return -1;
+    }
+    boolean confirmHit(int x, int y) { return Math.abs(x - middle) <= 55 && y >= 169 && y < 202; }
+    boolean arrowHit(int x, int y) { return Math.abs(Math.abs(x - middle) - arrow) < 17 && y >= 31 && y < 72; }
 
     static int floor(House h) {
         int room = h.cursor == h.rooms.length ? h.lastRoom : h.cursor;

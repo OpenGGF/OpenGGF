@@ -72,6 +72,10 @@ final class RoomView {
             // has run away. The player can also turn back for a loose ring.
             Volley v = t.volley;
             int near = h.x, far = h.x;
+            if (v.targeting()) {
+                near = Math.min(near, v.plate);
+                far = Math.max(far, v.plate);
+            }
             if (v.loose()) {
                 near = Math.min(near, v.ringX);
                 far = Math.max(far, v.ringX);
@@ -122,6 +126,7 @@ final class RoomView {
         dust(c, left, Dust.MIDDLE);
         int x = h.x - left;
         if (!h.arrival.staged()) details(c, left);
+        if (!t.stand && (t.phase == DODGE || t.spark > 0)) plate(c, left);
         a.icon(c, 10, x, 185);
         if (!h.lit() && !h.arrival.bare()) haunt(c, left);
         hero(c, x);
@@ -147,7 +152,7 @@ final class RoomView {
             arrival.moonlight(c, room, source);
             return;
         }
-        boolean lighting = h.page != House.Page.ENCORE && t.phase == POP && h.journal.step + 1 == h.place().end && t.age >= 8;
+        boolean lighting = h.page != House.Page.ENCORE && t.phase == POP && h.journal.progress(h.place()) + 1 == h.place().end && t.age >= 8;
         c.drawRegion(room, source, h.lit() ? 224 : 0, width, 224,
                 0, 0, width, 224, h.lit() ? a.plain : shade[h.props.wind.strength / 10]);
         if (lighting) {
@@ -235,6 +240,50 @@ final class RoomView {
         }
     }
 
+    /** Two brass wings point inwards. They close around the sight before
+     * the prop drops, and spring open into a little fountain on impact. */
+    private void plate(SceneCanvas c, int left) {
+        Volley v = t.volley;
+        if (v.plate == 0 || v.hurt != 0) return;
+        Volley.Shot shot = v.shots[t.device == Trick.NOTES ? 1 : 0];
+        int x = v.plate - left;
+        boolean lit = v.onPlate(shot.target) || t.spark > 0;
+        int lift = lit ? 2 : 0;
+        int h = 192 + lift;
+        a.solid(c, x - 21, 191, 42, 7, inkPaint);
+        a.solid(c, x - 20, 194, 40, 3, amberPaint);
+        a.solid(c, x - 17, h - 2, 34, 4, goldPaint);
+        a.solid(c, x - 15, h - 1, 30, 2, lit ? cyanPaint : amberPaint);
+        for (int side = -1; side <= 1; side += 2) {
+            int tooth = x + side * (lit ? 16 : 21 + wave(t.age, 23, 2));
+            a.solid(c, tooth - 2, h - 11, 5, 12, inkPaint);
+            a.solid(c, tooth - 1, h - 10, 3, 10, goldPaint);
+            a.solid(c, tooth - 1 - side * 2, h - 10, 4, 3, lit ? cyanPaint : amberPaint);
+        }
+        if (t.spark == 0) {
+            if (shot.active() && !shot.locked())
+                a.icon(c, lit ? 19 : 14, x, 166 + wave(t.age, 23, 3), a.upsideDown);
+            return;
+        }
+        int elapsed = 42 - t.spark;
+        for (int i = 0; i < 7; i++) {
+            int n = elapsed - i % 3 * 4;
+            if (n < 0 || n >= 30) continue;
+            int u = x + (i - 3) * n, y = 181 - n * (37 - n) / 4 - (i % 2) * 9;
+            if (t.device == Trick.SUDS) a.bead(c, 0, u, y, 3 + i % 4);
+            else if (t.device == Trick.VALVE) a.curl(c, n / 8, u, y, a.faint);
+            else if (i == 3) {
+                RoomProps.Kind kind = switch (t.device) {
+                    case LID -> RoomProps.Kind.POT;
+                    case BOOK -> RoomProps.Kind.BOOK;
+                    case NOTES -> RoomProps.Kind.SCORE;
+                    default -> RoomProps.Kind.BELL;
+                };
+                a.piece(c, kind, n & 15, u, y, a.plain, a.flip);
+            } else a.icon(c, i % 2 == 0 ? 19 : 20, u, y);
+        }
+    }
+
     private void haunt(SceneCanvas c, int left) {
         int time = h.clock, x = t.x - left, y = t.y;
         if (t.phase == HIDDEN) {
@@ -287,7 +336,7 @@ final class RoomView {
         int row = pose(t);
         boolean hit = (t.phase == FLASH || t.phase == HEAVE) && age < 4;
         // Swoosh turns to flee as the trailing scarf hooks the finial.
-        boolean caught = t.phase == SNAG && age >= 10;
+        boolean caught = t.stand && t.phase == SNAG && age >= 10;
         if (caught) {
             frame = age < Umbrella.TAUT ? 3 : 4;
             UmbrellaView.scarf(c, a, h, left);
@@ -541,6 +590,8 @@ final class RoomView {
             else a.icon(c, 30, x + 12 + 16 * i, 16);
         }
         if (h.page != House.Page.ENCORE) a.icon(c, 29, x + 60, 16);
+        if (t.fitting != Fitting.BARE && (t.fitting != Fitting.HAT || t.guarded))
+            a.treasure(c, t.fitting.source.ordinal(), x + 12, 39, 27);
         int earned = h.journal.bolts();
         if (t.lesson && t.phase == POP && t.age >= Tug.FIRST_BOLT - 34) {
             // Separate the brass nut from Pip's sticker and show where

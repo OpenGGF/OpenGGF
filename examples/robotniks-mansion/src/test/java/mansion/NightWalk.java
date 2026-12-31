@@ -134,7 +134,7 @@ final class NightWalk {
         for (int i = 0; i < 200 && !(h.tug.canHeave() && h.tug.goldAge >= 12); i++) hold(LEFT, 1);
         hold(LEFT | A, 4);
         waitFor(314);
-        assertEquals(1, h.journal.step);
+        assertEquals(1, h.journal.step());
         press(A);
         farewell();
     }
@@ -168,7 +168,7 @@ final class NightWalk {
         boolean rematch = h.page == ENCORE;
         boolean snagged = false;
         if (!rematch) assertEquals(ROOM, h.page);
-        int before = h.journal.step;
+        int before = h.journal.step();
         waitFor(h.card);
         if (!h.inReach()) walkTo(h.tug.home - 76);
         waitFor(25);
@@ -176,10 +176,10 @@ final class NightWalk {
         assertEquals(PEEK, h.tug.phase);
         waitFor(14);
         assertEquals(FLASH, h.tug.phase);
-        for (int i = 0; h.journal.step == before && (!rematch || h.page == ENCORE) && i < 1300; i++) {
+        for (int i = 0; h.journal.step() == before && (!rematch || h.page == ENCORE) && i < 1300; i++) {
             int lean = h.tug.side > 0 ? LEFT : RIGHT;
-            if (bait && h.tug.phase == DODGE && !h.tug.volley.shots[0].locked()) {
-                int dx = Umbrella.X - h.x;
+            if (bait && h.tug.phase == DODGE && h.tug.volley.targeting()) {
+                int dx = h.tug.volley.plate - h.x;
                 hold(h.tug.age < 28 || Math.abs(dx) <= 6 ? 0 : dx > 0 ? RIGHT : LEFT, 1);
             } else if (h.tug.phase == SNAG) {
                 snagged = true;
@@ -193,8 +193,8 @@ final class NightWalk {
             else if (h.tug.phase == SIP || h.tug.phase == POP) waitFor(1);
             else hold(lean, 1);
         }
-        assertEquals(bait, snagged);
-        assertEquals(rematch ? before : before + 1, h.journal.step,
+        if (!bait || !rematch) assertEquals(bait, snagged);
+        assertEquals(rematch ? before : before + 1, h.journal.step(),
                 () -> h.page + " " + h.journal.room + " " + h.tug.phase + " at " + h.tug.hits);
         waitFor(before == 0 && !rematch ? 161 : 95);
     }

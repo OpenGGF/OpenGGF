@@ -1796,5 +1796,189 @@
       "sourceHash": "48a51a0e278a3fe796d3081c77c9ee356f1c0538755836b608ead0fbf1cd48c0",
       "reviewed": false
     }
+  },
+  "fit.title": "Acessórios",
+  "fit.empty": "Corneta simples",
+  "fit.apply": "Equipar",
+  "fit.on": "Equipado",
+  "fit.bare": "Ponha uma lembrança na corneta. Aqui a troca é grátis.",
+  "fit.cloak": "Protege de um golpe por captura. Você não ganha o broche de captura limpa.",
+  "fit.parlour": "Mais tempo para o clarão, menos para a puxada de ouro.",
+  "fit.music": "Mais tempo para o ouro. Se apertar cedo demais, o carretel trava mais.",
+  "fit.laundry": "Firme os pés mais rápido. No escuro, você anda mais devagar.",
+  "tip.fitting": "Acessório novo na cozinha!",
+  "tip.bait": "Mire na placa de latão",
+  "tip.snap": "Na mosca!",
+  "feat.title": "Desafios",
+  "feat.gold": "Clarão dourado e puxadas rápidas",
+  "feat.clean": "Sem golpes, deslizes, cartola ou pressa",
+  "feat.porter": "Ofusque o Pip antes que a luz fique dourada.",
+  "feat.scarf": "Mire no suporte. Puxe quando o cachecol enroscar!",
+  "feat.service": "Faça o bule cair na placa para evitar o próximo arremesso.",
+  "feat.folio": "Acerte a placa com o livro e pule o último silêncio.",
+  "feat.duet": "Faça as partituras caírem no mesmo lugar.",
+  "feat.mirror": "Acerte a placa com a meia. Puxe quando vir bolhas!",
+  "feat.stoker": "Faça a engrenagem cair na placa para cortar o vapor.",
+  "feat.clock": "Mire o X do meio na placa. Puxe ao ouvir o sino!",
+  "@fit.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "262d9e5fcb3cf06ff0c1f2ead2ba41abf2a601dd73a08e389dfa893c6ca6e588",
+      "reviewed": false
+    }
+  },
+  "@fit.empty": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5188aa63d089044c26ae171097553579c551cb5fbc7a769c91632b00cea4c83b",
+      "reviewed": false
+    }
+  },
+  "@fit.apply": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6491c2dd40109c54d3dd8a1dab1e7d857b07dd57761c237e451587c8fc73c89f",
+      "reviewed": false
+    }
+  },
+  "@fit.on": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "baff181d9dbb4d8a02a1c17af0e6012bc7a2a19e89416ba4a35f2ffc8a97ba65",
+      "reviewed": false
+    }
+  },
+  "@fit.bare": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "689e64d0c32bf66e3565625bf1cdd2b3ae93e1a8cfe3b0c43ae8a204cb748ecf",
+      "reviewed": false
+    }
+  },
+  "@fit.cloak": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cba8862a7071a8cee60be6409bcaee8c61246a1b0fd506d666206fa090a0215e",
+      "reviewed": false
+    }
+  },
+  "@fit.parlour": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "42f78d28443e09f4adcc3ed2a36a1bf1c112e7f4c86b2a51dd7da083b72f221a",
+      "reviewed": false
+    }
+  },
+  "@fit.music": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "207beac450a5850d393069cf971edd2565da832847faad48ff784b5a45eacea0",
+      "reviewed": false
+    }
+  },
+  "@fit.laundry": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5a2ea6f66b810e5534ea30def6dceaaaf27e3804c66fdc9917979fb3dbc10825",
+      "reviewed": false
+    }
+  },
+  "@tip.fitting": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cc7913d9b3ece449f4f51ac10289f2891a904fa964a63e4977a36ec7aa8714b4",
+      "reviewed": false
+    }
+  },
+  "@tip.bait": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "75eacb2ff5b709bb3154f210fdf54986ec8395a02a97ca864677c9aa0112d4eb",
+      "reviewed": false
+    }
+  },
+  "@tip.snap": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fd2adacb28144b6e49ec9d96374134f2c8ece9d678d666f03eec5455c79ecb85",
+      "reviewed": false
+    }
+  },
+  "@feat.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "91908a50f9c70feaa610b3c385c7a272e620a7ea93c5ad90d45729f2c64b42b0",
+      "reviewed": false
+    }
+  },
+  "@feat.gold": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5a21daa414c609fd813cd3c19744ba24637336012565596f85bab9e7efa330f8",
+      "reviewed": false
+    }
+  },
+  "@feat.clean": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9994b0e2cd7aad4894d7d9d64a69c580904b2d3c61e4ed3bcf83fe4fa66675d3",
+      "reviewed": false
+    }
+  },
+  "@feat.porter": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8a16e3bb2b03670a8b148714fe949c8f308879323ab3469bb91904e6782e7716",
+      "reviewed": false
+    }
+  },
+  "@feat.scarf": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a4b79d33ee02a8a3e31839aaac014a67347046b556a50c1eaabdb6e18b221e2e",
+      "reviewed": false
+    }
+  },
+  "@feat.service": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f5eea0d57d69294aa3464fa73b303596cbc08de6d6e3212df9b8079b68a030e7",
+      "reviewed": false
+    }
+  },
+  "@feat.folio": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9de68325c7bc24c6d543501c371b24d2d5bb7102e98b1f2ba764cec22b99a1c3",
+      "reviewed": false
+    }
+  },
+  "@feat.duet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "621ecace54fa396c37af0e0623733fb8ca6c00620d30150fbd39f6c4c55ac1df",
+      "reviewed": false
+    }
+  },
+  "@feat.mirror": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bbaf52dda59e2f69370753f743abb63a620ad13f09e12ec4793b4752a710a79b",
+      "reviewed": false
+    }
+  },
+  "@feat.stoker": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a39f7ce26fdd9099d25066bd918ddeb4cd2e77feb72320458e8d33ce8a322a4c",
+      "reviewed": false
+    }
+  },
+  "@feat.clock": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "51137f6217d8d2a26a45476902208b760c22015c40d6928018cf541b3e1a088f",
+      "reviewed": false
+    }
   }
 }

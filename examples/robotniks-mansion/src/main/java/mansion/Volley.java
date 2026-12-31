@@ -60,8 +60,8 @@ final class Volley {
     }
 
     final Shot[] shots = {new Shot(), new Shot(), new Shot()};
-    int count, speed, feet, hurt, ringX, ringY, reclaimed;
-    boolean lock, launch, crash;
+    int count, speed, feet, hurt, ringX, ringY, reclaimed, plate;
+    boolean lock, launch, crash, deflected;
     private int origin, low, high, last, velocity, position, knock, ringSide;
     private boolean unarmed;
 
@@ -85,7 +85,8 @@ final class Volley {
         high = right;
         position = player * 16;
         speed = velocity = feet = hurt = reclaimed = 0;
-        lock = launch = crash = false;
+        lock = launch = crash = deflected = false;
+        plate = 0;
     }
 
     boolean start(Tug t, int length) {
@@ -105,10 +106,14 @@ final class Volley {
         // The chef covers two adjacent places at once. The dancers trade
         // solos, taking fresh aim on each entry. The tower sweeps the rug.
         int open = high - origin >= origin - low ? 1 : -1;
-        int interval = t.guest == Tug.Guest.DUET ? 54 : 0;
-        // The stand is a choice before the cross closes. Preserve the full
-        // warning and flight afterwards, even if the player ignores it.
-        int track = t.stand ? Umbrella.TRACK : LIFT;
+        boolean marked = t.device.ready(t);
+        // The dancers leave a note where the first sheet landed. Allow
+        // enough time to double back before their second shot locks on.
+        int interval = t.guest == Tug.Guest.DUET ? (marked ? 92 : 54) : 0;
+        int track = marked ? Umbrella.TRACK : LIFT;
+        if (marked && t.device != Trick.NOTES) {
+            plate = t.stand ? Umbrella.X : Math.clamp(origin + 42 * open, 102, 378);
+        }
         for (int i = 0; i < count; i++) {
             int offset = i == 0 || interval != 0 ? 0 : i == 1 ? open * 42 : -open * 42;
             // Keep the launch points in order, clear of the guest's face.
@@ -122,8 +127,22 @@ final class Volley {
         return true;
     }
 
-    boolean loose() { return !unarmed && hurt != 0 && reclaimed == 0; }
-    boolean stunned() { return hurt > 0 && hurt <= HURT; }
+    boolean onPlate(int x) { return plate != 0 && Math.abs(x - plate) <= 16; }
+    boolean targeting() {
+        return plate != 0 && hurt == 0 && shots[count - 1].active() && !shots[count - 1].locked();
+    }
+
+    boolean tripped(Tug t) {
+        if (!crash || hurt != 0 || !t.device.ready(t)) return false;
+        if (t.device == Trick.NOTES && shots[0].sinceLanding() == 0) {
+            plate = shots[0].target;
+            return false;
+        }
+        return onPlate(shots[t.device == Trick.NOTES ? 1 : 0].target);
+    }
+
+    boolean loose() { return !unarmed && !deflected && hurt != 0 && reclaimed == 0; }
+    boolean stunned() { return !deflected && hurt > 0 && hurt <= HURT; }
     boolean aiming(int time) { return time < last; }
 
     int perch(Tug t, int length) {
@@ -151,6 +170,7 @@ final class Volley {
         speed = t.sonic - before;
         feet += Math.abs(speed);
         if (hurt > 0) {
+            if (deflected) return ++hurt > 30;
             if (!unarmed) return recover(t.sonic);
             if (++hurt > HURT) hurt = 0;
         }
@@ -174,6 +194,8 @@ final class Volley {
                 // on the remaining objects, including a dancer's second shot.
                 hurt = 1;
                 t.gold = false;
+                deflected = t.guarded;
+                t.guarded = false;
                 ringX = knock = t.sonic;
                 ringY = 158;
                 ringSide = high - knock >= knock - low ? 1 : -1;
