@@ -7,6 +7,8 @@ import com.openggf.graphics.SlotWindowGpuPass;
 import com.openggf.graphics.ShaderProgram;
 import com.openggf.platform.memory.MemoryUtil;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.util.logging.Logger;
 
@@ -36,10 +38,9 @@ public final class S3kSlotMachineRenderer {
         }
         if (shader == null) {
             try {
-                shader = new ShaderProgram(ShaderProgram.FULLSCREEN_VERTEX_SHADER, SHADER_PATH);
-            } catch (Exception e) {
-                LOGGER.warning("Failed to create S3K slot machine shader: " + e.getMessage());
-                return;
+                shader = new ShaderProgram(SlotWindowGpuPass.VERTEX_SHADER, SHADER_PATH);
+            } catch (IOException failure) {
+                throw new UncheckedIOException("Failed to load S3K slot shader", failure);
             }
         }
         textureId = createSlotTexture(rom);
@@ -67,7 +68,7 @@ public final class S3kSlotMachineRenderer {
         int[] nextFaces = state.nextFaces().clone();
         float[] offsets = state.offsets().clone();
         return new GLCommand(GLCommand.CommandType.CUSTOM, (cx, cy, cw, ch) ->
-                executeRender(screenX, screenY, paletteTextureId, faces, nextFaces, offsets));
+                executeRender(screenX, screenY, cw, ch, paletteTextureId, faces, nextFaces, offsets));
     }
 
     static int computeDisplayScreenX(int stageAnchorX, int cameraX) {
@@ -153,9 +154,9 @@ public final class S3kSlotMachineRenderer {
         }
     }
 
-    private void executeRender(int screenX, int screenY, int paletteTextureId,
+    private void executeRender(int screenX, int screenY, int width, int height, int paletteTextureId,
                                int[] faces, int[] nextFaces, float[] offsets) {
-        gpuPass.draw(textureId, paletteTextureId, screenX, screenY, SLOT_PALETTE_LINE,
+        gpuPass.draw(textureId, paletteTextureId, screenX, screenY, width, height, SLOT_PALETTE_LINE,
                 faces[0], faces[1], faces[2], nextFaces[0], nextFaces[1], nextFaces[2],
                 offsets[0], offsets[1], offsets[2], true);
     }

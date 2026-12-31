@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
@@ -84,6 +85,7 @@ public final class LrzCutsceneBoulderObjectInstance extends AbstractObjectInstan
                 angles[i] = S3kNativeObjectAngle.angleTowards(getX(), getY(), player.getCentreX(), player.getCentreY());
                 services().camera().setScrollLocked(false);
                 services().levelManager().getLevelGamestate().pauseTimer();
+                CutsceneControl.takingMovement(player);
                 ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(player)); // object_control=$83
                 player.setObjectMappingFrameControl(true);
                 player.setAnimationId(0);

@@ -767,3 +767,9 @@ wall's clamp range.
 The Sonic+Tails checkpoint return now matches the native wall and lava
 writes at f2764. Its next strict mismatch is Tails' animation at f4032.
 [Trace measurements](../../../status/trace-frontier-log.md#2026-12-03--hurt-recovery-still-checks-the-arena-wall).
+
+## Boss explosion art
+
+The autoscroll arena needs its own binding to the explosion tiles at
+`$500`, even when entered without Act 1. `TestS3kBossExplosionArt` checks
+the renderer and its response to that tile range on a fresh load.

@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.objects.bosses;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
@@ -154,13 +155,6 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
     private static final int FRAME_LASER_SHOOTER = 0x13;
     /** Laser projectile body frame. ROM: Obj54_Laser_Init move.b #$12,mapping_frame(a0) (s2.asm:67617) */
     private static final int FRAME_LASER = 0x12;
-    /** Angry face frame (after hit). ROM: ori.b #5 to anim byte */
-    private static final int FRAME_FACE_ANGRY = 0x0D;
-    /** Laughing face frame (player hurt). ROM: ori.b #4 to anim byte */
-    private static final int FRAME_FACE_LAUGH = 0x0E;
-    /** Defeat face frame. ROM: move.b #7 to anim byte */
-    private static final int FRAME_FACE_DEFEAT = 0x0F;
-
     // =========================================================================
     // State fields (matching ROM RAM variables)
     // =========================================================================
@@ -195,7 +189,7 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
 
     /**
      * objoff_38: per-hit "one orb should break away" flag.
-     * ROM Obj54_AnimateFace @s2.asm:67117 sets it (st.b objoff_38) on the
+     * ROM Obj54_AnimateFace (s2.asm:67755-67762) sets it (st.b objoff_38) on the
      * invuln edge; ROM Obj53_Main @s2.asm:67979-67983 consumes it for exactly
      * one orb per frame, clearing it on the boss.
      */
@@ -223,6 +217,7 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
 
     /** Current face animation frame index */
     private int faceFrame;
+    private int[] faceAnimation = {3, 0};
 
     /** Whether boss has been initialized */
     private boolean initialized;
@@ -407,7 +402,7 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
 
     /** ROM: Obj54_Display - animate face + display (no position update) */
     private void displayOnly() {
-        // Face animation handled in animateFace()
+        // Face animation handled in updateFace()
     }
 
     // =========================================================================
@@ -439,13 +434,9 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
             case 0x12 -> updateSub12Flee();
         }
 
+        boolean hit = pendingHitReaction && !pendingDefeatReaction;
         applyPendingHitReactionAfterMove();
-
-        // Check hits (except during defeat sequence)
-        if (state.routine < 0x10) {
-            checkHit(player);
-        }
-
+        updateFace(player, hit);
     }
 
     /**
@@ -481,8 +472,6 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
         }
         // ROM: st.b objoff_38(a0) — flag exactly one orb to break away this hit.
         pendingOrbBreak = true;
-        // ROM: andi.b #$F0 / ori.b #5 to the anim byte — angry face.
-        faceFrame = FRAME_FACE_ANGRY;
         // ROM: tst.b objoff_3E(a0) / beq.s + — only enter SubA when attack cycles remain.
         if (attackCyclesRemaining != 0) {
             state.routine = 0x0A;    // move.b #$A,boss_routine => Obj54_MainSubA
@@ -900,7 +889,7 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
             if ((vIntRunCount & 7) == 0) {
                 spawnDefeatExplosion();
             }
-            faceFrame = FRAME_FACE_DEFEAT;
+            faceAnimation[0] = 7;
         } else if (bossCountdown < 0) {
             // ROM: bmi.s + (the < 60 unsigned compare reaches here once it
             // actually goes negative): flee-transition.
@@ -909,7 +898,7 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
             state.yVel = 0;         // clr.w (Boss_Y_vel)
             state.routine = 0x12;   // addq.b #2,boss_routine => Obj54_MainSub12
             bossCountdown = -0x12;  // move.w #-$12,(Boss_Countdown)
-            faceFrame = FRAME_FACE; // move.b #3,anim (laughing/flee face)
+            faceAnimation[0] = 3;
 
             // ROM: jsrto JmpTo7_PlayLevelMusic.
             // The engine lacks a generic PlayLevelMusic lookup here; METROPOLIS
@@ -973,23 +962,25 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
     // ROM: Obj54_CheckHit (s2.asm:67859-67894)
     // =========================================================================
 
-    /**
-     * ROM: Obj54_AnimateFace face-update tail (s2.asm:67746-67760).
-     * Shows the laughing face when the player is in the hurt routine. The actual
-     * hit-reaction (angry face, orb-break flag, SubA entry) is in {@link #onHitTaken}.
-     */
-    private void checkHit(AbstractPlayableSprite player) {
-        if (state.routine >= 0x10) {
-            return; // no hit check during defeat
+    private void updateFace(AbstractPlayableSprite player, boolean hit) {
+        if (GameplayRunRouting.usesPublishedRacingBehaviour(services())) {
+            // Published races select single pictures and hold them until another event.
+            if (hit) faceFrame = 13;
+            if (state.routine < 0x10 && player != null && player.isHurt()) faceFrame = 14;
+            if (faceAnimation[0] == 7) faceFrame = 15;
+            if (state.routine == 0x12) faceFrame = FRAME_FACE;
+            return;
         }
 
-        // Face animation: show laughing face if player is hurt
-        // ROM: cmpi.b #4,(MainCharacter+routine).w
-        if (player.isHurt()) {
-            if (faceFrame != FRAME_FACE_LAUGH) {
-                faceFrame = FRAME_FACE_LAUGH;
+        // Obj54_AnimateFace (s2.asm:67755-67787) returns immediately on
+        // the hit tick. On later ticks a laugh can interrupt the hurt pose.
+        if (state.routine < 0x10) {
+            if (hit) Sonic2BossAnimation.select(faceAnimation, 0, 5);
+            else if (Sonic2BossAnimation.anyPlayerHurt(services(), player)) {
+                Sonic2BossAnimation.select(faceAnimation, 0, 4);
             }
         }
+        faceFrame = Sonic2BossAnimation.advance(faceAnimation, 0, MTZBossOrb.ANI_OBJ53, faceFrame);
     }
 
     @Override

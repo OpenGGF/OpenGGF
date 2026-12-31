@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.events;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.camera.Camera;
 import com.openggf.audio.AudioManager;
@@ -140,7 +141,7 @@ abstract class Sonic1ZoneEvents {
 
     static void lockPlayersForTransition(AbstractPlayableSprite progressionOwner) {
         for (AbstractPlayableSprite participant : participants(progressionOwner)) {
-            participant.setControlLocked(true);
+            CutsceneControl.lockInput(participant);
         }
     }
 

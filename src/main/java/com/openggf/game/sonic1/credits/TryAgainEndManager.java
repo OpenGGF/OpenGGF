@@ -24,6 +24,7 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
@@ -221,15 +222,15 @@ public class TryAgainEndManager {
             Pattern[] emPatterns = art.loadNemesisPatterns(resolve(rom, Sonic1Constants.ART_NEM_END_EMERALDS_ADDR));
             if (emPatterns.length > 0) {
                 ObjectSpriteSheet sheet = new ObjectSpriteSheet(
-                        emPatterns, createEndingEmeraldsMappings(), 0, 1);
+                        emPatterns, art.loadMappingFrames(Sonic1Constants.MAP_END_EMERALDS_ADDR), 0, 1);
                 emeraldRenderer = new PatternSpriteRenderer(sheet);
                 for (int i = 0; i < emPatterns.length; i++) {
                     gm.cachePatternTexture(emPatterns[i], EMERALD_PATTERN_BASE + i);
                 }
                 emeraldRenderer.ensurePatternsCached(gm, EMERALD_PATTERN_BASE);
             }
-        } catch (Exception e) {
-            LOGGER.severe("Failed to load TryAgainEnd art: " + e);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to load TRY AGAIN / END art", e);
         }
     }
 
@@ -632,28 +633,6 @@ public class TryAgainEndManager {
                 piece(-0x20,  0x1C, 4, 1, 0x5B, false, false, 0, false),
                 piece(    0,  0x1C, 4, 1, 0x5B,  true, false, 0, false)
         ));
-
-        return frames;
-    }
-
-    // ========================================================================
-    // Emerald mappings (Map_ECha - same as Object 88 ending emeralds)
-    // ========================================================================
-
-    private List<SpriteMappingFrame> createEndingEmeraldsMappings() {
-        List<SpriteMappingFrame> frames = new ArrayList<>(7);
-
-        // Frame 0: unused placeholder (emerald indices start at 1)
-        frames.add(frame(
-                piece(-4, -4, 1, 1, 0, false, false, 0, false)
-        ));
-
-        // Frames 1-6: six emerald colors
-        for (int i = 0; i < 6; i++) {
-            frames.add(frame(
-                    piece(-8, -8, 2, 2, i * 4, false, false, 0, false)
-            ));
-        }
 
         return frames;
     }

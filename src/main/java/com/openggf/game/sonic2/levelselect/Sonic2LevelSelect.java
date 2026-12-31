@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.levelselect;
 
 import com.openggf.audio.GameSound;
+import com.openggf.control.TouchControlContext;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.NativeGameStateOps;
@@ -27,6 +28,10 @@ public class Sonic2LevelSelect extends LevelSelectManager {
         debugCode.reset();
         emeraldCode.reset();
         super.initialize();
+    }
+
+    @Override public TouchControlContext touchContext() {
+        return isSoundTestSelected() ? TouchControlContext.SOUND_TEST : TouchControlContext.MENU;
     }
 
     @Override protected boolean usesControllerSoundTestButtons() { return true; }

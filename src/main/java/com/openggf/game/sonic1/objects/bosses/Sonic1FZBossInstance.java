@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.objects.bosses;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.camera.NativeViewportFraming;
 import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 
@@ -783,7 +784,7 @@ public class Sonic1FZBossInstance extends AbstractBossInstance
                 // it never clears obVelX, so an airborne rolling Sonic keeps his
                 // x_speed (FZ trace f4200: ROM x_speed stays 0x0255). The prior
                 // setXSpeed(0) zeroed it and diverged.
-                visualControlOwners.acquire(participant).setControlLocked(true);
+                CutsceneControl.lockInput(visualControlOwners.acquire(participant));
                 participant.setForcedInputMask(0);
                 participant.writeLogicalInputAndCurrentFollowerHistory(0, false);
                 participant.setGSpeed((short) 0);

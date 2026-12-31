@@ -16,6 +16,8 @@ import com.openggf.level.objects.StageplayObjectDirection.*;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
+import com.openggf.sprites.playable.CutsceneControl;
+import com.openggf.tests.TestablePlayableSprite;
 
 import org.junit.jupiter.api.Test;
 
@@ -1368,7 +1370,7 @@ class TestStageplayObjectDirection {
         for (String action : List.of("puppet", "pose", "remove", "clear")) {
             var fixture = new Fixture(List.of());
             var direction = ObjectDirectionAccess.forManager(fixture.objects);
-            var player = mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);
+            var player = spy(new TestablePlayableSprite("sonic", (short) 100, (short) 100));
             var prison = fixture.objects.createDynamicObject(() ->
                     new com.openggf.game.sonic1.objects.Sonic1EggPrisonObjectInstance(
                             new ObjectSpawn(100, 100, 0x3e, 0, 0, false, 100)));
@@ -1380,6 +1382,7 @@ class TestStageplayObjectDirection {
             prison.update(1, player);
             verify(player).setForceInputRight(true);
             verify(player).setControlLocked(true);
+            assertTrue(CutsceneControl.active(player));
             clearInvocations(player);
             switch (action) {
                 case "remove" -> direction.removeDynamic(prison);
@@ -1388,6 +1391,8 @@ class TestStageplayObjectDirection {
             }
             verify(player).setControlLocked(false);
             verify(player).clearForcedInputMask();
+            assertFalse(CutsceneControl.active(player));
+            assertEquals(0, player.getForcedInputMask());
             assertSame(exploding, routine.get(prison));
             if (action.equals("puppet") || action.equals("pose")) {
                 direction.releaseToFree(prison);

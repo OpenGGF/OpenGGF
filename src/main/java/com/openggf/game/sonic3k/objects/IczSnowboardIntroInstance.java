@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.events.S3kIczEventWriteSupport;
@@ -521,7 +522,7 @@ public class IczSnowboardIntroInstance extends AbstractObjectInstance implements
     }
 
     private static void holdPlayerControlLock(AbstractPlayableSprite player) {
-        player.setControlLocked(true);
+        CutsceneControl.lockInput(player);
         player.queueControlLockedForNextFrame(true);
     }
 

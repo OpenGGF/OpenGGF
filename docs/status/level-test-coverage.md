@@ -449,6 +449,19 @@ capsule checker rewind, landing lift and hit-flash collision restore. The
 records the remaining campaign comparisons. Continuous run-chain replay,
 whole-route rewind and additional viewport and team combinations remain open.
 
+S2 Casino Night Act 2 has focused face coverage in
+`TestCNZBossArtAndAnimation`. It checks the delayed first hit, later hits,
+lead and extra partner damage, rewind and forward playback during a laugh,
+the burnt face through takeoff and the published racing animation. The
+400-pixel solo capture exercises contact and defeat. Other widths, donor
+routes and a full team fight with rewind remain open.
+
+`TestSonic2BossFaces` checks the drawn mappings for partner damage in
+Emerald Hill, Chemical Plant and Aquatic Ruin Act 2, the drill grin in
+Mystic Cave Act 2 and the laugh, hit and defeat in Metropolis Act 3.
+These are focused object checks. Full team, viewport, donor and rewind
+coverage of those fights remains open.
+
 S2 Emerald Hill Act 2 has separate Stageplay pose coverage.
 `TestStageplayObjectCastRom` captures all seven managed boss parts including
 the off-camera drill, checks the visual proxy and seeks away and back.
@@ -752,6 +765,12 @@ range anchor and target selection coverage.
 The standalone Act 2 replay compares the later conveyor contact with the
 resulting object slot allocation. More player configurations and rewind at
 the range boundary remain open.
+
+The [S2 Mecha Sonic check](../../src/test/java/com/openggf/game/sonic2/objects/bosses/TestS2MechaSonicGraphRewind.java)
+starts in Death Egg, supplies the final hit and checks the music request and
+window slot through defeat, scrolling away, restoring the cleared room and
+replaying the fight. It also checks the published solo race exception.
+Other teams, donors, widths and a full timed attempt remain open.
 
 The S2 Death Egg Robot ($C7) has an
 [initial head contact check](../../src/test/java/com/openggf/tests/TestDEZDeathEggRobot.java),

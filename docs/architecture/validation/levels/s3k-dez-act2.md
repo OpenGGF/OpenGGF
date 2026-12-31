@@ -1904,3 +1904,9 @@ slot 11 at 4407. The comparison used only rows with a recorded bird
 position. Of 7,618 paired positions, 1,085 differed before the change
 and none differed after it. The missing animal draw at 4409 had left
 656 different random states. All 5,067 paired states now agree.
+
+## Boss explosion art
+
+The Act 2 boss uses the ROM explosion sheet independently of later writes
+to the tiles at `$500`. `TestS3kBossExplosionArt` checks its availability
+on entry. The final giant robot arena has a separate level binding.

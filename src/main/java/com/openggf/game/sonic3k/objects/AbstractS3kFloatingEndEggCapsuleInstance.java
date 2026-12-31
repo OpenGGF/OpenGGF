@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.PlayerControlOwners;
 
@@ -432,8 +433,8 @@ public abstract class AbstractS3kFloatingEndEggCapsuleInstance extends AbstractS
 
     protected void lockForResults(AbstractPlayableSprite sprite) {
         resultControlOwners.add(sprite);
+        CutsceneControl.lockInput(sprite);
         ObjectControlState.nativeBit7FullControl().applyTo(sprite);
-        sprite.setControlLocked(true);
         sprite.setXSpeed((short) 0);
         sprite.setYSpeed((short) 0);
         sprite.setGSpeed((short) 0);
