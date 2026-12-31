@@ -33,6 +33,9 @@ under the matching area heading; see the
 - **Sonic 1** now skips Special Stages you’ve already beaten. In **Sonic 1**
   and **Sonic 2**, loading a save picks up at the right Special Stage again.
   Your old saves still work too. Thanks to SuperSpongy for reporting this!
+- On desktop, **Sonic CD** now sends the level tiles to the graphics
+  chip together when you load an act. It can skip tiles that are still
+  there after a restart.
 - On **Sonic 1**’s TRY AGAIN screen, the words are back and Eggman juggles
   the right Chaos Emeralds in their proper colours. Thanks to SuperSpongy!
 - The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
