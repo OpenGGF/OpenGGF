@@ -2,6 +2,7 @@ package com.openggf;
 
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.game.GameServices;
+import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import openggf.bossrush.BossRushTestDriver;
@@ -23,7 +24,8 @@ import static org.lwjgl.glfw.GLFW.*;
 /**
  * Replay the Hard Boss Rush controller proofs from #1608 through the real hosted scene.
  * The input files in /inputs/bossrush contain D-pad and jump holds starting at launch.
- * Use -Dopenggf.test.allBossRushInputs=true for every runner, fight and width.
+ * Use -Dopenggf.test.allBossRushInputs=true for every runner, fight and width,
+ * plus two continuous cartridge runs at 320 pixels.
  */
 class TestBossRushHardInputs extends BossRushSceneFixture {
     private record Run(String runner, String unit, int width) { }
@@ -91,8 +93,17 @@ class TestBossRushHardInputs extends BossRushSceneFixture {
                 || selected.contains(recording.run));
     }
 
+    private static Stream<Recording> withCircuit(String game, Run... regular) throws IOException {
+        var units = select(game, regular);
+        if (!Boolean.getBoolean("openggf.test.allBossRushInputs")) return units;
+        var circuit = recordings(game + "-full");
+        var all = String.join("+", BossRushTestDriver.customUnits(game, "sonic"));
+        assertEquals(List.of(new Run("sonic", all, 320)), circuit.stream().map(Recording::run).toList());
+        return Stream.concat(units, circuit.stream());
+    }
+
     static Stream<Recording> firstGame() throws IOException {
-        return select("s1", new Run("sonic", "GHZ", 800), new Run("sonic", "SBZ", 800),
+        return withCircuit("s1", new Run("sonic", "GHZ", 800), new Run("sonic", "SBZ", 800),
                 new Run("sonic", "FZ", 800));
     }
 
@@ -101,7 +112,7 @@ class TestBossRushHardInputs extends BossRushSceneFixture {
     }
 
     static Stream<Recording> secondGame() throws IOException {
-        return select("s2", new Run("sonic", "CPZ", 320), new Run("tails", "DEZ1+DEZ2", 496));
+        return withCircuit("s2", new Run("sonic", "CPZ", 320), new Run("tails", "DEZ1+DEZ2", 496));
     }
 
     static Stream<Recording> thirdGame() throws IOException {
@@ -133,15 +144,29 @@ class TestBossRushHardInputs extends BossRushSceneFixture {
         assertEquals(run.width, CameraPresentationAccess.width(GameServices.camera()));
         assertEquals(List.of(ids), driver.encounterIds());
 
-        int frame = 0;
+        int frame = 0, submitted = -1;
         for (Hold hold : recording.holds) {
             pads = connectedPad(hold.buttons.chars().map(TestBossRushHardInputs::button).toArray());
             for (int i = 0; i < hold.ticks && driver.result() == null; i++) {
+                // The last tick may retire the scene. Keep its actor so a clear cannot hide a death.
+                var actor = player();
+                boolean preparing = driver.startsRunway();
                 tick();
                 frame++;
+                if (preparing) submitted = frame;
+                if (submitted > 0) {
+                    // Give the already submitted level preparation the same opportunity as
+                    // TestBossRushIsland, also on long approaches. No extra game or input tick.
+                    int elapsed = frame - submitted;
+                    if (elapsed == 4 || elapsed > 0 && elapsed % 512 == 0) {
+                        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+                    }
+                    if (driver.activeArena() != null) submitted = -1;
+                }
                 if (driver.step != null && driver.step.debugAssisted()) fail("Debug assistance at " + frame);
-                if (driver.result() == null && (driver.loads != 1 || player().getDead()
-                        || driver.step != null && driver.step.playerDead())) {
+                if (driver.loads != 1 || actor != null && actor.getDead()
+                        || driver.step != null && driver.step.playerDead()
+                        || driver.result() == null && player().getDead()) {
                     fail(recording + " died or reloaded at tick " + frame + " in " + driver.currentEncounterId());
                 }
             }

@@ -17,13 +17,13 @@ knuckles AIZ1K 800
     RJ:5 J:24 LJ:2 J:7 L:24 -:183
 
 sonic AIZ2 320,496,800
-    R:102 L:78 R:7 -:3 J:6 RJ:1 J:329 -:59
+    R:102 L:78 R:7 -:3 J:6 RJ:1 J:317 LJ:12 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:3
 
 tails AIZ2 320,496,800
-    R:102 L:78 R:7 -:3 J:6 RJ:1 J:329 -:59
+    R:102 L:78 R:7 -:3 J:6 RJ:1 J:317 LJ:12 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:3
 
 knuckles AIZ2K 320,496,800
-    R:106 L:80 R:7 -:1 J:16 RJ:1 J:287 -:60
+    R:106 L:80 R:7 -:1 J:16 RJ:1 J:287 -:1 R:5 RJ:27 R:8 RJ:27 R:8 RJ:27 R:8 RJ:27 R:8 RJ:27 R:8 RJ:2
 
 sonic HCZ1 320,496,800
     R:288 L:4 R:7 L:36 R:2 -:492 J:1 LJ:42 RJ:2 LJ:1 RJ:3 J:6 RJ:7 J:35 RJ:1 J:43 RJ:9 R:1 RJ:9 LJ:1 RJ:1 LJ:3
@@ -499,12 +499,16 @@ knuckles MHZ1 320,496,800
     J:11 LJ:1 J:63 -:64 R:119
 
 sonic MHZ2 320,496,800
-    R:1 RJ:53 R:1 RJ:75 R:1 RJ:59 R:1 RJ:185 R:1 RJ:61 R:1 RJ:61 R:1 RJ:49 R:70 RJ:58 R:10 RJ:85 R:90 RJ:16 R:88
-    RJ:62 R:20 RJ:16 R:112 RJ:62 R:1 RJ:16 R:1 RJ:62 R:1 RJ:16 R:100 RJ:18 R:1 RJ:56
+    R:1 RJ:53 R:1 RJ:75 R:1 RJ:59 R:1 RJ:185 R:1 RJ:61 R:1 RJ:61 R:1 RJ:49 R:70 RJ:58 R:10 RJ:85 R:90 RJ:16
+    R:88 RJ:62 R:20 RJ:16 R:112 RJ:62 R:1 RJ:16 R:1 RJ:62 R:1 RJ:16 R:100 RJ:10 R:1 RJ:11 LJ:19 L:9 LJ:31 L:9
+    LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31
+    L:9 LJ:20
 
 tails MHZ2 320,496,800
-    R:1 RJ:53 R:1 RJ:75 R:1 RJ:59 R:1 RJ:185 R:1 RJ:61 R:1 RJ:61 R:1 RJ:49 R:70 RJ:58 R:10 RJ:85 R:90 RJ:16 R:88
-    RJ:62 R:20 RJ:16 R:112 RJ:62 R:1 RJ:16 R:1 RJ:62 R:1 RJ:16 R:100 RJ:18 R:1 RJ:56
+    R:1 RJ:53 R:1 RJ:75 R:1 RJ:59 R:1 RJ:185 R:1 RJ:61 R:1 RJ:61 R:1 RJ:49 R:70 RJ:58 R:10 RJ:85 R:90 RJ:16
+    R:88 RJ:62 R:20 RJ:16 R:112 RJ:62 R:1 RJ:16 R:1 RJ:62 R:1 RJ:16 R:100 RJ:10 R:1 RJ:11 LJ:19 L:9 LJ:31 L:9
+    LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31 L:9 LJ:31
+    L:9 LJ:20
 
 knuckles MHZ2 320,496,800
     R:1 RJ:48 R:1 RJ:71 R:1 RJ:43 R:1 RJ:4 R:1 RJ:66 R:1 RJ:43 R:1 RJ:6 R:1 RJ:57 R:1 RJ:4 R:1 RJ:57 R:1 RJ:42
@@ -603,85 +607,89 @@ tails FBZ2+HANG 320,496,800
     R:473 L:53 -:2 R:8 -:73 R:177 L:54 -:1 R:9 -:8 L:2 -:62 R:177 L:54 -:1 R:8 -:73 R:177 L:54 -:1 R:8 -:73
     R:177 L:54 -:1 R:9 -:9 L:3 -:60 R:177 L:62 -:1 R:1 -:1 R:7 -:64 R:177 L:54 -:1 R:8 -:73 R:218 RJ:21 R:121
     RJ:14 -:1 RJ:104 R:112 -:2 L:15 -:11 R:2 D:1 DJ:1 D:1 DJ:1 -:42 R:29 -:1 R:26 -:66 RJ:10 R:18 -:1 L:5 R:34
-    RJ:7 R:19 RJ:7 R:19 RJ:31 R:7 RJ:7 R:36 RJ:6 R:44 -:11 L:1 -:15 L:32 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1
-    -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 R:2 -:682 L:19 R:1 L:1 -:1 L:1 -:1
-    L:5 R:1 L:16 R:1 -:2 L:2 -:1 L:1 -:1 L:9 R:1 L:4 -:1 L:3 R:1 L:20 R:1 L:1 R:1 L:16 R:1 L:2 -:1 L:9 R:1 L:8
-    R:1 L:12 R:1 L:15 R:1 -:3 L:1 -:1 L:8 R:454 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1
-    -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1
-    R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 L:2 -:253 R:1
-    L:11 LJ:31 L:11 R:19 RJ:31 R:5 L:12 R:1 L:2 R:1 L:2 R:1 L:1 R:1 L:2 R:1 L:1 R:1 J:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2
-    RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
-    J:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1
-    LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
-    R:1 L:2 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 R:1
-    L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:2 L:1 R:1 L:1 R:4 RJ:1
-    LJ:1 RJ:1 LJ:1 RJ:2 LJ:3 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1
-    RJ:1 LJ:2 RJ:1 L:1 R:1 L:1 R:2 L:2 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:3 R:1 L:2 R:1 L:2 R:1 L:1
-    R:1 LJ:2 RJ:2 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:3 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:3 LJ:1
-    R:1 L:2 R:1 L:2 R:1 L:1 R:1 L:2 R:1 L:2 R:1 L:3 R:1 L:2 R:1 L:2 R:1 L:2 R:3 L:1 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1
-    RJ:1 LJ:1 RJ:2 LJ:1 RJ:2 LJ:1 RJ:3 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:2 LJ:2 RJ:1 L:2 R:1 L:2 R:1 L:1 R:1
-    L:2 R:1 L:3 R:1 L:2 R:1 L:1 R:1 L:2 R:1 L:1 R:2 L:1 R:2 L:1 J:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:2 LJ:1 RJ:3
-    LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:3 LJ:1 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 L:1 R:1 L:1 R:1 L:3 R:1 L:3 R:1 L:2 R:1 L:1 R:1
-    L:1 R:1 L:2 R:2 L:1 R:2 L:1 R:2 L:1 R:1 J:1 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:3 LJ:1 RJ:2 LJ:1 RJ:3 LJ:1 RJ:1 LJ:1
-    RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 L:3 R:1 L:1 R:1 L:4 R:1 L:1 R:1 L:1 R:1 L:2 R:3 L:1 R:1 L:1 R:2
-    L:1 R:1 L:1 R:1 L:1 J:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1
-    LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1
-    L:1 R:1 L:1 R:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
-    R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1
-    L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 J:1 LJ:1
+    RJ:7 R:19 RJ:7 R:19 RJ:31 R:7 RJ:7 R:36 RJ:6 R:44 -:11 L:1 -:15 L:32 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1
+    L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 R:2 -:682 L:19 R:1 L:1 -:1 L:1
+    -:1 L:5 R:1 L:16 R:1 -:2 L:2 -:1 L:1 -:1 L:9 R:1 L:4 -:1 L:3 R:1 L:20 R:1 L:1 R:1 L:16 R:1 L:2 -:1 L:9 R:1
+    L:8 R:1 L:12 R:1 L:15 R:1 -:3 L:1 -:1 L:8 R:454 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1
+    -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1
+    -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1
+    L:2 -:253 R:1 L:11 LJ:31 L:11 R:19 RJ:31 R:5 L:12 R:1 L:2 R:1 L:2 R:1 L:1 R:1 L:2 R:1 L:1 R:1 J:1 LJ:1
+    RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
+    R:1 L:1 R:1 L:1 R:1 L:1 J:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1
+    LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
+    R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:2 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1
+    RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1
+    L:1 R:1 L:1 R:2 L:1 R:1 L:1 R:4 RJ:1 LJ:1 RJ:1 LJ:1 RJ:2 LJ:3 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1
+    LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 L:1 R:1 L:1 R:2 L:2 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1
+    L:1 R:1 L:3 R:1 L:2 R:1 L:2 R:1 L:1 R:1 LJ:2 RJ:2 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1
+    RJ:3 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:3 LJ:1 R:1 L:2 R:1 L:2 R:1 L:1 R:1 L:2 R:1 L:2 R:1 L:3 R:1 L:2 R:1 L:2
+    R:1 L:2 R:3 L:1 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:2 LJ:1 RJ:3 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:2
+    LJ:1 RJ:2 LJ:2 RJ:1 L:2 R:1 L:2 R:1 L:1 R:1 L:2 R:1 L:3 R:1 L:2 R:1 L:1 R:1 L:2 R:1 L:1 R:2 L:1 R:2 L:1
+    J:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:2 LJ:1 RJ:3 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:3 LJ:1 RJ:1 LJ:2 RJ:1 LJ:2
+    RJ:1 L:1 R:1 L:1 R:1 L:3 R:1 L:3 R:1 L:2 R:1 L:1 R:1 L:1 R:1 L:2 R:2 L:1 R:2 L:1 R:2 L:1 R:1 J:1 LJ:1 RJ:1
+    LJ:1 RJ:2 LJ:1 RJ:3 LJ:1 RJ:2 LJ:1 RJ:3 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 L:3
+    R:1 L:1 R:1 L:4 R:1 L:1 R:1 L:1 R:1 L:2 R:3 L:1 R:1 L:1 R:2 L:1 R:1 L:1 R:1 L:1 J:1 RJ:1 LJ:1 RJ:2 LJ:1
     RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1
-    LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:2 L:2 R:2 L:2 R:2 L:2 R:2 L:2 R:2 L:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1
-    R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:2 L:2 R:2 L:2 R:1 L:1 R:2 L:2 R:2
-    L:2 R:2 L:2 R:1 L:1 R:2 L:2 R:2 L:2 R:1 L:1 R:2 L:2 R:2 L:2 R:2 L:2 R:1 J:1 LJ:1 RJ:2 LJ:2 RJ:2 LJ:2 RJ:1
-    LJ:1 RJ:2 LJ:2 RJ:2 LJ:2 RJ:1 LJ:1 RJ:2 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 R:1 L:2 R:1 L:1 R:1 L:1 R:1 L:1 R:1
-    L:1 R:2 L:2 R:1 L:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
-    R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:2 R:2 L:1 R:1
-    L:1 R:1 L:2 R:2 L:1 R:1 L:1 R:1 L:2 R:2 L:1 R:1 L:1 R:1 L:2 R:2 L:1 R:1 L:1 J:1 RJ:1 LJ:2 RJ:2 LJ:1 RJ:1
-    LJ:1 RJ:1 LJ:2 RJ:2 LJ:1 RJ:1 LJ:2 RJ:2 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1
-    L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
-    R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:2 R:2 L:2 R:2 L:1 R:1 L:2 R:2 L:2 R:2 L:1 R:1 L:2 R:2 L:2 R:2 L:2 R:2
-    L:1 R:1 L:2 R:2 L:2 R:2 L:1 R:1 L:2 R:2 L:2 R:2 J:1 LJ:2 RJ:1 LJ:3 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:3 RJ:2 LJ:1
-    RJ:1 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
-    R:2 L:1 R:1 L:2 R:2 L:2 R:2 L:2 R:3 J:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1
-    LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:3 RJ:1 LJ:2 R:1 L:3 R:1 L:1 R:1 L:1 R:1 L:1 R:2 L:1 R:2 L:1 R:1 L:1 R:2 L:1
-    R:1 L:1 R:2 L:1 R:3 L:1 J:1 RJ:3 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:2
-    RJ:1 LJ:3 RJ:1 LJ:2 RJ:1 L:1 R:1 L:3 R:3 L:1 R:1 L:1 R:2 L:1 R:1 L:1 R:1 L:1 R:2 L:1 R:3 L:1 R:1 L:1 R:3 L:1
-    RJ:3 LJ:1 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:5 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:1 L:1 R:1
-    L:1 R:2 L:1 R:2 L:1 R:1 L:1 R:2 L:1 R:1 L:1 R:2 L:1 R:3 L:1 R:3 L:1 R:1 L:1 R:1 RJ:2 LJ:2 RJ:1 LJ:2 RJ:1
-    LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:4 RJ:1 LJ:3 RJ:1 LJ:1 RJ:1 LJ:3 RJ:1 LJ:1 R:2 L:1 R:2 L:1 R:1 L:1 R:2 L:1
-    R:1 L:1 R:2 L:1 R:3 L:1 R:2 L:1 R:1 L:1 R:2 L:1 R:1 L:2 RJ:2 LJ:1 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1
-    RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1
-    L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1
-    RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
-    R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1
-    LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1
-    L:1 R:1 L:2 R:2 L:1 R:1 L:1 R:1 L:1 R:1 L:2 R:2 L:1 R:1 L:1 R:1 L:1 R:1 L:2 R:2 L:1 R:37
+    LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 RJ:1 LJ:1 RJ:1 L:1 R:1
+    L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1
+    L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1
+    L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 J:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1
+    RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:2
+    L:2 R:2 L:2 R:2 L:2 R:2 L:2 R:2 L:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1
+    L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:2 L:2 R:2 L:2 R:1 L:1 R:2 L:2 R:2 L:2 R:2 L:2 R:1 L:1 R:2
+    L:2 R:2 L:2 R:1 L:1 R:2 L:2 R:2 L:2 R:2 L:2 R:1 J:1 LJ:1 RJ:2 LJ:2 RJ:2 LJ:2 RJ:1 LJ:1 RJ:2 LJ:2 RJ:2 LJ:2
+    RJ:1 LJ:1 RJ:2 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 R:1 L:2 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:2 L:2 R:1 L:1 LJ:1
+    RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
+    R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:2 R:2 L:1 R:1 L:1 R:1 L:2 R:2 L:1
+    R:1 L:1 R:1 L:2 R:2 L:1 R:1 L:1 R:1 L:2 R:2 L:1 R:1 L:1 J:1 RJ:1 LJ:2 RJ:2 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:2
+    LJ:1 RJ:1 LJ:2 RJ:2 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
+    R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
+    R:1 L:1 R:1 L:1 R:1 L:2 R:2 L:2 R:2 L:1 R:1 L:2 R:2 L:2 R:2 L:1 R:1 L:2 R:2 L:2 R:2 L:2 R:2 L:1 R:1 L:2
+    R:2 L:2 R:2 L:1 R:1 L:2 R:2 L:2 R:2 J:1 LJ:2 RJ:1 LJ:3 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:3 RJ:2 LJ:1 RJ:1 LJ:1
+    RJ:1 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:2 L:1
+    R:1 L:2 R:2 L:2 R:2 L:2 R:3 J:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1
+    LJ:2 RJ:1 LJ:1 RJ:1 LJ:3 RJ:1 LJ:2 R:1 L:3 R:1 L:1 R:1 L:1 R:1 L:1 R:2 L:1 R:2 L:1 R:1 L:1 R:2 L:1 R:1 L:1
+    R:2 L:1 R:3 L:1 J:1 RJ:3 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1
+    LJ:3 RJ:1 LJ:2 RJ:1 L:1 R:1 L:3 R:3 L:1 R:1 L:1 R:2 L:1 R:1 L:1 R:1 L:1 R:2 L:1 R:3 L:1 R:1 L:1 R:3 L:1
+    RJ:3 LJ:1 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:5 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:1 L:1
+    R:1 L:1 R:2 L:1 R:2 L:1 R:1 L:1 R:2 L:1 R:1 L:1 R:2 L:1 R:3 L:1 R:3 L:1 R:1 L:1 R:1 RJ:2 LJ:2 RJ:1 LJ:2
+    RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:4 RJ:1 LJ:3 RJ:1 LJ:1 RJ:1 LJ:3 RJ:1 LJ:1 R:2 L:1 R:2 L:1 R:1 L:1
+    R:2 L:1 R:1 L:1 R:2 L:1 R:3 L:1 R:2 L:1 R:1 L:1 R:2 L:1 R:1 L:2 RJ:2 LJ:1 RJ:1 LJ:2 RJ:1 LJ:2 RJ:1 LJ:1
+    RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1
+    R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1
+    LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1
+    R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1
+    RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1
+    L:1 R:1 L:1 R:1 L:1 R:1 L:2 R:2 L:1 R:1 L:1 R:1 L:1 R:1 L:2 R:2 L:1 R:1 L:1 R:1 L:1 R:1 L:2 R:2 L:1 RJ:27
+    R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9
+    RJ:16
 
 knuckles FBZ2+HANG 320,496,800
     R:473 L:53 -:2 R:8 -:73 R:177 L:54 -:1 R:9 -:8 L:2 -:62 R:177 L:54 -:1 R:8 -:73 R:177 L:54 -:1 R:8 -:73
     R:177 L:54 -:1 R:9 -:9 L:3 -:60 R:177 L:62 -:1 R:1 -:1 R:7 -:64 R:177 L:54 -:1 R:8 -:73 R:218 RJ:21 R:122
-    RJ:14 -:1 RJ:1 R:20 RJ:29 R:22 RJ:29 R:7 RJ:29 R:28 RJ:29 R:1 RJ:7 R:39 RJ:7 R:90 -:1 L:13 -:9 R:2 D:1 DJ:1
-    D:1 DJ:1 -:42 R:28 -:1 R:27 -:65 RJ:11 R:19 -:1 L:3 R:3 RJ:18 J:6 LJ:5 -:1 L:3 -:1 L:1 -:4 L:2 -:14 R:30
-    RJ:8 R:19 RJ:8 R:19 RJ:29 R:1 RJ:7 R:13 RJ:22 R:17 RJ:6 R:35 RJ:5 R:55 -:15 L:2 -:27 L:25 -:1 L:1 -:1 L:1
-    -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 R:3 -:438 L:20 R:1 -:2 L:1
-    -:2 L:1 -:1 L:9 R:1 L:10 R:1 L:12 R:1 L:11 R:1 -:1 L:1 -:1 L:12 R:1 L:1 -:1 L:9 R:1 L:10 R:1 L:14 R:1 L:1
-    -:1 L:7 R:1 -:1 L:16 R:1 L:1 -:1 L:1 -:1 L:7 R:1 L:8 R:454 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1
-    -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1
-    R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1
-    L:2 -:260 R:1 LJ:29 L:20 R:1 L:1 R:1 L:1 R:4 LJ:1 RJ:28 R:14 L:10 R:1 L:3 J:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1
-    RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 R:1 L:1
-    R:1 L:1 R:1 RJ:1 L:22 R:2 LJ:1 RJ:2 LJ:1 RJ:3 LJ:1 RJ:3 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:2 LJ:1 RJ:1
-    LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 R:1 L:1 R:1 L:1 R:2 L:1 R:1 L:2 R:2 L:2 R:1 LJ:1 L:22 LJ:29 L:14 R:1 L:1
-    R:1 L:1 R:1 L:1 R:8 L:1 -:1 R:3 -:271 RJ:29 R:10 L:6 RJ:1 R:21 RJ:7 LJ:3 R:9 RJ:29 R:21 L:1 R:1 L:1 R:1 L:1
-    R:1 L:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:8 R:2 L:35 R:1 L:5 -:8 R:3 -:28 L:68 -:1 R:12
-    -:5 L:1 -:9 R:15 -:4 L:1 -:9 R:15 -:18 R:8 -:12 R:18 -:4 L:1 -:11 R:13 -:16 R:13 -:16 R:14 -:17 R:10 -:6
-    LJ:29 L:11 R:5 LJ:1 L:21 LJ:8 RJ:2 L:9 LJ:29 L:23 R:1 L:1 R:1 L:1 R:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1
-    RJ:1 LJ:1 RJ:9 R:10 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:2 R:2
-    L:2 R:2 -:44 R:53 -:2 L:16 -:4 R:1 -:3 R:3 -:6 L:8 -:15 R:3 -:5 L:10 -:5 R:1 -:18 L:14 -:17 L:10 -:14 L:17
-    -:4 R:1 -:10 L:14 -:17 L:10 -:14 L:17 -:4 R:1 RJ:29 R:11 L:5 RJ:1 R:21 RJ:8 LJ:2 R:9 RJ:21 LJ:4 RJ:1 LJ:1
-    RJ:1 LJ:1 L:3 R:1 L:2 R:1 L:1 R:1 L:2 R:1 L:1 R:1 L:1 R:1 L:2 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 J:1
-    RJ:1 LJ:2 RJ:2 LJ:2 RJ:2 LJ:2 RJ:1 LJ:1 RJ:2 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:2 LJ:2 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1
-    R:1 L:1 R:36
+    RJ:14 -:1 RJ:1 R:20 RJ:29 R:22 RJ:29 R:7 RJ:29 R:28 RJ:29 R:1 RJ:7 R:39 RJ:7 R:90 -:1 L:13 -:9 R:2 D:1
+    DJ:1 D:1 DJ:1 -:42 R:28 -:1 R:27 -:65 RJ:11 R:19 -:1 L:3 R:3 RJ:18 J:6 LJ:5 -:1 L:3 -:1 L:1 -:4 L:2 -:14
+    R:30 RJ:8 R:19 RJ:8 R:19 RJ:29 R:1 RJ:7 R:13 RJ:22 R:17 RJ:6 R:35 RJ:5 R:55 -:15 L:2 -:27 L:25 -:1 L:1 -:1
+    L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 R:3 -:438 L:20 R:1 -:2
+    L:1 -:2 L:1 -:1 L:9 R:1 L:10 R:1 L:12 R:1 L:11 R:1 -:1 L:1 -:1 L:12 R:1 L:1 -:1 L:9 R:1 L:10 R:1 L:14 R:1
+    L:1 -:1 L:7 R:1 -:1 L:16 R:1 L:1 -:1 L:1 -:1 L:7 R:1 L:8 R:454 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1
+    R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1
+    R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1 R:1 -:1
+    R:1 -:1 R:1 L:2 -:260 R:1 LJ:29 L:20 R:1 L:1 R:1 L:1 R:4 LJ:1 RJ:28 R:14 L:10 R:1 L:3 J:1 RJ:1 LJ:1 RJ:1
+    LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1
+    RJ:1 LJ:1 R:1 L:1 R:1 L:1 R:1 RJ:1 L:22 R:2 LJ:1 RJ:2 LJ:1 RJ:3 LJ:1 RJ:3 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1
+    LJ:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 R:1 L:1 R:1 L:1 R:2 L:1 R:1 L:2 R:2 L:2 R:1 LJ:1
+    L:22 LJ:29 L:14 R:1 L:1 R:1 L:1 R:1 L:1 R:8 L:1 -:1 R:3 -:271 RJ:29 R:10 L:6 RJ:1 R:21 RJ:7 LJ:3 R:9 RJ:29
+    R:21 L:1 R:1 L:1 R:1 L:1 R:1 L:1 RJ:2 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:8 R:2 L:35 R:1 L:5
+    -:8 R:3 -:28 L:68 -:1 R:12 -:5 L:1 -:9 R:15 -:4 L:1 -:9 R:15 -:18 R:8 -:12 R:18 -:4 L:1 -:11 R:13 -:16
+    R:13 -:16 R:14 -:17 R:10 -:6 LJ:29 L:11 R:5 LJ:1 L:21 LJ:8 RJ:2 L:9 LJ:29 L:23 R:1 L:1 R:1 L:1 R:1 LJ:2
+    RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:1 LJ:1 RJ:9 R:10 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 R:1
+    L:1 R:1 L:1 R:1 L:1 R:1 L:2 R:2 L:2 R:2 -:44 R:53 -:2 L:16 -:4 R:1 -:3 R:3 -:6 L:8 -:15 R:3 -:5 L:10 -:5
+    R:1 -:18 L:14 -:17 L:10 -:14 L:17 -:4 R:1 -:10 L:14 -:17 L:10 -:14 L:17 -:4 R:1 RJ:29 R:11 L:5 RJ:1 R:21
+    RJ:8 LJ:2 R:9 RJ:21 LJ:4 RJ:1 LJ:1 RJ:1 LJ:1 L:3 R:1 L:2 R:1 L:1 R:1 L:2 R:1 L:1 R:1 L:1 R:1 L:2 R:1 L:1
+    R:1 L:1 R:1 L:1 R:1 L:1 R:1 L:1 J:1 RJ:1 LJ:2 RJ:2 LJ:2 RJ:2 LJ:2 RJ:1 LJ:1 RJ:2 LJ:2 RJ:1 LJ:1 RJ:1 LJ:1
+    RJ:2 LJ:2 RJ:1 LJ:1 RJ:1 L:1 R:1 L:1 R:1 L:1 R:1 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27
+    R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:22
 
 sonic SOZ1 320,496,800
     R:220 L:95 -:1 R:13 -:7 L:3 -:11 R:2 -:1038 L:24 -:4 R:1 -:2 R:3 -:60 R:20 -:3 L:1 -:1 L:9 -:1 L:5 -:6 R:1
@@ -1159,64 +1167,68 @@ tails SKDEZ2 320,496,800
     RJ:30 R:1 RJ:30 R:1 RJ:30 R:1 RJ:30 R:1 RJ:30 R:1 RJ:17
 
 sonic GIANT+CHASE 320,496,800
-    R:320 -:1 L:8 -:1 L:6 -:194 R:62 L:205 -:7 R:40 -:7 L:2 -:1 L:5 -:28 R:34 RJ:1 -:21 R:1 -:7 L:6 -:1 L:1 LJ:1
-    L:9 -:10 R:18 RJ:1 -:2 R:1 -:6 R:1 -:1 R:1 -:5 R:1 -:19 RJ:1 -:1 R:1 -:1 R:1 -:10 L:2 -:1 L:10 -:11 J:1 R:22
-    -:14 L:1 RJ:1 -:18 R:2 -:10 L:1 -:1 L:5 LJ:1 L:9 -:12 R:17 RJ:1 R:2 -:3 R:1 -:5 R:1 -:2 R:1 -:4 R:1 -:18
-    RJ:1 -:11 L:1 -:1 L:3 -:1 L:8 -:12 J:1 -:6 R:6 -:19 L:18 -:5 R:3 L:5 R:11 -:3 L:8 -:1 L:6 LJ:1 L:6 -:20 R:11
-    RJ:1 R:9 -:3 R:1 -:4 R:1 -:19 RJ:1 -:6 R:1 -:2 R:1 -:12 L:1 -:1 L:12 -:2 J:1 -:20 R:5 -:13 J:1 L:1 LJ:1 L:18
-    -:6 R:6 L:2 R:13 L:2 R:1 -:4 L:1 -:1 L:8 J:1 L:10 -:14 R:13 RJ:1 R:6 -:1 R:1 -:3 R:1 -:4 R:1 -:20 RJ:1 -:5
-    R:1 -:2 R:1 -:9 L:2 -:1 L:11 -:5 J:1 -:13 R:6 -:17 L:20 -:3 R:1 -:1 R:6 L:28 -:3 R:1 -:1 R:1 LJ:1 R:2 -:1
-    R:3 -:2 R:2 -:1 R:8 -:1 R:3 -:12 R:1 -:1 RJ:1 -:9 R:2 -:12 R:2 -:13 J:1 -:5 R:1 -:3 L:2 -:2 L:8 -:16 J:1 -:3
-    R:7 -:93 J:1 -:7 L:2 -:13 R:2 -:5 R:3 -:5 J:1 -:2 R:2 -:11 R:3 -:20 J:1 -:12 L:1 -:2 L:7 -:16 J:1 -:6 R:5
-    -:19 L:31 LJ:1 L:27 -:2 R:9 LJ:1 R:1 -:2 R:1 -:4 R:1 -:3 R:13 L:7 -:6 LJ:1 -:8 L:1 -:3 L:1 -:5 L:1 -:18 LJ:1
-    -:18 R:7 -:12 J:1 -:11 L:5 -:14 R:18 -:3 L:12 -:8 R:2 -:1 R:15 RJ:1 R:2 -:31 R:4 RJ:1 -:7 R:1 -:1 R:1 -:4
-    R:1 -:4 R:1 -:17 RJ:1 -:5 R:1 -:4 R:1 -:11 L:2 -:1 L:8 -:5 J:1 -:16 R:4 -:18 L:20 -:5 R:5 L:1 R:12 -:4 L:4
-    -:1 L:9 LJ:1 L:9 -:21 L:4 -:4 LJ:1 -:5 L:1 -:4 L:1 -:3 L:1 -:1 L:1 -:21 LJ:1 -:1 L:1 -:4 L:1 -:15 R:1 -:2
-    R:8 -:4 J:1 -:15 L:6 -:16 L:23 -:5 R:19 L:2 R:2 -:4 L:9 J:1 L:5 -:1 L:2 -:2 L:9 -:10 L:1 -:1 L:3 -:3 LJ:1
-    L:3 -:1 L:1 -:2 L:1 -:1 L:1 -:2 L:1 -:2 L:1 -:2 L:1 -:19 LJ:1 L:2 -:2 L:1 -:2 L:1 -:9 R:1 -:1 R:11 -:8 J:1
-    -:12 L:6 -:16 L:31 -:2 R:10 -:11 L:3 -:1 L:15 LJ:1 L:4 -:11 R:1 -:4 R:2 -:4 R:2 -:6 R:3 J:1 -:6 R:1 -:1 R:2
-    -:11 R:2 -:15 J:1 -:11 L:1 -:1 L:8 -:16 J:1 -:3 R:6 -:21 R:6 -:23 L:3 LJ:1 L:4 -:33 R:1 RJ:1 R:2 -:35 J:1
-    -:34 L:2 -:1 J:1 -:38 J:1 -:38 J:1 -:37 J:1 -:37 J:1 -:38 J:1 -:38 J:1 -:37 J:1 -:37 J:1 -:17 L:21 LJ:2 J:1
-    RJ:15 LJ:7 L:9 -:1 L:29 LJ:15 L:22 R:8 L:15 -:1 L:2 -:1 L:1 -:1 L:1 -:1 L:2 -:1 L:1 -:1 L:1 -:2 L:1 -:1 L:2
-    -:2 L:1 -:2 L:1 -:1 L:1 -:2 R:3 -:19 R:1 RJ:1 J:3 RJ:1 J:4 RJ:1 J:5 RJ:1 J:1 RJ:2 J:2 RJ:1 J:2 RJ:1 J:2 R:1
-    -:3 R:1 -:26 L:3 LJ:15 L:20 -:3 R:10 L:42 -:1 J:7 RJ:6 J:1 RJ:2 LJ:9 -:2 R:6 L:24 LJ:15 L:25 -:2 R:3 L:14
-    -:1 L:1 -:1 L:2 -:1 L:1 -:1 L:2 -:1 L:2 -:2 L:1 -:1 L:1 -:1 L:2 -:2 L:1 -:3 L:2 -:2 R:4 -:22 R:2 RJ:1 J:1
-    RJ:1 J:3 RJ:2 J:9 RJ:2 J:1 RJ:1 J:2 RJ:1 J:2 RJ:1 -:2 R:1 -:28 L:3 LJ:15 L:20 -:1 R:12 L:41 -:2 J:7 RJ:5 J:2
-    RJ:2 LJ:9 -:2 R:6 L:24 LJ:15 L:25 -:2 R:6 L:13 -:4 L:2 -:1 L:1 -:1 L:2 -:1 L:2 -:1 L:1 -:1 L:1 -:1 L:1 -:1
-    L:1 -:2 L:2 -:2 L:1 -:1 R:5 -:22 J:23 RJ:4 -:1 R:1 -:5 R:2 -:22 L:3 LJ:15 L:21 -:1 R:11 L:43 J:8 RJ:6 LJ:10
-    J:1 -:1 R:2 J:1 RJ:14 R:1 RJ:25 R:32 RJ:25 R:36 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29
-    R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:98 RJ:29 R:33 RJ:29 R:43 RJ:29 R:33 RJ:29 R:64 RJ:29 R:33
-    RJ:29 R:39 RJ:29 R:33 RJ:29 R:70 RJ:29 R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:1 RJ:29 R:32 RJ:29 R:33 RJ:29 R:23
+    R:320 -:1 L:8 -:1 L:6 -:194 R:62 L:205 -:7 R:40 -:7 L:2 -:1 L:5 -:28 R:34 RJ:1 -:21 R:1 -:7 L:6 -:1 L:1
+    LJ:1 L:9 -:10 R:18 RJ:1 -:2 R:1 -:6 R:1 -:1 R:1 -:5 R:1 -:19 RJ:1 -:1 R:1 -:1 R:1 -:10 L:2 -:1 L:10 -:11
+    J:1 R:22 -:14 L:1 RJ:1 -:18 R:2 -:10 L:1 -:1 L:5 LJ:1 L:9 -:12 R:17 RJ:1 R:2 -:3 R:1 -:5 R:1 -:2 R:1 -:4
+    R:1 -:18 RJ:1 -:11 L:1 -:1 L:3 -:1 L:8 -:12 J:1 -:6 R:6 -:19 L:18 -:5 R:3 L:5 R:11 -:3 L:8 -:1 L:6 LJ:1
+    L:6 -:20 R:11 RJ:1 R:9 -:3 R:1 -:4 R:1 -:19 RJ:1 -:6 R:1 -:2 R:1 -:12 L:1 -:1 L:12 -:2 J:1 -:20 R:5 -:13
+    J:1 L:1 LJ:1 L:18 -:6 R:6 L:2 R:13 L:2 R:1 -:4 L:1 -:1 L:8 J:1 L:10 -:14 R:13 RJ:1 R:6 -:1 R:1 -:3 R:1 -:4
+    R:1 -:20 RJ:1 -:5 R:1 -:2 R:1 -:9 L:2 -:1 L:11 -:5 J:1 -:13 R:6 -:17 L:20 -:3 R:1 -:1 R:6 L:28 -:3 R:1 -:1
+    R:1 LJ:1 R:2 -:1 R:3 -:2 R:2 -:1 R:8 -:1 R:3 -:12 R:1 -:1 RJ:1 -:9 R:2 -:12 R:2 -:13 J:1 -:5 R:1 -:3 L:2
+    -:2 L:8 -:16 J:1 -:3 R:7 -:93 J:1 -:7 L:2 -:13 R:2 -:5 R:3 -:5 J:1 -:2 R:2 -:11 R:3 -:20 J:1 -:12 L:1 -:2
+    L:7 -:16 J:1 -:6 R:5 -:19 L:31 LJ:1 L:27 -:2 R:9 LJ:1 R:1 -:2 R:1 -:4 R:1 -:3 R:13 L:7 -:6 LJ:1 -:8 L:1
+    -:3 L:1 -:5 L:1 -:18 LJ:1 -:18 R:7 -:12 J:1 -:11 L:5 -:14 R:18 -:3 L:12 -:8 R:2 -:1 R:15 RJ:1 R:2 -:31 R:4
+    RJ:1 -:7 R:1 -:1 R:1 -:4 R:1 -:4 R:1 -:17 RJ:1 -:5 R:1 -:4 R:1 -:11 L:2 -:1 L:8 -:5 J:1 -:16 R:4 -:18 L:20
+    -:5 R:5 L:1 R:12 -:4 L:4 -:1 L:9 LJ:1 L:9 -:21 L:4 -:4 LJ:1 -:5 L:1 -:4 L:1 -:3 L:1 -:1 L:1 -:21 LJ:1 -:1
+    L:1 -:4 L:1 -:15 R:1 -:2 R:8 -:4 J:1 -:15 L:6 -:16 L:23 -:5 R:19 L:2 R:2 -:4 L:9 J:1 L:5 -:1 L:2 -:2 L:9
+    -:10 L:1 -:1 L:3 -:3 LJ:1 L:3 -:1 L:1 -:2 L:1 -:1 L:1 -:2 L:1 -:2 L:1 -:2 L:1 -:19 LJ:1 L:2 -:2 L:1 -:2
+    L:1 -:9 R:1 -:1 R:11 -:8 J:1 -:12 L:6 -:16 L:31 -:2 R:10 -:11 L:3 -:1 L:15 LJ:1 L:4 -:11 R:1 -:4 R:2 -:4
+    R:2 -:6 R:3 J:1 -:6 R:1 -:1 R:2 -:11 R:2 -:15 J:1 -:11 L:1 -:1 L:8 -:16 J:1 -:3 R:6 -:21 R:6 -:23 L:3 LJ:1
+    L:4 -:33 R:1 RJ:1 R:2 -:35 J:1 -:34 L:2 -:1 J:1 -:38 J:1 -:38 J:1 -:37 J:1 -:37 J:1 -:38 J:1 -:38 J:1 -:37
+    J:1 -:37 J:1 -:17 L:21 LJ:2 J:1 RJ:15 LJ:7 L:9 -:1 L:29 LJ:15 L:22 R:8 L:15 -:1 L:2 -:1 L:1 -:1 L:1 -:1
+    L:2 -:1 L:1 -:1 L:1 -:2 L:1 -:1 L:2 -:2 L:1 -:2 L:1 -:1 L:1 -:2 R:3 -:19 R:1 RJ:1 J:3 RJ:1 J:4 RJ:1 J:5
+    RJ:1 J:1 RJ:2 J:2 RJ:1 J:2 RJ:1 J:2 R:1 -:3 R:1 -:26 L:3 LJ:15 L:20 -:3 R:10 L:42 -:1 J:7 RJ:6 J:1 RJ:2
+    LJ:9 -:2 R:6 L:24 LJ:15 L:25 -:2 R:3 L:14 -:1 L:1 -:1 L:2 -:1 L:1 -:1 L:2 -:1 L:2 -:2 L:1 -:1 L:1 -:1 L:2
+    -:2 L:1 -:3 L:2 -:2 R:4 -:22 R:2 RJ:1 J:1 RJ:1 J:3 RJ:2 J:9 RJ:2 J:1 RJ:1 J:2 RJ:1 J:2 RJ:1 -:2 R:1 -:28
+    L:3 LJ:15 L:20 -:1 R:12 L:41 -:2 J:7 RJ:5 J:2 RJ:2 LJ:9 -:2 R:6 L:24 LJ:15 L:25 -:2 R:6 L:13 -:4 L:2 -:1
+    L:1 -:1 L:2 -:1 L:2 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:2 L:2 -:2 L:1 -:1 R:5 -:22 J:23 RJ:4 -:1 R:1 -:5 R:2
+    -:22 L:3 LJ:15 L:21 -:1 R:11 L:43 J:8 RJ:6 LJ:10 J:1 -:1 R:2 J:1 RJ:14 R:1 RJ:25 R:32 RJ:25 R:36 RJ:29
+    R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:98
+    RJ:29 R:33 RJ:29 R:43 RJ:29 R:33 RJ:29 R:64 RJ:29 R:33 RJ:29 R:39 RJ:29 R:33 RJ:29 R:70 RJ:29 R:32 RJ:29
+    R:33 RJ:29 R:32 RJ:29 R:1 RJ:29 R:32 RJ:29 R:33 RJ:14 LJ:8 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27
+    R:9 RJ:27 R:9 RJ:27 R:1
 
 tails GIANT+CHASE 320,496,800
-    R:321 -:1 L:8 -:1 L:6 -:193 R:62 L:205 -:7 R:40 -:7 L:2 -:1 L:5 -:28 R:34 RJ:1 -:21 R:1 -:7 L:6 -:1 L:1 LJ:1
-    L:9 -:10 R:18 RJ:1 -:2 R:1 -:6 R:1 -:1 R:1 -:5 R:1 -:19 RJ:1 -:1 R:1 -:1 R:1 -:10 L:2 -:1 L:10 -:11 J:1 R:22
-    -:14 L:1 RJ:1 -:18 R:2 -:10 L:1 -:1 L:5 LJ:1 L:9 -:12 R:17 RJ:1 R:2 -:3 R:1 -:5 R:1 -:2 R:1 -:4 R:1 -:18
-    RJ:1 -:11 L:1 -:1 L:3 -:1 L:8 -:12 J:1 -:6 R:6 -:19 L:18 -:5 R:3 L:5 R:11 -:3 L:8 -:1 L:6 LJ:1 L:6 -:20 R:11
-    RJ:1 R:9 -:3 R:1 -:4 R:1 -:19 RJ:1 -:6 R:1 -:2 R:1 -:12 L:1 -:1 L:12 -:2 J:1 -:20 R:5 -:13 J:1 L:1 LJ:1 L:18
-    -:6 R:6 L:2 R:13 L:2 R:1 -:4 L:1 -:1 L:8 J:1 L:10 -:14 R:13 RJ:1 R:6 -:1 R:1 -:3 R:1 -:4 R:1 -:20 RJ:1 -:5
-    R:1 -:2 R:1 -:9 L:2 -:1 L:11 -:5 J:1 -:13 R:6 -:17 L:20 -:3 R:1 -:1 R:6 L:28 -:3 R:1 -:1 R:1 LJ:1 R:2 -:1
-    R:3 -:2 R:2 -:1 R:8 -:1 R:3 -:12 R:1 -:1 RJ:1 -:9 R:2 -:12 R:2 -:13 J:1 -:5 R:1 -:3 L:2 -:2 L:8 -:16 J:1 -:3
-    R:7 -:93 J:1 -:7 L:2 -:13 R:2 -:5 R:3 -:5 J:1 -:2 R:2 -:11 R:3 -:20 J:1 -:12 L:1 -:2 L:7 -:16 J:1 -:6 R:5
-    -:19 L:31 LJ:1 L:27 -:2 R:9 LJ:1 R:1 -:2 R:1 -:4 R:1 -:3 R:13 L:7 -:6 LJ:1 -:8 L:1 -:3 L:1 -:5 L:1 -:18 LJ:1
-    -:18 R:7 -:12 J:1 -:11 L:5 -:14 R:18 -:3 L:12 -:8 R:2 -:1 R:15 RJ:1 R:2 -:31 R:4 RJ:1 -:7 R:1 -:1 R:1 -:4
-    R:1 -:4 R:1 -:17 RJ:1 -:5 R:1 -:4 R:1 -:11 L:2 -:1 L:8 -:5 J:1 -:16 R:4 -:18 L:20 -:5 R:5 L:1 R:12 -:4 L:4
-    -:1 L:9 LJ:1 L:9 -:21 L:4 -:4 LJ:1 -:5 L:1 -:4 L:1 -:3 L:1 -:1 L:1 -:21 LJ:1 -:1 L:1 -:4 L:1 -:15 R:1 -:2
-    R:8 -:4 J:1 -:15 L:6 -:16 L:23 -:5 R:19 L:2 R:2 -:4 L:9 J:1 L:5 -:1 L:2 -:2 L:9 -:10 L:1 -:1 L:3 -:3 LJ:1
-    L:3 -:1 L:1 -:2 L:1 -:1 L:1 -:2 L:1 -:2 L:1 -:2 L:1 -:19 LJ:1 L:2 -:2 L:1 -:2 L:1 -:9 R:1 -:1 R:11 -:8 J:1
-    -:12 L:6 -:16 L:31 -:2 R:10 -:11 L:3 -:1 L:15 LJ:1 L:4 -:11 R:1 -:4 R:2 -:4 R:2 -:6 R:3 J:1 -:6 R:1 -:1 R:2
-    -:11 R:2 -:15 J:1 -:11 L:1 -:1 L:8 -:16 J:1 -:3 R:6 -:21 R:6 -:23 L:3 LJ:1 L:4 -:33 R:1 RJ:1 R:2 -:35 J:1
-    -:34 L:2 -:1 J:1 -:38 J:1 -:38 J:1 -:37 J:1 -:37 J:1 -:38 J:1 -:38 J:1 -:37 J:1 -:37 J:1 -:17 L:21 LJ:2 J:1
-    RJ:15 LJ:7 L:9 -:1 L:29 LJ:15 L:22 R:8 L:15 -:1 L:2 -:1 L:1 -:1 L:1 -:1 L:2 -:1 L:1 -:1 L:1 -:2 L:1 -:1 L:2
-    -:2 L:1 -:2 L:1 -:1 L:1 -:2 R:3 -:19 R:1 RJ:1 J:3 RJ:1 J:4 RJ:1 J:5 RJ:1 J:1 RJ:2 J:2 RJ:1 J:2 RJ:1 J:2 R:1
-    -:3 R:1 -:26 L:3 LJ:15 L:20 -:3 R:10 L:42 -:1 J:7 RJ:6 J:1 RJ:2 LJ:9 -:2 R:6 L:24 LJ:15 L:25 -:2 R:3 L:14
-    -:1 L:1 -:1 L:2 -:1 L:1 -:1 L:2 -:1 L:2 -:2 L:1 -:1 L:1 -:1 L:2 -:2 L:1 -:3 L:2 -:2 R:4 -:22 R:2 RJ:1 J:1
-    RJ:1 J:3 RJ:2 J:9 RJ:2 J:1 RJ:1 J:2 RJ:1 J:2 RJ:1 -:2 R:1 -:28 L:3 LJ:15 L:20 -:1 R:12 L:41 -:2 J:7 RJ:5 J:2
-    RJ:2 LJ:9 -:2 R:6 L:24 LJ:15 L:25 -:2 R:6 L:13 -:4 L:2 -:1 L:1 -:1 L:2 -:1 L:2 -:1 L:1 -:1 L:1 -:1 L:1 -:1
-    L:1 -:2 L:2 -:2 L:1 -:1 R:5 -:22 J:23 RJ:4 -:1 R:1 -:5 R:2 -:22 L:3 LJ:15 L:21 -:1 R:11 L:43 J:8 RJ:6 LJ:10
-    J:1 -:1 R:2 J:1 RJ:14 R:1 RJ:25 R:32 RJ:25 R:36 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29
-    R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:98 RJ:29 R:33 RJ:29 R:43 RJ:29 R:33 RJ:29 R:64 RJ:29 R:33
-    RJ:29 R:39 RJ:29 R:33 RJ:29 R:70 RJ:29 R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:1 RJ:29 R:32 RJ:29 R:33 RJ:29 R:23
+    R:321 -:1 L:8 -:1 L:6 -:193 R:62 L:205 -:7 R:40 -:7 L:2 -:1 L:5 -:28 R:34 RJ:1 -:21 R:1 -:7 L:6 -:1 L:1
+    LJ:1 L:9 -:10 R:18 RJ:1 -:2 R:1 -:6 R:1 -:1 R:1 -:5 R:1 -:19 RJ:1 -:1 R:1 -:1 R:1 -:10 L:2 -:1 L:10 -:11
+    J:1 R:22 -:14 L:1 RJ:1 -:18 R:2 -:10 L:1 -:1 L:5 LJ:1 L:9 -:12 R:17 RJ:1 R:2 -:3 R:1 -:5 R:1 -:2 R:1 -:4
+    R:1 -:18 RJ:1 -:11 L:1 -:1 L:3 -:1 L:8 -:12 J:1 -:6 R:6 -:19 L:18 -:5 R:3 L:5 R:11 -:3 L:8 -:1 L:6 LJ:1
+    L:6 -:20 R:11 RJ:1 R:9 -:3 R:1 -:4 R:1 -:19 RJ:1 -:6 R:1 -:2 R:1 -:12 L:1 -:1 L:12 -:2 J:1 -:20 R:5 -:13
+    J:1 L:1 LJ:1 L:18 -:6 R:6 L:2 R:13 L:2 R:1 -:4 L:1 -:1 L:8 J:1 L:10 -:14 R:13 RJ:1 R:6 -:1 R:1 -:3 R:1 -:4
+    R:1 -:20 RJ:1 -:5 R:1 -:2 R:1 -:9 L:2 -:1 L:11 -:5 J:1 -:13 R:6 -:17 L:20 -:3 R:1 -:1 R:6 L:28 -:3 R:1 -:1
+    R:1 LJ:1 R:2 -:1 R:3 -:2 R:2 -:1 R:8 -:1 R:3 -:12 R:1 -:1 RJ:1 -:9 R:2 -:12 R:2 -:13 J:1 -:5 R:1 -:3 L:2
+    -:2 L:8 -:16 J:1 -:3 R:7 -:93 J:1 -:7 L:2 -:13 R:2 -:5 R:3 -:5 J:1 -:2 R:2 -:11 R:3 -:20 J:1 -:12 L:1 -:2
+    L:7 -:16 J:1 -:6 R:5 -:19 L:31 LJ:1 L:27 -:2 R:9 LJ:1 R:1 -:2 R:1 -:4 R:1 -:3 R:13 L:7 -:6 LJ:1 -:8 L:1
+    -:3 L:1 -:5 L:1 -:18 LJ:1 -:18 R:7 -:12 J:1 -:11 L:5 -:14 R:18 -:3 L:12 -:8 R:2 -:1 R:15 RJ:1 R:2 -:31 R:4
+    RJ:1 -:7 R:1 -:1 R:1 -:4 R:1 -:4 R:1 -:17 RJ:1 -:5 R:1 -:4 R:1 -:11 L:2 -:1 L:8 -:5 J:1 -:16 R:4 -:18 L:20
+    -:5 R:5 L:1 R:12 -:4 L:4 -:1 L:9 LJ:1 L:9 -:21 L:4 -:4 LJ:1 -:5 L:1 -:4 L:1 -:3 L:1 -:1 L:1 -:21 LJ:1 -:1
+    L:1 -:4 L:1 -:15 R:1 -:2 R:8 -:4 J:1 -:15 L:6 -:16 L:23 -:5 R:19 L:2 R:2 -:4 L:9 J:1 L:5 -:1 L:2 -:2 L:9
+    -:10 L:1 -:1 L:3 -:3 LJ:1 L:3 -:1 L:1 -:2 L:1 -:1 L:1 -:2 L:1 -:2 L:1 -:2 L:1 -:19 LJ:1 L:2 -:2 L:1 -:2
+    L:1 -:9 R:1 -:1 R:11 -:8 J:1 -:12 L:6 -:16 L:31 -:2 R:10 -:11 L:3 -:1 L:15 LJ:1 L:4 -:11 R:1 -:4 R:2 -:4
+    R:2 -:6 R:3 J:1 -:6 R:1 -:1 R:2 -:11 R:2 -:15 J:1 -:11 L:1 -:1 L:8 -:16 J:1 -:3 R:6 -:21 R:6 -:23 L:3 LJ:1
+    L:4 -:33 R:1 RJ:1 R:2 -:35 J:1 -:34 L:2 -:1 J:1 -:38 J:1 -:38 J:1 -:37 J:1 -:37 J:1 -:38 J:1 -:38 J:1 -:37
+    J:1 -:37 J:1 -:17 L:21 LJ:2 J:1 RJ:15 LJ:7 L:9 -:1 L:29 LJ:15 L:22 R:8 L:15 -:1 L:2 -:1 L:1 -:1 L:1 -:1
+    L:2 -:1 L:1 -:1 L:1 -:2 L:1 -:1 L:2 -:2 L:1 -:2 L:1 -:1 L:1 -:2 R:3 -:19 R:1 RJ:1 J:3 RJ:1 J:4 RJ:1 J:5
+    RJ:1 J:1 RJ:2 J:2 RJ:1 J:2 RJ:1 J:2 R:1 -:3 R:1 -:26 L:3 LJ:15 L:20 -:3 R:10 L:42 -:1 J:7 RJ:6 J:1 RJ:2
+    LJ:9 -:2 R:6 L:24 LJ:15 L:25 -:2 R:3 L:14 -:1 L:1 -:1 L:2 -:1 L:1 -:1 L:2 -:1 L:2 -:2 L:1 -:1 L:1 -:1 L:2
+    -:2 L:1 -:3 L:2 -:2 R:4 -:22 R:2 RJ:1 J:1 RJ:1 J:3 RJ:2 J:9 RJ:2 J:1 RJ:1 J:2 RJ:1 J:2 RJ:1 -:2 R:1 -:28
+    L:3 LJ:15 L:20 -:1 R:12 L:41 -:2 J:7 RJ:5 J:2 RJ:2 LJ:9 -:2 R:6 L:24 LJ:15 L:25 -:2 R:6 L:13 -:4 L:2 -:1
+    L:1 -:1 L:2 -:1 L:2 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:2 L:2 -:2 L:1 -:1 R:5 -:22 J:23 RJ:4 -:1 R:1 -:5 R:2
+    -:22 L:3 LJ:15 L:21 -:1 R:11 L:43 J:8 RJ:6 LJ:10 J:1 -:1 R:2 J:1 RJ:14 R:1 RJ:25 R:32 RJ:25 R:36 RJ:29
+    R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:32 RJ:29 R:33 RJ:29 R:98
+    RJ:29 R:33 RJ:29 R:43 RJ:29 R:33 RJ:29 R:64 RJ:29 R:33 RJ:29 R:39 RJ:29 R:33 RJ:29 R:70 RJ:29 R:32 RJ:29
+    R:33 RJ:29 R:32 RJ:29 R:1 RJ:29 R:32 RJ:29 R:33 RJ:14 LJ:8 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27 R:9 RJ:27
+    R:9 RJ:27 R:9 RJ:27 R:1
 
 sonic DDZ 320
     DR:24 R:8 UR:32 R:168 RJ:8 UL:8 L:8 UL:8 L:16 -:16 R:8 L:8 R:8 L:8 R:8 L:8 R:16 RJ:8 R:8 RJ:8 R:8 RJ:8 R:8
