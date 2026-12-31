@@ -8,6 +8,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Boss Rush**, you can now see Knuckles in front of the waterfall
+  when he fights EggRobo in **Angel Island Act 2**.
+  Thanks to SonicTheHedgehog for reporting this!
 - In **Sonic 2**’s **Casino Night** boss fight, Eggman winces when you hit
   him, laughs when you or a partner get hurt and looks singed as his ship
   explodes. He still takes a while to notice the first hit, just like on
