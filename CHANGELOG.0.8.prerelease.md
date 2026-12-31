@@ -81,6 +81,10 @@ under the matching area heading; see the
 
 ## Setup
 
+- On desktop, the performance report you copy with **left Ctrl+P** (debug
+  tools on) now names the graphics card OpenGGF is using, its driver version,
+  your OpenGGF version and your operating system. Thanks to Raiscan for
+  requesting this!
 - **F12** just takes a screenshot now. With debug tools on, it used to open
   the art viewer as well. Hold left **Shift** and press **F12** to open the
   viewer instead. Thanks to Raiscan for spotting this!
