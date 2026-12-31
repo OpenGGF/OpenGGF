@@ -1,7 +1,11 @@
 package com.openggf.tools.modsdk;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.mods.catalogue.CatalogueClient;
+import com.openggf.mods.catalogue.CatalogueFiles;
+import com.openggf.mods.catalogue.CatalogueShelf;
 import com.openggf.mods.code.ModClassLoaderFactory;
+import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +19,8 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 import java.util.zip.ZipFile;
@@ -57,7 +63,7 @@ class TestMarketplaceBuild {
                 id: %s
                 name: Sample
                 version: 1.0.0
-                authors: [OpenGGF]
+                authors: [Sky, River]
                 description: A sample.
                 engineApiRange: ">=0.8.0 <0.9.0"
                 type: patch
@@ -108,6 +114,43 @@ class TestMarketplaceBuild {
         byte[] key = Files.readAllBytes(temp.resolve("keys/test-code.pkcs8"));
         build("again", "{\"sample\":{\"kind\":\"GAME\"}}");
         assertEquals(java.util.Arrays.hashCode(key), java.util.Arrays.hashCode(Files.readAllBytes(temp.resolve("keys/test-code.pkcs8"))));
+    }
+
+    @Test void creatorCreditAndCompatibilitySurviveBothInstallPaths() throws Exception {
+        pack("", true);
+        String mods = """
+                {"sample":{"kind":"CHALLENGE","credit":"Sky","version":"1.0.0","coverSha256":"%s",
+                "minimumEngine":"0.8.2","unavailable":{"linux":"Requires a controller driver"}}}
+                """.formatted(CatalogueFiles.sha256(Files.readAllBytes(covers.resolve("sample.png"))));
+        refused("version differs", "wrong-version", mods.replace("1.0.0", "1.1.0"));
+        refused("credit missing", "wrong-author", mods.replace("Sky", "Someone"));
+        Files.move(packages.resolve("sample.jar"), packages.resolve("another.jar"));
+        refused("ID differs", "swapped", mods);
+        Files.move(packages.resolve("another.jar"), packages.resolve("sample.jar"));
+        Path output = build("creator", mods); // Real feed, single file and all-mods import.
+        var properties = new Properties();
+        properties.setProperty("directory", output.resolve("feed").toString());
+        for (String role : List.of("list", "code"))
+            properties.setProperty(role + "Keys", Files.readString(temp.resolve("keys/test-" + role + ".pub")));
+        Path folder = Files.createDirectory(temp.resolve("mods"));
+        var client = CatalogueClient.rehearsal(folder, Set.of(), properties);
+        var shelf = new CatalogueShelf(client, null, folder, game -> true);
+        var offer = shelf.refresh(new ModShelf.Transfer()).entries().getFirst();
+        assertEquals(List.of("Sky", "River"), offer.authors());
+        assertEquals("Player-made by Sky", offer.whatsNew());
+        assertEquals(ModShelf.Kind.CHALLENGE, offer.kind());
+        assertTrue(Files.readString(output.resolve("review.md")).contains("Lowest engine build: 0.8.2"));
+    }
+
+    @Test void withdrawingACreatorCannotTakeAnOpenGgfModWithIt() throws Exception {
+        pack("", true, "[]", "helper");
+        Files.move(packages.resolve("sample.jar"), packages.resolve("helper.jar"));
+        Files.copy(covers.resolve("sample.png"), covers.resolve("helper.png"));
+        pack("", true, "[{id: helper, versionRange: \">=1.0.0\"}]");
+        refused("sample: depends on creator mod helper", "dependent", """
+                {"sample":{"kind":"GAME"},
+                 "helper":{"kind":"GAME","credit":"Sky","version":"1.0.0","coverSha256":"%s"}}
+                """.formatted(CatalogueFiles.sha256(Files.readAllBytes(covers.resolve("helper.png")))));
     }
 
     @Test void checksAFeedSignedElsewhereWithItsPublicKeysAlone() throws Exception {

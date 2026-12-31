@@ -382,6 +382,76 @@ class MarketTest(unittest.TestCase):
         text = self.run_market("check", "--pins").partition("\n\n")[2]
         self.assertTrue(settings.parse(text)["open"])
 
+    def test_only_our_pinned_creator_build_and_cover_enter_packaging(self):
+        self.patch(sys, "path", [str(Path(__file__).parent / "marketplace"), *sys.path])
+        import build
+        _, data = build.settings()
+        creator = {"id": "cloud-jump", "credit": "Sky", "kind": "CHALLENGE", "version": "1.0.0",
+                   "sha256": market.sha256(b"ours"), "coverSha256": market.sha256(b"picture")}
+        folder = self.root / "cloud-jump"
+        folder.mkdir()
+        (folder / "submitted.jar").write_bytes(b"theirs")
+        (folder / "cover.png").write_bytes(b"picture")
+        approvals = self.root / "creators.json"
+        with mock.patch.object(build, "HERE", self.root):
+            for reserved in [*data["mods"], *data["builtIn"], *data["heldBack"], *market.GAME_ONLY, "../other"]:
+                approvals.write_bytes(market.encode([dict(creator, id=reserved)]))
+                with self.assertRaisesRegex(SystemExit, "creator ID"):
+                    build.creators(data)
+            for bad in [[creator, creator], [dict(creator, notes="private")]]:
+                approvals.write_bytes(market.encode(bad))
+                with self.assertRaises(SystemExit):
+                    build.creators(data)
+            approvals.write_bytes(market.encode([creator]))
+            approved = build.creators(data)
+
+        def stage():
+            work = Path(tempfile.mkdtemp(dir=self.root))
+            return build.stage_creators(approved, self.root, work, work)
+
+        with self.assertRaisesRegex(SystemExit, "built.jar"):
+            stage()
+        (folder / "built.jar").write_bytes(b"theirs")
+        with self.assertRaisesRegex(SystemExit, "SHA-256"):
+            stage()
+        (folder / "built.jar").write_bytes(b"ours")
+        staged = stage()
+        (folder / "built.jar").write_bytes(b"changed")
+        self.assertEqual(b"ours", staged["cloud-jump"].read_bytes())
+        (folder / "built.jar").write_bytes(b"ours")
+        (folder / "cover.png").write_bytes(b"another")
+        with self.assertRaisesRegex(SystemExit, "cover.png"):
+            stage()
+
+    def test_creator_may_be_absent_or_newer_but_unknown_ids_are_refused(self):
+        self.patch(sys, "path", [str(Path(__file__).parent / "marketplace"), *sys.path])
+        import offline
+        pins = offline.settings.parse(self.run_market("check", "--pins").partition("\n\n")[2])
+        approved = {"cloud": {"version": "1.0.0"}}
+        self.patch(offline.market, "fetch", self.fetch)
+        self.patch(offline, "inventory", lambda: {"base": ("1.0.0", set())})
+        self.patch(offline, "creators", lambda: approved)
+
+        def check():
+            offline.check(offline.collect(pins), pins, "0.8.0")
+
+        self.publish(base="1.0.0")
+        check()
+        self.publish(base="1.0.0", cloud="2.0.0")
+        check()  # Older checkout with this ID, newer signed version.
+        with mock.patch.object(offline, "creators", lambda: {}), self.assertRaisesRegex(offline.market.Stop, "cloud"):
+            check()
+        self.run_market("prepare", str(self.build(base="1.0.0")), "--drop", "cloud", "--go")
+        self.run_market("upload", "--go")
+        check()
+        self.publish(base="1.0.0", cloud="2.0.0")
+        self.run_market("withdraw", market.sha256(b"cloud 2.0.0"), "--go")
+        self.run_market("upload", "--go")
+        check()
+        self.publish(base="1.0.0", unknown="1.0.0")
+        with self.assertRaisesRegex(offline.market.Stop, "unknown"):
+            check()
+
     def test_the_offline_file_is_the_whole_verified_list(self):
         self.publish(base="1.0.0", addon="1.0.0")
         self.publish(base="1.1.0", addon="1.0.0")

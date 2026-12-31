@@ -54,7 +54,7 @@ import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 /**
- * Checks OpenGGF's own mod packages, signs a feed for review and rehearses it through the real marketplace.
+ * Checks approved mod packages, signs a feed for review and rehearses it through the real marketplace.
  * Run it with {@code tools/modding/marketplace/build.py}. It only ever signs with test keys it made
  * itself. {@code market.py} signs with the real ones, and {@link #verify} then checks its list the same way.
  */
@@ -104,8 +104,13 @@ final class MarketplaceBuild {
         if (real(output).startsWith(real(feed))) throw new IOException("Keep the output apart from the feed");
         var list = ModCatalogue.mapper().readValue(Files.readAllBytes(feed.resolve(CatalogueVerifier.INDEX)), ModCatalogue.class);
         var items = list.releases().stream().map(release -> new Item(release, list.official(release), null)).toList();
-        for (Item item : items) if (!settings.path("mods").has(item.release().id()))
-            throw new IOException(item.release().id() + ": " + settings.at("/heldBack/" + item.release().id()).asText("Not listed in mods.json"));
+        for (Item item : items) {
+            String id = item.release().id();
+            JsonNode listed = settings.path("mods").path(id);
+            if (listed.isMissingNode())
+                throw new IOException(id + ": " + settings.path("heldBack").path(id).asText("Not listed in this checkout"));
+            checkCreator(item.release(), item.details().cover(), listed);
+        }
         Files.createDirectory(output);
         boolean passed = false;
         try {
@@ -192,7 +197,14 @@ final class MarketplaceBuild {
         }
         expected.keySet().forEach(id -> problems.add(id + ": no package was built"));
         var builtIn = builtIn(settings);
-        for (Item item : items) problems.addAll(unmet(item, items, builtIn));
+        for (Item item : items) {
+            problems.addAll(unmet(item, items, builtIn));
+            // Withdrawing a creator's package must never take a required OpenGGF mod with it.
+            JsonNode mods = settings.path("mods");
+            if (!mods.path(item.release().id()).has("credit"))
+                for (String id : item.details().requires().keySet())
+                    if (mods.path(id).has("credit")) problems.add(item.release().id() + ": depends on creator mod " + id);
+        }
         if (!problems.isEmpty()) throw new IOException("Not published:\n  " + String.join("\n  ", problems));
         items.sort(Comparator.comparing(item -> item.release().id()));
 
@@ -227,6 +239,9 @@ final class MarketplaceBuild {
             if (listed == null) throw new IOException("Not listed in mods.json");
             if (CatalogueClient.GAME_ONLY.contains(unlisted.id()))
                 throw new IOException("Only ever comes with the game, because it decides online results");
+            if (listed.has("credit") && !jar.getFileName().toString().equals(unlisted.id() + ".jar"))
+                throw new IOException("Creator package ID differs from the approved ID");
+            minimum = listed.path("minimumEngine").asText(minimum);
             Release release = CataloguePack.inspectOfficial(assets, Kind.valueOf(listed.required("kind").asText()));
             var unavailable = new HashMap<String, String>();
             listed.path("unavailable").properties().forEach(reason -> unavailable.put(reason.getKey(), reason.getValue().asText()));
@@ -244,13 +259,15 @@ final class MarketplaceBuild {
 
             byte[] cover = Files.readAllBytes(covers.resolve(release.id() + ".png"));
             var picture = new Screenshot(CatalogueFiles.sha256(cover), cover.length, ModShelf.COVER_WIDTH, ModShelf.COVER_HEIGHT);
+            checkCreator(release, picture, listed);
             requireOpaque(cover);
             CatalogueFiles.image(cover, picture);
             // Written for one version, so last version's news can never go out with this one.
             JsonNode news = listed.path("whatsNew");
             if (!news.isMissingNode() && !news.path(release.version()).isTextual())
                 throw new IOException("Say what is new in " + release.version());
-            String whatsNew = news.path(release.version()).asText("");
+            String whatsNew = listed.has("credit") ? "Player-made by " + listed.get("credit").asText()
+                    : news.path(release.version()).asText("");
             var requires = CataloguePack.requires(manifest);
             var details = new Official(release.id(), minimum, unavailable, requires, whatsNew, picture,
                     Base64.getEncoder().encodeToString(sign(code,
@@ -259,6 +276,17 @@ final class MarketplaceBuild {
         } catch (com.openggf.mods.ModManifestException invalid) {
             throw new IOException(invalid.getMessage(), invalid);
         }
+    }
+
+    private static void checkCreator(Release release, Screenshot cover, JsonNode listed) throws IOException {
+        if (!listed.has("credit")) return;
+        if (!release.version().equals(listed.required("version").asText()))
+            throw new IOException(release.id() + ": version differs from creators.json");
+        // Released clients compare the full listing to the manifest, including every author.
+        if (!release.authors().contains(listed.get("credit").asText()))
+            throw new IOException(release.id() + ": creator credit missing from manifest authors");
+        if (!cover.sha256().equals(listed.required("coverSha256").asText()))
+            throw new IOException(release.id() + ": cover differs from creators.json");
     }
 
     /** A mod whose required mods are not in the same list, or do not run on a platform it runs on, could never be used. */
@@ -369,7 +397,8 @@ final class MarketplaceBuild {
                     .append(" | ").append(String.join("<br>", reasons)).append(" | ").append(item.details().whatsNew()).append(" |\n");
         }
         text.append("\n**").append(items.size()).append(" mods, ").append(size(total)).append(".** Lowest engine build: ")
-                .append(items.isEmpty() ? "none" : items.getFirst().details().minimumEngine())
+                .append(items.stream().map(item -> SemanticVersion.parse(item.details().minimumEngine()))
+                        .max(Comparator.naturalOrder()).map(Object::toString).orElse("none"))
                 .append(". Every mod uses only the published Mod API, has a valid cover, and installed from both the feed and its file.\n");
         Files.write(file, text.toString().getBytes(StandardCharsets.UTF_8));
     }

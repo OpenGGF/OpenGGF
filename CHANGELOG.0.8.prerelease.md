@@ -66,6 +66,10 @@ under the matching area heading; see the
 
 ## Mods
 
+- The **Marketplace** can now offer player-made Java mods alongside ours.
+  We build each one from source and check the approved file before packaging it.
+  Look for **PLAYER MOD** on the cover and the author names in Discover.
+
 - **Putt Putt Paradise**'s title menu no longer makes a drawing call that some
   graphics drivers reject. The leftover error could crash the game as a hole
   started. Clicking away from a mod's screen could leave a similar error. An

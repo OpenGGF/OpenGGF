@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Build OpenGGF's own mods as marketplace packages, check them, and make a signed feed for review.
+"""Build approved marketplace packages, check them, and make a signed feed for review.
 
     python3 tools/modding/marketplace/build.py --output NEW_FOLDER
 
-The packages come from a clean compile of this checkout. Each mod is one JAR for every platform:
+OpenGGF mods come from a clean compile of this checkout. For creators.json also pass
+--creators FOLDER with ID/built.jar (our reviewed build) and ID/cover.png for each mod.
+Each mod is one JAR for every platform:
 its Java classes, plus Android bytecode unless mods.json or tools/android/android-mods-excluded.json
 says why it does not run there. The output folder holds
 
@@ -28,9 +30,12 @@ no option for the real keys: see market.py. Needs JDK 25 and the pinned Android 
 """
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -39,6 +44,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "tools/android"))
 from android_mods import all_mods_projects, excluded_projects, mod_id  # noqa: E402
+from market import GAME_ONLY  # noqa: E402
 from common import OUTPUT, jdk  # noqa: E402
 from package_engine import package_engine  # noqa: E402
 from package_mod_dex import package_mod  # noqa: E402
@@ -62,9 +68,49 @@ def settings():
     return projects, data
 
 
+def creators(data):
+    """Only public approval data. Never discover packages by scanning the input folder."""
+    approved = {}
+    reserved = set(data["mods"]) | set(data["heldBack"]) | set(data["builtIn"]) | GAME_ONLY
+    required = {"id", "version", "sha256", "coverSha256", "credit", "kind"}
+    for mod in json.loads((HERE / "creators.json").read_bytes()):
+        if not required <= mod.keys() or mod.keys() - required - {"unavailable", "minimumEngine"}:
+            raise SystemExit("Unexpected or missing fields in creators.json")
+        name = mod["id"]
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", name) or name in reserved or name in approved:
+            raise SystemExit(f"{name}: invalid, reserved or duplicate creator ID")
+        if not all(re.fullmatch("[0-9a-f]{64}", mod[key]) for key in ("sha256", "coverSha256")):
+            raise SystemExit(f"{name}: expected SHA-256 for our build and its cover")
+        if not mod["credit"].strip() or "java" in mod.get("unavailable", {}):
+            raise SystemExit(f"{name}: creator mods need a credit and must install in the Java rehearsal")
+        approved[name] = mod
+    return approved
+
+
+def stage_creators(approved, folder, work, covers):
+    """Hash the private copies we actually convert. The game's parser checks identity and credit."""
+    if approved and not folder:
+        raise SystemExit("Give --creators the folder with our approved builds")
+    inputs = work / "creator-inputs"
+    inputs.mkdir()
+    sources = {}
+    for name, mod in approved.items():
+        sources[name] = inputs / (name + ".jar")
+        for file, key, target in (("built.jar", "sha256", sources[name]),
+                                  ("cover.png", "coverSha256", covers / (name + ".png"))):
+            source = folder / name / file
+            if source.is_symlink() or not source.is_file():
+                raise SystemExit(f"{name}: expected a regular {file}")
+            shutil.copyfile(source, target)
+            if hashlib.sha256(target.read_bytes()).hexdigest() != mod[key]:
+                raise SystemExit(f"{name}: {file} does not match the approved SHA-256")
+    return sources
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output", type=Path, required=True, help="folder to create")
+    parser.add_argument("--creators", type=Path, help="folder of approved ID/built.jar and ID/cover.png pairs")
     parser.add_argument("--keys", type=Path, default=ROOT / "target/marketplace-test-keys",
                         help="folder for the test keys; keep it to publish an update to the same test build")
     parser.add_argument("--revision", type=int, default=1, help="raise this for each new list")
@@ -81,10 +127,15 @@ def main():
     if keys.is_relative_to(output) or output.is_relative_to(keys):
         raise SystemExit("Keep --keys apart from --output, which is what gets published.")
     projects, data = settings()
+    approved = creators(data)
+    data["mods"].update(approved)
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="marketplace-", dir=OUTPUT) as directory:
         work = Path(directory)
+        if not args.verify:
+            covers = shutil.copytree(HERE / "covers", work / "covers")
+            sources = stage_creators(approved, args.creators, work, covers)
         classpath = work / "cp.txt"
         subprocess.run([sys.executable, "tools/testing/maven_queue.py", "-Dmse=off",
                         f"-Dopenggf.android.buildDirectory={work}", "compile", "exec:exec@pack-host-catalogs",
@@ -109,15 +160,16 @@ def main():
         packages = work / "marketplace"
         packages.mkdir()
         listed = json.loads((work / "classes/META-INF/openggf/bundled-mods.json").read_bytes())["mods"]
-        for mod in listed:
-            source, target = work / "bundled" / mod["file"], packages / mod["file"]
-            if "android" in data["mods"][mod["id"]].get("unavailable", {}):
+        sources.update({mod["id"]: work / "bundled" / mod["file"] for mod in listed})
+        for name, source in sources.items():
+            target = packages / (name + ".jar")
+            if "android" in data["mods"][name].get("unavailable", {}):
                 target.write_bytes(source.read_bytes())
                 continue
             with tempfile.TemporaryDirectory(dir=work) as conversion:
                 package_mod(source, target, Path(conversion))
-            print(f"{mod['id']}: added Android code", flush=True)
-        run(packages, HERE / "covers", merged, keys, args.revision)
+            print(f"{name}: added Android code", flush=True)
+        run(packages, covers, merged, keys, args.revision)
 
 
 if __name__ == "__main__":
