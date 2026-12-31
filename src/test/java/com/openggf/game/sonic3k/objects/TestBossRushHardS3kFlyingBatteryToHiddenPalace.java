@@ -78,6 +78,7 @@ class TestBossRushHardS3kFlyingBatteryToHiddenPalace {
                 .withConfiguration(config).withGameModule(new Sonic3kGameModule())
                 .withGameState(new GameStateManager()).withCamera(camera).withKosinskiModuleQueue(null)
                 .withAudioManager(AudioManager.createSilent());
+        BossExplosionTestRom.supplyIfMissing(services);
         objects = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0, null, null, null, camera, services);
         services.withDirectObjectManager(objects);
         objects.enableExecThenLoadPlacement();

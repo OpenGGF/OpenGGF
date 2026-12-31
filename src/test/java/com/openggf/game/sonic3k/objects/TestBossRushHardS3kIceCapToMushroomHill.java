@@ -386,6 +386,7 @@ class TestBossRushHardS3kIceCapToMushroomHill {
             services.withRunPolicy(hard ? policy.withHardBosses() : policy)
                     .withCamera(camera).withConfiguration(config).withGameState(game)
                     .withGameModule(new Sonic3kGameModule()).withAudioManager(mocks.mock(AudioManager.class));
+            BossExplosionTestRom.supplyIfMissing(services);
             objects = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0, null, null, null, camera, services);
             services.withDirectObjectManager(objects);
             objects.enableExecThenLoadPlacement();
