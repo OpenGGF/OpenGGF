@@ -1012,4 +1012,31 @@ class TestModShelfBrowser {
         assertNotNull(page.selected());
         assertEquals("incoming", page.selected().id());
     }
+
+    @Test void confirmingDisappearedMoreActionOnRefreshCompletionDoesNotTriggerRefresh() throws Exception {
+        var cached = new Snapshot(List.of(offer("kart", "Kart")), true, false);
+        var emptyOnline = new Snapshot(List.of(), false, false);
+        for (Action chosen : List.of(Action.SEARCH, Action.CLEAR_SEARCH)) {
+            clearInvocations(market);
+            var release = new CountDownLatch(1);
+            var done = new CountDownLatch(1);
+            doAnswer(call -> {
+                assertTrue(release.await(5, TimeUnit.SECONDS));
+                done.countDown();
+                return emptyOnline;
+            }).when(market).refresh(any());
+            page = new ModShelfBrowser(market, cached, List.of(), Set.of(), 0, null);
+            page.checkOnOpen();
+            page.applySearch("kart");
+            assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false));
+            int steps = page.actions().indexOf(chosen);
+            for (int i = 0; i < steps; i++) page.update(MenuInput.NEUTRAL, false, 1, 0, false, false, false);
+            release.countDown();
+            assertTrue(done.await(5, TimeUnit.SECONDS));
+            Thread.sleep(20);
+            assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, 0, true, false, false));
+            assertFalse(page.busy(), chosen + " disappearing must not start a second refresh");
+            verify(market, times(1)).refresh(any());
+        }
+    }
 }

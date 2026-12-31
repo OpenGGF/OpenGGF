@@ -494,6 +494,8 @@ final class ModShelfBrowser implements AutoCloseable {
                 for (int i = 0; i < preActions.size(); i++) {
                     if (hit(x, y, i, preStarts)) { preMoreAction = preActions.get(i); break; }
                 }
+            } else if (wasMore && accept && !actions().isEmpty()) {
+                preMoreAction = actions().get(Math.min(choice, actions().size() - 1));
             }
             Result done = finish();
             if (!wasInteractive || done != Result.NONE || error != null || !(browsing() || more)) return done;
@@ -524,19 +526,23 @@ final class ModShelfBrowser implements AutoCloseable {
                         && (preSelectedId == null || selected() == null || !preSelectedId.equals(selected().id()))) {
                     return Result.NONE;
                 }
-            } else if (wasMore && click) {
-                if (preTabTarget == DiscoverShelfView.Target.DISCOVER) {
-                    more = false;
-                    reset();
+            } else if (wasMore) {
+                if (click) {
+                    if (preTabTarget == DiscoverShelfView.Target.DISCOVER) {
+                        more = false;
+                        reset();
+                        return Result.NONE;
+                    }
+                    if (preTabTarget == DiscoverShelfView.Target.INSTALLED) return Result.INSTALLED;
+                    if (preMoreAction == null) return Result.NONE;
+                    int restored = actions().indexOf(preMoreAction);
+                    if (restored < 0) return Result.NONE;
+                    choice = restored;
+                    click = false;
+                    accept = true;
+                } else if (accept && (preMoreAction == null || actions().indexOf(preMoreAction) < 0)) {
                     return Result.NONE;
                 }
-                if (preTabTarget == DiscoverShelfView.Target.INSTALLED) return Result.INSTALLED;
-                if (preMoreAction == null) return Result.NONE;
-                int restored = actions().indexOf(preMoreAction);
-                if (restored < 0) return Result.NONE;
-                choice = restored;
-                click = false;
-                accept = true;
             }
         }
         if (busy()) {
