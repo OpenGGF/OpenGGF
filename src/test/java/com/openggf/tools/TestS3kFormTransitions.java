@@ -1,8 +1,11 @@
 package com.openggf.tools;
 
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.Sonic3kSuperStateController;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.objects.HyperSonicStarsObjectInstance;
 import com.openggf.game.sonic3k.objects.SuperTailsFlickyFlockObjectInstance;
 import com.openggf.tests.RomTestUtils;
@@ -16,6 +19,33 @@ import static org.junit.jupiter.api.Assertions.*;
 @Isolated
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kFormTransitions {
+    @Test
+    void tailsAndKnucklesCanPowerUpWithJustThePaletteTables() throws Exception {
+        for (String lead : new String[]{"tails", "knuckles"}) {
+            var settings = new GameplayCaptureSession.Settings(320, lead, "", "off", null, null, null);
+            try (var session = new GameplayCaptureSession(settings)) {
+                session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 1, 0, settings);
+                var player = session.player();
+                var renderer = player.getSpriteRenderer();
+                var scripts = player.getAnimationSet();
+                assertNotNull(renderer);
+                assertNotNull(scripts);
+                // Stop at the end of the palette tables. Sonic's sheet, mappings
+                // and scripts are all outside this view of the locked-on ROM.
+                var reader = RomByteReader.fromRom(GameServices.rom().getRom());
+                var controller = new Sonic3kSuperStateController(player);
+                controller.loadRomData(reader.window(0,
+                        Sonic3kConstants.PAL_CYCLE_SUPER_KNUCKLES_REVERT_ADDR
+                                + Sonic3kConstants.PAL_CYCLE_SUPER_SONIC_ENTRY_SIZE));
+                player.setSuperStateController(controller);
+                transform(session);
+                assertTrue(controller.isSuper(), lead);
+                assertSame(renderer, player.getSpriteRenderer(), lead);
+                assertSame(scripts, player.getAnimationSet(), lead);
+            }
+        }
+    }
+
     @Test
     void angelIslandFireCarriesTheFlockIntoTheNewRewindHistory() throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "tails", "", "off", null, 0x2FB8, 0x36B);

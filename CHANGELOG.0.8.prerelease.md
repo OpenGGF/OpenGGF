@@ -27,6 +27,8 @@ under the matching area heading; see the
   land the last hit. On widescreen his ship flies all the way off screen
   after each hit and comes back on time. Races keep the old flight path.
   Thanks to MILES for reporting both problems!
+- In **Sonic 3 & Knuckles**, loading an act with **Tails** or **Knuckles**
+  now uses less memory. Neither needs a copy of Super Sonic’s sprites.
 - **Sonic 1** now skips Special Stages you’ve already beaten. In **Sonic 1**
   and **Sonic 2**, loading a save picks up at the right Special Stage again.
   Your old saves still work too. Thanks to SuperSpongy for reporting this!
