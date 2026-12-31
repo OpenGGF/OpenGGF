@@ -2300,7 +2300,7 @@ public class GameLoop {
 
     private boolean isUnmodifiedDebugKeyPressed(int keyCode) {
         return debugShortcutsEnabled() && !protectedInputSession()
-                && inputHandler.isKeyPressedWithoutModifiers(keyCode);
+                && com.openggf.debug.ScreenshotKey.debugToolPressed(inputHandler, keyCode);
     }
 
     private LevelFrameResult executeLevelFrame() {

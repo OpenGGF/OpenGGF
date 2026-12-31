@@ -135,7 +135,7 @@ public class DebugOverlayManager {
      */
     private static boolean togglePressed(InputHandler handler, int keyCode, KeyChord captureToggle,
             boolean debugShortcutsEnabled) {
-        if (!handler.isKeyPressed(keyCode)) {
+        if (!ScreenshotKey.overlayTogglePressed(handler, keyCode)) {
             return false;
         }
         if (debugShortcutsEnabled && keyCode == PERFORMANCE_STATS_COPY.keyCode()

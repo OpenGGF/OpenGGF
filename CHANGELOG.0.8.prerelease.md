@@ -66,6 +66,10 @@ under the matching area heading; see the
 
 ## Setup
 
+- **F12** just takes a screenshot now. With debug tools on, it used to open
+  the art viewer as well. Hold left **Shift** and press **F12** to open the
+  viewer instead. Thanks to Raiscan for spotting this!
+
 ## Android
 
 - In **Sonic 2**, there's less to draw when the ground moves in **Hill Top**
