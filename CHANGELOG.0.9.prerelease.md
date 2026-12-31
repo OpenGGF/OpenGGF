@@ -71,6 +71,10 @@ and are part of this branch too. Add entries under the matching area heading; se
   with their usual colours.
 - The questions of the setup guide can be answered with the keys or a controller
   while the mouse rests on them.
+- Starting or replaying an input recording could leave the screen black
+  while the level played on. You can now see the level in both cases,
+  even after changing the aspect ratio. The stop message clears when you
+  leave the game and the playback panel leaves the score visible.
 - Accented capital letters are as tall as plain ones in menus.
 - Custom Sonic 3 & Knuckles levels keep their score labels and terrain colours
   when they load while another level is still fading in.
