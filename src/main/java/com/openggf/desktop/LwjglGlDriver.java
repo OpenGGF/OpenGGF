@@ -9,7 +9,7 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
 /** Desktop GL binding. LWJGL holds the capabilities of the current context. */
-public sealed class LwjglGlDriver implements GlDriver, GlFrameProfile.Source permits BenchmarkGlDriver {
+public sealed class LwjglGlDriver implements GlDriver, GlFrameProfile.Source permits BenchmarkGlDriver, CheckedGlDriver {
     @Override public GlFrameProfile beginFrameProfile() {
         return new BenchmarkGlDriver(this);
     }

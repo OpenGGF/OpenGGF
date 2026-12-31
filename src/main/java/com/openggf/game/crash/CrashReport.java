@@ -56,7 +56,8 @@ public final class CrashReport {
                 new Field("OS", System.getProperty("os.name", "") + " " + System.getProperty("os.version", "")
                         + " (" + System.getProperty("os.arch", "") + ")"),
                 new Field("Java", System.getProperty("java.version", "") + " "
-                        + System.getProperty("java.vm.name", "")));
+                        + System.getProperty("java.vm.name", "")),
+                new Field("Graphics check", com.openggf.desktop.CheckedGlDriver.summary()));
     }
 
     public FaultKind kind() { return kind; }

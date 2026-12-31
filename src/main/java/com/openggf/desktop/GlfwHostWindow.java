@@ -63,13 +63,13 @@ final class GlfwHostWindow implements HostWindow {
             } else events.pointerButton(button, action);
         });
         glfwSetScrollCallback(handle, (window, x, y) -> events.scroll(x, y));
-        glfwSetFramebufferSizeCallback(handle, (window, w, h) -> events.resized(w, h));
+        glfwSetFramebufferSizeCallback(handle, (window, w, h) -> { CheckedGlDriver.note("size " + w + "x" + h); events.resized(w, h); });
         glfwSetWindowCloseCallback(handle, window -> {
             glfwSetWindowShouldClose(window, false);
             events.exitRequested();
         });
         glfwSetWindowFocusCallback(handle, (window, focused) -> mouse.focusChanged(focused));
-        glfwSetWindowIconifyCallback(handle, (window, iconified) -> events.iconified(iconified));
+        glfwSetWindowIconifyCallback(handle, (window, iconified) -> { CheckedGlDriver.note("minimised " + iconified); events.iconified(iconified); });
         if (glfwGetPlatform() != GLFW_PLATFORM_WAYLAND) {
             long primary = glfwGetPrimaryMonitor();
             var mode = primary == 0 ? null : glfwGetVideoMode(primary);
@@ -109,8 +109,8 @@ final class GlfwHostWindow implements HostWindow {
     @Override public Output output() {
         return display.output();
     }
-    @Override public void pollEvents() { glfwPollEvents(); }
-    @Override public void swapBuffers() { glfwSwapBuffers(handle); }
+    @Override public void pollEvents() { CheckedGlDriver.window("glfwPollEvents", org.lwjgl.glfw.GLFW::glfwPollEvents); }
+    @Override public void swapBuffers() { CheckedGlDriver.window("glfwSwapBuffers", () -> glfwSwapBuffers(handle)); }
     @Override public void swapInterval(int interval) { glfwSwapInterval(interval); }
     @Override public boolean shouldClose() { return glfwWindowShouldClose(handle); }
     @Override public void requestExit() { glfwSetWindowShouldClose(handle, true); }
@@ -208,6 +208,7 @@ final class GlfwHostWindow implements HostWindow {
                 events.touch(TOUCH_MOUSE_ID, TouchAction.CANCEL, 0, 0);
                 mouseContact = false;
             }
+            CheckedGlDriver.note("in front " + focused);
             events.focused(focused);
         }
     }
