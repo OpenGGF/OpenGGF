@@ -18,6 +18,12 @@ under the matching area heading; see the
   We build each one from source and check the approved file before packaging it.
   Look for **PLAYER MOD** on the cover and the author names in Discover.
 
+- With some mods enabled, Sonic 1’s level timer started four frames late and
+  Green Hill’s waterfalls and flowers were out of step. They now match the
+  unmodded game.
+- Fixed the timing of Super Sonic’s colour change and restored the stars
+  that went missing during transformations in Sonic 3 & Knuckles with some mods enabled.
+
 ## Setup
 
 ## Android

@@ -7,6 +7,7 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.InitStep;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.NativeGameModuleLineage;
 import com.openggf.game.sonic1.events.Sonic1LevelEventManager;
 import com.openggf.game.sonic1.objects.Sonic1StomperDoorObjectInstance;
 import com.openggf.game.resources.PlcLifecyclePhase;
@@ -240,8 +241,10 @@ public class Sonic1LevelInitProfile extends AbstractLevelInitProfile
     }
 
     private void primeLevelEntryPresentation(LevelLoadContext ctx) {
+        // Authored zones also use Sonic1Level for geometry, but have no retail title sequence.
         if (titlelessLoadSelected() || !(ctx.getLevel() instanceof Sonic1Level source)
-                || !(GameServices.module() instanceof Sonic1GameModule module)
+                || GameServices.module().getZoneRegistry().modZoneRuntimeContribution(ctx.getLevelIndex()) != null
+                || !(NativeGameModuleLineage.root(GameServices.module()) instanceof Sonic1GameModule module)
                 || !module.getRetailRomRevision().belongsTo(com.openggf.data.RomIdentity.S1)) {
             return;
         }
