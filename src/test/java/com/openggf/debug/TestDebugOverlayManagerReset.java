@@ -230,6 +230,27 @@ public class TestDebugOverlayManagerReset {
         manager.resetState();
     }
 
+    /** A replay answers for the game's keys, but recording still reads the keyboard, so the claim must too. */
+    @Test
+    public void theCaptureChordIsStillClaimedDuringAReplay() {
+        DebugOverlayManager manager = DebugOverlayManager.getInstance();
+        manager.resetState();
+        InputHandler input = new InputHandler();
+        input.setLogicalOverride(com.openggf.control.LogicalInputSnapshot.neutral());
+        input.handleKeyEvent(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_PRESS);
+        input.handleKeyEvent(GLFW.GLFW_KEY_O, GLFW.GLFW_PRESS);
+        input.handleKeyEvent(GLFW.GLFW_KEY_F12, GLFW.GLFW_PRESS);
+
+        manager.updateInput(input, true, KeyChord.of(GLFW.GLFW_KEY_F12, KeyChord.Modifier.SHIFT));
+        assertFalse(manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER));
+
+        manager.resetState();
+        manager.updateInput(input, true, captureToggle());
+        assertFalse(manager.isEnabled(DebugOverlayToggle.OBJECT_DEBUG));
+        assertTrue(manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER));
+        manager.resetState();
+    }
+
     @Test
     public void anUnmodifiedKeystrokeStillTogglesAnOverlay() {
         DebugOverlayManager manager = DebugOverlayManager.getInstance();
