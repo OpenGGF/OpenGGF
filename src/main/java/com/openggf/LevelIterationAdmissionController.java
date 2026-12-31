@@ -67,6 +67,17 @@ final class LevelIterationAdmissionController {
         if (loadRunsFirst != null) loadRunsFirst.forgetIterationRunByLoad();
     }
 
+    /** The outgoing fade calls its destination on the hold row. Keep native
+     * admission through that callback, resumable loads and post-title assembly. */
+    boolean ownsTransition(LevelManager level, com.openggf.graphics.FadeManager fade) {
+        if (seamlessBoundaryCompletionPending || freshAdmissionPhase != FreshAdmissionPhase.AWAITING_TITLE
+                || com.openggf.level.NativeLevelLoadAccess.isPending(level)) return true;
+        return fade.hasPendingCompletion() && switch (fade.getState()) {
+            case FADING_TO_BLACK, HOLD_BLACK, FADING_TO_WHITE, HOLD_WHITE -> true;
+            default -> false;
+        };
+    }
+
     void loadedFreshBoundary(boolean pending) {
         freshLoadThisIteration = pending;
         freshAdmissionPhase = FreshAdmissionPhase.AWAITING_TITLE;

@@ -17,8 +17,14 @@ final class WorldPolicyHistory {
     void recording(boolean enabled) { if(armed!=enabled)discardPending();armed=enabled; }
     void recordBefore(WorldSession world) { if(armed && !replaying)beforeTick=capture(world); }
     Frame frame(WorldSession world) {
-        if(beforeTick==null)return null;
-        var frame=new Frame(beforeTick,capture(world),boundaries); beforeTick=null;boundaries.clear(); return frame;
+        if (beforeTick == null && boundaries.isEmpty()) return null;
+        // A recorded controller HOLD can follow a presentation boundary without
+        // running a native tick. Replay its cleanup and keep the resulting state.
+        var after = capture(world);
+        var frame = new Frame(beforeTick == null ? after : beforeTick, after, boundaries);
+        beforeTick = null;
+        boundaries.clear();
+        return frame;
     }
     void discardPending() { beforeTick=null;boundaries.clear();nativeTickActive=false; }
     void clear() { discardPending();replaying=false; }

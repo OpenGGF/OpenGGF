@@ -8,6 +8,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 2** no longer crashes when you play with both **Stageplay Demo**
+  and **Mutator Lab** enabled. Thanks to Amar Aliji for reporting this!
+- While checking that crash, we found that dying in **Sonic 2** with
+  **Stageplay Demo** enabled left you stuck. The act now restarts as usual.
+
 - In **Boss Rush**, you can now see Knuckles in front of the waterfall
   when he fights EggRobo in **Angel Island Act 2**.
   Thanks to SonicTheHedgehog for reporting this!
