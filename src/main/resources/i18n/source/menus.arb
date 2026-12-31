@@ -6095,6 +6095,35 @@
   "@menu.mods.discover.empty": {
     "description": "Discover. No listings or installed mods."
   },
+  "menu.mods.discover.search": "Search",
+  "@menu.mods.discover.search": {
+    "description": "Discover. Button and text editor title for searching mods in the Marketplace. Keep it to one short word."
+  },
+  "menu.mods.discover.search_caps": "SEARCH",
+  "@menu.mods.discover.search_caps": {
+    "description": "Discover. Footer confirm label when the search bar is focused. Keep it short."
+  },
+  "menu.mods.discover.search_placeholder": "Search mods",
+  "@menu.mods.discover.search_placeholder": {
+    "description": "Discover. Placeholder inside the empty Marketplace search bar."
+  },
+  "menu.mods.discover.clear_caps": "CLEAR",
+  "@menu.mods.discover.clear_caps": {
+    "description": "Discover. Compact tag inside the active search bar and footer back label that clears the current search query. Keep it short."
+  },
+  "menu.mods.discover.no_matches": "No mods match \"{query}\".",
+  "@menu.mods.discover.no_matches": {
+    "description": "Discover. Shown when a Marketplace search query matches no mods.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "menu.mods.discover.no_matches_hint": "Try a different search or clear the filter.",
+  "@menu.mods.discover.no_matches_hint": {
+    "description": "Discover. Guidance shown below menu.mods.discover.no_matches when a Marketplace search returns no mods."
+  },
   "menu.mods.discover.space": "Free this much more space",
   "@menu.mods.discover.space": {
     "description": "Discover. Additional storage needed before installing a mod."

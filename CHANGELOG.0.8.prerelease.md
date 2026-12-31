@@ -63,6 +63,9 @@ under the matching area heading; see the
 - The hills and water on **Putt Putt Paradise**'s title screen now move
   smoothly. They used to jump along eight pixels at a time. Thanks to
   Raiscan for spotting this!
+- You can now **search the Marketplace** in **Mods → Discover** by mod name, ID, author, category,
+  game or description. Select the search bar, press `/` or `Ctrl+F`, or choose **Search** in
+  **More**; press Back or choose **Clear** to show every mod again.
 
 ## Setup
 

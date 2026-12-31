@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /** Optional title host for Discover. A visit never performs a blocking marketplace or picker call on the UI thread. */
@@ -25,6 +26,7 @@ final class ModShelfSession implements AutoCloseable {
     private final ModShelf market;
     private final PixelFont font;
     private final Supplier<CompletableFuture<PickedModPackage>> choose;
+    private final Function<String, CompletableFuture<String>> search;
     private ModShelf.Snapshot snapshot;
     private ModShelfBrowser page;
     private final ShelfCover installedCover = new ShelfCover();
@@ -33,6 +35,7 @@ final class ModShelfSession implements AutoCloseable {
     private Map<String, ModManifest> manifests = Map.of();
 
     private CompletableFuture<PickedModPackage> selection;
+    private CompletableFuture<String> searchInput;
     private PixelImage pixels;
     private Image texture;
     private boolean cover;
@@ -72,6 +75,12 @@ final class ModShelfSession implements AutoCloseable {
     }
 
     ModShelfSession(ModShelf market, ModShelf.Snapshot snapshot, PixelFont font, Supplier<CompletableFuture<PickedModPackage>> choose) {
+        this(market, snapshot, font, choose, null);
+    }
+
+    ModShelfSession(ModShelf market, ModShelf.Snapshot snapshot, PixelFont font,
+                    Supplier<CompletableFuture<PickedModPackage>> choose,
+                    Function<String, CompletableFuture<String>> search) {
         this.market = Objects.requireNonNull(market);
         this.snapshot = snapshot;
         local = snapshot == null ? new ModShelf.Snapshot(List.of(), false, false) : snapshot;
@@ -81,6 +90,7 @@ final class ModShelfSession implements AutoCloseable {
         }
         this.font = Objects.requireNonNull(font);
         this.choose = Objects.requireNonNull(choose);
+        this.search = search;
     }
 
     void open(List<ModDiscoverScreen.Listing> builtIns, Set<String> enabled, int installed, String lastId) {
@@ -95,7 +105,24 @@ final class ModShelfSession implements AutoCloseable {
     Image image() { return texture; }
     boolean cover() { return cover; }
 
+    boolean pollSearch() {
+        if (searchInput == null || !searchInput.isDone()) return false;
+        try {
+            String value = searchInput.join();
+            if (value != null && page != null) page.applySearch(value);
+        } catch (CancellationException | CompletionException ignored) {
+            // Cancelled or failed search keeps the previous filter.
+        } finally {
+            searchInput = null;
+        }
+        return true;
+    }
+
     ModShelfBrowser.Result update(MenuInput input, int dx, int dy, boolean accept, boolean options, boolean back) {
+        if (searchInput != null) {
+            pollSearch();
+            return ModShelfBrowser.Result.NONE;
+        }
         if (selection != null) {
             if (selection.isDone()) {
                 try {
@@ -118,6 +145,9 @@ final class ModShelfSession implements AutoCloseable {
         if (snapshot != null) snapshot = page.snapshot(); // Live hosts read current storage on each visit.
         if (result == ModShelfBrowser.Result.IMPORT) {
             selection = Objects.requireNonNull(choose.get());
+        } else if (result == ModShelfBrowser.Result.SEARCH && search != null) {
+            searchInput = Objects.requireNonNull(search.apply(page.query()));
+            return ModShelfBrowser.Result.NONE;
         }
         return result;
     }
@@ -153,6 +183,10 @@ final class ModShelfSession implements AutoCloseable {
             });
             selection.cancel(false);
             selection = null;
+        }
+        if (searchInput != null) {
+            searchInput.cancel(false);
+            searchInput = null;
         }
         pixels = null;
         texture = null;

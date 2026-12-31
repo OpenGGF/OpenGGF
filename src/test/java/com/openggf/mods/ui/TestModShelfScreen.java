@@ -65,9 +65,10 @@ class TestModShelfScreen {
         var official = entry("C", State.AVAILABLE, SECOND);
         var screen = screen(official, installed, pack);
         assertSame(pack, screen.selected().entry());
-        assertEquals(DETAILS, screen.update(tap(40, 159), true, 0, 0, false, false));
+        assertEquals(SEARCH, screen.update(tap(40, 115), false, 0, 0, false, false));
+        assertEquals(DETAILS, screen.update(tap(40, 178), true, 0, 0, false, false));
         assertSame(pack, screen.selected().entry());
-        assertEquals(DETAILS, screen.update(tap(40, 159), false, 0, 0, false, false));
+        assertEquals(DETAILS, screen.update(tap(40, 178), false, 0, 0, false, false));
         assertSame(official, screen.selected().entry());
         assertEquals(DETAILS, screen.update(tap(20, 60), false, 0, 0, false, false));
         assertEquals(INSTALLED, screen.update(tap(148, 15), false, 0, 0, false, false));
@@ -213,6 +214,124 @@ class TestModShelfScreen {
                             assertEquals(game.getValue(), label.contains(com.openggf.game.MenuChrome.gameBadgeText(game.getKey())), label);
                         assertEquals(label, DiscoverShelfView.fitting(installed, List.of(label, "")), language.tag() + " splits " + label);
                     }
+                }
+            }
+        } finally {
+            UiMessages.selectLanguage("en");
+        }
+    }
+
+    private static Entry customEntry(String id, Kind kind, String name, String summary, List<String> authors, String game) {
+        return new Entry(id, kind == Kind.MUSIC || kind == Kind.RESKIN || kind == Kind.CAMPAIGN
+                ? Source.REVIEWED_DATA : Source.OPENGGF, kind, name, summary, authors, game,
+                kind == Kind.MUSIC || kind == Kind.RESKIN || kind == Kind.CAMPAIGN ? null : FIRST,
+                List.of(), VERSION, null, null, State.AVAILABLE, false, "");
+    }
+
+    @Test void searchFiltersAndRanksByNameIdAuthorGenreGameAndSummary() {
+        var prefix = customEntry("sonic-survivors", Kind.GAME, "Sonic Survivors", "Endless waves", List.of("OpenGGF"), "s2");
+        var substring = customEntry("infinite-sonic", Kind.GAME, "Infinite Sonic", "Endless runner", List.of("OpenGGF"), "s3k");
+        var authorMatch = customEntry("sitar-hero", Kind.GAME, "Sitar Hero", "Rhythm action", List.of("Sonic Band"), "any");
+        var summaryMatch = customEntry("emerald-remix", Kind.CAMPAIGN, "Emerald Remix", "Play Sonic stages in new order", List.of("Alice"), "s2");
+        var musicPack = customEntry("ghz-jazz", Kind.MUSIC, "Green Hill Jazz", "Smooth brass", List.of("Miles"), "s1");
+        var reskin = customEntry("neon-look", Kind.RESKIN, "Neon Palette", "Bright tiles", List.of("Tails"), "scd");
+        try (var screen = screen(summaryMatch, substring, prefix, authorMatch, musicPack, reskin)) {
+            screen.search("sonic");
+            assertEquals(List.of("sonic-survivors", "infinite-sonic", "sitar-hero", "emerald-remix", "ghz-jazz", "neon-look"),
+                    screen.visibleItems().stream().map(ModShelfScreen.Item::id).toList(),
+                    "prefix -> name contains -> metadata/game -> summary");
+
+            screen.search("sonic 3");
+            assertEquals(List.of("infinite-sonic"), screen.visibleItems().stream().map(ModShelfScreen.Item::id).toList());
+
+            screen.search("music miles");
+            assertEquals(List.of("ghz-jazz"), screen.visibleItems().stream().map(ModShelfScreen.Item::id).toList());
+
+            screen.search("new look");
+            assertEquals(List.of("neon-look"), screen.visibleItems().stream().map(ModShelfScreen.Item::id).toList());
+
+            screen.search("scd");
+            assertEquals(List.of("neon-look"), screen.visibleItems().stream().map(ModShelfScreen.Item::id).toList());
+
+            screen.search("ghz-jazz");
+            assertEquals(List.of("ghz-jazz"), screen.visibleItems().stream().map(ModShelfScreen.Item::id).toList());
+
+            screen.search("smooth brass");
+            assertEquals(List.of("ghz-jazz"), screen.visibleItems().stream().map(ModShelfScreen.Item::id).toList());
+        }
+    }
+
+    @Test void searchBarFocusShortcutClearAndEmptyState() {
+        var alpha = customEntry("alpha", Kind.GAME, "Alpha", "First game", List.of("OpenGGF"), "s1");
+        var beta = customEntry("beta", Kind.MUSIC, "Beta", "Second pack", List.of("Alice"), "s2");
+        var shortcut = new MenuInput() {
+            @Override public boolean menuSearch() { return true; }
+        };
+        try (var screen = screen(alpha, beta)) {
+            assertEquals("alpha", screen.selected().id());
+            assertEquals(SEARCH, screen.update(shortcut, false, 0, 0, false, false));
+
+            // Up from row 0 focuses the search bar; Enter opens search; Down returns to row 0.
+            assertEquals(NONE, screen.update(MenuInput.NEUTRAL, false, 0, -1, false, false));
+            assertTrue(screen.searchFocused());
+            assertEquals(SEARCH, screen.update(MenuInput.NEUTRAL, false, 0, 0, true, false));
+            assertEquals(NONE, screen.update(MenuInput.NEUTRAL, false, 0, 1, false, false));
+            assertFalse(screen.searchFocused());
+            assertEquals("alpha", screen.selected().id());
+
+            // Search for beta, then clear via CLEAR tag keeps beta selected.
+            screen.search("beta");
+            assertEquals(List.of("beta"), screen.visibleItems().stream().map(ModShelfScreen.Item::id).toList());
+            assertEquals(NONE, screen.update(tap(295, 115), false, 0, 0, false, false));
+            assertFalse(screen.searching());
+            assertEquals("beta", screen.selected().id());
+
+            // No-match search stays browsable, focuses search bar, allows Enter/tap to re-search and Back to clear.
+            screen.search("no-such-mod");
+            assertNull(screen.selected());
+            assertTrue(screen.searching());
+            assertTrue(screen.searchFocused());
+            assertEquals(SEARCH, screen.update(MenuInput.NEUTRAL, false, 0, 0, true, false));
+            assertEquals(SEARCH, screen.update(tap(50, 42), false, 0, 0, false, false));
+            assertEquals(NONE, screen.update(MenuInput.NEUTRAL, false, 0, 0, false, true));
+            assertFalse(screen.searching());
+            assertEquals(2, screen.visibleItems().size());
+            assertEquals(CLOSE, screen.update(MenuInput.NEUTRAL, false, 0, 0, false, true));
+        }
+    }
+
+    @Test void searchBarFitsWithin320PixelsAcrossAllLanguages() {
+        var mod = customEntry("sitar-hero", Kind.GAME, "Sitar Hero", "Rhythm action", List.of("OpenGGF"), "s2");
+        var drawn = new java.util.ArrayList<String>();
+        PixelFont font = new PixelFont() {
+            @Override public int measureWidth(String text, float scale) {
+                return com.openggf.graphics.MenuPixelFont.textWidth(text, scale);
+            }
+            @Override public void drawText(String text, int x, int y, float scale, float r, float g, float b, float a) {
+                assertTrue(x >= 0 && x + measureWidth(text, scale) <= 320, text + " x=" + x);
+                assertTrue(y >= 0 && y <= 224, text + " y=" + y);
+                drawn.add(text);
+            }
+        };
+        try (var screen = screen(mod)) {
+            for (var language : UiMessages.languages()) {
+                UiMessages.selectLanguage(language.tag());
+                for (boolean touch : List.of(false, true)) {
+                    screen.search("");
+                    drawn.clear();
+                    screen.render(font, touch, MenuInput.NEUTRAL, Map.of("s2", true), 0);
+                    assertTrue(drawn.contains(UiMessages.text("menu.mods.discover.search_placeholder")), language.tag());
+
+                    screen.search("sitar");
+                    drawn.clear();
+                    screen.render(font, touch, MenuInput.NEUTRAL, Map.of("s2", true), 0);
+                    assertTrue(drawn.contains("sitar"), language.tag());
+                    assertTrue(drawn.contains(UiMessages.text("menu.mods.discover.clear_caps")), language.tag());
+
+                    screen.search("zzz");
+                    drawn.clear();
+                    screen.render(font, touch, MenuInput.NEUTRAL, Map.of("s2", true), 0);
+                    assertTrue(drawn.stream().anyMatch(s -> s.contains("zzz")), language.tag());
                 }
             }
         } finally {

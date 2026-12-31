@@ -16,9 +16,11 @@ The next step depends on your build.
 
 - If the list opens directly with downloadable mods and bundled examples,
   your build has an official feed. Discover reads saved listings and
-  checks for updates on the first visit. Open a listing and choose **Get**
-  to download it. Use **Show in Mods** to enable it and choose **Apply**.
-  Choose **Refresh** in the listing to check again.
+  checks for updates on the first visit. Use the search bar (press `/` or
+  `Ctrl+F`, move up from the first row, tap it, or open **More → Search**)
+  to filter mods by name, ID, author, category, game or description. Open a
+  listing and choose **Get** to download it. Use **Show in Mods** to enable
+  it and choose **Apply**. Choose **Refresh** in the listing to check again.
 - If you see **Online mods**, choose it to open the data catalogue.
   The steps below describe this screen.
 - If you see only bundled examples, you can
