@@ -23,6 +23,9 @@ under the matching area heading; see the
   to MILES for spotting the missing finger explosions! We also fixed missing
   explosions in **Launch Base**, **Lava Reef**, **Sky Sanctuary** and the
   earlier **Death Egg Act 2** fight.
+- The giant robot’s chest laser in **Death Egg** now reaches the right
+  edge of the screen. On widescreen it can hit you all the way across
+  too, except in races. Thanks to MILES for spotting this!
 - In the chase after the giant robot, Eggman now looks beaten when you
   land the last hit. On widescreen his ship flies all the way off screen
   after each hit and comes back on time. Races keep the old flight path.
