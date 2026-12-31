@@ -342,6 +342,23 @@ class Levels(unittest.TestCase):
         self.assertEqual([], events)
         self.assertEqual(0, pairs[0]["changes"])
 
+    def test_special_stage_host_state_does_not_identify_the_actual_layout(self):
+        rows = [frame(i, mode="SPECIAL_STAGE") for i in range(4)]
+        directory = self.transition_batch("stages", rows)
+        manifest = directory / "suite.json"
+        data = json.loads(manifest.read_text())
+        data["cases"][0]["extra"] = ["--enter", "SPECIAL_STAGE", "--special-layout", "3"]
+        for layout in (None, "2"):
+            if layout is not None:
+                data["runs"][0]["special_layout"] = layout
+            suite.write_json(manifest, data)
+            with self.assertRaisesRegex(ValueError, "layout"):
+                transitions.compare([directory], [directory])
+        data["runs"][0]["special_layout"] = "3"
+        suite.write_json(manifest, data)
+        pairs, _ = transitions.compare([directory], [directory])
+        self.assertEqual(1, len(pairs))
+
     def test_identical_states_do_not_hide_a_changed_recording_or_trace_cursor(self):
         rows = []
         for i in range(4):

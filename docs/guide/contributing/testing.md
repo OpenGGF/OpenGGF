@@ -305,7 +305,8 @@ python3 tools/performance/level_transitions.py --before "$work/old" \
 
 Each side can take several directories with disjoint cases. The comparator
 checks the frame logs, inputs, renderer, module, 14 state fields, player
-presence and trace indices across all repeats. A mismatch stops the comparison.
+presence and trace indices across all repeats. A forced special stage also
+needs a matching layout from the stage provider. A mismatch stops the comparison.
 It cannot verify identical pixels, machine load or which change caused a stall.
 Keep the isolation reports with the original captures.
 

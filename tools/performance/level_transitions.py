@@ -51,8 +51,18 @@ def controls(case, item, rows):
         raise ValueError(f"{case['id']}: missing recording fingerprint")
     if case["game"] != "scd" and not item["cartridge"]:
         raise ValueError(f"{case['id']}: missing cartridge fingerprint")
+    # The host's state can be identical in different special stage layouts.
+    # Keep older, unforced captures comparable with each other.
+    extra = case.get("extra", [])
+    layout = item.get("special_layout")
+    if "--special-layout" in extra:
+        i = extra.index("--special-layout") + 1
+        if i >= len(extra) or not layout or layout != extra[i]:
+            raise ValueError(f"{case['id']}: missing or incorrect special stage layout")
+    elif layout is not None and ("SPECIAL_STAGE" not in extra or layout != "1"):
+        raise ValueError(f"{case['id']}: unexpected special stage layout")
     return (item["state_sha256"], inputs.digest(), item["module"], item["renderer"],
-            item["cartridge"], item["movie_sha256"])
+            item["cartridge"], item["movie_sha256"], layout)
 
 
 def measure(rows, index, first, last):
