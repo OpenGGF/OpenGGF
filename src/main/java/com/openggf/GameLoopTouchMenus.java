@@ -8,6 +8,7 @@ import com.openggf.game.BonusStageType;
 import com.openggf.game.DataSelectProvider;
 import com.openggf.game.GameMode;
 import com.openggf.game.LevelSelectProvider;
+import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.TouchControlContexts;
 import com.openggf.game.dataselect.DataSelectPresentationProvider;
 
@@ -45,10 +46,17 @@ final class GameLoopTouchMenus {
 
     TouchControlContext touchControlContext(boolean modal) {
         var currentGameMode = loop.getCurrentGameMode();
-        NativeTouchMenu menu = switch (currentGameMode) {
-            case TITLE_SCREEN, OPTIONS, LEVEL_SELECT -> touchMenuProvider() instanceof NativeTouchMenu m ? m : null;
+        Object provider = switch (currentGameMode) {
+            case TITLE_SCREEN, OPTIONS, LEVEL_SELECT -> touchMenuProvider();
             default -> null;
         };
+        NativeTouchMenu menu = provider instanceof NativeTouchMenu m ? m : null;
+        // A modal title owns its hit targets and Back just like an in-level configuration
+        // overlay. Leave taps as pointer clicks instead of synthesising Start.
+        if (currentGameMode == GameMode.TITLE_SCREEN && menu == null
+                && provider instanceof TitleScreenProvider title && title.ownsEscapeInput()) {
+            modal = true;
+        }
         var context = TouchControlContexts.resolve(currentGameMode, modal, menu, demoOwnsInput.getAsBoolean());
         Camera view = camera.get();
         if (context == TouchControlContext.GAMEPLAY && view != null && !view.isLevelStarted()) {

@@ -12,7 +12,11 @@ public final class ChaosTitle implements TitleScreenProvider {
     @Override public void initialize() {offered=exiting=false;menu.leaveTitle();stock.initialize();}
     @Override public void update(InputHandler input) {
         if(exiting)return;
-        if(!offered && stock.getState()==State.ACTIVE) {offered=true;menu.openTitle();}
+        if(!offered && stock.getState()==State.ACTIVE) {
+            offered=true;menu.openTitle();
+            // A tap on the last intro picture cannot choose a row we have not drawn yet.
+            if(input!=null && input.isMouseButtonPressed(0))return;
+        }
         if(offered) {menu.titleInput(input);if(menu.consumeLaunch())exiting=true;}
         else stock.update(input);
     }
@@ -24,7 +28,9 @@ public final class ChaosTitle implements TitleScreenProvider {
     @Override public State getState() {return exiting?State.EXITING:offered?State.ACTIVE:stock.getState();}
     @Override public boolean isExiting() {return exiting;}
     @Override public boolean isActive() {return offered || stock.isActive();}
-    @Override public boolean ownsEscapeInput() {return offered;}
+    // Touch routing runs before update. Claim the first active frame too, so a tap
+    // between the intro and the menu cannot arrive as Start on the default row.
+    @Override public boolean ownsEscapeInput() {return offered || stock.getState()==State.ACTIVE;}
     @Override public TitleScreenAction consumeExitAction() {return TitleScreenAction.ONE_PLAYER;}
     @Override public int startZoneIndex() {return stock.startZoneIndex();}
     @Override public int startActIndex() {return stock.startActIndex();}

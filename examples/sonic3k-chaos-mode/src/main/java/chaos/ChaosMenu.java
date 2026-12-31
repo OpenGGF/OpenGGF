@@ -12,6 +12,7 @@ import java.util.*;
 public final class ChaosMenu implements LevelInputOverlay {
     /** Configuration controls in reading order; Up/Down visit them in this order. */
     private static final int INTERVAL=0,DURATION=1,MAX_ACTIVE=2,SEARCH=3,FILTER=4,ADD=5,REMOVE=6,DONE=7,CONTROLS=8;
+    private static final int ENTER=257,BACKSPACE=259,KEYPAD_ENTER=335;
     private static final int ROW_HEIGHT=11,HOME_ROW=16;
     private final ChaosController controller;
     private final ChaosCatalog catalogue;
@@ -19,6 +20,9 @@ public final class ChaosMenu implements LevelInputOverlay {
     private SonicConfigurationService configuration;
     private ChaosSettings draft;
     private boolean open,title,configure,launch,waiting,searchEditing,controllerHints;
+    private MenuInput.Pointer mouseDown;
+    private int dragY;
+    private boolean dragged;
     private int row,panel,availableRow,selectedRow,availableFirst,selectedFirst,filter,width=320,height=224;
     /** Menu-only animation clock, advanced with menu input rather than drawing. */
     private long age,messageAt;
@@ -87,13 +91,13 @@ public final class ChaosMenu implements LevelInputOverlay {
         if(!waiting) handle(input);
         return true;
     }
-    public void leaveTitle() {title=false;open=false;configure=false;waiting=false;}
+    public void leaveTitle() {mouseDown=null;title=false;open=false;configure=false;waiting=false;}
     String query() {return search;}
     boolean typing() {return searchEditing;}
     @Override public boolean pausesGameplay() {return open && !title;}
     @Override public Command consumeCommand() {Command result=command;command=Command.NONE;return result;}
     @Override public void commandQueued(boolean blocked) {waiting=blocked;if(!blocked)open=false;}
-    @Override public void close() {open=false;}
+    @Override public void close() {mouseDown=null;open=false;}
     private ModMessages msg() {return controller.messages();}
     private String t(String id,String fallback) {return ChaosUi.msg(msg(),id,fallback);}
     private String t(String id,Map<String,?> args,String fallback) {return ChaosUi.msg(msg(),id,args,fallback);}
@@ -172,21 +176,19 @@ public final class ChaosMenu implements LevelInputOverlay {
     }
     private void handle(InputHandler input) {
         if(input==null)return;
+        handle(input,MenuInput.pointer(input,width,height));
+    }
+    void handle(InputHandler input,MenuInput.Pointer pointer) {
         age++;
+        pointer=mouseGesture(pointer,input.isMouseButtonDown(0));
         controllerHints=MenuInput.controller(input);confirm=MenuInput.confirmLabel(input);back=MenuInput.backLabel(input);
         directions=MenuInput.directionLabel(input);sideways=MenuInput.horizontalLabel(input);
         if(configure && searchEditing) {
-            // Only Esc/Enter or a physical pad end typing: Space (A), Backspace (Start)
-            // and letters bound to game buttons stay text.
-            if(MenuInput.textBack(input)) {searchEditing=false;cue(false);return;}
-            String typed=MenuInput.consumeText(input);
-            for(int i=0;i<typed.length() && search.length()<24;i++) if(!Character.isISOControl(typed.charAt(i)))search+=typed.charAt(i);
-            if(MenuInput.textKeyRepeated(input,259) && !search.isEmpty())search=search.substring(0,search.length()-1);
-            if(MenuInput.textAccept(input))searchEditing=false;
-            availableRow=selectedRow=availableFirst=selectedFirst=0;
+            editSearch(input,pointer);
             return;
         }
-        if(MenuInput.back(input)) {
+        if(MenuInput.back(input) || pointer.rightPressed()) {
+            mouseDown=null;
             if(configure) {configure=false;row=title?2:1;clearMessage();}
             else if(title) {setMessage(ChaosUi.Message.of("menu.notice.title_back","Choose Play normally or Return to hub."));}
             else setMessage(ChaosUi.Message.of("menu.notice.pause_back","Choose Resume play to apply settings."));
@@ -198,13 +200,7 @@ public final class ChaosMenu implements LevelInputOverlay {
             int vertical=(MenuInput.down(input)?1:0)-(MenuInput.up(input)?1:0);
             if(panel==0) {
                 if(vertical!=0)row=Math.floorMod(row+vertical,CONTROLS);
-                if(horizontal!=0) {
-                    if(row==INTERVAL)draft=draft.interval(ChaosSettings.stepInterval(draft.intervalSeconds(),horizontal));
-                    else if(row==DURATION)draft=draft.multiplier(Math.clamp(draft.durationQuarters()+horizontal,1,12));
-                    else if(row==MAX_ACTIVE)draft=draft.maxActive(Math.clamp(draft.maxActive()+horizontal,ChaosSettings.MIN_ACTIVE,ChaosSettings.MAX_ACTIVE));
-                    else if(row==FILTER) {filter=Math.floorMod(filter+horizontal,4);availableRow=selectedRow=availableFirst=selectedFirst=0;}
-                    else panel=horizontal>0?1:2;
-                }
+                if(horizontal!=0) adjust(horizontal);
                 navigated(before);
                 if(MenuInput.accept(input)) activateControl(row);
             } else {
@@ -218,16 +214,46 @@ public final class ChaosMenu implements LevelInputOverlay {
                 navigated(before);
                 if(horizontal==0 && MenuInput.accept(input) && !entries.isEmpty()) move(entries.get(Math.min(focus,entries.size()-1)),!selected);
             }
-            pointerConfigure(MenuInput.pointer(input,width,height));
+            pointerConfigure(pointer);
+            if(searchEditing)input.captureKeyboardText();
             return;
         }
         List<String> rows=homeRows();
         if(MenuInput.down(input))row=Math.floorMod(row+1,rows.size());
         if(MenuInput.up(input))row=Math.floorMod(row-1,rows.size());
         navigated(before);
-        if(MenuInput.accept(input)) activateHome();
-        var pointer=MenuInput.pointer(input,width,height);
-        if(pointer.leftPressed()) for(int i=0;i<rows.size();i++) if(pointer.over(homeLeft(),homeTop()+i*HOME_ROW,homeWidth(),HOME_ROW)) {row=i;activateHome();break;}
+        if(MenuInput.accept(input)) {mouseDown=null;activateHome();return;}
+        if(pointer.leftPressed()) {
+            int w=homeWidth(null,rows);
+            for(int i=0;i<rows.size();i++) if(pointer.over((width-w)/2,homeTop()+i*HOME_ROW,w,HOME_ROW-2)) {
+                row=i;activateHome();return;
+            }
+        }
+    }
+    private void editSearch(InputHandler input,MenuInput.Pointer pointer) {
+        // Request the host keyboard. Space, Backspace and game bindings stay text.
+        input.captureKeyboardText();
+        if(MenuInput.textBack(input)) {searchEditing=false;cue(false);return;}
+        String typed=MenuInput.consumeText(input);
+        for(int i=0;i<typed.length() && search.length()<24;) {
+            int cp=typed.codePointAt(i);
+            i+=Character.charCount(cp);
+            if(search.length()+Character.charCount(cp)>24)break;
+            if(!Character.isISOControl(cp))search+=Character.toString(cp);
+        }
+        // Android can send an entire editing key press and release in one poll.
+        // Read the edges as well as the held-key repeat, once per deletion.
+        int deletes=0;
+        for(var event:input.capturePhysicalInput().events()) {
+            if(event.kind()!=PhysicalInputEvent.Kind.KEY || !event.pressed())continue;
+            if(event.code()==BACKSPACE)deletes++;
+            if(event.code()==ENTER || event.code()==KEYPAD_ENTER)searchEditing=false;
+        }
+        if(MenuInput.textKeyRepeated(input,BACKSPACE))deletes=Math.max(deletes,1);
+        while(deletes-- > 0 && !search.isEmpty())search=search.substring(0,search.offsetByCodePoints(search.length(),-1));
+        // A dismissing tap does not also move an effect or close Configure.
+        if(MenuInput.textAccept(input) || pointer.leftPressed() || pointer.rightPressed())searchEditing=false;
+        availableRow=selectedRow=availableFirst=selectedFirst=0;
     }
     private void move(ChaosCatalog.Effect effect,boolean include) {
         draft=draft.select(effect.id(),include,catalogue);
@@ -242,6 +268,7 @@ public final class ChaosMenu implements LevelInputOverlay {
         }
     }
     private void activateControl(int control) {
+        mouseDown=null;
         if(control==SEARCH) {searchEditing=true;clearMessage();}
         else if(control==ADD || control==REMOVE) {
             boolean add=control==ADD;var next=new LinkedHashSet<>(draft.selected());
@@ -256,17 +283,64 @@ public final class ChaosMenu implements LevelInputOverlay {
         }
         else if(control==DONE) {configure=false;row=title?2:1;clearMessage();}
     }
+    private void adjust(int horizontal) {
+        if(row==INTERVAL)draft=draft.interval(ChaosSettings.stepInterval(draft.intervalSeconds(),horizontal));
+        else if(row==DURATION)draft=draft.multiplier(Math.clamp(draft.durationQuarters()+horizontal,1,12));
+        else if(row==MAX_ACTIVE)draft=draft.maxActive(Math.clamp(draft.maxActive()+horizontal,ChaosSettings.MIN_ACTIVE,ChaosSettings.MAX_ACTIVE));
+        else if(row==FILTER) {filter=Math.floorMod(filter+horizontal,4);availableRow=selectedRow=availableFirst=selectedFirst=0;}
+        else panel=horizontal>0?1:2;
+    }
+    // Touch already supplies release taps and wheel notches. Defer a held mouse
+    // press so dragging a list never also moves an effect (or starts a game).
+    private MenuInput.Pointer mouseGesture(MenuInput.Pointer pointer,boolean down) {
+        if(pointer.leftPressed() && down) {
+            mouseDown=pointer;
+            dragY=pointer.y();
+            dragged=false;
+        }
+        if(mouseDown==null)return pointer;
+        var start=mouseDown;
+        if(!down || !pointer.inside())mouseDown=null;
+        if(!pointer.inside())return MenuInput.Pointer.none();
+        if(Math.abs(pointer.y()-start.y())>6 || Math.abs(pointer.x()-start.x())>6)dragged=true;
+        if(!dragged)return down?MenuInput.Pointer.none():start;
+        int steps=(pointer.y()-dragY)/rowHeight();
+        dragY+=steps*rowHeight();
+        return new MenuInput.Pointer(start.x(),start.y(),true,false,false,steps);
+    }
     private void pointerConfigure(MenuInput.Pointer pointer) {
-        if(!pointer.leftPressed())return;
-        for(int control=0;control<CONTROLS;control++) if(pointer.over(controlX(control)-3,controlY(control)-(tall()?4:2),controlWidth(control)+6,rowHeight())) {
-            panel=0;row=control;if(control>=SEARCH && control!=FILTER)activateControl(control);return;
+        if(!pointer.leftPressed() && pointer.wheel()==0)return;
+        if(pointer.leftPressed()) {
+            for(int control=0;control<CONTROLS;control++) {
+                int x=controlX(control),w=controlWidth(control);
+                if(!pointer.over(x,controlY(control)-(tall()?4:2),w,rowHeight()))continue;
+                long before=cursor();
+                panel=0;row=control;
+                if(adjustable(control))adjust(pointer.x()<x+w/2?-1:1);
+                else activateControl(control);
+                navigated(before);
+                return;
+            }
         }
         for(int p=1;p<=2;p++) {
-            boolean selected=p==2;List<ChaosCatalog.Effect> entries=list(selected);int focus=selected?selectedRow:availableRow;
-            int start=first(selected,Math.min(focus,Math.max(0,entries.size()-1)),entries.size()),left=listLeft(selected);
-            for(int i=start;i<Math.min(entries.size(),start+visibleRows());i++) if(pointer.over(left,listTop()+listHeading()+(i-start)*rowHeight(),listWidth(),rowHeight())) {
-                panel=p;if(selected)selectedRow=i;else availableRow=i;move(entries.get(i),!selected);return;
+            boolean selected=p==2;
+            if(!pointer.over(listLeft(selected),listTop(),listWidth(),listHeading()+visibleRows()*rowHeight()))continue;
+            var entries=list(selected);
+            int focus=selected?selectedRow:availableRow;
+            int start=first(selected,focus,entries.size());
+            int slot=Math.floorDiv(pointer.y()-listTop()-listHeading(),rowHeight());
+            if(pointer.wheel()!=0) {
+                int next=Math.clamp((long)start-pointer.wheel(),0,Math.max(0,entries.size()-visibleRows()));
+                focus+=next-start;
+                if(selected)selectedFirst=next;else availableFirst=next;
+            } else {
+                if(slot<0 || start+slot>=entries.size())return;
+                focus=start+slot;
             }
+            panel=p;
+            if(selected)selectedRow=focus;else availableRow=focus;
+            if(pointer.wheel()==0)move(entries.get(focus),!selected);
+            return;
         }
     }
     private boolean save() {
@@ -288,8 +362,11 @@ public final class ChaosMenu implements LevelInputOverlay {
         }
     }
     // --- Drawing: reads menu/draft/schedule state only. ---
-    private int homeWidth() {return Math.min(width-48,232);}
-    private int homeLeft() {return (width-homeWidth())/2;}
+    private int homeWidth(PixelCanvas canvas,List<String> rows) {
+        int w=Math.min(width-48,232);
+        if(!ChaosUi.allCompactSafe(rows)) for(String label:rows)w=Math.max(w,ChaosUi.lineWidth(canvas,label)+26);
+        return Math.min(width-16,w);
+    }
     private int homeTop() {return title?tall()?60:56:tall()?74:66;}
     private String quarters() {
         int q=draft.durationQuarters();String whole=Integer.toString(q/4);
@@ -354,12 +431,7 @@ public final class ChaosMenu implements LevelInputOverlay {
         }
         var rows=homeRows();int top=homeTop();
         boolean rowsCanvas=!ChaosUi.allCompactSafe(rows);
-        int w=homeWidth();
-        if(rowsCanvas) {
-            int maxRowW=0;
-            for(String r:rows)maxRowW=Math.max(maxRowW,ChaosUi.lineWidth(canvas,r));
-            w=Math.min(width-16,Math.max(w,maxRowW+26));
-        }
+        int w=homeWidth(canvas,rows);
         int left=(width-w)/2;
         ChaosUi.panel(canvas,left-4,top-4,w+8,rows.size()*HOME_ROW+6,ChaosUi.NAVY,ChaosUi.EDGE);
         for(int i=0;i<rows.size();i++) {
@@ -387,24 +459,36 @@ public final class ChaosMenu implements LevelInputOverlay {
         // In tall letters a message takes the summary's place on the pause page.
         if(summaryY<height-(!tall?20:currentMessage().isEmpty()?28:43))ChaosUi.centred(canvas,ChaosUi.fit(canvas,summary,width-16,1),width/2,summaryY,1,ChaosUi.GOLD);
     }
+    private boolean adjustable(int control) {return control<=MAX_ACTIVE || control==FILTER;}
+    // Keep both arrows visible even when a translated label needs fitting.
     private int controlX(int control) {
-        int column=width/2+6;
-        return switch(control) {case INTERVAL,MAX_ACTIVE,SEARCH,ADD->12;case REMOVE->12+ChaosUi.width(controlLabel(ADD),1)+12;default->column;};
+        return switch(control) {
+            case INTERVAL,MAX_ACTIVE,SEARCH,ADD -> 7;
+            case REMOVE -> width*2/5;
+            case DONE -> width*4/5;
+            default -> width/2+1;
+        };
     }
-    /** Four rows: interval/duration, max active, search/filter, then add/remove/done. */
+    private int controlWidth(int control) {
+        int end=switch(control) {
+            case INTERVAL,MAX_ACTIVE,SEARCH -> width/2-1;
+            case ADD -> controlX(REMOVE)-2;
+            case REMOVE -> controlX(DONE)-2;
+            default -> width-7;
+        };
+        return end-controlX(control);
+    }
     private int controlY(int control) {return (tall()?28:26)+rowHeight()*switch(control) {case INTERVAL,DURATION->0;case MAX_ACTIVE->1;case SEARCH,FILTER->2;default->3;};}
-    private int controlWidth(int control) {return ChaosUi.width(controlLabel(control),1);}
     private String controlLabel(int control) {
-        boolean focus=panel==0 && row==control;
         String filterName=filter==0?t("category.all","ALL"):ChaosCatalog.categoryLabel(ChaosCatalog.Category.values()[filter-1],msg());
         String iv=draft.intervalSeconds()+"S";
         String q=quarters();
         String ma=Integer.toString(draft.maxActive());
         return switch(control) {
-            case INTERVAL -> t("menu.ctrl.interval",Map.of("value",focus?"< "+iv+" >":iv),"INTERVAL "+(focus?"< "+iv+" >":iv));
-            case DURATION -> t("menu.ctrl.duration",Map.of("value",focus?"< "+q+" >":q),"DURATION "+(focus?"< "+q+" >":q));
-            case MAX_ACTIVE -> t("menu.ctrl.max_active",Map.of("value",focus?"< "+ma+" >":ma),"MAX ACTIVE "+(focus?"< "+ma+" >":ma));
-            case FILTER -> t("menu.ctrl.filter",Map.of("value",focus?"< "+filterName+" >":filterName),"FILTER "+(focus?"< "+filterName+" >":filterName));
+            case INTERVAL -> t("menu.ctrl.interval",Map.of("value",iv),"INTERVAL "+iv);
+            case DURATION -> t("menu.ctrl.duration",Map.of("value",q),"DURATION "+q);
+            case MAX_ACTIVE -> t("menu.ctrl.max_active",Map.of("value",ma),"MAX ACTIVE "+ma);
+            case FILTER -> t("menu.ctrl.filter",Map.of("value",filterName),"FILTER "+filterName);
             case SEARCH -> t("menu.ctrl.search",Map.of("query",(search.isEmpty() && !searchEditing?"-":ChaosUi.fit(search,72,1))+(searchEditing && ChaosUi.pulse(age,30)>0.5?"_":"")),
                     "SEARCH: "+(search.isEmpty() && !searchEditing?"-":ChaosUi.fit(search,72,1))+(searchEditing && ChaosUi.pulse(age,30)>0.5?"_":""));
             case ADD -> filtered()?t("menu.ctrl.add_shown","ADD SHOWN"):t("menu.ctrl.add_all","ADD ALL");
@@ -441,22 +525,25 @@ public final class ChaosMenu implements LevelInputOverlay {
         ChaosUi.panel(canvas,4,22,width-8,tall?64:47,ChaosUi.NAVY,ChaosUi.EDGE);
         for(int control=0;control<CONTROLS;control++) {
             boolean focus=panel==0 && row==control;int x=controlX(control),y=controlY(control);
-            String label=controlLabel(control);
-            int maxW=control==INTERVAL || control==MAX_ACTIVE || control==SEARCH?width/2-12:width-x-8;
-            String fitted=ChaosUi.fit(canvas,label,maxW,1);
+            int w=controlWidth(control),top=y-(tall?4:2);
+            boolean arrows=adjustable(control);
+            String fitted=ChaosUi.fit(canvas,controlLabel(control),w-(arrows?26:8),1);
             if(focus) {
-                int w=ChaosUi.width(canvas,fitted,1)+6;
-                UiPrimitives.gradient(canvas,x-3,tall?y-4:y-2,Math.min(w,width-Math.max(0,x-3)-4),rowH,0xF03C6CDA,0xF01A3890);
-                UiPrimitives.frame(canvas,x-3,tall?y-4:y-2,Math.min(w,width-Math.max(0,x-3)-4),rowH,ChaosUi.alpha(ChaosUi.GOLD,140+(int)(115*ChaosUi.pulse(age,48))));
+                UiPrimitives.gradient(canvas,x,top,w,rowH,0xF03C6CDA,0xF01A3890);
+                UiPrimitives.frame(canvas,x,top,w,rowH,ChaosUi.alpha(ChaosUi.GOLD,140+(int)(115*ChaosUi.pulse(age,48))));
+            } else canvas.fill(x,top,w,rowH-1,ChaosUi.NAVY_DEEP);
+            if(arrows) {
+                ChaosUi.text(canvas,"<",x+4,y,1,ChaosUi.CYAN);
+                ChaosUi.right(canvas,">",x+w-4,y,1,ChaosUi.CYAN);
             }
-            ChaosUi.text(canvas,fitted,x,y,1,focus?ChaosUi.WHITE:control==SEARCH && searchEditing?ChaosUi.GOLD:ChaosUi.TEXT);
+            ChaosUi.centred(canvas,fitted,x+w/2,y,1,focus?ChaosUi.WHITE:ChaosUi.TEXT);
         }
         drawList(canvas,false);drawList(canvas,true);
         // Heading, then two lines; tall letters leave no row between them for the kind and the severity.
         int top=cardTop(),nameY=top+(tall?6:5),bodyY=top+(tall?21:25),bodyPitch=tall?ChaosUi.TALL_LINE:10;
         ChaosUi.panel(canvas,4,top,width-8,tall?50:44,ChaosUi.NAVY_DEEP,ChaosUi.alpha(ChaosUi.GOLD,200));
         if(panel==0) {
-            ChaosUi.text(canvas,ChaosUi.fit(canvas,controlLabel(row).replace("< ","").replace(" >",""),width-20,1),10,nameY,1,ChaosUi.GOLD);
+            ChaosUi.text(canvas,ChaosUi.fit(canvas,controlLabel(row),width-20,1),10,nameY,1,ChaosUi.GOLD);
             String helpCopy=controlHelp(row);
             boolean useCanvas=!ChaosUi.compactSafe(helpCopy);
             var lines=ChaosUi.wrap(canvas,helpCopy,width-20,2,ChaosUi.lang(msg()));

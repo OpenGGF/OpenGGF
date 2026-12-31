@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 2** no longer crashes when you play with both **Stageplay Demo**
+  and **Mutator Lab** enabled. Thanks to Amar Aliji for reporting this!
+- While checking that crash, we found that dying in **Sonic 2** with
+  **Stageplay Demo** enabled left you stuck. The act now restarts as usual.
 - In **Boss Rush**, you can now see Knuckles in front of the waterfall
   when he fights EggRobo in **Angel Island Act 2**.
   Thanks to SonicTheHedgehog for reporting this!
@@ -69,7 +73,13 @@ under the matching area heading; see the
 - The **Marketplace** can now offer player-made Java mods alongside ours.
   We build each one from source and check the approved file before packaging it.
   Look for **PLAYER MOD** on the cover and the author names in Discover.
-
+- In **Chaos Mode**, tapping the title menu now picks the option you touched.
+  You can change settings with the arrows, drag either effect list to scroll
+  and tap **Done** to finish a search. These controls work with a mouse too.
+  Thanks to Jayden for reporting this!
+- In **Tractor Factor**, you can now use nitro to smash through the spinning
+  spikes in **Green Hill** and the sliding spikes in **Oil Ocean** without
+  crashing the game. Thanks to Amar Aliji for reporting the Green Hill crash!
 - **Putt Putt Paradise**'s title menu no longer makes a drawing call that some
   graphics drivers reject. The leftover error could crash the game as a hole
   started. Clicking away from a mod's screen could leave a similar error. An
@@ -85,6 +95,10 @@ under the matching area heading; see the
 
 ## Setup
 
+- On desktop, the performance report you copy with **left Ctrl+P** (debug
+  tools on) now names the graphics card OpenGGF is using, its driver version,
+  your OpenGGF version and your operating system. Thanks to Raiscan for
+  requesting this!
 - **F12** just takes a screenshot now. With debug tools on, it used to open
   the art viewer as well. Hold left **Shift** and press **F12** to open the
   viewer instead. Thanks to Raiscan for spotting this!
