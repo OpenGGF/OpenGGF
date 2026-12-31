@@ -106,6 +106,13 @@ public final class BossRushTestDriver implements ModScene {
         return route.stream().map(BossRushEncounter::id).toList();
     }
 
+    public static List<String> customUnits(String game, String runner) {
+        var character = BossRushSettings.Character.valueOf(runner.toUpperCase(java.util.Locale.ROOT));
+        return BossRushCustomRoute.catalog(List.of(game), character).stream()
+                .map(unit -> String.join("+", unit.encounters().stream().map(BossRushEncounter::id).toList()))
+                .toList();
+    }
+
     public boolean linkedEncounter(int index) {
         return route.get(index).linked();
     }
@@ -119,6 +126,13 @@ public final class BossRushTestDriver implements ModScene {
                 .filter(entry -> entry.id().equals(id)).findFirst().orElseThrow(() -> new IllegalArgumentException(id)))
                 .toList();
         return new BossRushTestDriver(character, route);
+    }
+
+    /** Launch a specific route through the same fixed rules and record scope as the Hard picker. */
+    public static BossRushTestDriver hard(String characterCode, String... ids) {
+        var driver = cartridges(characterCode, ids);
+        driver.settings = driver.settings.withCustomRoute(driver.route).hardMode();
+        return driver;
     }
 
     private BossRushTestDriver(BossRushSettings.Character character, List<BossRushEncounter> catalogue) {

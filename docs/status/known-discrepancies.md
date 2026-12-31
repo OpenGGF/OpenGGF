@@ -1326,6 +1326,14 @@ A known cosmetic consequence at widescreen: when the camera is locked at `maxX`,
 
 `TestRightBoundary` pins the pure-function math; `TestPlayableSpriteMovement.rightLevelBoundaryIsViewportIndependentAtWidescreen` drives `doLevelBoundary` with a 528px camera and asserts the clamp still lands at the native level edge.
 
+The free-running strip between hosted encounters has a separate boundary.
+Its terrain repeats across the whole visible width. The camera maximum is
+the strip end minus that width, so the movement clamp adds the same width
+back. Adding 320 there could stop a runner before the next wrap on an
+800-pixel screen. Ordinary levels, active arenas and supply rooms keep
+their own walls. `TestBossRushIsland.hardThroughResults` exercises the
+transfers with `-Dopenggf.test.trackWidth=800`.
+
 ---
 
 ## Object Despawn and Visibility Windows

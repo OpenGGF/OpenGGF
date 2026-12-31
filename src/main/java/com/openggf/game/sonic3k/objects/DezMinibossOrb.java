@@ -4,6 +4,8 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.level.objects.*;
 import com.openggf.physics.TrigLookupTable;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /** loc_7E80E orbiters and their independent loc_7E916 eight-way fragments. */
 final class DezMinibossOrb extends DezMinibossSprite implements RewindRecreatable,TouchResponseProvider {
     private DezMinibossSprite parent;
@@ -12,6 +14,7 @@ final class DezMinibossOrb extends DezMinibossSprite implements RewindRecreatabl
     private boolean launched;
     private boolean touchPublished;
     private int angle;
+    private int orbitFraction;
     private int collision;
 
     private DezMinibossOrb(ObjectSpawn spawn) { super(spawn,"DEZMinibossOrb"); }
@@ -64,6 +67,11 @@ final class DezMinibossOrb extends DezMinibossSprite implements RewindRecreatabl
                 if(child==null || child.isDestroyed()) break;
             }
             status|=0x80; pendingDelete=true; return;
+        }
+        // One extra angular unit every five orbit steps in Hard (+5%).
+        if (hardBosses(services()) && ++orbitFraction == 5) {
+            orbitFraction = 0;
+            angle++;
         }
         angle=(angle+4)&0xFF;
         if((parent.control&2)!=0) {

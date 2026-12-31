@@ -14,6 +14,7 @@ import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -32,6 +33,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.logging.Logger;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * MTZ Act 3 Boss (Object 0x54) - Orbiting shield boss with laser attack.
@@ -249,8 +252,22 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
     // Laser shooter child reference
     private MTZLaserShooter laserShooter;
 
+    private boolean hard;
+    private int orbitFraction;
+    private boolean finalDiveUsed;
+    private boolean finalDive;
+
     public Sonic2MTZBossInstance(ObjectSpawn spawn) {
         super(spawn, "MTZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        if (!hard && hardBosses(services)) {
+            hard = true;
+            state.hitCount = 10;
+        }
     }
 
     @Override
@@ -420,6 +437,11 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
         if (!initialized) {
             return;
         }
+        // Share the fractional orbit step across all seven children. Each
+        // five passes advance 22 angle units instead of 20, at the same tilt.
+        if (hard) {
+            orbitFraction = (orbitFraction + 2) % 5;
+        }
         if (initDispatchPending) {
             // ROM Obj54_Init dispatch frame: setup only, no movement/hit check.
             initDispatchPending = false;
@@ -479,10 +501,16 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
             // the invulnerable-time == $3F break branch can run.
             return;
         }
-        // ROM: st.b objoff_38(a0) — flag exactly one orb to break away this hit.
-        pendingOrbBreak = true;
         // ROM: andi.b #$F0 / ori.b #5 to the anim byte — angry face.
         faceFrame = FRAME_FACE_ANGRY;
+        if (hard && attackCyclesRemaining == 0) {
+            // The two extra nonlethal hits belong to the exposed ship.
+            // No eighth orb can consume a break flag, and clearing X speed
+            // during the approach would strand the ship short of its turn.
+            return;
+        }
+        // ROM: st.b objoff_38(a0) — flag exactly one orb to break away this hit.
+        pendingOrbBreak = true;
         // ROM: tst.b objoff_3E(a0) / beq.s + — only enter SubA when attack cycles remain.
         if (attackCyclesRemaining != 0) {
             state.routine = 0x0A;    // move.b #$A,boss_routine => Obj54_MainSubA
@@ -705,7 +733,7 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
             } else {
                 // Re-expand inner param
                 if (innerOrbParam < ORB_RADIUS_DEFAULT) {
-                    innerOrbParam++;
+                    innerOrbParam += hard && innerOrbParam % 10 == 0 ? 2 : 1;
                 } else {
                     // Restart normal cycle
                     state.yVel = VEL_DESCEND;
@@ -751,6 +779,7 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
             case 0 -> updateDivePhase0Approach();
             case 2 -> updateDivePhase1DiveAndFire();
             case 4 -> updateDivePhase2Return();
+            case 6 -> updateLowPass();
         }
     }
 
@@ -767,24 +796,19 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
         }
 
         boolean facingRight = (flags2B & 0x80) != 0;
-        if (!facingRight) {
-            // Moving left: check far-left trigger
-            if (getBossX() < DIVE_BOUNDARY_LEFT) {
-                diveSubPhase = 2;
-                state.yVel = VEL_DIVE; // yVel = $180 (dive down)
-                laserFireCount = LASER_SHOTS_PER_ATTACK;
-                bossCountdown = LASER_COUNTDOWN;
-                state.renderFlags |= 1; // face right for return
+        if (facingRight ? getBossX() >= DIVE_BOUNDARY_RIGHT : getBossX() < DIVE_BOUNDARY_LEFT) {
+            diveSubPhase = 2;
+            state.yVel = VEL_DIVE;
+            state.renderFlags = facingRight ? state.renderFlags & ~1 : state.renderFlags | 1;
+            // Hard's last dive fires on two higher lines. Omit the bottom
+            // shot so the return across the floor is an attackable opening.
+            finalDive = hard && state.hitCount == 1 && !finalDiveUsed;
+            if (finalDive) {
+                finalDiveUsed = true;
+                services().playSfx(Sonic2Sfx.BEEP.id);
             }
-        } else {
-            // Moving right: check far-right trigger
-            if (getBossX() >= DIVE_BOUNDARY_RIGHT) {
-                diveSubPhase = 2;
-                state.yVel = VEL_DIVE;
-                laserFireCount = LASER_SHOTS_PER_ATTACK;
-                bossCountdown = LASER_COUNTDOWN;
-                state.renderFlags &= ~1; // face left for return
-            }
+            laserFireCount = finalDive ? 2 : LASER_SHOTS_PER_ATTACK;
+            bossCountdown = finalDive ? 24 : LASER_COUNTDOWN;
         }
 
         moveAndShow();
@@ -801,6 +825,11 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
             state.yVel = -VEL_DIVE; // reverse: yVel = -$180
             diveSubPhase = 4;
             flags2B ^= 0x80; // toggle direction
+            if (finalDive) {
+                state.yVel = 0;
+                state.xVel = (flags2B & 0x80) != 0 ? VEL_HORIZONTAL : -VEL_HORIZONTAL;
+                diveSubPhase = 6;
+            }
         } else {
             // X boundary clamping
             boolean facingRight = (flags2B & 0x80) != 0;
@@ -818,6 +847,18 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
         // Fire laser
         fireLaser();
 
+        moveAndShow();
+    }
+
+    /** After the marked dive cross to centre at jumping height, then resume the normal climb. */
+    private void updateLowPass() {
+        bossMoveObject();
+        if (state.xVel > 0 ? getBossX() >= CENTER_X : getBossX() <= CENTER_X) {
+            state.xVel = 0;
+            state.yVel = -VEL_DIVE;
+            diveSubPhase = 4;
+            finalDive = false;
+        }
         moveAndShow();
     }
 
@@ -876,7 +917,7 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
 
         // ROM: move.w #$1E,(Boss_Countdown).w / move.b #$10,objoff_2F(a0)
         bossCountdown = LASER_COUNTDOWN;
-        divePauseTimer = LASER_FIRE_PAUSE; // pause after firing
+        divePauseTimer = hard ? 12 : LASER_FIRE_PAUSE;
     }
 
     // =========================================================================
@@ -1426,11 +1467,12 @@ public class Sonic2MTZBossInstance extends AbstractBossInstance implements Rewin
             currentY = (short) d2; // move.w d2,y_pos
 
             // ROM: addq.b #4,objoff_28
-            orbitAngle = (orbitAngle + 4) & 0xFF;
+            int orbitStep = boss.hard && boss.orbitFraction < 2 ? 5 : 4;
+            orbitAngle = (orbitAngle + orbitStep) & 0xFF;
 
             if (breakState == 0) {
                 // ROM: tst.b objoff_3A(boss); bne.s +; addq.b #8,objoff_3B; rts
-                verticalAngle = (verticalAngle + 8) & 0xFF;
+                verticalAngle = (verticalAngle + 2 * orbitStep) & 0xFF;
                 return;
             }
 

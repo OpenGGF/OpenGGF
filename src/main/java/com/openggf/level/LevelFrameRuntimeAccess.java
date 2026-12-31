@@ -90,6 +90,11 @@ public final class LevelFrameRuntimeAccess {
         return level != null && level.runway != null && level.runway.onStrip();
     }
 
+    /** Only a free-running strip defines its right edge from the entire scrolling view. */
+    public static boolean usesRunwayMovementBounds(LevelManager level) {
+        return onRunwayStrip(level) && level.runway.stop == null;
+    }
+
     /** A running strip owns the full viewport. Ordinary approaches use the native centre window. */
     public static short bossTriggerX(LevelManager level) {
         return onRunwayStrip(level) ? level.camera.getX() : NativeViewportFraming.nativeX(level.camera);

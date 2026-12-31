@@ -1,6 +1,7 @@
 package com.openggf.game.sonic1.objects.bosses;
 
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.PlayableEntity;
@@ -21,6 +22,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.Collection;
 import java.util.List;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * SBZ2 Eggman cutscene object (Object 0x82) from the Sonic 1 disassembly.
@@ -81,6 +84,9 @@ public class Sonic1ScrapEggmanInstance extends AbstractObjectInstance
     // ---- Timer constants ----
     /** Laugh duration before leaping (180 frames = 3 seconds) */
     private static final int LAUGH_TIMER = 180;
+    private static final int HARD_LAUGH_TIMER = 120;
+    private static final int FALSE_STEP_START = 36;
+    private static final int STEP_TICKS = 8;
     /** Sub-timer before launching leap (15 frames) */
     private static final int PRE_LEAP_TIMER = 15;
 
@@ -131,6 +137,7 @@ public class Sonic1ScrapEggmanInstance extends AbstractObjectInstance
 
     /** General-purpose countdown timer */
     private int timer;
+    private boolean falseStep;
 
     /** Current animation index */
     private int currentAnim;
@@ -239,7 +246,9 @@ public class Sonic1ScrapEggmanInstance extends AbstractObjectInstance
         int dx = currentX - playerX;
         if (dx >= 0 && dx < 128) {
             // Sonic is close enough - start laughing
-            timer = LAUGH_TIMER;
+            var bound = tryServices();
+            falseStep = hardBosses(bound);
+            timer = falseStep ? HARD_LAUGH_TIMER : LAUGH_TIMER;
             setAnimation(1); // laugh
             phase = PHASE_PRE_LEAP;
         }
@@ -249,9 +258,25 @@ public class Sonic1ScrapEggmanInstance extends AbstractObjectInstance
     }
 
     // ---- Phase 2: SEgg_PreLeap ----
-    // Count down 180-frame timer. When expired, start jump animation and prepare leap.
+    // Hard cuts a second of laughter. The feint returns to the exact launch
+    // point, so only the original leap can depress the switch and drop the floor.
     private void updatePreLeap() {
         timer--;
+        if (falseStep) {
+            switch (timer) {
+                case FALSE_STEP_START -> {
+                    setAnimation(2);
+                    xVel = -0x100;
+                    services().playSfx(Sonic1Sfx.SKID.id);
+                }
+                case FALSE_STEP_START - STEP_TICKS -> xVel = 0;
+                case FALSE_STEP_START - 2 * STEP_TICKS -> xVel = 0x100;
+                case FALSE_STEP_START - 3 * STEP_TICKS -> {
+                    xVel = 0;
+                    setAnimation(1);
+                }
+            }
+        }
         if (timer <= 0) {
             // Switch to jump animation
             setAnimation(2);

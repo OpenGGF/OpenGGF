@@ -24,6 +24,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * Aquatic Ruin Zone boss (Object 0x89) - Eggman's hammer totem boss.
  * Extends AbstractBossInstance for unified boss architecture.
@@ -76,12 +78,21 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
     // Velocity constants (8.8 fixed-point)
     private static final int MAIN_DESCEND_VEL = 0x0100;
     private static final int MAIN_MOVE_VEL = 0x00C8;
+    private static final int HARD_MOVE_VEL = 0x00DC;
     private static final int MAIN_ESCAPE_XVEL = 0x0400;
     private static final int MAIN_ESCAPE_YVEL = -0x0040;
     private static final int HAMMER_INITIAL_YVEL = -0x0380;
 
     // Timing
     private static final int ARZ_INVULNERABLE_DURATION = 64;
+    private static final int HARD_WINDUP = 80;
+    // With the 31-tick swing, 87 updates separate the impacts. The first
+    // arrow crosses the 223-pixel gap at three pixels per update in 75.
+    private static final int REPEAT_WINDUP = 56;
+    private static final int LOW_PASS_DEPTH = 48;
+    private static final int LOW_PASS_HOLD = 64;
+
+    private enum FinalVolley { NONE, ARMED, FIRST_SWING, SECOND_SWING, LOW_PASS }
 
     private static final int[] ARROW_OFFSETS = { 0x458, 0x478, 0x498, 0x4B8 };
 
@@ -106,6 +117,8 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
     private int bossCollisionRoutine;
     private boolean targetFlag;
     private boolean initialized;
+    private boolean hard;
+    private FinalVolley finalVolley = FinalVolley.NONE;
     /** Native boss_defeated is written by Sub8, not by the killing hit. */
     private boolean explosionPhaseEntered;
     /** Publication latch; keeps an equality-timed animal/explosion request retryable. */
@@ -132,6 +145,16 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
     @Override
     public Sonic2ARZBossInstance recreateForRewind(RewindRecreateContext ctx) {
         return new Sonic2ARZBossInstance(ctx.spawn());
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        // Touch can precede the first update. Rebinding a live owner must preserve damage.
+        if (!hard && hardBosses(services)) {
+            hard = true;
+            state.hitCount = 10;
+        }
     }
 
     @Override
@@ -195,6 +218,9 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         if (state.hitCount == 0) {
             return;
         }
+        if (hard && state.hitCount == 1) {
+            finalVolley = FinalVolley.ARMED;
+        }
 
         state.invulnerable = true;
         state.invulnerabilityTimer = getInvulnerabilityDuration();
@@ -215,6 +241,11 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
     @Override
     protected void onDefeatStarted() {
         if (!isDefeatEntryPrepared() && !Sonic2PlcRequests.append(services(), Sonic2Constants.PLC_CAPSULE)) return;
+        if (hard) {
+            hammerFlags = 0;
+            bossCollisionRoutine = 0;
+            finalVolley = FinalVolley.NONE;
+        }
         bossCountdown = DEFEAT_TIMER_START;
         state.routine = MAIN_SUB8;
         bossAnim[2] = 0x05;
@@ -241,7 +272,7 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
             return;
         }
 
-        if (bossCollisionRoutine != 0) {
+        if (bossCollisionRoutine != 0 && (!hard || state.hitCount > 0)) {
             checkHammerCollision(vIntRunCount, player);
         }
 
@@ -359,41 +390,59 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         bossMoveObject();
         handleFace(player);
         alignParts();
-        if ((bossYPos >> 16) >= MAIN_TARGET_Y) {
+        if ((bossYPos >> 16) >= MAIN_TARGET_Y && (!hard || !state.defeated)) {
             bossYPos = MAIN_TARGET_Y << 16;
             state.routine = MAIN_SUB2;
             bossYVel = 0;
-            bossXVel = -MAIN_MOVE_VEL;
+            bossXVel = hard ? -HARD_MOVE_VEL : -MAIN_MOVE_VEL;
             targetFlag = true;
         }
         animateBoss();
     }
 
     private void updateMainSub2(AbstractPlayableSprite player) {
+        if (finalVolley == FinalVolley.LOW_PASS) {
+            updateLowPass();
+        }
         bossMoveObject();
         handleFace(player);
         alignParts();
-        if (!targetFlag) {
-            if ((bossXPos >> 16) >= RIGHT_TARGET_X) {
-                // Obj89_Main_Sub2_AtTarget (s2.asm:65070-65072) adds to the
-                // live routine: HandleFace may just have changed 2 to defeat 8.
-                state.routine += 2;
-                bossXVel = 0;
-            }
-        } else {
-            if ((bossXPos >> 16) <= LEFT_TARGET_X) {
-                state.routine += 2;
-                bossXVel = 0;
-            }
+        boolean arrived = targetFlag ? (bossXPos >> 16) <= LEFT_TARGET_X : (bossXPos >> 16) >= RIGHT_TARGET_X;
+        if (arrived && (!hard || !state.defeated)) {
+            // Obj89_Main_Sub2_AtTarget (s2.asm:65070-65072) adds to the
+            // live routine even if HandleFace just selected defeat. Keep that
+            // stock quirk. Hard must not overwrite a killing hit with a windup.
+            state.routine += 2;
+            bossXVel = 0;
+            if (hard) bossCountdown = HARD_WINDUP;
         }
         animateBoss();
+    }
+
+    private void updateLowPass() {
+        // Move away from the pillar as the second arrow crosses, then stop
+        // near the middle and offer a full grounded jump before rising.
+        if (bossCountdown > LOW_PASS_DEPTH + LOW_PASS_HOLD) {
+            bossYPos += 1 << 16;
+        } else if (bossCountdown > LOW_PASS_DEPTH) {
+            bossXVel = 0;
+        } else {
+            bossYPos -= 1 << 16;
+        }
+        if (--bossCountdown == 0) {
+            finalVolley = FinalVolley.NONE;
+            bossXVel = targetFlag ? -HARD_MOVE_VEL : HARD_MOVE_VEL;
+        }
     }
 
     private void updateMainSub4(AbstractPlayableSprite player) {
         bossMoveObject();
         handleFace(player);
         alignParts();
-        if ((state.sineCounter & 0xFF) == 0xC0) {
+        // Hard shortens only the idle hover. Both strikes retain the hammer
+        // animation and the full warning before Obj89_Main_Sub6's impact.
+        if (hard ? !state.defeated && --bossCountdown == 0 : (state.sineCounter & 0xFF) == 0xC0) {
+            if (finalVolley == FinalVolley.ARMED) finalVolley = FinalVolley.FIRST_SWING;
             bossAnim[4] = (bossAnim[4] & 0xF0) | 0x03;
             state.routine = MAIN_SUB6;
             targetFlag = (state.renderFlags & RENDER_X_FLIP) != 0;
@@ -411,9 +460,20 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         bossCountdown--;
         if (bossCountdown < 0) {
             bossCollisionRoutine = 0;
-            state.routine = MAIN_SUB2;
-            state.renderFlags ^= RENDER_X_FLIP;
-            bossXVel = (state.renderFlags & RENDER_X_FLIP) != 0 ? MAIN_MOVE_VEL : -MAIN_MOVE_VEL;
+            if (finalVolley == FinalVolley.FIRST_SWING) {
+                finalVolley = FinalVolley.SECOND_SWING;
+                state.routine = MAIN_SUB4;
+                bossCountdown = REPEAT_WINDUP;
+            } else {
+                if (finalVolley == FinalVolley.SECOND_SWING) {
+                    finalVolley = FinalVolley.LOW_PASS;
+                    bossCountdown = 2 * LOW_PASS_DEPTH + LOW_PASS_HOLD;
+                }
+                state.routine = MAIN_SUB2;
+                state.renderFlags ^= RENDER_X_FLIP;
+                int speed = hard ? HARD_MOVE_VEL : MAIN_MOVE_VEL;
+                bossXVel = (state.renderFlags & RENDER_X_FLIP) != 0 ? speed : -speed;
+            }
         }
         bossMoveObject();
         handleFace(player);
@@ -518,6 +578,12 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
             return;
         }
         if (state.hitCount == 0 && !state.defeated) {
+            if (hard) {
+                // Keep the hover-time confirmation, but let the shared hit
+                // handler retry a full PLC queue before publishing defeat.
+                hitHandler.triggerDefeat();
+                return;
+            }
             state.defeated = true;
             services().gameState().addScore(1000);
             beginDefeat();
@@ -729,6 +795,10 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
         int eyesX = leftPillar ? LEFT_EYES_X : RIGHT_EYES_X;
         int eyesFlags = leftPillar ? 0 : RENDER_X_FLIP;
         int offsetIndex = Sonic2Rng.nextArzArrowOffsetIndex(services().rng());
+        // Two rungs on the receiving pillar, high then low. Keep the native
+        // allocation, RNG draw, flight speed and platform lifetime.
+        if (finalVolley == FinalVolley.FIRST_SWING) offsetIndex = 1;
+        if (finalVolley == FinalVolley.SECOND_SWING) offsetIndex = 2;
         int eyesY = ARROW_OFFSETS[offsetIndex];
 
         ObjectSpawn eyesSpawn = new ObjectSpawn(eyesX, eyesY, Sonic2ObjectIds.ARZ_BOSS,
@@ -769,7 +839,7 @@ public class Sonic2ARZBossInstance extends AbstractBossInstance implements Rewin
 
     @Override
     public int getCollisionFlags() {
-        if (state.routine >= MAIN_SUB8 || state.defeated) {
+        if (state.routine >= MAIN_SUB8 || state.defeated || (hard && state.hitCount == 0)) {
             return 0;
         }
         if (state.invulnerable) {

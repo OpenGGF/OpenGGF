@@ -9,7 +9,9 @@ import com.openggf.level.objects.*;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
-/** loc_804F0: eight-hit core, enabled by the mouth's _unkFAA9 publication. */
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
+/** loc_804F0: eight-hit core (ten on Hard), enabled by the mouth's _unkFAA9 publication. */
 final class DezFinalCore extends DezFinalBossSprite
         implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable, FlickyAttackTarget,
         com.openggf.level.objects.homing.HomingTargetSource {
@@ -33,7 +35,7 @@ final class DezFinalCore extends DezFinalBossSprite
         if(parent==null) return;
         if(routine==0) {
             routine=1; priority=5; halfWidth=4; halfHeight=0x20; frame=0x18;
-            highPriority=false; collisionProperty=8;
+            highPriority=false; collisionProperty=hardBosses(services()) ? 10 : 8;
         }
         if(routine==5) {
             runtime().laserOffset(0); track();
@@ -115,6 +117,8 @@ final class DezFinalCore extends DezFinalBossSprite
         if(!touchPublished || collision==0 || collisionProperty==0) return;
         savedCollision=collision; collision=0; collisionProperty--;
         hitByP2=fromP2;
+        if (collisionProperty == 1 && parent instanceof DezFinalBossController root
+                && hardBosses(services())) root.queueChargeFeint();
     }
     @Override public int getCollisionFlags() { return touchPublished?collision:0; }
     /** Homing priority 2: the core takes the damage once the button opens the mouth (loc_804F0). */

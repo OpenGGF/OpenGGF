@@ -45,6 +45,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * S3KL object {@code $CC}, {@code Obj_LBZFinalBoss2}: Big Arm.
  *
@@ -115,6 +117,10 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
     private static final int ROUTINE_GRAB_FLOOR = 0x26;
     private static final int ROUTINE_GRAB_FLOOR_WAIT = 0x28;
     private static final int ROUTINE_GRAB_THROW = 0x2A;
+    private static final int ROUTINE_FINAL_FEINT = 0x2C;
+    private static final int ROUTINE_FINAL_LOWER = 0x2E;
+    private static final int ROUTINE_FINAL_GRAB = 0x30;
+    private static final int ROUTINE_FINAL_OPEN = 0x32;
 
     private static final int INITIAL_HITS = 8;
     private static final int INITIAL_WAIT = 0x59;
@@ -205,6 +211,8 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
     private int waitTimer;
     private WaitTarget waitTarget = WaitTarget.NONE;
     private int hitCount = INITIAL_HITS;
+    private boolean hard;
+    private boolean finalPassUsed;
     private int collisionFlags = COLLISION_INIT;
     private int collisionBackup = COLLISION_INIT;
     private int hitFlashTimer;
@@ -370,7 +378,8 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
         initialized = true;
         // SetUp_ObjAttributes advances routine from $00 to $02.
         routine = ROUTINE_WAIT;
-        hitCount = INITIAL_HITS;
+        hard = hardBosses(services());
+        hitCount = hard ? 9 : INITIAL_HITS;
         collisionFlags = COLLISION_INIT;
         collisionBackup = COLLISION_INIT;
         mappingFrame = 5;
@@ -422,6 +431,8 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
             case ROUTINE_GRAB_ALIGN -> updateGrabAlign();
             case ROUTINE_GRAB_FLOOR -> updateGrabFloor();
             case ROUTINE_GRAB_THROW -> updateGrabThrow();
+            case ROUTINE_FINAL_FEINT, ROUTINE_FINAL_LOWER, ROUTINE_FINAL_GRAB, ROUTINE_FINAL_OPEN ->
+                    updateFinalPass();
             default -> {
                 // The native root has no other primary routine values.
             }
@@ -483,6 +494,18 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
 
     private void enterBobLoop() {
         renderXFlip = !renderXFlip;
+        if (hard && hitCount == 1 && !finalPassUsed) {
+            // Enter from the usual offscreen side. Keep the grab owner
+            // closed until the visible high pass has stopped and lowered.
+            finalPassUsed = true;
+            flags = (flags | FLAG_BOB_NOTCH) & ~FLAG_ARM_FALLING;
+            routine = ROUTINE_FINAL_FEINT;
+            x = cameraX() + (renderXFlip ? -0x68 : 0x1A8);
+            y = cameraY() + 0x30;
+            xVel = traverseVelocity();
+            yVel = 0;
+            return;
+        }
         int previousCounter = randomCounter;
         randomCounter = (randomCounter + 1) & 0xFF;
         if ((previousCounter & 4) != 0) {
@@ -512,6 +535,51 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
 
     private void enterActionLoop() {
         enterBobWait();
+        if (hard && randomAction != 8) waitTimer -= 16;
+    }
+
+    private void updateFinalPass() {
+        int relativeX = getCentreX() - cameraX();
+        switch (routine) {
+            case ROUTINE_FINAL_FEINT -> {
+                moveSprite2();
+                if (renderXFlip ? relativeX >= 0x30 : relativeX <= 0x110) {
+                    routine = ROUTINE_FINAL_LOWER;
+                    xVel = 0;
+                    waitTimer = 23;
+                    safePlaySfx(Sonic3kSfx.BOSS_ROTATE);
+                }
+            }
+            case ROUTINE_FINAL_LOWER -> {
+                if (--waitTimer >= 0) return;
+                y += 2;
+                if (y >= cameraY() + 0x80) {
+                    flags &= ~FLAG_BOB_NOTCH;
+                    routine = ROUTINE_FINAL_GRAB;
+                    xVel = traverseVelocity();
+                }
+            }
+            case ROUTINE_FINAL_GRAB -> {
+                // A successful catch enters the normal grab/throw routine
+                // from GrabOwnerChild and retains its full release cooldown.
+                moveSprite2();
+                if (renderXFlip ? relativeX >= 0xF0 : relativeX <= 0x50) {
+                    flags |= FLAG_BOB_NOTCH;
+                    routine = ROUTINE_FINAL_OPEN;
+                    xVel = 0;
+                    waitTimer = 47;
+                }
+            }
+            case ROUTINE_FINAL_OPEN -> {
+                if (--waitTimer >= 0) return;
+                // Fly clear before the next bob. Don't reopen the grab
+                // on the same pass, even if the runner missed the cockpit.
+                routine = ROUTINE_ACTION;
+                randomAction = 0;
+                xVel = traverseVelocity();
+                waitTimer = 63;
+            }
+        }
     }
 
     private void updateAction() {
@@ -1131,7 +1199,7 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
         randomAction = random & 6;
         int side = renderXFlip ? -0x68 : 0x1A8;
         x = (cameraX() + side) & 0xFFFF;
-        xVel = renderXFlip ? 0x300 : -0x300;
+        xVel = traverseVelocity();
         int index = (randomAction >> 1) & 3;
         int[] yOffsets = romData().motionWords(0);
         int[] yVelocities = romData().motionWords(1);
@@ -1140,8 +1208,13 @@ public final class LbzFinalBoss2Instance extends AbstractObjectInstance
         angle = 8;
     }
 
+    private int traverseVelocity() {
+        int speed = hard ? 0x326 : 0x300;
+        return renderXFlip ? speed : -speed;
+    }
+
     private void setHorizontalBounceVelocity() {
-        xVel = renderXFlip ? 0x300 : -0x300;
+        xVel = traverseVelocity();
         int random = randomWord();
         waitTimer = 0xC0 + (random & 0x7F);
     }

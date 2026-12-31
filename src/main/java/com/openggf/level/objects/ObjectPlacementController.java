@@ -686,6 +686,19 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         return super.getWindowEnd(cameraX);
     }
 
+    /**
+     * Use the fitted arena's horizontal offset for positioned encounters. Feed it to
+     * both the fixed counter cursor and its lifetime checks. Using the wider picture's
+     * left edge can exclude the far platform permanently. Keep the original window size.
+     */
+    int counterOrigin(int visibleLeft, com.openggf.camera.Camera camera, ObjectServices services) {
+        if (!counterBasedRespawn || services == null || camera == null || camera.getWidth() <= 320
+                || !com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(services.levelManager())) {
+            return visibleLeft;
+        }
+        return visibleLeft + com.openggf.camera.NativeViewportFraming.ratchetX(camera) - camera.getX();
+    }
+
     @Override
     protected int getLoadAhead() {
         if (counterBasedRespawn) {

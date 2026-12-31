@@ -48,6 +48,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * S3K MGZ Act 2 "Drilling Robotnik" mini-event instance.
  *
@@ -402,6 +404,8 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     }
 
     protected boolean counterCadence;
+    boolean hardEndBoss;
+    private boolean airFeintUsed;
 
     public MgzDrillingRobotnikInstance(ObjectSpawn spawn, boolean flipX) {
         this(spawn, flipX, false);
@@ -673,8 +677,16 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         }
     }
 
+    // The drilling cutscenes share this vehicle. Only the two full fights
+    // admit a challenge and only after the manager has bound this owner.
+    final void admitEndBossDifficulty() {
+        hardEndBoss = hardBosses(services());
+        if (hardEndBoss && state.hitCount == 8) state.hitCount = 9;
+    }
+
     @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity playerEntity) {
+        if (initialExecutionPending && endBossMode) admitEndBossDifficulty();
         prepareSharedBossPresentation();
 
         if (initialExecutionPending) {
@@ -925,7 +937,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
                 // ROM loc_6C5C4 checks status bit 6 (hit flash) before the player-X gate.
                 if (state.invulnerable
                         || (playerEntity != null && (playerEntity.getCentreX() & 0xFFFF) >= state.x)) {
-                    xVel = 0x200;
+                    xVel = hardEndBoss ? 0x21A : 0x200;
                     state.routine = ROUTINE_END_AIR_SWEEP;
                 } else {
                     SwingMotion.Result swing = SwingMotion.update(SWING_ACCEL, yVel, SWING_MAX_SPEED, swingDirectionDown);
@@ -1083,16 +1095,32 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         services().playSfx(Sonic3kSfx.BOSS_ZOOM.id);
         // loc_6CFF4 retains the visible zoom cue. Tighten only alternating
         // damaged approaches; leave the native attackable movement untouched.
-        waitTimer = counterCadence && state.hitCount <= 4 && (airAttackPatternCounter & 1) == 0
-                ? 0x5F : 0x9F;
+        waitTimer = hardEndBoss ? 0x8F
+                : counterCadence && state.hitCount <= 4 && (airAttackPatternCounter & 1) == 0 ? 0x5F : 0x9F;
         airAttackPhase = 0;
         airAttackPatternOffset = AIR_ATTACK_PATTERN_SEQUENCE[airAttackPatternCounter];
+        if (hardEndBoss && state.hitCount == 1 && !airFeintUsed) {
+            // Use the existing scaled approach to feint upward. The second
+            // zoom commits to the downward pass, with all 32 setup ticks.
+            airFeintUsed = true;
+            airAttackPhase = 2;
+            airAttackPatternOffset = 4;
+            waitTimer = 55;
+        }
         airAttackPatternCounter = (airAttackPatternCounter + 1) & 7;
         startAirZoomCue(airAttackPatternOffset);
         state.routine = ROUTINE_END_ATTACK_WAIT;
     }
 
     private void advanceAirAttackWait() {
+        if (airAttackPhase == 2) {
+            airAttackPhase = 0;
+            airAttackPatternOffset = 8;
+            waitTimer = 0x8F;
+            services().playSfx(Sonic3kSfx.BOSS_ZOOM.id);
+            startAirZoomCue(airAttackPatternOffset);
+            return;
+        }
         if (airAttackPhase == 0) {
             // loc_6C646 (sonic3k.asm:143040-143043) installs a literal $1F wait;
             // Obj_Wait calls back on the 32nd pass (sonic3k.asm:178040-178046).
@@ -1102,7 +1130,8 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
             return;
         }
 
-        waitTimer = 0xFF;
+        // Keep the fly-by distance close to the native 256 * 2 pixels.
+        waitTimer = hardEndBoss ? 243 : 0xFF;
         airAttackPhase = 0;
         airZoomCueActive = false;
         state.routine = ROUTINE_END_ATTACK_MOVE;
@@ -1186,8 +1215,8 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         // to the native camera and writes the x_pos/y_pos words only. Their fractional words
         // retain the approach/sweep phase and therefore affect the first
         // collision-list position published by the configured attack.
-        xVel = pattern[2];
-        yVel = pattern[3];
+        xVel = hardEndBoss ? pattern[2] + pattern[2] / 20 : pattern[2];
+        yVel = hardEndBoss ? pattern[3] + pattern[3] / 20 : pattern[3];
         endBossAngle = pattern[4];
         drillChildPose = pattern[5];
     }
@@ -1605,6 +1634,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     }
 
     private void startEndBossDefeat() {
+        if (hardEndBoss) airZoomCueActive = false;
         state.defeated = true;
         state.routine = ROUTINE_END_DEFEATED;
         xVel = 0;

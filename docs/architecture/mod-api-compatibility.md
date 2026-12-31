@@ -20,6 +20,24 @@ may add to it and must match the source. It can't remove or change a published s
 
 ## Development history and migration notes
 
+### Hard boss encounters in the 0.9 candidate
+
+Use `GameplayRunPolicy.isolatedAct().withHardBosses()` to request the
+challenge variants in a hosted act. `RunSpec` preserves the `hardBosses`
+component, as do `withFastRestarts()` and `withoutZoneIntros()`. The option
+switches monitors off and suppresses ordinary ring pickups. Flight fuel
+remains collectible. The host owns the life budget, loadout and records.
+See [Boss Rush](../../bossrush/boss-rush/README.md#difficulty) for the bundled rules.
+
+Campaign progression, competition, arenas, checkpoint restarts, live rewind,
+editor entry, special and bonus stage entry, player swaps and team switching
+are incompatible with this option. Existing constructor signatures still
+produce ordinary fights. The published 0.8.0 pin stays unchanged. A mod
+calling the new method needs the 0.9 kit and
+`engineApiRange: ">=0.9.0 <0.10.0"`.
+
+### Earlier 0.7 candidate
+
 The entries below record how the 0.7 candidate evolved before publication.
 References to regenerating its pin or sharing a version across branches
 describe that development period. For the current rules, see

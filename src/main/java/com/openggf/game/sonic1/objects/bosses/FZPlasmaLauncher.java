@@ -38,6 +38,8 @@ public class FZPlasmaLauncher extends AbstractBossChild implements SolidObjectPr
 
     private static final int LAUNCHER_X = Sonic1Constants.BOSS_FZ_X + 0x138;
     private static final int LAUNCHER_Y = Sonic1Constants.BOSS_FZ_Y + 0x2C;
+    private static final int HARD_CHARGE = 162;
+    private static final int OUTER_PAIR_DELAY = 24;
 
     // SolidObject params: d1=$13, d2=8, d3=$11
     private static final SolidObjectParams SOLID_PARAMS = new SolidObjectParams(0x13, 8, 0x11);
@@ -53,6 +55,9 @@ public class FZPlasmaLauncher extends AbstractBossChild implements SolidObjectPr
     // Track active plasma balls
     private int activeBallCount; // objoff_38
     private boolean activated;   // objoff_29
+    private boolean finalVolleySpent;
+    private boolean splitVolley;
+    private int lockedAimX;
 
     // Animation frame (0 = red, 1 = white, 2-3 = sparking)
     private int animFrame;
@@ -233,6 +238,15 @@ public class FZPlasmaLauncher extends AbstractBossChild implements SolidObjectPr
      * ROM: Target X = boss_fz_x + $128 + (ballIndex * -$4F) + random($1F) - $10
      */
     private void updateMakeBalls(Sonic1FZBossInstance fzParent) {
+        // At one hit left, drop the inner pair first. A miss earns another
+        // ordinary Hard volley, never a second split or a shortened final hit.
+        boolean hard = fzParent.usesHardMachinery();
+        splitVolley = hard && !finalVolleySpent && fzParent.getState().hitCount == 1;
+        if (splitVolley) {
+            finalVolleySpent = true;
+            lockedAimX = -1;
+            services().playSfx(Sonic1Sfx.WARNING.id);
+        }
         // Spawn 4 balls
         activeBalls.clear();
         activeBallCount = 4;
@@ -242,20 +256,34 @@ public class FZPlasmaLauncher extends AbstractBossChild implements SolidObjectPr
             // ROM: Target X calculation
             int random = rng.nextWord();
             int targetX = Sonic1Constants.BOSS_FZ_X + 0x128 + (i * -0x4F);
-            targetX += (random & 0x1F) - 0x10;
-
-            final int fTargetX = targetX;
+            int jitter = (random & 0x1F) - 0x10;
+            boolean outer = i == 0 || i == 3;
+            // Preserve the four draws and the shipped horizontal overshoot.
+            // In Hard, push the inner pair apart and halve the scatter. They
+            // start at least 108px apart and keep at least 52px between centres
+            // through the 132-tick fall (12px ball + 8px player on each side).
+            int spread = i == 1 ? 16 : i == 2 ? -16 : 0;
+            int fTargetX = targetX + (hard ? spread + (jitter >> 1) : jitter);
+            int charge = hard ? HARD_CHARGE : FZPlasmaBall.NORMAL_CHARGE;
+            int delay = splitVolley && outer ? OUTER_PAIR_DELAY : 0;
             // ROM BossPlasma_Loop calls FindNextFreeObj, not FindFreeObj. Keeping
             // every ball after the launcher in SST order is observable when the
             // last ball deletes: the launcher has already run that frame and only
             // sees objoff_38 == 0 on the following ExecuteObjects pass.
             FZPlasmaBall ball = spawnChild(
-                    () -> new FZPlasmaBall(this, LAUNCHER_X, LAUNCHER_Y, fTargetX));
+                    () -> new FZPlasmaBall(this, LAUNCHER_X, LAUNCHER_Y, fTargetX, charge, delay));
             activeBalls.add(ball);
         }
 
         launcherState = 2; // Wait for balls to finish
         animFrame = 1; // ROM: move.b #1,obAnim — sparking animation
+    }
+
+    /** The delayed pair follows the first lock, so it cannot retarget into the escape gap. */
+    int aimAt(int playerX) {
+        if (!splitVolley) return playerX;
+        if (lockedAimX < 0) lockedAimX = playerX;
+        return lockedAimX;
     }
 
     /**

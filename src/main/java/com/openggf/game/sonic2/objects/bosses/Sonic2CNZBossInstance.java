@@ -24,6 +24,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * Casino Night Zone Boss (Object 0x51) - Eggman's electricity generator boss.
  * <p>
@@ -68,6 +70,7 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
 
     // Velocity constants (8.8 fixed-point)
     private static final int VELOCITY_HORIZONTAL = 0x180;
+    private static final int HARD_PATROL_VELOCITY = 0x1A6;
     private static final int VELOCITY_DROP = 0x180;
     private static final int VELOCITY_FLEE_X = 0x400;
     private static final int VELOCITY_FLEE_Y = -0x40;
@@ -77,6 +80,11 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     private static final int CNZ_INVULNERABLE_DURATION = 48;    // ROM: 48 frames (not default 32)
     private static final int COOLDOWN_DURATION = 0x40;          // 64 frames
     private static final int TRIGGER_COUNTDOWN = 0x50;          // 80 frames
+    private static final int HARD_SHORT_COOLDOWN = 48;
+    private static final int ARENA_MIDDLE = (BOUNDARY_LEFT + BOUNDARY_RIGHT) / 2;
+    private static final int CHARGE_LANE_OFFSET = 0x48;
+
+    private enum FinalBall { NONE, ARMED, CHARGE, CROSS }
 
     // Collision routine states (ROM: Boss_CollisionRoutine)
     private static final int COLLISION_OFF = 0;
@@ -133,6 +141,10 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     private int cooldownTimer;  // ROM: objoff_3F
     private int dropPhase;      // ROM: objoff_3E
     private int triggerCount;   // ROM: objoff_2D (capped at 3)
+    private boolean hard;
+    private boolean shortRecovery;
+    private FinalBall finalBall = FinalBall.NONE;
+    private int laneX;
     /** Publication latch; keeps an equality-timed animal/explosion request retryable. */
     private boolean animalExplosionSubmitted;
 
@@ -186,6 +198,17 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     public Sonic2CNZBossInstance(ObjectSpawn spawn, Sonic2CNZEvents cnzEvents) {
         super(spawn, "CNZ Boss");
         this.cnzEvents = cnzEvents;
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        // Touch can precede the first update. Rebinding a live owner must preserve damage.
+        if (!hard && hardBosses(services)) {
+            hard = true;
+            state.hitCount = 10;
+            state.xVel = -HARD_PATROL_VELOCITY;
+        }
     }
 
     @Override
@@ -285,6 +308,7 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
 
     @Override
     protected void onHitTaken(int remainingHits) {
+        if (hard && remainingHits == 1) finalBall = FinalBall.ARMED;
         // Set hurt animation
         if (state.invulnerabilityTimer == getInvulnerabilityDuration() - 1) {
             bossAnimArray[6] = ANIM_HURT;
@@ -299,6 +323,11 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     @Override
     protected void onDefeatStarted() {
         if (!isDefeatEntryPrepared() && !Sonic2PlcRequests.append(services(), Sonic2Constants.PLC_CAPSULE)) return;
+        if (hard) {
+            finalBall = FinalBall.NONE;
+            bossCollisionRoutine = COLLISION_OFF;
+            mainMapFrame = FRAME_NO_OVERLAY;
+        }
         bossCountdown = DEFEAT_TIMER_START;
         state.routine = ROUTINE_DEFEAT_EXPLODE;
     }
@@ -390,13 +419,17 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
      * ROM: loc_31A36 - Patrol state with attack triggers.
      */
     private void updatePatrol(AbstractPlayableSprite player) {
+        if (finalBall != FinalBall.NONE && cooldownTimer == 0) {
+            updateFinalBall(player);
+            return;
+        }
         // Boundary check and direction swap
         if (dirToggle == 0) {
             // Moving left - check left boundary (ROM: loc_31A48)
             if (bossXPos <= BOUNDARY_LEFT) {
                 bossXPos = BOUNDARY_LEFT;
                 state.yVel = 0;
-                state.xVel = VELOCITY_HORIZONTAL;
+                state.xVel = patrolSpeed();
                 dirToggle = 2;
                 state.renderFlags |= 1;  // X-flip
                 triggerCount = 0;
@@ -406,7 +439,7 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
             if (bossXPos >= BOUNDARY_RIGHT) {
                 bossXPos = BOUNDARY_RIGHT;
                 state.yVel = 0;
-                state.xVel = -VELOCITY_HORIZONTAL;
+                state.xVel = -patrolSpeed();
                 dirToggle = 0;
                 state.renderFlags &= ~1;  // Clear X-flip
                 triggerCount = 0;
@@ -438,20 +471,13 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
             if (playerY >= PLAYER_Y_BALL_TRIGGER) {
                 if (triggerCount < 3) {
                     triggerCount++;
-                    state.routine = ROUTINE_POST_TRIGGER;
-                    bossAnimArray[0] = ANIM_FACE_NORMAL;
-                    bossAnimArray[3] = 0;  // Close the claws until the ball is released
-                    bossAnimArray[9] = 0;
-                    bossCollisionRoutine = COLLISION_OFF;
                     // ROM loc_31AB6 compares against stale x_pos(a0), then loc_31C08
                     // copies the freshly-moved Boss_X_pos into x_pos(a0). The engine's
                     // fixed accumulator is already one movement phase ahead on the
                     // leftward pass, while the rightward body touch needs the freshly
                     // advanced Boss_X_pos. Preserve the ROM body x for Touch_Boss;
                     // the allocated ball separately retains its spawn-time parent x.
-                    postTriggerBodyCollisionX = state.xVel < 0 ? triggerX - 1 : bossXPos;
-                    spawnElectricBall();
-                    bossCountdown = TRIGGER_COUNTDOWN;
+                    beginBallCharge(state.xVel < 0 ? triggerX - 1 : bossXPos);
                     return;
                 }
             }
@@ -473,6 +499,52 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
         }
 
         updatePeriodicModeToggle();
+    }
+
+    private int patrolSpeed() {
+        return hard ? HARD_PATROL_VELOCITY : VELOCITY_HORIZONTAL;
+    }
+
+    private void beginBallCharge(int collisionX) {
+        state.routine = ROUTINE_POST_TRIGGER;
+        bossAnimArray[0] = ANIM_FACE_NORMAL;
+        bossAnimArray[3] = 0;  // Close the claws until the ball is released
+        bossAnimArray[9] = 0;
+        bossCollisionRoutine = COLLISION_OFF;
+        postTriggerBodyCollisionX = collisionX;
+        spawnElectricBall();
+        bossCountdown = TRIGGER_COUNTDOWN;
+    }
+
+    private void updateFinalBall(AbstractPlayableSprite player) {
+        if (finalBall == FinalBall.ARMED) {
+            // Commit to one flank after the previous attack has recovered.
+            // Leave the other launch line clear, even if the player crosses.
+            laneX = ARENA_MIDDLE + (player.getCentreX() < ARENA_MIDDLE
+                    ? -CHARGE_LANE_OFFSET : CHARGE_LANE_OFFSET);
+            finalBall = FinalBall.CHARGE;
+            bossCollisionRoutine = COLLISION_OFF;
+            mainMapFrame = FRAME_NO_OVERLAY;
+        }
+        int delta = ((laneX << 16) - state.xFixed) >> 8;
+        if (delta != 0) {
+            state.xVel = Math.clamp(delta, -HARD_PATROL_VELOCITY, HARD_PATROL_VELOCITY);
+            dirToggle = delta < 0 ? 0 : 2;
+            state.renderFlags = delta < 0 ? state.renderFlags & ~1 : state.renderFlags | 1;
+            applyBossVelocity();
+        } else if (finalBall == FinalBall.CHARGE) {
+            state.xVel = 0;
+            electrodeFrame = FRAME_ELECTRODE_EXTENDED;
+            generatorFrame = FRAME_GENERATOR_RIGHT;
+            services().playSfx(Sonic2Sfx.CNZ_BOSS_ZAP.id);
+            beginBallCharge(laneX);
+        } else {
+            // Offer the whole crossing without an electric field or retarget.
+            finalBall = FinalBall.NONE;
+            state.xVel = dirToggle == 0 ? -HARD_PATROL_VELOCITY : HARD_PATROL_VELOCITY;
+            bossCountdown = 0;
+            cooldownTimer = HARD_SHORT_COOLDOWN;
+        }
     }
 
     /**
@@ -549,13 +621,23 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
         if (bossCountdown == 0) {
             bossAnimArray[3] = 0x20;
             bossAnimArray[9] = 0x20;
+            if (finalBall == FinalBall.CHARGE) services().playSfx(Sonic2Sfx.CNZ_BOSS_ZAP.id);
         } else if (bossCountdown <= -0x14) {
             bossAnimArray[3] = 0;
             bossAnimArray[9] = 0;
             state.routine = ROUTINE_PATROL;
             postTriggerBodyCollisionX = Integer.MIN_VALUE;
             bossCountdown = -1;
-            cooldownTimer = COOLDOWN_DURATION;
+            if (finalBall == FinalBall.CHARGE) {
+                finalBall = FinalBall.CROSS;
+                laneX = 2 * ARENA_MIDDLE - laneX;
+                cooldownTimer = 0;
+            } else {
+                // Stagger the gaps between balls. Every ball keeps all 80
+                // lowering ticks and the parent's exact zero release edge.
+                if (hard) shortRecovery = !shortRecovery;
+                cooldownTimer = shortRecovery ? HARD_SHORT_COOLDOWN : COOLDOWN_DURATION;
+            }
         }
     }
 
@@ -587,9 +669,9 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
                 state.yVel = 0;
                 // Resume horizontal movement based on facing
                 if ((state.renderFlags & 1) != 0) {
-                    state.xVel = VELOCITY_HORIZONTAL;
+                    state.xVel = patrolSpeed();
                 } else {
-                    state.xVel = -VELOCITY_HORIZONTAL;
+                    state.xVel = -patrolSpeed();
                 }
                 // Clear electricity overlay when returning to patrol
                 mainMapFrame = FRAME_NO_OVERLAY;

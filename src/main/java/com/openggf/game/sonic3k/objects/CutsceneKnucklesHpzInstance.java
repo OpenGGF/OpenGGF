@@ -33,6 +33,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.logging.Logger;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 import static com.openggf.game.sonic3k.objects.HpzKnucklesCutsceneSupport.*;
 
 /**
@@ -185,7 +186,9 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     private HiddenPalaceDuelRecipe duelRecipe;
     private boolean nextChargeIsFeint = true;
     private boolean feintCharge;
-
+    private boolean hard;
+    private boolean finalFeintUsed;
+    private boolean committedGlide;
 
     public CutsceneKnucklesHpzInstance(ObjectSpawn spawn) {
         this(spawn, false, HiddenPalaceDuelRecipe.STOCK);
@@ -301,7 +304,8 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
         highPriority = false;
         flipX = true;
         anim.mappingFrame = 0xD8;
-        collisionProperty = HIT_POINTS;
+        hard = hardBosses(services());
+        collisionProperty = hard ? 10 : HIT_POINTS;
         anim.script = ANI_66771;
         loadCutscenePalette();
     }
@@ -385,7 +389,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
         int d2 = animateRaw2();
         if (d2 < 0 && hpz.knucklesCutsceneFlag(FLAG_CAMERA_READY)) {
             int count = (loopCount + 1) & 0xFF;
-            if (count >= 2) {
+            if (count >= (hard ? 1 : 2)) {
                 loc641C4();
                 return;
             }
@@ -411,6 +415,13 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     /** {@code loc_63EDA}: guard stance. */
     private void loc63EDA() {
         animateCheckResult();
+        if (committedGlide) {
+            // The charged feint has already shown the direction. Keep
+            // the glide's front danger and back opening through the tell.
+            if (--timer < 0) loc64066();
+            else loc660BE(OFF_640CC);
+            return;
+        }
         Nearest near = findSonicTails();
         sub66094(near);
         if (near.dy < 0x10 && near.dx < 0x20 && anim(near.player) != 2) {
@@ -429,7 +440,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     private void loc63F20() {
         routine = 0x02;
         anim.mappingFrame = 0xDA;
-        timer = 2 * 60 - 1;
+        timer = (hard ? 108 : 120) - 1;
         setAnimation(ANI_667AD);
     }
 
@@ -512,7 +523,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     /** {@code loc_64066}. */
     private void loc64066() {
         routine = 0x08;
-        sub66094(findSonicTails());
+        if (!committedGlide) sub66094(findSonicTails());
         xVel = 0;
         yVel = 0;
         callback = CB_6401C;
@@ -528,7 +539,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
             return;
         }
         Nearest near = findSonicTails();
-        if (near.dx >= 0x30) {
+        if (!committedGlide && near.dx >= 0x30) {
             boolean facing = flipX;
             if (near.d0 != 0) {
                 facing = !facing;
@@ -564,6 +575,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     /** {@code loc_64132}. */
     private void loc64132() {
         routine = 0x0E;
+        committedGlide = false;
         flipX = !flipX;
         xVel = 0;
         setAnimation(ANI_667D4);
@@ -623,6 +635,14 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
         if (duelRecipe == HiddenPalaceDuelRecipe.FEINT) nextChargeIsFeint = !nextChargeIsFeint;
         routine = 0x12;
         sub66094(findSonicTails());
+        if (hard && collisionProperty == 1 && !finalFeintUsed) {
+            // Charge as for a dash. Aim down the longer lane once, even if
+            // the attacker crosses behind during the guard or the jump.
+            finalFeintUsed = true;
+            feintCharge = true;
+            committedGlide = true;
+            flipX = x > (NativeViewportFraming.nativeX(services().camera()) & 0xFFFF) + 0xA0;
+        }
         xVel = 0;
         yVel = 0;
         timer = 60 - 1;
@@ -648,7 +668,8 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
     private void loc64222() {
         routine = 0x14;
         flags |= 1;
-        int d0 = 0x800;
+        // Keep the dash speed a multiple of its braking step.
+        int d0 = hard ? 0x8D0 : 0x800;
         int d1 = -0x10;
         if (flipX) {
             d0 = -d0;
@@ -677,7 +698,7 @@ public final class CutsceneKnucklesHpzInstance extends AbstractObjectInstance
         if (d0 < 0) {
             d0 = -d0;
         }
-        if ((d0 & 0xFFFF) < 0x60) {
+        if ((hard && collisionProperty == 1 && !finalFeintUsed) || (d0 & 0xFFFF) < 0x60) {
             loc641C4();
         } else {
             loc64066();

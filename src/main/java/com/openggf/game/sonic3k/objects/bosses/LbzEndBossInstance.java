@@ -48,6 +48,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * S3K S3KL object $CB - LBZ Act 2 spike-ball launcher boss.
  *
@@ -125,6 +127,8 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
     private int collisionFlags;
     private int collisionBackup;
     private int launchCount;
+    private boolean hard;
+    private boolean doubleLoadUsed;
     private int defeatTimer;
     private int requestedPlcId;
     private boolean lbzEndBossArtQueued;
@@ -680,6 +684,8 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             collisionFlags = COLLISION_INIT;
             collisionBackup = COLLISION_INIT;
             if (svc != null) {
+                hard = hardBosses(svc);
+                if (hard) state.hitCount = 10;
                 // sub_85D6A: Boss_flag is set immediately in routine 0, before the
                 // 120-frame music fade completes.
                 svc.fadeOutMusic();
@@ -793,7 +799,8 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
     private void enterFireWait() {
         state.routine = ROUTINE_FIRE_WAIT;
         state.routineSecondary = 0;
-        setCustomFlag(TIMER_OFFSET, 7);
+        // Start the next load sooner, keeping the full platform swing.
+        setCustomFlag(TIMER_OFFSET, hard ? 1 : 7);
     }
 
     private void updateFireWait() {
@@ -808,7 +815,17 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             setCustomFlag(TIMER_OFFSET, 0x3F);
             return;
         }
+        if (state.routineSecondary == 2 && timer == 15) playSfxIfReady(Sonic3kSfx.RISING.id);
         if (timer >= 0) {
+            return;
+        }
+        if (hard && state.hitCount == 1 && !doubleLoadUsed) {
+            // Two audible strokes of the tubes, one real shot. The
+            // platform remains extended while the loader cycles.
+            doubleLoadUsed = true;
+            state.routineSecondary = 2;
+            setCustomFlag(TIMER_OFFSET, 31);
+            playSfxIfReady(Sonic3kSfx.RISING.id);
             return;
         }
         launchSpikeBall();
@@ -1149,6 +1166,9 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             currentY += dy;
             if (!boss.flagSet(FLAG_TUBE_SEGMENTS_FREEZE)) {
                 currentY -= (riseCounter++ & 3);
+            } else if (boss.state.routine == ROUTINE_FIRE_WAIT && boss.state.routineSecondary == 2) {
+                int stroke = boss.getCustomFlag(TIMER_OFFSET) & 15;
+                currentY -= Math.min(stroke, 16 - stroke);
             }
             updateDynamicSpawn();
         }
@@ -1341,6 +1361,7 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
                     }
                 }
                 case MODE_HOLD -> {
+                    if (boss.state.routine == ROUTINE_FIRE_WAIT && boss.state.routineSecondary == 2) return;
                     if (--holdTimer < 0) {
                         mode = MODE_SWING_BACK;
                     }
@@ -1542,7 +1563,9 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             currentY = parent.getY() + data[1];
             xFixed = currentX << 16;
             yFixed = currentY << 16;
-            xVel = data[2];
+            // Only horizontal launch speed changes. Preserve the three
+            // heights, fall, wall check and rolling acceleration.
+            xVel = parent.hard ? data[2] * 21 / 20 : data[2];
             yVel = data[3];
             phase = PHASE_INITIALIZE;
             timer = 0x0F;

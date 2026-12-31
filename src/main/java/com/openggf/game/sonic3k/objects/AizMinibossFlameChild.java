@@ -1,11 +1,13 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreatable;
@@ -61,7 +63,9 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
         EXPLODE,
         IMPACT_INIT,
         IMPACT,
-        DELETE
+        DELETE,
+        FLOOR_WARNING,
+        FLOOR_BURST
     }
     private final AbstractBossInstance parent;
     // xOffset/yOffset/subtype are non-final so the rewind field capturer reapplies
@@ -120,6 +124,15 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
                          boolean difficultyAttack) {
         this(parent, xOffset, yOffset, subtype);
         this.difficultyAttack = difficultyAttack;
+    }
+
+    /** Hard's stationary, harmless pilot flame rises into a short, jumpable burst. */
+    static AizMinibossFlameChild floorWarning(AizMinibossInstance boss, int x, int floorY) {
+        var flame = new AizMinibossFlameChild(boss, x - boss.getX(), floorY - 8 - boss.getY(), 0);
+        flame.impact = true; // anchor in the room, independent of later turns
+        flame.phase = Phase.FLOOR_WARNING;
+        flame.waitTimer = 42;
+        return flame;
     }
 
     private boolean difficultyAttackRetired() {
@@ -192,7 +205,33 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
                     worldX += impactFlip ? IMPACT_STEPS[frame] : -IMPACT_STEPS[frame];
                 }
             }
+            case FLOOR_WARNING, FLOOR_BURST -> updateFloorFlame();
             case DELETE -> setDestroyed(true);
+        }
+    }
+
+    private boolean floorFlameIsLive() {
+        return !parent.isDestroyed() && parent.getState().hitCount > 0
+                && getRenderer(Sonic3kObjectArtKeys.AIZ_MINIBOSS_FLAME) != null;
+    }
+
+    private void updateFloorFlame() {
+        // Never arm an unseen warning, even if its art disappears mid-count.
+        if (!floorFlameIsLive()) {
+            ObjectLifetimeOps.expireDynamic(this);
+        } else if (phase == Phase.FLOOR_WARNING) {
+            frame = (waitTimer / 5) & 1;
+            if (--waitTimer < 0) {
+                phase = Phase.FLOOR_BURST;
+                frame = 2;
+                worldY -= 8;
+                animTimer = 18;
+                services().playSfx(Sonic3kSfx.FLAMETHROWER_LOUD.id);
+            }
+        } else if (--animTimer == 0) {
+            ObjectLifetimeOps.expireDynamic(this);
+        } else {
+            frame = 2 + (18 - animTimer) / 6;
         }
     }
 
@@ -238,7 +277,7 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (!touchPublished()) {
+        if (!touchPublished() && phase != Phase.FLOOR_WARNING) {
             return;
         }
         ObjectRenderManager rm = services().renderManager();
@@ -265,6 +304,7 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
 
     @Override
     public int getCollisionFlags() {
+        if (phase == Phase.FLOOR_BURST && !floorFlameIsLive()) return 0;
         return touchPublished() && !isDestroyed() && !difficultyAttackRetired() ? COLLISION_FLAGS : 0;
     }
 
@@ -272,7 +312,8 @@ public class AizMinibossFlameChild extends AbstractObjectInstance implements Tou
         // AIZMiniboss_Flame_Animate (sonic3k.asm:137215-137235) still
         // draws and publishes touch after the callback. Go_Delete_Sprite
         // (sonic3k.asm:179227-179230) changes the next routine only.
-        return phase == Phase.FLAME || phase == Phase.EXPLODE || phase == Phase.IMPACT || phase == Phase.DELETE;
+        return phase == Phase.FLAME || phase == Phase.EXPLODE || phase == Phase.IMPACT || phase == Phase.DELETE
+                || phase == Phase.FLOOR_BURST;
     }
 
     @Override

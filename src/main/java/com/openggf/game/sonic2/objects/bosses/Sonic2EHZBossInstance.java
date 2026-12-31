@@ -12,6 +12,7 @@ import com.openggf.game.sonic2.resources.Sonic2PlcRequests;
 import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnConstructionContextRewindRecreatable;
 import com.openggf.level.objects.boss.AbstractBossChild;
@@ -24,6 +25,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.function.Supplier;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * EHZ Act 2 Boss (Object 0x56) - Drill car boss with 6 child components.
@@ -70,6 +73,14 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
 
     // Velocity constants (8.8 fixed-point)
     private static final int VELOCITY_LEFT = -0x200;
+    private static final int HARD_CHARGE_SPEED = 0x300;
+    private static final int HARD_LEFT_TURN_WAIT = 8;
+    private static final int HARD_RIGHT_TURN_WAIT = 16;
+    // The normal turn points are off screen. Brake just inside the part of the
+    // lane visible at both camera limits ($28F0 and $2940) even at 320 pixels.
+    private static final int REV_LEFT_X = 0x294C;
+    private static final int REV_RIGHT_X = 0x2A24;
+    private static final int REV_DURATION = 24;
     private static final int VELOCITY_UP_FLEE = -1;
     private static final int VELOCITY_RIGHT_FLEE = 6;
 
@@ -101,6 +112,9 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
     private int waitTimer;
     private int defeatTimer;
     private int currentVIntRunCount;
+    private boolean hard;
+    private boolean finalTurnPending;
+    private int revTimer;
 
     /**
      * ROM {@code Obj56_Init} occupies the object's whole first executed frame: it
@@ -123,6 +137,16 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
 
     public Sonic2EHZBossInstance(ObjectSpawn spawn) {
         super(spawn, "EHZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        // Touch can precede the first update. Rebinding a live owner must preserve damage.
+        if (!hard && hardBosses(services)) {
+            hard = true;
+            state.hitCount = 10;
+        }
     }
 
     @Override
@@ -246,7 +270,7 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
                 if (waitTimer < 0) {
                     // ROM: s2.asm:62965 - move.w #-$200,x_vel(a0)
                     state.routineSecondary = SUB4_ACTIVE_BATTLE;
-                    state.xVel = VELOCITY_LEFT;
+                    state.xVel = hard ? -HARD_CHARGE_SPEED : VELOCITY_LEFT;
                     // ROM: s2.asm:62968 - bset #1,objoff_2D(a0)
                     setCustomFlag(OBJOFF_FLAGS, getCustomFlag(OBJOFF_FLAGS) | FLAG_ACTIVE);
                 }
@@ -264,22 +288,64 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
         return super.attackCycle() | (state.renderFlags & 1);
     }
 
-    // ROM: s2.asm:62972-62986 (loc_2F304 - SUB4: Moving back and forth)
+    // loc_2F304 (s2.asm:63601-63615) takes wheel support even on the turn frame.
     private void updateSub4ActiveBattle() {
-        // ROM: s2.asm:62974 - bsr.w loc_2F484 (boundary check)
-        if (state.x <= BOUNDARY_LEFT || state.x >= BOUNDARY_RIGHT) {
+        state.y = (wheelYAccumulator >> 1) - 0x14;
+        wheelYAccumulator = 0;
+        if (hard) {
+            updateHardCharge();
+        } else if (state.x <= BOUNDARY_LEFT || state.x >= BOUNDARY_RIGHT) {
             state.renderFlags ^= 1;
             state.xVel = -state.xVel;
         }
-
-        // ROM: s2.asm:62975-62978 - Calculate Y position from wheel support
-        state.y = (wheelYAccumulator >> 1) - 0x14;
         state.yFixed = state.y << 16;
-        wheelYAccumulator = 0;
-
-        // ROM: s2.asm:62980-62985 - Apply velocity (16.16 fixed-point)
         state.xFixed += (state.xVel << 8);
         state.updatePositionFromFixed();
+    }
+
+    private void updateHardCharge() {
+        if ((state.xVel < 0 && state.x <= BOUNDARY_LEFT)
+                || (state.xVel > 0 && state.x >= BOUNDARY_RIGHT)) {
+            state.renderFlags ^= 1;
+            waitTimer = state.xVel < 0 ? HARD_LEFT_TURN_WAIT : HARD_RIGHT_TURN_WAIT;
+            state.xVel = 0;
+            if (finalTurnPending) {
+                finalTurnPending = false;
+                revTimer = REV_DURATION;
+            }
+        }
+        if (waitTimer > 0) {
+            waitTimer--;
+            return;
+        }
+        boolean right = (state.renderFlags & 1) != 0;
+        if (revTimer > 0 && (right ? state.x >= REV_LEFT_X : state.x <= REV_RIGHT_X)) {
+            if (revTimer == REV_DURATION) {
+                services().playSfx(Sonic2Sfx.SPINDASH_CHARGE.id);
+            }
+            state.xVel = 0;
+            state.y -= revTimer & 2; // Rock on the suspension while the wheels spin.
+            revTimer--;
+            return;
+        }
+        state.xVel = right ? HARD_CHARGE_SPEED : -HARD_CHARGE_SPEED;
+    }
+
+    boolean holdingDrill() {
+        return finalTurnPending || revTimer > 0;
+    }
+
+    boolean usesHardDrive() {
+        return hard;
+    }
+
+    // Reflect each wheel in the same corridor as loc_2F484 (s2.asm:63732-63745).
+    // A wheel can turn before the cab. It must also wait with it on a paused pass.
+    int hardWheelX(int offset) {
+        int x = state.x + ((state.renderFlags & 1) == 0 ? offset : -offset);
+        if (x < BOUNDARY_LEFT) return 2 * BOUNDARY_LEFT - x;
+        if (x > BOUNDARY_RIGHT) return 2 * BOUNDARY_RIGHT - x;
+        return x;
     }
 
     // ROM: s2.asm:62989-63007 (loc_2F336 - SUB6: Boss defeated, falling/lying on ground)
@@ -441,7 +507,7 @@ public class Sonic2EHZBossInstance extends AbstractBossInstance
 
     @Override
     protected void onHitTaken(int remainingHits) {
-        // No-op: spike separation handled by spike component.
+        finalTurnPending = hard && remainingHits == 1;
     }
 
     @Override

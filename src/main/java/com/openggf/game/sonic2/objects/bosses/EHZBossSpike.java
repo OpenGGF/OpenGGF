@@ -143,7 +143,9 @@ public class EHZBossSpike extends AbstractBossChild implements TouchResponseProv
     }
 
     private void checkSeparation(AbstractPlayableSprite player, Sonic2EHZBossInstance ehzParent) {
-        if (player == null || ehzParent.getState().hitCount != 1) {
+        // Keep the one-hit drill with the cab through the Hard rev. Releasing
+        // into a stopped car's lane would split a single jump into two hazards.
+        if (player == null || ehzParent.getState().hitCount != 1 || ehzParent.holdingDrill()) {
             return;
         }
         int dx = currentX - player.getCentreX();

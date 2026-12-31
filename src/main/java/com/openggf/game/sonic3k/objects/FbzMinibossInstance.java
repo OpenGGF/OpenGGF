@@ -31,6 +31,8 @@ import java.io.IOException;
 import java.util.logging.Logger;
 import com.openggf.game.sonic3k.Sonic3kPlcLoader;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /** Locked-on S3KL object {@code $AA}, {@code Obj_FBZMiniboss}. */
 public final class FbzMinibossInstance extends AbstractObjectInstance
         implements SolidObjectProvider, SpawnRewindRecreatable, RomWorldPositionedObject,
@@ -77,6 +79,7 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
     private int phaseOrdinal = Phase.CAMERA_APPROACH.ordinal();
     private int timer;
     private int remainingHits = 6;
+    private boolean hard;
     private int hitFlashTimer;
     private int rootControlBits;
     private int scriptedImpacts;
@@ -136,6 +139,8 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
         initialized = true;
         loadArtAndPalette();
         if (tryServices() != null) {
+            hard = hardBosses(services());
+            if (hard) remainingHits = 7;
             if (services().camera() != null) {
                 storedCameraMaxX = Short.toUnsignedInt(services().camera().getMaxX());
                 storedCameraMaxY = Short.toUnsignedInt(services().camera().getMaxY());
@@ -452,15 +457,25 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
     }
 
     void requestAttackPalette() { setRootBit(ROOT_PALETTE_REQUEST); }
+    boolean hardFight() { return hard; }
+
     boolean claimNormalAttack(FbzMinibossArmChild arm) {
         if (!rootBit(ROOT_FIGHT_STARTED) || rootBit(ROOT_ATTACK_BUSY)) return false;
+        // Hard keeps the escape lane free of a second aimed arm while the
+        // plunger strike is committed. Only the terminal can score the hit.
+        if (hard && rootBit(ROOT_OUTWARD_BUSY)) return false;
         setRootBit(ROOT_ATTACK_BUSY);
-        arm.setControlBit(FbzMinibossArmChild.ARM_NORMAL_ATTACK);
+        if (hard && remainingHits == 1) {
+            services().playSfx(Sonic3kSfx.BOSS_ACTIVATE.id);
+        } else {
+            arm.setControlBit(FbzMinibossArmChild.ARM_NORMAL_ATTACK);
+        }
         requestAttackPalette();
         return true;
     }
     boolean claimOutwardAttack(FbzMinibossArmChild arm) {
         if (rootBit(ROOT_FIGHT_STARTED) || rootBit(ROOT_OUTWARD_BUSY)) return false;
+        if (hard && rootBit(ROOT_ATTACK_BUSY)) return false;
         setRootBit(ROOT_OUTWARD_BUSY);
         arm.setControlBit(FbzMinibossArmChild.ARM_OUTWARD_ATTACK);
         requestAttackPalette();
@@ -468,7 +483,6 @@ public final class FbzMinibossInstance extends AbstractObjectInstance
     }
     void releaseNormalAttack() { clearRootBit(ROOT_ATTACK_BUSY); }
     void releaseOutwardAttack() { clearRootBit(ROOT_OUTWARD_BUSY); }
-    void activateFromNativeP1Plunger() { setRootBit(ROOT_FIGHT_STARTED); }
 
     boolean rootBit(int bit) { return (rootControlBits & (1 << bit)) != 0; }
     void setRootBit(int bit) { rootControlBits |= 1 << bit; }

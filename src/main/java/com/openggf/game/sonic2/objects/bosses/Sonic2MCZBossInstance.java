@@ -12,6 +12,7 @@ import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.resources.Sonic2PlcRequests;
 import com.openggf.game.sonic2.objects.EggPrisonObjectInstance;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SupplementalHurtTouchRegions;
@@ -25,6 +26,8 @@ import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * MCZ Act 2 Boss (Object 0x57) - Drill-digger boss.
@@ -94,6 +97,14 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
     private static final int INITIAL_DESCENT_VEL = 0xC0;
     /** Fast descent velocity after reposition (ROM: move.w #$100,(Boss_Y_vel).w) */
     private static final int FAST_DESCENT_VEL = 0x100;
+    private static final int HARD_INITIAL_DESCENT = 0xD3;
+    private static final int HARD_DESCENT = 0x11A;
+    private static final int HARD_WAVE_INTERVAL = 24;
+    // Halfway between the first and leftmost descents. The initial drill
+    // comes through the middle of the arena, so that is a poor refuge.
+    private static final int SAFE_STRIP_X = (SPAWN_X + ARENA_LEFT_X) / 2;
+    private static final int MARKER_DISTANCE = 32;
+    private static final int DEBRIS_CLEARANCE = MARKER_DISTANCE + 16;
     /** Ascent velocity (ROM: move.w #-$C0,(Boss_Y_vel).w) */
     private static final int ASCENT_VEL = -0xC0;
     /** Horizontal velocity (ROM: move.w #-$200,(Boss_X_vel).w) */
@@ -168,6 +179,9 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
     private int sineCounter;
     private int currentVIntRunCount;
     private boolean initDispatchPending = true;
+    private boolean hard;
+    private boolean rattlePending;
+    private int rattleRemaining;
 
     // ── Digger animation sequences (pre-expanded from ROM Ani_obj57 chained anims) ──
     // Speed byte is always 1, so each data frame shows for 2 ticks.
@@ -230,6 +244,17 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
 
     public Sonic2MCZBossInstance(ObjectSpawn spawn) {
         super(spawn, "MCZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        // Touch can precede the first update. Rebinding a live owner must preserve damage.
+        if (!hard && hardBosses(services)) {
+            hard = true;
+            state.hitCount = 10;
+            state.yVel = HARD_INITIAL_DESCENT;
+        }
     }
 
     @Override
@@ -345,7 +370,7 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
         }
 
         // Reached ceiling - reposition over player and start descent
-        state.yVel = FAST_DESCENT_VEL;
+        state.yVel = hard ? HARD_DESCENT : FAST_DESCENT_VEL;
 
         // ROM: Select X position based on player position
         if (player != null) {
@@ -360,6 +385,14 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
 
         // ROM: addq.b #2,boss_routine(a0) - next routine (descending)
         state.routineSecondary = SUB2_DESCENDING;
+        if (rattlePending) {
+            // Lock the real dive to the usual edge before cueing the other
+            // side. Running away from the false rattle cannot retarget it.
+            rattlePending = false;
+            rattleRemaining = 40;
+            state.yVel = 0;
+            setScreenShaking(false);
+        }
 
         // Set flip based on player position
         flipped = false;
@@ -375,6 +408,11 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
      * ROM: Obj57_Main_Sub2 (s2.asm:66045-66069)
      */
     private void updateSub2Descending() {
+        if (rattleRemaining > 0) {
+            updateCeilingRattle();
+            handleHits();
+            return;
+        }
         applyBossMovement();
         spawnStoneOrSpike();
 
@@ -386,6 +424,25 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
         }
 
         handleHits();
+    }
+
+    private void updateCeilingRattle() {
+        // Break the ascent rumble, drop harmless rubble on the false
+        // side, then leave a silent beat before the committed descent.
+        switch (--rattleRemaining) {
+            case 32 -> {
+                setScreenShaking(true);
+                services().playSfx(Sonic2Sfx.RUMBLING.id);
+                dropMarkerPair(state.x == ARENA_LEFT_X ? ARENA_RIGHT_X : ARENA_LEFT_X);
+            }
+            case 16 -> setScreenShaking(false);
+            case 0 -> {
+                setScreenShaking(true);
+                services().playSfx(Sonic2Sfx.SLOW_SMASH.id);
+                dropMarkerPair(state.x);
+                state.yVel = HARD_DESCENT;
+            }
+        }
     }
 
     /**
@@ -712,6 +769,21 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
             return;
         }
 
+        if (hard) {
+            // Keep V_int_run_count as the clock. Each 24-tick wave opens
+            // with two harmless stones marking the same clear landing.
+            int phase = Math.floorMod(currentVIntRunCount, HARD_WAVE_INTERVAL);
+            if (phase % 6 != 0) return;
+            if (phase == 0) dropMarkerPair(SAFE_STRIP_X);
+            int x = Sonic2Rng.nextMczDebrisX(services().rng());
+            int delta = x - SAFE_STRIP_X;
+            if (Math.abs(delta) < DEBRIS_CLEARANCE) {
+                x += delta < 0 ? -DEBRIS_CLEARANCE : DEBRIS_CLEARANCE;
+            }
+            dropDebris(x, phase == 0);
+            return;
+        }
+
         // ROM: move.b (Vint_runcount+3).w,d1 - use the global gameplay frame
         // counter, not a boss-local phase, so stone/spike selection stays aligned
         // with Obj57_SpawnStoneSpike (s2.asm:66279-66311).
@@ -731,7 +803,16 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
 
         // Generate random X position in [DEBRIS_MIN_X, DEBRIS_MAX_X]
         int x = Sonic2Rng.nextMczDebrisX(services().rng());
+        dropDebris(x, isSpike);
+    }
 
+    private void dropMarkerPair(int x) {
+        if (services().objectManager() == null) return;
+        dropDebris(x - MARKER_DISTANCE, false);
+        dropDebris(x + MARKER_DISTANCE, false);
+    }
+
+    private void dropDebris(int x, boolean isSpike) {
         spawnFreeChild(() -> new MCZFallingDebrisInstance(x, DEBRIS_SPAWN_Y, isSpike));
     }
 
@@ -862,6 +943,7 @@ public class Sonic2MCZBossInstance extends AbstractBossInstance
 
     @Override
     protected void onHitTaken(int remainingHits) {
+        rattlePending = hard && remainingHits == 1;
         // ROM: Obj57_HandleHits - face hit when invulnerability starts
         faceFrame = FRAME_FACE_HIT;
         // ROM: $C0 encodes anim_frame=$C, timer=$0. Hit-face subanimation = 72 ticks.

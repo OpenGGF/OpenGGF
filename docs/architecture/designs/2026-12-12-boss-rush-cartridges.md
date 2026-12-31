@@ -12,6 +12,135 @@ while the new zone scrolls in from ahead, then run into the new arena. The clock
 stopped from the killing hit or native resolution until the next native trigger.
 Only the first launch, death recovery and exit may use the scene fade.
 
+## Hard Boss Rush
+
+Choose **Difficulty** in the bundled scene. [Player rules](../../../bossrush/boss-rush/README.md#difficulty)
+cover lives, fuel and timing. [The hosted act policy](../mod-api-compatibility.md#hard-boss-encounters-in-the-09-candidate)
+selects Hard when each cartridge binds its own boss objects. The host owns retries,
+record keys, splits, lives and the starting loadout. Level rules suppress ordinary
+ring collection. The flight stage supplies its own fuel domain and the same
+50-ring start on every attempt. The level owns fuel drain and replenishment.
+
+A boss arms its last attack on the penultimate hit or equivalent event. It changes
+the next safe attack once. A legal hit can end the fight first. For example, with
+precise positioning a single jump can chain ten hits in Chemical Plant. A clear
+alone cannot prove the last move works. Exercise the cue, the response to a miss
+and the next opening in the encounter tests too. Keep the exit, damage cooldown
+and defeat signal with the original object. Stock campaigns and Normal use the
+original attacks.
+
+### Encounter and retry matrix
+
+Numbers count successful hits unless a row specifies another condition. The first
+number belongs to the first ID. Each row with `+` stays together when selected,
+reordered or retried. Each part has its own timed split. The [Custom catalogue](../../../bossrush/boss-rush/src/main/java/openggf/bossrush/BossRushCustomRoute.java)
+selects the applicable entries in each cartridge. It offers 45 to Sonic, 37 to
+Tails and 20 to Knuckles, including the six possible linked pairs. Together they
+cover 59 encounter IDs and 113 legal runner and encounter combinations.
+
+| Sonic 1 | Clear | What to exercise |
+| --- | --- | --- |
+| GHZ | 10 | Faster sweeps stop over both ledges. Look for a pause at the chain apex and a low return. |
+| MZ | 10 | Uneven eruptions and staggered bank fires. The harmless flame precedes the full warning on the same bank. |
+| SYZ | 9 | Faster tracking leaves alternate supports in place. Dodge the shift by one column after the false lock. |
+| LZ | 9 or summit | Faster climb with visible gargoyle warnings. Pass the upper double shot and try the no-hit ascent. |
+| SLZ | 10 | Alternate drop waits. Reflect from the seesaws. The last two marks use different seesaws and leave one clear. |
+| SBZ | Floor signal | Shorter laugh, false step, then the real button landing. The first press alone cannot end the split. |
+| FZ | 10 | Faster piston stroke and a gap between inner plasma balls. The last outer pair waits at the launcher. |
+
+| Sonic 2 | Clear | What to exercise |
+| --- | --- | --- |
+| EHZ | 10 | Unequal turn waits, then a brake and a rev before the last pass. |
+| CPZ | 10 | Quicker pump cycle. The full bucket feints to the opposite side and tips over the committed bank. |
+| ARZ | 10 | Two arrows form steps on one pillar. Climb to the lower ship during its pause. |
+| CNZ | 10 | Alternating recovery waits. A charged ball commits to one side before a crossing with the field off. |
+| HTZ | 10 | Staggered lava arcs leave the centre reachable. A false nozzle cue precedes the true warning. |
+| MCZ | 10 | Debris marks a safe lane. The last dive rattles on the opposite flank before the committed descent. |
+| OOZ | 10 | A chain miss still leads to the gun. See the early chain reversal and dodge one low, locked beam. |
+| MTZ | 10 | Seven orbiters detach. Avoid two upper lines and hit the low return after the last orb is gone. |
+| WFZ | 9 | Faster case. Watch the first lens cue, cross under the slide and use the full charge at the other edge. |
+| DEZ1 + DEZ2 | 10 + 14 | Silver Sonic returns low after the high jump. The robot walks faster and commits to a long jet lock with a clear landing opening. |
+
+| Sonic 3 & Knuckles | Clear | What to exercise |
+| --- | --- | --- |
+| AIZ1 / AIZ1K | 8 each | Shorter breath cycle. A stationary flame marks real ground before it burns. The false turn leaves one bank clear. The floor stays solid for Knuckles too. |
+| AIZ2 / AIZ2K | 10 / 9 | Faster submerged return after the opening scroll. Read the adjacent splash or Knuckles' low splash and the longer exposure. |
+| HCZ1 | 8 | A faster dive changes banks. The rockets recall and the machine brakes before the last pass. |
+| HCZ2 / HCZ2K | 10 / 9 | Tighter patrol and launches. A harmless splash precedes the lift. Check Knuckles' ledge opening. |
+| MGZ1 | 8 | Faster climb with a clear central strip. Chips on one side precede the drill warning on the other. |
+| MGZ2 / MGZ2K | 9 each | Dodge the false zoom in the air or wait out the drill trail and use the low opening as Knuckles. |
+| CNZ1 | 4 impacts | Faster top and a brake before reversal. Keep the lower floor intact and test the actual rebound. |
+| CNZ2 | 10 | Faster tracking. The magnet dips, retracts, then drops after the ship crosses the midpoint. |
+| ICZ1 / ICZ1K | 8 / 7 | Quicker orbit. Reversal lifts both the orbs and their collision points and leaves a longer gap on the lower path. |
+| ICZ2 | 10 | Uneven burst intervals. After detachment the steam marks one side before a single jet. |
+| LBZ1 / LBZ1K | 8 / 7 per machine | Quicker arm resets. The last arc hangs at the upper crossing. Knuckles faces two staggered machines and a low return. |
+| LBZ2 + BEAM | 10 + 11 | Two tube strokes precede one shot. After the head sections fall, the rocket sweeps high and exposes its base. |
+| LBZ2K + BIGARM | 10 + 9 | A surviving gun pod fires high. Big Arm stops, grabs on a low crossing and opens the cockpit after a miss. |
+| MHZ1 | 8 | Quicker axe arcs. The head hangs and dips even when the tree has no logs left. |
+| MHZ2 | 10 effective | Faster dashes. Retracted spikes mark the feint before a low opening. Only a fresh proxy contact may spend a hit. |
+| FBZ1 | 7 self-strikes | Faster arm recovery. The plunger flashes twice and stays committed even if the runner steps off. |
+| FBZ2 + HANG | 7 cycles + 9 | The laser reverses before aim lock. The hanging machine holds high and fires a single offset jet. Test Knuckles' automatic volleys. |
+| SOZ1 | Sink | Quicker approaches and a short hop near the pit. A valid head knock or sink takes precedence. |
+| SOZ2 | 8 exposed hits | The wall pauses at the reversal. One extra charge warning precedes a single projectile. A last hit during closure still counts. |
+| LRZ1 | 8 | Faster tracking. One stop and a second pursuit lead into the grounded opening. |
+| LRZ3 | 14 mines | Tighter launches. Read the pilot turn before the last side change and the delayed mine. |
+| HPZ | 10 | Faster dash. Dust clears before a short guard and a long glide with back and overhead openings. |
+| SSZG | 10 | Shorter sweeps. A short chain arc leads into the full return. |
+| SSZM | 9 | Quicker radial travel. After seven orb releases use the pause between the second and third laser pairs. |
+| SSZE | 10 | Faster ground attacks. A high dive leads into a low return dash and a standing opening. |
+| SSZK + SUPER | 9 + 8 | Brake at the apex, pound and stand. In the second room the charged inward pass stops visibly before the unpowered descent. |
+| SKDEZ1 | 9 per phase | The first flash leaves all eight orbiters. Watch the high lateral sweep after the last leap. |
+| SKDEZ2 | 8 returns | Faster rolling and a short patrol between the final two robot drops. Match the robot to the shield. |
+| GIANT + CHASE | 6 × 3 fingers, 10 core + 8 | Hands track faster. The beam cuts out and charges again once. During escape the ship alternates climbs and dips before settling low. |
+| DDZ | 8 redirects, 8 carrier hits | Shorter missile gaps and quicker pursuit. Collect fuel, recover a missed missile and follow the last lane change. |
+
+### How to check a change
+
+- The `TestBossRushHardS*` tests drive the owning objects and special endings,
+  including indirect hits and missed openings. `TestBossRushHard` covers the
+  actual setup, keyboard input, retries, record separation and return to Normal.
+- [Controller inputs](../../../src/test/resources/inputs/bossrush) are button holds
+  from successful hosted runs. They contain no actor state. The [replay test](../../../src/test/java/com/openggf/TestBossRushHardInputs.java)
+  checks the catalogue against the recordings even without ROMs. With verified
+  cartridges, replay all 306 cold starts, including both splits for each linked
+  pair, with `python3 tools/testing/maven_queue.py -Dmse=off -Dtest=TestBossRushHardInputs -Dopenggf.test.allBossRushInputs=true test`.
+  Check all 339 splits, one launch per unit, zero deaths, retries and debug inputs.
+  The three Doomsday recordings hold each button combination for at least
+  eight ticks and leave at least 16 ticks between boost presses. Check fuel
+  and readability on a real pad as well.
+  Three additional runs carry the same controller through Labyrinth, Scrap
+  Brain and Final Zone without a reset. Ordinary test runs replay a smaller sample.
+- For continuity use `python3 tools/testing/maven_queue.py -Dmse=off '-Dtest=TestBossRushIsland#hardThroughResults' -Dopenggf.test.allBossRushRoutes=true -Dopenggf.test.trackWidth=496 test`.
+  Repeat at 320 and 800. This covers all eleven legal game and runner choices
+  with assisted contacts. It checks entrances, transitions, resource rules and
+  results. It cannot establish player difficulty.
+- At 800, check the right Green Hill ledge, Spring Yard and Scrap Brain floors,
+  a reflected Star Light hit, a complete plasma wave, the Angel Island log
+  bridge, the IceCap entrance and Flying Battery's laser on a forward approach.
+  Retain the native 320 camera and object timing. Replay the ordinary routes too.
+- Before release, have people try missed cues, recovery, retries and full runs on
+  physical pads, keyboard and touch. Check readability, long translations and
+  right-to-left presentation on the target devices. Cold starts and assisted
+  marathons do not establish that a player can finish the whole route on three lives.
+
+### Wide room changes
+
+The camera maximum on a repeating strip is its right edge minus the current
+view width. Using the native 320-pixel wall there could stop the runner
+before the wrap. The full width applies only during free running on the strip.
+Star Light uses one more column on the left so the whole repeat fits before
+the end of its map at $2300.
+
+An 800-pixel view can still show the previous zone after an arena locks.
+Extending Angel Island 2 by 192 pixels repeated a single 16-pixel landing
+instead of a complete bank. Keep the real landing. Once the runner and
+camera centre have cleared the post, withdraw the old picture across the
+extra columns. The post and floor meet at the same place on a reversal.
+The incoming room keeps its own walls when it takes over the ground.
+In Sky Sanctuary the second room narrows after the six-pixel camera pan.
+The picture recentres while Knuckles walks to the Emerald, preserving the
+native camera position and the original control release.
+
 ## Palette isolation during preparation, 15 December
 
 IceCap 1 and Lava Reef 3 can resolve an event colour before the first

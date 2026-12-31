@@ -62,6 +62,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.logging.Logger;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * LBZ2 Robotnik ship + hanging laser turret boss.
  *
@@ -116,6 +118,11 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     private static final int ROUTINE_HOLD = 0x06;
     private static final int ROUTINE_RECOIL_WAIT = 0x08;
     private static final int ROUTINE_RECOIL_DROP = 0x0A;
+    private static final int ROUTINE_FINAL_SWEEP = 0x0C;
+    private static final int ROUTINE_FINAL_AIM = 0x0E;
+    private static final int ROUTINE_FINAL_LOWER = 0x10;
+    private static final int ROUTINE_FINAL_OPEN = 0x12;
+    private static final int FINAL_AIM_TIME = 84;
     private static final int INITIAL_HP = 9;
     private static final int COLLISION_FLAGS = 0x0F;
     private static final int BODY_FRAME = 0x0C;
@@ -174,6 +181,9 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
     private int yVel;
     private int routine = ROUTINE_WAIT;
     private int hp = INITIAL_HP;
+    private boolean hard;
+    private boolean hardKnuckles;
+    private int finalWait;
     private int collisionFlags = COLLISION_FLAGS;
     private int collisionBackup = COLLISION_FLAGS;
     private boolean pendingHitResolution;
@@ -342,6 +352,8 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             }
             case ROUTINE_RECOIL_WAIT -> updateRecoilWait();
             case ROUTINE_RECOIL_DROP -> updateRecoilDrop();
+            case ROUTINE_FINAL_SWEEP, ROUTINE_FINAL_AIM, ROUTINE_FINAL_LOWER, ROUTINE_FINAL_OPEN ->
+                    updateFinalPass();
             default -> {
                 // Keep unknown test-forced routines inert instead of inventing behavior.
             }
@@ -429,7 +441,9 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         initialized = true;
         collisionFlags = COLLISION_FLAGS;
         collisionBackup = COLLISION_FLAGS;
-        hp = INITIAL_HP;
+        hard = hardBosses(services());
+        hardKnuckles = hard && currentPlayerCharacter() == PlayerCharacter.KNUCKLES;
+        hp = hardKnuckles ? 10 : hard ? 11 : INITIAL_HP;
         mappingFrame = BODY_FRAME;
         // ROM loc_729DE: Boss_flag = 1 for every character.
         if (services().gameState() != null) {
@@ -598,7 +612,51 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             collisionFlags = collisionBackup;
             statusBits &= ~STATUS_HIT_FLASH;
             routine = savedRoutine;
+            if (hard && hp == 1) {
+                // Both head-bearing sections are gone. Keep the bottom
+                // pod, its normal closing shift and the live last hit.
+                routine = ROUTINE_FINAL_SWEEP;
+                yVel = 0;
+                services().playSfx(Sonic3kSfx.BOSS_ROTATE.id);
+            }
         }
+    }
+
+    private void updateFinalPass() {
+        // Both decks lie $B8 below their native camera. Sweep up first,
+        // then give a level approach to the cockpit from the deck.
+        switch (routine) {
+            case ROUTINE_FINAL_SWEEP -> {
+                if (moveToHeight(hardKnuckles ? 0x10 : 0x28, 2)) {
+                    routine = ROUTINE_FINAL_AIM;
+                    finalWait = hardKnuckles ? FINAL_AIM_TIME : 16;
+                }
+            }
+            case ROUTINE_FINAL_AIM -> {
+                if (--finalWait == 0) routine = ROUTINE_FINAL_LOWER;
+            }
+            case ROUTINE_FINAL_LOWER -> {
+                if (moveToHeight(hardKnuckles ? 0x80 : 0x78, 3)) {
+                    routine = ROUTINE_FINAL_OPEN;
+                    finalWait = hardKnuckles ? 60 : 48;
+                }
+            }
+            case ROUTINE_FINAL_OPEN -> {
+                if (--finalWait == 0) {
+                    routine = ROUTINE_SHUTTLE;
+                    yVel = -0x100;
+                }
+            }
+        }
+    }
+
+    private boolean moveToHeight(int offset, int speed) {
+        int target = cameraY() + offset;
+        int delta = (short) (target - getCentreY());
+        int step = Math.clamp(delta, -speed, speed);
+        yVel = step == delta ? 0 : step << 8;
+        setCentreY(getCentreY() + step);
+        return step == delta;
     }
 
     private void updateRecoilWait() {
@@ -1786,6 +1844,13 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             mappingFrame = FRAMES[step];
             hFlip = FRAME_XFLIP[step];
             stepTimer = WAITS[step];
+            if (boss.hard) {
+                // Leave the muzzle's full countdown, blink and charge
+                // intact. Even the shorter notch outlasts all three.
+                if (mappingFrame == 4) stepTimer -= boss.hardKnuckles ? 4 : 8;
+                else if (mappingFrame == 0x2D) stepTimer -= boss.hardKnuckles ? 4 : 6;
+                else if (!boss.hardKnuckles || (step & 1) == 0) stepTimer--;
+            }
         }
 
         public void forceArcStepForTest(int step) {
@@ -1828,11 +1893,13 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         private boolean fired;
         private boolean pendingDelete;
 
-        private MuzzleLaserChild(LbzFinalBoss1Instance boss, LaserHeadChild head, int dx, int dy, boolean fireFlip) {
+        private MuzzleLaserChild(LbzFinalBoss1Instance boss, BossChild source, int dx, int dy, boolean fireFlip) {
             super(boss, "LBZFinalBoss1MuzzleLaser", dx, dy);
-            this.head = head;
-            this.headX = head.getX();
-            this.headY = head.getY();
+            // A live laser tracks its head. The final stationary gun pod
+            // supplies a fixed muzzle for the same telegraphed shot.
+            this.head = source instanceof LaserHeadChild laser ? laser : null;
+            this.headX = source.getX();
+            this.headY = source.getY();
             this.fireFlip = fireFlip;
             this.hFlip = fireFlip;
             this.mappingFrame = 0x0F;
@@ -2142,6 +2209,10 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             x = (segment.getX() + dx) & 0xFFFF;
             y = (segment.getY() + dy) & 0xFFFF;
             updateDynamicSpawn(getX(), getY());
+            if (boss.hardKnuckles && boss.routine == ROUTINE_FINAL_AIM && boss.finalWait == FINAL_AIM_TIME
+                    && (dx > 0) == boss.renderXFlip) {
+                spawnCurrentChild(() -> new MuzzleLaserChild(boss, this, dx > 0 ? 8 : -8, 0, dx > 0));
+            }
         }
 
         @Override

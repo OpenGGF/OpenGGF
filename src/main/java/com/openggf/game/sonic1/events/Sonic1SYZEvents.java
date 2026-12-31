@@ -3,6 +3,7 @@ package com.openggf.game.sonic1.events;
 import com.openggf.game.sonic1.objects.bosses.Sonic1BossBlockInstance;
 import com.openggf.game.sonic1.objects.bosses.Sonic1SYZBossInstance;
 import com.openggf.game.sonic1.audio.Sonic1Music;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectSpawn;
 
@@ -79,7 +80,11 @@ class Sonic1SYZEvents extends Sonic1ZoneEvents {
      * ROM: move.w #id_BossBlock,(v_lvlobjspace+$40).w
      */
     private void updateAct3Main() {
-        int camX = camera().getX() & 0xFFFF;
+        // DLE_SYZ3_Main (_inc/DynamicLevelEvents.asm:603-614). When running
+        // in from another arena the wide left edge can still be behind the
+        // floor trigger. Keep the act's usual camera for campaign play.
+        int camX = (LevelFrameRuntimeAccess.enteringEncounter(levelManager())
+                ? LevelFrameRuntimeAccess.bossTriggerX(levelManager()) : camera().getX()) & 0xFFFF;
 
         if (camX < (BOSS_SYZ_X - 0x140)) {
             return; // locret_71CE

@@ -47,7 +47,8 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
                         resolved(0x1E20, 0x2000, 0x1D00, 0x2300, 0x2000, 256).floor(0x100), Tier.SPECIAL),
                 // DLE_SLZ3_Main (_inc/DynamicLevelEvents.asm:513-542).
                 first("SLZ", "Star Light", 4, 2, new Arrival(0x1FF0, 0x2CC, 0x1F50, 0x84, 256),
-                        strip(0x2000, 0x2000, 0x1F00, 0x2300, 0x2180).floor(0x2E0), Tier.ZONE),
+                        // The map ends at $2300. Keep a whole $100 repeat before the widest wrap.
+                        strip(0x2000, 0x2000, 0x1E00, 0x2300, 0x2180).floor(0x2E0), Tier.ZONE),
                 // Got_SBZ2_Boundary (_incObj/3A Got Through Card.asm:269-276) has opened the corridor.
                 first("SBZ", "Scrap Brain", 5, 1, new Arrival(0x1FA0, 0x5AC, 0x1F00, 0x8D),
                         resolved(0x2050, 0x2100, 0x1F00, 0x2700, 0x2200, 256).floor(0x5C0), Tier.SPECIAL),
@@ -160,8 +161,13 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
     }
 
     RunSpec spec(BossRushSettings.Character character) {
+        return spec(character, false);
+    }
+
+    RunSpec spec(BossRushSettings.Character character, boolean hardBosses) {
         requireEntrance();
         var policy = GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros();
+        if (hardBosses) policy = policy.withHardBosses();
         var entry = RunArea.entryAt(arrival.x(), arrival.y(), apparentAct);
         return new RunSpec(gameId, zone, act, character.code, policy, entry);
     }

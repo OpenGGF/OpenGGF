@@ -17,6 +17,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /** loc_80160 through loc_80424: eight-hit escape ship and the final DEZ exit. */
 final class DezFinalEscapeShip extends DezFinalBossSprite
         implements RewindRecreatable, TouchResponseProvider, TouchResponseAttackable, FlickyAttackTarget,
@@ -36,6 +38,9 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
     private int callback;
     private boolean hitByP2;
     private boolean touchPublished;
+    private int passTimer;
+    private int heightOffset;
+    private int finalPass;
     private DdzWhiteFadeObjectInstance exitFade;
 
     DezFinalEscapeShip() { this(new ObjectSpawn(0,0,0,0,0,false,0)); }
@@ -107,12 +112,37 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
             case 6 -> { debris(vIntRunCount); swing(); move(0); waitCallback(); }
             case 8 -> {
                 accelerateCamera(); debris(vIntRunCount); swing();
-                if((xVelocity&0xFFFF)>0x280) xVelocity=(short)(xVelocity-0x10);
+                boolean hard = hardBosses(services());
+                // Brake the faster boost more sharply: the ship's maximum
+                // lead remains within the stock arc. The runway keeps its clock.
+                if (hard) xVelocity = Math.max(0x2A0, xVelocity - 0x14);
+                else if((xVelocity&0xFFFF)>0x280) xVelocity=(short)(xVelocity-0x10);
                 move(0);
                 if(getX()<((cameraX()+0x100)&0xFFFF)) writeX(cameraX()+0x100);
+                if (hard) weave();
             }
             default -> throw new IllegalStateException("DEZ escape routine "+routine);
         }
+    }
+
+    /** Offset the native bob by at most one pixel each step, keeping a low pass after each high one. */
+    private void weave() {
+        int target;
+        if (finalPass != 0 || collisionProperty == 1 && collision != 0
+                && xVelocity <= 0x400 && getX() <= cameraX() + 0x108) {
+            // The seventh hit sends the ship forward. Wait for it to come
+            // back into view before signalling the dip and long final opening.
+            if (finalPass == 0) services().playSfx(Sonic3kSfx.BOSS_ZOOM.id);
+            target = finalPass < 26 ? 22 : finalPass < 48 ? 0 : 16;
+            if (finalPass < 48) finalPass++;
+        } else {
+            // Short and long climbs, separated by 32 and 48 low steps.
+            target = passTimer < 16 || passTimer >= 48 && passTimer < 80 ? -4 : 14;
+            passTimer = (passTimer + 1) % 128;
+        }
+        int step = Integer.compare(target, heightOffset);
+        heightOffset += step;
+        writeY(getY() + step);
     }
     private void accelerateCamera() {
         var state=state(); int next=state.escapeCameraSpeed()+0x1000;
@@ -145,7 +175,9 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
     private void waitCallback() {
         timer=(short)(timer-1); if(timer>=0) return;
         switch(callback) {
-            case 0x80250 -> { routine=8; xVelocity=0x500; control|=0x80; }
+            case 0x80250 -> {
+                routine=8; xVelocity=hardBosses(services()) ? 0x540 : 0x500; control|=0x80;
+            }
             case 0x8029C -> { signal(8); timer=0xF; callback=0x802B2; }
             case 0x802B2 -> { codePointer=0x802C0; signal(0x10); }
             default -> throw new IllegalStateException("DEZ escape callback "+callback);
@@ -177,7 +209,10 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
                         S3kPaletteOwners.PRIORITY_OBJECT_OVERRIDE,index/16,index%16,services().rom().readBytes(source+i*2,2));
             }
         } catch(IOException failure) { throw new UncheckedIOException(failure); }
-        if(--flash==0) { status&=~0x40; collision=savedCollision; if(routine>=8) xVelocity=0x800; }
+        if(--flash==0) {
+            status&=~0x40; collision=savedCollision;
+            if(routine>=8) xVelocity=hardBosses(services()) ? 0x866 : 0x800;
+        }
     }
     private void installForcedFade() {
         // loc_803B4 clears Dynamic_object_RAM + 61*$4A, absolute SST slot 64.

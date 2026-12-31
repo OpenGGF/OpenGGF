@@ -9,7 +9,8 @@ import java.util.Objects;
 /**
  * A gameplay run to launch: one stock game, starting act and character, played under
  * {@code policy}. The engine resolves the ROM, game module and display; the run never saves and
- * contains no mod gameplay content, so its simulation is the shipped game's.
+ * contains no mod gameplay content. An isolated act can opt into the engine's
+ * harder boss variants through {@link GameplayRunPolicy#withHardBosses()}.
  *
  * @param gameId    {@code s1}, {@code s2}, {@code s3k} or {@code scd}
  * @param zone      engine zone index of the starting act
@@ -49,10 +50,13 @@ public record RunSpec(String gameId, int zone, int act, String character, Gamepl
         Objects.requireNonNull(arenaOptions, "arenaOptions");
         if (kind != TrackKind.ARENA && !arenaOptions.equals(ArenaOptions.DEFAULT))
             throw new IllegalArgumentException("Arena options apply only to arena runs");
+        if (policy.hardBosses() && kind != TrackKind.ACT)
+            throw new IllegalArgumentException("Hard bosses require an act");
         // The launch descriptor owns frozen round eligibility; native services read the policy.
         policy = new GameplayRunPolicy(policy.specialStageEntry(), policy.bonusStageEntry(),
                 policy.actCompletion(), policy.liveRewind(), policy.editorEntry(), policy.deathRestart(),
-                policy.livesCounter(), policy.zoneIntros(), policy.monitors(), swapEnabled, policy.teamSwitch());
+                policy.livesCounter(), policy.zoneIntros(), policy.monitors(), swapEnabled, policy.teamSwitch(),
+                policy.hardBosses());
         if (area != null && area.apparentAct() >= 0 && (kind != TrackKind.ACT || area.apparentAct() > act)) {
             throw new IllegalArgumentException("Positioned entry requires the current act or an earlier act");
         }

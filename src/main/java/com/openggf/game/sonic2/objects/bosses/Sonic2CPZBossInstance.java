@@ -21,6 +21,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * Chemical Plant Zone Boss (Object 0x5D).
  * <p>
@@ -73,6 +75,14 @@ public class Sonic2CPZBossInstance extends AbstractBossInstance
     // Velocity constants (8.8 fixed-point)
     private static final int MAIN_DESCEND_YVEL = 0x0100;
     private static final int MAIN_MOVE_VEL = 0x0300;
+    private static final int HARD_MOVE_VEL = 0x034D;
+    private static final int HARD_FOLLOW_STEP = 0x11A << 8;
+    static final int FOLLOW_DISTANCE = 0x4C;
+    // CPZ_2.bin places the innermost Obj0B slabs at $2A70 and $2B10
+    // (half-width $10). Centre the pours on the two permanent half-banks.
+    private static final int POUR_LEFT = 0x2AA0;
+    private static final int POUR_RIGHT = 0x2AE0;
+    private static final int FEINT_HOLD = 12;
     private static final int MAIN_RETREAT_XVEL = 0x0400;
     private static final int MAIN_RETREAT_YVEL = -0x0040;
 
@@ -106,6 +116,10 @@ public class Sonic2CPZBossInstance extends AbstractBossInstance
 
     // Timing
     private int defeatTimer;
+    private boolean hard;
+    private boolean feintPending;
+    private int feintTimer;
+    private int lockedPourX;
 
     /** ROM Obj5D_Init runs once, from the boss's own slot. */
     private boolean childComponentsSpawned;
@@ -117,6 +131,16 @@ public class Sonic2CPZBossInstance extends AbstractBossInstance
 
     public Sonic2CPZBossInstance(ObjectSpawn spawn) {
         super(spawn, "CPZ Boss");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        // Touch can precede the first update. Rebinding a live owner must preserve damage.
+        if (!hard && hardBosses(services)) {
+            hard = true;
+            state.hitCount = 10;
+        }
     }
 
     @Override
@@ -184,6 +208,7 @@ public class Sonic2CPZBossInstance extends AbstractBossInstance
 
     @Override
     protected void onHitTaken(int remainingHits) {
+        feintPending = hard && remainingHits == 1;
         if (robotnik != null) {
             robotnik.setAnim(2); // Hurt face
         }
@@ -260,7 +285,8 @@ public class Sonic2CPZBossInstance extends AbstractBossInstance
             updateMainPositionAndHover();
             return;
         } else {
-            state.xVel = target > baseX ? MAIN_MOVE_VEL : -MAIN_MOVE_VEL;
+            int speed = hard ? HARD_MOVE_VEL : MAIN_MOVE_VEL;
+            state.xVel = target > baseX ? speed : -speed;
         }
         applyMainMove();
         updateMainPositionAndHover();
@@ -276,9 +302,14 @@ public class Sonic2CPZBossInstance extends AbstractBossInstance
     }
 
     private void updateMainFollowPlayer(AbstractPlayableSprite player) {
+        if (hard) {
+            followPour(player);
+            updateMainPositionAndHover();
+            return;
+        }
         int target = state.xFixed >> 16;
         if (player != null) {
-            target = player.getCentreX() + 0x4C;
+            target = player.getCentreX() + FOLLOW_DISTANCE;
         }
         int baseX = state.xFixed >> 16;
         if (target > baseX) {
@@ -292,6 +323,51 @@ public class Sonic2CPZBossInstance extends AbstractBossInstance
             state.xFixed = MAIN_FOLLOW_MAX_X << 16;
         }
         updateMainPositionAndHover();
+    }
+
+    boolean usesHardPour() {
+        return hard;
+    }
+
+    // Commit the side of the arm when leaving the pump. Crossing underneath
+    // cannot flip the open bucket or change the marked landing during the cue.
+    private void followPour(AbstractPlayableSprite player) {
+        boolean fromRight = (status & STATUS_SIDE) != 0;
+        state.renderFlags = fromRight ? state.renderFlags & ~1 : state.renderFlags | 1;
+        int pourX = lockedPourX != 0 ? lockedPourX : aimOnBank(player);
+        if (feintTimer > 0) {
+            pourX = pourX == POUR_LEFT ? POUR_RIGHT : POUR_LEFT;
+        }
+        int target = pourX + (fromRight ? FOLLOW_DISTANCE : -FOLLOW_DISTANCE);
+        int delta = (target << 16) - state.xFixed;
+        state.xFixed += Math.clamp(delta, -HARD_FOLLOW_STEP, HARD_FOLLOW_STEP);
+    }
+
+    private int aimOnBank(AbstractPlayableSprite player) {
+        int playerX = player == null ? state.x : player.getCentreX();
+        return Math.clamp(playerX, POUR_LEFT, POUR_RIGHT);
+    }
+
+    // The container calls this only at full extension. A hit during an
+    // already committed pour arms the next fill, never redirects this one.
+    boolean readyForHardPour(AbstractPlayableSprite player) {
+        if (lockedPourX == 0) {
+            lockedPourX = aimOnBank(player);
+            if (feintPending) {
+                feintPending = false;
+                lockedPourX = lockedPourX < (POUR_LEFT + POUR_RIGHT) / 2 ? POUR_LEFT : POUR_RIGHT;
+                feintTimer = FEINT_HOLD;
+            }
+        }
+        int bucketX = state.x + ((status & STATUS_SIDE) != 0 ? -FOLLOW_DISTANCE : FOLLOW_DISTANCE);
+        if (feintTimer > 0) {
+            if (bucketX == (lockedPourX == POUR_LEFT ? POUR_RIGHT : POUR_LEFT)) {
+                if (feintTimer == FEINT_HOLD) services().playSfx(Sonic2Sfx.GLOOP.id);
+                feintTimer--;
+            }
+            return false;
+        }
+        return bucketX == lockedPourX;
     }
 
     private void updateMainExplode(int vIntRunCount) {
@@ -535,6 +611,7 @@ public class Sonic2CPZBossInstance extends AbstractBossInstance
     }
 
     public void onExtendComplete() {
+        lockedPourX = 0;
         status2 &= ~STATUS2_ACTION0;
         status2 |= STATUS2_ACTION2;
     }

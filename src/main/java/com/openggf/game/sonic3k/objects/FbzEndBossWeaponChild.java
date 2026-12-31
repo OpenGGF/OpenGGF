@@ -53,9 +53,9 @@ public final class FbzEndBossWeaponChild extends AbstractFbzEndBossChild {
             y = ship.getY() + NATIVE_ESCAPE_DY;
             return;
         }
-        x = boss.getX() + dx; y = boss.getY() + dy;
+        x = boss.getX() + dx + boss.weaponOffset(); y = boss.getY() + dy;
         if (boss.isWeaponTriggerActive() && !firing) {
-            firing = true; waitTimer = 0x5F;
+            firing = true; waitTimer = boss.volleyWait();
             for (int i = 0; i < FbzEndBossFlameChild.nativeVolleyCount(); i++) {
                 int index = i;
                 if (spawnChild(() -> new FbzEndBossFlameChild(boss, this, index)) == null) break;
