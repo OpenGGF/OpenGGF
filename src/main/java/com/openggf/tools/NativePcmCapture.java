@@ -5,6 +5,7 @@ import com.openggf.audio.AudioNativePcmCaptureAccess;
 import com.openggf.audio.synth.ChipWriteObserver;
 import com.openggf.audio.synth.NativeCompatiblePcmOutput;
 
+import java.io.BufferedOutputStream;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStream;
@@ -56,7 +57,7 @@ final class NativePcmCapture implements AutoCloseable {
 
     NativePcmCapture(Path outDir, AudioManager audio) throws IOException {
         this.audio = audio;
-        pcm = Files.newOutputStream(outDir.resolve("native-pcm.s16"));
+        pcm = new BufferedOutputStream(Files.newOutputStream(outDir.resolve("native-pcm.s16")));
         frames = Files.newBufferedWriter(outDir.resolve("native-pcm-frames.tsv"), StandardCharsets.UTF_8);
         writes = Files.newBufferedWriter(outDir.resolve("chip-writes.jsonl"), StandardCharsets.UTF_8);
         frames.write("frame\tstereo_frames\tcumulative_stereo_frames\tsessions\n");

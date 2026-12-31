@@ -356,9 +356,6 @@ public class AizMinibossNapalmProjectile extends AbstractObjectInstance
         }
     }
 
-    int getChildSubtype() {
-        return childSubtype;
-    }
 
     int getBarrelSubtype() {
         return barrelSubtype;

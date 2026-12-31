@@ -56,6 +56,16 @@ class TestTimeAttackTrackCatalog {
     }
 
     @Test
+    void poolLookupKeepsFirstOccurrenceOrderAndProtocolIdentity() {
+        var catalog = new TimeAttackTrackCatalog("s3k");
+        var tracks = catalog.resolvePool(java.util.Arrays.asList("s3k:arena:002", "s3k:2:0", "s3k:arena:2",
+                "s3k:002:000", "s3k:999:999", "s2:arena:2", "bad", null, "s2:0:1", "s3k:9:1"));
+        assertEquals(List.of("s3k:arena:2", "s3k:2:0", "s2:0:1", "s3k:9:1"),
+                tracks.stream().map(TimeAttackTrackCatalog.Track::key).toList(),
+                "the room still sees foreign and solo-only acts for its legality checks");
+    }
+
+    @Test
     void bossAndCapsuleActsAreEligibleAndMalformedKeysAreNot() {
         for (String key : List.of("s1:0:2", "s1:3:2", "s1:5:1", "s2:0:1", "s2:7:2", "s3k:0:1",
                 "s3k:6:1", "s3k:22:0", "s3k:10:0", "s3k:11:0")) {

@@ -9,7 +9,6 @@ import eggsky.core.Colour;
  */
 public final class Ui {
     public static final int NAVY = 0xE0101C48;
-    public static final int NAVY_SOLID = 0xFF101C48;
     public static final int EDGE_LIGHT = 0xFF6888D8;
     public static final int EDGE_DARK = 0xFF040818;
     public static final int GOLD = 0xFFFFD848;

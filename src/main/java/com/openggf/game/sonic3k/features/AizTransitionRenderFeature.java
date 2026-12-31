@@ -16,6 +16,7 @@ import com.openggf.game.sonic3k.events.FireCurtainRenderState;
 import com.openggf.game.sonic3k.runtime.AizZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternRenderCommand;
 import com.openggf.level.LevelManager;
@@ -123,8 +124,11 @@ public final class AizTransitionRenderFeature implements SpecialRenderEffect, Ad
 
         // The curtain is a scene overlay, not a water-surface effect. Render it
         // through the normal pattern path so it does not inherit water shader state.
-        GameServices.graphics().registerCommand(disableWaterShaderForCurtain);
-        fireCurtainRenderer.render(camera, renderState, screenWidth, screenHeight);
+        var graphics = GameServices.graphics();
+        graphics.registerCommand(disableWaterShaderForCurtain);
+        try (var curtain = GraphicsSceneInternalAccess.orderedPatterns(graphics)) {
+            fireCurtainRenderer.render(camera, renderState, screenWidth, screenHeight);
+        }
     }
 
     private AizZoneRuntimeState getAizState() {

@@ -767,7 +767,7 @@ public final class AudioPresentationCommandResolver {
         SmpsSfxPlaybackPolicy policy = entry.sfxPolicy();
         int priority = policy.priority();
         int continuousId = policy.continuous() ? sfxId : 0;
-        return new AddSmpsSfx(factory.resolveSmpsSfx(
+        var resolved = factory.resolveSmpsSfx(
                 allocateVoiceId(),
                 key,
                 generation,
@@ -777,7 +777,16 @@ public final class AudioPresentationCommandResolver {
                 entry.trackCount(),
                 sources.maxStereoFrames(),
                 activeResolutionBatch != null && key.route() == SmpsAssetKey.Route.BASE_ID
-                        ? activeResolutionBatch.sfxHeaderTranspose : 0));
+                        ? activeResolutionBatch.sfxHeaderTranspose : 0);
+        if (key.route() == SmpsAssetKey.Route.DONOR_ID
+                && source.loader() instanceof com.openggf.audio.MovementClip.SampledEffects effects) {
+            var sample = effects.sampleFor(sfxId);
+            if (sample != null) {
+                return new AddSmpsSfx(resolved, null,
+                        factory.sampledEffect(resolved.standaloneVoiceId(), sample, pitch, priority));
+            }
+        }
+        return new AddSmpsSfx(resolved);
     }
 
     @FunctionalInterface

@@ -9,7 +9,6 @@ import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.animation.SpriteAnimationProfile;
-import com.openggf.sprites.animation.SpriteAnimationSet;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.util.PatternDecompressor;
 

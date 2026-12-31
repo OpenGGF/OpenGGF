@@ -42,10 +42,6 @@ public class Sonic2TrackFrameDecoder {
     public static final int SCREEN_ROWS = 28;
     // VDP buffer holds 28 rows (full track frame)
     public static final int VDP_ROWS = SCREEN_ROWS;
-    // Each VDP row is split into 4 strips via per-scanline horizontal scroll
-    public static final int STRIPS_PER_VDP_ROW = 4;
-    // Each strip is 2 scanlines high (8 scanlines per tile / 4 strips)
-    public static final int SCANLINES_PER_STRIP = 2;
 
     // Total tiles in VDP buffer (28 rows × 128 columns)
     public static final int TOTAL_VDP_TILES = VDP_ROWS * VDP_PLANE_WIDTH;

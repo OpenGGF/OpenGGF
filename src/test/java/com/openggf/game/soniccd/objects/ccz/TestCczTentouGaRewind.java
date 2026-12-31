@@ -5,9 +5,8 @@ import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.FieldKey;
 import com.openggf.game.rewind.schema.RewindSchemaRegistry;
 import com.openggf.game.session.SessionManager;
-import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
@@ -17,6 +16,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,6 +36,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * exactly.
  */
 class TestCczTentouGaRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final int TENTOU_X = 7288;
     private static final int TENTOU_Y = 1422;
     private static final int GA_X = 4432;
@@ -67,8 +70,8 @@ class TestCczTentouGaRewind {
 
     @Test
     void destructiveRewindKeepsLiveTentouBombHurtAndExplosion() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var scene = new CczRewindStage(boot, disc, CdStagePayload.R31B);
             var camera = scene.camera;
             var sonic = scene.sonic;
@@ -149,8 +152,8 @@ class TestCczTentouGaRewind {
 
     @Test
     void destructiveRewindKeepsLiveGaDustAndSlots() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var scene = new CczRewindStage(boot, disc, CdStagePayload.R31B);
             var camera = scene.camera;
             var sonic = scene.sonic;

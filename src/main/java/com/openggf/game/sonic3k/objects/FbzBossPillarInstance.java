@@ -62,9 +62,6 @@ public final class FbzBossPillarInstance extends AbstractObjectInstance
         return occupied ? Math.min(0x40, current + 8) : Math.max(0, current - 8);
     }
 
-    static int nativeRightBoundOffset(boolean occupiedLastFrame) {
-        return occupiedLastFrame ? 0x28 : 0;
-    }
 
     // Obj_FBZBossPillar ends in SolidObjectFull + Draw_Sprite and has no native
     // out_of_range, MarkObjGone, or DeleteObject tail during the boss sequence.

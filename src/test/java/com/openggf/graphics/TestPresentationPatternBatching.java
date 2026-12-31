@@ -122,6 +122,30 @@ class TestPresentationPatternBatching {
         }
     }
 
+    @Test void adjacentNativeShadowRowsBatchOnlyWithinTheirCoordinateSpaceAndBackdrop() throws Exception {
+        var entry = ((PatternAtlas) field("patternAtlas").get(graphics)).getEntry(patternId);
+        graphics.currentShadow15Backdrop = new Shadow15Backdrop(1, 0, 0, 320, 224);
+        var first = PatternRenderCommand.obtainNativeShadowRows(entry, 3, false, false, false,
+                20, 40, 0, 8, graphics);
+        var second = PatternRenderCommand.obtainNativeShadowRows(entry, 3, true, true, false,
+                28, 40, 2, 7, graphics);
+        var projected = PatternRenderCommand.obtainNativeShadowRows(entry, 3, false, false, false,
+                36, 40, 0, 8, graphics);
+        projected.presentation(new float[]{36, 40, 44, 40, 44, 48, 36, 48}, 0, 1);
+        graphics.currentShadow15Backdrop = new Shadow15Backdrop(2, 0, 0, 320, 224);
+        var separate = PatternRenderCommand.obtainNativeShadowRows(entry, 3, false, false, false,
+                44, 40, 0, 8, graphics);
+        try {
+            assertTrue(first.appendPresentation(second));
+            assertFalse(first.appendPresentation(projected));
+            assertFalse(first.appendPresentation(separate));
+            assertEquals(2, first.presentationPatternCount());
+        } finally {
+            graphics.currentShadow15Backdrop = null;
+            for (var command : List.of(first, second, projected, separate)) command.recycle();
+        }
+    }
+
     @Test void pooledCommandsResetShadowAndPresentationStateForBothObtainPaths() throws Exception {
         var entry = ((PatternAtlas) field("patternAtlas").get(graphics)).getEntry(patternId);
         for (boolean rows : new boolean[]{false, true}) {

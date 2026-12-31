@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.resources;
 
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.data.Rom;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.timing.HardwareServiceBoundary;
@@ -52,6 +53,7 @@ public final class S3kKosDecompressionQueue
 
     public HardwareWorkHandle queueStandardKos(
             Rom rom, int sourceAddress, int destinationAddress) throws IOException {
+        ObjectConstructionContext.requireLiveSubmission();
         Objects.requireNonNull(rom, "rom");
         if (physicalEntries.size() >= MAX_QUEUE_DEPTH) {
             throw new IllegalStateException("S3K Kosinski decompression FIFO is full");

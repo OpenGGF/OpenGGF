@@ -58,9 +58,6 @@ public final class CnzEggCapsuleInstance extends AbstractS3kUprightEggCapsuleIns
         return new CnzResultsScreenObjectInstance(character, act);
     }
 
-    public void forceResultsCompleteForTest() {
-        notifyResultsComplete();
-    }
 
     private void notifyResultsComplete() {
         if (resultsCompleteNotified) {

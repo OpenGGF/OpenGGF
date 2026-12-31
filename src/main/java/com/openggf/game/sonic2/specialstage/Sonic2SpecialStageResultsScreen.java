@@ -16,6 +16,7 @@ import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageManager;
 import com.openggf.data.Rom;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.render.PatternArt;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
@@ -600,21 +601,13 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
 
         // Cache all combined patterns to GPU
         LOGGER.fine("Caching " + combinedPatterns.length + " patterns at base 0x" + Integer.toHexString(PATTERN_BASE));
-        for (int i = 0; i < combinedPatterns.length; i++) {
-            if (combinedPatterns[i] != null) {
-                graphicsManager.cachePatternTexture(combinedPatterns[i], PATTERN_BASE + i);
-            }
-        }
+        PatternArt.cacheSparsePatterns(graphicsManager, combinedPatterns, PATTERN_BASE);
 
         // Cache the preserved source digit patterns at a separate base
         // These are used by renderBonusNumber() and won't be overwritten by updateBonusPatterns()
         if (sourceDigitPatterns != null) {
             LOGGER.fine("Caching " + sourceDigitPatterns.length + " source digit patterns at base 0x" + Integer.toHexString(SOURCE_DIGITS_PATTERN_BASE));
-            for (int i = 0; i < sourceDigitPatterns.length; i++) {
-                if (sourceDigitPatterns[i] != null) {
-                    graphicsManager.cachePatternTexture(sourceDigitPatterns[i], SOURCE_DIGITS_PATTERN_BASE + i);
-                }
-            }
+            PatternArt.cacheSparsePatterns(graphicsManager, sourceDigitPatterns, SOURCE_DIGITS_PATTERN_BASE);
         }
 
         // Cache the results palettes
@@ -674,21 +667,11 @@ public class Sonic2SpecialStageResultsScreen implements ResultsScreen {
         // Re-cache the updated patterns to GPU
         GraphicsManager graphicsManager = services().graphicsManager();
         if (graphicsManager != null) {
-            // Re-cache ring bonus digit patterns (offset 8-15)
-            for (int i = 0; i < DIGITS_PER_VALUE; i++) {
-                int patternIndex = numbersOffset + RING_BONUS_DIGIT_OFFSET + i;
-                if (patternIndex < combinedPatterns.length && combinedPatterns[patternIndex] != null) {
-                    graphicsManager.cachePatternTexture(combinedPatterns[patternIndex], PATTERN_BASE + patternIndex);
-                }
-            }
-            // Re-cache emerald bonus digit patterns (offset 0-7)
+            PatternArt.cacheSparsePatterns(graphicsManager, combinedPatterns, PATTERN_BASE,
+                    numbersOffset + RING_BONUS_DIGIT_OFFSET, DIGITS_PER_VALUE);
             if (gotEmerald) {
-                for (int i = 0; i < DIGITS_PER_VALUE; i++) {
-                    int patternIndex = numbersOffset + GEMS_DIGIT_OFFSET + i;
-                    if (patternIndex < combinedPatterns.length && combinedPatterns[patternIndex] != null) {
-                        graphicsManager.cachePatternTexture(combinedPatterns[patternIndex], PATTERN_BASE + patternIndex);
-                    }
-                }
+                PatternArt.cacheSparsePatterns(graphicsManager, combinedPatterns, PATTERN_BASE,
+                        numbersOffset + GEMS_DIGIT_OFFSET, DIGITS_PER_VALUE);
             }
         }
 

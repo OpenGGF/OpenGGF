@@ -64,6 +64,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     private GameId donorGameId;
     private RomByteReader donorReader;
     private CrossGameDonorProvider donorProvider;
+    private final Map<CharacterKey, CharacterPresentation.SignFrame> signBoards = new java.util.HashMap<>();
     private HostedGameDonor hostedDonor;
     private PlayerSpriteArtProvider donorPlayerArtProvider;
     private SpindashDustArtProvider donorDustArtProvider;
@@ -82,6 +83,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     private final com.openggf.sprites.render.ShieldPatternBanks instaShieldBanks =
             new com.openggf.sprites.render.ShieldPatternBanks();
     private SpriteArtSet instaShieldArtSet;
+    private ObjectArtProvider effectArt;
     private DonorCapabilities donorCapabilities;
     private final Map<CanonicalAnimation, Integer> familyAnimationIds = new java.util.EnumMap<>(CanonicalAnimation.class);
     private static final int FAMILY_ANIMATION_BASE = 0x200;
@@ -120,8 +122,9 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         if (!donorCapabilities.getPlayableCharacters().contains(archetype)) return -1;
         var vocabulary = donorCapabilities.forPlayableCharacter(archetype);
         int id = vocabulary.resolveNativeId(animation);
+        if (id >= 0) return id;
         var fallback = vocabulary.getAnimationFallbacks().get(animation);
-        return id >= 0 || fallback == null ? id : vocabulary.resolveNativeId(fallback);
+        return fallback == null ? id : vocabulary.resolveNativeId(fallback);
     }
 
     private int resolveDonorNativeAnimation(CanonicalAnimation animation) {
@@ -278,7 +281,8 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                         GameServices.module().getPolicies(), sourcePolicies, donorCapabilities);
             }
             if (plan == null || plan.members().stream().anyMatch(member -> member.sprites() == requestedDonor
-                    || member.charge() == requestedDonor || member.instaShield() == requestedDonor)) {
+                    || member.moves() == requestedDonor || member.charge() == requestedDonor
+                    || member.instaShield() == requestedDonor)) {
                 donorRenderContext = RenderContext.getOrCreateDonor(donorGameId);
                 String character = plan == null ? ActiveGameplayTeamResolver.resolveMainCharacterCode(configService())
                         : plan.members().stream().filter(m -> m.sprites() == requestedDonor)
@@ -421,11 +425,29 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                         familyAnimationIds.getOrDefault(CanonicalAnimation.WATER_SLIDE, -1));
                 if (slide >= 0) translated.setSlideAnimId(slide);
             }
+            if ("sonic".equalsIgnoreCase(characterCode)) donorArt = withUprightHang(donorArt, characterCaps);
             return new SpriteArtSet(donorArt.artTiles(), donorArt.mappingFrames(),
                     donorArt.dplcFrames(), donorArt.paletteIndex(), donorArt.basePatternIndex(),
                     donorArt.frameDelay(), donorArt.bankSize(), translated, scripts);
         }
         return donorArt;
+    }
+
+    /** Prefer a grip from above. Only a sheet with just a sideways grip needs a quarter turn. */
+    private SpriteArtSet withUprightHang(SpriteArtSet art, DonorCapabilities caps) {
+        if (!active || GameServices.module().getGameId() != GameId.S3K || art.animationSet() == null) return art;
+        for (var pose : List.of(CanonicalAnimation.HANG2, CanonicalAnimation.HANG_POLE, CanonicalAnimation.HANG)) {
+            for (var family : caps.getAnimationFamilies().entrySet()) {
+                var script = family.getValue().animation() == pose
+                        ? art.animationSet().getScript(family.getKey()) : null;
+                if (script != null && script.frames().stream().noneMatch(
+                        frame -> art.mappingFrames().get(frame).pieces().isEmpty())) {
+                    return com.openggf.sprites.art.UprightHangArt.extend(art, script.frames(),
+                            pose == CanonicalAnimation.HANG);
+                }
+            }
+        }
+        return art;
     }
 
     private void validateTailsFlightArtContract(String characterCode, SpriteArtSet donorArt) {
@@ -532,6 +554,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
      * Loads the donor's native underwater character palette when available.
      */
     public Palette loadUnderwaterCharacterPalette(String characterCode) {
+        if (hostedDonor != null) return hostedDonor.underwaterPalette().deepCopy();
         if (donorProvider == null || donorReader == null) {
             return null;
         }
@@ -610,6 +633,11 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         if (id == null) return false;
         audio.playDonorSfx(donorGameId.code(), id);
         return true;
+    }
+
+    boolean chargeIncludesRollSound() {
+        return hostedDonor != null && sourceSounds.get(GameSound.ROLLING) != null
+                && sourceSounds.get(GameSound.ROLLING).equals(sourceSounds.get(GameSound.SPINDASH_CHARGE));
     }
 
     /** A timed charge uses its donor's own FM cues, even when the host maps the same sound. */
@@ -706,6 +734,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         donorGameId = null;
         donorReader = null;
         donorProvider = null;
+        signBoards.clear();
         hostedDonor = null;
         donorPlayerArtProvider = null;
         donorDustArtProvider = null;
@@ -721,6 +750,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         instaShieldRenderer = null;
         instaShieldBanks.clear();
         instaShieldArtSet = null;
+        effectArt = null;
         donorCapabilities = null;
         active = false;
     }
@@ -729,6 +759,39 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         if (!(donorProvider instanceof com.openggf.game.internal.DonorLifeArt art))
             throw new IOException("Donor does not supply name lettering");
         return art.nameFont(romManager().getSecondaryRom(donorGameId.code()));
+    }
+
+    com.openggf.game.internal.DonorSuperSonicArt.Presentation superSonicArt(GameModule host) {
+        // A moves-only donation leaves the sprite slot on the host. The team root
+        // has no donor reader, so ask the cartridge that supplied the sheet.
+        var source = donorGameId == null ? host.getCrossGameDonorProvider() : donorProvider;
+        if (!(source instanceof com.openggf.game.internal.DonorSuperSonicArt art)) return null;
+        try {
+            var reader = donorGameId == null ? RomByteReader.fromRom(romManager().getRom()) : donorReader;
+            return art.loadSuperSonicArt(reader);
+        } catch (IOException failure) {
+            throw new java.io.UncheckedIOException("Could not load host Super Sonic art", failure);
+        }
+    }
+
+    com.openggf.game.internal.DonorLifeArt.FinishArt finishArt(String character) throws IOException {
+        return donorProvider instanceof com.openggf.game.internal.DonorLifeArt art
+                ? art.finishArt(donorReader, character) : null;
+    }
+
+    CharacterPresentation.SignFrame signBoard(CharacterKey character) {
+        if (!(donorProvider instanceof com.openggf.game.internal.DonorLifeArt art)) return null;
+        return signBoards.computeIfAbsent(character, key -> {
+            try {
+                return art.signBoard(donorReader, key.persisted());
+            } catch (IOException failure) {
+                throw new java.io.UncheckedIOException(failure);
+            }
+        });
+    }
+
+    boolean hasLifeArt() {
+        return donorProvider instanceof com.openggf.game.internal.DonorLifeArt;
     }
 
     com.openggf.level.Pattern[] loadLifeArt(String character) throws IOException {
@@ -800,6 +863,17 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
 
     public PlayerSpriteRenderer getInstaShieldRenderer() {
         return instaShieldRenderer;
+    }
+
+    ObjectArtProvider effectArt() {
+        if (effectArt == null && donorProvider instanceof com.openggf.game.internal.DonorEffectArt source) {
+            try {
+                effectArt = source.loadEffectArt(romManager().getSecondaryRom(donorGameId.code()), instaShieldBanks);
+            } catch (IOException failure) {
+                throw new java.io.UncheckedIOException("Loading donated effects", failure);
+            }
+        }
+        return effectArt;
     }
 
     PlayerSpriteRenderer getOwnedInstaShieldRenderer(AbstractPlayableSprite owner) {

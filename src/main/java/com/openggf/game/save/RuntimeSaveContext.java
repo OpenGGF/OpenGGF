@@ -40,7 +40,9 @@ public final class RuntimeSaveContext {
                     ZoneKey.stock(save.startZone()),3,0,List.of(),List.of(),false,List.of(0,0,0,0,0,0,0),0,0,null),details,Map.of());
         }
         var level=mode.getLevelManager(); var state=mode.getGameStateManager();
-        int zone=level.getCurrentZone(), act=level.getCurrentAct();
+        var exit=SessionSaveRequests.levelExit();
+        int zone=exit == null ? level.getCurrentZone() : exit.zone();
+        int act=exit == null ? level.getCurrentAct() : exit.act();
         int lives=state.getLives(), continues=state.getContinues();
         var chaos=List.copyOf(state.getCollectedChaosEmeraldIndices());
         var supers=List.copyOf(state.getCollectedSuperEmeraldIndices());

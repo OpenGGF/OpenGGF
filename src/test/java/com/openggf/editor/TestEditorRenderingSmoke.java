@@ -20,9 +20,6 @@ import com.openggf.level.PatternDesc;
 import com.openggf.level.Pattern;
 import com.openggf.level.rings.RingSpriteSheet;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.ObjectRegistry;
-import com.openggf.level.objects.ObjectInstance;
-import com.openggf.game.common.CommonObjectPlacementEncoding;
 import com.openggf.level.rings.RingSpawn;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +29,6 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -328,16 +324,6 @@ class TestEditorRenderingSmoke {
         Field commands = GraphicsManager.class.getDeclaredField("commands");
         commands.setAccessible(true);
         return ((List<GLCommandable>) commands.get(GraphicsManager.getInstance())).get(index);
-    }
-
-    private static LevelEditorController createPreviewController() {
-        LevelEditorController controller = new LevelEditorController();
-        controller.attachLevel(createPreviewLevel());
-        return controller;
-    }
-
-    private static MutableLevel createPreviewLevel() {
-        return MutableLevel.snapshot(new PreviewLevel());
     }
 
     private static final class PreviewLevel extends AbstractLevel {

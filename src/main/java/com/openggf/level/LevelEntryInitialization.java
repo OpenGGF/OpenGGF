@@ -1,6 +1,10 @@
 package com.openggf.level;
 
+import com.openggf.game.LevelLoadMode;
+import com.openggf.game.RespawnState;
 import com.openggf.game.session.LevelEntryProvenance;
+
+import java.io.IOException;
 import java.util.Objects;
 
 /** Internal entry assembly access; not part of the creator-facing LevelManager surface. */
@@ -42,6 +46,14 @@ public final class LevelEntryInitialization {
     /** Whether the loaded level was declared a saved-placement return. */
     public static boolean isDeclaredReturnEntry(LevelManager level) {
         return level.getTransitions().isDeclaredReturnEntry();
+    }
+
+    /** An attract program can enter a fresh world with a native, pre-filled checkpoint. */
+    public static void loadDemoCheckpoint(LevelManager level, int zone, int act,
+                                          RespawnState checkpoint) throws IOException {
+        if (!checkpoint.isActive()) throw new IllegalArgumentException("Inactive demo checkpoint");
+        declareNextLoad(level, LevelEntryProvenance.RETURN_LEVEL_START);
+        level.zoneLoadExecutor.execute(zone, act, LevelLoadMode.FULL, false, false, checkpoint);
     }
 
     /** Runs the native checkpoint load using an authored post from the current act. */

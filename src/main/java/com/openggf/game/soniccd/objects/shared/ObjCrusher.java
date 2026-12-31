@@ -164,5 +164,4 @@ public final class ObjCrusher extends CdObject implements ReevaluatingSolidObjec
     }
 
     public int phase() { return phase; }
-    public int ySpeedWord() { return ySpeed; }
 }

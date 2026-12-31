@@ -1,6 +1,7 @@
 package com.openggf.level;
 
 import com.openggf.Engine;
+import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.GraphicsSceneInternalAccess;
@@ -308,6 +309,13 @@ class TestLevelPriorityPass {
                 assertArrayEquals(blended, terrainPixels(level, viewport, true));
                 verify(calls).glClearBufferfv(eq(GL_COLOR), eq(0), any(FloatBuffer.class));
 
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                clearInvocations(calls);
+                assertArrayEquals(blended, terrainPixels(level, viewport, GameMode.BONUS_STAGE));
+                verify(calls, times(driver.isEmbedded() ? 1 : 0)).glBlendEquationSeparate(GL_FUNC_ADD, GL_MAX);
+                assertTarget(0, 0, viewport);
+
                 // Keep the original mask semantics on overlapping high tiles. The
                 // rear plane can hide sprites even behind a low foreground pixel.
                 verifyOverlappingPlanes(level, viewport, calls, driver.isEmbedded());
@@ -493,12 +501,16 @@ class TestLevelPriorityPass {
     }
 
     private static byte[] terrainPixels(LevelManager level, int[] viewport, boolean host) {
+        return terrainPixels(level, viewport, host ? GameMode.LEVEL : null);
+    }
+
+    private static byte[] terrainPixels(LevelManager level, int[] viewport, GameMode mode) {
         var graphics = GameServices.graphics();
         glClearColor(0, 0, 0, 1);
         glClear(GL_COLOR_BUFFER_BIT);
         level.drawWithRenderOptions(GameServices.sprites(), LevelManager.LevelRenderOptions.tilesOnly());
-        if (host) GraphicsSceneInternalAccess.flushHostScene(graphics);
-        else graphics.flush();
+        if (mode == null) graphics.flush();
+        else Engine.flushSceneCommands(graphics, mode);
         byte[] pixels = new byte[viewport[2] * viewport[3] * 4];
         var buffer = java.nio.ByteBuffer.allocateDirect(pixels.length);
         glReadPixels(viewport[0], viewport[1], viewport[2], viewport[3], GL_RGBA, GL_UNSIGNED_BYTE, buffer);

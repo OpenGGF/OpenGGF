@@ -5,6 +5,8 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.sonic2.scroll.Sonic2ScrollHandlerProvider;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.sonic2.scroll.SwScrlCpz;
+import com.openggf.level.LevelConstants;
+import com.openggf.level.LevelGeometry;
 import com.openggf.level.Pattern;
 import com.openggf.level.render.PlaneRasterizer;
 import com.openggf.level.render.PreparedRunwayBackground;
@@ -49,6 +51,35 @@ final class Sonic2RunwayBackground {
                     Sonic2ZoneConstants.ROM_ZONE_OOZ -> PreparedRunwayBackground.Clock.VINT;
             default -> PreparedRunwayBackground.Clock.LEVEL_FRAME;
         };
+        if (level.getZoneIndex() == Sonic2ZoneConstants.ROM_ZONE_ARZ) {
+            // Draw_BG1 (s2.asm:18730-18747, 18772-18797) replaces columns
+            // relative to the visible rear camera. The detached sampler reads
+            // absolute scroll words modulo the plane width, so keep each
+            // column in its wrapped slot even when the preview moves back.
+            var handler = scroll.getHandler(Sonic2ZoneConstants.ZONE_ARZ);
+            var geometry = LevelGeometry.forLevel(level);
+            int step = LevelConstants.CHUNK_WIDTH;
+            int[] sources = new int[width / step];
+            for (int i = 0; i < sources.length; i++) sources[i] = i * step;
+            // The prepared plane stays as built; columns stream into this copy.
+            var streamed = new ZonePictureSource.Picture(width, height, plane.argb().clone());
+            return new PreparedRunwayBackground(plane, height, scroll, ignored -> {
+                int left = Math.floorDiv(handler.getBgCameraX(), step) * step;
+                int base = Math.floorMod(left, geometry.bgContiguousWidthPx());
+                for (int x = 0; x < width; x += step) {
+                    int slot = Math.floorMod(left + x, width);
+                    int source = (base + x) % geometry.bgWidthPx();
+                    if (sources[slot / step] == source) continue;
+                    int[] column = PlaneRasterizer.rasterize(level, tiles,
+                            PlaneRasterizer.BACKGROUND, source, 0, step, height, backdrop);
+                    for (int y = 0; y < height; y++) {
+                        System.arraycopy(column, y * step, streamed.argb(), y * width + slot, step);
+                    }
+                    sources[slot / step] = source;
+                }
+                return streamed;
+            }, clock);
+        }
         if (stream == null) return new PreparedRunwayBackground(plane, height, scroll, null, clock);
         return new PreparedRunwayBackground(plane, height, scroll, cameraX -> {
             stream.accept(cameraX);

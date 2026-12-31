@@ -284,7 +284,6 @@ public final class SszRotatingPlatformObjectInstance extends AbstractObjectInsta
 
     public int stateForTest(int slot) { return state(slot); }
     public int angleForTest(int slot) { return angle(slot); }
-    public SszRotatingPlatformCarrierObjectInstance carrierForTest() { return carrier; }
     int mappingFrameForTest() { return mappingFrame; }
 
     @Override

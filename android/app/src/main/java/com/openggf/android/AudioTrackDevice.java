@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.media.AudioAttributes;
-import android.media.AudioFocusRequest;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioRouting;
@@ -22,7 +21,7 @@ final class AudioTrackDevice implements PcmDevice {
     private final Context context;
     private final AudioManager manager;
     private final Handler mainHandler;
-    private final AudioAttributes attributes = new AudioAttributes.Builder()
+    static final AudioAttributes ATTRIBUTES = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_GAME)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     private final AudioRouting.OnRoutingChangedListener routeListener = this::routingChanged;
@@ -31,12 +30,11 @@ final class AudioTrackDevice implements PcmDevice {
             if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) pauseForNoisyRoute();
         }
     };
-    private AudioFocusRequest focusRequest;
-    private int focusGeneration;
+    private final AndroidAudioFocus focus;
+    private final Runnable interrupt = this::interruptPlayback;
     private AudioTrack track;
     private StreamBuffering buffering;
     private boolean routeChanged;
-    private boolean focused;
     private boolean receiverRegistered;
     private boolean paused;
     private long retiredFrames;
@@ -50,7 +48,8 @@ final class AudioTrackDevice implements PcmDevice {
     private long retiredUnderruns;
     private int underrunsAtFlush;
 
-    AudioTrackDevice(Context context, Handler mainHandler) {
+    AudioTrackDevice(Context context, Handler mainHandler, AndroidAudioFocus focus) {
+        this.focus = focus;
         this.context = context;
         manager = context.getSystemService(AudioManager.class);
         this.mainHandler = mainHandler;
@@ -65,7 +64,7 @@ final class AudioTrackDevice implements PcmDevice {
             context.registerReceiver(noisyReceiver, filter);
         }
         receiverRegistered = true;
-        requestFocus();
+        focus.start(interrupt);
         return SAMPLE_RATE;
     }
 
@@ -76,7 +75,7 @@ final class AudioTrackDevice implements PcmDevice {
                 .setSampleRate(SAMPLE_RATE).build();
         int minimum = AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_STEREO,
                 AudioFormat.ENCODING_PCM_16BIT);
-        track = new AudioTrack.Builder().setAudioAttributes(attributes).setAudioFormat(format)
+        track = new AudioTrack.Builder().setAudioAttributes(ATTRIBUTES).setAudioFormat(format)
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .setBufferSizeInBytes(Math.max(minimum, 4 * PcmDevice.BUFFER_STEREO_FRAMES * FRAME_BYTES))
                 .build();
@@ -116,30 +115,14 @@ final class AudioTrackDevice implements PcmDevice {
         track = null;
     }
 
-    private void requestFocus() {
-        abandonFocus();
-        int generation = focusGeneration;
-        focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(attributes)
-                .setWillPauseWhenDucked(false)
-                .setOnAudioFocusChangeListener(change -> focusChanged(generation, change), mainHandler)
-                .build();
-        focused = manager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-    }
-
-    private synchronized void focusChanged(int generation, int change) {
-        if (generation != focusGeneration || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) return;
-        focused = change == AudioManager.AUDIOFOCUS_GAIN;
-        if (!focused) interruptPlayback();
-    }
-
     private synchronized void pauseForNoisyRoute() {
         if (!receiverRegistered) return;
-        abandonFocus();
+        focus.abandon();
         interruptPlayback();
     }
 
-    private void interruptPlayback() {
+    private synchronized void interruptPlayback() {
+        if (paused || !receiverRegistered) return;
         // Latch even a loss/gain pair between engine pumps. A normal app
         // pause/resume is separate and retains its paused queue.
         interrupted = true;
@@ -147,7 +130,7 @@ final class AudioTrackDevice implements PcmDevice {
     }
 
     @Override public synchronized boolean discardInterruptedStream() {
-        if (focused && !interrupted) return false;
+        if (focus.canPlay() && !interrupted) return false;
         if (track != null && written > 0) {
             retiredUnderruns = underrunCount();
             retiredFrames += written;
@@ -171,7 +154,7 @@ final class AudioTrackDevice implements PcmDevice {
     }
 
     @Override public synchronized int writeAvailable(short[] pcm, int frames, int sampleRate) {
-        if (!focused || interrupted || paused) return 0;
+        if (!focus.canPlay() || interrupted || paused) return 0;
         boolean rebuilt = track == null;
         if (rebuilt && !rebuildTrack()) return 0;
         int samples = track.write(pcm, 0, frames * 2, AudioTrack.WRITE_NON_BLOCKING);
@@ -231,7 +214,7 @@ final class AudioTrackDevice implements PcmDevice {
 
     private void updatePlayback() {
         boolean playing = track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING;
-        if (paused || !focused || interrupted) {
+        if (paused || !focus.canPlay() || interrupted) {
             if (playing) track.pause();
         } else if (!playing && written > playedStereoFrames()) {
             track.play();
@@ -250,7 +233,7 @@ final class AudioTrackDevice implements PcmDevice {
         long queued = Math.max(0, written - playedStereoFrames());
         int frames = PcmDevice.BUFFER_STEREO_FRAMES;
         return new QueueState((int) ((queued + frames - 1) / frames), queued,
-                track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING && focused);
+                track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING && focus.canPlay());
     }
 
     @Override public synchronized long consumedStereoFrames() {
@@ -303,18 +286,18 @@ final class AudioTrackDevice implements PcmDevice {
     @Override public synchronized void pause() {
         paused = true;
         if (track != null) track.pause();
-        abandonFocus();
+        focus.stop(interrupt);
     }
 
     @Override public synchronized void resume() {
         paused = false;
-        requestFocus();
+        focus.start(interrupt);
         if (track != null) updatePlayback();
     }
 
     @Override public synchronized void close() {
         try {
-            abandonFocus();
+            focus.stop(interrupt);
         } finally {
             try {
                 retireTrack();
@@ -329,13 +312,5 @@ final class AudioTrackDevice implements PcmDevice {
                 }
             }
         }
-    }
-
-    private void abandonFocus() {
-        focusGeneration++;
-        var previous = focusRequest;
-        focusRequest = null;
-        focused = false;
-        if (previous != null) manager.abandonAudioFocusRequest(previous);
     }
 }

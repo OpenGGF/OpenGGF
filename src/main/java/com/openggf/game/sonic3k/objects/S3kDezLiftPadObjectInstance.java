@@ -151,11 +151,7 @@ public final class S3kDezLiftPadObjectInstance extends AbstractObjectInstance
     @Override public void appendRenderCommands(List<GLCommand> commands){draw(0,getX(),getY());}
     private void draw(int frame,int x,int y){var renderer=getRenderer(Sonic3kObjectArtKeys.DEZ_LIFT_PAD);if(renderer!=null&&renderer.isReady())renderer.drawFrameIndex(frame,x,y,(spawn.renderFlags()&1)!=0,(spawn.renderFlags()&2)!=0);}
     @Override public S3kDezLiftPadObjectInstance recreateForRewind(RewindRecreateContext context){return new S3kDezLiftPadObjectInstance(context.spawn());}
-    public Arm armForTest(){return arm;}
     public int angleForTest(){return angle;}
-    public int angularVelocityForTest(){return angularVelocity;}
-    public int pauseForTest(){return pause;}
-    public boolean movingForTest(){return moving;}
     public int phaseForTest(){return phase;}
 
     /** Independent forward-allocated SST entry running Draw_Sprite; parent owns deletion. */
@@ -183,10 +179,5 @@ public final class S3kDezLiftPadObjectInstance extends AbstractObjectInstance
             renderer.drawFrameIndex(1,currentX,currentY,fx,fy);
             for(int i=0;i<jointX.length;i++)renderer.drawFrameIndex(i==0?2:1,jointX[i],jointY[i],fx,fy);
         }
-        public int countForTest(){return jointX.length;}
-        public int jointXForTest(int i){return jointX[i];}
-        public int jointYForTest(int i){return jointY[i];}
-        public int sub4XForTest(){return sub4X;}
-        public int sub4YForTest(){return sub4Y;}
     }
 }

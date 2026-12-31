@@ -13,6 +13,11 @@ public final class NativeLevelLoadAccess {
         level.getTransitions().requestNamedLevelAdvance(zone, act);
     }
 
+    /** The level {@link LevelManager#advanceToNextLevel()} would load from here, or the credits. */
+    public static com.openggf.game.ZoneProgressionPlan.ProgressionResult nextLevel(LevelManager level) {
+        return level.nextLevel();
+    }
+
     public static boolean isRequestedLevelAdvance(LevelManager level) {
         return level.getTransitions().isRequestedLevelAdvance();
     }

@@ -5,13 +5,20 @@ import com.openggf.camera.Camera;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.sonic1.objects.Sonic1ObjectRegistry;
+import com.openggf.game.sonic1.objects.bosses.S1EggmanVisualComponent;
 import com.openggf.game.sonic1.objects.bosses.Sonic1BossFireInstance;
+import com.openggf.game.sonic1.objects.bosses.Sonic1MZBossInstance;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.LevelManager;
 import com.openggf.level.Pattern;
+import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.level.render.ObjectSpriteCapture;
+import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
@@ -44,7 +51,9 @@ class TestSonic1BossFireAnimation {
         when(camera.getHeight()).thenReturn((short) 224);
         when(camera.getMaxY()).thenReturn((short) 1024);
         LevelManager level = mock(LevelManager.class);
-        var services = new TestObjectServices().withLevelManager(level).withCamera(camera)
+        var services = new TestObjectServices() {
+            @Override public com.openggf.data.RomByteReader romReader() { return null; }
+        }.withLevelManager(level).withCamera(camera)
                 .withGraphicsManager(graphics).withGameModule(GameServices.currentOrBootstrapGameModule());
         objects = new ObjectManager(List.of(), new Sonic1ObjectRegistry(), 0, null, null, graphics, camera, services);
         when(level.getObjectManager()).thenReturn(objects);
@@ -55,6 +64,13 @@ class TestSonic1BossFireAnimation {
             patterns[i].setPixel(0, 0, (byte) 1);
             frames.add(new RingFrame(List.of(new RingFramePiece(0, 0, 1, 1, i, false, false, 0))));
         }
+        // One distinguishable tile per mapping lets us observe native draws without a ROM.
+        var render = mock(ObjectRenderManager.class);
+        when(level.getObjectRenderManager()).thenReturn(render);
+        var renderer = new PatternSpriteRenderer(new RingSpriteSheet(patterns, frames, 0, 8, 4, 4), graphics);
+        renderer.ensurePatternsCached(graphics, 400);
+        when(render.getRenderer(ObjectArtKeys.MZ_FIREBALL)).thenReturn(renderer);
+        when(render.getRenderer(ObjectArtKeys.BOSS_WEAPONS)).thenReturn(renderer);
         rings = new RingManager(List.of(), new RingSpriteSheet(patterns, frames, 1, 8, 6, 4, 4),
                 level, null, mock(AudioManager.class));
         when(level.getRingManager()).thenReturn(rings);
@@ -114,6 +130,52 @@ class TestSonic1BossFireAnimation {
     private int mapping(LostRingObjectInstance ring) {
         return SpritePresentationRenderer.prepare(graphics, 0, 0,
                 () -> ring.appendRenderCommands(new ArrayList<>())).tiles().getFirst().patternId() - 300;
+    }
+
+    private ObjectSpriteCapture.Draw drawing(ObjectInstance object) {
+        var draws = new ArrayList<ObjectSpriteCapture.Draw>();
+        ObjectSpriteCapture.observe(draws::add, () -> object.appendRenderCommands(new ArrayList<>()));
+        assertEquals(1, draws.size());
+        return draws.getFirst();
+    }
+
+    @Test void bothMovingFlamesContinueTheVerticalScriptAboveTheFloor() {
+        setup();
+        try (var floor = ledge()) {
+            var drop = fire(1);
+            for (int i = 0; i < 31; i++) tick();
+            assertFalse(drop.isHighPriority());
+            tick(); // BossFire_MakeFlame copies the running script before either side animates.
+            var pair = objects.activeObjectsOfType(Sonic1BossFireInstance.class);
+            assertEquals(2, pair.size());
+            for (int age = 32; age <= 43; age++) {
+                for (var side : pair) {
+                    var draw = drawing(side);
+                    assertEquals(age <= 36 ? 0 : 1, draw.defaultPose(), "tick " + age);
+                    assertEquals(age <= 36 || age == 43, draw.flipX(), "tick " + age);
+                    assertFalse(draw.flipY());
+                    assertTrue(side.isHighPriority());
+                }
+                tick();
+            }
+            var stationary = objects.activeObjectsOfType(Sonic1BossFireInstance.class).stream()
+                    .filter(f -> !pair.contains(f)).findFirst().orElseThrow();
+            assertTrue(stationary.isHighPriority());
+            assertEquals(0, drawing(stationary).defaultPose(), "a new trail flame starts its own script");
+        }
+    }
+
+    @Test void marbleNozzleUsesTheFlashingShipPalette() {
+        setup();
+        objects.addDynamicObject(new Sonic1MZBossInstance(new ObjectSpawn(128, 64,
+                Sonic1ObjectIds.MZ_BOSS, 0, 0, false, 0)));
+        tick();
+        var nozzle = objects.activeObjectsOfType(S1EggmanVisualComponent.class).stream()
+                .filter(o -> o.getPriorityBucket() == 3)
+                .findFirst().orElseThrow();
+        var draw = drawing(nozzle);
+        assertEquals(4, draw.defaultPose());
+        assertEquals(1, draw.palette());
     }
 
     @Test void stationaryFlameStopsHurtingOnFlameOutAndRetiresAfterTheRoutineAdvance() {

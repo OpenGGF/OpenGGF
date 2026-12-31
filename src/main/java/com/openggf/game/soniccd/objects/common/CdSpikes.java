@@ -54,7 +54,8 @@ public final class CdSpikes extends CdObject implements BreakableSpikes, Reevalu
         }
         // ObjSpikes_Main .ChkStand (Level/_Objects/Spikes/Main.asm:54-62).
         if (!solidObject(ReevaluatingSolidObject.Entry.SOLID) || !stoodOn(sprite)
-                || CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0) return;
+                || CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0
+                || sprite.isSuperSonic()) return;
         // cmpi.b #4,oRoutine; bcc; tst.w oPlayerHurt; bne (Spikes/Main.asm:66-69).
         if (sprite.isHurt() || sprite.getDead() || sprite.getInvulnerableFrames() > 0) return;
         // oY.l -= oYVel << 8 before HurtPlayer (Spikes/Main.asm:70-76).

@@ -65,6 +65,8 @@ public final class CdRing extends CdObject
     private int anchorX;
     private State state;
     private int mapFrame;
+    @com.openggf.game.rewind.RewindTransient(reason = "draw admission belongs to the live ring manager")
+    private RingDrawInternalAccess.Engine ringDraw;
 
     /** A layout entry; its ring group comes from the level's ring placement mapping at routine 0. */
     public CdRing(ObjectSpawn spawn) {
@@ -91,6 +93,9 @@ public final class CdRing extends CdObject
     @Override
     public void update(int vIntRunCount, PlayableEntity player) {
         RingManager rings = services().ringManager();
+        if (rings != null && (ringDraw == null || !ringDraw.boundTo(rings))) {
+            ringDraw = RingDrawInternalAccess.engine(rings);
+        }
         switch (state) {
             case INIT -> init(rings);
             case MAIN -> {
@@ -131,6 +136,7 @@ public final class CdRing extends CdObject
             // .Loop: bsr.w FindNextObjSlot; bne.w .DidInit (Ring/Main.asm:147-148).
             CdRing child = new CdRing(childSpawn, List.of(member), anchorX, State.MAIN);
             child.priority = priority;
+            child.ringDraw = ringDraw;
             objects.addDynamicObjectAfterCurrent(child);
             if (child.isDestroyed()) break;
         }
@@ -212,7 +218,13 @@ public final class CdRing extends CdObject
         }
         // The shared owner handles the running spin and collection sparkle.
         var level = services().levelManager();
-        RingDrawInternalAccess.drawPlacedObject(rings, ring, level != null ? level.getFrameCounter() : 0);
+        int frame = level != null ? level.getFrameCounter() : 0;
+        if (ringDraw != null && ringDraw.boundTo(rings)) {
+            ringDraw.drawPlacedObject(ring, frame);
+        } else {
+            // A recreated ring can draw before its first update. Keep that draw read-only.
+            RingDrawInternalAccess.drawPlacedObject(rings, ring, frame);
+        }
     }
 
     public int mapFrame() { return mapFrame; }

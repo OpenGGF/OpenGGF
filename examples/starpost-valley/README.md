@@ -39,7 +39,7 @@ python3 examples/build_example.py starpost-valley   # just package target/exampl
 ```
 
 To install the jar instead, copy it into `mods/` and enable and trust it in the Mod Manager; then
-choose **Sonic 3 & Knuckles** on the master title. The mod plays at 16:9 (400×224). *Play Sonic 3 &
+start the **Starpost Valley** card on the games shelf. The mod plays at 16:9 (400×224). *Play Sonic 3 &
 Knuckles* on its title returns to the stock game; holding Escape returns to the master title.
 
 ## Saves and options

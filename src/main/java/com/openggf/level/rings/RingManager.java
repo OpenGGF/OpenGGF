@@ -16,6 +16,7 @@ import com.openggf.physics.BackgroundPlaneCollisionProvider;
 import com.openggf.physics.Direction;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.SpritePresentation;
+import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.SolidTile;
 import com.openggf.level.objects.ObjectManager;
@@ -2333,6 +2334,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         private final GraphicsManager graphics;
         private final PatternSpriteRenderer renderer;
         private PatternSpriteRenderer.FrameBounds spinBoundsCache;
+        private SpriteSatInternalAccess.Engine satAccess;
 
         private RingRenderer(RingSpriteSheet spriteSheet) {
             this.spriteSheet = spriteSheet;
@@ -2402,8 +2404,16 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             return spinBoundsCache;
         }
 
+        /** Every ring is its own table object, so a ring off screen takes no sprite-table place. */
         private void drawFrameIndex(int frameIndex, int originX, int originY) {
+            if (graphics == null || !graphics.isSpriteSatCollectionActive()) {
+                renderer.drawFrameIndex(frameIndex, originX, originY);
+                return;
+            }
+            if (satAccess == null) satAccess = SpriteSatInternalAccess.engine(graphics);
+            int start = satAccess.beginObject();
             renderer.drawFrameIndex(frameIndex, originX, originY);
+            satAccess.endObject(start);
         }
 
         private int getSparkleStartIndex() {

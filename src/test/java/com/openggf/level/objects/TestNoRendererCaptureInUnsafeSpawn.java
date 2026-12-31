@@ -120,7 +120,11 @@ public class TestNoRendererCaptureInUnsafeSpawn {
                     .forEach(path -> {
                         try {
                             String fileName = path.getFileName().toString();
-                            String[] lines = Files.readString(path).split("\n");
+                            String content = Files.readString(path);
+                            if (!content.contains("addDynamicObject")) {
+                                return;
+                            }
+                            String[] lines = content.split("\n");
                             Map<String, String> pending = new HashMap<>();
                             for (int i = 0; i < lines.length; i++) {
                                 String line = lines[i];
@@ -129,9 +133,14 @@ public class TestNoRendererCaptureInUnsafeSpawn {
                                     continue;
                                 }
 
-                                Matcher ctor = construction.matcher(line);
-                                while (ctor.find()) {
-                                    pending.put(ctor.group(1), ctor.group(2));
+                                if (line.contains("new")) {
+                                    Matcher ctor = construction.matcher(line);
+                                    while (ctor.find()) {
+                                        pending.put(ctor.group(1), ctor.group(2));
+                                    }
+                                }
+                                if (!line.contains("addDynamicObject")) {
+                                    continue;
                                 }
 
                                 // Inline: addDynamicObject(new X(...))
@@ -187,6 +196,9 @@ public class TestNoRendererCaptureInUnsafeSpawn {
     }
 
     private static boolean constructorCapturesRenderer(String content, String className) {
+        if (!content.contains("getRender")) {
+            return false;
+        }
         Pattern ctorPattern = Pattern.compile(
                 "(?:public\\s+|protected\\s+|private\\s+)?" + Pattern.quote(className)
                         + "\\s*\\([^)]*\\)\\s*(?:throws\\s+[^{]+)?\\{");

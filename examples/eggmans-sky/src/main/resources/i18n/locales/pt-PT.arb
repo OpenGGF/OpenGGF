@@ -53,6 +53,22 @@
       "reviewed": false
     }
   },
+  "title.rom_required": "Não foi possível carregar o Eggman e o Egg Mobile. Escolhe a ROM original de Sonic 3 & Knuckles ou configura Sonic 3 e Sonic & Knuckles em separado.",
+  "@title.rom_required": {
+    "x-openggf": {
+      "sourceHash": "d491d443ff4abb2a0ab50ff62871873d45bddf9860ac8d4e39ce341dd8ca3b10",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "title.return_to_hub": "Confirma para voltar ao menu principal",
+  "@title.return_to_hub": {
+    "x-openggf": {
+      "sourceHash": "551665c56b2bc4dddbded5fdf6e5b86f421fb9fb507dfcb0b210636ab74e2210",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "title.tagline": "Uma galáxia de mundos remixados de cada zona",
   "@title.tagline": {
     "x-openggf": {

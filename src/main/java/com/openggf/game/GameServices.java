@@ -224,14 +224,6 @@ public final class GameServices {
         return mode != null ? mode.plcFrameLifecycle() : null;
     }
 
-    public static SeamlessTransitionResourceHandoffRegistry
-            seamlessTransitionResourceHandoffsOrNull() {
-        GameplayModeContext mode = gameplayModeOrNull();
-        return mode != null
-                ? mode.seamlessTransitionResourceHandoffs()
-                : null;
-    }
-
     // â”€â”€ Gameplay-scoped managers (resolve through SessionManager) â”€â”€â”€â”€â”€â”€â”€â”€
 
     /**

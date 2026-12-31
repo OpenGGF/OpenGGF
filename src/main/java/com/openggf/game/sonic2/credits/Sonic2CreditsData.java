@@ -20,7 +20,6 @@ public class Sonic2CreditsData {
 
     // --- VRAM tile bases (from ROM art loading) ---
     public static final int ARTTILE_CREDIT_TEXT = 0x0500;
-    public static final int ARTTILE_CREDIT_TEXT_CREDSCR = 0x0001; // credits screen tile base
     public static final int ARTTILE_ENDING_CHARACTER = 0x0019;
     public static final int ARTTILE_ENDING_FINAL_TORNADO = 0x0156;
     public static final int ARTTILE_ENDING_PICS = 0x0328;
@@ -72,8 +71,6 @@ public class Sonic2CreditsData {
     public static final int CAMERA_PAN_STEPS = 7;
     public static final int CAMERA_PAN_FRAME_DELAY = 2;
 
-    /** Super Sonic final (State $A): 8 position steps. */
-    public static final int SUPER_FINAL_STEPS = 8;
 
     // Legacy aliases (used by existing code)
     public static final int PHOTO_HOLD_FRAMES = PALETTE_WAIT_1_60FPS;
@@ -89,10 +86,6 @@ public class Sonic2CreditsData {
     /** ObjCC target X for approach stop. */
     public static final int PLANE_TARGET_X = 0xA0;
 
-    /** ObjCB cloud speeds (vertical mode, before plane arrives). */
-    public static final int CLOUD_SPEED_FAST = -0x300;
-    public static final int CLOUD_SPEED_MED = -0x200;
-    public static final int CLOUD_SPEED_SLOW = -0x100;
 
     // ========================================================================
     // ObjCD Bird constants
@@ -103,8 +96,6 @@ public class Sonic2CreditsData {
 
     /** Bird initial x_vel (fly right). */
     public static final int BIRD_X_VEL = 0x100;
-    /** Bird initial y_vel magnitude (random +-). */
-    public static final int BIRD_Y_VEL = 0x20;
 
     /** Bird state 0 (initial fly-right) duration. */
     public static final int BIRD_STATE0_FRAMES = 0xC0;

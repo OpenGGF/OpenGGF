@@ -20,9 +20,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.function.Supplier;
 
-/** Optional title host for Discover. A visit never performs a blocking store or picker call on the UI thread. */
+/** Optional title host for Discover. A visit never performs a blocking marketplace or picker call on the UI thread. */
 final class ModShelfSession implements AutoCloseable {
-    private final ModShelf store;
+    private final ModShelf market;
     private final PixelFont font;
     private final Supplier<CompletableFuture<PickedModPackage>> choose;
     private ModShelf.Snapshot snapshot;
@@ -38,7 +38,10 @@ final class ModShelfSession implements AutoCloseable {
     private Image texture;
     private boolean cover;
 
+    private Set<String> cards = Set.of();
+
     void manifests(Map<String, ModManifest> values) { manifests = Map.copyOf(values); }
+    void cards(Set<String> ids) { cards = Set.copyOf(ids); }
     PixelFont font() { return font; }
 
     ModShelf.Snapshot local() {
@@ -57,23 +60,24 @@ final class ModShelfSession implements AutoCloseable {
 
     void details(ModShelfScreen.Item item, Set<String> enabled, int count) {
         var builtIns = item.local() == null ? List.<ModDiscoverScreen.Listing>of() : List.of(item.local());
-        page = new ModShelfBrowser(store, local(), builtIns, enabled, count, item.id());
+        page = new ModShelfBrowser(market, local(), builtIns, enabled, count, item.id());
         page.manifests(manifests);
+        page.cards(cards);
         page.installedDetails();
     }
 
-    boolean installedPicture(ModShelf.Entry entry) {
+    boolean installedPicture(ModShelfScreen.Item item) {
         cover = true;
-        texture(installedCover.read(store, entry == null ? null : entry.cover(), true));
+        texture(installedCover.read(market, item == null ? null : item.cover(), true));
         return texture != null;
     }
 
-    ModShelfSession(ModShelf store, ModShelf.Snapshot snapshot, PixelFont font, Supplier<CompletableFuture<PickedModPackage>> choose) {
-        this.store = Objects.requireNonNull(store);
+    ModShelfSession(ModShelf market, ModShelf.Snapshot snapshot, PixelFont font, Supplier<CompletableFuture<PickedModPackage>> choose) {
+        this.market = Objects.requireNonNull(market);
         this.snapshot = snapshot;
         local = snapshot == null ? new ModShelf.Snapshot(List.of(), false, false) : snapshot;
         if (snapshot == null) {
-            reading = new FutureTask<>(store::current);
+            reading = new FutureTask<>(market::current);
             EngineThreads.start("installed-mods", reading);
         }
         this.font = Objects.requireNonNull(font);
@@ -81,8 +85,9 @@ final class ModShelfSession implements AutoCloseable {
     }
 
     void open(List<ModDiscoverScreen.Listing> builtIns, Set<String> enabled, int installed, String lastId) {
-        page = new ModShelfBrowser(store, snapshot, builtIns, enabled, installed, lastId);
+        page = new ModShelfBrowser(market, snapshot, builtIns, enabled, installed, lastId);
         page.manifests(manifests);
+        page.cards(cards);
     }
 
     boolean open() { return page != null; }

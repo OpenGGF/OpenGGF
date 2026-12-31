@@ -177,9 +177,13 @@ public class BumperObjectInstance extends AbstractObjectInstance
         if ((pending & 0x01) != 0 && playerEntity instanceof AbstractPlayableSprite player) {
             applyBounce(player, vIntRunCount);
         }
-        if ((pending & 0x02) != 0) {
-            if (services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite sidekick) {
-                applyBounce(sidekick, vIntRunCount);
+        if ((pending & ~1) != 0) {
+            var partners = services().playerQuery().sidekicks();
+            for (int bits = pending & ~1; bits != 0; bits &= bits - 1) {
+                int index = Integer.numberOfTrailingZeros(bits) - 1;
+                if (index < partners.size() && partners.get(index) instanceof AbstractPlayableSprite partner) {
+                    applyBounce(partner, vIntRunCount);
+                }
             }
         }
         collisionProperty = 0;
@@ -298,11 +302,9 @@ public class BumperObjectInstance extends AbstractObjectInstance
         // loc_3FA00 (s2.asm:85758-85765) compares the actor with MainCharacter:
         // P1 adds one, native P2 adds two. CPU control does not identify the slot;
         // the second human must set the same Obj44 pending bit as CPU Tails.
-        if (playerEntity != null && playerEntity == services().playerQuery().nativeP2OrNull()) {
-            collisionProperty += 2;
-        } else {
-            collisionProperty += 1;
-        }
+        int bit = Sonic2PlayerParticipants.contactBit(services().playerQuery(), playerEntity);
+        if (bit <= 2) collisionProperty += bit;
+        else collisionProperty |= bit;
     }
 
     // Obj44_Init move.b #1,priority(a0): docs/s2disasm/s2.asm:45095.

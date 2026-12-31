@@ -44,7 +44,15 @@ public final class CdWarpCutscene {
         System.arraycopy(art, 0, tiles, 0, Math.min(art.length, tiles.length));
         dirty.set(0, TILES);
         byte[] plane = assets.backgroundPlane().copy();
-        for (int i = 0; i < planeB.length; i++) planeB[i] = ((plane[2 * i] & 0xFF) << 8) | (plane[2 * i + 1] & 0xFF);
+        // WARP draws only 40 columns of each 64-column row. Extend the tunnel
+        // into the unused cells of the presentation copy before the renderer wraps it.
+        for (int row = 0; row < 32; row++) {
+            int start = row * 64;
+            for (int column = 0; column < 64; column++) {
+                int at = (start + column % 40) * 2;
+                planeB[start + column] = (plane[at] & 0xFF) << 8 | (plane[at + 1] & 0xFF);
+            }
+        }
     }
 
     /** The disc's authenticated USA WARP program. */
@@ -83,9 +91,10 @@ public final class CdWarpCutscene {
     /** The picture of the last pulse. */
     public CdProgramScreenRenderer.Frame screen() { return screen(320); }
 
-    /** Wide tunnel extension: repeat the native 512-pixel plane, keeping Sonic centred. */
+    /** Centre the drawn 320-pixel tunnel and Sonic together. */
     public CdProgramScreenRenderer.Frame screen(int width) {
         width = Math.max(320, width);
+        int inset = (width - 320) / 2;
         int[] palette = new int[64];
         state.displayedPalette().ifPresent(bytes -> {
             for (int i = 0; i < 64; i++) palette[i] = bytes.unsignedByte(2 * i) << 8 | bytes.unsignedByte(2 * i + 1);
@@ -98,9 +107,9 @@ public final class CdWarpCutscene {
             int size = sat.unsignedByte(at + 2);
             int tile = sat.unsignedByte(at + 4) << 8 | sat.unsignedByte(at + 5);
             int x = (sat.unsignedByte(at + 6) << 8 | sat.unsignedByte(at + 7)) & 0x1FF;
-            sprites.add(new CdProgramScreenRenderer.Sprite(x - 128 + (width - 320) / 2, y - 128, size, tile));
+            sprites.add(new CdProgramScreenRenderer.Sprite(x - 128 + inset, y - 128, size, tile));
         }
-        return new CdProgramScreenRenderer.Frame(tiles, dirty, planeA, planeB, palette, line -> 0, line -> 0,
+        return new CdProgramScreenRenderer.Frame(tiles, dirty, planeA, planeB, palette, line -> 0, line -> inset,
                 sprites, width, state.displayEnabled(), 0, state.displayedVscrollBgWord());
     }
 

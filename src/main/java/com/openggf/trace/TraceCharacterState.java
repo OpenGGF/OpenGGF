@@ -52,10 +52,12 @@ public record TraceCharacterState(
                 xSub, ySub, routine, statusByte, standOnObj, -1, -1);
     }
 
-    public static TraceCharacterState absent() {
-        return new TraceCharacterState(false,
+    private static final TraceCharacterState ABSENT = new TraceCharacterState(false,
             (short) 0, (short) 0, (short) 0, (short) 0, (short) 0,
             (byte) 0, false, false, 0, 0, 0, -1, -1, -1, -1, -1);
+
+    public static TraceCharacterState absent() {
+        return ABSENT;
     }
 
     /**
@@ -164,53 +166,50 @@ public record TraceCharacterState(
         return statusByte;
     }
 
-    public static TraceCharacterState parseCsvColumns(String[] parts, int offset) {
-        boolean present = !parts[offset].trim().equals("0");
-        if (!present) {
-            return absent();
-        }
-        return new TraceCharacterState(
-            true,
-            (short) Integer.parseInt(parts[offset + 1].trim(), 16),
-            (short) Integer.parseInt(parts[offset + 2].trim(), 16),
-            parseSignedShortHex(parts[offset + 3].trim()),
-            parseSignedShortHex(parts[offset + 4].trim()),
-            parseSignedShortHex(parts[offset + 5].trim()),
-            (byte) Integer.parseInt(parts[offset + 6].trim(), 16),
-            !parts[offset + 7].trim().equals("0"),
-            !parts[offset + 8].trim().equals("0"),
-            Integer.parseInt(parts[offset + 9].trim()),
-            Integer.parseInt(parts[offset + 10].trim(), 16),
-            Integer.parseInt(parts[offset + 11].trim(), 16),
-            Integer.parseInt(parts[offset + 12].trim(), 16),
-            Integer.parseInt(parts[offset + 13].trim(), 16),
-            Integer.parseInt(parts[offset + 14].trim(), 16));
-    }
 
     /** Parse the symmetric 17-column character block introduced by CSV v7. */
     public static TraceCharacterState parseV7CsvColumns(String[] parts, int offset) {
-        boolean present = !parts[offset].trim().equals("0");
-        if (!present) {
+        return parseCharacter(new Columns() {
+            private int next = offset;
+
+            @Override public int number(int radix) {
+                return Integer.parseInt(parts[next++].trim(), radix);
+            }
+
+            @Override public boolean flag() {
+                return !parts[next++].trim().equals("0");
+            }
+
+            @Override public void skip(int count) {
+                next += count;
+            }
+        });
+    }
+
+    interface Columns {
+        int number(int radix);
+        boolean flag();
+        void skip(int count);
+
+        default int hex() {
+            return number(16);
+        }
+    }
+
+    static TraceCharacterState parseCharacter(Columns fields) {
+        if (!fields.flag()) {
+            fields.skip(16);
             return absent();
         }
+        // Narrowing the hexadecimal words also gives negative speeds their sign.
         return new TraceCharacterState(
                 true,
-                (short) Integer.parseInt(parts[offset + 1].trim(), 16),
-                (short) Integer.parseInt(parts[offset + 2].trim(), 16),
-                parseSignedShortHex(parts[offset + 3].trim()),
-                parseSignedShortHex(parts[offset + 4].trim()),
-                parseSignedShortHex(parts[offset + 5].trim()),
-                (byte) Integer.parseInt(parts[offset + 6].trim(), 16),
-                !parts[offset + 7].trim().equals("0"),
-                !parts[offset + 8].trim().equals("0"),
-                Integer.parseInt(parts[offset + 9].trim()),
-                Integer.parseInt(parts[offset + 10].trim(), 16),
-                Integer.parseInt(parts[offset + 11].trim(), 16),
-                Integer.parseInt(parts[offset + 12].trim(), 16),
-                Integer.parseInt(parts[offset + 13].trim(), 16),
-                Integer.parseInt(parts[offset + 14].trim(), 16),
-                Integer.parseInt(parts[offset + 15].trim(), 16),
-                Integer.parseInt(parts[offset + 16].trim(), 16));
+                (short) fields.hex(), (short) fields.hex(),
+                (short) fields.hex(), (short) fields.hex(), (short) fields.hex(),
+                (byte) fields.hex(), fields.flag(), fields.flag(),
+                fields.number(10), // ground mode is decimal
+                fields.hex(), fields.hex(), fields.hex(), fields.hex(),
+                fields.hex(), fields.hex(), fields.hex());
     }
 
     public String formatDiagnostics(String label) {
@@ -242,13 +241,5 @@ public record TraceCharacterState(
                 && xSub == other.xSub && ySub == other.ySub
                 && routine == other.routine && statusByte == other.statusByte
                 && standOnObj == other.standOnObj;
-    }
-
-    private static short parseSignedShortHex(String hex) {
-        int value = Integer.parseInt(hex, 16);
-        if (value > 0x7FFF) {
-            value -= 0x10000;
-        }
-        return (short) value;
     }
 }

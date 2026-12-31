@@ -67,6 +67,9 @@ packages, receipts, rollback copies and preview cache. Moving a JAR out into
 
 ## Install a local JAR
 
+These steps are for a computer. On Android, you can only add mods from the
+Marketplace, under **Mods → Discover**.
+
 1. Start OpenGGF from its own folder. If you're using the Java version, open a
    terminal there and run `java -jar engine.jar`, substituting the name of your
    JAR. This folder is where OpenGGF looks for `mods/`.
@@ -97,9 +100,28 @@ trace and time-attack modes can exclude external mods.
 - You can also put a JAR directly in `mods/`, then choose **Mods → Apply**
   to scan the folder. The scanner skips nested folders and source projects.
 - Use **Order** for independent mods. Required mods load before the ones
-  that need them. If two mods change the same picture, song or startup scene,
+  that need them. If two mods change the same picture or song,
   the later applicable one wins. Changing the order can't fix a missing or
   incompatible dependency.
+
+## Playing a mod
+
+After **Apply**, select the mod’s card and press Start. **Show card** in the mod’s
+details takes you to it. You can leave several
+playable mods enabled. Each card runs with its required mods. The Sonic cards
+still start the original games with your character mods and mutators. A mod
+that adds both a menu and a character or other changes keeps those changes
+active on the original game.
+
+To start Sonic Survivors or Putt Putt Paradise as Tails, choose Tails as
+the leader in Sonic 2’s **Game Setup**. Infinite Sonic requires Sonic alone.
+Starting any of these cards leaves your saved team intact.
+
+Press **L**, press the **right bumper** or tap **All cards** to see every
+card. Move with the arrows or D-pad, or swipe to see more. To keep a mod on
+the shelf, select it and tap **Pin card**, or press **Tab** or **View** and
+confirm. Without pins, the shelf shows up to three mods, most recently
+played first.
 
 ## Play a level that a friend made
 
@@ -166,9 +188,7 @@ The examples in the JVM distribution appear in **Mods** with a
 the build pins their exact JAR hashes. The engine still validates each example.
 
 On desktop, the Time Attack and Boss Rush examples start enabled.
-The MICA and TALON example and the extra examples in
-`OpenGGF-universal-all-mods.jar` start disabled. Enable the mod you want to play
-and choose Apply. For mods that replace a game's startup scene, enable one at a time.
+The MICA and TALON example starts disabled. Enable it and choose **Apply**.
 Saved choices survive upgrades
 (see [trust](concepts/trust.md#first-party-bundled-mods-a-deliberate-narrowing)).
 
@@ -181,6 +201,9 @@ Saved choices survive upgrades
   with a `bundled/` folder beside the engine jar or native executable reads them
   from there instead. That folder is located from the application install directory;
   set `-Dopenggf.installDir=<dir>` only if you moved the executable away from it.
+- When Discover offers a newer version of a bundled mod, the download is used in its place
+  with the same on/off choice, order and saves. Removing the download, or a download
+  which can no longer be used, brings the bundled version back.
 - Do not copy a bundled mod into `mods/`: its id is reserved, so the copy is ignored and
   reported as `BUNDLED_MOD_ID_RESERVED`. A modified or damaged bundled jar is not loaded
   (`BUNDLED_MOD_*` errors); reinstall OpenGGF to repair it.

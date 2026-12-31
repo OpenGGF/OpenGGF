@@ -27,7 +27,7 @@ downloads until you choose to install, update or start a trial.
 - **WebZone packs** shares the [public gallery](https://openggf.com/mods/)
   of reviewed music, reskins and campaigns. See
   [Discover a data pack](#discover-a-data-pack) below.
-- **Marketplace** is the code-mod source. No build carries its feed, so it
+- **Marketplace** is the code-mod source. The isolated builds carry no feed, so it
   shows **Not set up** and makes no request. To test it, supply your own
   [signed catalogue](../../tools/mod-isolation/catalog/README.md) and keys.
 

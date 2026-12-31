@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
@@ -56,7 +57,7 @@ public final class HpzKnucklesBossMusicObjectInstance extends AbstractObjectInst
         if ((bits & 1) == 0) {
             waitWord = (short) (waitWord - 1);
             if (waitWord < 0) {
-                services().playMusic(Sonic3kMusic.KNUCKLES.id);
+                S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.KNUCKLES.id);
                 bits |= 1;
             }
         }
@@ -113,10 +114,6 @@ public final class HpzKnucklesBossMusicObjectInstance extends AbstractObjectInst
         camera.setMaxX((short) lock);
     }
 
-    public int bitsForTest() { return bits; }
-
-    /** Declared test seeds only: {@code $2E(a0)} of an object created before the seeded frame. */
-    public void setWaitWordForTest(int value) { waitWord = value; }
 
     @Override public boolean isPersistent() { return true; }
     @Override public void appendRenderCommands(List<GLCommand> commands) { }

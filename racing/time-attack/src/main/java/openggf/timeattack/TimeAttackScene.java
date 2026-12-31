@@ -469,20 +469,25 @@ public final class TimeAttackScene implements ModScene {
             ctx.exitToMasterTitle();
             return;
         }
-        int count = menuRowCount();
+        List<TimeAttackMenuState.Row> fields = state.visibleRows();
+        int count = fields.size() + (joining() ? 1 : 0) + 2; // invite, action and settings
         if (input.up()) focus = Math.floorMod(focus - 1, count);
         if (input.down()) focus = (focus + 1) % count;
-        if (focus < state.visibleRows().size()) {
-            while (state.focusedRow() != state.visibleRows().get(focus)) state.moveFocus(1);
-            if (input.left()) state.adjust(-1);
-            if (input.right()) state.adjust(1);
+        if (focus < fields.size()) {
+            int selected = fields.indexOf(state.focusedRow());
+            if (focus != selected) state.moveFocus(focus - selected);
+            boolean left = input.left();
+            boolean right = input.right();
+            if (left) state.adjust(-1);
+            if (right) state.adjust(1);
+            // A change of game, track, mode or pool can add or remove rows before confirm.
+            if (left || right) fields = state.visibleRows();
         }
-        // The mode row can hide or show rows below it; keep the focus on a real row.
-        focus = Math.min(focus, menuRowCount() - 1);
-        int rows = state.visibleRows().size();
+        int rows = fields.size();
         int inviteRow = joining() ? rows : -1;
         int go = rows + (joining() ? 1 : 0);
         int settingsRow = go + 1;
+        focus = Math.min(focus, settingsRow);
         if (input.accept()) {
             if (focus == go) {
                 state.pressGo();
@@ -496,7 +501,7 @@ public final class TimeAttackScene implements ModScene {
                 settingsView = new SettingsView(settings, this::settingsChanged, this::cue,
                         state.currentGameId(), state.currentCharacter(),
                         stockLine(state.currentGameId(), state.currentCharacter()), messages);
-            } else if (focus < rows && state.visibleRows().get(focus) == TimeAttackMenuState.Row.POOL) {
+            } else if (focus < rows && fields.get(focus) == TimeAttackMenuState.Row.POOL) {
                 poolEditor = new VotePoolEditorView(settings, state.currentGameId(), state.raceMode(),
                         this::settingsChanged, this::cue, messages);
             } else {
@@ -876,8 +881,9 @@ public final class TimeAttackScene implements ModScene {
         menuFirst = MenuPage.scrollFirst(menuFirst, focus, rows.size(), visibleFields);
         for (TimeAttackMenuState.Row row : rows) {
             if (index >= menuFirst && index < menuFirst + visibleFields) {
-                MenuPage.field(canvas, y, rowH, valueX, label(row), value(row), MenuPage.TEXT, focus == index, true);
-                if (focus == index) MenuPage.fieldBadges(canvas, y, rowH, valueX, value(row),
+                String displayed = value(row);
+                MenuPage.field(canvas, y, rowH, valueX, label(row), displayed, MenuPage.TEXT, focus == index, true);
+                if (focus == index) MenuPage.fieldBadges(canvas, y, rowH, valueX, displayed,
                         state.focusBadges(row, messages));
                 y += rowH;
             }
@@ -915,7 +921,7 @@ public final class TimeAttackScene implements ModScene {
             LocalizedText.drawBody(canvas, LocalizedText.fitBody(canvas, summary, width - 28, lang()), 14, y,
                     MenuPage.DIM);
         }
-        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, menuHints(rows.size()), messages);
+        MenuPage.footerWithDetails(canvas, keys, "", MenuPage.TEXT, menuHints(rows), messages);
     }
 
     /** A field row's value as the menu shows it (the details page repeats it). */
@@ -976,13 +982,13 @@ public final class TimeAttackScene implements ModScene {
     }
 
     /** What the keys do on the focused row (accept on a field row moves to the next row). */
-    private java.util.List<MenuPage.Hint> menuHints(int fieldRows) {
+    private java.util.List<MenuPage.Hint> menuHints(List<TimeAttackMenuState.Row> fields) {
         String confirm = keys.confirm();
         java.util.List<MenuPage.Hint> hints = new java.util.ArrayList<>();
         hints.add(MenuPage.hint(MenuPage.ARROWS_UD, t("common.choose", "Choose")));
-        int go = fieldRows + (joining() ? 1 : 0);
-        if (focus < fieldRows) {
-            boolean pool = state.visibleRows().get(focus) == TimeAttackMenuState.Row.POOL;
+        int go = fields.size() + (joining() ? 1 : 0);
+        if (focus < fields.size()) {
+            boolean pool = fields.get(focus) == TimeAttackMenuState.Row.POOL;
             hints.add(MenuPage.hint(MenuPage.ARROWS_LR,
                     pool ? t("menu.hint.pool", "Pool") : t("common.change", "Change")));
             hints.add(MenuPage.hint(confirm,
@@ -1001,12 +1007,6 @@ public final class TimeAttackScene implements ModScene {
         }
         hints.add(MenuPage.hint(keys.back(), t("menu.hint.title", "Title")));
         return hints;
-    }
-
-
-    /** Field rows, the invite row while joining, the action row and the settings row. */
-    private int menuRowCount() {
-        return state.visibleRows().size() + (joining() ? 1 : 0) + 2;
     }
 
     private boolean joining() {

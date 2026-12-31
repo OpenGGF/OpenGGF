@@ -160,10 +160,6 @@ public final class LbzZoneRuntimeState implements S3kZoneRuntimeState {
     public void writeScreenShakeFlag(int value) { events.writeScreenShakeFlag(value); }
     public int screenShakeFlag() { return events.screenShakeFlag(); }
     public int screenShakeOffset() { return events.appliedScreenShakeOffset(); }
-    public void startTimedScreenShake(int frames) { writeScreenShakeFlag(frames); }
-    public int getTimedShakeCountdown() { return Math.max(0, screenShakeFlag()); }
-    public int getTimedShakePreparedOffset() { return events.screenShakeOffset(); }
-    public int getTimedShakeAppliedOffset() { return screenShakeOffset(); }
     public int getCameraYCopy(int baseCameraY) { return events.foregroundCameraYCopy(baseCameraY); }
 
     public boolean isLaunchActive() {
@@ -276,9 +272,6 @@ public final class LbzZoneRuntimeState implements S3kZoneRuntimeState {
         this.waterTargetY = waterTargetY & 0xFFFF;
     }
 
-    public void setWaterTargetYForTest(int waterTargetY) {
-        setWaterTargetY(waterTargetY);
-    }
 
     public boolean isPadCollapseActive() {
         return padCollapseActive;

@@ -5,6 +5,7 @@ import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.runtime.S3kScreenShake;
 import com.openggf.sprites.playable.NativePlayableRoutine;
 import com.openggf.game.rewind.RewindTransient;
+import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import com.openggf.game.mutation.LayoutMutationContext;
 import com.openggf.game.mutation.LevelMutationSurface;
 import com.openggf.game.mutation.MutationEffects;
@@ -161,6 +162,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     private HardwareWorkHandle deathEggLaunchArtHandle;
     private long deathEggBlocksOrdinal = -1;
     private long deathEggChunksOrdinal = -1;
+    private byte[] deathEggChunksPendingArt;
     private long deathEggTerrainArtOrdinal = -1;
     private long deathEggLaunchArtOrdinal = -1;
     private boolean restartInitChecked;
@@ -1068,12 +1070,12 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         if (state == null || state.isDeathEggTerrainSwapApplied()) {
             return;
         }
-        Camera camera = camera();
-        if ((camera.getX() & 0xFFFF) < LBZ2_DEATH_EGG_SWAP_CAMERA_X
-                || (camera.getY() & 0xFFFF) < LBZ2_DEATH_EGG_SWAP_CAMERA_Y) {
-            return;
-        }
         if (!state.isDeathEggTerrainSwapQueued()) {
+            Camera camera = camera();
+            if ((camera.getX() & 0xFFFF) < LBZ2_DEATH_EGG_SWAP_CAMERA_X
+                    || (camera.getY() & 0xFFFF) < LBZ2_DEATH_EGG_SWAP_CAMERA_Y) {
+                return;
+            }
             state.setDeathEggTerrainSwapQueued(true);
             queueDeathEggTerrainResources();
         }
@@ -1086,33 +1088,38 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
             return;
         }
         rebindDeathEggTerrainKosAfterRewind();
-        if (deathEggTerrainDirectQueue == null
-                || deathEggTerrainModuleQueue == null
-                || deathEggBlocksHandle == null
-                || deathEggChunksHandle == null
-                || deathEggTerrainArtHandle == null
-                || !deathEggTerrainDirectQueue.isReady(deathEggBlocksHandle)
-                || !deathEggTerrainDirectQueue.isReady(deathEggChunksHandle)
-                || !deathEggTerrainModuleQueue.isReady(deathEggTerrainArtHandle)) {
+        // loc_1CA52 (sonic3k.asm:39541-39559) writes the collision map to RAM
+        // independently of the pattern modules. Empty chunks remove the boarding
+        // ledge immediately. Keep the other definitions with their patterns so
+        // a redraw cannot interpret new graphics using the old tiles.
+        LayoutMutationContext context = new LayoutMutationContext(
+                LevelMutationSurface.forLevel(level), levelManager()::applyMutationEffects);
+        if (deathEggChunksPendingArt == null) {
+            if (!deathEggTerrainDirectQueue.isReady(deathEggBlocksHandle)
+                    || !deathEggTerrainDirectQueue.isReady(deathEggChunksHandle)) {
+                return;
+            }
+            deathEggChunksPendingArt = deathEggTerrainDirectQueue.claim(deathEggChunksHandle);
+            validateResourceSize("LBZ2_128x128_DeathEgg_Kos",
+                    deathEggChunksPendingArt, Sonic3kConstants.LBZ2_128X128_DEATH_EGG_OUTPUT_SIZE);
+            deathEggChunksHandle = null;
+            deathEggChunksOrdinal = -1;
+            zoneLayoutMutationPipeline().applyImmediately(
+                    ctx -> copyDeathEgg128x128Chunks(ctx, deathEggChunksPendingArt, true), context);
+        }
+        if (!deathEggTerrainModuleQueue.isReady(deathEggTerrainArtHandle)) {
             return;
         }
-
         byte[] blocks16x16 = deathEggTerrainDirectQueue.claim(deathEggBlocksHandle);
-        byte[] chunks128x128 = deathEggTerrainDirectQueue.claim(deathEggChunksHandle);
         byte[] terrainArt = deathEggTerrainModuleQueue.claim(deathEggTerrainArtHandle);
         validateResourceSize("LBZ2_16x16_DeathEgg_Kos",
                 blocks16x16, Sonic3kConstants.LBZ2_16X16_DEATH_EGG_OUTPUT_SIZE);
-        validateResourceSize("LBZ2_128x128_DeathEgg_Kos",
-                chunks128x128, Sonic3kConstants.LBZ2_128X128_DEATH_EGG_OUTPUT_SIZE);
         validateResourceSize("LBZ2_8x8_DeathEgg_KosM",
                 terrainArt, Sonic3kConstants.LBZ2_8X8_DEATH_EGG_OUTPUT_SIZE);
 
-        LayoutMutationContext context = new LayoutMutationContext(
-                LevelMutationSurface.forLevel(level),
-                levelManager()::applyMutationEffects);
         zoneLayoutMutationPipeline().applyImmediately(
                 mutationContext -> applyDeathEggTerrainResources(
-                        mutationContext, blocks16x16, chunks128x128, terrainArt),
+                        mutationContext, blocks16x16, deathEggChunksPendingArt, terrainArt),
                 context);
         state.setDeathEggTerrainSwapApplied(true);
         clearDeathEggTerrainKosOwnership();
@@ -1158,11 +1165,13 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
                 .orElseThrow(() -> new IllegalStateException(
                         "restored LBZ Death Egg terrain owner cannot find block Kos ordinal "
                                 + deathEggBlocksOrdinal));
-        deathEggChunksHandle = timing.pendingHandle(
-                        HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, deathEggChunksOrdinal)
-                .orElseThrow(() -> new IllegalStateException(
-                        "restored LBZ Death Egg terrain owner cannot find chunk Kos ordinal "
-                                + deathEggChunksOrdinal));
+        if (deathEggChunksOrdinal >= 0) {
+            deathEggChunksHandle = timing.pendingHandle(
+                            HardwareWorkKind.KOS_DECOMPRESSION_QUEUE, deathEggChunksOrdinal)
+                    .orElseThrow(() -> new IllegalStateException(
+                            "restored LBZ Death Egg terrain owner cannot find chunk Kos ordinal "
+                                    + deathEggChunksOrdinal));
+        }
         deathEggTerrainArtHandle = timing.pendingHandle(
                         HardwareWorkKind.KOS_MODULE_QUEUE, deathEggTerrainArtOrdinal)
                 .orElseThrow(() -> new IllegalStateException(
@@ -1173,6 +1182,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     }
 
     private void clearDeathEggTerrainKosOwnership() {
+        deathEggChunksPendingArt = null;
         deathEggTerrainDirectQueue = null;
         deathEggTerrainModuleQueue = null;
         deathEggBlocksHandle = null;
@@ -1208,7 +1218,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
                                                           byte[] terrainArt) {
         MutationEffects effects = MutationEffects.NONE;
         effects = mergeEffects(effects, copyDeathEgg16x16Blocks(context, blocks16x16));
-        effects = mergeEffects(effects, copyDeathEgg128x128Chunks(context, chunks128x128));
+        effects = mergeEffects(effects, copyDeathEgg128x128Chunks(context, chunks128x128, false));
         effects = mergeEffects(effects, copyArtToPatternTile(
                 context, terrainArt, Sonic3kConstants.LBZ2_8X8_DEATH_EGG_DEST_TILE));
         return mergeEffects(effects, MutationEffects.redrawAllTilemaps());
@@ -1252,7 +1262,8 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         abstractLevel.replaceChunks(chunks);
     }
 
-    private MutationEffects copyDeathEgg128x128Chunks(LayoutMutationContext context, byte[] chunks128x128) {
+    private MutationEffects copyDeathEgg128x128Chunks(LayoutMutationContext context, byte[] chunks128x128,
+                                                    boolean clearOnly) {
         LevelMutationSurface surface = context.surface();
         MutationEffects effects = MutationEffects.NONE;
         int startBlockIndex = Sonic3kConstants.LBZ2_128X128_DEATH_EGG_DEST_CHUNK;
@@ -1262,8 +1273,13 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
             int blockIndex = startBlockIndex + i;
             int srcOffset = i * LevelConstants.BLOCK_SIZE_IN_ROM;
             int[] state = new int[chunksPerBlock];
+            boolean empty = true;
             for (int chunk = 0; chunk < chunksPerBlock; chunk++) {
                 state[chunk] = readWord(chunks128x128, srcOffset + chunk * 2);
+                empty &= state[chunk] == 0;
+            }
+            if (empty != clearOnly) {
+                continue;
             }
             effects = mergeEffects(effects, surface.restoreBlockState(blockIndex, state));
         }
@@ -1956,7 +1972,7 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     public com.openggf.game.sonic3k.scroll.LbzBackgroundEvents backgroundPublication() { return backgroundPublication; }
 
     public byte[] captureLbzState() {
-        byte[] scalars = com.openggf.game.rewind.schema.ZoneEventSchemaSidecar.capture(this);
+        byte[] scalars = ZoneEventSchemaSidecar.capture(this);
         byte[] background = backgroundPublication == null ? new byte[0] : backgroundPublication.capturePublication();
         byte[] runtime = runtimePublication == null ? new byte[0] : runtimePublication.captureNumericPublication();
         var b = java.nio.ByteBuffer.allocate(32 + scalars.length + background.length + runtime.length);
@@ -1972,11 +1988,16 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
         if (b.getInt() != 0x4C425A31 || b.getInt() != 1) return false;
         int length = b.getInt();
         var p = new Sonic3kLBZEvents();
-        if (length != com.openggf.game.rewind.schema.ZoneEventSchemaSidecar.capture(p).length || length > b.remaining() - 20) return false;
+        int fixedLength = ZoneEventSchemaSidecar.capture(p).length;
+        if (length > b.remaining() - 20 || (length != fixedLength
+                && length != fixedLength + Sonic3kConstants.LBZ2_128X128_DEATH_EGG_OUTPUT_SIZE)) return false;
         byte[] scalars = new byte[length]; b.get(scalars);
-        if (!com.openggf.game.rewind.schema.ZoneEventSchemaSidecar.hasValidVariableLengthPayload(Sonic3kLBZEvents.class, scalars)) return false;
-        com.openggf.game.rewind.schema.ZoneEventSchemaSidecar.restore(p, scalars);
-        if (!java.util.Arrays.equals(scalars, com.openggf.game.rewind.schema.ZoneEventSchemaSidecar.capture(p))
+        if (!ZoneEventSchemaSidecar.hasValidVariableLengthPayload(Sonic3kLBZEvents.class, scalars)) return false;
+        ZoneEventSchemaSidecar.restoreVariableLength(p, scalars);
+        if (p.deathEggChunksPendingArt != null && (p.deathEggChunksOrdinal >= 0
+                || p.deathEggTerrainArtOrdinal < 0 || p.deathEggBlocksOrdinal < 0
+                || p.deathEggChunksPendingArt.length != Sonic3kConstants.LBZ2_128X128_DEATH_EGG_OUTPUT_SIZE)) return false;
+        if (!java.util.Arrays.equals(scalars, ZoneEventSchemaSidecar.capture(p))
                 || p.activeAct < 0 || p.activeAct > 1 || p.appliedScreenShakeOffset != (short) p.appliedScreenShakeOffset
                 || p.foregroundCopyX != (short) p.foregroundCopyX || p.foregroundCopyY != (short) p.foregroundCopyY) return false;
         for (int i = 0; i < 3; i++) { int word = b.getInt(); if (word != (short) word) return false; }
@@ -2009,15 +2030,17 @@ public final class Sonic3kLBZEvents extends Sonic3kZoneEvents {
     }
 
     public boolean hasCompatibleLbzState(byte[] bytes) {
-        return hasValidLbzState(bytes) && (runtimePublication == null
-                || hasRuntimeIdentity(bytes, runtimePublication.actIndex(), runtimePublication.playerCharacter()));
+        // hasRuntimeIdentity validates the whole payload before checking the act and player.
+        return runtimePublication == null
+                ? hasValidLbzState(bytes)
+                : hasRuntimeIdentity(bytes, runtimePublication.actIndex(), runtimePublication.playerCharacter());
     }
 
     public void restoreLbzState(byte[] bytes) {
         if (!hasCompatibleLbzState(bytes)) throw new IllegalArgumentException("Invalid LBZ publication payload or bound identity");
         var b = java.nio.ByteBuffer.wrap(bytes); b.position(8);
         byte[] scalars = new byte[b.getInt()]; b.get(scalars);
-        com.openggf.game.rewind.schema.ZoneEventSchemaSidecar.restore(this, scalars);
+        ZoneEventSchemaSidecar.restoreVariableLength(this, scalars);
         screenShake.restoreFrom(b);
         int length = b.getInt();
         if (length == 0) backgroundPublication = null;

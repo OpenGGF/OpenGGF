@@ -295,6 +295,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 32. [Knuckles full-chain first-return pose — 2026-10-29](#knuckles-full-chain-first-return-pose--2026-10-29) — Other
 33. [Locked-on level-select presentation](#locked-on-level-select-presentation) — Engine feature
 34. [Moving rings during an interrupted object pass](#moving-rings-during-an-interrupted-object-pass) — Hardware limit
+35. [Detached poses and boss art](#detached-poses-and-boss-art) — Engine feature
 
 ---
 
@@ -899,11 +900,36 @@ campaigns, full race traversals, every viewport/team/revision or exact frame/pix
 parity. They do not enable a corrupted locked-on mode flag to select another
 cartridge.
 
-`TestS3kCartridgeRingRouting` covers the MHZ1 checkpoint portal cycle and
-the placed LRZ2 giant ring with seven Chaos Emeralds, in both original-SK and
-locked-on cartridge views. The fixture uses solo Sonic, a 320-pixel viewport
-and declared local contact. The [standalone Chaos Special Stage layout gap](status/s3k-known-bugs.md#standalone-sk-chaos-special-stage-layouts)
-and broader route coverage remain open.
+The original ring-routing check at `adc67851c4` covered the MHZ1 checkpoint
+portal cycle and the placed LRZ2 giant ring with seven Chaos Emeralds in
+both cartridge views. That test was retired in `60fa8b63b3`.
+
+`TestS3kCartridgeStageBanks` now takes solo Sonic through a placed ordinary
+ring in Mushroom Hill Act 1 at 320 pixels. It sets up local contact at the
+third ring, then follows the flash, stage request and fade into the first
+Chaos stage. Two left turns lead to a line of blue spheres. The bumper
+sends Sonic back into a sphere he turned red. After the results screen,
+Sonic returns at the ring's coordinates with no Emerald. The ring stays
+marked as collected and the stage index advances once.
+
+Independent provider entries compare all seven layouts, start
+positions, ring targets and palettes for Sonic and Knuckles on the 2 MiB
+S&K window and for Sonic on the locked-on image. The S&K layout bank does
+not imply a Super Emerald reward.
+
+At 400 pixels, seven independent visits use the same ring. Each starts
+with no Emeralds and advances the stage index as if earlier attempts
+had failed. The controller polls from `ss_8` through `ss_14` of
+`s3k-knuckles-complete-superemeralds` clear the corresponding boards
+with solo Sonic. Only the inputs come from the movie. The S&K cartridge
+supplies the layout and the game awards exactly that board's Chaos
+Emerald. Each visit returns to the ring's centre with the ring collected.
+
+These visits do not cover a continuous route to seven rings or a saved
+campaign. The original entry check at `5bd02113e2` also exposed a read of
+the rival art at `$382DC6` beyond the S&K window. The
+[Mushroom Hill check](https://github.com/OpenGGF/OpenGGF/pull/1721)
+covers that resource separately.
 
 Original-cartridge [audio qualification](architecture/validation/2026-10-28-tas-support-audio.md)
 covers NTSC ROM resources, PCM output and restore/reused-boot identity. Live PAL
@@ -2074,3 +2100,19 @@ SONICMILES background across the viewport. F9 and the startup setting can
 open the menu through host routes. The standalone cartridge tables and
 [remaining level-select behavior](status/s3k-known-bugs.md#level-select-cartridge-and-launch-boundaries)
 are tracked separately.
+
+## Detached poses and boss art
+
+Native widescreen prepares poses for objects outside the simulation window.
+A temporary camera can pass a boss gate during that work. Direct Nemesis
+loads used to survive the rollback and replace live tiles. These loads now
+publish only outside a probe. The Launch Base cutscene also leaves its
+pillar empty in the extra margin once the live actor has fallen.
+
+On the Sonic and Tails complete run we compared patterns around each
+pose preparation pass through the start of Act 2 in all eleven two-act
+zones. Only Launch Base and Sandopolis showed writes at the seam. Carnival
+Night, Lava Reef and Death Egg showed writes in Act 1. Lava Reef uses
+`loc_78592` (sonic3k.asm:160135-160144) to request an inline explosion
+cue. The other cases use numbered cues. The checks cover the pattern
+buffer and selected pictures, without certifying every sprite.

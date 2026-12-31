@@ -13,7 +13,7 @@ import com.openggf.game.sonic2.runtime.HtzRuntimeState;
 import com.openggf.graphics.GLCommandable;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.TilemapGpuRenderer;
-import com.openggf.level.ParallaxManager;
+import com.openggf.level.LevelSpritePresentation;
 import java.util.ArrayDeque;
 
 /**
@@ -59,15 +59,17 @@ public final class HtzEarthquakeBgOverlayEffect implements SpecialRenderEffect {
             return;
         }
 
-        ParallaxManager parallaxManager = GameServices.parallax();
-        int[] hScrollData = parallaxManager.getHScrollForShader();
+        // The generation the tile passes draw, not the live 320-pixel camera's words: a NATIVE
+        // widescreen picture starts left of that camera.
+        var displayed = LevelSpritePresentation.backgroundScrollForDraw(context.levelManager());
+        int[] hScrollData = displayed == null ? null : displayed.horizontal();
         if (hScrollData == null || hScrollData.length == 0) {
             return;
         }
 
         short bgScroll = (short) (hScrollData[hScrollData.length - 1] & 0xFFFF);
         float bgWorldOffsetX = -bgScroll;
-        float bgWorldOffsetY = parallaxManager.getVscrollFactorBG();
+        float bgWorldOffsetY = displayed.y();
 
         SonicConfigurationService configService = GameServices.configuration();
         int screenW = configService.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS);

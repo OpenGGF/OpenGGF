@@ -6,6 +6,7 @@ import com.openggf.editor.EditorStockObjectPalette;
 import com.openggf.editor.project.AtomicFiles;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectStore;
+import com.openggf.editor.project.ProjectChangedException;
 import com.openggf.game.GameId;
 import com.openggf.i18n.UiMessages;
 import com.openggf.platform.PlatformRuntime;
@@ -15,6 +16,7 @@ import com.openggf.serialization.EngineMappers;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -303,13 +305,14 @@ public final class ProjectHubIndex implements AutoCloseable {
         removeEntry(path);
     }
 
-    /**
-     * Moves a project to the recoverable Trash directory (never permanently destroying the user's file).
-     * Writes the trash metadata record atomically BEFORE moving the project file so a disk error can
-     * never leave a moved project invisible in both the hub and Trash.
-     */
     public TrashEntry moveToTrash(ProjectEntry entry) throws IOException {
+        return moveToTrash(entry, EditorProjectStore.revision(entry.path()));
+    }
+
+    /** Write the restore information first, then take only the version the creator agreed to remove. */
+    public TrashEntry moveToTrash(ProjectEntry entry, String confirmedRevision) throws IOException {
         Objects.requireNonNull(entry, "entry");
+        EditorProjectStore.requireUnchanged(entry.path(), confirmedRevision);
         Files.createDirectories(trashDir);
         long now = System.currentTimeMillis();
         String baseName = entry.path().getFileName().toString();
@@ -329,13 +332,51 @@ public final class ProjectHubIndex implements AutoCloseable {
             Files.deleteIfExists(tmpMeta);
         }
         try {
-            AtomicFiles.create(entry.path(), trashedFile);
+            trashProject(entry.path(), trashedFile, confirmedRevision);
         } catch (IOException | RuntimeException moveFailure) {
             try { Files.deleteIfExists(metaFile); } catch (IOException ignored) { }
             throw moveFailure;
         }
         removeEntry(entry.path());
         return new TrashEntry(trashedFile, entry.path(), entry.name(), entry.gameId(), now);
+    }
+
+    /**
+     * A link followed by deleting the project name can delete a sync program's newer file.
+     * Take the name in one rename, on the project's own volume even when Trash lives elsewhere.
+     * If the program stops mid-move, the sibling is itself a project the hub can open.
+     */
+    private static void trashProject(Path source, Path target, String confirmedRevision) throws IOException {
+        Path taken = Files.createTempFile(source.toAbsolutePath().getParent(), "Recovered-", ".ogfproject");
+        try {
+            Files.move(source, taken, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException | RuntimeException failure) {
+            Files.deleteIfExists(taken);
+            throw failure;
+        }
+        finishTrash(source, taken, target, confirmedRevision);
+    }
+
+    static void finishTrash(Path source, Path taken, Path target, String confirmedRevision) throws IOException {
+        try {
+            if (Files.isSymbolicLink(taken) || !Objects.equals(confirmedRevision, EditorProjectStore.revision(taken))) {
+                throw new ProjectChangedException(source);
+            }
+            AtomicFiles.create(taken, target);
+        } catch (IOException | RuntimeException failure) {
+            try {
+                // Claim the old name exclusively. Never fall back to a check followed by a rename
+                // over a live project on a file system without links.
+                Files.createLink(source, taken);
+                Files.delete(taken);
+            } catch (IOException | UnsupportedOperationException | SecurityException cannotRestore) {
+                // The old name may be taken or the volume may prohibit links. Keep the first failure
+                // and its recovery error together, and leave the recoverable file in place.
+                failure.addSuppressed(cannotRestore);
+                LOGGER.warning("Could not put " + source + " back. Its contents are in " + taken);
+            }
+            throw failure;
+        }
     }
 
     /** Lists deleted projects currently recoverable from Trash, newest deleted first. */

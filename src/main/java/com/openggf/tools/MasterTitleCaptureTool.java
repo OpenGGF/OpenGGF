@@ -129,6 +129,7 @@ public final class MasterTitleCaptureTool {
                 new Scene("68-mod-fault-page", List.of(), 20),
                 // The launch after a fault closed OpenGGF (FatalExitReport marker).
                 new Scene("69-previous-exit-page", List.of(), 20),
+                new Scene("70-hub-screensaver", List.of(), 1),
                 // Frame sequences (0 starts recording): the hub slide, Settings > Display moving
                 // down nine rows past the list edge, and a Controls rebind (listen, key, updated row).
                 new Scene("seq-hub-slide", List.of(0, right), 14),
@@ -250,8 +251,15 @@ public final class MasterTitleCaptureTool {
                             paused.width(), paused.height(), rgba(paused));
                 }
                 var pad = new java.util.concurrent.atomic.AtomicReference<List<com.openggf.control.GamepadStateSource.DeviceState>>(List.of());
-                InputHandler input = new InputHandler(com.openggf.InputBindingFactory.supplier(config), pad::get);
+                var clock = new java.util.concurrent.atomic.AtomicLong();
+                InputHandler input = new InputHandler(com.openggf.InputBindingFactory.supplier(config), pad::get, clock::get);
                 for (int i = 0; i < 20; i++) screen.update(input);
+                // Present the initial header, then capture its settled pose or the first
+                // screensaver frame without waiting a real minute between screenshots.
+                screen.setViewportWidth(width);
+                screen.setProjectionMatrix(projection);
+                screen.draw();
+                clock.set(scene.name().equals("70-hub-screensaver") ? 60_000_000_000L : 2_000_000_000L);
                 if (scene.name().contains("standalone")) screen.setSelectedIndexForTest(3);
                 if (scene.name().contains("not-found")) screen.showRomLoadError("s2");
                 if (scene.name().contains("previous-exit")) screen.showPreviousExit(

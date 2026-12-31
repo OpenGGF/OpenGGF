@@ -54,15 +54,39 @@ def row_map(trace_dir, rows):
     return mapping
 
 
+def selection(frames):
+    """A shallow FFmpeg expression over distinct, ordered frame numbers."""
+    first, last = frames[0], frames[-1]
+    if first == last:
+        return f'eq(n,{first})'
+    stride = frames[1] - first
+    if all(b - a == stride for a, b in zip(frames, frames[1:])):
+        span = f'between(n,{first},{last})'
+        return span if stride == 1 else f'{span}*not(mod(n-{first},{stride}))'
+    # A long chain of additions can exhaust the expression parser. Branch at
+    # the midpoint so each frame only has to check one side of the split.
+    mid = len(frames) // 2
+    return f'if(lt(n,{frames[mid]}),{selection(frames[:mid])},{selection(frames[mid:])})'
+
+
 def extract(mkv, frames, directory):
-    # ffmpeg select expressions stop parsing when very long, so extract in chunks.
     ordered = sorted(set(frames))
-    for start in range(0, len(ordered), 30):
-        chunk = ordered[start:start + 30]
-        expr = '+'.join(f'eq(n\\,{n})' for n in chunk)
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(mkv),
-                        '-vf', f"select='{expr}'", '-fps_mode', 'passthrough',
-                        '-frame_pts', '1', str(directory / 'n%06d.png')], check=True)
+    if not ordered:
+        return
+    expr = selection(ordered)
+    # Leave room for paths and options on platforms with short command lines.
+    # Even a very long regular survey only needs a single range expression.
+    if len(expr) > 24_000:
+        mid = len(ordered) // 2
+        extract(mkv, ordered[:mid], directory)
+        extract(mkv, ordered[mid:], directory)
+        return
+    # image2 interprets percent signs in the entire path as format markers.
+    pattern_dir = Path(str(directory).replace('%', '%%'))
+    subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', str(mkv),
+                    '-vf', f"select='{expr}'", '-fps_mode', 'passthrough',
+                    '-frames:v', str(len(ordered)), '-frame_pts', '1',
+                    str(pattern_dir / 'n%06d.png')], check=True)
 
 
 def main():
@@ -90,7 +114,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
 
     results = []
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=args.output) as tmp:
         tmp = Path(tmp)
         extract(args.engine_mkv, [n for n in mapping.values() if n is not None], tmp)
         for row in rows:

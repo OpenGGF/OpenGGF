@@ -1,11 +1,19 @@
 package com.openggf.game.launch;
 
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.MasterTitleEntry;
+import com.openggf.game.MasterTitleScreen.GameEntry;
+import com.openggf.game.patch.GameplayLaunchRequest;
+import org.junit.jupiter.api.io.TempDir;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,6 +21,25 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 class TestMasterTitleExitCoordinator {
+
+    @Test
+    void cardUsesTheHostLeaderWithoutPersistingItsSoloTeam(@TempDir Path home) {
+        var config = SonicConfigurationService.createStandalone(home);
+        var setup = new LaunchProfileStore(config);
+        var team = new LaunchProfile(false, "off", false, "global", "tails", "sonic");
+        setup.save(GameEntry.SONIC_2, team);
+        var launch = new MasterTitleLaunchCoordinator(config);
+        var exit = coordinator(launch, new AtomicBoolean(true), new AtomicBoolean(true),
+                new AtomicBoolean(), new AtomicReference<>());
+        var handled = new AtomicReference<GameplayLaunchRequest>();
+        exit.setStockExitHandler(game -> handled.set(GameplayLaunchRequest.fromConfig(config, game)));
+        exit.exitModGame("s2", new MasterTitleEntry.ModGame("sonic-survivors", "Sonic Survivors",
+                "s2", false, Set.of("sonic", "tails")));
+        assertEquals(new GameplayLaunchRequest("s2", "tails", List.of()), handled.get());
+        launch.returnToMasterTitle();
+        exit.exitStock("s2", false);
+        assertEquals(new GameplayLaunchRequest("s2", "tails", List.of("sonic")), handled.get());
+    }
 
     @Test
     void standaloneExitUsesTypedHandlerAndStagesSuccessfulLaunch() {

@@ -21,10 +21,14 @@ final class AndroidCatalogue {
     static PlatformHost.MarketplaceFeed marketplace() {
         if (BuildConfig.MARKETPLACE_URL.isEmpty()) return null;
         String hosts = BuildConfig.MARKETPLACE_REDIRECTHOSTS;
-        BiPredicate<byte[], byte[]> code = (message, signature) -> false;
-        for (String key : BuildConfig.MARKETPLACE_CODEKEYS.split(",")) code = code.or(signedBy(key));
         return new PlatformHost.MarketplaceFeed(BuildConfig.MARKETPLACE_URL,
-                hosts.isEmpty() ? Set.of() : Set.of(hosts.split(",")), signedBy(BuildConfig.MARKETPLACE_LISTKEY), code);
+                hosts.isEmpty() ? Set.of() : Set.of(hosts.split(",")), anyOf(BuildConfig.MARKETPLACE_LISTKEYS), anyOf(BuildConfig.MARKETPLACE_CODEKEYS));
+    }
+
+    private static BiPredicate<byte[], byte[]> anyOf(String keys) {
+        BiPredicate<byte[], byte[]> pinned = (message, signature) -> false;
+        for (String key : keys.split(",")) pinned = pinned.or(signedBy(key));
+        return pinned;
     }
 
     private static BiPredicate<byte[], byte[]> signedBy(String key) {

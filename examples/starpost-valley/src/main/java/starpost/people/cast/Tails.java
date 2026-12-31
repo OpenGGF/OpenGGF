@@ -3,7 +3,6 @@ package starpost.people.cast;
 import static starpost.core.Calendar.FALL;
 import static starpost.core.Calendar.SPRING;
 import static starpost.core.Calendar.SUMMER;
-import static starpost.core.Calendar.WINTER;
 import static starpost.people.cast.Tunes.FRI;
 import static starpost.people.cast.Tunes.SAT;
 import static starpost.people.cast.Tunes.TUE;

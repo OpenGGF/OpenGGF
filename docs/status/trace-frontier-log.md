@@ -89,6 +89,7 @@ water child closes both gaps. Absolute slots require the earlier act history.
 
 | Replay | Latest recorded state | Recorded | Evidence |
 | --- | --- | --- | --- |
+| Star-post bonus returns | The engine restores the saved post in every zone. The bonus and Mega chains agree with the return recordings. | 2026-12-29 | [Return checks](#star-post-bonus-returns-29-december-2026) |
 | Knuckles Super `slots_2` | A cage payout crossed 50 at row 1150. The pickup at 1490 awarded a Continue. X, Y and award deltas agree over 2,072 active samples. | 2026-12-16 | [Both visits and return](../architecture/validation/levels/s3k-bonus-stage-transitions.md#slot-machine-continue-and-return) |
 | `TestS3kSonicTailsCompleteEmeraldRunChain` | All 63 members passed, including Carnival Night, the Launch Base transition and the Sky Sanctuary interrupted passes. | 2026-12-15 | [December sweep](#december-five-game-sweep) |
 | Fresh Mushroom Hill team | The landing burst retires on the native slot pass. The next RNG difference is the boss clock read at 29,454. | 2026-12-16 | [Pollen](../architecture/validation/levels/s3k-mhz-act1.md#first-movement-of-a-level-pollen-burst) |
@@ -4236,6 +4237,19 @@ revision passed 442 recordings and 3,275,269 rows, with eight skipped
 profile cases in the first 1,034 and all 54 additional cases executed.
 These totals include presentation comparisons. They are separate from
 the direct ten-field sample counts above.
+
+### Star-post bonus returns, 29 December 2026
+
+On `bugfix/ai-aiz2-current-music`, after merging `69d743d8f5`, I ran
+`python3 tools/testing/maven_queue.py -Dmse=off -Ptrace-replay -Dtest=TestS3kBonusRoundTripChain,TestS3kMegaRunChain,TestTraceRunBoundaryComparator test`.
+At `cdf34d86a1`, three of 21 tests failed on `run_boundary.checkpoint`.
+Pachinko first differed at BK2 frame 32700 (post 7), and both Mega runs at
+10343 (post 3). The entry sample was zero in all 33 recorded bonus entries.
+
+With the saved post restored in every zone, all 22 tests passed. The comparator
+checks the [return sample](../architecture/designs/2026-11-03-segment-carried-run-state.md#last_star_post_hit)
+and omits only the post check if the recording lacks that byte. The engine
+uses its own checkpoint throughout. No follow-up remains for this comparison.
 
 ### 2026-12-30 — Player 1 in solo Knuckles and Tails recordings
 

@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.objects.common;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.presentation.CharacterSignRenderer;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -115,8 +116,7 @@ public final class CdSignpost extends CdObject implements ObjectVisualFacing.Non
 
     /** {@code dc.b $D4}: the sign board's top edge. */
     private static final int BOARD_Y = -44;
-    private final transient com.openggf.game.presentation.CharacterSignRenderer characterSign =
-            new com.openggf.game.presentation.CharacterSignRenderer();
+    private final transient CharacterSignRenderer characterSign = CharacterSignRenderer.withBorrowedFace();
 
     @Override public boolean isCustomOutOfRange(int cameraX) { return false; }
 }

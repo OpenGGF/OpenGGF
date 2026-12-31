@@ -1,5 +1,11 @@
 # S3K Marble Garden Act 2 coverage matrix
 
+**Bonus return, 28 December 2026.** `TestS3kBonusPostReturn` starts at post 7 with Sonic, Tails and Knuckles
+at 352 pixels. The preview of the top at `($26A0,$504)` must leave the live
+lift collision active at `($3E00,$8F8)`. The jump and hands-off Gumball exit
+must restore post 7. This positioned check leaves the route to the post and
+the collapse to the existing checks.
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 The drills, drill trail and collapse emitter own separate allocations. The
 boss requests its art after earlier modules have drained. Check defeat,
@@ -8,6 +14,13 @@ Rewind the boss, drill and moving trail together. Destroying the original
 drill must leave the restored trail alive. Destroying the restored drill
 must expire that trail on its next update. The miniboss platform reads its
 direction from the spawn flags in both fresh and restored sessions.
+
+**Native widescreen, 28 December 2026.** `TestS3kWidescreenRightEdge`
+compares the middle 320 pixels of a 400-pixel picture with the same
+positioned Sonic run at 320, excluding the HUD and lives counter.
+The boss approach keeps the sky window at column zero while the cloud bands
+scroll. Rising terrain still needs its moving window. This check starts
+after the lift and leaves the full collapse transition to the route above.
 
 Selection update (2026-10-27): routine canonical entry/reload checks cover supported
 axis pairs; bonus transitions retain their existing pilots. Full Cartesian

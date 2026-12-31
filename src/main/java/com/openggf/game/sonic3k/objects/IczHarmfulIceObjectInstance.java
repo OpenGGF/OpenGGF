@@ -241,13 +241,7 @@ public class IczHarmfulIceObjectInstance extends AbstractObjectInstance
         }
     }
 
-    public int getTouchHalfWidthForTesting() {
-        return breakOnTouch ? BREAK_WIDTH : STATIC_WIDTH;
-    }
 
-    public int getTouchHalfHeightForTesting() {
-        return breakOnTouch ? BREAK_HEIGHT : STATIC_HEIGHT;
-    }
 
     static List<IceDebrisSpec> debrisSpecsForTesting(int x, int y, boolean hFlip) {
         return buildDebrisSpecs(x, y, hFlip);

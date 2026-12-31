@@ -1,5 +1,6 @@
 package com.openggf.level.resources;
 
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.game.rewind.snapshot.NemesisPlcQueueSnapshot;
 import com.openggf.game.resources.QueueDiagnosticSnapshot;
 import com.openggf.game.resources.QueueServiceObservation;
@@ -29,6 +30,7 @@ public final class NemesisPlcServiceQueue {
 
     /** Cancels the prepared decoder as well as waiting work (S1 ClearPLC). */
     public void clearIncludingActive() {
+        ObjectConstructionContext.requireLiveSubmission();
         activeEntry = null;
         queuedEntries.clear();
     }
@@ -47,6 +49,7 @@ public final class NemesisPlcServiceQueue {
 
     /** Clears all waiting entries, but never interrupts an entry already being serviced. */
     public void clearQueued() {
+        ObjectConstructionContext.requireLiveSubmission();
         requireIdleDecoder();
         queuedEntries.clear();
     }
@@ -141,6 +144,7 @@ public final class NemesisPlcServiceQueue {
 
     private static List<NemesisPlcQueueSnapshot.Entry> submission(
             PlcDefinition definition, List<Integer> patternCounts) {
+        ObjectConstructionContext.requireLiveSubmission();
         Objects.requireNonNull(definition, "definition");
         List<PlcEntry> entries = Objects.requireNonNull(definition.entries(), "definition.entries");
         Objects.requireNonNull(patternCounts, "patternCounts");

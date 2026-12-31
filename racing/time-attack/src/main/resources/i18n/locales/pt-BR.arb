@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Contra o tempo",
-  "mod.description": "Corra qualquer ato selecionado contra o seu melhor fantasma, com reinício instantâneo, parciais e fantasmas importados, ou dispute contra outros jogadores em LAN ou em um servidor mestre. Incluído no OpenGGF; abre em Extras > Contra o tempo.",
+  "mod.description": "Corra qualquer ato selecionado contra o seu melhor fantasma, com reinício instantâneo, parciais e fantasmas importados, ou dispute contra outros jogadores em LAN ou em um servidor mestre. Incluído no OpenGGF.",
   "mod.title_entry": "Contra o tempo",
   "common.on": "Ligado",
   "common.off": "Desligado",
@@ -640,7 +640,7 @@
   "@mod.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "sourceHash": "961ce6e7711362d2ca8b9d32d0978faea55ca288a237923509dcf9121424e08c",
       "reviewed": false
     }
   },

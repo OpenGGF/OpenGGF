@@ -8,25 +8,59 @@ Windows x64, Linux x64 and macOS ARM64 archives and SHA-256 digests are pinned i
 `toolchain.py`, from the [official Community release](https://github.com/graalvm/graalvm-ce-builds/releases/tag/graal-25.4.4.1.1).
 Use `-Dnative.python=python` on Windows if `python3` is unavailable.
 
-The standard `macos-15` runner has 7 GiB of RAM. The macOS recipe uses
-`-Os`, a 5.5 GiB compiler heap (`-J-Xmx5632m`) and compact object headers
-on the compiler JVM (`-J-XX:+UseCompactObjectHeaders`). The release workflow
-allows 150 minutes for this step. The game keeps its existing runtime settings
-and the same mod retention policy as Linux and Windows.
+### The free Mac runner
 
-In the [Apple Silicon build at `07585bdb45`](https://github.com/OpenGGF/OpenGGF/actions/runs/51014203632/job/157526594542),
-GraalVM spent 35.5% of its 76m16s compile time collecting garbage.
-The Mac job took 82m27s from runner assignment to completion.
-The compiler reported 3.21 GiB peak resident memory. macOS can compress
-pages, so sizing the Java heap from that number would leave too little
-room. Check the heap setting and the last completed compiler stage in
-the build log when investigating a timeout.
+The standard `macos-15` runner has 7 GiB of RAM, and the compiler holds about
+5.4 GiB of live data after analysis. Whatever touches the whole heap goes
+through macOS's memory compressor. With the earlier recipe (G1, 5.5 GiB heap)
+one full collection took about three minutes, and the build took 117–122
+minutes. The 16 GiB runners take about ten.
+
+The Mac recipe therefore avoids whole-heap collections. It uses the serial
+collector, a heap larger than the machine (`-J-Xmx14g`) so that old garbage can
+be compressed or swapped out and left there, and a 1.2 GiB young generation.
+`-J-XX:SweeperThreshold=100` stops the JVM's code cache asking for full
+collections of its own. `-Os` and compact object headers stay. These options
+belong to the JVM running the compiler. The game and its retention contract are
+the same as before.
+
+Hosted `macos-15` compile step on 27 December 2026. Every row keeps the full
+mod contract except the fourth:
+
+| Builder settings | Step time | Time in GC | Run |
+| --- | --- | --- | --- |
+| G1, 5.5 GiB (before) | 120m16s, 121m53s, 116m53s | 48–50% | 52051486233, 52081585854, 52108738875 |
+| Serial, 14 GiB, code cache quiet (current) | 40m46s, 43m58s, 47m37s | 16–17% | 52180146922, 52161392958, 52170196500 |
+| Serial, 10 GiB, young 1.2 GiB | 43m30s | 47.3% | 52152441069 |
+| G1, 5.5 GiB, class-level JDK retention | unfinished at 60m | 33% by then | 52141885962 |
+| G1, 10 GiB, late marking | unfinished at 60m | — | 52150150673 |
+
+Runners differ. A fourth build with the current settings (run 52170233723) was
+still creating the image when a new push cancelled it at 57 minutes; its
+analysis took 24 minutes instead of 17–19. Allow an hour.
+
+A 10 GiB heap with the code cache quiet took 44m58s and hit one full collection
+of ten minutes, which is why the limit is 14 GiB.
+
+If the Mac step gets slow again, compare the `in N GCs` line at the end of the
+build with this table before raising the time limit. The `macOS native build`
+workflow runs this recipe alone when a pull request changes it, and prints the
+compressor and swap use as it goes. Peak RSS says little here, because macOS
+doesn't count compressed pages.
+
+**Don't trim the JDK packages to save memory.** Keeping only the JDK classes
+that the engine and known mods name (the idea in #265) was measured on
+27 December 2026. It cut live data by 340 MiB (6%) and reached the compile stage
+in 49 minutes instead of 77–83. It also broke 11 of 12 ordinary JDK calls that no
+current mod makes, such as `Period.ofDays`, `new Semaphore(2)` and
+`new LongAdder()`. Seven of them ended the whole game, most with
+`Unable to call AOT method`. All 12 work with whole packages.
 
 Linux and Windows use the default optimisation level (`-O2`) and an 8 GiB
 compiler heap on their 16 GiB standard runners.
-All platforms use G1, three active processors and two compiler workers to bound
-compiler and collection overhead. The Linux comparison peaked at 9.14 GiB RSS
-with `-O2`.
+They collect with G1. All platforms use three active processors and two compiler
+workers to bound compiler and collection overhead. The Linux comparison peaked
+at 9.14 GiB RSS with `-O2`.
 Keep native builds in the exclusive lane, including their non-heap overhead.
 The outer `exec:exec` queues the complete build, including its native compiler;
 a skipped-test package command by itself bypasses test admission:
@@ -131,7 +165,14 @@ The executable needs Internet access for this check. It loads the packaged
 URL and Ed25519 public key, fetches just the index and signature over HTTPS
 and checks them in a fresh temporary directory. A signed, current index with
 zero listings is valid. It rejects catalogue overrides and leaves player files
-alone. Startup, `--audit` and release CI do not contact the service.
+alone. Startup, `--audit` and release CI do not contact that service.
+
+`--check-marketplace [--site https-url] [mod-id]` gets our smallest mod with code from the
+[marketplace](../../docs/project/marketplace-runbook.md), starts again, runs its code and removes it,
+all in a temporary folder. It needs Internet access but no ROM. `--site` changes only the address:
+the keys are always the build's own. It gives up after 50 seconds. The Release workflow runs it on
+every platform while the marketplace settings are filled in; on a Mac a failure is only a warning. The Java build has the same check:
+`java -cp OpenGGF-universal.jar com.openggf.MarketplaceCheck`.
 
 Use `--check-catalogue <directory> <public-key.der>` with the
 [local signed fixture](../../docs/modding/formats/catalogue.md) to exercise

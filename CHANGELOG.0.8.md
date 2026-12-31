@@ -1,3 +1,639 @@
+# OpenGGF 0.8.20261229.1
+
+29 December 2026. A second set of fixes from player reports. Time Attack gameplay and
+Mod API 0.8.0 are unchanged, so players on every 0.8 release can race each other in the
+same rooms, and mods made for 0.8 need no changes.
+
+## Gameplay and presentation
+
+- **Angel Island** keeps the act 1 tune when you restart at the third star post. Once you beat
+  Fire Breath, the act 2 tune comes back when invincibility wears off or you get air. Dying
+  before the next star post now restarts at the beginning of act 2, as in the original. Thank you MILES!
+- **Sonic 3 & Knuckles** remembers which star post you used when you return from a bonus stage.
+- **Casino Night boss:** Eggman's claws open for the wide zap and close for the small spark when he drops at you,
+  and they open and close around the electric ball he releases, as in the original. When you beat him, each claw
+  drops off the ship instead of leaving a copy behind. Thank you MILES!
+- **Super and Hyper on spikes:** spikes and similar hazards in Sonic 1 and Sonic CD no longer take a borrowed
+  Super or Hyper character's rings. Thank you MILES!
+- **Death Egg Robot:** both forearms and the shoulder fall away with the other parts when you beat it, and all
+  eight follow the original's paths. Thank you MILES!
+- **Angel Island restarts:** leaving or restarting while the zone name is on screen no longer
+  crashes the next visit.
+- **Hyper Sonic's stars** are white, not black and red, with Sonic 1 or Sonic 2 sprites. Thank you MILES!
+- **Marble Zone:** the sky moves in five layers again instead of as one flat sheet. Thank you Wafi!
+- **Knuckles in Sonic 1:** red badniks stay red instead of turning pink. Thank you Wafi!
+- **Tails and Knuckles** get their own faces on the signpost and their names on the results screen in
+  Sonic 1 and Sonic CD. Sonic 1 also names whoever collected all six Chaos Emeralds. Thank you Wafi!
+
+## Mods
+
+- **Boss Rush** no longer stops with an error when Super Sonic beats a Sonic 2 boss and runs on to the next one.
+  He keeps his sparkles on the way there, too. Thank you MILES!
+
+# OpenGGF 0.8.20261229
+
+29 December 2026. Fixes from player reports across all four games. Sonic 1 acts
+finish properly with Mica on Android, several bosses and rooms look right on wide
+screens, and more Sonic 3 & Knuckles ROMs work with our mods. Time Attack gameplay
+and Mod API 0.8.0 are unchanged, so players on every 0.8 release can race each other
+in the same rooms, and mods made for 0.8 need no changes.
+
+## Gameplay and presentation
+
+- **Sonic 3 & Knuckles** draws the title screen and Data Select faster
+  with Mica and Talon. On Android, even the fade into Angel Island
+  could take several seconds. Thanks to Q's Stuff for the report!
+- **Sonic CD** runs more smoothly with Tails and Knuckles borrowed from
+  Sonic 3 & Knuckles. All games now reuse each character’s animation
+  table. Thanks to Pumpkin Sonic for reporting the slowdown.
+- **Boss Rush** keeps the left laser wall in Wing Fortress, so you can’t
+  jump out of the fight and fall to your death. Casino Night keeps all
+  four flippers and round bumpers when you run in from Aquatic Ruin.
+  Thanks to MILES for both reports.
+- **Boss Rush** no longer leaves a strip of the previous zone on the left
+  of a wide screen when the next fight starts. Thanks to Amar Aliji,
+  whose Oil Ocean report led us to spot it.
+- **Death Egg Zone Act 1** now shows which of the six yellow lights you’ve
+  hit in the wind tunnel. Each one turns red and stays red, even when a
+  partner hits it. You can also see the explosions when you beat Red Eye.
+  Thanks to MILES for both reports.
+- **Lava Reef 2** no longer crashes when you leave a Bonus Stage at the boss
+  checkpoint with Native widescreen drawing. Thanks to MILES for the report.
+- **Sonic CD’s E key** now gives you all seven Time Stones when Debug tools
+  are on. They count just like stones you’ve won: good futures, the good
+  ending and Super Sonic if you’ve borrowed a character who can transform.
+  It used to do nothing you could see or hear. Thanks to sonic52471 for the
+  report.
+- **Sky Sanctuary Act 1** no longer has blue blocks across the clouds in
+  Native widescreen. Crouch beside Knuckles and face him after he’s
+  lowered the bridge and he’ll wave you on. The Death Egg stays behind
+  the tower as you run up it. All your partners now come through the
+  teleporter at the start and run up the tower with you. Thanks to MILES
+  for the pictures and the report about the missing third player.
+- **Sonic 3 & Knuckles in Native widescreen** keeps the sky behind
+  Marble Garden’s second boss and centres the planet in Death Egg.
+  Approaching the gravity pads in Death Egg Act 2 no longer crashes
+  the game or leaves Boss Rush waiting for the fight to start.
+  Thanks to MILES, whose Sandopolis report led us to check the other rooms.
+- **Heroes mode** — Take Sonic along and everyone who can turn Super
+  joins the flight through The Doomsday Zone. Switch leaders in flight
+  and the team still spends just one ring per second. Tails flies in his
+  own colours, too. Saves now wait until you beat Doomsday to mark
+  the game complete, even when Sonic started as a teammate.
+  The first teammate who stayed behind flies the Tornado. If everyone
+  flew and Super Tails came along, watch him catch the empty plane
+  and turn back to normal in the cockpit. Thanks, MILES!
+- **The Doomsday Zone** now shows the whole boss in widescreen. Parts
+  of the ship used to disappear, and later the robot’s arms and the
+  Master Emerald looked like they were floating on their own. Thanks
+  to MILES for the report!
+- **Sonic 2** — Collect all seven emeralds and Super Sonic now shimmers
+  gold as he flies alongside the Tornado in the ending. Thanks, MILES!
+- **Flying Battery Act 2** no longer shows scraps of the airship above the
+  star post to the right of the laser fight on very wide screens.
+- **Flying Battery 2** now returns from the last star post’s Bonus Stage
+  without crashing. **Marble Garden 2** also keeps running at the lower
+  star post near the boss with Native widescreen drawing. Thanks to MILES
+  for the Lava Reef report that led us to both.
+- **Sandopolis** now plays the golem’s music when invincibility wears
+  off during the fight. The same goes for Super Sonic running out of
+  rings. Borrowed Super forms in Sonic 1 and Sonic CD leave the boss
+  music playing too. Thanks to MILES for the report!
+- **Returning partners** can land on the same path as you again after gliding
+  or jumping back in. Knuckles could fall through the upper track in Chemical
+  Plant and end up on the one below. Thanks to MILES for reporting it.
+- **Knuckles** now looks hurt when the boulder catches him as a partner in
+  Lava Reef 2. He used to curl into a ball. Thanks to MILES for the picture.
+- **The OpenGGF logo** on the games shelf now flaps its little wings as it
+  flies through space. Look out for the golden Super O and the even rarer
+  Hyper O, which changes colour and leaves an afterimage.
+- **Sonic 1 on Android** now shows your results and moves on to the next
+  act or special stage when Mica leads. The game could get stuck after
+  the signpost turned, even when Mica played solo.
+- **Android** could stop with an error and turn a mod off after a minute
+  or two in Sonic 1, Sonic 2 or Sonic 3 & Knuckles. This could happen
+  with Mica leading or even with Sonic in Mutator Lab.
+  Thanks to Ralsei peluche for the signpost report that led us to both fixes.
+- **Green Hill in Sonic 1** keeps its mountains and waterfalls when a mod
+  moves the camera across the act in one go. At 320 pixels wide, parts of
+  the scenery could turn into solid blue rectangles.
+- **Sandopolis 1’s boss room** lines up again in wide pictures. With the Native
+  widescreen setting (the usual one on Android) the pyramid was drawn to the
+  left of the door and the Golem, with a strip of wrong tiles down the right
+  side. Hydrocity 2’s crushing wall, Hill Top’s earthquake caves, Sandopolis 2’s
+  boss and Sky Sanctuary 2’s island had the same fault. The pyramid also rises
+  without jittering against the floor at any width. Thanks to MILES for the
+  pictures.
+- **Sonic 1’s special stages** now show the character you picked. Borrow
+  Sonic, Tails or Knuckles from another game and you’ll see their own roll in
+  their own colours, with Tails’s tails trailing behind him. The walls,
+  bumpers and emeralds keep their usual colours. Thanks to MILES for the
+  report.
+
+## Mods
+
+- **`OpenGGF-universal-all-mods.jar`** has retired. `OpenGGF-universal.jar` has Time Attack,
+  Boss Rush and MICA & TALON. Get our other mods from **Mods → Discover**, or
+  use **Import** with `OpenGGF-mods.zip` if you have no connection. Coming from
+  the old JAR? Keep your `mods` folder and choose **Get all** in **Mods**.
+- **Infinite Sonic** draws the score, rings and speed together. That saves
+  hundreds of drawing calls per frame on PCs where the whole game slowed
+  down. Thanks to Amar Aliji for the report and video.
+- **Eggman’s Sky** and **Starpost Valley** can now start with a Sonic 3 &
+  Knuckles ROM that has the original artwork but differs elsewhere. The same
+  fix brings back missing pictures in **Slay the Robotnik** and **Flappy
+  Tails**, restores Chaos Mode’s side games and lets Starfall Frontier,
+  Robotnik Tower Defense and Hello Scene start. Thanks to Kofun, MILES
+  and Amar Aliji.
+- **Post Two Ambush** accepts both copies of Sonic 3 & Knuckles that
+  differ only in the region letter. If you need a different ROM or
+  settings, the title now tells you what to change instead of turning
+  the mod off. It isn’t finished, so it isn’t in the Marketplace yet.
+- **Slay the Robotnik 0.1.4** puts Eggman back in the cockpit of Flame
+  Craft, Screw Mobile, Beam Rocket and Big Arm. Some copies of Sonic 3 &
+  Knuckles showed the machines without their pilot. Thanks, MILES!
+- **Eggman’s Sky** no longer prints the controls over the objective box
+  after you land. In languages with taller letters the two take turns. This
+  is version 0.1.3, which you can get from Discover.
+
+## Android
+
+- Drawing levels, menus and touch controls sends fewer commands to the
+  graphics driver. The game reuses texture bindings and skips unchanged
+  shader settings.
+- **Mutator Lab** no longer rebuilds the whole list hundreds of times
+  while drawing a single frame. **Mods** has its Back button again on
+  both Discover and Installed. Thanks to WertyBusiness for reporting
+  both problems.
+- **Performance reports** show how busy the game thread was, where drawing
+  took time and which cores and speeds Android let us see. They also separate
+  time spent waiting for the screen from time spent waiting for the next
+  update. The countdown no longer adds work to each picture. You’ll still
+  see a message when the report is ready. Thanks to Ralsei peluche for the
+  tablet reports!
+
+## Modding and tools
+
+- **Trace loading** parses level rows directly from the CSV line. This cuts
+  temporary allocations during replay, especially on long recordings.
+- **Gameplay capture and Boss Rush diagnostics** spend less time compressing
+  PNG frames. The pixels stay the same and the files can be slightly larger.
+  Requested stills use the final picture already saved for that frame.
+- **Trace replay** reads each predecessor’s object, phase and ring events in
+  one pass. Repeated segment checks reuse summaries while the recorded data
+  stays the same.
+- **Trace diagnostics** read common nearby-object records without building a
+  temporary JSON tree for each one. Unrecognised fields still go through the
+  full decoder.
+
+# OpenGGF 0.8.20261228.1
+
+28 December 2026. Opens the OpenGGF Marketplace, where you can get and update our mods
+in the game, and gives playable mods their own cards on the games shelf. Slower
+Android devices run faster from the first minute. There are also fixes across all
+four games. Time Attack gameplay and Mod API 0.8.0 are unchanged, so players on
+every 0.8 release can race each other in the same rooms, and mods made for 0.8
+need no changes.
+
+## Mods
+
+- **The OpenGGF Marketplace** is open. **Mods → Discover** shows our mods with
+  covers and descriptions, and gets, updates and removes them on Windows,
+  macOS, Linux, Java and Android. Every mod there is made and signed by us,
+  and the game checks it before it runs.
+  - Time Attack, Boss Rush and MICA & TALON still come with every download.
+    Our other mods are now separate, on Android too.
+  - `OpenGGF-universal-all-mods.jar` still has every mod inside. This is the
+    last release with that file. It can also get newer versions from Discover.
+  - **To get back the mods you had switched on,** update, open **Mods** and
+    choose **Get all**. Your choices, their order and your saves are kept.
+  - **No connection?** Download `OpenGGF-mods.zip` from the release page on
+    another device and pick it with **Import**. It has every mod in one file.
+  - **Second Strike** and **Post Two Ambush** aren't in the Marketplace yet
+    because they aren't finished. Discover will offer each one when it is
+    ready. Until then you can play them in
+    `OpenGGF-universal-all-mods.jar`. On Android they go away with this
+    update, so wait with updating if you are in the middle of one.
+- **Tractor Factor** keeps the tractor on the finish sign until the screen
+  fades to black. The tractor turns through the bends on the IceCap
+  snowboard run. The fuel gauge fades back in with the level after a crash.
+  Other mods that run an act get the same fades for custom player
+  sprites, signposts and HUDs.
+- **Starpost Valley** shows the town when you walk off the farm. The screen
+  used to stay black after the title card. You can also faint and wake up
+  the next morning again.
+- **Infinite Sonic** shows the game-over menu again when you die. You can
+  restart the run or return to the title screen.
+- **Second Strike** uses the requested ROM, character and partner when
+  creating a launch profile.
+- **The Typing of the Hedgehog** no longer lets a wrong pillar answer block
+  the next attack. Word highlights, rescue scores, menu clicks and the
+  custom dictionary path now match what you type, earn or select.
+- **The Typing of the Hedgehog** saves progress separately if your profile
+  is damaged and brings those scores back when you restore the original.
+  A temporary read failure keeps results waiting for the next visit.
+- **Playable mods** now have their own cards. Start Tractor Factor or
+  Eggman’s Sky directly, or pick a Sonic game to play it as usual. Open
+  **All cards** with L or the right bumper and pin the ones you play most.
+  **Show card** in a mod’s details takes you to it. Pressing M on a mod’s
+  card lists the mods for its base game. Thanks to MILES and
+  Ralsei peluche, who switched a mod on and couldn’t find where to play it.
+  Character mods and mutators still apply to the original games.
+
+## Gameplay and presentation
+
+- **Sonic 1 and Sonic 2 saves** now show CLEAR when you finish the game.
+  Open the slot again to choose a zone. If your save is already on Final
+  Zone or Death Egg, beat the boss there to earn the clear.
+- **Super Sonic and Super Tails** now land on the plane at the end of
+  Wing Fortress with Sonic 3 & Knuckles moves. In Sonic 2’s seven-emerald
+  ending, Super Sonic flies alongside the plane instead of standing in
+  mid-air. Thanks to MILES for reporting all three problems.
+- **Sonic CD’s Sonic** holds on to bars and vines in Sonic 3 & Knuckles and
+  uses his Tidal Tempest colours underwater. In Sonic 1, charging a Spin Dash
+  against a monitor keeps Sonic curled up and releasing it breaks the monitor.
+  Thanks to Wafi.
+- **Sonic 2** shows the SEGA logo and title screen in full colour again
+  after a demo. The screen could stay dark through the next two-player
+  demo as well.
+- **Hub music** now loops the Special Stage in Sonic 1, Options in Sonic 2,
+  Data Select in Sonic 3 & Knuckles and D.A. Garden in Sonic CD. Data Select
+  follows your soundtrack choice in Game Setup.
+- **Switching games** no longer leaves an unused sound output open if the
+  first frame plays before the speakers are ready.
+- **Paused mods** keep their name on the hub card and when you’re asked
+  whether to end the game.
+- **The OpenGGF logo** spins into life on the games shelf. Leave it for
+  a minute and the O and F fly through space, with the F’s tails spinning
+  like a propeller. Pressing Start wakes the shelf without launching a game.
+  Turn off **Hub screensaver** under **Settings → Display → Picture**.
+- **Custom campaigns** made with Sonic 1 or Sonic 2 save the act you reached,
+  not the one you just finished.
+- **The startup notice** waits five seconds only once a day. After your
+  first visit, tick **Don't show again** and continue to skip it on future
+  launches. You can turn it back on in Settings.
+- **Android** prepares the games' code while it installs OpenGGF, so slower
+  phones and tablets run them faster from the first minute. Android 15 and
+  later do this by themselves. On Android 10 to 14, OpenGGF offers to install
+  itself again once. If you choose **Not now**, you can find it later under
+  **More → Advanced → Speed up this device**. Thanks to Ralsei peluche for the
+  performance reports.
+- **Hold View** (Back, Share or Select) on any controller for one second
+  to return to the games shelf, just like holding Escape. Pressing another
+  button, pulling a trigger or moving either stick past halfway on that pad
+  cancels the hold.
+- **Linux on Wayland** now opens the game window when you start with
+  borderless or exclusive fullscreen saved. Thanks to SYM.
+- **Sonic 3 & Knuckles** can start a new act after you leave a demo while
+  enemy art is still loading. The previous act could fill the queue and
+  crash the game at the next title card.
+- **Custom campaigns** resume at the next act after the results in
+  Sonic 3 & Knuckles.
+- **Time Attack results** use less memory on the host in busy rooms. The
+  host builds just the rows it needs for the top ten or the page of
+  standings you’re viewing.
+- **Mutators** keep your existing preferences file if it cannot be read.
+  Changes still work for the current session. Live rewind uses less memory
+  by sharing unchanged mutator settings between frames.
+- **Boss Rush** no longer flashes up the animal capsule as a custom run fades
+  to the results. Thanks to EnGamer113.
+- **Time Attack and Boss Rush** save new settings and custom routes separately
+  if the original file is damaged or too large to read. Your next edit can
+  replace a damaged recovery file without touching the original. Removing
+  the original keeps your recovered settings and routes available.
+- **Time Attack’s Competition menu** now uses less temporary memory by
+  reusing each game's track list while you choose a race.
+- **Sonic CD Metallic Madness act 3:** the opening boss doors clear the pipes
+  from the arena wall again, as they do in the original. The pipes used to stay
+  drawn in front of the fight. In widescreen the doors clear the whole visible
+  arena.
+- **Original sprite limits** no longer hide rocks, spikes, platforms, rings and
+  enemies that should be on screen. Things beyond the edge of the screen were
+  using up the limit, and a large team made it worse. As in the original games,
+  they no longer count. Partners the original games never had don't count
+  either. This applies to every game. Thanks to Wafi for the report.
+- **Sonic 1** now shows Tails’ face and name on the lives counter when
+  you play as Tails from Sonic 2 or Sonic 3 & Knuckles.
+- **Sonic 1 special stages** show the birds and clouds, fish and bubbles
+  and the chequerboard between them again. Thanks to Abdouxgo for the
+  screenshots in [#1461](https://github.com/OpenGGF/OpenGGF/issues/1461).
+- **Sonic 1 special stages** can animate 32 items at once. A busy maze
+  could lose the emerald animation that ends the stage. Crossing empty
+  space between a ghost block and its switch also cancels the switch.
+- **The setup guide** checks for changes to your Sonic CD disc in the
+  background on **Your games** and **Ready to play**. It used to search
+  your ROM folder several times per frame, slowing down large libraries.
+- **Resuming Sonic CD** picks up the rewind and debug settings you saved
+  for the game in Game Setup.
+- **Sonic CD’s animated logo** uses less CPU the first time each frame
+  appears on the games shelf.
+- **Sonic CD special stages** offer another time UFO if the clock drops
+  below 20 seconds again after you break the first one. Keeping a minute
+  of rewind history uses less memory, especially in widescreen.
+- **Blue Spheres** lets a second player hold Jump without making Tails
+  jump again on landing. Tails follows Sonic's jumps at the right time
+  and reacts to yellow spheres under manual control.
+- **Glowing Spheres** magnets wait the full 30 frames before grabbing
+  you again. Triangle bumpers give you back your midair move.
+- **Saving long recordings** uses less memory. Stopping a recording could
+  previously run the game out of memory while it built the BK2 file.
+- **Pausing a game** now hides its overlays on the main menu. Chaos Mode
+  banners no longer cover the menu buttons.
+- **BK2 recordings** load faster, especially long recordings with a
+  desync check for every frame. The import size limits stay the same.
+- **Japanese recording and playback details** can wrap after a Latin name even
+  when there is no space before the next word.
+- **Menus** use less CPU time and memory when fitting long names, scrolling
+  file paths and wrapping recording details.
+- **Fullscreen startup** now shows the game window with exclusive fullscreen
+  saved on macOS and Wayland. This also fixes borderless startup on Wayland.
+- **Sonic CD** can rewind while the big door opens in Tidal Tempest 2
+  without crashing. The floor door in Palmtree Panic 2 closes on the
+  same frame after a rewind.
+- **Sonic CD rewind** uses less memory by sharing unchanged blocks of
+  sound samples between checkpoints.
+- **Star Light Zone** has its foreground girders back. In Sonic CD,
+  Quartz Quadrant 2 changes its background scroll at the right point.
+- **Recordings** no longer keep every frame in memory after you stop,
+  even if the game can't save the file.
+- **Sound** in Sonic CD now pauses with the game when you replace a Past
+  track. Tidal Tempest prize rings chime on collection. In Sonic 1, you
+  can hear Scrap Brain flamethrowers start just out of view.
+- **The Playback browser** uses less memory to list long recordings. It
+  checks each input log as it goes and loads the controller inputs for
+  every frame when you start playback. A malformed Power or Reset field
+  now marks just that recording as invalid, keeping the others visible.
+- **Rewind** brings back the flood and rumble in Labyrinth Act 3.
+  A newly spawned object waits for its first turn before it can hurt
+  you, companions keep their last input and later tile edits redraw
+  the right cells. PAL games now keep 50 frames per second of history.
+  Adding objects past the old placement limit in an edited level keeps
+  their state through rewind. Stageplay reports the right carried items
+  when seeking to a checkpoint where the holder was visible.
+  Reloading a mod also lets go of its old classes in the rewind cache.
+- **Screenshots** now capture the whole game picture when the window has
+  black bars. F12 skips empty frames while the window is minimised.
+  Saving settings keeps an unreadable number in the file so
+  a mistyped music volume no longer becomes a permanent mute.
+- **Sound Select** in Sonic 1 now goes up to CF, so you can play effects
+  such as Jump and Signpost.
+- **Speed shoes** now give Sonic 1 songs the right timing, including
+  Invincibility, boss fights and Act Clear. Sonic 2 keeps the outgoing
+  song's tempo during a fade and starts the boss music at normal speed.
+  In Sonic 3 & Knuckles, the extra life jingle plays at normal speed
+  and the stage gets its previous tempo back. Getting air in a boss
+  fight brings back the boss music. Rewinding to the start of a fade
+  keeps its timing.
+- **Sound effects** in Sonic 3 & Knuckles now keep the slide going when
+  you lose rings and leave the turbine quiet after Stop SFX. Finished
+  samples release the DAC and a reset stops the SEGA sample.
+- **Replacement music** stays silent if you cancel a fade-in before
+  the first step. A broken sample is retired after one failure. Rewind
+  audio settings too large for a stereo buffer fall back to 10 MiB.
+- **Sonic CD** uses less memory when loading scenery and objects after time
+  travel or at the start of an act.
+- **Sonic 3 & Knuckles** marks your save as clear when you finish the game.
+  Replaying an earlier zone keeps that ending. You can pick the last zone
+  you finished, including Sky Sanctuary as Knuckles. Data Select shows
+  the zone number as you scroll and the right portrait on a clear file.
+- **Rewinding in Oil Ocean** restores how far each player has sunk, so you
+  have the same time left to jump out. After a rewind the camera follows
+  you out of the boss arena as it did on the first pass.
+- **Mystic Cave** stops the rumble when the drill stops shaking the screen,
+  even if you rewind during the descent.
+- **Sonic 2** reuses sprite texture space when you restart Hill Top or Metropolis.
+- **Sonic 2 REV00** loads the correct sprites for two-player stages, results
+  and custom character endings. The signpost and special stage background
+  no longer read the wrong tables and crash.
+- **Sonic 2** ignores sound effect requests past the end of the ROM table.
+- **Sonic 2 special stages** restore the right colours when you rewind across
+  the entrance. Stars glitter and each checkpoint rainbow picks up where the
+  last one left off. Rings and bombs hold their poses as they approach, then
+  switch to sparkles or explosions on the tick after contact. Touching a bomb
+  while blinking sets it off without another hit or ring loss sound.
+- **Sonic 2 backgrounds and water** keep the scenery aligned during boss shake
+  in Aquatic Ruin and Mystic Cave. Casino Night ripples and Oil Ocean heat
+  haze use the original clock. Water in Chemical Plant and Aquatic Ruin
+  follows the wave animation even when a frame is drawn twice.
+- **Sonic 2 competition** keeps the slow-motion unlock and plays the countdown
+  warning when the player still racing has eleven seconds left.
+- **The Sonic 2 ending** restores the wait before the first photo, the sky
+  fade, cloud and bird motion, Tails’ colours and the flight paths for Tails and Super Sonic.
+- **Sonic 2 title and results screens** keep the final entrance pose, avoid a
+  flash when skipping the intro and restore the emerald flash and bright whites
+  in special stage results. Title cards can reload a missing zone name.
+- **Sonic 2 editing and debug tools** show idle springs in the correct pose,
+  mark both harmful Hill Top lava surfaces red and award the emerald gate's
+  ring count for your stage and team when you finish a special stage with End.
+
+## Multiplayer
+
+- **Sitar Hero** gives both players the autoplay rests. The full dialogue
+  box accepts clicks, and returning from settings keeps the results tally.
+- **Racing server moderation** checks one item by ID before recording a
+  decision. Filtered lists now load only matching records from SQLite,
+  so a long history takes less time and memory to search.
+- **Super Sonic Bros** back throws launch behind you, buffered get-up
+  attacks work, and pausing no longer repeats attack effects.
+- **Time Attack** now groups roster updates for a player whose connection
+  falls behind. Since 0.7, several players finishing together could fill
+  that player's queue and disconnect them. In direct rooms, the progress
+  estimate also drops a run if the player resets after a delayed update.
+- **Time Attack** lets you use the lobby menu and leave the room while the
+  title card is showing.
+- **Relay rooms** now close a failed connection and report the error if the
+  client cannot send its first message. Joining used to hang.
+- **Large racing rooms** use less temporary memory when choosing which
+  nearby ghosts to send to each player.
+- **Multiplayer stats** let server operators see how many people are racing
+  together, how many finish and where joins or races fail. The report covers
+  the last seven UTC days without listing individual players.
+
+## Installation
+
+- **ROM folders** with several copies of the same game use less memory at
+  startup. OpenGGF still prefers a verified copy, then the first in name order.
+  OpenGGF retries cancelled checks and won’t use a changed lock-on dump
+  for another game.
+- **Crash reports** can open the issue form even with a long list of mods.
+  The crash screen also shows the full button labels in every language,
+  even in a 4:3 window.
+- Closing a ROM now reports a read error to any remaining readers.
+- Sonic CD reads several blocks of a CHD together to shorten the wait when
+  loading an act or travelling through time.
+
+## Modding and tools
+
+- **Disassembly citation checks** index file names once per scan and read
+  references in batches. The commit hook reads the staged files first and
+  only opens the disassemblies when a file can introduce a stale citation.
+- **Packaging** the engine for local play, Stageplay, RenderDoc, benchmarks
+  and distribution skips the test compiler. The test jobs still compile and
+  run the same suites, and the creator kit still builds and checks the SDK.
+- **Rewind checks** now report 228 object types whose cited tests no longer
+  demonstrate a restore. The sweep lists these separately from isolated checks
+  and the 38 remaining graph test references.
+- **MICA and TALON** art tools find the indexed sheets, ending poses and title
+  art in the example again. The TALON family review accepts a generated sheet
+  with `--sheet`.
+- **The FM capture validator test** uses a fresh folder each time and
+  leaves earlier results alone.
+- **Android portability checks** compile bundled shaders in batches and
+  rerun a failed batch one file at a time to identify each error.
+- **BK2 playback** uses less memory when loading recordings with long
+  stretches of unchanged input. Every frame keeps its original number.
+- **Sonic 2 pressure checks** can retry a failed TraceChaser extraction
+  without picking up partial files from the previous attempt.
+- **Java 25 builds** spend less time compiling the large rewind and editor
+  tables. The generated classes are unchanged.
+- **Promo audio** rejects WAV files with the wrong sample width before
+  mixing. Previously a 24-bit recording could come out as noise.
+- **Playable art verification** rebuilds frames in a temporary folder, so a
+  mismatch leaves your PNGs and manifest intact. The MICA check reads its
+  recipe from the production folder.
+- **Gameplay captures** and the mutator stage probe write audio in blocks.
+  This cuts file operations without changing the samples or their timing.
+- **Bundled mods** keep their own classes and resources when two project
+  folders share a name.
+- **The PowerShell character sample** writes the runner image inside the
+  copied project even after you change folders with `Set-Location`. Both
+  sample scripts refuse an existing output folder to protect your edits.
+- **Zone analysis** keeps introductory notes and fenced examples when you
+  normalise a spec. Repeating the command keeps the same file contents.
+  A failed write leaves the original in place.
+- **Git hooks on Linux and macOS** read changed files in batches when
+  checking file sizes, local paths and changes to the Mod API.
+- **Flying Battery captures** protect accepted images and receipts. You can
+  retry a rejected capture in the same folder. The previous rejection goes
+  into a `rejected` subfolder beside the new receipt.
+- **Mods** that return no frame decision or player input now go through the
+  usual mod error handler, which identifies and disables the faulty mod.
+- **Scene images** over 4,096 pixels on either side are rejected before decoding.
+- **Route editing** accepts large repairs, and the one-hour limit also covers
+  workers that stop reading or sending data.
+
+# OpenGGF 0.8.20261228
+
+28 December 2026. Fixes from player reports: crashes in Sonic 3 & Knuckles, Boss
+Rush on Android and games with a borrowed Tails, Sonic 1 and Sonic 2 saves that
+opened the wrong act, and more than twenty faults in bosses, borrowed characters
+and larger teams. Time Attack gameplay and Mod API 0.8.0 are unchanged, so
+players on all five 0.8 releases can race each other in the same rooms, and mods
+made for 0.8 need no changes.
+
+## Crashes
+
+- **Sonic 3 & Knuckles** no longer closes near the end of Angel Island act 1 or
+  the start of Hydrocity act 1 on Windows, Linux and Mac when rewind is on. The Ice
+  Cap mini-boss had the same fault. Thanks to Amar Aliji for the crash report.
+- **Boss Rush** no longer crashes on Android when you start a custom order.
+  Thanks to MILES.
+- **Super Tails** can call his four Flickies in Sonic 1 and Sonic 2 without
+  crashing the game. Hyper Sonic's stars also appear in both games. Thanks to
+  sonic52471.
+
+## Saves
+
+- **Sonic 1 and Sonic 2 save slots** open the act you reached, not the one you
+  just finished. This also covers Scrap Brain's fall into act 3, the way up to
+  Final Zone, giant ring special stages and the Tornado flights. A slot saved
+  before this update still opens one act early, so you replay that act once.
+  Thanks to Ralsei peluche.
+
+## Teams and borrowed characters
+
+- **Teams with several followers** stay together when you finish an act on the
+  move. Extra followers could keep running through the results, get left behind
+  or start the next act walking the wrong way. Thanks to MILES.
+- **Heroes mode in Sonic 2** shows the leader on the lives counter, signpost, act
+  results and Continue icons. If you take Tails into Sky Chase, Sonic flies the
+  plane so you don't see two Tails. Thanks to MILES.
+- **Heroes mode in Sonic 3 & Knuckles** gives Tails his Super speed and colours
+  with the seven Chaos Emeralds. The team spends one ring a second, even when you
+  switch leaders. Thanks to MILES.
+- **Super Sonic** uses Sonic 2's Super poses and colours when you pair his Sonic 2
+  sprites with Sonic 3 & Knuckles moves, in either game. Thanks to MILES.
+- **Tails** has his two tails again when Sonic 2 borrows him from Sonic 3 &
+  Knuckles, and his lives icon no longer has a red face after a Heroes mode
+  switch. Thanks to sonic52471.
+- **A borrowed Sonic** keeps his own colours after Angel Island's plane intro.
+  Sonic 1's Sonic used to come out of it slightly paler. Thanks to Pumpkin Sonic.
+- **Angel Island's intro** keeps its scenery intact when you play as MICA or
+  another mod character. Thanks to PappyGD and Ralsei peluche.
+
+## Levels and bosses
+
+- **Wing Fortress** can be finished when Tails has his Sonic 3 & Knuckles moves. He
+  could start flying during the automatic jump, miss the plane and fall. Thanks to
+  MILES.
+- **Aquatic Ruin** shows the bushes Sonic and his teammates run behind. Parts of
+  the team could disappear into bare brickwork, and the same bushes kept
+  repeating along the level. Thanks to MILES.
+- **Sonic 2** shows Eggman in the Oil Ocean submarine again and changes his
+  expression as he escapes Emerald Hill. Casino Night bumpers and bonus blocks
+  bounce the teammate who touched them, even with several followers. Thanks to
+  MILES.
+- **Sky Chase and Wing Fortress** show the pilot's full animation in Sonic 2.
+- **Launch Base** keeps its lift intact when you play straight through to act 2 in
+  widescreen, and Knuckles no longer reappears after he falls. Partners fall when
+  the ledge beside the Egg Mobile disappears. Eggman also loses his dazed look as
+  he flies away from **Mushroom Hill**. Thanks to MILES.
+- **Marble Zone's boss** in Sonic 1 has upright flames that spread over the
+  platform, and the nozzle under Eggman's ship flashes with the rest of it when you
+  hit him. Thanks to Amar Aliji.
+- **Sonic CD** keeps the time travel tunnel centred in widescreen (thanks to
+  EnGamer113) and no longer shows a strip of bare background past the end of
+  Palmtree Panic (thanks to Noah_games).
+
+## Boss Rush
+
+- **You can Spin Dash and jump between fights** without getting stuck on an endless
+  stretch of floor, and the floor stays under you after Casino Night. Thanks to
+  MILES.
+- **Sonic 1's Marble Zone grass and Scrap Brain bridge** stay in view as you run on
+  to the next fight. Thanks to EnGamer113.
+
+## Example mods
+
+- **Eggman's Sky** tells you which Sonic 3 & Knuckles files you need if it can't load
+  Eggman and the Egg Mobile. You could start an expedition with a grey box for a
+  ship. Thanks to Jouyoku "Kofun" Metaxas.
+
+## Android
+
+- **Menu music** plays when you turn it on in Settings, and comes back when you
+  return to OpenGGF from another app. If you unplug your headphones, it stops until
+  you select another game or launch one. Thanks to ★Nitr0 the p0rcupine★.
+
+# OpenGGF 0.8.20261227.1
+
+27 December 2026. A small update that fixes crashes in the two-player games and
+two Android faults. Time Attack gameplay and Mod API 0.8.0 are unchanged, so
+players on all four 0.8 releases can race each other in the same rooms, and mods
+made for 0.8 need no changes.
+
+## Crashes
+
+- **Sonic 3 & Knuckles Competition** races start again from the game's own
+  **Competition** menu. The arenas also start in Time Attack and LAN races with
+  Native widescreen drawing.
+- **Sonic 2** and **Sonic 3 & Knuckles** no longer crash when you return to the
+  title after playing a competition stage. This includes using Back on Sonic 2's
+  2P level select after a game over.
+
+## Android
+
+- **Add your games** now opens the Android file picker after you skip setup
+  and restart without a game. You can also choose a Sonic CD .chd from its
+  game card and import games from Settings → Files.
+- **Mods** that fail while you play are switched off on Android 10 to 13, as
+  they are elsewhere. The error could close the app instead.
+
+## Borrowed characters
+
+- **Sonic 1's and Sonic 2's Sonics** hang by their hands from the vines and bars
+  in **Sonic 3 & Knuckles**. The last update drew them lying sideways.
+
 # OpenGGF 0.8.20261227
 
 27 December 2026. Fixes crashes and lost saves in 0.8, reduces the work each
@@ -4440,7 +5076,7 @@ For downloads, upgrade instructions and known limits, see the
 
 - **Sonic CD menu media:** show the native title emblem and Sonic's animation over
   the hub backdrop, display the saved Game Setup values as chips, including the
-  team when borrowing from Sonic 3 & Knuckles, and play the title theme in an
+  team when borrowing from Sonic 3 & Knuckles, and play music from the disc in an
   isolated optional audio session. The preview
   closes its media after decoding; menu audio retains its own media until closed.
   Native editor persistence now retains a bounded disc/stage reference and validates

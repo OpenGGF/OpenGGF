@@ -55,10 +55,6 @@ public class AutoSpinObjectInstance extends BoxObjectInstance implements RewindR
     // From disassembly: move.w #$580,ground_vel(a1)
     private static final short SPIN_GROUND_SPEED = 0x0580;
 
-    // From disassembly: move.b #$E,y_radius(a1) / move.b #7,x_radius(a1)
-    private static final int ROLL_Y_RADIUS = 0x0E;
-    private static final int ROLL_X_RADIUS = 0x07;
-
     // Angle for wall snap (vertical chutes): 0x40 = right wall
     private static final byte WALL_ANGLE = 0x40;
 

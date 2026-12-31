@@ -4,6 +4,7 @@ import com.openggf.game.CharacterDefinition;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameModule;
 import com.openggf.game.ModKeySyntax;
+import com.openggf.game.internal.NativeFixedLevelObjectPass;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.patch.GamePatch;
 import com.openggf.game.patch.GameplayLaunchRequest;
@@ -166,6 +167,13 @@ public final class OwnerBoundGamePatch {
             }
             boolean adapters = delegate instanceof GameModule && method.getName().equals("rewindAdapters");
             if (rewindOnly && !adapters || !rewindOnly && inheritedModuleMethod(method)) return directInvoke(delegate, method, args);
+            // Only the host can own the fixed object pass. Android can allocate a fresh
+            // lambda on each lookup, so comparing two answers would wrap the host's own
+            // pass as a mod callback and NativeFixedLevelObjectPass would reject it.
+            if (args != null && args.length == 1 && args[0] == NativeFixedLevelObjectPass.class
+                    && method.getName().equals("getGameService") && base instanceof GameModule host) {
+                return host.getGameService(NativeFixedLevelObjectPass.class);
+            }
             // Getter identity is compared outside this owner's boundary: a native or earlier owner's failure stays theirs.
             Object inherited = base != null && !method.getName().startsWith("create")
                     && (adapters || (queryInterface(method, args) != null || characterRegistryQuery(method, args))

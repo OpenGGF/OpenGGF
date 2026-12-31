@@ -30,7 +30,13 @@ import java.nio.ByteBuffer;
  * using the base class's eventRoutineFg. Each zone handler owns its own
  * counter, which is needed because S1 zones can revert routines independently.
  */
-public class Sonic1LevelEventManager extends AbstractLevelEventManager implements FixedAirCountdown {
+public class Sonic1LevelEventManager extends AbstractLevelEventManager implements FixedAirCountdown,
+        com.openggf.game.internal.PowerUpMusic {
+    @Override
+    public boolean keepBossMusic(AbstractPlayableSprite player) {
+        return isBossActive() || player.currentGameStateOrNull() != null && player.currentGameState().isBossFightActive();
+    }
+
     // .checkNumberBubble (_incObj/0A LZ Drowning Countdown.asm:341-359)
     // starts at 28. Drown_ShowNumber (:149-171) freezes the wobble position
     // before SpeedToPos and arms 15 Drown_AirLeft passes (:127-146).
@@ -406,6 +412,8 @@ public class Sonic1LevelEventManager extends AbstractLevelEventManager implement
                 // Transition to SBZ3 (our engine: zone SBZ, act 2)
                 sbz3TransitionRequested = true;
                 Sonic1ZoneEvents.lockPlayersForTransition(progressionOwner);
+                com.openggf.game.save.SessionSaveRequests.requestLevelExitSave(
+                        Sonic1ZoneConstants.ZONE_SBZ, 2);
                 levelManager().requestZoneAndAct(
                         Sonic1ZoneConstants.ZONE_SBZ, 2);
                 return true;

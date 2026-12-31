@@ -150,6 +150,10 @@ public final class MhzZoneRuntimeState implements S3kZoneRuntimeState {
         return events == null ? 0 : events.getShipPrimaryHScroll();
     }
 
+    public boolean isEndBossAutoScrollActive() {
+        return actIndex == 1 && events.isEndBossAutoScrollActive();
+    }
+
     public boolean isEndBossArenaBackgroundActive() {
         return events != null && events.isEndBossArenaBackgroundActive();
     }

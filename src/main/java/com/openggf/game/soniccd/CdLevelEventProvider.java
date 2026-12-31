@@ -1,6 +1,8 @@
 package com.openggf.game.soniccd;
 
 import com.openggf.game.GameServices;
+import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.LevelEventProvider;
 import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.soniccd.audio.CdSoundRequests;
@@ -8,11 +10,34 @@ import com.openggf.game.soniccd.objects.boss.wwz.WwzBossRam;
 import com.openggf.game.soniccd.objects.common.CdFixedObjects;
 import com.openggf.level.LevelSpritePresentation;
 
+import java.util.OptionalInt;
+
 /**
  * Level events: {@code RunLevelEvents} (Level/_Events.asm) through {@link CdStageEvents}, after
  * the camera scroll, and the V-INT time-warp timer.
  */
-final class CdLevelEventProvider implements LevelEventProvider {
+final class CdLevelEventProvider implements LevelEventProvider,
+        com.openggf.game.internal.PowerUpMusic {
+    @Override
+    public boolean keepBossMusic(AbstractPlayableSprite player) {
+        var level = player.currentLevelManagerIfAvailable();
+        return level != null && level.getCurrentLevel() instanceof CdLevel cd && cd.flags().bossTrackPlaying;
+    }
+
+    @Override
+    public OptionalInt afterInvincibility(AbstractPlayableSprite player, int levelMusic, boolean bossActive) {
+        // PlayerUpdatePowerups checks speed_shoes and boss_music. SubCpuCommand
+        // sets the latter on $67 only. The final boss issues $68 instead.
+        var level = player.currentLevelManagerIfAvailable();
+        if (level != null && level.getCurrentLevel() instanceof CdLevel cd) {
+            var flags = cd.flags();
+            boolean borrowed = flags.borrowedRevert;
+            flags.borrowedRevert = false;
+            if (borrowed || flags.bossMusic || player.hasSpeedShoes()) return OptionalInt.empty();
+        }
+        return OptionalInt.of(levelMusic);
+    }
+
     private final java.util.function.Supplier<com.openggf.game.soniccd.timetravel.CdTimeTravel> timeTravel;
 
     CdLevelEventProvider(java.util.function.Supplier<com.openggf.game.soniccd.timetravel.CdTimeTravel> timeTravel) {

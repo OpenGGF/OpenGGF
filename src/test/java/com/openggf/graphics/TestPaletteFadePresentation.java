@@ -7,8 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestPaletteFadePresentation {
-    private static final int WHITE = 0xEEEEEE;
-
     @Test
     void fadeFromBlackRaisesBlueThenGreenThenRedOneLevelPerPass() {
         assertEquals(0x000000, PaletteFadePresentation.fadeRgb(0xEE, 0xEE, 0xEE, PaletteFadePresentation.Mode.FROM_BLACK, 0));

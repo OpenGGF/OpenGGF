@@ -5,6 +5,13 @@ The fan clears the active ability and its raw mapping control before
 publishing the floating pose. The playback checks the resulting position,
 animation and frame together.
 
+## Water wall and the first star post
+
+`TestS3kBonusPostReturn` starts Sonic with Tails and Knuckles on post 1
+in a 352-pixel Native picture. The water wall’s load handler must let the
+preview stop when it needs live art. Sonic can enter Gumball and return
+to the same checkpoint. This checks the positioned return only.
+
 ## Broken bars in native widescreen
 
 Start Sonic and Tails at `$589`, `$5A0` in Act 1 with an 800-pixel

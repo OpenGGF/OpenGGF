@@ -36,12 +36,6 @@ public final class Kis2Constants {
     /** {@code ArtUnc_Knuckles}: 4092 uncompressed tiles in S3K palette indices. */
     public static final int ART_UNC_KNUCKLES = 0x1200E0;
     public static final int ART_UNC_KNUCKLES_SIZE = 0x1FF80;
-    /** {@code MapUnc_Knuckles} (S3K mapping format, {@code SonicMappingsVer := 3}). */
-    public static final int MAP_UNC_KNUCKLES = 0x14A8D6;
-    /** {@code MapRUnc_Knuckles}: the DPLC table {@code LoadSonicDynPLC_Part2} walks. */
-    public static final int MAP_RUNC_KNUCKLES = 0x14BD0A;
-    /** S&amp;K {@code AniKnuckles}: byte-identical to KiS2's {@code SonicAniData} (37 scripts). */
-    public static final int KNUCKLES_ANIM_DATA = 0x017EF4;
     public static final int KNUCKLES_ANIM_SCRIPT_COUNT = 37;
     /**
      * S&amp;K {@code Pal_KnuxEndPose}: the S2-layout Knuckles palette line

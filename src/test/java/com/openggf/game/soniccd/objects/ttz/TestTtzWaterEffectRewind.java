@@ -4,10 +4,10 @@ import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.shared.ObjHDoorSplash;
 import com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -15,6 +15,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,12 +31,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * motion, and each repeated restore replays the same lifetime.
  */
 class TestTtzWaterEffectRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final int PASSES = 3;
 
     @Test
     void waterSplashReturnsInItsSlotAndEndsOnItsScript() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = boot(boot, disc, CdStagePayload.R41A);
             var sonic = runner.getSprite();
             // SpawnObject; move.b #$B,obj.id(a1) (the player's water entry), subtype 0.
@@ -48,8 +52,8 @@ class TestTtzWaterEffectRewind {
 
     @Test
     void geyserDropReturnsWithItsFlightAndCounter() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = boot(boot, disc, CdStagePayload.R41A);
             var sonic = runner.getSprite();
             var level = (CdLevel) GameServices.level().getCurrentLevel();
@@ -73,8 +77,8 @@ class TestTtzWaterEffectRewind {
 
     @Test
     void hDoorSplashReturnsInItsSlotAndEndsOnItsScript() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = boot(boot, disc, CdStagePayload.R12A);
             var sonic = runner.getSprite();
             var level = (CdLevel) GameServices.level().getCurrentLevel();

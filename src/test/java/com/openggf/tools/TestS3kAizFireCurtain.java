@@ -10,6 +10,7 @@ import com.openggf.level.PaletteDisplayColor;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -22,12 +23,29 @@ import static org.junit.jupiter.api.Assertions.*;
 @Isolated
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kAizFireCurtain {
+    @Test
+    void endingTheGameDuringTheFireLeavesTheNextActTwoStartClear() throws Exception {
+        var rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
+        var arena = arenaSettings(320);
+        try (var session = new GameplayCaptureSession(arena)) {
+            session.boot(rom, 0, 0, arena);
+            advanceTo(session, FireCurtainStage.AIZ2_REDRAW);
+        }
+
+        var fresh = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null,
+                null, null, null, false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
+        try (var session = new GameplayCaptureSession(fresh)) {
+            session.boot(rom, 0, 1, fresh);
+            var events = (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
+            assertEquals(FireCurtainStage.INACTIVE, events.getAizEvents().getFireCurtainRenderState(224).stage());
+        }
+    }
+
     @ParameterizedTest
     @CsvSource({"400, true", "320, false"})
     void knucklesKeepsTheFlameColoursAcrossTheReload(int width, boolean prepared) throws Exception {
         // Start inside the arena. Neutral input lets the miniboss trigger the fire itself.
-        var settings = new GameplayCaptureSession.Settings(width, "knuckles", "", "off", null,
-                0x2FB8, 0x36B, null, false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
+        var settings = arenaSettings(width);
         try (var session = new GameplayCaptureSession(settings)) {
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 0, 0, settings);
             var level = GameServices.level();
@@ -63,6 +81,11 @@ class TestS3kAizFireCurtain {
             assertEquals(rgb(0x000C), line[6] & 0xFFFFFF, "after the fire clears");
             assertFalse(session.player().getDead());
         }
+    }
+
+    private static GameplayCaptureSession.Settings arenaSettings(int width) {
+        return new GameplayCaptureSession.Settings(width, "knuckles", "", "off", null,
+                0x2FB8, 0x36B, null, false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
     }
 
     private static void advanceTo(GameplayCaptureSession session, FireCurtainStage stage) {

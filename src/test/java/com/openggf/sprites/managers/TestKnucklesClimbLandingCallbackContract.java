@@ -4,7 +4,6 @@ import com.openggf.audio.AudioRules;
 import com.openggf.game.GameServices;
 import com.openggf.game.PhysicsProvider;
 import com.openggf.game.patch.DelegatingGameModule;
-import com.openggf.game.rules.GameRules;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.kis2.Kis2PhysicsProvider;

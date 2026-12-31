@@ -535,6 +535,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
         }
         minibossScrollControlSpawned = true;
         if (audio() != null) {
+            eventManager().selectCurrentMusic(Sonic3kMusic.MINIBOSS_S3.id);
             audio().playMusic(Sonic3kMusic.MINIBOSS_S3.id);
         }
         ObjectSpawn spawn = new ObjectSpawn(
@@ -897,6 +898,7 @@ public class Sonic3kCNZEvents extends Sonic3kZoneEvents {
 
         // Restore_LevelMusic ($85B60) derives Current_music from the apparent
         // zone/act and selects invincibility playback from P1's secondary status.
+        eventManager().selectCurrentMusic(levelManager().getApparentLevelMusicId());
         int music = S3kLevelMusicRestore.resolve(levelManager().getApparentLevelMusicId(), player);
         if (music >= 0) {
             audio().playMusic(music);

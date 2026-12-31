@@ -192,6 +192,186 @@ class TestModStateStore {
         assertFalse(Files.exists(root.resolve("modstate.json")));
     }
 
+    private static ModState choices(Object... idThenEnabled) {
+        var entries = new java.util.ArrayList<ModState.Entry>();
+        for (int i = 0; i < idThenEnabled.length; i += 2)
+            entries.add(new ModState.Entry((String) idThenEnabled[i], (boolean) idThenEnabled[i + 1], i / 2));
+        return new ModState(1, entries);
+    }
+
+    private static void saved(ModStateSaveResult result) {
+        assertInstanceOf(ModStateSaveResult.Saved.class, result);
+    }
+
+    @Test
+    void twoWindowsKeepEachOthersChoices() {
+        Path root = temp.toAbsolutePath().normalize();
+        saved(new ModStateStore(root).save(choices("one", false, "two", false, "gone", true)));
+        var first = new ModStateStore(root);
+        var second = new ModStateStore(root);
+        first.load();
+        second.load();
+        saved(first.save(choices("one", true, "two", false, "gone", true, "got", true)));
+        saved(second.save(choices("two", true, "one", false)));
+        assertEquals(choices("two", true, "one", true, "got", true), new ModStateStore(root).load().state());
+
+        // The first window still has its old picture. Turning "one" off again must not undo the rest.
+        saved(first.save(choices("one", false, "two", false, "gone", true, "got", true)));
+        assertEquals(choices("two", true, "one", false, "got", true), new ModStateStore(root).load().state());
+    }
+
+    @Test
+    void trustTakenAwayInOneWindowStaysAwayInTheOther() {
+        Path root = temp.toAbsolutePath().normalize();
+        var trusted = new ModState.Entry("code", true, 0, true, "a".repeat(64));
+        saved(new ModStateStore(root).save(new ModState(1, List.of(trusted))));
+        var first = new ModStateStore(root);
+        var second = new ModStateStore(root);
+        first.load();
+        second.load();
+        saved(first.save(new ModState(1, List.of(trusted.withoutTrust()))));
+        saved(second.save(new ModState(1, List.of(new ModState.Entry("code", false, 0, true, "a".repeat(64))))));
+        assertEquals(choices("code", false), new ModStateStore(root).load().state());
+    }
+
+    @Test
+    void aFileWrittenByAnotherWindowThatCannotBeReadIsNotReplaced() throws Exception {
+        Path root = temp.toAbsolutePath().normalize();
+        var store = new ModStateStore(root);
+        store.load();
+        Files.writeString(store.statePath(), "{\"formatVersion\":2,\"entries\":[]}");
+        assertInstanceOf(ModStateSaveResult.Failed.class, store.save(choices("one", true)));
+        assertEquals("{\"formatVersion\":2,\"entries\":[]}", Files.readString(store.statePath()));
+    }
+
+    @Test
+    void savingWaitsForTheOtherWindowAndGivesUpInTheEnd() throws Exception {
+        Path root = temp.toAbsolutePath().normalize();
+        var store = new ModStateStore(root);
+        saved(store.save(choices("one", false)));
+        try (var held = FileChannel.open(root.resolve(".modstate.lock"), java.nio.file.StandardOpenOption.WRITE)) {
+            held.lock();
+            long start = System.nanoTime();
+            var failure = assertInstanceOf(ModStateSaveResult.Failed.class, store.save(choices("one", true)));
+            assertTrue(System.nanoTime() - start < 1_000_000_000L, "Apply runs on the menu's thread");
+            assertEquals(com.openggf.i18n.UiMessages.text("launch.ui.save_failed_try_again"), failure.message());
+            assertEquals(choices("one", false), new ModStateStore(root).load().state());
+            var release = new Thread(() -> {
+                try {
+                    Thread.sleep(60);
+                    held.close();
+                } catch (IOException | InterruptedException error) {
+                    throw new IllegalStateException(error);
+                }
+            });
+            release.start();
+            saved(store.save(choices("one", true)));
+            release.join();
+        }
+    }
+
+    /** Both windows find the file damaged. One has already repaired it when the other gets to set it aside. */
+    @Test
+    void aFileTheOtherWindowRepairedIsNotSetAside() throws Exception {
+        Path root = temp.toAbsolutePath().normalize();
+        Files.writeString(root.resolve("modstate.json"), "{damaged");
+        var repaired = new ModState(1, List.of(new ModState.Entry("kart", true, 0)));
+        var first = new ModStateStore(root, ModInputLimits.production(), new DelegatingOperations() {
+            private boolean done;
+
+            private void otherWindow() {
+                if (done) return;
+                done = true;
+                var second = new ModStateStore(root);
+                assertTrue(second.load().quarantinedPath().isPresent());
+                saved(second.save(repaired));
+            }
+
+            @Override public java.nio.channels.FileLock tryLock(FileChannel channel) throws IOException {
+                otherWindow();
+                return super.tryLock(channel);
+            }
+
+            @Override public void move(Path source, Path target, CopyOption... options) throws IOException {
+                otherWindow();
+                super.move(source, target, options);
+            }
+        });
+        var loaded = first.load();
+        assertEquals(repaired, loaded.state());
+        assertEquals(java.util.Optional.empty(), loaded.message());
+        assertEquals(repaired, new ModStateStore(root).load().state());
+    }
+
+    @Test
+    void aHealthyFileIsReadWithoutTheLockAndADamagedOneIsLeftAloneWhileAnotherWindowHasIt() throws Exception {
+        Path root = temp.toAbsolutePath().normalize();
+        Path file = root.resolve("modstate.json");
+        Files.writeString(file, "{\"formatVersion\":1,\"entries\":[]}");
+        assertTrue(new ModStateStore(root).load().message().isEmpty());
+        assertFalse(Files.exists(root.resolve(".modstate.lock")));
+        Files.writeString(file, "{damaged");
+        try (var channel = FileChannel.open(root.resolve(".modstate.lock"), java.nio.file.StandardOpenOption.CREATE,
+                java.nio.file.StandardOpenOption.WRITE); var lock = channel.lock()) {
+            assertTrue(lock.isValid());
+            var loaded = new ModStateStore(root).load();
+            assertTrue(loaded.message().isPresent());
+            assertTrue(loaded.quarantinedPath().isEmpty());
+        }
+        assertEquals("{damaged", Files.readString(file));
+        assertTrue(new ModStateStore(root).load().quarantinedPath().isPresent());
+    }
+
+    @Test
+    void nothingIsSavedWithoutTheLock() {
+        Path root = temp.toAbsolutePath().normalize();
+        saved(new ModStateStore(root).save(choices("one", false)));
+        for (Exception refusal : List.of(new IOException("No locks available"), new UnsupportedOperationException())) {
+            var store = new ModStateStore(root, ModInputLimits.production(), new DelegatingOperations() {
+                @Override public java.nio.channels.FileLock tryLock(FileChannel channel) throws IOException {
+                    if (refusal instanceof IOException error) throw error;
+                    throw (UnsupportedOperationException) refusal;
+                }
+            });
+            store.load();
+            var failure = assertInstanceOf(ModStateSaveResult.Failed.class, store.save(choices("one", true)));
+            assertEquals(com.openggf.i18n.UiMessages.text("launch.ui.save_failed_try_again"), failure.message());
+            assertEquals(choices("one", false), new ModStateStore(root).load().state());
+        }
+    }
+
+    @Test
+    void trustDoesNotComeBackWithAnEntryTheOtherWindowCleared() throws Exception {
+        Path root = temp.toAbsolutePath().normalize();
+        var trusted = new ModState.Entry("code", true, 0, true, "a".repeat(64));
+        var off = new ModState.Entry("code", false, 0, true, "a".repeat(64));
+        for (boolean fileGone : List.of(false, true)) {
+            saved(new ModStateStore(root).save(new ModState(1, List.of(trusted))));
+            var first = new ModStateStore(root);
+            var second = new ModStateStore(root);
+            first.load();
+            second.load();
+            saved(first.save(ModState.EMPTY));
+            if (fileGone) Files.delete(first.statePath());
+            saved(second.save(new ModState(1, List.of(off))));
+            assertEquals(choices("code", false), new ModStateStore(root).load().state());
+        }
+    }
+
+    @Test
+    void takingTrustAwayBeatsANewGrantMadeAtTheSameTime() {
+        Path root = temp.toAbsolutePath().normalize();
+        var trusted = new ModState.Entry("code", true, 0, true, "a".repeat(64));
+        saved(new ModStateStore(root).save(new ModState(1, List.of(trusted))));
+        var first = new ModStateStore(root);
+        var second = new ModStateStore(root);
+        first.load();
+        second.load();
+        saved(first.save(new ModState(1, List.of(trusted.withoutTrust()))));
+        saved(second.save(new ModState(1, List.of(new ModState.Entry("code", true, 0, true, "b".repeat(64))))));
+        assertEquals(choices("code", true), new ModStateStore(root).load().state());
+    }
+
     private ModStateStore failFirstRead(Path root) {
         return new ModStateStore(root, ModInputLimits.production(), new DelegatingOperations() {
             boolean first = true;
@@ -457,6 +637,7 @@ class TestModStateStore {
 
         assertInstanceOf(ModStateSaveResult.Failed.class, result);
         assertNoStagingDirectories(root);
+        Files.deleteIfExists(root.resolve(".modstate.lock"));
         Files.delete(root);
         assertFalse(Files.exists(root));
     }

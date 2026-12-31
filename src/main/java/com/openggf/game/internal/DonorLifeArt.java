@@ -14,6 +14,20 @@ public interface DonorLifeArt {
         }
     }
 
+    /** Standalone board for a host without native character faces. No continue poses required. */
+    default com.openggf.game.CharacterPresentation.SignFrame signBoard(
+            com.openggf.data.RomByteReader reader, String character) throws java.io.IOException {
+        return null;
+    }
+
+    /** The donor's sign board and two 16x24 continue poses, both in the character's colours. */
+    record FinishArt(com.openggf.game.CharacterPresentation.SignFrame sign, Portrait continues) { }
+
+    default FinishArt finishArt(com.openggf.data.RomByteReader reader, String character)
+            throws java.io.IOException {
+        return null;
+    }
+
     record Portrait(com.openggf.level.Pattern[] tiles, com.openggf.level.Palette palette) { }
     java.util.Map<Character, com.openggf.game.CharacterPresentation.Image> nameFont(com.openggf.data.Rom rom)
             throws java.io.IOException;

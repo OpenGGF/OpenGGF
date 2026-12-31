@@ -115,8 +115,14 @@ Sonic 3 & Knuckles ROM, when the mod redraws characters or monitors. Add
 | Scripts | The import stops. OpenGGF can't run them |
 
 Read `IMPORT.md` in the new project first. It lists what came across, what is
-missing and what to check. Three results need a careful look:
+missing and what to check. Look at the result in play with the pack on,
+then repeat the same movement with it off.
 
+- **Transparency.** If a solid rectangle follows the player, check the
+  source PNG. The importer hides pixels with alpha below 128. It treats
+  opaque magenta as paint, even if you used that colour for the background
+  in a [skin template](quickstarts/playable-skin.md). Clear the background
+  in your drawing program and import into a fresh folder.
 - **Colours.** A pose uses the game's own palette, so other colours change to the
   nearest one. `IMPORT.md` says how much of the character is affected.
 - **Slopes.** OpenGGF has separate walking and running frames for slopes. A.I.R.
@@ -139,10 +145,15 @@ animation frames and playback controls.
 
 `sh ggfmod skin poses --game s2` lists stock playable characters and frame
 ranges. Add `--rom /path/to/s2.gen --char sonic` for the animation scripts.
-Use [skin template](quickstarts/playable-skin.md) to draw a replacement
-with the right alignment and palette for one pose. Add `--id first-pose`
-to create a data pack manifest and an empty `pack/art` folder beside the
-source files. Only package the `pack` folder.
+Use [skin template](quickstarts/playable-skin.md) with `--frame 1` or a
+list like `--frame 1,2` to get aligned canvases and palettes. Add
+`--id first-pose --out-dir work` to create their shared manifest.
+Paint the PNGs, then run `sh ggfmod skin pack --input work --out first-pose.jar`.
+The 0.9 kit bakes the poses named in `work/pack/META-INF/openggf-mod.yaml`,
+validates the result with warnings treated as errors and writes a new JAR.
+The only files inside are the manifest and the freshly baked GGFS sheets.
+For a pack that also includes code or other assets, use `convert art` and
+`package` separately.
 
 ## Start a local data pack in a particular act
 

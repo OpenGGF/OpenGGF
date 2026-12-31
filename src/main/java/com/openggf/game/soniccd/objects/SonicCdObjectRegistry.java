@@ -1,7 +1,10 @@
 package com.openggf.game.soniccd.objects;
 
+import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
+import com.openggf.game.soniccd.objects.art.CdObjectCatalogue;
+import com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.mutators.MonitorContent;
@@ -42,6 +45,10 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry implemen
     private final Map<String, ObjectFactory> stageMapped = new java.util.LinkedHashMap<>();
     /** Shared routines (several zones, not all) placed by the stage's ObjectIndex (shared catalogue ID column). */
     private final Map<String, ObjectFactory> sharedMapped = new java.util.LinkedHashMap<>();
+
+    // Registration runs once. The two catalogues depend only on the stage file, so
+    // placement checks can share its index even across a rewind or a time warp.
+    private final Map<CdStagePayload, Map<Integer, ObjectFactory>> mappedByStage = new EnumMap<>(CdStagePayload.class);
 
     public SonicCdObjectRegistry() { this(null); }
 
@@ -206,21 +213,23 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry implemen
             factory = bosses.getOrDefault(payload.stage().zone(), Map.of()).get(objectId);
         }
         if (factory == null) factory = zoneFactory(payload, objectId);
-        for (var shared : sharedMapped.entrySet()) {
-            if (factory != null) break;
-            if (com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(payload, shared.getKey())
-                    == objectId) factory = shared.getValue();
+        if (factory != null) return factory;
+        var index = mappedByStage.get(payload);
+        if (index == null) {
+            index = indexMappedFactories(payload);
+            mappedByStage.put(payload, index);
         }
-        if (factory == null) {
-            var catalogue = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(payload);
-            for (var mapped : stageMapped.entrySet()) {
-                if (catalogue.offset(mapped.getKey()) == objectId) {
-                    factory = mapped.getValue();
-                    break;
-                }
-            }
-        }
-        return factory;
+        return index.get(objectId);
+    }
+
+    private Map<Integer, ObjectFactory> indexMappedFactories(CdStagePayload payload) {
+        // Keep the first match in fragment registration order, shared before common.
+        Map<Integer, ObjectFactory> index = new HashMap<>();
+        sharedMapped.forEach((column, factory) ->
+                index.putIfAbsent(SharedObjectCatalogue.offset(payload, column), factory));
+        var catalogue = CdObjectCatalogue.entry(payload);
+        stageMapped.forEach((column, factory) -> index.putIfAbsent(catalogue.offset(column), factory));
+        return Map.copyOf(index);
     }
 
     /** The stage's zone fragment factory for {@code objectId}, or null where none applies in this stage. */

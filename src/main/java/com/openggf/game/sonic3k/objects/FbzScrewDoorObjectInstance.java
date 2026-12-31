@@ -97,7 +97,6 @@ public final class FbzScrewDoorObjectInstance extends AbstractObjectInstance
   int nativeWidth() { return width; }
   int nativeHeight() { return height; }
   boolean horizontalMode() { return horizontal; }
-  boolean negativeDirection() { return negative; }
   public int getPriorityBucket() { return 5; }
   public SolidObjectParams getSolidParams() {
     return SolidObjectParams.of(width + 0xB, height, height + 1);

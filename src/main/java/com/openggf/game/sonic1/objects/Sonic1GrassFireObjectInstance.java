@@ -1,11 +1,9 @@
 package com.openggf.game.sonic1.objects;
 
-import com.openggf.audio.AudioManager;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
-import com.openggf.level.LevelManager;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -61,8 +59,6 @@ public class Sonic1GrassFireObjectInstance extends AbstractObjectInstance
     /** obPriority = 1 (from GFire_Main). */
     private static final int PRIORITY = 1;
 
-    /** obActWid = 8 (from GFire_Main). */
-    private static final int ACT_WIDTH = 8;
 
     /**
      * Animation speed 5 from Ani_GFire .burn (dc.b 5, ...).

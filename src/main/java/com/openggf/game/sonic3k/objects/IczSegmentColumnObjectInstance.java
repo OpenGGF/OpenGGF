@@ -312,9 +312,6 @@ public class IczSegmentColumnObjectInstance extends AbstractObjectInstance
             playSfx(Sonic3kSfx.COLLAPSE.id);
         }
 
-        void spawnBreakDebrisForTesting() {
-            spawnBreakDebris();
-        }
 
         private void spawnBreakDebris() {
             for (BreakDebrisSpec spec : buildBreakDebrisSpecs(x, y)) {

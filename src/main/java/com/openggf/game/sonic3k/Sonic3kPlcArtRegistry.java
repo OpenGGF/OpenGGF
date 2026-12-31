@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k;
 
+import com.openggf.data.Rom;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
@@ -23,6 +24,13 @@ import java.util.List;
  * are added by {@link #addZoneEntries} (populated in later tasks).
  */
 public final class Sonic3kPlcArtRegistry {
+    static boolean availableOn(Rom rom, String key) {
+        // DPLCPtr_CutsceneKnux (sonic3k.asm:135154-135156) points into the
+        // attached Sonic 3 cartridge. The S&K intro has its own sheets.
+        return !Sonic3kObjectArtKeys.CUTSCENE_KNUCKLES.equals(key)
+                || !Sonic3kCartridgePolicy.isStandaloneSk(rom);
+    }
+
     private static final int[] SPRING_VERTICAL_FRAMES = {0, 1, 2};
     private static final int[] SPRING_HORIZONTAL_FRAMES = {3, 4, 5};
     private static final int[] SPRING_DIAGONAL_FRAMES = {7, 8, 9};
@@ -84,6 +92,10 @@ public final class Sonic3kPlcArtRegistry {
             int mappingTileOffset,
             DplcLayout dplcLayout
     ) {
+        boolean availableOn(Rom rom) {
+            return Sonic3kPlcArtRegistry.availableOn(rom, key);
+        }
+
         public StandaloneArtEntry(String key, int artAddr, CompressionType compression, int artSize,
                 int mappingAddr, int palette, int dplcAddr, S3kSpriteDataLoader.MappingFormat mappingFormat,
                 int mappingFrameCount, int mappingTileOffset) {
@@ -184,6 +196,9 @@ public final class Sonic3kPlcArtRegistry {
             List<StandaloneArtEntry> standaloneArt,
             List<LevelArtEntry> levelArt
     ) {
+        List<StandaloneArtEntry> standaloneArtFor(Rom rom) {
+            return standaloneArt.stream().filter(entry -> entry.availableOn(rom)).toList();
+        }
     }
 
     /**

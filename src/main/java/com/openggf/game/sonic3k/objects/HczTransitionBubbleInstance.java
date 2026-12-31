@@ -204,7 +204,4 @@ public final class HczTransitionBubbleInstance extends AbstractObjectInstance
         return xVelocity;
     }
 
-    boolean isHiddenForTest() {
-        return hidden;
-    }
 }

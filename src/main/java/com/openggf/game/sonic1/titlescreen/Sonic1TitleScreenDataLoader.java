@@ -8,6 +8,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.titlescreen.SegaPaletteFade;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
@@ -186,6 +187,17 @@ public class Sonic1TitleScreenDataLoader {
         }
     }
 
+    private static void cachePatterns(GraphicsManager gm, Pattern[] patterns, int base) {
+        boolean batch = PatternAtlasInternalAccess.beginEmbeddedBatch(gm);
+        try {
+            for (int i = 0; i < patterns.length; i++) {
+                gm.cachePatternTexture(patterns[i], base + i);
+            }
+        } finally {
+            if (batch) gm.endPatternAtlasBatch();
+        }
+    }
+
     /**
      * Caches foreground patterns to GPU.
      */
@@ -193,25 +205,9 @@ public class Sonic1TitleScreenDataLoader {
         if (fgCached || fgPatterns == null) {
             return;
         }
-        for (int i = 0; i < fgPatterns.length; i++) {
-            gm.cachePatternTexture(fgPatterns[i], FG_PATTERN_BASE + i);
-        }
+        cachePatterns(gm, fgPatterns, FG_PATTERN_BASE);
         fgCached = true;
         LOGGER.info("Cached " + fgPatterns.length + " S1 title FG patterns to GPU");
-    }
-
-    /**
-     * Caches Sonic sprite patterns to GPU.
-     */
-    public void cacheSpriteArtToGpu(GraphicsManager gm) {
-        if (spriteCached || sonicPatterns == null) {
-            return;
-        }
-        for (int i = 0; i < sonicPatterns.length; i++) {
-            gm.cachePatternTexture(sonicPatterns[i], SPRITE_PATTERN_BASE + i);
-        }
-        spriteCached = true;
-        LOGGER.info("Cached " + sonicPatterns.length + " S1 title Sonic patterns to GPU");
     }
 
     /**
@@ -221,9 +217,7 @@ public class Sonic1TitleScreenDataLoader {
         if (creditTextCached || creditTextPatterns == null) {
             return;
         }
-        for (int i = 0; i < creditTextPatterns.length; i++) {
-            gm.cachePatternTexture(creditTextPatterns[i], CREDIT_TEXT_PATTERN_BASE + i);
-        }
+        cachePatterns(gm, creditTextPatterns, CREDIT_TEXT_PATTERN_BASE);
         creditTextCached = true;
         LOGGER.info("Cached " + creditTextPatterns.length + " S1 credit text patterns to GPU");
     }
@@ -272,9 +266,7 @@ public class Sonic1TitleScreenDataLoader {
         if (tmCached || tmPatterns == null) {
             return;
         }
-        for (int i = 0; i < tmPatterns.length; i++) {
-            gm.cachePatternTexture(tmPatterns[i], TM_PATTERN_BASE + i);
-        }
+        cachePatterns(gm, tmPatterns, TM_PATTERN_BASE);
         tmCached = true;
         LOGGER.info("Cached " + tmPatterns.length + " S1 title TM patterns to GPU");
     }
@@ -286,9 +278,7 @@ public class Sonic1TitleScreenDataLoader {
         if (ghzCached || ghzPatterns == null) {
             return;
         }
-        for (int i = 0; i < ghzPatterns.length; i++) {
-            gm.cachePatternTexture(ghzPatterns[i], GHZ_PATTERN_BASE + i);
-        }
+        cachePatterns(gm, ghzPatterns, GHZ_PATTERN_BASE);
         ghzCached = true;
         LOGGER.info("Cached " + ghzPatterns.length + " S1 GHZ patterns to GPU");
     }
@@ -305,9 +295,7 @@ public class Sonic1TitleScreenDataLoader {
             segaLogoPaletteDirty = false;
         }
         if (!segaLogoCached) {
-            for (int i = 0; i < segaLogoPatterns.length; i++) {
-                gm.cachePatternTexture(segaLogoPatterns[i], SEGA_LOGO_PATTERN_BASE + i);
-            }
+            cachePatterns(gm, segaLogoPatterns, SEGA_LOGO_PATTERN_BASE);
             segaLogoCached = true;
         }
     }
@@ -805,10 +793,6 @@ public class Sonic1TitleScreenDataLoader {
 
     public Pattern[] getSonicPatterns() {
         return sonicPatterns;
-    }
-
-    public Pattern[] getTmPatterns() {
-        return tmPatterns;
     }
 
     public Pattern[] getCreditTextPatterns() {

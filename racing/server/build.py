@@ -6,6 +6,7 @@ Usage:
   python3 racing/server/build.py --skip-engine    # reuse the engine build already in target/
   python3 racing/server/build.py --distribution   # also package target/racing-server/dist/
   target/racing-server/racing-server master --config master.yaml
+  target/racing-server/racing-server stats --config master.yaml [--json]
   target/racing-server/racing-server verifier --master https://host:27900 --registration-token T --rom s3k.gen --data ./verifier-data
   target/racing-server/racing-server load-test --n 256 --duration 30 --mix adversarial
   target/racing-server/racing-server scale-test --rooms 4 --players 256 --duration 10 --warmup 3
@@ -44,6 +45,7 @@ TOOLS = {
     "host-admission": "openggf.racing.server.master.HostAdmissionMain",
     "verifier-enrollment": "openggf.racing.server.master.VerifierEnrollmentMain",
     "official-rooms": "openggf.racing.server.master.OfficialRoomsMain",
+    "stats": "openggf.racing.server.master.RacingStatsMain",
     "moderation": "openggf.racing.server.master.ModerationMain",
     "deployment-smoke": "openggf.racing.server.tools.RacingDeploymentSmokeTool",
     "load-test": "openggf.racing.server.tools.GhostLoadTestTool",

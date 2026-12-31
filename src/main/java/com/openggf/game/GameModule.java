@@ -569,7 +569,7 @@ public interface GameModule {
      * @return the save snapshot provider
      */
     default com.openggf.game.save.SaveSnapshotProvider getSaveSnapshotProvider() {
-        return (reason, ctx) -> java.util.Map.of();
+        return DefaultModuleCallbacks.EMPTY_SAVE;
     }
 
     /**
@@ -792,7 +792,7 @@ public interface GameModule {
      */
     default java.util.function.Function<PlayableEntity, com.openggf.level.objects.AbstractObjectInstance>
             getInvincibilityStarsFactory() {
-        return com.openggf.level.objects.InvincibilityStarsObjectInstance::new;
+        return DefaultModuleCallbacks.INVINCIBILITY_STARS;
     }
 
     /**
@@ -806,7 +806,7 @@ public interface GameModule {
      */
     default java.util.function.BiFunction<AbstractPlayableSprite, ShieldType,
             com.openggf.level.objects.ShieldObjectInstance> getShieldFactory() {
-        return (player, type) -> new com.openggf.level.objects.ShieldObjectInstance(player);
+        return DefaultModuleCallbacks.SHIELD;
     }
 
     /**
@@ -910,6 +910,10 @@ public interface GameModule {
      * Used to expose game-specific singletons (e.g., Sonic1SwitchManager,
      * Sonic2SpecialStageManager) to object code via
      * {@link com.openggf.level.objects.ObjectServices#gameService(Class)}.
+     *
+     * <p>Store reusable callback services in fields. Patch ownership compares the
+     * returned instance with the host's, and even a stateless method reference
+     * can produce a new instance on each lookup (in particular on Android).
      *
      * @param type the service class
      * @param <T>  the service type

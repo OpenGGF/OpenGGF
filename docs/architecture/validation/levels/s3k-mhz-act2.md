@@ -54,6 +54,20 @@ historically; current campaign act certification pending.
 | ROUTE | Headless final grab-wait completion requests FBZ1 with immediate level deactivation. | Direct and incoming representative production routes through all mandatory interactions. |
 | ORACLE | Original audit cites debris/child allocation, directional velocity, flicker and deferred deletion routines; source review identified no further Sonic/Tails feature gap. | Re-run applicable regressions with current evidence and honor trace exclusion. |
 
+## Widescreen boss chase (30 December 2026)
+
+`TestMushroomHillChasePresentation` runs from a positioned Sonic start through
+a forest wrap and requests the escape. At 800 Native it compares all 48
+foreground canopy lines with the first uncovered forest line and checks the
+ordinary foreground below. At 800 Edge it checks the live mask. The bounds
+still move while the background is being restored, until the lock at `$4420`.
+
+The local rendering check covered 352, 400, 528 and 800 Native, 528 and 800
+Edge and both 320 modes. A separate restore just before the wrap repeated
+eight pictures' scroll words at all four wide Native sizes, also with Sonic
+from Sonic 1 at 400 and Sonic 2 at 528. This leaves full-route, character and
+native pixel comparisons open.
+
 ## Scope and evidence limits
 
 Locked-on S3&K ROM, native `FixBugs=0`; Sonic, Tails and Sonic with Tails are the
@@ -2067,3 +2081,16 @@ that must stay idle, and a live owner that enters cooldown when its body
 finishes sinking. The restoring body can only clear its own cap's busy
 flag. The check covers the body and drill, leaving other enemies and
 slot exhaustion to separate checks.
+
+## The pilot’s escape
+
+`loc_76318` (sonic3k.asm:157247-157257) clears status bit 7 when the ship
+turns to escape. The fight remains over. `RobotnikHead4_Index` routes the
+head through `Obj_RobotnikHead3Main` and `Obj_RobotnikHead3End`
+(sonic3k.asm:136312-136315,136271-136295). Frame 3 holds the timer until
+the flag clears, then `Animate_RawNoSST` (sonic3k.asm:177432-177454)
+resumes the two normal frames. `TestMhzEndBossRobotnikShipFlame` checks
+the remaining delay and the next two frames. On the Sonic and Tails
+complete run the pilot has his normal face above the open capsule in
+BizHawk and in the repaired 320×224 and 400×224 views. Other rosters and
+the rest of the flight have no new pixel coverage.

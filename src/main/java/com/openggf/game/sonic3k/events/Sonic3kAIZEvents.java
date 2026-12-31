@@ -21,7 +21,6 @@ import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
-import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.Sonic3kLoadBootstrap;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
@@ -539,16 +538,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     private static final int[] POST_FIRE_LINE4_WORDS = {
             0x08EE, 0x00AA, 0x008E, 0x004E, 0x002E, 0x000C
     };
-    private static volatile PendingFireSequence pendingFireSequence;
-
-    /**
-     * Resets all static/global state held by this class.
-     * Called from {@link Sonic3kLevelEventManager#resetState()} to prevent
-     * fire wall handoff data from leaking across level loads and test iterations.
-     */
-    public static void resetGlobalState() {
-        pendingFireSequence = null;
-    }
 
     private int fireOverlayTileCount;
 
@@ -600,18 +589,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         }
     }
 
-    private record PendingFireSequence(
-            FireSequencePhase phase,
-            int fireBgCopyFixed,
-            int fireRiseSpeed,
-            int fireWavePhase,
-            int fireTransitionFrames,
-            int firePhaseFrames,
-            int fireMusicRestoreTimer,
-            boolean mutationRequested,
-            boolean act2WaitFireDrawActive) {
-    }
-
     public Sonic3kAIZEvents(Sonic3kLoadBootstrap bootstrap) {
         this(bootstrap, null);
     }
@@ -623,6 +600,11 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
 
     @Override
     public void init(int act) {
+        init(act, null);
+    }
+
+    /** Only the outgoing Act 1 handler can supply the fire during the synchronous reload. */
+    public void init(int act, Sonic3kAIZEvents previous) {
         super.init(act);
         introSpawned = false;
         introMinXLocked = false;
@@ -698,12 +680,12 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         act2WaitFireDrawActive = false;
         fireSequencePhase = FireSequencePhase.INACTIVE;
         fireOverlayTileCount = 0;
-        if (act == 0) {
-            pendingFireSequence = null;
-        } else {
+        if (act != 0) {
             setTransitionControlLock(false);
         }
-        restorePendingFireSequenceIfPresent(act);
+        if (act == 1) {
+            initAct2Fire(previous);
+        }
         if (act == 0) {
             AizPlaneIntroInstance.resetIntroPhaseState();
             AizHollowTreeObjectInstance.resetTreeRevealCounter();
@@ -776,6 +758,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         }
         fireMusicRestoreTimer--;
         if (fireMusicRestoreTimer < 0) {
+            eventManager().selectCurrentMusic(levelManager().getApparentLevelMusicId());
             int levelMusicId = S3kLevelMusicRestore.resolve(
                     levelManager().getApparentLevelMusicId(), spriteManager().getMainPlayable());
             if (levelMusicId >= 0) {
@@ -1645,7 +1628,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
                     if (firePhaseFrames >= FIRE_REDRAW_FRAMES) {
                         fireSequencePhase = FireSequencePhase.COMPLETE;
                         postFireHazeActive = true;
-                        pendingFireSequence = null;
                         setTransitionControlLock(false);
                     }
                 }
@@ -3041,25 +3023,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         if (!fireTransitionMutationRequested) {
             applyFireTransitionMutation();
         }
-        // ROM AIZ1BGE_Finish does NOT touch Camera_Y_pos_BG_copy across the reload:
-        // AIZ1_FireRise keeps ramping it through the Kos wait and straight into the
-        // AIZ2 background chain (sonic3k.asm:104773-104821). AIZ2BGE_WaitFire's
-        // re-seat to $180 + (bgY & $7F) is the only thing that brings it back into
-        // the fire zone, so the ramp must stay continuous here — the residue it
-        // carries across the reload is exactly what decides the release pass.
-        // ROM also seeds Draw_delayed_rowcount = $F immediately before clearing
-        // Events_routine_bg (sonic3k.asm:104820-104821); firePhaseFrames carries
-        // that counter through AIZ2BGE_FireRedraw.
-        pendingFireSequence = new PendingFireSequence(
-                FireSequencePhase.AIZ2_FIRE_REDRAW,
-                fireBgCopyFixed,
-                fireRiseSpeed,
-                fireWavePhase,
-                fireTransitionFrames,
-                AIZ2_FIRE_REDRAW_ROWCOUNT,
-                fireMusicRestoreTimer,
-                fireTransitionMutationRequested,
-                false);
         persistTransitionCheckpoint();
         SessionSaveRequests.requestCurrentSessionSave(SaveReason.PROGRESSION_SAVE);
         LevelManager levelManager = levelManager();
@@ -3226,40 +3189,34 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         }
     }
 
-    private void restorePendingFireSequenceIfPresent(int act) {
-        if (act != 1) {
-            return;
-        }
-        PendingFireSequence pending = pendingFireSequence;
-        if (pending == null) {
-            // No pending fire sequence: AIZ2 was loaded without a queued fire
-            // continuation.  This covers direct AIZ2 entry (level select,
-            // starpost respawn from a saved AIZ2 starpost) AND the trace's
-            // reload-resume path.  ROM does NOT mark all of these as
-            // post-miniboss — only the ones that set Apparent_zone_and_act = $0001
+    private void initAct2Fire(Sonic3kAIZEvents previous) {
+        if (previous == null || !previous.act2TransitionRequested) {
+            // Direct entry, starpost respawn and trace reload-resume all start
+            // with haze. Apparent_zone_and_act still owns the miniboss gate:
             // LevelSelect_StartZone (sonic3k.asm:10255-10262) and
-            // Load_Starpost_Settings (sonic3k.asm:61800-61820) own those entries.
-            // The miniboss-skip gate now reads LevelManager.getApparentAct(),
-            // which mirrors ROM's Apparent_zone_and_act, so we no longer
-            // need a heuristic boolean here.  postFireHazeActive stays true
-            // because the visual haze is the same in both direct-entry and
-            // post-fire-transition cases.
+            // Load_Starpost_Settings (sonic3k.asm:61800-61820).
             postFireHazeActive = true;
             return;
         }
 
-        fireSequencePhase = pending.phase();
-        fireBgCopyFixed = pending.fireBgCopyFixed();
-        fireRiseSpeed = pending.fireRiseSpeed();
-        fireWavePhase = pending.fireWavePhase();
-        fireTransitionFrames = pending.fireTransitionFrames();
-        firePhaseFrames = pending.firePhaseFrames();
-        fireMusicRestoreTimer = pending.fireMusicRestoreTimer();
-        fireTransitionMutationRequested = pending.mutationRequested();
-        act2WaitFireDrawActive = pending.act2WaitFireDrawActive();
+        // ROM AIZ1BGE_Finish does NOT touch Camera_Y_pos_BG_copy across the reload:
+        // AIZ1_FireRise keeps ramping it through the Kos wait and straight into the
+        // AIZ2 background chain (sonic3k.asm:104773-104821). AIZ2BGE_WaitFire's
+        // re-seat to $180 + (bgY & $7F) is the only thing that brings it back into
+        // the fire zone, so the ramp must stay continuous here — the residue it
+        // carries across the reload is exactly what decides the release pass.
+        // ROM also seeds Draw_delayed_rowcount = $F immediately before clearing
+        // Events_routine_bg (sonic3k.asm:104820-104821); firePhaseFrames carries
+        // that counter through AIZ2BGE_FireRedraw.
+        fireSequencePhase = FireSequencePhase.AIZ2_FIRE_REDRAW;
+        fireBgCopyFixed = previous.fireBgCopyFixed;
+        fireRiseSpeed = previous.fireRiseSpeed;
+        fireWavePhase = previous.fireWavePhase;
+        fireTransitionFrames = previous.fireTransitionFrames;
+        firePhaseFrames = AIZ2_FIRE_REDRAW_ROWCOUNT;
+        fireMusicRestoreTimer = previous.fireMusicRestoreTimer;
+        fireTransitionMutationRequested = previous.fireTransitionMutationRequested;
         postFireHazeActive = false;
-        act2TransitionRequested = false;
-        setTransitionControlLock(false);
         // The ROM keeps the fire tiles resident in VDP memory across Load_Level.
         // The engine's host-level recreation reapplies the already-prepared ROM
         // payload in the seamless mutation; it must not enqueue another job.
