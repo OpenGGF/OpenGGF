@@ -59,6 +59,7 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
     private int drownAnimId = -1;
     private int airAnimId;
     // Balance animations (ROM s2.asm:36246-36373)
+    private boolean mirrorForwardBalance;
     private int balanceAnimId = -1;   // 0x06 - facing toward edge, safe distance
     private int balance2AnimId = -1;  // 0x0C - facing toward edge, closer to falling
     private int balance3AnimId = -1;  // 0x1D - facing away from edge, safe distance
@@ -165,6 +166,16 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
     public ScriptedVelocityAnimationProfile setDrownAnimId(AnimationId id) { return setDrownAnimId(id.id()); }
     public ScriptedVelocityAnimationProfile setAirAnimId(int airAnimId) { this.airAnimId = airAnimId; return this; }
     public ScriptedVelocityAnimationProfile setAirAnimId(AnimationId id) { return setAirAnimId(id.id()); }
+
+    /** Only for borrowed art that substitutes its forward wobble for the backwards pose. */
+    public void mirrorForwardBalanceWhenFacingAway() {
+        mirrorForwardBalance = true;
+    }
+
+    public boolean mirrorsBalance(int animationId) {
+        return mirrorForwardBalance && animationId == balance3AnimId;
+    }
+
     public ScriptedVelocityAnimationProfile setBalanceAnimId(int balanceAnimId) { this.balanceAnimId = balanceAnimId; return this; }
     public ScriptedVelocityAnimationProfile setBalanceAnimId(AnimationId id) { return setBalanceAnimId(id.id()); }
     public ScriptedVelocityAnimationProfile setBalance2AnimId(int balance2AnimId) { this.balance2AnimId = balance2AnimId; return this; }
@@ -864,6 +875,7 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
         copy.slideAnimId = this.slideAnimId;
         copy.drownAnimId = this.drownAnimId;
         copy.airAnimId = this.airAnimId;
+        copy.mirrorForwardBalance = this.mirrorForwardBalance;
         copy.balanceAnimId = this.balanceAnimId;
         copy.balance2AnimId = this.balance2AnimId;
         copy.balance3AnimId = this.balance3AnimId;

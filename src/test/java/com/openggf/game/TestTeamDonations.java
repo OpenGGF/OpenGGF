@@ -42,6 +42,7 @@ import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.managers.SpinDashState;
@@ -1280,6 +1281,36 @@ class TestTeamDonations {
         fixture.stepIdleFrames(5);
         assertFalse(SpinDashState.isCharging(sonic));
         assertTrue(level.getObjectManager().isRemembered(monitor), "release breaks the monitor");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"s3k, 12, 6", "s1, 6, 6", "scd, 6, 50"})
+    @RequiresRom(SonicGame.SONIC_2)
+    void borrowedBalanceFacesTheDrop(String donor, int precarious, int backwards) throws Exception {
+        if (donor.equals("scd")) CdTestMedia.usaCue();
+        var sonic = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), donor).sprite();
+        assertEquals(GameId.S2, GameServices.module().getGameId());
+        assertEquals(donor, sonic.currentCrossGameFeatures().getDonorGameId());
+        sonic.setAir(false);
+        // At a left edge only state 3 still faces right. Movement turns Sonic before state 4.
+        for (int state : new int[]{1, 3, 4, 2}) {
+            var facing = state == 3 ? Direction.RIGHT : Direction.LEFT;
+            sonic.setDirection(facing);
+            sonic.setBalanceState(state);
+            int script = switch (state) {
+                case 1 -> 6;
+                case 3 -> backwards;
+                default -> precarious;
+            };
+            var poses = sonic.getAnimationSet().getScript(script).frames();
+            for (int tick = 0; tick < 48; tick++) {
+                sonic.getAnimationManager().update(tick);
+                int frame = PlayableSpriteInternalAccess.drawnMappingFrame(sonic);
+                assertTrue(poses.contains(frame), () -> "state " + state + " drew " + frame + " outside " + poses);
+                assertEquals(state != 3 || backwards == 6, sonic.getRenderHFlip(), "state " + state);
+                assertEquals(facing, sonic.getDirection());
+            }
+        }
     }
 
     @Test

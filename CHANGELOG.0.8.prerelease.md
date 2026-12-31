@@ -8,6 +8,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Borrow Sonic from **Sonic 3 & Knuckles** in **Sonic 2** or **Sonic CD**
+  and he now wobbles at a ledge instead of tumbling on the spot when he’s
+  facing away from the drop. Thanks to SuperSpongy for spotting this!
 - In **Boss Rush**, you can now see Knuckles in front of the waterfall
   when he fights EggRobo in **Angel Island Act 2**.
   Thanks to SonicTheHedgehog for reporting this!

@@ -370,6 +370,10 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                     : donorCapabilities;
             ScriptedVelocityAnimationProfile translated = AnimationTranslator.translate(
                     characterCaps, donorProfile, donorArt.animationSet());
+            if (archetype != null && characterCaps.getAnimationFallbacks().get(CanonicalAnimation.BALANCE3)
+                    == CanonicalAnimation.BALANCE) {
+                translated.mirrorForwardBalanceWhenFacingAway();
+            }
             if (hostedDonor != null) {
                 translated.setPushUsesWalkSpecialHandler(donorProfile.isPushUsesWalkSpecialHandler());
             }
