@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.objects.bosses;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.level.objects.ObjectAnimationState;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.graphics.GLCommand;
@@ -37,10 +38,7 @@ public class CPZBossRobotnik extends AbstractObjectInstance implements RewindRec
         this.y = spawn.y();
         this.renderFlags = spawn.renderFlags();
         this.anim = 1;
-        this.mappingFrame = 0;
-        this.animationState = new ObjectAnimationState(
-                CPZBossAnimations.getEggpodAnimations(), anim, mappingFrame);
-        animate();  // Initialize mappingFrame to correct first frame for this anim
+        this.mappingFrame = 1;
     }
 
     @Override
@@ -70,20 +68,32 @@ public class CPZBossRobotnik extends AbstractObjectInstance implements RewindRec
         y = mainBoss.getY();
         renderFlags = mainBoss.getRenderFlags();
 
-        // Check if boss just got hit
+        // Obj5D_Robotnik (s2.asm:63091-63111) checks both players after
+        // the hit, so laughing can interrupt even a newly selected hurt pose.
+        boolean racing = GameplayRunRouting.usesPublishedRacingBehaviour(services());
+        if (animationState == null) {
+            animationState = new ObjectAnimationState(CPZBossAnimations.getEggpodAnimations(), anim, mappingFrame);
+            // Published races also counted the construction frame towards the first normal pose.
+            if (racing) animatePublishedFace();
+        }
         if (mainBoss.isInvulnerable() && mainBoss.getInvulnerabilityTimer() == mainBoss.getInvulnerabilityDuration() - 1) {
-            anim = 2; // Hurt face
+            setAnim(2);
+        }
+        if (racing ? player != null && player.isHurt()
+                : Sonic2BossAnimation.anyPlayerHurt(services(), player)) {
+            setAnim(3);
         }
 
-        // Check if player is hurt (laugh)
-        if (player != null && player.isHurt()) {
-            anim = 3;
+        if (racing) {
+            animatePublishedFace();
+        } else {
+            // Let $FD select normal without reapplying the old ID every tick.
+            animationState.updateNativeSprite(() -> {});
+            mappingFrame = animationState.getMappingFrame();
         }
-
-        animate();
     }
 
-    private void animate() {
+    private void animatePublishedFace() {
         animationState.setAnimId(anim);
         animationState.update();
         mappingFrame = animationState.getMappingFrame();
