@@ -33,7 +33,7 @@ final class DisplayDriverDiagnostics {
     static void reportCurrent(Logger log, DisplayHotkeyToasts toasts) {
         String version = glGetString(GL_VERSION);
         String renderer = glGetString(GL_RENDERER);
-        card = renderer + ", OpenGL " + version;
+        if (renderer != null && version != null) card = renderer + ", " + version;
         log.info(() -> "OpenGL " + version + " on " + renderer
                 + ", shader target " + ShaderLoader.versionHeader().lines().findFirst().orElseThrow());
         warnIfAffected(System.getProperty("os.name"), renderer, version, log::warning, toasts);
