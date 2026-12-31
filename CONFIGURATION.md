@@ -1461,7 +1461,9 @@ key. The sixteen debug-overlay toggles
 on their bare key with any modifier held — a modifier is usually held for an
 unrelated reason, and player two's jump defaults to right Shift — but stand aside
 for the frame a chord bound to the *same* key is satisfied, which is what stops
-the `SHIFT+O` capture default toggling the object-debug overlay. Binding
+the `SHIFT+O` capture default toggling the object-debug overlay. The exception is
+`F12`: on its own it takes a screenshot, so the art viewer needs left Shift+`F12`.
+Binding
 `capture.toggleKey` to one of these keys with no modifier makes both fire on the
 same keystroke.
 
@@ -1597,7 +1599,7 @@ for the game-specific tools.
 | `SPECIAL_STAGE_KEY` | `debug.keys.specialStage` | `258` | Tab | Enter / exit Special Stage mode (debug). |
 | `SPECIAL_STAGE_COMPLETE_KEY` | `debug.keys.specialStageComplete` | `269` | End | Complete the current Special Stage and award the emerald. |
 | `SPECIAL_STAGE_FAIL_KEY` | `debug.keys.specialStageFail` | `261` | Delete | Fail the current Special Stage without awarding the emerald. |
-| `SPECIAL_STAGE_SPRITE_DEBUG_KEY` | `debug.keys.specialStageSpriteDebug` | `301` | F12 | Toggle the Special Stage sprite debug viewer. |
+| `SPECIAL_STAGE_SPRITE_DEBUG_KEY` | `debug.keys.specialStageSpriteDebug` | `301` | F12 | Toggle the Special Stage sprite debug viewer. While this is F12, hold left Shift too, because F12 on its own takes a screenshot. |
 | `SPECIAL_STAGE_PLANE_DEBUG_KEY` | `debug.keys.specialStagePlaneDebug` | `292` | F3 | Cycle Special Stage plane visibility debug modes. |
 
 ---

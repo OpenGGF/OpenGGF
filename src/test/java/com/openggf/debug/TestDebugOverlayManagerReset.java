@@ -80,16 +80,40 @@ public class TestDebugOverlayManagerReset {
     }
 
     @Test
+    public void f12TakesAPictureOrOpensTheArtViewerButNeverBoth() {
+        DebugOverlayManager manager = DebugOverlayManager.getInstance();
+        for (boolean debugTools : new boolean[] {false, true}) {
+            for (int shift : new int[] {0, GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT}) {
+                manager.resetState();
+                InputHandler input = new InputHandler();
+                if (shift != 0) input.handleKeyEvent(shift, GLFW.GLFW_PRESS);
+                input.handleKeyEvent(GLFW.GLFW_KEY_F12, GLFW.GLFW_PRESS);
+
+                manager.updateInput(input, debugTools);
+
+                // Right Shift is player two's jump, so it must not turn a picture into a debug view.
+                boolean viewer = debugTools && shift == GLFW.GLFW_KEY_LEFT_SHIFT;
+                assertEquals(viewer, manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER));
+                assertEquals(!viewer, ScreenshotKey.screenshotPressed(input, debugTools));
+                input.update();
+                assertFalse(ScreenshotKey.screenshotPressed(input, debugTools), "one picture for each press");
+            }
+        }
+        manager.resetState();
+    }
+
+    @Test
     public void updateInputIgnoresToggleKeysWhenDebugShortcutsAreDisabled() {
         DebugOverlayManager manager = DebugOverlayManager.getInstance();
         manager.resetState();
         InputHandler input = new InputHandler();
+        input.handleKeyEvent(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_PRESS);
         input.handleKeyEvent(GLFW.GLFW_KEY_F12, GLFW.GLFW_PRESS);
 
         manager.updateInput(input, false);
 
         assertFalse(manager.isEnabled(DebugOverlayToggle.OBJECT_ART_VIEWER),
-                "F12 must not enable the art viewer when debug shortcuts are disabled");
+                "Shift+F12 must not enable the art viewer when debug shortcuts are disabled");
         manager.resetState();
     }
 
