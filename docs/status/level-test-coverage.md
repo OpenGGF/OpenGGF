@@ -449,6 +449,13 @@ capsule checker rewind, landing lift and hit-flash collision restore. The
 records the remaining campaign comparisons. Continuous run-chain replay,
 whole-route rewind and additional viewport and team combinations remain open.
 
+S2 Casino Night Act 2 has focused face coverage in
+`TestCNZBossArtAndAnimation`. It checks the delayed first hit, later hits,
+lead and extra partner damage, rewind and forward playback during a laugh,
+the burnt face through takeoff and the published racing animation. The
+400-pixel solo capture exercises contact and defeat. Other widths, donor
+routes and a full team fight with rewind remain open.
+
 S2 Emerald Hill Act 2 has separate Stageplay pose coverage.
 `TestStageplayObjectCastRom` captures all seven managed boss parts including
 the off-camera drill, checks the visual proxy and seeks away and back.

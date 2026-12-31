@@ -8,6 +8,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 2**’s **Casino Night** boss fight, Eggman winces when you hit
+  him, laughs when you or a partner get hurt and looks singed as his ship
+  explodes. He still takes a while to notice the first hit, just like on
+  the Mega Drive. Thanks to MILES for spotting this!
+
 - In **Sonic 3 & Knuckles**, you can now see the explosions when you break
   the giant robot’s fingers in **Death Egg** and when you beat it. Thanks
   to MILES for spotting the missing finger explosions! We also fixed missing
