@@ -18,6 +18,8 @@ import static com.openggf.platform.gl.GL.*;
 final class NativeSpriteOwnership implements AutoCloseable {
     private static final Logger LOGGER = Logger.getLogger(NativeSpriteOwnership.class.getName());
     private static final int GL_DEPTH = 0x1801;
+    private static final int GL_OUT_OF_MEMORY = 0x505;
+    private static final int GL_CONTEXT_LOST = 0x507;
     /** One line for each kind of error; a repeating one would otherwise fill the log. */
     private static final Set<Integer> earlierErrorsLogged = new HashSet<>();
 
@@ -214,10 +216,15 @@ final class NativeSpriteOwnership implements AutoCloseable {
     /**
      * GL keeps an error until somebody asks for it, so without this the checks below
      * blame, and stop the game for, whatever an unrelated earlier call left behind.
-     * A lost context can report errors for ever, hence the limit.
+     * GL ignored the call that failed, so drawing can go on. Running out of memory or
+     * losing the context is different: what is on the card is no longer known.
+     * The limit stops a broken driver from holding the game here for ever.
      */
     private static void logEarlierErrors() {
         for (int count = 0, error; count < 8 && (error = glGetError()) != GL_NO_ERROR; count++) {
+            if (error == GL_OUT_OF_MEMORY || error == GL_CONTEXT_LOST) {
+                throw new IllegalStateException("before the native sprite pass: GL error 0x" + Integer.toHexString(error));
+            }
             if (earlierErrorsLogged.add(error)) {
                 LOGGER.warning("A graphics call before this sprite pass failed: GL error 0x"
                         + Integer.toHexString(error));
