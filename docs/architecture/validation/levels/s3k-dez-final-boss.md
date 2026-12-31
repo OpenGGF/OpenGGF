@@ -970,3 +970,17 @@ for both Robotnik and Egg Robo. It checks when the ship can take damage,
 when it returns and when it leaves at the end. The width cases cover
 320, 352, 400, 528 and 800 pixels, including a published race at 800.
 See the [widescreen exception](../../../S3K_KNOWN_DISCREPANCIES.md#death-egg-escape-ship-on-widescreen).
+
+## Chest laser
+
+At the chest, loc_80058 (sonic3k.asm:171312-171322) sets the layout base to
+`$6C0` and the robot’s X to camera X minus `$40`. That gives a Plane A origin
+of `$700` at sub_5A76C (sonic3k.asm:120637-120656). The native picture ends
+at `$840`. Setup_TileColumnDraw (sonic3k.asm:102732-102746) wraps the
+destination at `$800` while Get_LevelChunkColumn (sonic3k.asm:102836-102850)
+still reads the next layout column. The four laser patterns therefore
+continue beyond the robot’s 512-pixel window.
+
+`TestDezFinalBeam` checks the tiles from the wrap to the right edge and
+the last dangerous and first safe positions at 320 and 800 pixels. See
+the [widescreen damage rule](../../../S3K_KNOWN_DISCREPANCIES.md#death-egg-chest-laser-on-widescreen).
