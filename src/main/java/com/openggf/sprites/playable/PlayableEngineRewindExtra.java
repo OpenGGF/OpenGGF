@@ -6,7 +6,7 @@ import com.openggf.sprites.managers.SpinDashState;
 /** Engine payload only; the exported player extra and creator subclass payload remain independent. */
 record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShield,
                                 NativePlayerSpeedWords.Snapshot nativeSpeedWords,
-                                boolean timedDashReleased,
+                                boolean timedDashReleased, int dropDashProgress,
                                 boolean controllerCopyLocked,
                                 RespawnEntryState respawnEntry,
                                 int ctrl2Held, int ctrl2Pressed)
@@ -23,14 +23,15 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
                                              PendingInstaShieldRewindExtra pending) {
         var words = player.nativeSpeedPolicy() != null ? player.nativeSpeedWords.capture() : null;
         boolean released = SpinDashState.releasedTimedDash(player);
+        int dropDash = SpinDashState.dropDashProgress(player);
         boolean copyLocked = player.controller.retainsLockedControllerInput();
         var cpu = player.getCpuController();
         RespawnEntryState respawnEntry = captureRespawnEntry(cpu);
         int held = cpu == null ? 0 : cpu.getDiagnosticGeneratedHeldInput();
         int pressed = cpu == null ? 0 : cpu.getDiagnosticGeneratedPressedInput();
-        return pending == null && words == null && !released && !copyLocked && respawnEntry == null
+        return pending == null && words == null && !released && dropDash == 0 && !copyLocked && respawnEntry == null
                 && held == 0 && pressed == 0 ? null
-                : new PlayableEngineRewindExtra(pending, words, released, copyLocked, respawnEntry, held, pressed);
+                : new PlayableEngineRewindExtra(pending, words, released, dropDash, copyLocked, respawnEntry, held, pressed);
     }
 
     static ObjectSubclassRewindExtra pending(ObjectSubclassRewindExtra extra) {
@@ -42,6 +43,8 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
                 && extra instanceof PlayableEngineRewindExtra engine ? engine.nativeSpeedWords() : null);
         SpinDashState.restoreTimedRelease(player,
                 extra instanceof PlayableEngineRewindExtra engine && engine.timedDashReleased());
+        SpinDashState.restoreDropDash(player,
+                extra instanceof PlayableEngineRewindExtra engine ? engine.dropDashProgress() : 0);
         player.controller.restoreControllerCopyLock(
                 extra instanceof PlayableEngineRewindExtra engine && engine.controllerCopyLocked());
         var cpu = player.getCpuController();

@@ -240,6 +240,20 @@ The first card leads. The others follow in order. Use **Advanced** to move
 a player earlier or later, or remove them. Back from the team page cancels
 your edits.
 
+On Sonic's card, use **Special move** to choose what happens after a jump.
+Choose **Done**, then **Save changes**. Two Sonics can have different moves.
+In Heroes mode, the choice follows the character when you switch leaders.
+
+- **Default** keeps the jump ability from **Advanced**.
+- **Insta-Shield** uses Sonic 3&K. Release Jump and press it again in the air.
+- **Drop Dash** charges when you hold action **A** after takeoff. Listen for
+  the spin, then keep holding A until you land. Release early to cancel.
+  You can jump with B or C and switch to A in midair.
+- **Homing Attack** looks for a nearby target. Release Jump and press it again
+  to strike. With no target in reach, Sonic dashes forward.
+
+You can also mix features from different games.
+
 - **Advanced** changes the selected player's sprites, moves or sounds. For
   example, keep Tails' Sonic 2 sprites and choose Sonic 3&K moves for flight.
   The charge and Insta-Shield choices follow Moves until you change them.

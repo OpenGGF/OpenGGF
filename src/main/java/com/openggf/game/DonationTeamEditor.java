@@ -502,8 +502,9 @@ final class DonationTeamEditor {
             case INSTA_SHIELD -> UiMessages.text("launch.team.shield_hint");
             case HOMING_ATTACK -> UiMessages.text("launch.team.homing_hint");
             case DROP_DASH -> {
-                String key = lastInput == null || slot > 1 ? "A"
-                        : ButtonPrompts.label(lastInput, slot, ButtonPrompts.Button.A).orElse("A");
+                // Heroes changes the leader, not the controller that leads the team.
+                String key = lastInput == null ? "A"
+                        : ButtonPrompts.label(lastInput, 0, ButtonPrompts.Button.A).orElse("A");
                 yield UiMessages.text("launch.team.drop_dash_hint", Map.of("key", key));
             }
         };

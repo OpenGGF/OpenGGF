@@ -7,6 +7,10 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- In **Game Setup → Team**, choose **Special move** on Sonic's card. Keep
+  the usual move, choose Insta-Shield or Homing Attack, or try Drop Dash.
+  Hold A after jumping to hear the spin and roll forward when you land.
+  Let go before landing to cancel.
 - In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and
   Knuckles to the cartridge’s own Special Stages to earn Chaos Emeralds.
 - Both players can bind **X, Y and Z** in **Settings > Controls**. Mods can use

@@ -171,6 +171,7 @@ rewind:
 crossGame:
   enabled: false   # Enable cross-game feature donation (e.g. S2 sprites in S1)
   source: "s2"   # Pick a donor game or "custom" for individual choices
+  # A Sonic slot can add +special=drop_dash, +special=homing_attack or +special=insta_shield.
   donations: ""   # One source per player, e.g. "s2,s3k" or "s1+sprites=s2;steer=scd"
 
 # ── Launch Profiles ──

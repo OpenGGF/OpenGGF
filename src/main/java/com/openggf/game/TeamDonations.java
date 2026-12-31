@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.audio.AudioManager;
+import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.GameSound;
 import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.rules.GameRules;
@@ -76,6 +77,16 @@ record TeamDonations(DonationPlan plan, Map<GameId, CrossGameFeatureProvider> so
             case INSTA_SHIELD -> member.instaShield();
             default -> member.moves();
         });
-        return fallback != null && fallback != selected && fallback.playSourceSound(audio, sound);
+        if (fallback != null && fallback != selected && fallback.playSourceSound(audio, sound)) return true;
+        // Some hosts have a roll but no spin dash. Keep the original release event for
+        // observers, and use that roll only if neither the host nor a donor has the cue.
+        if (sound == GameSound.SPINDASH_RELEASE && !hostSounds.containsKey(sound)
+                && (member.specialMove() == DonationPlan.SpecialMove.DROP_DASH
+                    || member.specialMove() == DonationPlan.SpecialMove.HOMING_ATTACK)
+                && hostSounds.containsKey(GameSound.ROLLING)) {
+            AudioManagerInternalAccess.playObservedAbilitySound(audio, GameSound.ROLLING);
+            return true;
+        }
+        return false;
     }
 }

@@ -3,12 +3,15 @@ package com.openggf.game;
 import com.openggf.GameLoop;
 import com.openggf.InputBindingFactory;
 import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.audio.GameSound;
 import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.audio.rewind.AudioCommand;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.control.InputActionMasks;
 import com.openggf.control.InputHandler;
 import com.openggf.data.RomGame;
 import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.game.dataselect.DataSelectSessionController;
 import com.openggf.game.dataselect.NativeDataSelectLaunchFlow;
 import com.openggf.game.launch.DonationPlan;
@@ -948,6 +951,190 @@ class TestTeamDonations {
             assertSame(host.camera(), body.getGameRules().camera());
         }
         fixture.stepIdleFrames(12);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @RequiresRom(SonicGame.SONIC_2)
+    void dropDashUsesHeldAAndOneReleaseOnTheLandingInEitherDirection(boolean left) {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s2+special=drop_dash");
+        var player = fixture.sprite();
+        fixture.stepIdleFrames(30);
+        for (int i = 0; i < 5; i++) fixture.stepFrame(false, false, left, !left, false);
+        try (var cues = AudioManagerInternalAccess.prepareMovementAudio(GameServices.audio(), () -> player)) {
+            fixture.stepFrame(false, false, false, false, true);
+            assertTrue(player.isJumping());
+            assertNotEquals(GameSound.ROLLING, cues.localSound(), "the jump itself cannot charge");
+            int charged = 0, released = 0;
+            for (int frame = 1; player.getAir() && frame <= 100; frame++) {
+                cues.beginStep();
+                fixture.stepFrame(false, false, false, false, true);
+                if (cues.localSound() == GameSound.ROLLING) {
+                    assertTrue(player.getAir());
+                    assertEquals(12, frame);
+                    charged++;
+                }
+                if (cues.localSound() == GameSound.SPINDASH_RELEASE) {
+                    assertFalse(player.getAir());
+                    released++;
+                }
+            }
+            assertEquals(1, charged);
+            assertEquals(1, released);
+            assertTrue(player.getRolling());
+            assertFalse(SpinDashState.isCharging(player));
+            int expected = (left ? -1 : 1) * player.getGameRules().playerCapability().spindashSpeedTable()[0];
+            assertEquals(expected, player.getGSpeed());
+            int x = player.getCentreX();
+            cues.beginStep();
+            fixture.stepFrame(false, false, false, false, true);
+            assertTrue(left ? player.getCentreX() < x : player.getCentreX() > x);
+            assertNotEquals(GameSound.SPINDASH_RELEASE, cues.localSound());
+        }
+    }
+
+    @Test
+    void dropDashOnANativeTeamRestoresTheHoldOnRewindAndCancelsOnRelease() {
+        var fixture = boot(List.of("sonic"), "s1+special=drop_dash");
+        fixture.stepIdleFrames(30);
+        var player = fixture.sprite();
+        for (int i = 0; i < 16; i++) fixture.stepFrame(false, false, false, false, true);
+        assertTrue(player.getAir());
+        var charged = player.captureRewindState();
+        fixture.stepIdleFrames(80);
+        assertFalse(player.getAir());
+        assertFalse(player.getRolling());
+        assertEquals(0, player.getGSpeed());
+        player.restoreRewindState(charged);
+        for (int i = 0; i < 80 && player.getAir(); i++) fixture.stepFrame(false, false, false, false, true);
+        assertFalse(player.getAir());
+        assertTrue(player.getRolling());
+        assertEquals(0x800, player.getGSpeed(), "no spin dash donor is required");
+    }
+
+    @Test
+    void bAndCKeepTheNativeJumpAndOnlyAHeldAfterTakeoffSelectsTheDash() {
+        var original = recordedJump("s1", InputActionMasks.ACTION_A);
+        assertFalse(original.rolling());
+        // Green Hill starts on a slope. Compare the actual contact point and signed
+        // velocities with Default instead of assuming a vertical jump or zero speed.
+        for (int other : List.of(InputActionMasks.ACTION_B, InputActionMasks.ACTION_C)) {
+            SessionManager.clear();
+            assertEquals(original, recordedJump("s1+special=drop_dash", other));
+        }
+        SessionManager.clear();
+        var switched = recordedJump("s1+special=drop_dash", InputActionMasks.ACTION_A);
+        assertTrue(switched.rolling());
+        assertEquals(0x800, switched.speed());
+    }
+
+    private record Landing(int frame, int x, int y, int speed, boolean rolling) { }
+
+    private Landing recordedJump(String choices, int hold) {
+        var fixture = boot(List.of("sonic"), choices);
+        fixture.stepIdleFrames(30);
+        // Jump on B, then hand the held action to A, B or C without a neutral gap.
+        var frames = java.util.stream.IntStream.range(0, 100)
+                .mapToObj(i -> new Bk2FrameInput(i, AbstractPlayableSprite.INPUT_JUMP,
+                        i < 6 ? InputActionMasks.ACTION_B : hold, false, "held"))
+                .toList();
+        fixture.runner().setBk2Movie(new Bk2Movie(
+                java.nio.file.Path.of("buttons.bk2"), "logkey", Map.of(), frames, 1), 0);
+        var player = fixture.sprite();
+        fixture.stepFrameFromRecording();
+        assertTrue(player.getAir());
+        int frame = 1;
+        while (frame < frames.size() && player.getAir()) {
+            fixture.stepFrameFromRecording();
+            frame++;
+        }
+        assertFalse(player.getAir());
+        return new Landing(frame, player.getCentreX(), player.getCentreY(), player.getGSpeed(), player.getRolling());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"insta_shield", "homing_attack"})
+    void jumpRepressUsesSelectedMoveInGreenHill(String selection) {
+        var fixture = boot(List.of("sonic"), "s1+special=" + selection);
+        var player = fixture.sprite();
+        fixture.stepIdleFrames(30);
+        fixture.stepFrame(false, false, false, false, true);
+        fixture.stepIdleFrames(12);
+        assertTrue(player.isJumping());
+        fixture.stepFrame(false, false, false, false, true);
+        if (selection.equals("insta_shield")) {
+            assertNotNull(player.getInstaShieldObject());
+            assertEquals(1, player.getDoubleJumpFlag());
+            assertFalse(PlayableSpriteInternalAccess.homingAttack(player).capture().spent());
+        } else {
+            // With no enemy in reach the world consumes the dash phase during this very step.
+            assertTrue(PlayableSpriteInternalAccess.homingAttack(player).capture().spent());
+            assertTrue(player.getXSpeed() > 0, "no target, so dash forward");
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void dropDashCanChargeOnARepressWithoutSpendingTheInstaShield() {
+        GameServices.configuration().setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, true);
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic"), "s3k+special=drop_dash");
+        fixture.stepIdleFrames(120);
+        var player = fixture.sprite();
+        fixture.stepFrame(false, false, false, false, true);
+        fixture.stepIdleFrames(5);
+        assertTrue(player.isJumping());
+        for (int i = 0; i < 100 && player.getAir(); i++) {
+            fixture.stepFrame(false, false, false, false, true);
+            assertEquals(0, player.getDoubleJumpFlag());
+        }
+        assertFalse(player.getAir());
+        assertTrue(player.getRolling());
+        assertEquals(player.getGameRules().playerCapability().spindashSpeedTable()[0], Math.abs(player.getGSpeed()));
+    }
+
+    @Test
+    void dropDashFollowsTheCardWhenHeroesSwitchesBetweenTwoSonics() {
+        var fixture = boot(List.of("sonic", "sonic"), "s1,s1+special=drop_dash");
+        fixture.stepIdleFrames(30);
+        var first = GameServices.sprites().getMainPlayable();
+        assertEquals(DonationPlan.SpecialMove.ORIGINAL, CrossGameFeatureInternalAccess.specialMoveFor(first));
+        fixture.gameplayMode().getHeroesMode().requestSwitch(1);
+        fixture.stepIdleFrames(4);
+        var second = GameServices.sprites().getMainPlayable();
+        assertNotSame(first, second);
+        assertEquals(DonationPlan.SpecialMove.DROP_DASH, CrossGameFeatureInternalAccess.specialMoveFor(second));
+        fixture.stepFrame(false, false, false, false, true);
+        assertTrue(second.isJumping());
+        for (int i = 0; i < 100 && second.getAir(); i++) fixture.stepFrame(false, false, false, false, true);
+        assertFalse(second.getAir());
+        assertTrue(second.getRolling());
+        assertEquals(0x800, Math.abs(second.getGSpeed()));
+        assertEquals(DonationPlan.SpecialMove.ORIGINAL, CrossGameFeatureInternalAccess.specialMoveFor(first));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void homingOnTheTeamCardHitsAnEnemyWithoutLeavingAScriptPreviewBehind() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s2+special=homing_attack");
+        var player = fixture.sprite();
+        fixture.stepIdleFrames(30);
+        fixture.stepFrame(false, false, false, false, true);
+        fixture.stepIdleFrames(8);
+        var spawn = new ObjectSpawn(player.getCentreX() + 88, player.getCentreY() - 24,
+                Sonic2ObjectIds.BUZZER, 0, 0, false, 0);
+        var enemy = GameServices.level().getObjectManager().createDynamicObject(() -> new BuzzerBadnikInstance(spawn));
+        fixture.stepIdleFrames(2);
+        int score = player.currentGameState().getScore();
+        assertFalse(enemy.isDestroyed());
+        var attack = PlayableSpriteInternalAccess.homingAttack(player);
+        assertFalse(attack.capture().previewRequested());
+        fixture.stepFrame(false, false, false, false, true);
+        assertTrue(attack.capture().spent());
+        for (int i = 0; i < 18 && !enemy.isDestroyed(); i++) fixture.stepIdleFrames(1);
+        assertTrue(enemy.isDestroyed());
+        assertTrue(player.currentGameState().getScore() > score);
+        assertFalse(player.isHurt());
+        assertFalse(attack.capture().previewRequested());
     }
 
     @Test
