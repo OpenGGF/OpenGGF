@@ -19,8 +19,8 @@ public final class DebugAssistInput {
             }
         }
         return input.isKeyPressed(configuration.getInt(SonicConfiguration.DEBUG_MODE_KEY))
-                || input.isKeyPressedWithoutModifiers(configuration.getInt(
-                SonicConfiguration.DEBUG_LAST_CHECKPOINT_KEY))
+                || ScreenshotKey.debugToolPressed(input, configuration.getInt(
+                SonicConfiguration.DEBUG_LAST_CHECKPOINT_KEY), configuration)
                 || input.isKeyPressed(configuration.getInt(
                 SonicConfiguration.SUPER_SONIC_DEBUG_KEY))
                 || input.isKeyPressed(configuration.getInt(
