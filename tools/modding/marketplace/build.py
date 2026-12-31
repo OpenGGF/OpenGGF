@@ -44,7 +44,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "tools/android"))
 from android_mods import all_mods_projects, excluded_projects, mod_id  # noqa: E402
-from market import GAME_ONLY, HOME as MARKET_HOME  # noqa: E402
+from market import GAME_ONLY, HOME as MARKET_HOME, INDEX, SIGNATURE, TOKEN, sha256  # noqa: E402
 from common import JAR, OUTPUT, jdk, tool  # noqa: E402
 from package_engine import package_engine  # noqa: E402
 from package_mod_dex import MIN_API, package_mod  # noqa: E402
@@ -143,14 +143,20 @@ def stage_creators(approved, folder, work, covers):
     return sources
 
 
+def require_bubblewrap():
+    if not shutil.which("bwrap"):
+        raise SystemExit("Install bubblewrap to build or verify creator mods")
+
+
 def isolated(command, inputs, outputs):
     """Only the listed files and toolchain are visible. No network, host home, credentials or fallback."""
-    # Even a mistakenly broad --keys or --verify path must not expose the signing keys.
-    private = MARKET_HOME / "keys"
+    # A mistaken --keys or --verify must not expose signing or deployment credentials.
     for source, _ in inputs + outputs:
         path = Path(source).resolve()
-        if path.is_relative_to(private) or private.is_relative_to(path):
-            raise SystemExit("Keep the signing keys outside the sandbox")
+        for private in (MARKET_HOME / "keys", TOKEN.parent):
+            if path.is_relative_to(private) or private.is_relative_to(path):
+                raise SystemExit("Keep private credentials outside the sandbox")
+    require_bubblewrap()
     java = Path(shutil.which(jdk("java"))).resolve().parents[1]
     with tempfile.TemporaryDirectory(dir=OUTPUT) as scratch:
         args = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
@@ -184,6 +190,30 @@ def creator_dex(source, target, work):
     converted.rename(target)
 
 
+def check_output(output, packages, covers, ids):
+    """Compare the sandbox's list and files with the read-only inputs, without opening any archive."""
+    if output.is_symlink() or any(p.is_symlink() or not (p.is_dir() or p.is_file()) for p in output.rglob("*")):
+        raise SystemExit("Unexpected link or special file in Marketplace output")
+    feed = output / "feed"
+    index = json.loads((feed / INDEX).read_bytes(), object_pairs_hook=unique)
+    remaining = set(ids)
+    expected = {feed / INDEX, feed / SIGNATURE}
+    for release, official in zip(index["releases"], index["official"], strict=True):
+        name = release["id"]
+        if name not in remaining or official["id"] != name:
+            raise SystemExit(f"{name}: unexpected or repeated Marketplace ID")
+        remaining.remove(name)
+        for source, item, folder in ((packages / f"{name}.jar", release, "packages"),
+                                     (covers / f"{name}.png", official["cover"], "previews")):
+            digest = sha256(source.read_bytes())
+            file = feed / folder / (digest + source.suffix)
+            if item["sha256"] != digest or not file.is_file() or sha256(file.read_bytes()) != digest:
+                raise SystemExit(f"{source.name}: feed differs from the checked input")
+            expected.add(file)
+    if remaining or expected != {p for p in feed.rglob("*") if p.is_file()}:
+        raise SystemExit("Missing or extra Marketplace files")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output", type=Path, required=True, help="folder to create")
@@ -206,8 +236,8 @@ def main():
     projects, data = settings()
     approved = creators(data)
     data["mods"].update(approved)
-    if approved and not shutil.which("bwrap"):
-        raise SystemExit("Install bubblewrap to build or verify creator mods")
+    if approved:
+        require_bubblewrap()
 
     OUTPUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="marketplace-", dir=OUTPUT) as directory:
@@ -245,7 +275,10 @@ def main():
                     keys.mkdir(parents=True, exist_ok=True)
                     outputs.append((keys, keys))
                 isolated(command, [(path, path) for path in inputs], outputs)
-                (Path(staging) / output.name).rename(output)
+                result = Path(staging) / output.name
+                if not args.verify:
+                    check_output(result, packages, covers, data["mods"])
+                result.rename(output)
 
         if args.verify:
             run("verify", args.verify.resolve(), merged, args.list_keys, args.code_keys)

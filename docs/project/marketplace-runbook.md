@@ -126,13 +126,16 @@ to another host later without a new build. A `pages.dev` address can't.
      planned release meets the new minimum engine before publishing.
 5. **Signing computer.** Transfer just the approved `ID/built.jar` and `ID/cover.png` pairs
    into `/private/approved` here. Use the clean checkout from step 4, Linux with Bubblewrap
-   and a dedicated directory for test keys. Supply every listed creator on each build.
+   and a dedicated directory for test keys. Reinstall `openggf-market` from this checkout
+   (step 1 of [First time](#first-time)) so `prepare` checks the credit and authors against
+   every archived revision. Supply every listed creator on each build.
 
        python3 tools/modding/marketplace/build.py --creators /private/approved --output /private/review
 
    The builder checks both hashes before conversion. With creators listed, Bubblewrap
    isolates creator Android conversion, package inspection and installation (including
    `--verify`) from the network and signing keys. A sandbox failure stops the command.
+   Before accepting the result the host checks every package and cover against the inputs.
    Only use reviewed builds. The tools read classes, manifests, pictures and other assets,
    including Ogg through native code. The sandbox does not establish that a mod is safe.
 6. **Signing computer.** Read `review.md` as plain text. Check the authors against the
