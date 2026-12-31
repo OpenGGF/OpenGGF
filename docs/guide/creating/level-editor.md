@@ -295,6 +295,11 @@ You can put several levels in one file and play them in a row.
 3. Add the levels, including the open one, and put them in order.
 4. Save, then choose **Share bundle** in **Projects and files**.
 
+Check that each level has a **Goal sign**. If a sign disappeared in a later level
+of an older Sonic 1 or Sonic 2 bundle, open the project and share the bundle
+again. The editor fixes a single plain sign in the new file and leaves the saved
+levels alone. If the level has several goals, place the **Goal sign** yourself.
+
 After the last level, the player is back where they started the bundle.
 
 ## Where next?

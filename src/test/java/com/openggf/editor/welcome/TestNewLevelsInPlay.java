@@ -18,6 +18,7 @@ import com.openggf.game.internal.StockActs;
 import com.openggf.game.modzone.StockModLevelSettingsProvider;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
+import com.openggf.level.objects.AbstractResultsScreen;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.io.TempDir;
@@ -110,6 +111,10 @@ class TestNewLevelsInPlay {
                         continue;
                     }
                     if (look && template != Template.EMPTY) ground(game, zone, act, template, document);
+                    if (template != Template.EMPTY) {
+                        assertEquals("openggf:authored-goal", document.level().getObjects().getLast().objectKey(),
+                                at + template + " must work in any campaign slot before sharing");
+                    }
                     if (!saysWhatItIs(start, template)) failures.add(at + template + " is not " + start.outcome());
                     if (template == Template.FLAT_GROUND) {
                         var fromPlay = EditorStarterTemplates.build(module, levels.getCurrentLevel(), zone, act, "test", template, "Made");
@@ -258,13 +263,32 @@ class TestNewLevelsInPlay {
                 before = x;
                 if (!seen && GameServices.camera().getX() >= FURTHER) { pictures.add(picture(session)); seen = true; }
                 if (sonic.getDead() || sonic.isHurt()) { outcome = "was hurt at " + x + "," + sonic.getCentreY(); break; }
-                if (x >= goal) { outcome = "finished after " + frame + " frames with " + jumps + " jumps"; break; }
+                if (x >= goal) {
+                    // A stock signpost can retire in a later campaign slot. Reaching
+                    // its coordinates still leaves the player stranded at the edge.
+                    outcome = reachesResults(session)
+                            ? "finished after " + frame + " frames with " + jumps + " jumps"
+                            : "crossed the goal at " + goal + " without reaching results";
+                    break;
+                }
             }
             if (outcome.equals("stuck")) outcome = "stuck at " + sonic.getCentreX() + "," + sonic.getCentreY();
             if (seen) return outcome;
         }
         pictures.add(picture(session));
         return outcome;
+    }
+
+    private static boolean reachesResults(GameplayCaptureSession session) throws Exception {
+        var objects = GameServices.level().getObjectManager();
+        var right = new Bk2FrameInput(0, INPUT_RIGHT, 0, false, "");
+        for (int frame = 0; frame < 600; frame++) {
+            session.step(right);
+            for (var object : objects.getActiveObjects()) {
+                if (object instanceof AbstractResultsScreen && !object.isDestroyed()) return true;
+            }
+        }
+        return false;
     }
 
     private static BufferedImage picture(GameplayCaptureSession session) throws Exception {

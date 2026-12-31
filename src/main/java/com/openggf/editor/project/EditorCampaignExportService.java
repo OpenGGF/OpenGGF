@@ -217,6 +217,7 @@ public final class EditorCampaignExportService {
                         document, staged.assetRoot(), index + 1, request.modId(), trackPlanner, staging);
                 MutableLevel exportLevel = rebindMusicZones(
                         document, staged.assetRoot(), index + 1, request.modId(), trackPlanner, staging);
+                if (index > 0) preserveLoneSignpost(document, exportLevel);
 
                 // Stage any additional tracks attached to this project that override a stock music id.
                 for (EditorProjectMedia.CustomTrack track : document.media().tracks()) {
@@ -366,6 +367,21 @@ public final class EditorCampaignExportService {
         }
         String exportedLocalName = planner.stageTrack(custom, assetRoot, actNumber, staging);
         return new FullLevelExporter.ExportMusic.Track(modId, exportedLocalName);
+    }
+
+    // Older Sonic 1 and 2 starters used the stock sign. In a later campaign
+    // slot the game can retire it before the player arrives. Only upgrade a
+    // sole, plain sign on the export copy. Keep deliberate multi-goal setups.
+    private static void preserveLoneSignpost(EditorProjectDocument document, MutableLevel copy) {
+        var goals = EditorLevelCheck.findGoals(document);
+        if (goals.size() != 1) return;
+        var sign = goals.getFirst();
+        if (sign.objectKey() != null || sign.objectId() != 0x0D || sign.subtype() != 0
+                || sign.renderFlags() != 0 || sign.respawnTracked()) return;
+        var objects = new ArrayList<>(copy.getObjects());
+        objects.set(objects.indexOf(sign), new ObjectSpawn(sign.x(), sign.y(), 0, 0, 0, false,
+                sign.rawYWord(), sign.layoutIndex(), "openggf", EditorLevelCheck.GOAL_SIGN));
+        copy.replaceObjectSpawnsPersisted(objects);
     }
 
     private static MutableLevel rebindMusicZones(

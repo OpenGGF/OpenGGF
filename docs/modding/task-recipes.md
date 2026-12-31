@@ -294,7 +294,7 @@ tests the factories themselves.
 Use the [level editor](../guide/creating/level-editor.md) before you write any code.
 
 1. Make a level and press **F5** (**Playtest from level start**).
-2. Put the goal, `openggf:authored-goal`, where the act should end. The editor doesn't add one for you.
+2. Place the **Goal sign** (`openggf:authored-goal`) where the act should end, or move the one in the template.
 3. Add your saved levels to **Campaign levels** in order, then choose **Export playable campaign**.
 
 That gives you a finished mod without any Java. Every level in the campaign has to use the same game and
