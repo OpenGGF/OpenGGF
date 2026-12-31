@@ -66,6 +66,9 @@ under the matching area heading; see the
 
 ## Mods
 
+- In **Tractor Factor**, you can now use nitro to smash through the spinning
+  spikes in **Green Hill** and the sliding spikes in **Oil Ocean** without
+  crashing the game. Thanks to Amar Aliji for reporting the Green Hill crash!
 - **Putt Putt Paradise**'s title menu no longer makes a drawing call that some
   graphics drivers reject. The leftover error could crash the game as a hole
   started. Clicking away from a mod's screen could leave a similar error. An
