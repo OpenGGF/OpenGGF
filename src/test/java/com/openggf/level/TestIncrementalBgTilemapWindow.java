@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
 import com.openggf.game.ZoneFeatureProvider;
+import com.openggf.game.internal.BackgroundRowLayout;
 import com.openggf.game.sonic2.Sonic2Level;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.soniccd.CdDiscDataSource;
@@ -23,6 +24,7 @@ import com.openggf.level.rings.RingSpriteSheet;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
@@ -936,10 +938,41 @@ public class TestIncrementalBgTilemapWindow {
     }
 
     @Test
+    void repeatsAnIncompleteFinalStripAndFallsBackForUnalignedWidths() {
+        for (int repeat : new int[]{144, 7}) {
+            class StripedLevel extends DelegatingLevel implements BackgroundRowLayout.Repeating {
+                StripedLevel(Level source) { super(source); }
+                @Override public int backgroundRowPeriod(int y, int width) {
+                    return y < 32 ? repeat : 0;
+                }
+            }
+            var striped = new LevelGeometry(new StripedLevel(level),
+                    BG_WIDTH_PX, BG_HEIGHT_PX, BG_WIDTH_PX, BG_CONTIGUOUS_PX, BG_HEIGHT_PX, BLOCK_PX, 8);
+            var plane = new LevelTilemapManager(striped, graphicsManager, null);
+            var window = new LevelTilemapManager(striped, graphicsManager, null);
+            window.setCurrentBgPeriodWidth(BG_WIDTH_PX);
+            ensure(plane, new StubZoneFeatures(false, false));
+            ensure(window, new StubZoneFeatures(true, false));
+            assertArrayEquals(window.getBackgroundTilemapData(), plane.getBackgroundTilemapData(), "strip " + repeat);
+        }
+    }
+
+    @Test
     void cdFullBackgroundPreservesStaticRowsAndReusesDirectColumns() throws Exception {
+        compareCdBackgrounds(List.of(CdStagePayload.R11A, CdStagePayload.R31A,
+                CdStagePayload.R61A, CdStagePayload.R71C));
+    }
+
+    @Test
+    @Tag("exhaustive-audit")
+    void everyCdBackgroundMatchesTheFullWidthWindow() throws Exception {
+        compareCdBackgrounds(List.of(CdStagePayload.values()));
+    }
+
+    private void compareCdBackgrounds(List<CdStagePayload> payloads) throws Exception {
         try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
             var loader = new CdStageLoader(disc);
-            for (var payload : List.of(CdStagePayload.R31A, CdStagePayload.R71C)) {
+            for (var payload : payloads) {
                 int zone = SonicCdZoneRegistry.zoneIndex(payload);
                 var stage = loader.load(payload, zone, false);
                 var layout = LevelGeometry.forLevel(stage);
@@ -956,9 +989,7 @@ public class TestIncrementalBgTilemapWindow {
                 lookups[0] = 0;
                 reference.ensureBackgroundTilemapData(read, new StubZoneFeatures(true, false), zone, null, false);
                 assertArrayEquals(reference.getBackgroundTilemapData(), full.getBackgroundTilemapData(), payload.name());
-                if (payload == CdStagePayload.R71C) {
-                    assertTrue(fullLookups < lookups[0], "repeated blocks should avoid layout reads");
-                }
+                assertTrue(fullLookups < lookups[0], payload + " should reuse repeated blocks");
             }
         }
     }

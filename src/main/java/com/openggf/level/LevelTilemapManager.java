@@ -1335,16 +1335,26 @@ public class LevelTilemapManager {
         return new TilemapData(data, widthTiles, heightTiles);
     }
 
-    // On a complete, unshifted plane a block maps to the same descriptors
-    // wherever it appears. A window, row remap or live workspace can sample
-    // different chunks even when the underlying block is the same.
+    // A complete, unshifted plane can expand each layout block once. Rows
+    // that repeat a prefix can do so after expansion. Arbitrary remaps,
+    // moving windows and live workspaces still resolve each chunk.
     private static boolean regularBackground(BgBuildParams params, Level level, int size) {
         return !params.bgWrap() && !params.bgLinearRowOverflow() && params.xQueryWrapWidthPx() == 0
                 && params.xQueryOffset() == 0 && params.yQueryOffset() == 0
                 && !(level instanceof BackgroundLayoutWorkspace)
-                && (!(level instanceof BackgroundRowLayout rows) || rows.hasDirectBackgroundColumns(params.builtWidthPx()))
                 && size > 0 && size % LevelConstants.CHUNK_WIDTH == 0
-                && params.builtWidthPx() % size == 0 && params.builtHeightPx() % size == 0;
+                && params.builtWidthPx() % size == 0 && params.builtHeightPx() % size == 0
+                && regularBackgroundRows(params, level);
+    }
+
+    private static boolean regularBackgroundRows(BgBuildParams params, Level level) {
+        if (!(level instanceof BackgroundRowLayout)) return true;
+        if (!(level instanceof BackgroundRowLayout.Repeating rows)) return false;
+        for (int y = 0; y < params.builtHeightPx(); y += LevelConstants.CHUNK_HEIGHT) {
+            int period = rows.backgroundRowPeriod(y, params.builtWidthPx());
+            if (period % LevelConstants.CHUNK_WIDTH != 0) return false;
+        }
+        return true;
     }
 
     private void fillBackgroundBlocks(byte[] data, int widthTiles, int heightTiles,
@@ -1367,12 +1377,32 @@ public class LevelTilemapManager {
                 }
                 for (int cy = y; cy < y + size; cy += LevelConstants.CHUNK_HEIGHT) {
                     for (int cx = x; cx < x + size; cx += LevelConstants.CHUNK_WIDTH) {
-                        writeChunkAt(data, widthTiles, heightTiles, (byte) 1,
+                        writeLayoutChunk(data, widthTiles, heightTiles, (byte) 1,
                                 cx / Pattern.PATTERN_WIDTH, cy / Pattern.PATTERN_HEIGHT,
                                 cx, cy, params, lookup, level, size);
                     }
                 }
                 offsets.put(block, dest);
+            }
+        }
+        // A block copied to a different Y can have different static rows.
+        // Keep every copy in layout space until the last block has been read.
+        if (level instanceof BackgroundRowLayout.Repeating rows) {
+            repeatBackgroundRows(data, stride, params, rows);
+        }
+    }
+
+    private static void repeatBackgroundRows(byte[] data, int stride, BgBuildParams params,
+                                              BackgroundRowLayout.Repeating rows) {
+        for (int y = 0; y < params.builtHeightPx(); y += LevelConstants.CHUNK_HEIGHT) {
+            int period = rows.backgroundRowPeriod(y, params.builtWidthPx());
+            if (period <= 0 || period >= params.builtWidthPx()) continue;
+            int prefix = period / Pattern.PATTERN_WIDTH * 4;
+            for (int tile = 0; tile < CHUNK_TILE_SPAN; tile++) {
+                int start = (y / Pattern.PATTERN_HEIGHT + tile) * stride;
+                for (int n = prefix; n < stride; n += prefix) {
+                    System.arraycopy(data, start, data, start + n, Math.min(prefix, stride - n));
+                }
             }
         }
     }
@@ -1408,6 +1438,14 @@ public class LevelTilemapManager {
         if (layerIndex == 1 && level instanceof BackgroundRowLayout rows) {
             queryX = rows.backgroundLayoutX(queryX, queryY, params.builtWidthPx());
         }
+        writeLayoutChunk(data, widthTiles, heightTiles, layerIndex, targetTileX, targetTileY,
+                queryX, queryY, params, blockLookup, level, blockPixelSize);
+    }
+
+    private void writeLayoutChunk(byte[] data, int widthTiles, int heightTiles, byte layerIndex,
+                                  int targetTileX, int targetTileY, int queryX, int queryY,
+                                  BgBuildParams params, BlockLookup blockLookup,
+                                  Level level, int blockPixelSize) {
         ChunkDesc chunkDesc;
         if (layerIndex == 1 && level instanceof BackgroundLayoutWorkspace workspace
                 && workspace.backgroundLayoutPeriodY() > 0) {

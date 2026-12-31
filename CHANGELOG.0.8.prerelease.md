@@ -10,8 +10,8 @@ under the matching area heading; see the
 
 - In **Hill Top**, the engine builds the cave background faster when the ground
   starts shaking. It prepares the tiles for each repeated block just once.
-  This also speeds up restarts in **Sonic CD** stages such as **Stardust
-  Speedway**.
+  This also speeds up background loading on restarts in **Sonic CD**, including
+  stages with repeating strips such as **Collision Chaos**.
 - In **Sonic 2**’s **Casino Night** boss fight, Eggman winces when you hit
   him, laughs when you or a partner get hurt and looks singed as his ship
   explodes. He still takes a while to notice the first hit, just like on

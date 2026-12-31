@@ -27,15 +27,15 @@ On a full background with ordinary column addressing, every occurrence
 of a block describes the same tiles. Expand it once and copy its rows
 from the first occurrence. The offsets belong to that one build. A later
 edit, restore or new level starts with an empty table. Wrapped windows,
-live workspaces, shifted lookups and independent row addressing still
-use the column builder. Aquatic Ruin repeats the mountains independently
-on wider images.
+live workspaces, shifted lookups and arbitrary row addressing still
+use the column builder.
 
 An earlier prototype tested every chunk for horizontal remapping.
 Across three trials the background step still took a median 7.91 ms
-in Act 1 and 5.28 ms in Act 2. The level now declares when every column
-maps directly. A row provider that makes no declaration keeps the
-original path.
+in Act 1 and 5.28 ms in Act 2. The measured revision let a level declare
+when every column maps directly. The [subsequent CD checks](2026-12-31-cd-background-restarts.md)
+extend this to rows that repeat a strip, including Aquatic Ruin's
+mountains on wider images. Other row providers keep the original path.
 
 ## Paired measurements
 

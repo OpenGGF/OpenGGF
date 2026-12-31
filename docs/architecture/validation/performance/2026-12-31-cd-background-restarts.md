@@ -1,26 +1,46 @@
 # Building the background on a Sonic CD restart
 
-[Hill Top](2026-12-30-hill-top-background-builds.md) introduced an opt-in for
-full background builds. A renderer can expand each repeated block once if
-every row looks up its source at the same horizontal position. Sonic CD
-supplies a row layout for Palmtree Panic, Collision Chaos and Wacky Workbench.
-Those stages can repeat a 512-pixel strip on some rows while the rest scroll
-independently. They keep the original column builder. Other stages can use the
-block builder when the existing whole-plane checks pass.
+[Hill Top](2026-12-30-hill-top-background-builds.md) showed the cost of
+expanding a repeated layout block at every position on a full background.
+The same work runs on the frame that resets a Sonic CD stage.
+
+Palmtree Panic, Collision Chaos and Wacky Workbench can repeat a 512-pixel
+strip on selected rows while the rest scroll independently. Copying tiles
+after applying that rule would put a repeated strip on a moving row if the
+same block appeared in both places. Instead, expand each block once in
+layout coordinates. After the last copy, repeat the left side of each
+static row, clipping the last strip at the edge.
+
+The row provider supplies the period for a 16-pixel row or zero for a
+direct lookup. The same period drives the existing column builder. It
+still handles moving windows, unaligned strips, arbitrary remapping and
+live workspaces. Aquatic Ruin uses the same rule for its mountains on
+wide planes. A later build starts with empty offsets, so mutations and
+rewind cannot leave stale data behind.
 
 ## Check the entire plane
 
-`TestIncrementalBgTilemapWindow.cdFullBackgroundPreservesStaticRowsAndReusesDirectColumns`
-loads Collision Chaos R31A and Stardust Speedway R71C from the verified US
-disc. It compares each full plane with an equally wide window at X=0.
-The window must expand every chunk. R71C must also need fewer layout reads.
+The regular `TestIncrementalBgTilemapWindow` run checks the three row
+layouts (R11A, R31A, R61A) and a direct one (R71C) against an equally wide
+moving window starting at X=0. Each comparison checks every tile descriptor
+and counts the calls to the layout. A second test exercises every US disc
+stage, including the different time periods.
 
-For the local sweep I repeated this test over `CdStagePayload.values()`
-and counted calls to the layout lookup on each side. All 82,968,576 bytes
-across 70 planes matched. The 40 direct layouts needed 87,616 reads in
-total, down from 3,031,040. Each of those 40 made fewer calls. On the
-remaining 30 the total stayed at 2,154,496. These are CPU layout lookups.
-The GPU receives the same data.
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off -Pexhaustive-audit \
+  '-Dtest=TestIncrementalBgTilemapWindow#everyCdBackgroundMatchesTheFullWidthWindow' test
+```
+
+All 82,968,576 bytes across 70 planes matched. A separate recording of
+each plane's digest before and after changing the row rules also agreed.
+
+| CPU layout lookups | Column builder | Direct blocks only (`a338fe0431`) | Blocks and strips |
+| --- | ---: | ---: | ---: |
+| 40 direct layouts | 3,031,040 | 87,616 | 87,616 |
+| 30 layouts with row rules | 2,154,496 | 2,154,496 | 90,848 |
+| 70 layouts | 5,185,536 | 2,242,112 | 178,464 |
+
+The GPU receives the same background data.
 
 ## Measure the restart
 
@@ -31,11 +51,16 @@ Median background time went from 4.45 to 4.88 ms. I dropped that change.
 With repeated blocks enabled, the median in the same small sample was
 2.71 ms. R31A still used its own row addressing.
 
-The larger test compared develop at `e4fea08ab9` with that revision plus
-the full background builder and the CD opt-in. These runs did not include
-the stage file cache or the atlas allocator change. Each batch ran twice
-in fresh Java 25 processes, reversing case order on the second pass.
-The new build ran the jump batch first. Both used an isolated Linux
+The larger test compared develop at `e4fea08ab9` with two revisions of
+the full background builder. Both used the same stage reader and tile
+allocator as develop. Each batch ran twice in fresh Java 25 processes,
+reversing case order on the second pass. 'Blocks' uses the direct
+builder at `a338fe0431`. 'Blocks + strips' adds the row rules. Each
+new build ran the jump batch first. I repeated the last comparison
+with fresh runs in the opposite order for openings and jumps, starting
+with the new code on openings and the control on jumps.
+
+All runs used an isolated Linux
 Ryzen 9 9950X and Radeon RX 9070 XT with surfaceless EGL, 320 × 224,
 rewind, sound synthesis without a device and a GL finish per update.
 Take all level tick resets before the title screen in these
@@ -46,19 +71,28 @@ Take all level tick resets before the title screen in these
 --group openings --jump --only '^scd-(r41a|r41b|r52a|r62a|r62c|r63d|r71b|r72d|r81b|r81d)-jump$' --frames 3600 --repeat 2
 ```
 
-| Median elapsed time | Original | With block reuse |
-| --- | ---: | ---: |
-| Background, 44 eligible resets | 2.81 ms | 0.81 ms |
-| Entire frame, 44 eligible resets | 32.11 ms | 30.48 ms |
-| Background, 16 unchanged resets | 4.47 ms | 4.04 ms |
-| Entire frame, 16 unchanged resets | 30.54 ms | 31.48 ms |
-| Background, all 60 | 3.13 ms | 1.02 ms |
-| Paint, all 60 | 7.76 ms | 5.56 ms |
-| Entire frame, all 60 | 31.69 ms | 30.98 ms |
+| Frames | Median (ms) | Control | Blocks | Blocks + strips | Control 2 | Blocks + strips 2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Direct (44) | Background | 2.81 | 0.81 | 0.90 | 3.03 | 0.87 |
+| Direct (44) | Full frame | 32.11 | 30.48 | 32.31 | 33.90 | 32.48 |
+| Strips (16) | Background | 4.47 | 4.04 | 1.13 | 4.19 | 1.07 |
+| Strips (16) | Full frame | 30.54 | 31.48 | 28.01 | 29.37 | 29.01 |
+| All (60) | Background | 3.13 | 1.02 | 0.97 | 3.28 | 0.99 |
+| All (60) | Full frame | 31.69 | 30.98 | 31.34 | 31.24 | 31.96 |
 
-On the eligible stages, 41 of 44 backgrounds and 35 of 44 frames were
-faster. Even the unchanged path varied between runs. All 60 frames still
-exceeded 1/60 s. No change in the recorded state, draw and upload counts
-or texture, buffer and unpack bytes was found over 144,000 updates per
-side. These are unpaced `render.bg`, `paint_ns` and `work_ns` measurements.
-They do not measure display latency.
+The background finished sooner in 58 of 60 matched resets in each
+comparison. Its 90th percentile (nearest rank) fell from 5.88 to
+3.64 ms, then from 6.23 to 4.07 ms in the repeat. Median time to
+paint the frame fell from 7.76 to 4.88 ms and from 7.25 to 5.00 ms.
+
+Every reset still took longer than 1/60 s. The rest of the load
+varied. Median simulation thread CPU time during the step rose from
+20.31 to 21.79 ms in the first comparison and from 21.36 to 21.47 ms
+in the second. The whole frame's 90th percentile rose from 38.11 to
+39.00 ms and from 40.12 to 40.47 ms. These runs show a consistent
+saving in the background builder. They leave the effect on the
+whole frame uncertain.
+
+Each comparison matched 144,000 updates per build on the recorded
+game state and rendering counters. This checks the route through
+the game. The independent plane comparisons above check the tiles.
