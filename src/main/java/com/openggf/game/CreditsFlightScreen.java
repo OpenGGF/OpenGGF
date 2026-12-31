@@ -3,7 +3,6 @@ package com.openggf.game;
 import com.openggf.control.HubMenuInput;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
-import com.openggf.control.PlayerInputState;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.TexturedQuadRenderer;
 import com.openggf.graphics.TitleScreenArt;
@@ -40,8 +39,8 @@ final class CreditsFlightScreen {
             waitForRelease = HubMenuInput.controlsHeld(input);
             return false;
         }
-        PlayerInputState player = input.logical().player1();
-        boolean back = MenuInput.back(input) || player.actionPressed(PlayerInputState.Action.C)
+        var controls = HubMenuInput.flight(input);
+        boolean back = controls.back()
                 || pointer != null && pointer.backClick();
         if (reader != null) {
             var mouse = pointer == null ? MenuInput.Pointer.none() : new MenuInput.Pointer(
@@ -66,8 +65,8 @@ final class CreditsFlightScreen {
             return false;
         }
         // Logical directions are continuous. MenuInput.up/down are repeat pulses.
-        int held = player.heldMask();
-        if (input.menuAcceptExcludingBackAction() || MenuInput.accept(input) || click == Action.DASH) {
+        int held = controls.held();
+        if (controls.dash() || click == Action.DASH) {
             dashes.addLast(held);
         }
         // A 50 Hz host sometimes owes two ticks. A short pass can owe none,

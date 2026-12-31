@@ -253,6 +253,25 @@ class TestMasterTitleCredits {
         assertEquals(List.of(DASH, DASH), cues, "holding B never repeats the impulse");
     }
 
+    @Test void fixedArrowsAndEnterKeepTheirMeaningAlongsideRemappedControls() {
+        config.setConfigValue(com.openggf.configuration.SonicConfiguration.LEFT, GLFW_KEY_RIGHT);
+        config.setConfigValue(com.openggf.configuration.SonicConfiguration.RIGHT, GLFW_KEY_D);
+        config.setConfigValue(P1_C, GLFW_KEY_ENTER);
+        input = new InputHandler(InputBindingFactory.supplier(config), () -> pads, () -> now);
+        tick(0);
+        open();
+        input.handleKeyEvent(GLFW_KEY_RIGHT, GLFW_PRESS);
+        tick(17_000_000);
+        tick(17_000_000);
+        assertEquals(86, hub.credits().flight().pilot().x());
+        input.handleKeyEvent(GLFW_KEY_RIGHT, GLFW_RELEASE);
+        input.handleKeyEvent(GLFW_KEY_D, GLFW_PRESS);
+        press(GLFW_KEY_ENTER);
+        tick(17_000_000);
+        assertEquals(95, hub.credits().flight().pilot().x());
+        assertEquals(List.of(DASH), cues);
+    }
+
     @Test void padDetailsPausesAndPadBackNeverDashes() {
         pad();
         open();
