@@ -54,12 +54,13 @@ import static org.lwjgl.opengl.GL33.glGetQueryObjecti64;
 
 /**
  * Films a Sonic 2 or Sonic 3 &amp; Knuckles special stage from one recording. The left picture
- * shows the original. For Blue Spheres it uses the native 320 columns, centred in the same window.
+ * shows the original. A Blue Spheres film of Original alone compares the native 320 columns
+ * with the wider picture. With a 3D display the left picture is the wide Original.
  *
  * <pre>
  * --recording DIR   a trace folder with metadata.json (required)
  * --out DIR         where to write (required)
- * --display NAME    Sonic 2 display (default 3D_HIGH) or ORIGINAL for Blue Spheres. Repeat for --swap
+ * --display NAME    display name. Defaults to 3D_HIGH in Sonic 2, ORIGINAL in Blue Spheres. Repeat for --swap
  * --view VIEW       both (default), display, or difference
  * --size WxH        each picture; default 1280x720
  * --rows A-B        film these rows only; default the whole stage. 60 rows are one second
@@ -153,8 +154,8 @@ public final class SpecialStageLookCaptureTool {
         if (!spheres && !"s2".equals(game)) throw new IllegalArgumentException("Expected an S2 or S3K recording");
         if (!Set.of("EDGE", "NATIVE").contains(drawMode)) throw new IllegalArgumentException("Use --draw-mode edge or native");
         if (displays.isEmpty()) displays.add(spheres ? ORIGINAL : "3D_HIGH");
-        List<String> choices = spheres ? List.of(ORIGINAL)
-                : ConfigCatalog.meta(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY).choices();
+        List<String> choices = ConfigCatalog.meta(spheres ? SonicConfiguration.S3K_SPECIAL_STAGE_DISPLAY
+                : SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY).choices();
         if (!choices.containsAll(displays)) throw new IllegalArgumentException("The displays are " + choices);
         if (displays.size() > 1 && swap == 0) throw new IllegalArgumentException("Several displays need --swap");
         if (slow > 1 && audio) throw new IllegalArgumentException("A slowed film has no sound");
@@ -264,7 +265,8 @@ public final class SpecialStageLookCaptureTool {
                 if (encoder == null && !timings && !states && !nearStill(r) && stage.isEntryPresentationReady()) continue;
                 for (part[0] = 0; part[0] < slow; part[0]++) {
                     if (pair || view.equals("difference")) {
-                        picture(ORIGINAL, spheres);
+                        // For a film of the wide original itself compare against the console's 320 columns.
+                        picture(ORIGINAL, spheres && displays.size() == 1 && ORIGINAL.equals(displays.getFirst()));
                         grabber.grabInto(other);
                         if (pair) place(other, film, 0);
                     }

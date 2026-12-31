@@ -5723,6 +5723,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		resetCameraForScreenSpace();
 		SpecialStageProvider ssProvider = gameLoop.getActiveSpecialStageProvider();
 		applySpecialStageViewport(ssProvider);
+		if (ssProvider instanceof com.openggf.game.internal.SpecialStageDisplays displays) {
+			displays.displayPaused(paused || gameLoop.isPaused());
+		}
 		if (SpecialStageDebugCapabilities.orNone(ssProvider.debugCapabilities()).spriteViewer()
 				&& ssProvider.isSpriteDebugMode()) {
 			SpecialStageDebugProvider debugProvider = ssProvider.getDebugProvider();

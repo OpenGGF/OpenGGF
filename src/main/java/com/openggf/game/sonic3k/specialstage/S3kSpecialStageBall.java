@@ -14,17 +14,17 @@ import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants
  * TestSonic3kSpecialStageWidescreen measures both directions against the ROM.</p>
  */
 final class S3kSpecialStageBall {
-    private static final double RADIUS = 0x800;
-    private static final double CENTRES = 8.06 * 0x100;
-    private static final double DOWN = 0x980, AHEAD = 0x100, FOCAL = 0x100;
-    private static final double CELL = Math.PI / 36, TURN = Math.PI / 16;
-    private static final double PITCH = Math.sqrt(0.5);
-    private static final double TANGENT_SQUARED = DOWN * DOWN + AHEAD * AHEAD - RADIUS * RADIUS;
+    static final double RADIUS = 0x800;
+    static final double CENTRES = 8.06 * 0x100;
+    static final double DOWN = 0x980, AHEAD = 0x100, FOCAL = 0x100;
+    static final double CELL = Math.PI / 36, TURN = Math.PI / 16;
+    static final double PITCH = Math.sqrt(0.5);
+    static final double TANGENT_SQUARED = DOWN * DOWN + AHEAD * AHEAD - RADIUS * RADIUS;
 
     private final double cos, sin, roll;
     private final boolean turning, mirror;
 
-    private S3kSpecialStageBall(int steps, double roll, boolean mirror) {
+    private S3kSpecialStageBall(double steps, double roll, boolean mirror) {
         double turn = steps * TURN;
         cos = Math.cos(turn);
         sin = Math.sin(turn);
@@ -37,6 +37,11 @@ final class S3kSpecialStageBall {
     static S3kSpecialStageBall perspective(int frame) {
         return frame < 16 ? new S3kSpecialStageBall(0, (frame & 7) / 8.0, false)
                 : new S3kSpecialStageBall(frame - 15, 0, false);
+    }
+
+    /** A continuous heading, in the same units as the player's angle byte. */
+    static S3kSpecialStageBall at(double angle) {
+        return new S3kSpecialStageBall(angle / 8, 0, false);
     }
 
     /** Facing is the component of the camera position along the cell's outward normal. */
@@ -58,6 +63,23 @@ final class S3kSpecialStageBall {
     Projection project(double across, double ahead) {
         double u = across * CELL, v = (ahead - roll) * CELL;
         double i = Math.sin(u), j = Math.cos(u) * Math.sin(v), k = Math.cos(u) * Math.cos(v);
+        return project(i, j, k);
+    }
+
+    /**
+     * The ROM measures latitude across the screen, so north and south use a different
+     * pole from east and west. Blend the two unit vectors' squared components while
+     * turning. Their squares still add to one, and there is no seam at a quarter turn.
+     * The fragment shader in spheres/ball.frag solves these equations in reverse.
+     */
+    Projection cell(double east, double north) {
+        double u = east * CELL, v = north * CELL;
+        double a = Math.sin(u), b = Math.sin(v);
+        return project(a * Math.sqrt(1 - sin * sin * b * b),
+                b * Math.sqrt(1 - cos * cos * a * a), Math.cos(u) * Math.cos(v));
+    }
+
+    private Projection project(double i, double j, double k) {
         double forward = j * cos - i * sin;
         double x = CENTRES * (i * cos + j * sin);
         double y = DOWN - CENTRES * k, z = AHEAD + CENTRES * forward;

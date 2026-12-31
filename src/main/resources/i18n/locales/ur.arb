@@ -27911,6 +27911,22 @@
       "reviewed": false
     }
   },
+  "settings.key.s3k_special_stage_display.label": "S3K اسپیشل اسٹیج ڈسپلے",
+  "@settings.key.s3k_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "bcdbe162478500e825aa97d225068bc33d37ef52b5094029ce3c0e31232e24d5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s3k_special_stage_display.help": "’اصل‘ گیم کی اپنی تصویریں استعمال کرتا ہے۔ 3D میں گیند روانی سے لڑھکتی ہے۔ L اصل جتنا ہی پکسل دار، M زیادہ باریک اور H بالکل صاف ہے۔",
+  "@settings.key.s3k_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "9833966e7390b9d56b252cdd875ea635bcc5e719e6558f05c38c5acc6950859c",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "اسپیشل اسٹیج ڈسپلے شارٹ کٹ",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

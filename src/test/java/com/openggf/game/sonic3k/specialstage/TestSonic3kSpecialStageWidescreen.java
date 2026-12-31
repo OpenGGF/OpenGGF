@@ -31,6 +31,8 @@ class TestSonic3kSpecialStageWidescreen {
         var tables = ByteBuffer.wrap(data.getPerspectiveMaps());
         int count = 0, drawable = 0, rounded = 0;
         double sum = 0, worst = 0;
+        int inTurn = 0, nearby = 0;
+        double turnError = 0, turnWorst = 0, nearError = 0, nearWorst = 0;
         for (int frame = 0; frame < 23; frame++) {
             var camera = S3kSpecialStageBall.perspective(frame);
             tables.position(tables.getInt(4 * frame) - 0xFF0000);
@@ -51,9 +53,30 @@ class TestSonic3kSpecialStageWidescreen {
                 sum += error;
                 worst = Math.max(worst, error);
                 count++;
-                if (word >= 24 && word < 88) drawable++;
+                if (word < 24 || word >= 88) continue;
+                drawable++;
+                if (frame < 16 || x < 0 || x >= 320 || y < 0 || y >= 224) continue;
+                // Match the same heading as the table. Between pictures 3D also
+                // draws the half step the game omits, in either direction.
+                var smooth = S3kSpecialStageBall.at(8 * (frame - 15)).cell(col, row);
+                double distance = Math.hypot(smooth.x() - (x + .5), smooth.y() - (y + .5));
+                turnError += distance;
+                turnWorst = Math.max(turnWorst, distance);
+                inTurn++;
+                if (row * row + col * col <= 9) {
+                    assertEquals(word >> 2, smooth.word() >> 2, "size within three cells of the runner");
+                    nearError += distance;
+                    nearWorst = Math.max(nearWorst, distance);
+                    nearby++;
+                }
             }
         }
+        assertEquals(306, inTurn);
+        assertEquals(92, nearby);
+        assertTrue(nearWorst < 3 && turnWorst < 24);
+        System.out.printf(Locale.ROOT, "Blue Spheres 3D turns: %d visible centres, mean %.3f, max %.3f dots, "
+                + "within three cells %d centres, mean %.3f, max %.3f%n",
+                inTurn, turnError / inTurn, turnWorst, nearby, nearError / nearby, nearWorst);
         assertEquals(1588, count);
         assertEquals(972, drawable);
         assertTrue(worst <= Math.sqrt(.5));

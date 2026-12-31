@@ -151,6 +151,19 @@ class TestEngineSettingsScreen {
     }
 
     @Test
+    void blueSpheresHasItsOwnDisplaySetting() {
+        Fixture f = new Fixture();
+        f.focus(S3K_SPECIAL_STAGE_DISPLAY);
+        assertTrue(f.texts().contains("S3K Special Stage display"));
+        f.press(GLFW_KEY_RIGHT, 3);
+        assertTrue(f.texts().contains("3D (H)"));
+        f.assertTextBounds(320);
+        f.assertTextBounds(400);
+        f.press(GLFW_KEY_RIGHT);
+        assertEquals("ORIGINAL", f.config.getString(S3K_SPECIAL_STAGE_DISPLAY));
+    }
+
+    @Test
     void spriteScanlineLimitIsEditableAndPersistsOnTheDisplayPage() {
         var key = ConfigCatalog.byPath("display.spriteScanlineLimit");
         assertNotNull(key, "sprite scanline limit must be a persisted setting");

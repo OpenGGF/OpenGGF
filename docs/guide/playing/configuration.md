@@ -35,6 +35,7 @@ accessible, then restart before saving any changes.
 - [How do I mute audio?](#how-do-i-mute-audio)
 - [How do I make colors less bright?](#how-do-i-make-colors-less-bright)
 - [How do I make Sonic 2's special stage smoother?](#how-do-i-make-sonic-2s-special-stage-smoother)
+- [How do I make Blue Spheres smoother?](#how-do-i-make-blue-spheres-smoother)
 - [How do I use a wider display aspect?](#how-do-i-use-a-wider-display-aspect)
 - [How do I switch between NTSC and PAL?](#how-do-i-switch-between-ntsc-and-pal)
 - [How do I use different ROM filenames?](#how-do-i-use-different-rom-filenames)
@@ -545,6 +546,25 @@ In `config.yaml` the choices are `ORIGINAL`, `3D_LOW`, `3D_MEDIUM`, `3D_HIGH` an
 display:
   s2SpecialStage: "3D_HIGH"
 ```
+
+## How do I make Blue Spheres smoother?
+
+In **Settings → Display → Picture → S3K Special Stage display**, choose
+how the ball rolls and turns. The choice applies to both the special stages
+in Sonic 3 & Knuckles and the separate Blue Spheres game.
+
+| Choice | What you see | `display.s3kSpecialStage` in `config.yaml` |
+|--------|--------------|------------------------------------------|
+| **Original** | The game's own pictures. This is the default. | `"ORIGINAL"` |
+| **3D (L)** | Smooth movement with the original 224 lines of detail | `"3D_LOW"` |
+| **3D (M)** | A finer chequered pattern with 448 lines of detail | `"3D_MEDIUM"` |
+| **3D (H)** | A sharp picture at your window's full resolution | `"3D_HIGH"` |
+
+Try pressing `H` while you play, or pause and press it to compare the same
+scene. The game saves your choice separately from Sonic 2's. In 3D the
+ball moves at your screen's refresh rate, even at 120 or 144 Hz. Phones
+and tablets show 60 pictures a second. The timing of jumps, turns and
+pickups stays the same in all four displays.
 
 ## How do I use a wider display aspect?
 

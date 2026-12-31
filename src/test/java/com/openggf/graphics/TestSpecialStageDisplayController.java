@@ -33,6 +33,21 @@ class TestSpecialStageDisplayController {
     }
 
     @Test
+    void blueSpheresUsesTheSameShortcutAndKeepsItsOwnChoice() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var controller = new SpecialStageDisplayController(config);
+        var input = new InputHandler();
+        assertEquals("ORIGINAL", config.getString(S3K_SPECIAL_STAGE_DISPLAY));
+        for (String next : List.of("3D_LOW", "3D_MEDIUM", "3D_HIGH", "ORIGINAL")) {
+            press(controller, input, GLFW_KEY_H, S3K_SPECIAL_STAGE_DISPLAY);
+            assertEquals(new DisplayHotkeyNotice.SpecialStage(next), controller.notice());
+            var saved = SonicConfigurationService.createStandalone(directory);
+            assertEquals(next, saved.getString(S3K_SPECIAL_STAGE_DISPLAY));
+            assertEquals("ORIGINAL", saved.getString(S2_SPECIAL_STAGE_DISPLAY));
+        }
+    }
+
+    @Test
     void onlyTheBoundKeyDuringAStageDoesAnything() {
         var config = SonicConfigurationService.createStandalone(directory);
         var controller = new SpecialStageDisplayController(config);

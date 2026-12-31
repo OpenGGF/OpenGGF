@@ -27911,6 +27911,22 @@
       "reviewed": false
     }
   },
+  "settings.key.s3k_special_stage_display.label": "Darstellung der Spezialstufe (S3K)",
+  "@settings.key.s3k_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "bcdbe162478500e825aa97d225068bc33d37ef52b5094029ce3c0e31232e24d5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s3k_special_stage_display.help": "Original nutzt die Bilder des Spiels. In 3D rollt die Kugel flüssig. L ist so pixelig wie das Original, M feiner und H scharf.",
+  "@settings.key.s3k_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "9833966e7390b9d56b252cdd875ea635bcc5e719e6558f05c38c5acc6950859c",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "Tastenkürzel für die Spezialstufen-Darstellung",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

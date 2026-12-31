@@ -37,7 +37,7 @@ public abstract class LookMotion<T> {
     /** How many pictures tell this beat, up to {@link #BEATS}, and how many in a row have missed a turn. */
     private int beats, missed;
 
-    /** @param delay updates behind the mean arrival line
+    /** @param delay updates behind the mean arrival line, or zero to draw the current update
      *  @param ahead maximum updates to predict when the next is late */
     protected LookMotion(double nominalRate, double delay, double ahead) {
         this.nominalRate = nominalRate;
@@ -121,7 +121,10 @@ public abstract class LookMotion<T> {
         // The straight line through the recent arrivals says where an even game would be by now. A few of them
         // are too uneven to tell the pace.
         double measured = n < STEADY || spread <= 0 ? nominalRate : together / spread;
-        double behind = meanIndex + measured * (now - meanTime) - delay - shown;
+        // The correction is measured before the step below. To show a contact
+        // on its own frame, allow for just the one refresh we are about to draw.
+        double lag = delay > 0 ? delay : Math.min(1, rate * (beats > 1 ? pace : dt));
+        double behind = meanIndex + measured * (now - meanTime) - lag - shown;
         if (away > AWAY_SECONDS) {
             // After a time away there is nothing on the screen to move on from, so start in the right place.
             rate = measured;

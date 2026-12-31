@@ -19,13 +19,13 @@ public final class LookImages {
     private int imageCount;
     private Object imageAtlas;
 
-    private record ImageKey(int[] pieces) {
+    private record ImageKey(int drawing, int[] pieces) {
         @Override public boolean equals(Object other) {
-            return other instanceof ImageKey key && Arrays.equals(pieces, key.pieces);
+            return other instanceof ImageKey key && key.drawing == drawing && Arrays.equals(pieces, key.pieces);
         }
 
         @Override public int hashCode() {
-            return Arrays.hashCode(pieces);
+            return 31 * Arrays.hashCode(pieces) + drawing;
         }
     }
 
@@ -72,9 +72,14 @@ public final class LookImages {
     }
 
     public LookImage finish() {
+        return finish(0);
+    }
+
+    /** A character can replace the tiles at the same addresses for each drawing. */
+    public LookImage finish(int drawing) {
         if (count == 0) return null;
         int[] key = Arrays.copyOf(pieces, count);
-        ImageKey imageKey = new ImageKey(key);
+        ImageKey imageKey = new ImageKey(drawing, key);
         LookImage known = images.get(imageKey);
         if (known != null) return known;
         int width = right - left, height = bottom - top;

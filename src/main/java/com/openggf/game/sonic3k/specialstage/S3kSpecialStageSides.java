@@ -83,7 +83,7 @@ final class S3kSpecialStageSides {
         }
     }
 
-    private static int radius(int size) {
+    static int radius(int size) {
         return size < 10 ? 16 - size : 6 - (size - 10) / 2;
     }
 

@@ -262,17 +262,60 @@ on (160, 112). The runners stand at radius $800, as in
 the ROM. `TestS3kWidescreenRightEdge` compares the actual pictures at all five
 widths and checks both positions of the counters.
 
+## Blue Spheres in 3D
+
+`S3kLookMotion` reads a view after each accepted stage update. The camera
+keeps the low bits of the runner's position and heading which
+`Draw_SSSprites (sonic3k.asm:12302-12343)` drops when choosing a picture.
+The view also holds the two jump heights in screen pixels, the star scroll,
+the split banner and the flight of the spheres on a clear. The cells, poses,
+colours and counters come from the latest game state. Rewinding discards
+the view history. A pause holds the last view across a change of resolution.
+
+The clock allows one screen refresh before advancing, so the picture of a
+pickup follows its update at 60, 120 and 144 Hz. A late update can arrive
+after the turn should have begun. The camera spreads the missed angle over
+the rest of the turn and stops at the next cardinal direction, as
+`loc_95BE (sonic3k.asm:11974-11989)` does. The faster exit spin goes
+straight through those directions. The squares keep their colours on the
+ball as it spins. Original freezes palette rotation at
+`Rotate_SSPal (sonic3k.asm:11053-11060)`, which exchanges light and dark
+each time the axis changes.
+
+The ROM calls the axis across the screen latitude. At the end of each
+quarter turn the other axis takes its place. Applying that change all at
+once would move distant spheres sideways. `S3kSpecialStageBall.cell`
+blends the two choices through the turn. For east and north distances
+`u` and `v` in radians and a heading `h`, the squared east component is
+`sin²(u) (1 − sin²(h) sin²(v))`. The squared north component is
+`sin²(v) (1 − cos²(h) sin²(u))`. The height remains `cos(u) cos(v)`,
+so the point stays on the unit sphere. `spheres/ball.frag` solves the
+same equations backwards to put the chequers beneath those spheres.
+
+`S3kPlainLook` draws the stars and far side first. The floor hides the
+bottoms of the distant sprites as they rise over the horizon. At the crest
+both passes draw the same sprite, so the last few dots at the bottom can
+appear over half a cell of travel. The near side
+uses the original sprite mappings, with small changes of scale between the
+16 slots. The last six reuse three drawings in pairs, so the radius there
+changes half as fast. The floor has 224 lines in Low, 448 in Medium and one per
+output pixel in High. The people and the counters keep their own pixels
+at all three resolutions. The same renderer reads the DPLCs, private
+palettes and any character pictures supplied by a mod for every display.
+
 ## Try it
 
-Choose **Settings → Display → Picture → S2 Special Stage display**, or press H during a
-stage. `tools/special-stage-looks/look.sh film` films any part of a recorded stage as
+Choose **S2 Special Stage display** or **S3K Special Stage display** under
+**Settings → Display → Picture**, or press H during a stage. `tools/special-stage-looks/look.sh film` films any part of a recorded stage as
 one display or two side by side, also with another team or a mod's characters, and
-`look.sh check` runs the checks above in about a minute.
+`look.sh check` runs the checks above for Sonic 2. Use `look.sh check s3k` for Blue Spheres.
 
 For Blue Spheres, give the tool a recorded stage from a run. This films the
 same ticks twice, with the original 320 columns on the left and the wider
 view on the right. Use `--size 1056x448` for 21:9 or `1600x448` for 32:9.
-Add `--hud-edge` to move the counters out to the corners.
+Add `--hud-edge` to move the counters out to the corners. With
+`--display 3D_HIGH` the left picture is the wide Original and the
+right picture shows the rolling ball at full resolution.
 
 ```bash
 tools/special-stage-looks/look.sh build
@@ -318,5 +361,4 @@ display from the best parts of all six:
   picture, of the 16.7 ms that 60 a second allows, and the plain 3D track 12. Drawing at
   75% of the width and height takes 6 to 8. Modern has yet to be timed on a phone.
 - Competition's special stage has a renderer of its own for its split screen, and always
-  shows the original pictures. Sonic 1's maze and Sonic 3's spheres still have
-  only the original display.
+  shows the original pictures. Sonic 1's maze still has only the original display.

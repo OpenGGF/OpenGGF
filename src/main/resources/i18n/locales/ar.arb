@@ -27911,6 +27911,22 @@
       "reviewed": false
     }
   },
+  "settings.key.s3k_special_stage_display.label": "عرض المرحلة الخاصة في S3K",
+  "@settings.key.s3k_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "bcdbe162478500e825aa97d225068bc33d37ef52b5094029ce3c0e31232e24d5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s3k_special_stage_display.help": "«الأصلي» يستخدم صور اللعبة نفسها. وفي وضع 3D تتدحرج الكرة بسلاسة. L كبير البكسلات كالأصل، وM أدق، وH واضح تمامًا.",
+  "@settings.key.s3k_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "9833966e7390b9d56b252cdd875ea635bcc5e719e6558f05c38c5acc6950859c",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "اختصار عرض المرحلة الخاصة",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

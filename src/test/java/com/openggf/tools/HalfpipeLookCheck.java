@@ -64,7 +64,7 @@ final class HalfpipeLookCheck {
     }
 
     private void run(String name, Supplier<StageLook<HalfpipeFrame>> maker, Path pictures, int... resolutions) throws Exception {
-        try (var check = new StageLookCheck<>(name, maker, sky)) {
+        try (var check = new StageLookCheck<>(name, maker, sky, true)) {
             for (int trackLines : resolutions) {
                 for (int width : new int[] {320, 400, 528, 800}) {
                     play(name + ", " + width + " wide, " + trackLines + " track lines", check, width, trackLines,

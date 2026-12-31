@@ -19,12 +19,14 @@ public final class StageLookCheck<F extends LookFrame> implements AutoCloseable 
     private final String name;
     private final Supplier<StageLook<F>> maker;
     private final LookImage sky;
+    private final boolean usesDepth;
     private final StageLook<F> look;
 
-    public StageLookCheck(String name, Supplier<StageLook<F>> maker, LookImage sky) throws Exception {
+    public StageLookCheck(String name, Supplier<StageLook<F>> maker, LookImage sky, boolean usesDepth) throws Exception {
         this.name = name;
         this.maker = maker;
         this.sky = sky;
+        this.usesDepth = usesDepth;
         look = open();
     }
 
@@ -98,7 +100,11 @@ public final class StageLookCheck<F extends LookFrame> implements AutoCloseable 
      * A driver may skip hidden parts by a rough guess at their depth, and now and then a few dots at the far
      * end come out differently. On AMD, {@code AMD_DEBUG=nohyperz} takes every such difference away.
      */
-    private static void same(String complaint, byte[] a, byte[] b) {
+    private void same(String complaint, byte[] a, byte[] b) {
+        if (!usesDepth) {
+            if (!Arrays.equals(a, b)) throw new AssertionError(complaint);
+            return;
+        }
         int different = 0;
         for (int i = 0; i < a.length; i++) if (Math.abs((a[i] & 255) - (b[i] & 255)) > 1) different++;
         if (different > a.length / 4000) throw new AssertionError(complaint + ": " + different + " of " + a.length + " channels");

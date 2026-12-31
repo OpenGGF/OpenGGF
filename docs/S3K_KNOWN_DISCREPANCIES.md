@@ -1661,7 +1661,13 @@ continues the stars, ball and grid past both edges. The extra cells only
 draw. When the ROM drops a sphere at its edge, a step of up to 11 dots
 outwards keeps the whole sphere visible without covering a native pixel.
 Messages travel on to the wider edges. The middle 320 columns stay the
-same unless the player moves the counters to the corners.
+same in Original unless the player moves the counters to the corners.
+
+The optional [3D displays](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-in-3d)
+move between the ROM pictures. During a turn the far cells follow the
+curvature of the floor as it changes direction. Their centres can differ
+from the table positions near the horizon. The game always uses the
+same grid to decide what the player touches.
 
 ## Blue Sphere player projection and shadows (local correction, 2026-10-17)
 

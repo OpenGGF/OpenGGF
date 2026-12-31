@@ -88,6 +88,10 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     private final Sonic3kSpecialStageHud hud = new Sonic3kSpecialStageHud();
     private final Sonic3kSpecialStageBanner banner = new Sonic3kSpecialStageBanner();
 
+    private final S3kLookHost looks = new S3kLookHost(this);
+    S3kLookHost looks() { return looks; }
+    Sonic3kSpecialStagePalette lookPalette() { return palette; }
+
     private Sonic3kSpecialStageRenderer renderer;
     private Sonic3kSpecialStagePalette palette;
     private Sonic3kSpecialStageDataLoader dataLoader;
@@ -387,6 +391,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
             renderer = new Sonic3kSpecialStageRenderer(GameServices.graphics());
         }
         renderer.setSpecialStageViewport(specialStageViewport);
+        looks.close(GameServices.graphics());
         renderer.resetStageGeometryCache();
         palette = new Sonic3kSpecialStagePalette();
 
@@ -1027,8 +1032,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
                 // ROM Pal_AddColor2: increments only ONE channel per color per call.
                 // Checks R first, then G, then B. Only the first non-maxed channel
                 // is incremented. One MD step = 255/7 ≈ 37 in 0-255 range.
-                int step = 37;
-                palette.fadeTowardWhiteOneStep(step);
+                palette.fadeTowardWhiteOneStep(Sonic3kSpecialStagePalette.WHITE_STEP);
                 Sonic3kSpecialStagePaletteUploader.cacheAll(GameServices.graphics(), palette.getPalettes());
             }
         }
@@ -1064,6 +1068,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         // HUD update
         // loc_8890: Blue Spheres draws Special_stage_rings_left in the ring slot.
         hud.update(spheresLeft, blueSpheresStage != null ? ringsLeft : ringsCollected);
+        looks.afterUpdate();
     }
 
     /**
@@ -1630,6 +1635,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
             palette.restoreRewindSnapshot(snapshot.palette());
             recacheRestoredPaletteForRewind();
         }
+        looks.rewind();
         restoreAudioSpeedForRewind();
     }
 
@@ -1709,6 +1715,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         pacingOwner.beginEntry();
         startupPending = null;
         if (renderer != null) {
+            looks.close(GameServices.graphics());
             renderer.resetStageGeometryCache();
         }
         initialized = false;

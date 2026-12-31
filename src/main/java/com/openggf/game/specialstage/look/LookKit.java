@@ -368,7 +368,7 @@ public final class LookKit {
      */
     public static final class Sprites implements AutoCloseable {
         private static final int ATLAS = 1024, FLOATS = 20;
-        private final Program program = new Program("common/sprite.vert", "common/sprite.frag");
+        private final Program program;
         private final Mesh quads = new Mesh(new int[0], new int[] {4, 4, 4, 4, 4});
         private final int atlas = glGenTextures(), palette = glGenTextures();
         private final Map<Integer, int[]> placed = new HashMap<>();
@@ -380,6 +380,12 @@ public final class LookKit {
         private LookTarget target;
 
         public Sprites() throws IOException {
+            this(true);
+        }
+
+        /** The half-pipe uses the ROM's special highlight and shadow entries. */
+        public Sprites(boolean operators) throws IOException {
+            program = new Program("common/sprite.vert", "common/sprite.frag", operators ? new String[0] : new String[]{"RAW_COLOURS"});
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, palette);
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, LookFrame.PALETTE_COLOURS, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE,
@@ -389,6 +395,9 @@ public final class LookKit {
             glTexImage2D(GL_TEXTURE_2D, 0, GL_R8, ATLAS, ATLAS, 0, GL_RED, GL_UNSIGNED_BYTE, (ByteBuffer) null);
             filter(GL_NEAREST, GL_CLAMP_TO_EDGE);
         }
+
+        /** The same 256 colours for a background or the floor, after begin. */
+        public int palette() { return palette; }
 
         /** Start a batch. {@code faded} uses the colours on screen now, otherwise the unfaded ones. */
         public Sprites begin(LookFrame frame, LookTarget newTarget, boolean faded) {
