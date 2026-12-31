@@ -1001,7 +1001,6 @@ public class Sonic3kSpecialStageRenderer {
             d5 = (d5 + dir[4]) & dir[5];
         }
 
-        int nativeCount = spriteCount;
         int side = specialStageViewport.outerOriginX();
         if (side > 0 && perspFrameOffset >= 0) {
             // word_98B0 (sonic3k.asm:12265-12296) puts the runner at column 8,
@@ -1011,7 +1010,7 @@ public class Sonic3kSpecialStageRenderer {
                 if (cell.x() < -side - 16 || cell.x() >= SCREEN_WIDTH + side + 16) continue;
                 int col = across + dir[2] * cell.across(), row = d1 + dir[4] * cell.ahead();
                 int type = axisBit6 ? grid.getCell(row, col) : grid.getCell(col, row);
-                if (type != CELL_EMPTY) appendSprite(type, cell.outsideX(type), cell.y(), cell.size(), cell.priorityWord());
+                if (type != CELL_EMPTY) appendSprite(type, cell.x(), cell.y(), cell.size(), cell.priorityWord());
             }
         }
 
@@ -1023,7 +1022,6 @@ public class Sonic3kSpecialStageRenderer {
 
         graphicsManager.beginPatternBatch();
         for (int i = 0; i < spriteCount; i++) {
-            if (i == nativeCount) spriteLayer.sidesOnly(true);
             int sx = spriteScreenXs[i];
             int sy = spriteScreenYs[i];
             if (clearTimer > 0) {
@@ -1033,7 +1031,6 @@ public class Sonic3kSpecialStageRenderer {
             renderPerspectiveSprite(spriteCellTypes[i], sx, sy, spriteSizeIndices[i], ringAnim,
                     spritePerspectiveWords[i]);
         }
-        spriteLayer.sidesOnly(false);
 
         graphicsManager.flushPatternBatch();
     }

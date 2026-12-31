@@ -252,9 +252,12 @@ on (160, 112). The runners stand at radius $800, as in
   The renderer makes the extra tiles in memory as each picture first appears.
   Identical tiles share an atlas slot across all nine pictures. The stars wrap,
   the floor hides the far side of the ball and the extra cells use the same
-  grid, sprite mappings and movement on a clear. Where the ROM drops a whole
-  sphere at the old edge, the first step outside moves it just far enough to
-  show it whole, up to 11 dots. The two halves of each message keep going
+  grid, sprite mappings and movement on a clear. The ROM drops a whole sphere
+  as its centre passes the old edge. Here it stays on its path and overlaps the
+  outer 16 original columns until it has left them. The first version pushed it
+  clear of those columns instead. That kept all 320 untouched, but spheres
+  jumped up to 11 dots sideways and then hung at the edge until their path
+  caught up. The two halves of each message keep going
   at 16 dots per update until they leave the wider picture. PERFECT has only
   one update between taking the last ring and reaching the old edge on entry.
 

@@ -72,22 +72,18 @@ final class S3kSpecialStageSides {
         return id;
     }
 
-    record Cell(int across, int ahead, int x, int y, int size, int priorityWord, double facing) {
-        // The ROM drops the entire sprite as soon as its centre leaves the picture.
-        // At that step put the whole sprite just outside it. The opaque radii of
-        // Map_SStageSphere_ fall by one dot per size, then repeat in pairs.
-        int outsideX(int type) {
-            int radius = radius(size);
-            if (type >= CELL_RING_ANIM_1 && type <= CELL_RING_ANIM_4) radius = 12;
-            return x < 0 ? Math.min(x, -radius) : Math.max(x, SCREEN_WIDTH + radius);
-        }
-    }
+    record Cell(int across, int ahead, int x, int y, int size, int priorityWord, double facing) {}
 
+    /** The opaque radii of Map_SStageSphere_ fall by one dot per size, then repeat in pairs. */
     static int radius(int size) {
         return size < 10 ? 16 - size : 6 - (size - 10) / 2;
     }
 
-    /** Continue the tables around the limb, including the last few spheres peeping over it. */
+    /**
+     * Continue the tables around the limb, including the last few spheres peeping over it.
+     * The ROM drops a sphere whole as its centre leaves the picture. Here it carries on along
+     * the same path, so for a few steps its near half still covers the edge of the ROM's columns.
+     */
     Cell[] cells(int frame) {
         if (frame < 16) frame &= 7;
         if (cells[frame] != null) return cells[frame];

@@ -25,7 +25,6 @@ final class S3kSpecialStageSpriteLayer {
             + PatternAtlasRange.SPECIAL_STAGE_PLAYFIELD.size() - 0x2000;
     private static final int WIDTH = 320, HEIGHT = 224;
     private int width = WIDTH;
-    private boolean sidesOnly;
     private boolean[] occupied = new boolean[WIDTH * HEIGHT];
     private boolean[] highPlane = new boolean[WIDTH * HEIGHT];
     private final ArrayList<Pattern> masks = new ArrayList<>();
@@ -72,7 +71,6 @@ final class S3kSpecialStageSpriteLayer {
             occupied = new boolean[width * HEIGHT];
             highPlane = new boolean[width * HEIGHT];
         }
-        sidesOnly = false;
         if (atlas != graphics.getPatternAtlas()) {
             atlas = graphics.getPatternAtlas();
             masks.clear();
@@ -101,9 +99,6 @@ final class S3kSpecialStageSpriteLayer {
         }
     }
 
-    /** A centre which the ROM culled may contribute only outside its picture. */
-    void sidesOnly(boolean enabled) { sidesOnly = enabled; }
-
     void sprite(int pattern, PatternDesc desc, int x, int y, boolean shadow) {
         var pixels = SpritePresentation.patternSample(graphics, pattern);
         // Missing residency draws no GPU pixels. Keeping the original submission
@@ -118,7 +113,7 @@ final class S3kSpecialStageSpriteLayer {
             int index = pixel(pixels, desc, col, row);
             if (index == 0) continue;
             int at = screenIndex(x + col, y + row);
-            if (at < 0 || occupied[at] || (sidesOnly && x + col >= 0 && x + col < WIDTH)) {
+            if (at < 0 || occupied[at]) {
                 changed = true;
                 continue;
             }

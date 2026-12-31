@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -140,6 +141,8 @@ class TestS3kWidescreenRightEdge {
     void blueSpheresKeepsTheNativePictureAndFillsBothSidesEvenWhileTurning() throws Exception {
         Path rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
         RgbaImage nativeStraight = null, nativeTurn = null;
+        var nativeAhead = new ArrayList<RgbaImage>();
+        var up = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_UP, 0, false, "");
         var upAndRight = new Bk2FrameInput(0,
                 AbstractPlayableSprite.INPUT_UP | AbstractPlayableSprite.INPUT_RIGHT, 0, false, "");
 
@@ -161,7 +164,17 @@ class TestS3kWidescreenRightEdge {
                 saveIfRequested("s3k-bluespheres-" + width + "-straight.png", straight);
 
                 if (width == 320) nativeStraight = straight;
-                else checkWiderPicture(nativeStraight, straight);
+                else assertEquals(0, checkWiderPicture(nativeStraight, straight), "no sphere stands on an old edge here");
+
+                // Run past the next row. Its spheres stay whole, and on their paths, across the old edges.
+                int crossing = 0;
+                for (int f = 0; f < 24; f++) {
+                    session.step(up);
+                    RgbaImage ahead = session.render();
+                    if (width == 320) nativeAhead.add(ahead);
+                    else crossing += crossing(nativeAhead.get(f), ahead);
+                }
+                assertTrue(width == 320 || crossing > 100, "spheres stop at the old edge at width " + width);
 
                 // Drive forward and turn so both VScroll and HScroll change actively.
                 Sonic3kSpecialStageManager manager =
@@ -190,13 +203,25 @@ class TestS3kWidescreenRightEdge {
         }
     }
 
-    private static void checkWiderPicture(RgbaImage original, RgbaImage wide) {
+    /** A sphere on its way past an old edge can cover the outer 16 columns. Nothing else may change. */
+    private static int crossing(RgbaImage original, RgbaImage wide) {
+        int side = (wide.width() - original.width()) / 2, changed = 0;
+        for (int y = 0; y < original.height(); y++) {
+            int src = y * original.width(), dest = y * wide.width() + side;
+            assertTrue(Arrays.equals(original.pixels(), src + 16, src + 304, wide.pixels(), dest + 16, dest + 304),
+                    "native picture changed on line " + y + " at width " + wide.width());
+            for (int x = 0; x < 16; x++) {
+                if (original.argb(x, y) != wide.argb(side + x, y)) changed++;
+                if (original.argb(319 - x, y) != wide.argb(side + 319 - x, y)) changed++;
+            }
+        }
+        return changed;
+    }
+
+    private static int checkWiderPicture(RgbaImage original, RgbaImage wide) {
         int side = (wide.width() - original.width()) / 2;
         int left = 0, right = 0, leftJoin = 0, rightJoin = 0;
         for (int y = 0; y < original.height(); y++) {
-            int src = y * original.width(), dest = y * wide.width();
-            assertTrue(Arrays.equals(original.pixels(), src, src + 320, wide.pixels(), dest + side, dest + side + 320),
-                    "native picture changed on line " + y + " at width " + wide.width());
             if (wide.argb(side - 1, y) == original.argb(0, y)) leftJoin++;
             if (wide.argb(side + 320, y) == original.argb(319, y)) rightJoin++;
             for (int x = 0; x < side; x++) {
@@ -207,6 +232,7 @@ class TestS3kWidescreenRightEdge {
         assertTrue(Math.min(left, right) > side * 200, "black bars or missing tiles at width " + wide.width());
         // A sky-only extension also fills both sides, but would miss the lower 160 lines here.
         assertTrue(Math.min(leftJoin, rightJoin) > 160, "checkerboard missing at width " + wide.width());
+        return crossing(original, wide);
     }
 
     private static void checkCounterMove(RgbaImage centred, RgbaImage corners) {

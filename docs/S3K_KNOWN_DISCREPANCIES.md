@@ -1658,10 +1658,11 @@ position state stays synchronized to native x/y, without a custom restore hook.
 
 The [wide picture](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-on-a-wide-screen)
 continues the stars, ball and grid past both edges. The extra cells only
-draw. When the ROM drops a sphere at its edge, a step of up to 11 dots
-outwards keeps the whole sphere visible without covering a native pixel.
-Messages travel on to the wider edges. The middle 320 columns stay the
-same in Original unless the player moves the counters to the corners.
+draw. The ROM drops a whole sphere once its centre passes the edge of the
+picture. Here it carries on along the same path, so for a few steps part of
+it still covers the outer 16 of the original columns. Messages travel on to
+the wider edges. The rest of the middle 320 columns stays the same in
+Original unless the player moves the counters to the corners.
 
 The optional [3D displays](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-in-3d)
 move between the ROM pictures. During a turn the far cells follow the
