@@ -167,8 +167,9 @@ public class ScriptedVelocityAnimationProfile implements SpriteAnimationProfile 
     public ScriptedVelocityAnimationProfile setAirAnimId(int airAnimId) { this.airAnimId = airAnimId; return this; }
     public ScriptedVelocityAnimationProfile setAirAnimId(AnimationId id) { return setAirAnimId(id.id()); }
 
-    /** Only for borrowed art that substitutes its forward wobble for the backwards pose. */
+    /** Bind after family donation so the mirrored wobble keeps the forward script's timing. */
     public void mirrorForwardBalanceWhenFacingAway() {
+        balance3AnimId = balanceAnimId;
         mirrorForwardBalance = true;
     }
 

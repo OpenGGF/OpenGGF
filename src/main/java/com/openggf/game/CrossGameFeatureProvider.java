@@ -370,10 +370,6 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                     : donorCapabilities;
             ScriptedVelocityAnimationProfile translated = AnimationTranslator.translate(
                     characterCaps, donorProfile, donorArt.animationSet());
-            if (archetype != null && characterCaps.getAnimationFallbacks().get(CanonicalAnimation.BALANCE3)
-                    == CanonicalAnimation.BALANCE) {
-                translated.mirrorForwardBalanceWhenFacingAway();
-            }
             if (hostedDonor != null) {
                 translated.setPushUsesWalkSpecialHandler(donorProfile.isPushUsesWalkSpecialHandler());
             }
@@ -428,6 +424,10 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                 int slide = familyAnimationIds.getOrDefault(CanonicalAnimation.SLIDE,
                         familyAnimationIds.getOrDefault(CanonicalAnimation.WATER_SLIDE, -1));
                 if (slide >= 0) translated.setSlideAnimId(slide);
+            }
+            if (archetype != null && characterCaps.getAnimationFallbacks().get(CanonicalAnimation.BALANCE3)
+                    == CanonicalAnimation.BALANCE) {
+                translated.mirrorForwardBalanceWhenFacingAway();
             }
             if ("sonic".equalsIgnoreCase(characterCode)) donorArt = withUprightHang(donorArt, characterCaps);
             return new SpriteArtSet(donorArt.artTiles(), donorArt.mappingFrames(),

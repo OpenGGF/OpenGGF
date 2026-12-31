@@ -696,9 +696,13 @@ class TestTeamDonations {
     }
 
     private void configureCdTeam(String choices) {
+        configureCdTeam(List.of("sonic", "sonic"), choices);
+    }
+
+    private void configureCdTeam(List<String> team, String choices) {
         var config = GameServices.configuration();
         var game = MasterTitleScreen.GameEntry.SONIC_CD;
-        var plan = DonationPlan.parse(GameId.SCD, List.of("sonic", "sonic"), choices);
+        var plan = DonationPlan.parse(GameId.SCD, team, choices);
         new LaunchProfileApplier(config).apply(LaunchProfile.stockFor(game).withDonations(plan), game);
         config.setSessionOverride(SonicConfiguration.HEROES_MODE, true);
     }
@@ -1292,25 +1296,53 @@ class TestTeamDonations {
         assertEquals(GameId.S2, GameServices.module().getGameId());
         assertEquals(donor, sonic.currentCrossGameFeatures().getDonorGameId());
         sonic.setAir(false);
-        // At a left edge only state 3 still faces right. Movement turns Sonic before state 4.
-        for (int state : new int[]{1, 3, 4, 2}) {
-            var facing = state == 3 ? Direction.RIGHT : Direction.LEFT;
-            sonic.setDirection(facing);
-            sonic.setBalanceState(state);
-            int script = switch (state) {
-                case 1 -> 6;
-                case 3 -> backwards;
-                default -> precarious;
-            };
-            var poses = sonic.getAnimationSet().getScript(script).frames();
-            for (int tick = 0; tick < 48; tick++) {
-                sonic.getAnimationManager().update(tick);
-                int frame = PlayableSpriteInternalAccess.drawnMappingFrame(sonic);
-                assertTrue(poses.contains(frame), () -> "state " + state + " drew " + frame + " outside " + poses);
-                assertEquals(state != 3 || backwards == 6, sonic.getRenderHFlip(), "state " + state);
-                assertEquals(facing, sonic.getDirection());
-            }
+        int forward = checkBalance(sonic, 1, Direction.LEFT, 6, true);
+        assertEquals(10, forward);
+        int away = checkBalance(sonic, 3, Direction.RIGHT, backwards, backwards == 6);
+        if (backwards == 6) assertEquals(forward, away, "ticks per wobble step");
+        // Sonic 2 turns towards the drop before state 4.
+        checkBalance(sonic, 4, Direction.LEFT, precarious, true);
+        checkBalance(sonic, 2, Direction.LEFT, precarious, true);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"sonic, s1, 6", "sonic, s2, 29", "sonic, s3k, 6",
+            "tails, s2, 6", "tails, s3k, 6", "knuckles, s3k, 6"})
+    void borrowedBalanceAtRightEdgeInCd(String character, String donor, int backwards) throws Exception {
+        configureCdTeam(List.of(character), donor);
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var loop = boot.boot(DISC.borrow(), new SonicCdGameModule(), 0, 0);
+            for (int i = 0; i < 240; i++) loop.step();
+            var player = GameServices.sprites().getMainPlayable();
+            assertEquals(character, player.characterKey().persisted());
+            assertEquals(donor, player.currentCrossGameFeatures().getDonorGameId());
+            player.setAir(false);
+            player.setGSpeed((short) 0);
+            int forward = checkBalance(player, 1, Direction.RIGHT, 6, false);
+            if (character.equals("sonic")) assertEquals(16, forward);
+            int away = checkBalance(player, 3, Direction.LEFT, backwards, backwards != 6);
+            if (backwards == 6) assertEquals(forward, away, "ticks per wobble step");
         }
+    }
+
+    private static int checkBalance(AbstractPlayableSprite player, int state, Direction facing,
+                                    int script, boolean flip) {
+        player.setDirection(facing);
+        player.setBalanceState(state);
+        player.getAnimationManager().resetLastAnimationId();
+        var poses = player.getAnimationSet().getScript(script).frames();
+        int hold = 0;
+        for (int tick = 0; tick < 48; tick++) {
+            player.getAnimationManager().update(tick);
+            // Consecutive steps can share a drawing when the donor lacks a phase.
+            if (hold == 0 && player.getAnimationFrameIndex() == 2) hold = tick;
+            int frame = PlayableSpriteInternalAccess.drawnMappingFrame(player);
+            assertTrue(poses.contains(frame), () -> "state " + state + " drew " + frame + " outside " + poses);
+            assertEquals(flip, player.getRenderHFlip(), "state " + state);
+            assertEquals(facing, player.getDirection());
+        }
+        assertTrue(hold > 0, "wobble must advance");
+        return hold;
     }
 
     @Test
