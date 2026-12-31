@@ -180,6 +180,36 @@ final class ModShelfScreen implements AutoCloseable {
         return new DiscoverShelfView(touch).searchTarget(input, items.isEmpty(), !query.isEmpty());
     }
 
+    /** The item currently drawn under the pointer (featured card or visible row), or null. */
+    Item hitItem(MenuInput input, boolean touch) {
+        if (items.isEmpty()) return null;
+        int x = input.pointerX(), y = input.pointerY();
+        if (over(x, y, 8, 35, 304, 70)) return selected();
+        var view = new DiscoverShelfView(touch);
+        int visible = view.visible(true);
+        scroll(visible);
+        int listTop = view.listTop(true);
+        if (over(x, y, 8, listTop, 304, Math.min(visible, items.size() - first) * view.stride())) {
+            return items.get(first + (y - listTop) / view.stride());
+        }
+        return null;
+    }
+
+    /** Selects the visible item with {@code id} if present, clearing search-bar focus. */
+    boolean selectId(String id) {
+        if (id == null) return false;
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).id().equals(id)) {
+                int old = index;
+                index = i;
+                searchFocused = false;
+                if (old != index) resetCover();
+                return true;
+            }
+        }
+        return false;
+    }
+
     void search(String next) {
         String cleaned = next == null ? "" : next.trim();
         String previousId = selected() == null ? null : selected().id();

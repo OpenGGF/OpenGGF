@@ -379,7 +379,10 @@ final class ModShelfBrowser implements AutoCloseable {
         } catch (ExecutionException failed) {
             var reason = failed.getCause() instanceof ShelfException cause ? cause
                     : new ShelfException(Failure.UNKNOWN, "Unexpected marketplace failure");
-            if (reason.failure() != Failure.CANCELLED) error = reason;
+            if (reason.failure() != Failure.CANCELLED) {
+                error = reason;
+                choice = offset = 0;
+            }
             // A refresh can only be cancelled before it changes anything.
             if (busy != Action.SCREENSHOTS && busy != Action.CURRENT
                     && !(busy == Action.REFRESH && reason.failure() == Failure.CANCELLED)) {
@@ -472,20 +475,68 @@ final class ModShelfBrowser implements AutoCloseable {
     private Result respond(MenuInput input, boolean touch, int dx, int dy, boolean accept, boolean options, boolean back) {
         int x = input.pointerX(), y = input.pointerY();
         boolean click = input.pointerClick();
-        if (busy()) {
-            if (task.isDone()) {
-                boolean silent = checking;
-                DiscoverShelfView.SearchTarget preClickTarget = silent && click && browsing()
-                        ? list.searchBarHit(input, touch) : DiscoverShelfView.SearchTarget.NONE;
-                boolean preEmpty = silent && browsing() && !list.hasVisibleItems();
-                Result done = finish();
-                if (!silent || done != Result.NONE || !(browsing() || more)) return done;
-                if (preClickTarget == DiscoverShelfView.SearchTarget.SEARCH) return Result.SEARCH;
-                if (preClickTarget == DiscoverShelfView.SearchTarget.CLEAR) {
-                    list.search("");
+        if (busy() && task.isDone()) {
+            boolean wasInteractive = interactiveCheck();
+            boolean wasBrowsing = browsing();
+            boolean wasMore = wasInteractive && more;
+            boolean wasSearchFocused = wasBrowsing && list.searchFocused();
+            String preSelectedId = wasBrowsing && selected() != null ? selected().id() : null;
+            DiscoverShelfView.Target preTabTarget = wasInteractive
+                    ? DiscoverShelfView.target(input, installedCount) : DiscoverShelfView.Target.NONE;
+            DiscoverShelfView.SearchTarget preSearchTarget = wasBrowsing && click
+                    ? list.searchBarHit(input, touch) : DiscoverShelfView.SearchTarget.NONE;
+            ModShelfScreen.Item preHitItem = wasBrowsing && click ? list.hitItem(input, touch) : null;
+            String preClickedItemId = preHitItem == null ? null : preHitItem.id();
+            Action preMoreAction = null;
+            if (wasMore && click) {
+                List<Action> preActions = actions();
+                int[] preStarts = buttons(preActions);
+                for (int i = 0; i < preActions.size(); i++) {
+                    if (hit(x, y, i, preStarts)) { preMoreAction = preActions.get(i); break; }
+                }
+            }
+            Result done = finish();
+            if (!wasInteractive || done != Result.NONE || error != null || !(browsing() || more)) return done;
+            if (wasBrowsing) {
+                if (click) {
+                    if (preTabTarget == DiscoverShelfView.Target.MORE) {
+                        more = true;
+                        list.close();
+                        reset();
+                        return Result.NONE;
+                    }
+                    if (preTabTarget == DiscoverShelfView.Target.INSTALLED) return Result.INSTALLED;
+                    if (preTabTarget == DiscoverShelfView.Target.DISCOVER) return Result.NONE;
+                    if (preSearchTarget == DiscoverShelfView.SearchTarget.SEARCH) return Result.SEARCH;
+                    if (preSearchTarget == DiscoverShelfView.SearchTarget.CLEAR) {
+                        list.search("");
+                        return Result.NONE;
+                    }
+                    if (preClickedItemId != null && list.selectId(preClickedItemId)) {
+                        localDetail = selected().local() != null;
+                        detail = selected().entry();
+                        reset();
+                        return Result.NONE;
+                    }
                     return Result.NONE;
                 }
-                if (preEmpty && click) return Result.NONE;
+                if (accept && !wasSearchFocused
+                        && (preSelectedId == null || selected() == null || !preSelectedId.equals(selected().id()))) {
+                    return Result.NONE;
+                }
+            } else if (wasMore && click) {
+                if (preTabTarget == DiscoverShelfView.Target.DISCOVER) {
+                    more = false;
+                    reset();
+                    return Result.NONE;
+                }
+                if (preTabTarget == DiscoverShelfView.Target.INSTALLED) return Result.INSTALLED;
+                if (preMoreAction == null) return Result.NONE;
+                int restored = actions().indexOf(preMoreAction);
+                if (restored < 0) return Result.NONE;
+                choice = restored;
+                click = false;
+                accept = true;
             }
         }
         if (busy()) {
@@ -521,11 +572,15 @@ final class ModShelfBrowser implements AutoCloseable {
                         default -> Result.NONE;
                     };
                 }
-                if (accept || click || dx != 0 || input.horizontalSwipe() != 0) {
+                boolean openDetails = (accept && list.hasVisibleItems() && !list.searchFocused())
+                        || (click && list.hitItem(input, touch) != null);
+                boolean switchTab = dx != 0 || input.horizontalSwipe() != 0
+                        || target == DiscoverShelfView.Target.INSTALLED;
+                if (openDetails || switchTab) {
                     if (!transfer.cancel()) return Result.NONE;
                     clearTask();
                 } else {
-                    list.update(input, touch, dx, dy, false, false);
+                    list.update(input, touch, 0, dy, false, false);
                     return Result.NONE;
                 }
             }

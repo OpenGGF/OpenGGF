@@ -902,4 +902,114 @@ class TestModShelfBrowser {
         assertEquals("", page.query());
         assertEquals("theme", page.selected().id());
     }
+
+    @Test void refreshCompletionPreservesClickedRowIdentityAndIgnoresCancelClickOnEmptyShelf() throws Exception {
+        // 1. Clicking Beta at (40, 140) when Alpha arrives during refresh must still open Beta, not Alpha.
+        var before = new Snapshot(List.of(offer("beta", "Beta"), offer("gamma", "Gamma")), true, false);
+        var after = new Snapshot(List.of(offer("alpha", "Alpha"), offer("beta", "Beta"), offer("gamma", "Gamma")), false, false);
+        for (boolean touch : List.of(false, true)) {
+            var release = new CountDownLatch(1);
+            var done = new CountDownLatch(1);
+            when(market.refresh(any())).thenAnswer(call -> {
+                assertTrue(release.await(5, TimeUnit.SECONDS));
+                done.countDown();
+                return after;
+            });
+            page = new ModShelfBrowser(market, before, List.of(), Set.of(), 0, null);
+            page.checkOnOpen();
+            release.countDown();
+            assertTrue(done.await(5, TimeUnit.SECONDS));
+            Thread.sleep(20);
+            var rowClick = new MenuInput() {
+                @Override public boolean pointerClick() { return true; }
+                @Override public int pointerX() { return 40; }
+                @Override public int pointerY() { return 140; }
+            };
+            assertEquals(Result.NONE, page.update(rowClick, touch, 0, 0, false, false, false));
+            assertEquals("beta", page.selected().id(), "must open clicked Beta, not newly inserted Alpha");
+            assertTrue(page.actions().contains(Action.GET));
+        }
+
+        // 2. Clicking Cancel at (40, 185) on an empty opening shelf when mods arrive must NOT open Details.
+        for (boolean touch : List.of(false, true)) {
+            var release = new CountDownLatch(1);
+            var done = new CountDownLatch(1);
+            when(market.refresh(any())).thenAnswer(call -> {
+                assertTrue(release.await(5, TimeUnit.SECONDS));
+                done.countDown();
+                return after;
+            });
+            page = new ModShelfBrowser(market, EMPTY, List.of(), Set.of(), 0, null);
+            page.checkOnOpen();
+            release.countDown();
+            assertTrue(done.await(5, TimeUnit.SECONDS));
+            Thread.sleep(20);
+            var cancelClick = new MenuInput() {
+                @Override public boolean pointerClick() { return true; }
+                @Override public int pointerX() { return 40; }
+                @Override public int pointerY() { return 185; }
+            };
+            assertEquals(Result.NONE, page.update(cancelClick, touch, 0, 0, false, false, false));
+            assertFalse(page.actions().contains(Action.GET), "Cancel click on empty opening shelf must not open newly arrived mod");
+        }
+    }
+
+    @Test void failedOpeningRefreshWhileInMoreShowsErrorInsteadOfRedirectingAction() throws Exception {
+        var cached = new Snapshot(List.of(offer("kart", "Kart")), true, false);
+        for (Action chosen : List.of(Action.BACK, Action.CLEAR_SEARCH)) {
+            var release = new CountDownLatch(1);
+            var done = new CountDownLatch(1);
+            doAnswer(call -> {
+                assertTrue(release.await(5, TimeUnit.SECONDS));
+                done.countDown();
+                throw new ShelfException(Failure.BUSY, "in use");
+            }).when(market).refresh(any());
+            page = new ModShelfBrowser(market, cached, List.of(), Set.of(), 0, null);
+            page.checkOnOpen();
+            page.applySearch("kart");
+            // Open More and move focus to Back or Clear while checking runs.
+            assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, 0, false, true, false));
+            int steps = page.actions().indexOf(chosen);
+            for (int i = 0; i < steps; i++) page.update(MenuInput.NEUTRAL, false, 1, 0, false, false, false);
+            release.countDown();
+            assertTrue(done.await(5, TimeUnit.SECONDS));
+            Thread.sleep(20);
+            // Confirming on the error frame must show the error, not trigger IMPORT or another REFRESH.
+            Result result = page.update(MenuInput.NEUTRAL, false, 0, 0, true, false, false);
+            assertEquals(Result.NONE, result);
+            assertFalse(page.busy(), "must not start another refresh");
+            assertTrue(String.join(" ", page.lines()).contains("Another program is using this mod."), page.lines().toString());
+        }
+    }
+
+    @Test void tappingBlankSpaceDuringOpeningRefreshDoesNotCancelIncomingSearchResults() throws Exception {
+        var cached = new Snapshot(List.of(offer("kart", "Kart")), true, false);
+        var incoming = new Snapshot(List.of(offer("kart", "Kart"), offer("incoming", "Incoming Mod")), false, false);
+        var started = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        when(market.refresh(any())).thenAnswer(call -> {
+            started.countDown();
+            assertTrue(release.await(5, TimeUnit.SECONDS));
+            return incoming;
+        });
+        page = new ModShelfBrowser(market, cached, List.of(), Set.of(), 0, null);
+        page.checkOnOpen();
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            page.applySearch("incoming");
+            assertNull(page.selected());
+            var blankTap = new MenuInput() {
+                @Override public boolean pointerClick() { return true; }
+                @Override public int pointerX() { return 40; }
+                @Override public int pointerY() { return 90; }
+            };
+            assertEquals(Result.NONE, page.update(blankTap, true, 0, 0, false, false, false));
+            assertTrue(page.busy(), "blank-space tap must not cancel opening refresh");
+        } finally {
+            release.countDown();
+        }
+        assertEquals(Result.NONE, finish());
+        assertNotNull(page.selected());
+        assertEquals("incoming", page.selected().id());
+    }
 }
