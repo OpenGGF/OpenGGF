@@ -20,6 +20,7 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSession;
 import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
+import com.openggf.level.RunwayStop;
 import com.openggf.mods.run.DeterminismFingerprint;
 import com.openggf.mods.run.GhostPose;
 import com.openggf.mods.run.PlayerPose;
@@ -33,6 +34,7 @@ import com.openggf.mods.run.RunStep;
 import com.openggf.ghost.GhostFrame;
 import com.openggf.mods.ui.LevelOverlayCanvas;
 import com.openggf.mods.ui.LevelOverlayCanvasAccess.HudFrame;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.HostedPlayerBoost;
 import com.openggf.sprites.render.HostedPlayerBody;
@@ -112,7 +114,8 @@ final class HostedRunController {
     private boolean sceneLaunch;
     // Only engine-owned drawings can outlive a run. The handle, input, audio and
     // all creator callbacks retire before the first frame of the return fade.
-    private record ExitPicture(HostedPlayerBody body, HostedSignpost sign, HudFrame hud) { }
+    private record ExitPicture(HostedPlayerBody body, HostedSignpost sign, HudFrame hud,
+                               LevelManager encounter) { }
     private HudFrame lastHud;
     private ExitPicture exitPicture;
     private boolean inputSuspended;
@@ -245,6 +248,7 @@ final class HostedRunController {
         if (exitPicture == null) return;
         if (exitPicture.body() != null) exitPicture.body().clear();
         exitPicture.sign().clear();
+        LevelFrameRuntimeAccess.clearRunway(exitPicture.encounter());
         exitPicture = null;
     }
 
@@ -508,7 +512,7 @@ final class HostedRunController {
             var frame = new FrameInput(input, capturePhysicalInput(input), resumed);
             boolean act = handle.levelReady && spec.kind() == com.openggf.mods.run.TrackKind.ACT;
             var stop = act ? LevelFrameRuntimeAccess.runwayStop(GameServices.levelOrNull()) : null;
-            if (stop != null) stop.tick(frame.input().player1().heldMask());
+            if (stop != null) tickStop(stop, frame);
             handle.boost.discardRequest();
             handle.admitting = true;
             boolean advance;
@@ -521,7 +525,7 @@ final class HostedRunController {
                 // The host can create a linked room and hold this very step.
                 // A single jump tap must also reach the newly placed runner.
                 var opened = LevelFrameRuntimeAccess.runwayStop(GameServices.levelOrNull());
-                if (opened != null) opened.tick(frame.input().player1().heldMask());
+                if (opened != null) tickStop(opened, frame);
             }
             applySpectate();
             refreshLocalLook();
@@ -530,6 +534,11 @@ final class HostedRunController {
                 handle.boost.discardRequest();
             }
             admitted = advance;
+        }
+
+        private void tickStop(RunwayStop stop, FrameInput frame) {
+            stop.tick(frame.input().player1().heldMask(),
+                    SpriteManagerInternalAccess.superShortcutPressed(GameServices.sprites(), input));
         }
     }
 
@@ -823,13 +832,19 @@ final class HostedRunController {
             return;
         }
         RunHost ended = host;
+        var retiringLevel = GameServices.levelOrNull();
         if (sceneLaunch && (reason == RunEndReason.LEFT || reason == RunEndReason.ACT_COMPLETED)) {
             // Keep the final in-game overlay with a completed act, never the menu used to leave.
+            // The level still runs placement during the return fade. Keep the
+            // positioned encounter until black or the act's capsule can appear.
             exitPicture = new ExitPicture(handle.body, handle.signpost,
-                    reason == RunEndReason.ACT_COMPLETED ? lastHud : null);
+                    reason == RunEndReason.ACT_COMPLETED ? lastHud : null,
+                    LevelFrameRuntimeAccess.enteringEncounter(retiringLevel) ? retiringLevel : null);
             handle.body = null;
         }
-        LevelFrameRuntimeAccess.clearRunway(GameServices.levelOrNull());
+        if (exitPicture == null || exitPicture.encounter() == null) {
+            LevelFrameRuntimeAccess.clearRunway(retiringLevel);
+        }
         holdPlayerInput(false);
         stopSpectating();
         overlay = null;
@@ -856,7 +871,6 @@ final class HostedRunController {
         else handle.boost.clear();
         handle.closeMovementAudio();
         handle.active = false;
-        var retiringLevel = GameServices.levelOrNull();
         if (retiringLevel != null) com.openggf.level.LevelHudCoverAccess.setJoinPainter(retiringLevel, null);
         host = null;
         pendingRaceEvent = null;

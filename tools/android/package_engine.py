@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_STORED, ZipFile
 
 from common import HERE, JAR, OUTPUT, ROOT, java_source, jdk, tool
 
@@ -80,6 +80,24 @@ def runtime_jars(classpath):
             yield jar
 
 
+def prelinked_classes(archive, mod_id):
+    """Keep the verified desktop archive intact. Substitute only the solo app's DEX link target."""
+    uploader = "openggf/timeattack/mp/RecordingUploader"
+    solo = mod_id == "time-attack" and uploader + ".class" in archive.namelist()
+    for name in archive.namelist():
+        if not name.endswith(".class"):
+            continue
+        if solo and (name == uploader + ".class" or name.startswith(uploader + "$")):
+            continue
+        yield name, archive.read(name)
+    if solo:
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run([jdk("javac"), "-proc:none", "--release", "17", "-d", directory,
+                            str(HERE / "RecordingUploader.java")], check=True)
+            for path in sorted(Path(directory).rglob("*.class")):
+                yield path.relative_to(directory).as_posix(), path.read_bytes()
+
+
 def add_example_mods(output, classes, seen):
     # Retain each validated archive as the bounded asset root and ownership inventory.
     # Only the classes join the engine's API rewrite, record index and DEX compilation.
@@ -102,12 +120,10 @@ def add_example_mods(output, classes, seen):
             raise ValueError(f"Bundled mod does not match the build manifest: {jar.name}")
         output.writestr("openggf-bundled/" + jar.name, data)
         with ZipFile(BytesIO(data)) as archive:
-            for name in archive.namelist():
-                if not name.endswith(".class"):
-                    continue
+            for name, bytecode in prelinked_classes(archive, mod.get("id")):
                 if name in seen:
                     raise ValueError(f"Duplicate prelinked class in {jar.name}: {name}")
-                output.writestr(name, archive.read(name))
+                output.writestr(name, bytecode)
                 seen.add(name)
 
 
@@ -178,7 +194,9 @@ def merge(classes, libraries, destination, *, with_example_mods=False):
             output.writestr(name, data)
             seen.add(name)
 
-    with ZipFile(destination, "w", ZIP_DEFLATED) as output:
+    # Rewrite consumes this temporary archive immediately. Only the final
+    # indexed engine JAR needs to pay for compression.
+    with ZipFile(destination, "w", ZIP_STORED) as output:
         for path in sorted(classes.rglob("*")):
             if path.is_file():
                 add(path.relative_to(classes).as_posix(), path.read_bytes())
@@ -231,6 +249,7 @@ def package_engine(build_dir, *, with_example_mods=False, isolated=False):
         merge(classes, libraries, work / "merged.jar", with_example_mods=with_example_mods)
         java_source("Rewrite.java", [tool("asm.jar"), tool("asm-commons.jar")], work / "merged.jar",
                     work / "helper", work / "engine.jar")
+        (work / "merged.jar").unlink()  # Release the larger input before writing the indexed JAR.
         subprocess.run([jdk("javac"), "-proc:none", "--release", "17", "-cp", str(work / "engine.jar"),
                         "-d", str(work / "jackson"), str(HERE / "jackson/JDK14Util$RecordAccessor.java")],
                        check=True)

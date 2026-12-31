@@ -45,8 +45,6 @@ public class Sonic1SpinningLightObjectInstance extends AbstractObjectInstance im
     // From disassembly: move.b #6,obPriority(a0)
     private static final int PRIORITY = 6;
 
-    // From disassembly: move.b #$10,obActWid(a0)
-    private static final int ACTIVE_WIDTH = 0x10;
 
     // From disassembly: move.b #7,obTimeFrame(a0)
     private static final int FRAME_DELAY = 7;

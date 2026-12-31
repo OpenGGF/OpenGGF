@@ -18,6 +18,7 @@ import com.openggf.debug.PerformanceProfiler;
 import com.openggf.debug.playback.PlaybackDebugManager;
 import com.openggf.game.dataselect.DataSelectAction;
 import com.openggf.game.dataselect.DataSelectActionType;
+import com.openggf.game.recording.RecordingLaunchContext;
 import com.openggf.game.save.SaveManager;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SaveSessionContext;
@@ -59,7 +60,10 @@ import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.gl.GL;
 import com.openggf.platform.gl.GlDriver;
+import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.Test;
@@ -339,6 +343,40 @@ class TestEngine {
         Engine.clearGlobalInstance();
         SessionManager.clear();
         EngineServices.configure(EngineContext.fromLegacySingletonsForBootstrap());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void recordingAndPlaybackRestartsPublishTheNewLevelToTheRenderer() throws Exception {
+        TestEnvironment.resetAll();
+        try {
+            var services = EngineServices.current();
+            services.configuration().setConfigValue(SonicConfiguration.SONIC_2_ROM,
+                    RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath());
+            services.configuration().setConfigValue(SonicConfiguration.AUDIO_ENABLED, false);
+            services.graphics().initHeadless();
+            var engine = new Engine(services);
+            var loop = engine.getGameLoop();
+            loop.publishNativeGameplayMode(TestEnvironment.activeGameplayMode());
+            var launch = new RecordingLaunchContext("s2", 0, 0, "sonic", List.of("tails"), false, "level");
+
+            // Each restart can select a different width after the player resizes on the hub.
+            for (int visit = 0; visit < 2; visit++) {
+                services.configuration().setConfigValue(SonicConfiguration.DISPLAY_ASPECT,
+                        visit == 0 ? "WIDE_16_9" : "NATIVE_4_3");
+                var previous = getPrivateField(engine, "levelManager");
+                loop.restartFromRecordingLaunchContext(launch);
+                var active = loop.resolveGameplayModeContext();
+                assertEquals(visit == 0 ? 400 : 320, services.graphics().getProjectionWidth());
+                assertNotNull(active.getLevelManager().getCurrentLevel());
+                assertNotSame(previous, active.getLevelManager());
+                assertSame(active.getLevelManager(), getPrivateField(engine, "levelManager"), "draw the restarted level");
+                assertSame(active.getSpriteManager(), getPrivateField(engine, "spriteManager"));
+                assertSame(active.getCamera(), getPrivateField(engine, "camera"));
+            }
+        } finally {
+            TestEnvironment.resetEngineOnly();
+        }
     }
 
     @Test
@@ -692,8 +730,9 @@ class TestEngine {
         assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
     }
 
-    @Test
-    void pausedGameSetupAspectReachesTheFirstResumeThroughTheMenu() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void pausedGameSetupAspectReachesTheFirstResumeThroughTheMenu(boolean launchedFromMod) throws Exception {
         var config = SonicConfigurationService.createStandalone(tempDir);
         config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
         var entry = com.openggf.game.MasterTitleScreen.GameEntry.SONIC_2;
@@ -707,8 +746,9 @@ class TestEngine {
         var engine = newTestEngine(config, graphics);
         var settings = com.openggf.game.launch.SuspendedSettings.suspend(config);
         engine.getGameLoop().suspension.park();
-        var card = new com.openggf.game.MasterTitleEntry.Suspended(
-                new com.openggf.game.MasterTitleEntry.Stock(entry), "Emerald Hill", true);
+        var mod = launchedFromMod ? new com.openggf.game.MasterTitleEntry.ModGame(
+                "sonic-survivors", "Sonic Survivors", "s2", false, java.util.Set.of("sonic", "tails")) : null;
+        var card = SuspendedGame.card("s2", GameMode.LEVEL, "Emerald Hill", mod);
         var screen = new com.openggf.game.MasterTitleScreen(config);
         screen.setStateForTest(com.openggf.game.MasterTitleScreen.State.ACTIVE);
         screen.setSuspendedGame(card, 320, 224, new byte[320 * 224 * 4]);
@@ -731,6 +771,7 @@ class TestEngine {
         for (int i = 0; i < 40; i++) screen.update(input);
         engine.getGameLoop().suspension.routeResume(screen);
         assertEquals(GameMode.LEVEL, engine.getCurrentGameMode());
+        assertEquals(launchedFromMod ? mod.owner() : null, getPrivateField(engine, "playingCard"));
         assertEquals("WIDE_16_10", store.load(entry).aspect(), "resume must not mask the saved Game Setup profile");
         assertEquals("WIDE_16_10", config.getString(SonicConfiguration.DISPLAY_ASPECT));
         assertEquals((double) com.openggf.configuration.WidescreenAspect.WIDE_16_10.pixelWidth(),

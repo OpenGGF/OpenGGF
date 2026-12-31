@@ -1,16 +1,20 @@
 """Exercise the Release workflow's publishing checks with private local fixtures."""
+import base64
+from datetime import UTC, datetime, timedelta
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 import tarfile
 import tempfile
 import textwrap
 import unittest
+import warnings
 from unittest.mock import patch
 from xml.etree import ElementTree
 import zipfile
@@ -23,6 +27,14 @@ import rom_inputs
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = (ROOT / '.github/workflows/release.yml').read_text()
 PUBLISH = WORKFLOW.split('\n  release:\n', 1)[1].split('\n  notify-website:', 1)[0]
+
+IDENTITY = (b'app.version=0.8.123\napp.baseVersion=0.8.123\napp.commit=' + b'f' * 9
+            + b'\napp.dirty=false\napp.marketTest=false\n')
+
+
+def native(*resources):
+    """A program which holds each resource as native-image does. Checked against the published 0.8.20261227."""
+    return b'\x7f\0' + b''.join(b'\x10\x69\x20\x08' + struct.pack('<I', len(data)) + data + b'\0' for data in resources)
 
 
 class PublishChecks(unittest.TestCase):
@@ -38,9 +50,7 @@ class PublishChecks(unittest.TestCase):
         for clause in ["github.event_name == 'push'", "github.ref == 'refs/heads/master'",
                        'github.event.deleted == false', '!cancelled()',
                        "needs.policy.result == 'success'", "needs.test.result == 'success'",
-                       "needs.build.result == 'success'", "needs.universal-jar.result == 'success'",
-                       "(needs.build-macos.result == 'success' || needs.build-macos.result == 'failure' "
-                       "|| needs.build-macos.result == 'cancelled')"]:
+                       "needs.build.result == 'success'", "needs.universal-jar.result == 'success'"]:
             self.assertIn(clause, clauses)
         required, optional = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  build-macos:\n', 1)
         optional = optional.split('\n  universal-jar:', 1)[0]
@@ -50,10 +60,37 @@ class PublishChecks(unittest.TestCase):
         self.assertIn('continue-on-error: true', optional)
         packaging = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  release:\n', 1)[0]
         uploads = re.split(r'uses: actions/upload-artifact@\w+', packaging)[1:]
-        self.assertEqual(3, len(uploads))  # Shared native steps, published kit, JVM matrix.
+        self.assertEqual(4, len(uploads))  # Shared native steps, published kit, the marketplace's mods, universal JAR.
         for upload in uploads:
             self.assertIn('if-no-files-found: error', upload.split('\n      - ', 1)[0])
         self.assertLess(PUBLISH.index('release_artifacts.py'), PUBLISH.index('action-gh-release'))
+
+    def test_no_mac_result_can_stop_the_other_platforms(self):
+        """Runs 51751714145 and 52108738875 skipped publication: GitHub had no Mac runner to give.
+
+        That job shows as cancelled, but its result in the release condition is 'abandoned' (probe run
+        52145332205). Evaluate the real condition for every result, including ones GitHub may add.
+        """
+        condition = re.search(r'^    if: (.+)$', PUBLISH, re.M).group(1)
+        jobs = re.search(r'^    needs: \[(.*)]$', PUBLISH, re.M).group(1).split(', ')
+
+        def publishes(cancelled=False, **results):
+            results = {job: results.get(job.replace('-', '_'), 'success') for job in jobs}
+            text = re.sub(r'needs\.([\w-]+)\.result', lambda match: repr(results[match.group(1)]), condition)
+            for github, value in (('github.event_name', "'push'"), ('github.ref', "'refs/heads/master'"),
+                                  ('github.event.deleted', 'False'), ('!cancelled()', str(not cancelled)),
+                                  ('false', 'False'), ('&&', 'and'), ('||', 'or')):
+                text = text.replace(github, value)
+            return eval(text, {'__builtins__': {}})
+
+        for mac in ('success', 'failure', 'cancelled', 'abandoned', 'skipped', 'something new'):
+            with self.subTest(mac=mac):
+                self.assertTrue(publishes(build_macos=mac))
+                self.assertFalse(publishes(build_macos=mac, cancelled=True))
+        for required in ('policy', 'test', 'build', 'universal_jar'):
+            for result in ('failure', 'cancelled', 'abandoned', 'skipped'):
+                with self.subTest(required=required, result=result):
+                    self.assertFalse(publishes(**{required: result}))
 
     def test_optional_macos_uses_the_completed_upload_and_download(self):
         mac = WORKFLOW.split('\n  build-macos:\n', 1)[1].split('\n  universal-jar:', 1)[0]
@@ -87,23 +124,213 @@ class PublishChecks(unittest.TestCase):
     def packages(self, status='candidate'):
         (self.root / 'mod-api-release-policy.properties').write_text(
             f'currentStatus={status}\ncurrentApi=0.8.0\n')
+        self.open_market()
+        self.write_packages()
+        self.write_mods(self.signed_mods())
+
+    def write_packages(self, identity=IDENTITY, settings=None):
         notice = (ROOT / release_artifacts.NOTICE).read_bytes()
-        (self.root / 'LICENSES').mkdir()
+        settings = settings or (self.root / 'src/main/resources' / release_artifacts.SETTINGS).read_bytes()
+        template = self.root / 'src/main/resources-filtered/version.properties'
+        template.parent.mkdir(exist_ok=True)
+        template.write_bytes((ROOT / 'src/main/resources-filtered/version.properties').read_bytes())
+        (self.root / 'LICENSES').mkdir(exist_ok=True)
         (self.root / release_artifacts.NOTICE).write_bytes(notice)
         root = self.root / 'artifacts'
         for folder, name, prefix in [('windows', 'windows.zip', 'OpenGGF/'),
-                                      ('universal-jar', 'universal.jar', 'META-INF/openggf/'),
-                                      ('universal-jar-all-mods', 'universal-all-mods.jar', 'META-INF/openggf/')]:
+                                      ('universal-jar', 'universal.jar', 'META-INF/openggf/')]:
             path = root / ('openggf-' + folder) / ('OpenGGF-' + name)
-            path.parent.mkdir(parents=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             with zipfile.ZipFile(path, 'w') as archive:
                 archive.writestr(prefix + release_artifacts.NOTICE, notice)
+                if folder == 'windows':  # Built on Windows, whose checkout has other line ends.
+                    archive.writestr('OpenGGF/OpenGGF.exe',
+                                     native(*(text.replace(b'\n', b'\r\n') for text in (identity, settings))))
+                else:
+                    archive.writestr('version.properties', identity)
+                    archive.writestr(release_artifacts.SETTINGS, settings)
         path = root / 'openggf-linux/OpenGGF-linux.tar.gz'
-        path.parent.mkdir(parents=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         with tarfile.open(path, 'w:gz') as archive:
-            member = tarfile.TarInfo('OpenGGF/' + release_artifacts.NOTICE)
-            member.size = len(notice)
-            archive.addfile(member, io.BytesIO(notice))
+            for name, data in ((release_artifacts.NOTICE, notice), ('OpenGGF', native(identity, settings))):
+                member = tarfile.TarInfo('OpenGGF/' + name)
+                member.size = len(data)
+                archive.addfile(member, io.BytesIO(data))
+
+    def test_a_rehearsal_or_another_checkout_is_never_released(self):
+        self.packages()
+        self.files()
+        self.write_packages(IDENTITY.replace(b'f' * 9, b'f' * 11))
+        self.files()
+        good = (self.root / 'src/main/resources' / release_artifacts.SETTINGS).read_bytes()
+        for identity, settings in ((IDENTITY.replace(b'marketTest=false', b'marketTest=true'), good),
+                                   (IDENTITY.replace(b'0.8.123', b'0.8.123-market-test'), good),
+                                   (IDENTITY.replace(b'app.marketTest=false\n', b''), good),
+                                   (IDENTITY.replace(b'dirty=false', b'dirty=true'), good),
+                                   (IDENTITY.replace(b'f' * 9, b'a' * 9), good),
+                                   (IDENTITY.replace(b'f' * 9, b'f' * 8), good),
+                                   (IDENTITY + b'app.marketTest = true\n', good),
+                                   (b'app.marketTest=false\n' + IDENTITY, good),
+                                   (IDENTITY, good + b'url=https://other.example/\n'),
+                                   (IDENTITY, b'url=https://other.example/\n' + good),
+                                   (IDENTITY, good.replace(b'url=', b'url=https://other.example/'))):
+            for package in [folder.name.removeprefix('openggf-') for folder in (self.root / 'artifacts').iterdir()
+                            if folder.name != 'openggf-offline-mods']:
+                with self.subTest(identity=identity, package=package):
+                    self.write_packages(identity, settings)
+                    bad = next((self.root / 'artifacts' / f'openggf-{package}').iterdir())
+                    held = bad.read_bytes()
+                    self.write_packages()
+                    bad.write_bytes(held)
+                    with self.assertRaisesRegex(ValueError, 'for players'):
+                        self.files()
+        for name in (release_artifacts.SETTINGS, 'META-INF/versions/25/version.properties'):
+            self.write_packages()
+            with zipfile.ZipFile(self.root / 'artifacts/openggf-universal-jar/OpenGGF-universal.jar', 'a') as jar, \
+                    warnings.catch_warnings():
+                warnings.simplefilter('ignore')
+                jar.writestr(name, good if name == release_artifacts.SETTINGS else IDENTITY)
+            with self.subTest(second=name), self.assertRaisesRegex(ValueError, 'for players'):
+                self.files()
+
+    def market(self, keys=('',) * 4):
+        is_open = any(keys)
+        settings = self.root / 'src/main/resources/META-INF/openggf/marketplace.properties'
+        settings.parent.mkdir(parents=True, exist_ok=True)
+        settings.write_text(f"url={'https://market.invalid/' if is_open else ''}\n"
+                            f"listKeys={','.join(filter(None, keys[:2]))}\n"
+                            f"codeKeys={','.join(filter(None, keys[2:]))}\nredirectHosts=\n")
+
+    def offline(self):
+        try:
+            import offline
+        except ModuleNotFoundError as missing:
+            self.skipTest(f'needs python3-{missing.name}')
+        return offline
+
+    def open_market(self):
+        """Pins a marketplace with keys which exist only in this test."""
+        market = self.offline().market
+        self.list_key, self.code_key, self.other_code_key, spare = (market.Ed25519PrivateKey.generate() for _ in range(4))
+        self.market([market.public(key) for key in (self.list_key, spare, self.code_key, self.other_code_key)])
+
+    def signed_mods(self, code=None, days=1, leave_out=(), twice=(), padding=0, **changes):
+        """The files of a list with every mod of this checkout, or with one thing wrong and still signed."""
+        market = self.offline().market
+        files, releases, official = {}, [], []
+        mods = {name: {'version': version, 'away': away, 'engine': '0.8.123'}
+                for name, (version, away) in self.offline().inventory().items() if name not in leave_out}
+        for name, change in changes.items():
+            mods.setdefault(name, {'version': '1.0.0', 'away': (), 'engine': '0.8.123'}).update(change)
+        for name in [*mods, *twice]:
+            mod = mods[name]
+            package, cover = mod.get('package', (name + ' code').encode()), mod.get('cover', (name + ' cover').encode())
+            releases.append({'id': name, 'version': mod['version'], 'sha256': market.sha256(package), 'size': len(package)})
+            details = {'id': name, 'minimumEngine': mod['engine'], 'requires': {}, 'whatsNew': '',
+                       'unavailable': dict.fromkeys(mod['away'], 'Needs a keyboard'),
+                       'cover': {'sha256': market.sha256(cover), 'size': len(cover)}}
+            details['signature'] = market.b64((code or self.code_key).sign(market.statement(releases[-1], details)))
+            official.append(details)
+            files |= {f"packages/{market.sha256(package)}.jar": package, f"previews/{market.sha256(cover)}.png": cover}
+        index = market.encode({'formatVersion': 3, 'revision': 1, 'expires': market.stamp(market.now() + timedelta(days=days)),
+                              'releases': releases, 'official': official, 'revokedSha256': []}) + b' ' * padding
+        return {'catalogue.json': index, 'catalogue.sig': self.list_key.sign(index), **files}
+
+    def write_mods(self, files, *more):
+        path = self.root / 'artifacts/openggf-offline-mods/OpenGGF-mods.zip'
+        path.parent.mkdir(exist_ok=True)
+        with zipfile.ZipFile(path, 'w') as archive, warnings.catch_warnings():
+            warnings.simplefilter('ignore')  # It names the duplicate a test makes on purpose.
+            for name, data in [*files.items(), *more]:
+                archive.writestr(name, data)
+        return path
+
+    def test_a_release_without_all_mods_needs_an_open_market_and_the_whole_signed_file(self):
+        self.packages()
+        held = self.write_mods(self.signed_mods())
+        *others, path = self.files()
+        self.assertEqual(held, path)
+        path.unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.files()
+        pins = self.root / 'src/main/resources' / release_artifacts.SETTINGS
+        saved = pins.read_bytes()
+        self.market()
+        self.write_packages()
+        with self.assertRaisesRegex(ValueError, 'marketplace settings are empty'):
+            self.files()
+        pins.write_bytes(saved)
+        self.write_packages()
+        good = self.signed_mods()
+        newer = self.signed_mods(code=self.other_code_key, **{'boss-rush': {'version': '99.0'}})
+        for files in (good, newer):
+            path = self.write_mods(files)
+            self.assertEqual([*others, path], self.files())
+        package, cover = (next(name for name in good if name.startswith(folder)) for folder in ('packages', 'previews'))
+        for why, bad in {
+                'No list key': {**good, 'catalogue.sig': b''},
+                'previews/.* damaged': {**good, cover: b'other'},
+                'packages/.* damaged': {**good, package: b'other'},
+                'packages/.* missing': {name: data for name, data in good.items() if name != package},
+                'not in the list': {**good, 'extra': b''},
+                'No code key': self.signed_mods(code=self.list_key),
+                'different mods: boss-rush': self.signed_mods(leave_out=['boss-rush']),
+                'different mods: chess': self.signed_mods(chess={}),
+                'only ever comes with the game': self.signed_mods(**{'time-attack': {}}),
+                'listed twice': self.signed_mods(twice=['boss-rush']),
+                'Publish it in the marketplace first': self.signed_mods(**{'boss-rush': {'version': '0.0.1'}}),
+                'where it runs': self.signed_mods(**{'will-it-run': {'away': ()}}),
+                'needs OpenGGF 0.8.124': self.signed_mods(**{'boss-rush': {'engine': '0.8.124'}}),
+                'previews/.* larger than the 24576 bytes': self.signed_mods(**{'boss-rush': {'cover': bytes(24577)}}),
+                'packages/.* larger than the 33554432 bytes': self.signed_mods(**{'boss-rush': {'package': bytes((32 << 20) + 1)}}),
+                'catalogue.json is larger than the 2097152 bytes': self.signed_mods(padding=2 << 20),
+                'catalogue.sig is larger than the 64 bytes': {**good, 'catalogue.sig': good['catalogue.sig'] + b' '},
+                'expired': self.signed_mods(days=-1)}.items():
+            with self.subTest(why):
+                self.write_mods(bad)
+                with self.assertRaisesRegex(ValueError, why):
+                    self.files()
+        with patch.object(self.offline(), 'held_back', lambda: {'chess': 'Its pawns are missing.'}), \
+                self.assertRaisesRegex(ValueError, 'chess must not be in the marketplace yet. Its pawns are missing'):
+            self.write_mods(self.signed_mods(chess={}))
+            self.files()
+        self.write_mods(good, (cover, good[cover]))
+        with self.assertRaisesRegex(ValueError, 'twice'):
+            self.files()
+        self.write_mods(good)
+        with patch.object(self.offline(), 'LIMIT', path.stat().st_size - 1), self.assertRaisesRegex(ValueError, 'larger'):
+            self.files()
+
+    def test_the_check_and_the_game_accept_the_same_file(self):
+        # TestCatalogueShelf.theFileWhichTheReleaseCheckAcceptsCanBeImported imports it, with real JAR and PNG data.
+        offline = self.offline()
+        text = (ROOT / 'src/test/resources/mods/offline-mods.properties').read_text()
+        fixture = dict(line.split('=', 1) for line in text.splitlines() if not line.startswith('#'))
+        pins = {name: fixture.pop(name) for name in ('listKeys', 'codeKeys')}
+        (self.root / 'artifacts').mkdir()
+        path = self.write_mods({name: bytes.fromhex(data) for name, data in fixture.items()})
+        with patch.object(offline, 'inventory', lambda: {'sample-game': ('1.0.0', set())}), \
+                patch.object(offline.market, 'now', lambda: datetime(2026, 12, 26, tzinfo=UTC)):
+            index = offline.check_file(path, pins, '0.8.20261227')
+        self.assertEqual(['sample-game'], [release['id'] for release in index['releases']])
+
+    def test_the_market_must_have_every_mod_except_time_attack_and_those_held_back(self):
+        offline = self.offline()
+        import build
+        mods = offline.inventory()
+        held_back = offline.held_back()
+        self.assertEqual({build.mod_id(project) for project in build.all_mods_projects()} - {'time-attack', *held_back}, set(mods))
+        self.assertTrue(all(held_back.values()), 'each with a reason')
+        projects, data = build.settings()  # What gets built, signed and checked.
+        self.assertEqual((set(mods), set(mods)), ({build.mod_id(project) for project in projects}, set(data['mods'])))
+        self.assertGreaterEqual(len(mods), 23)
+        self.assertEqual({'android'}, mods['will-it-run'][1])
+        java = (ROOT / 'src/main/java/com/openggf/mods/catalogue/ModCatalogue.java').read_text()
+        shelf = (ROOT / 'src/main/java/com/openggf/mods/marketplace/ModShelf.java').read_text()
+        self.assertIn(f'MAX_DOWNLOAD_BYTES = {offline.LIMIT >> 20}L * 1024 * 1024;', java)
+        self.assertIn(f"MAX_BYTES = {offline.LIMITS['catalogue.json'] >> 20} * 1024 * 1024;", java)
+        self.assertIn(f"MAX_PACKAGE_BYTES = {offline.LIMITS['packages'] >> 20}L * 1024 * 1024;", java)
+        self.assertIn(f"MAX_COVER_BYTES = {offline.LIMITS['previews'] >> 10} * 1024;", shelf)
 
     def files(self, macos=False):
         return release_artifacts.release_files(self.root, macos, '0.8.123', 'f' * 40)
@@ -135,6 +362,8 @@ class PublishChecks(unittest.TestCase):
                 if outcome in ('skipped', 'success'):
                     with zipfile.ZipFile(mac, 'w') as archive:
                         archive.write(self.root / release_artifacts.NOTICE, release_artifacts.NOTICE)
+                        settings = self.root / 'src/main/resources' / release_artifacts.SETTINGS
+                        archive.writestr('OpenGGF.app/Contents/MacOS/OpenGGF.bin', native(IDENTITY, settings.read_bytes()))
                 else:
                     mac.write_bytes(b'PK partial download')
                 output.write_text('')
@@ -154,8 +383,8 @@ class PublishChecks(unittest.TestCase):
             expected = ROOT / release_artifacts.OWN_LICENCES.get(project.name, release_artifacts.NOTICE)
             self.assertEqual(expected.read_text().strip(), (project / 'LICENSE').read_text().strip(), str(project))
 
-    def test_all_mods_edition_bundles_the_default_set_and_every_example_mod(self):
-        # Catch catalogue drift before the release workflow opens the finished JAR.
+    def test_all_mods_list_names_the_default_set_and_every_example_mod(self):
+        # The Marketplace and the Android example build both read this list.
         ns = {'m': 'http://maven.apache.org/POM/4.0.0'}
         pom = ElementTree.parse(ROOT / 'pom.xml').getroot()
 

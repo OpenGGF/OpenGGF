@@ -27,12 +27,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * When invincibility ends the level music is re-issued, not unwound from a
- * saved song.
+ * When invincibility ends, the current song can differ from the act’s
+ * playlist entry.
  *
  * <p>ROM: {@code Sonic_ChkInvin} plays {@code Current_music} when
  * {@code invincibility_timer} reaches zero, and skips the change entirely
- * during a boss fight or while the drowning countdown owns playback. The Super
+ * while Boss_flag is set or the drowning countdown owns playback. The Super
  * revert has no music code of its own — {@code SonicKnux_SuperHyper}'s
  * {@code .revertToNormal} sets {@code invincibility_timer} to 1 and lets this
  * same path run a tick later.
@@ -114,6 +114,7 @@ class TestPowerUpMusicRestore {
 
         assertTrue(musicRequests().isEmpty(),
                 "boss music must survive invincibility expiring");
+        verify(GameServices.level(), org.mockito.Mockito.never()).playCurrentLevelMusic();
     }
 
     @Test
@@ -129,6 +130,30 @@ class TestPowerUpMusicRestore {
         assertBossIdKeepsMusic();
     }
 
+    @Test
+    void wingFortressArenaWithoutCurrentBossIdResumesTheStage() {
+        // ObjC5_CaseStart plays the boss track but leaves Current_Boss_ID zero.
+        TestEnvironment.configureGameModuleFixture(new com.openggf.game.sonic2.Sonic2GameModule());
+        installLevelMusic(LEVEL_MUSIC);
+        player = new Sonic("test", (short) 0, (short) 0);
+        GameServices.gameState().setHostedBossArena(true);
+        player.setInvincibleFrames(1);
+        player.tickStatus();
+        assertEquals(List.of(LEVEL_MUSIC), musicRequests());
+    }
+
+    @Test
+    void rewindRestoresTheSongEvenWhenNoBossFlagWasSet() {
+        var events = (com.openggf.game.sonic3k.Sonic3kLevelEventManager) levelEvents();
+        events.selectCurrentMusic(Sonic3kMusic.MINIBOSS_S3.id);
+        var snapshot = events.capture();
+        events.selectCurrentMusic(LEVEL_MUSIC);
+        events.restore(snapshot);
+        player.setInvincibleFrames(1);
+        player.tickStatus();
+        assertEquals(List.of(Sonic3kMusic.MINIBOSS_S3.id), musicRequests());
+    }
+
     private void assertBossIdKeepsMusic() {
         levelEvents().setBossActive(false);
         GameServices.gameState().setCurrentBossId(1);
@@ -140,6 +165,16 @@ class TestPowerUpMusicRestore {
         } finally {
             GameServices.gameState().setCurrentBossId(0);
         }
+    }
+
+    @Test
+    void bossLockAlsoSuppressesAnUnnumberedLevelTrack() {
+        installLevelMusic(-1);
+        levelEvents().setBossActive(true);
+        player.setInvincibleFrames(1);
+        player.tickStatus();
+        assertTrue(musicRequests().isEmpty());
+        verify(GameServices.level(), org.mockito.Mockito.never()).playCurrentLevelMusic();
     }
 
     /** A custom level's own track has no number, and invincibility or air music must still end with it. */

@@ -11,6 +11,7 @@ import android.util.Log;
 
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.gl.GL;
+import com.openggf.platform.gl.GlesState;
 
 import java.util.Arrays;
 import java.util.function.Consumer;
@@ -21,6 +22,8 @@ import static android.opengl.EGL14.*;
 final class AndroidWindow implements HostWindow {
     private static final int EGL_OPENGL_ES3_BIT = 0x0040;
 
+    private final AndroidGlDriver driver = new AndroidGlDriver();
+    private GlesState state = new GlesState(driver);
     private final AndroidSession session;
     private final Context context;
     private final Events events;
@@ -46,11 +49,19 @@ final class AndroidWindow implements HostWindow {
             initializeEgl();
             // Shader and renderer initialization use the retained context without claiming the Activity surface.
             makeCurrent(parking);
-            GL.install(new AndroidGlDriver());
+            GL.install(state);
         } catch (RuntimeException | Error failure) {
             close();
             throw failure;
         }
+    }
+
+    // The EGL context survives a replaced surface. Keep its identity and
+    // resource names, but observe framebuffer and viewport state afresh.
+    private void resetState() {
+        state.flushBindings();
+        state = new GlesState(driver);
+        GL.install(state);
     }
 
     private void initializeEgl() {
@@ -138,6 +149,7 @@ final class AndroidWindow implements HostWindow {
             }
             throw currentFailure("make the game surface current", error);
         }
+        resetState();
         applySwapInterval();
         if (drawable == null || presentationFailure != null) return;
         output = new Output(output.epoch() + 1, next.refresh());
@@ -212,7 +224,10 @@ final class AndroidWindow implements HostWindow {
                 output = new Output(output.epoch() + 1, next.refresh());
             }
             drawable = next;
-            if (resized) events.resized(next.size().width(), next.size().height());
+            if (resized) {
+                resetState();
+                events.resized(next.size().width(), next.size().height());
+            }
         }
 
         for (Consumer<Events> event; (event = session.nextEvent()) != null;) {
@@ -222,7 +237,13 @@ final class AndroidWindow implements HostWindow {
 
     private final Events dispatch = new Events() {
         @Override public void focused(boolean next) { focused = next; events.focused(next); }
-        @Override public void lifecycle(Lifecycle event) { events.lifecycle(event); }
+        @Override public void lifecycle(Lifecycle event) {
+            if (event == Lifecycle.RESUME) session.host.audioFocus.resume();
+            events.lifecycle(event);
+            // The engine pauses its own device first, retaining its queue. A hub preview
+            // may still be open on its worker, even if its ROM only finishes loading now.
+            if (event == Lifecycle.PAUSE) session.host.audioFocus.suspend();
+        }
         @Override public void backRequested() { events.backRequested(); }
         @Override public void key(int key, int action, int modifiers) { events.key(key, action, modifiers); }
         @Override public void character(int cp) { events.character(cp); }

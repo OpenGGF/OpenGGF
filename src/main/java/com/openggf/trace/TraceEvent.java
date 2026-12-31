@@ -1,9 +1,12 @@
 package com.openggf.trace;
 
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.level.objects.RomObjectSnapshot;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,7 +51,66 @@ public sealed interface TraceEvent {
                       String routine2, String objoff3c,
                       String objoff34, String objoff36, String objoff38,
                       String objoff32)
-        implements TraceEvent {}
+        implements TraceEvent {
+        /**
+         * Read the common flat row without building a tree for each nearby object.
+         * Return null for unknown fields or different value types so the full decoder
+         * owns coercions and validation. The last value wins for
+         * repeated keys, just as with readTree.
+         */
+        static ObjectNear readFlat(JsonParser parser) throws IOException {
+            if (parser.nextToken() != JsonToken.START_OBJECT) {
+                return null;
+            }
+            Integer frame = null, slot = null;
+            String event = null, character = null;
+            String type = "", x = "0", y = "0", routine = "", status = "";
+            String objFrame = "", routine2 = "", objoff3c = "", objoff32 = "";
+            String objoff34 = "", objoff36 = "", objoff38 = "";
+            while (parser.nextToken() == JsonToken.FIELD_NAME) {
+                String key = parser.currentName();
+                JsonToken token = parser.nextToken();
+                if (token == JsonToken.VALUE_NUMBER_INT
+                        && parser.getNumberType() == JsonParser.NumberType.INT) {
+                    switch (key) {
+                        case "frame" -> frame = parser.getIntValue();
+                        case "slot" -> slot = parser.getIntValue();
+                        case "vfc" -> { /* Index by frame, as in the full decoder. */ }
+                        default -> { return null; }
+                    }
+                } else if (token == JsonToken.VALUE_STRING) {
+                    switch (key) {
+                        case "event" -> event = parser.getText();
+                        case "character" -> character = parser.getText();
+                        case "type" -> type = parser.getText();
+                        case "x" -> x = parser.getText();
+                        case "y" -> y = parser.getText();
+                        case "routine" -> routine = parser.getText();
+                        case "status" -> status = parser.getText();
+                        case "obj_frame" -> objFrame = parser.getText();
+                        case "routine2" -> routine2 = parser.getText();
+                        case "objoff_3c" -> objoff3c = parser.getText();
+                        case "objoff_32" -> objoff32 = parser.getText();
+                        case "objoff_34" -> objoff34 = parser.getText();
+                        case "objoff_36" -> objoff36 = parser.getText();
+                        case "objoff_38" -> objoff38 = parser.getText();
+                        default -> { return null; }
+                    }
+                } else {
+                    return null;
+                }
+            }
+            if (parser.currentToken() != JsonToken.END_OBJECT || !"object_near".equals(event)
+                    || frame == null || slot == null) {
+                return null;
+            }
+            return new ObjectNear(frame, internCharacter(character), slot, internedText(type),
+                    hexShort(x), hexShort(y), internedText(routine), internedText(status),
+                    internedText(objFrame), internedText(routine2), internedText(objoff3c),
+                    internedText(objoff34), internedText(objoff36), internedText(objoff38),
+                    internedText(objoff32));
+        }
+    }
 
     /**
      * Per-frame Sonic 1 Obj64 (Labyrinth Zone air bubbles) SST snapshot emitted
@@ -1571,10 +1633,13 @@ public sealed interface TraceEvent {
             if (!node.has(field)) {
                 continue;
             }
-            String hex = stripHexPrefix(node.get(field).asText());
-            return (short) Integer.parseInt(hex, 16);
+            return hexShort(node.get(field).asText());
         }
         return 0;
+    }
+
+    private static short hexShort(String text) {
+        return (short) Integer.parseInt(stripHexPrefix(text), 16);
     }
 
     private static short parseHexShortOrDefault(JsonNode node, String field, short defaultValue) {
@@ -1588,13 +1653,20 @@ public sealed interface TraceEvent {
         if (!node.has("character") || node.get("character").isNull()) {
             return null;
         }
-        String value = node.get("character").asText();
+        return internCharacter(node.get("character").asText());
+    }
+
+    private static String internCharacter(String value) {
         return value == null || value.isBlank() ? null : value.intern();
     }
 
     /** Optional text field, interned: high-count events repeat a small set of values. */
     private static String internedText(JsonNode node, String field) {
-        return node.has(field) ? node.get(field).asText().intern() : "";
+        return node.has(field) ? internedText(node.get(field).asText()) : "";
+    }
+
+    private static String internedText(String value) {
+        return value.isEmpty() ? "" : value.intern();
     }
 
     private static Integer parseNullableInt(JsonNode node, String field) {

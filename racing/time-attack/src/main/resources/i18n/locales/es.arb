@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "Contrarreloj",
-  "mod.description": "Corre en cualquier acto seleccionado contra tu mejor fantasma, con reintento instantáneo, parciales y fantasmas importados, o compite con otros jugadores en LAN o en un servidor maestro. Incluido con OpenGGF; se abre desde Extras > Contrarreloj.",
+  "mod.description": "Corre en cualquier acto seleccionado contra tu mejor fantasma, con reintento instantáneo, parciales y fantasmas importados, o compite con otros jugadores en LAN o en un servidor maestro. Incluido con OpenGGF.",
   "mod.title_entry": "Contrarreloj",
   "common.on": "Sí",
   "common.off": "No",
@@ -640,7 +640,7 @@
   "@mod.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "sourceHash": "961ce6e7711362d2ca8b9d32d0978faea55ca288a237923509dcf9121424e08c",
       "reviewed": false
     }
   },

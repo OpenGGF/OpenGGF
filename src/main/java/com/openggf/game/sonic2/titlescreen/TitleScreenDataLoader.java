@@ -12,6 +12,7 @@ import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.scroll.ParallaxTables;
 import com.openggf.game.titlescreen.SegaPaletteFade;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.render.PatternArt;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
@@ -665,11 +666,8 @@ public class TitleScreenDataLoader {
         }
 
         // Cache credit text patterns
-        for (int i = 0; i < creditTextPatterns.length; i++) {
-            if (creditTextPatterns[i] != null) {
-                graphicsManager.cachePatternTexture(creditTextPatterns[i], CREDIT_TEXT_PATTERN_BASE + i);
-            }
-        }
+        PatternArt.cacheSparsePatterns(graphicsManager, creditTextPatterns,
+                CREDIT_TEXT_PATTERN_BASE);
 
         LOGGER.fine("Cached " + creditTextPatterns.length + " credit text patterns to GPU");
     }
@@ -687,11 +685,8 @@ public class TitleScreenDataLoader {
                 graphicsManager.cachePaletteTexture(segaPalettes[line], line);
             }
         }
-        for (int i = 0; i < segaLogoPatterns.length; i++) {
-            if (segaLogoPatterns[i] != null) {
-                graphicsManager.cachePatternTexture(segaLogoPatterns[i], SEGA_LOGO_PATTERN_BASE + ART_TILE_SEGA_LOGO + i);
-            }
-        }
+        PatternArt.cacheSparsePatterns(graphicsManager, segaLogoPatterns,
+                SEGA_LOGO_PATTERN_BASE + ART_TILE_SEGA_LOGO);
         segaLogoCached = true;
     }
 
@@ -703,11 +698,8 @@ public class TitleScreenDataLoader {
         if (graphicsManager == null || graphicsManager.isHeadlessMode()) {
             return;
         }
-        for (int i = 0; i < segaGiantSonicPatterns.length; i++) {
-            if (segaGiantSonicPatterns[i] != null) {
-                graphicsManager.cachePatternTexture(segaGiantSonicPatterns[i], SEGA_GIANT_SONIC_PATTERN_BASE + i);
-            }
-        }
+        PatternArt.cacheSparsePatterns(graphicsManager, segaGiantSonicPatterns,
+                SEGA_GIANT_SONIC_PATTERN_BASE);
         segaGiantSonicCached = true;
     }
 
@@ -783,10 +775,6 @@ public class TitleScreenDataLoader {
         return creditTextPatterns;
     }
 
-    public Palette getIntroPalette() {
-        return introPalette;
-    }
-
     public int[] getPlaneBMap() {
         return planeBMap;
     }
@@ -811,20 +799,8 @@ public class TitleScreenDataLoader {
         return PLANE_A_HEIGHT;
     }
 
-    public Palette getTitlePalette() {
-        return titlePalette;
-    }
-
     public Palette getBackgroundPalette() {
         return backgroundPalette;
-    }
-
-    public Palette getEmblemPalette() {
-        return emblemPalette;
-    }
-
-    public Palette getSonicPalette() {
-        return sonicPalette;
     }
 
     public Pattern[] getSpritePatterns() {
@@ -866,21 +842,6 @@ public class TitleScreenDataLoader {
 
     public int getSegaGiantSonicPatternCount() {
         return segaGiantSonicPatterns != null ? segaGiantSonicPatterns.length : 0;
-    }
-
-    Pattern getSegaGiantSonicPatternForTest(int index) {
-        if (segaGiantSonicPatterns == null || index < 0 || index >= segaGiantSonicPatterns.length) {
-            return null;
-        }
-        return segaGiantSonicPatterns[index];
-    }
-
-    public Palette[] getSegaWipeBackgroundPalettes() {
-        return segaWipeBackgroundPalettes;
-    }
-
-    public Palette[] getSegaWipeForegroundPalettes() {
-        return segaWipeForegroundPalettes;
     }
 
     public boolean isDataLoaded() {

@@ -60,6 +60,12 @@ public final class MasterTitleExitCoordinator {
         finishExit(selectedGameId);
     }
 
+    public void exitModGame(String host, MasterTitleEntry.ModGame card) {
+        launchCoordinator().prepareModExit(host, card);
+        if (stockExitHandler != null) stockExitHandler.accept(host);
+        finishExit(host);
+    }
+
     public void exitStandalone(MasterTitleEntry.Launch launch) {
         if (!(Objects.requireNonNull(launch, "launch").entry()
                 instanceof MasterTitleEntry.Standalone standalone)) {

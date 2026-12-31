@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
@@ -270,7 +271,7 @@ public class AizMinibossCutsceneInstance extends AbstractBossInstance
         // (sonic3k.asm:136874-136876), not mus_MinibossK, $18. Both resolve to
         // the same arrangement in the S&K driver table, so this is inaudible
         // today and audible the moment the S3 table is selected.
-        services().playMusic(Sonic3kMusic.MINIBOSS_S3.id);
+        S3kLevelMusicRestore.playCurrent(services(), Sonic3kMusic.MINIBOSS_S3.id);
     }
 
     private void onDescendComplete() {
@@ -335,7 +336,7 @@ public class AizMinibossCutsceneInstance extends AbstractBossInstance
         // written here (sonic3k.asm:136961-136966,179237-179240).
         S3kAizEventWriteSupport.setBossFlag(services(), false);
         int musicId = services().getApparentLevelMusicId();
-        if (musicId >= 0) services().playMusic(com.openggf.game.sonic3k.audio.S3kLevelMusicRestore.resolve(services(), musicId));
+        if (musicId >= 0) services().playMusic(S3kLevelMusicRestore.resolve(services(), musicId));
         com.openggf.game.sonic3k.Sonic3kPlcLoader.applyRawQuietly(
                 com.openggf.game.sonic3k.Sonic3kPlcLoader.monitorPlcEntries(), services());
         setCustomFlag(FLAG_PARENT_BITS, getCustomFlag(FLAG_PARENT_BITS) | 0x10);

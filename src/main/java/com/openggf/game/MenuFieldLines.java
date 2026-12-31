@@ -66,46 +66,50 @@ public final class MenuFieldLines {
 
     /** Splits {@code text} into lines no wider than {@code width}; trailing spaces stay on their line. */
     public static List<String> wrap(String text, int width) {
+        if (text == null) text = "";
         List<String> lines = new ArrayList<>();
-        StringBuilder line = new StringBuilder();
         var locale = HostTextContext.current().locale();
         BreakIterator breaks = null;
-        if (text != null && locale.getLanguage().equals("ja")) {
+        if (locale.getLanguage().equals("ja")) {
             breaks = BreakIterator.getLineInstance(locale);
             breaks.setText(text);
         }
-        for (int i = 0; i < (text == null ? 0 : text.length());) {
-            int c = text.codePointAt(i);
-            int next = Graphemes.next(text, i);
-            line.append(text, i, next);
-            i = next;
-            if (c == ' ' || c == '\n') {
-                if (c == '\n') { line.setLength(line.length() - 1); lines.add(line.toString()); line.setLength(0); }
+        // Keep all boundaries in the original text. The start of the last cluster is
+        // already known, so even an over-wide cluster can stay whole on its own line.
+        int lineStart = 0;
+        for (int end = 0; end < text.length();) {
+            int start = end;
+            end = Graphemes.next(text, start);
+            int c = text.codePointAt(start);
+            if (c == ' ') continue;
+            if (c == '\n') {
+                lines.add(text.substring(lineStart, start));
+                lineStart = end;
                 continue;
             }
-            while (Graphemes.previous(line.toString(), line.length()) > 0
-                    && MenuChrome.compactWidth(line.toString().stripTrailing()) > width) {
+            while (lineStart < start) {
+                String line = text.substring(lineStart, end);
+                if (MenuChrome.compactWidth(line.stripTrailing()) <= width) break;
                 // A whole identifier moves to the next line at the last space; only an identifier
                 // wider than the whole value column breaks inside, after its own punctuation.
-                int cut = line.lastIndexOf(" ") + 1;
+                int cut = lineStart + line.lastIndexOf(' ') + 1;
                 // A Latin name can run straight into Japanese text. Prefer a later
                 // language break there, without changing the rules for path punctuation.
                 if (breaks != null) {
-                    int boundary = breaks.preceding(i);
-                    int candidate = boundary - (i - line.length());
-                    if (candidate > cut && (japanese(text.codePointAt(boundary))
-                            || japanese(text.codePointBefore(boundary)))) cut = candidate;
+                    int boundary = breaks.preceding(end);
+                    if (boundary > cut && (japanese(text.codePointAt(boundary))
+                            || japanese(text.codePointBefore(boundary)))) cut = boundary;
                 }
-                if (!Graphemes.isBoundary(line.toString(), cut)) cut = 0;
-                for (int j = line.length() - 1; cut == 0 && j > 0; j--) {
-                    if (BREAK_AFTER.indexOf(line.charAt(j - 1)) >= 0 && Graphemes.isBoundary(line.toString(), j)) cut = j;
+                if (!Graphemes.isBoundary(text, cut)) cut = lineStart;
+                for (int j = end - 1; cut == lineStart && j > lineStart; j--) {
+                    if (BREAK_AFTER.indexOf(text.charAt(j - 1)) >= 0 && Graphemes.isBoundary(text, j)) cut = j;
                 }
-                if (cut == 0) cut = Graphemes.previous(line.toString(), line.length());
-                lines.add(line.substring(0, cut));
-                line.delete(0, cut);
+                if (cut == lineStart) cut = start;
+                lines.add(text.substring(lineStart, cut));
+                lineStart = cut;
             }
         }
-        if (line.length() > 0 || lines.isEmpty()) lines.add(line.toString());
+        if (lineStart < text.length() || lines.isEmpty()) lines.add(text.substring(lineStart));
         return lines;
     }
 

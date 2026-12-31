@@ -13,7 +13,6 @@ final class SuspensionTestAccess {
     static boolean prepareSuspend(Engine engine, com.openggf.game.GameMode mode) {
         return visit(engine).prepareSuspend(binding(engine), mode);
     }
-    static void captureSuspendThumbnail(Engine engine) { visit(engine).afterScene(binding(engine).capture()); }
     static void suspendToMasterTitle(Engine engine) { visit(engine).suspendToMasterTitle(binding(engine)); }
     static void resumeSuspendedGame(Engine engine) { visit(engine).resumeSuspendedGame(binding(engine)); }
     static void discardSuspendedGame(Engine engine) { visit(engine).discardSuspendedGame(binding(engine)); }

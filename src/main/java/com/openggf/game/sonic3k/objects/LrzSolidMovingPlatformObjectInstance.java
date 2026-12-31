@@ -228,10 +228,6 @@ public final class LrzSolidMovingPlatformObjectInstance extends AbstractObjectIn
         return rampVelocity;
     }
 
-    /** ROM {@code $3C(a0)}. */
-    public boolean isRampReturning() {
-        return rampReturning;
-    }
 
     /** ROM {@code mapping_frame(a0)}. */
     public int mappingFrame() {

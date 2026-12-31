@@ -9,6 +9,7 @@ import com.openggf.mods.ModEligibility;
 import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateStore;
 import com.openggf.mods.SemanticVersion;
+import com.openggf.mods.catalogue.CatalogueClient;
 import com.openggf.mods.code.ModClassLoaderFactory;
 import com.openggf.mods.code.ModRuntime;
 import com.openggf.mods.ui.ModManagerScreen;
@@ -45,6 +46,11 @@ class TestBundledModBoot {
         ModSubsystem.clearProcess();
     }
 
+    private void setProperty(String name, String value) {
+        String before = System.setProperty(name, value);
+        opened.add(() -> { if (before == null) System.clearProperty(name); else System.setProperty(name, before); });
+    }
+
     @Test void freshInstallEnablesAndTrustsTheBundledCodeModWithoutWritingModState() throws Exception {
         Path mods = Files.createDirectories(temp.resolve("mods"));
         Bundle bundle = bundle("1.0.0");
@@ -67,6 +73,23 @@ class TestBundledModBoot {
         assertTrue(screen.detailLines().contains("BUNDLED"));
         assertFalse(screen.detailLines().stream().anyMatch(line -> line.contains("enabled by default")),
                 "bundled status alone must not claim an enable default");
+    }
+
+    /** The defaults are used then, and the player hears why, once. */
+    @Test void modChoicesThatCannotBeReadAreReportedOncePerStart() throws Exception {
+        Path mods = Files.createDirectories(temp.resolve("mods"));
+        assertEquals(Optional.empty(), boot(mods, bundle("1.0.0")).takeUnreadChoices());
+
+        Files.writeString(mods.resolve("modstate.json"), "damaged");
+        ModSubsystem damaged = boot(mods, bundle("1.0.0"));
+        assertEquals(Optional.of(com.openggf.i18n.UiMessages.text("settings.mods.recovered_all_notice")),
+                damaged.takeUnreadChoices());
+        assertEquals(Optional.empty(), damaged.takeUnreadChoices());
+
+        Path unreadable = Files.createDirectories(temp.resolve("not-a-mods-folder")).resolve("mods");
+        Files.writeString(unreadable, "a file where the folder should be");
+        assertEquals(Optional.of(com.openggf.i18n.UiMessages.text("menu.mods.settings_unreadable")),
+                boot(unreadable, bundle("1.0.0")).takeUnreadChoices());
     }
 
     @Test void explicitDisablePersistsWithoutTrustAcrossAnUpgradeAndCanBeReversed() throws Exception {
@@ -124,6 +147,11 @@ class TestBundledModBoot {
     }
 
     @Test void discoverReadsOnlyTheBuildVerifiedListingEvenWhenLocalCodeHasTheSameTitle() throws Exception {
+        // A feed of its own with nothing in it, so that neither the network nor a build's settings change Discover.
+        var key = java.security.KeyPairGenerator.getInstance("Ed25519").generateKeyPair().getPublic();
+        setProperty(CatalogueClient.URL_PROPERTY, "");
+        setProperty(CatalogueClient.DIRECTORY_PROPERTY, Files.createDirectories(temp.resolve("feed")).toString());
+        setProperty(CatalogueClient.KEY_PROPERTY, java.util.Base64.getEncoder().encodeToString(key.getEncoded()));
         Path mods = Files.createDirectories(temp.resolve("mods"));
         Files.write(mods.resolve("local.jar"), modJar("local-time-attack", "2.0.0"));
         ModSubsystem subsystem = boot(mods, bundle("1.0.0"));

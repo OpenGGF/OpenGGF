@@ -5,16 +5,17 @@ import com.openggf.game.rewind.snapshot.ObjectManagerSnapshot;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,19 +34,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * motion and carry.
  */
 class TestQqzPlatformFamilyRestore {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     @Test
     void ridersKeepTheirRoutineMadePlatformAcrossDestructiveRestores() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
-            check(disc, CdStagePayload.R52A, 0x2A, ObjSwing.class);
-            check(disc, CdStagePayload.R52C, 0x27, ObjCirclePlatform.class);
-            check(disc, CdStagePayload.R52C, 0x29, ObjSinePlatform.class);
-        }
+        var disc = DISC.borrow();
+        check(disc, CdStagePayload.R52A, 0x2A, ObjSwing.class);
+        check(disc, CdStagePayload.R52C, 0x27, ObjCirclePlatform.class);
+        check(disc, CdStagePayload.R52C, 0x29, ObjSinePlatform.class);
     }
 
     @Test
     void platformHeadsNeedOneDrawBeforeTheyCanSupportSonic() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var payload = CdStagePayload.R52C;
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
                     SonicCdZoneRegistry.actIndex(payload));

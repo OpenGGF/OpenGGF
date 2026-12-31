@@ -3,6 +3,7 @@ package com.openggf.level;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.game.render.AdvancedRenderFrameState;
 import com.openggf.graphics.ArenaMaskState;
+import com.openggf.level.scroll.ScrollProjectionPhase;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -19,7 +20,7 @@ final class LevelScrollPresentation {
     private final Registers registers;
     private final int[] horizontal;
     private final short[] backgroundLines, backgroundColumns, foregroundColumns, overrideColumns;
-    private final com.openggf.level.scroll.ScrollProjectionPhase phase;
+    private final ScrollProjectionPhase phase;
     private final int columnPhaseX;
     private final com.openggf.level.scroll.BgTilemapUpdateMode tilemapMode;
     private final com.openggf.game.internal.BackgroundColumnProjection columnProjection;
@@ -54,7 +55,7 @@ final class LevelScrollPresentation {
             short[] backgroundColumns,
             short[] foregroundColumns,
             short[] overrideColumns,
-            com.openggf.level.scroll.ScrollProjectionPhase phase,
+            ScrollProjectionPhase phase,
             int columnPhaseX,
             com.openggf.level.scroll.BgTilemapUpdateMode tilemapMode,
             com.openggf.game.internal.BackgroundColumnProjection columnProjection,
@@ -141,6 +142,12 @@ final class LevelScrollPresentation {
             // playable space merely because the camera itself stops earlier.
             if (!locked && !state.isEndOfLevelActive()) {
                 currentMaxX += 64;
+                // Palmtree Panic's map ends inside those $40 pixels. Past its last
+                // column there is nothing to play on, only the bare background.
+                if (level.level != null) {
+                    int mapMaxX = level.getLayerLevelWidthPx((byte) 0) - ArenaMaskState.NATIVE_WIDTH;
+                    currentMaxX = Math.max(camera.getMaxX(), Math.min(currentMaxX, mapMaxX));
+                }
             }
         }
         return LevelBoundsMaskGeometry.select(level, currentMaxX);
@@ -423,7 +430,7 @@ final class LevelScrollPresentation {
         if (left < 0 || top < 0 || width <= 0 || height <= 0) {
             throw new IllegalArgumentException("Invalid cinematic scroll tile");
         }
-        return rebase(left, top, width, height, mask);
+        return rebase(left, top, width, height, mask, 0);
     }
 
     /**
@@ -434,7 +441,7 @@ final class LevelScrollPresentation {
      */
     LevelScrollPresentation insetForPresentation(int inset, int width, ArenaMaskState mask) {
         if (inset < 0 || width <= 0) throw new IllegalArgumentException("Invalid presentation inset");
-        return rebase(-inset, 0, width, horizontal.length, mask);
+        return rebase(-inset, 0, width, horizontal.length, mask, 0);
     }
 
     /**
@@ -448,11 +455,16 @@ final class LevelScrollPresentation {
      */
     LevelScrollPresentation insetForPresentation(int inset, int centredInset, int nativeWidth,
                                                  int width, ArenaMaskState mask) {
+        return insetForPresentation(inset, centredInset, nativeWidth, width, mask, 0);
+    }
+
+    LevelScrollPresentation insetForPresentation(int inset, int centredInset, int nativeWidth,
+                                                 int width, ArenaMaskState mask, int linkedLines) {
+        if (inset < 0 || width <= 0) throw new IllegalArgumentException("Invalid presentation inset");
         int dx = centredInset - inset;
-        if (dx == 0 || phase == null) return insetForPresentation(inset, width, mask);
-        var held = withBackgroundSampledAt(dx, nativeWidth);
-        return held == null ? insetForPresentation(inset, width, mask)
-                : held.insetForPresentation(centredInset, width, mask);
+        var held = dx == 0 || phase == null ? null : withBackgroundSampledAt(dx, nativeWidth);
+        return held == null ? rebase(-inset, 0, width, horizontal.length, mask, linkedLines)
+                : held.rebase(-centredInset, 0, width, horizontal.length, mask, linkedLines);
     }
 
     /** Native foreground moved by {@code dx} with the phase's background at that camera. */
@@ -486,13 +498,24 @@ final class LevelScrollPresentation {
                 backgroundBuild);
     }
 
-    private LevelScrollPresentation rebase(int left, int top, int width, int height, ArenaMaskState mask) {
+    private LevelScrollPresentation rebase(int left, int top, int width, int height, ArenaMaskState mask,
+                                           int linkedLines) {
         int[] words = new int[height];
         for (int row = 0; row < height; row++) {
             int value = horizontal[Math.min(top + row, horizontal.length - 1)];
             words[row] =
                     ((short) ((short) (value >>> 16) - left) << 16)
                             | ((short) ((short) value - left) & 0xffff);
+        }
+        // Use the final displayed background, including any interpolation or held-camera
+        // sample. Its first uncovered line also exists on the descriptor's entry frame,
+        // when the published foreground still belongs to the preceding picture.
+        if (linkedLines >= height) throw new IllegalArgumentException("Missing background below foreground band");
+        if (linkedLines > 0) {
+            int foreground = words[linkedLines] << 16;
+            for (int row = 0; row < linkedLines; row++) {
+                words[row] = foreground | (words[row] & 0xffff);
+            }
         }
         int columns = (width + Math.floorMod(left, 16) + 15) / 16;
         int firstColumn = Math.floorDiv(left, 16);
@@ -504,11 +527,12 @@ final class LevelScrollPresentation {
                         (short) (registers.foregroundY() + top),
                         registers.backgroundY(),
                         registers.backgroundX() == Integer.MIN_VALUE
-                                ? Integer.MIN_VALUE
+                                || phase instanceof ScrollProjectionPhase.FixedBackgroundWindow
+                                ? registers.backgroundX()
                                 : registers.backgroundX() + left,
                         registers.backgroundPeriod(),
                         registers.heatHaze(),
-                        registers.perLineForeground(),
+                        registers.perLineForeground() || linkedLines > 0,
                         registers.reversePlanes(),
                         registers.overrideForegroundY(),
                         (short) (registers.overriddenForegroundY() + top),

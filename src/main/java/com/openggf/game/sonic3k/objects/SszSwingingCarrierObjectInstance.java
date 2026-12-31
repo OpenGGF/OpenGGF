@@ -149,7 +149,6 @@ public final class SszSwingingCarrierObjectInstance extends AbstractObjectInstan
     /** {@code $20(a0)}, the value the arc reads. */
     public int angleWord() { return angle; }
 
-    public boolean isRotator() { return rotator; }
 
     @Override public int getX() { return x; }
     @Override public int getY() { return y; }
@@ -157,7 +156,6 @@ public final class SszSwingingCarrierObjectInstance extends AbstractObjectInstan
     @Override public int getOnScreenHalfWidth() { return widthPixels; }
     @Override public int getOnScreenHalfHeight() { return 8; }
 
-    public SszSwingingCarrierArcObjectInstance arcForTest() { return arc; }
     int mappingFrameForTest() { return mappingFrame; }
 
     @Override

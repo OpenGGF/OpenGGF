@@ -102,15 +102,12 @@ public final class BlasterProjectileObjectInstance extends AbstractObjectInstanc
         }
     }
 
-    static int[] primaryAnimation() { return PRIMARY.clone(); }
-    static int[] secondaryAnimation() { return SECONDARY.clone(); }
     static boolean outsideDeleteBounds(int x, int y, int cameraX, int cameraY) {
         return isCoarseXOutOfRange(x, cameraX, 0x280)
                 || ((((y - cameraY) + 0x80) & 0xFFFF) > 0x200);
     }
     BlasterBadnikInstance parentMember() { return owner; }
     int familySlot() { return ownerSlot; }
-    boolean primaryKind() { return primary; }
     int mappingFrame() { return mappingFrame; }
     @Override public int getX() { return currentX; }
     @Override public int getY() { return currentY; }

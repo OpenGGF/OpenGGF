@@ -305,7 +305,4 @@ public final class HPZMasterEmeraldObjectInstance extends AbstractObjectInstance
                 : Byte.toUnsignedInt(paletteScript.glowFrames()[scriptByteOffset / 2]);
     }
 
-    void setOnScreenForTest(boolean onScreen) {
-        onScreenOverrideForTest = onScreen;
-    }
 }

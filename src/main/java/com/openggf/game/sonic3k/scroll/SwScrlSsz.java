@@ -7,6 +7,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
+import com.openggf.level.scroll.ScrollProjectionPhase;
 import com.openggf.level.scroll.compose.DeformationPlan;
 import com.openggf.level.scroll.compose.ScrollEffectComposer;
 import com.openggf.level.scroll.compose.ScrollValueTable;
@@ -318,7 +319,7 @@ public class SwScrlSsz extends SwScrlS3kDefault
     }
 
     @Override
-    public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
+    public ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
         var nativeState = state();
         if (nativeState == null || !nativeState.screenInitApplied())
@@ -343,7 +344,7 @@ public class SwScrlSsz extends SwScrlS3kDefault
         int launchY = nativeState.launch().foregroundY();
         int copyDX = GameServices.camera().getXCopy() - context.cameraX();
         boolean departing = com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull());
-        return view -> {
+        ScrollProjectionPhase phase = view -> {
             var scratch = new SwScrlSsz(view.height());
             var local = new SszZoneRuntimeState(act, com.openggf.game.PlayerCharacter.SONIC_ALONE);
             local.setForegroundRoutine(foregroundRoutine);
@@ -441,6 +442,9 @@ public class SwScrlSsz extends SwScrlS3kDefault
                     output.shakeY(),
                     output.tilemapMode());
         };
+        // loc_5786A always draws the full strip at $1C00. Only the scroll words
+        // move with a wide view. Shifting the layout too exposes the preceding sky.
+        return act == 0 && clouds ? (ScrollProjectionPhase.FixedBackgroundWindow) phase::sample : phase;
     }
 
     // shader_tilemap adds column values to WorldOffsetY. Convert the native absolute

@@ -78,13 +78,6 @@ public final class Sonic2SoundRequestPipeline<P> {
     }
 
     /**
-     * Test-only raw seam for the shipped, otherwise unwritten {@code SFX2} source byte.
-     */
-    void submitSfx2ForTesting(int requestByte, P payload) {
-        sfx2 = request(requestByte, payload);
-    }
-
-    /**
      * Runs one 68K {@code sndDriverInput} mailbox bridge service.
      *
      * <p>Shipped Sonic 2 builds with {@code fixBugs = 0}. The source's fourth SFX loop iteration

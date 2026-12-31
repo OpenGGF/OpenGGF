@@ -292,7 +292,6 @@ public final class SszCollapsingBridgeDiagonalObjectInstance extends AbstractObj
 
     public boolean collapsedForTest() { return collapsed; }
     public int halfWidthForTest() { return halfWidth; }
-    public int slopeOffsetForTest() { return slopeOffset; }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

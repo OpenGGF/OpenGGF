@@ -189,7 +189,6 @@ public final class SszMechaSonicTrailChild extends AbstractObjectInstance
     @Override public int getPriorityBucket() { return RenderPriority.fromS3kWord(priorityWord); }
 
     public int subtypeForTest() { return subtype; }
-    public int childDxForTest() { return childDx; }
     public int childDyForTest() { return childDy; }
     public int priorityWordForTest() { return priorityWord; }
     public int mappingFrameForTest() { return anim.mappingFrame; }

@@ -21,8 +21,8 @@ public final class UserRecordingSession {
     private final RecordingFileWriter writer;
     private final SidecarSnapshotSource snapshotSource;
     private final Supplier<Instant> clock;
-    private final List<RecordedFrameInput> bufferedInputs = new ArrayList<>();
-    private final List<DesyncLiteFrame> bufferedSidecarFrames = new ArrayList<>();
+    private List<RecordedFrameInput> bufferedInputs = new ArrayList<>();
+    private List<DesyncLiteFrame> bufferedSidecarFrames = new ArrayList<>();
 
     private int currentMovieFrame;
     private RecordedFrameInput bufferedFrameInput;
@@ -90,6 +90,7 @@ public final class UserRecordingSession {
 
         if (bufferedInputs.isEmpty() && requestedReason == UserRecordingStopReason.ABORTED_BEFORE_GAMEPLAY) {
             active = false;
+            releaseFrameBuffers();
             deleteAbortedOutput();
             return;
         }
@@ -103,6 +104,15 @@ public final class UserRecordingSession {
             ioErrorMessage = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
             active = false;
         }
+        releaseFrameBuffers();
+    }
+
+    private void releaseFrameBuffers() {
+        // The launcher keeps this session for the HUD. ArrayList.clear() would retain the backing arrays.
+        bufferedInputs = null;
+        bufferedSidecarFrames = null;
+        bufferedFrameInput = null;
+        bufferedDesyncFrame = null;
     }
 
     public boolean isActive() {

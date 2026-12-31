@@ -5,6 +5,9 @@ import com.openggf.game.*;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
 import com.openggf.game.presentation.CharacterNameComposer;
+import com.openggf.game.sonic1.constants.Sonic1Constants;
+import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.level.Pattern;
 import java.io.IOException;
 import com.openggf.level.objects.ObjectSpriteSheet;
@@ -81,10 +84,65 @@ public final class Sonic1CharacterPresentation {
                 presentation, CharacterPresentation.Host.S1, 0x1C);
     }
 
-    /** Replace only SONIC's five native pieces; retain HAS and every other native piece. */
+    // The 13 native frames stay in place. Heroes may change leader after the act sheet loads.
+    private static final int TAILS_HAS = 13;
+    private static final int KNUCKLES_HAS = 14;
+
+    public static int actHeader(ObjectSpriteSheet sheet, SpriteManager sprites) {
+        if (sheet != null && sheet.getFrameCount() > KNUCKLES_HAS && sprites != null) {
+            var player = sprites.getMainPlayable();
+            if (player == null) return 0;
+            var leader = player.characterKey();
+            if (CharacterKey.TAILS.equals(leader)) return TAILS_HAS;
+            if (CharacterKey.KNUCKLES.equals(leader)) return KNUCKLES_HAS;
+        }
+        return 0;
+    }
+
+    /** Both cards already contain the full title alphabet. Map the letters directly onto those tiles. */
+    private static SpriteMappingFrame header(SpriteMappingFrame nativeFrame, String word) {
+        var original = nativeFrame.pieces();
+        var last = original.get(4);
+        int right = last.xOffset() + last.widthTiles() * 8;
+        int width = word.chars().map(Sonic1CharacterFont::titleColumns).sum() * 8;
+        // Keep the line centred. Map_SSR has only 104 pixels before GOT at 320 wide.
+        int shift = (width - (right - original.getFirst().xOffset())) / 2;
+        int x = right - width + shift;
+        var pieces = new ArrayList<SpriteMappingPiece>();
+        for (char letter : word.toCharArray()) {
+            int columns = Sonic1CharacterFont.titleColumns(letter);
+            pieces.add(new SpriteMappingPiece(x, last.yOffset(), columns, 2,
+                    Sonic1Constants.RESULTS_TILE_ADJUST + Sonic1CharacterFont.titleTile(letter),
+                    false, false, last.paletteIndex(), last.priority()));
+            x += columns * 8;
+        }
+        for (var p : original.subList(5, original.size())) {
+            pieces.add(shift == 0 ? p : new SpriteMappingPiece(p.xOffset() + shift, p.yOffset(),
+                    p.widthTiles(), p.heightTiles(), p.tileIndex(), p.hFlip(), p.vFlip(), p.paletteIndex(), p.priority()));
+        }
+        return new SpriteMappingFrame(List.copyOf(pieces));
+    }
+
+    /** Respect creator names first. Borrowed players reuse the host's existing title tiles. */
     public static ObjectSpriteSheet results(Rom rom, Pattern[] patterns,
             List<SpriteMappingFrame> frames,
             CharacterPresentation presentation, int nameFrame) throws IOException {
+        if (presentation == null && CrossGameFeatureProvider.isActive()) {
+            var variants = new ArrayList<>(frames);
+            if (nameFrame == 0) {
+                variants.add(header(frames.get(0), "TAILS"));
+                variants.add(header(frames.get(0), "KNUCKLES"));
+            } else {
+                var switched = SpriteManagerInternalAccess.controlledLeaderOverride(GameServices.spritesOrNull());
+                String code = switched == null
+                        ? ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration())
+                        : switched.characterKey().persisted();
+                if ("tails".equals(code) || "knuckles".equals(code)) {
+                    variants.set(nameFrame, header(frames.get(nameFrame), code.toUpperCase(java.util.Locale.ROOT)));
+                }
+            }
+            return new ObjectSpriteSheet(patterns, variants, 0, 1);
+        }
         var name = name(rom, presentation, CharacterPresentation.Style.RESULTS);
         if (name == null || !name.complete() || name.image().height() > 16 || name.image().width() > 144)
             return new ObjectSpriteSheet(patterns, frames, 0, 1);

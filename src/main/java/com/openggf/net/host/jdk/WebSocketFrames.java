@@ -28,7 +28,6 @@ final class WebSocketFrames {
     static final int CLOSE_INVALID_PAYLOAD = 1007;
     static final int CLOSE_POLICY_VIOLATION = 1008;
     static final int CLOSE_MESSAGE_TOO_BIG = 1009;
-    static final int CLOSE_INTERNAL_ERROR = 1011;
 
     static final int MAX_CONTROL_PAYLOAD = 125;
     private static final int MAX_CLOSE_REASON_BYTES = MAX_CONTROL_PAYLOAD - 2;

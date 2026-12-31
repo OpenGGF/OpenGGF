@@ -129,8 +129,17 @@ public final class PngCodec {
     }
 
     public static void write(Path path, PixelImage image) throws IOException {
+        write(path, image, Deflater.BEST_COMPRESSION);
+    }
+
+    /** Favour encoding speed for frame sequences and transient test diagnostics. */
+    public static void writeFrame(Path path, PixelImage image) throws IOException {
+        write(path, image, Deflater.DEFAULT_COMPRESSION);
+    }
+
+    private static void write(Path path, PixelImage image, int compression) throws IOException {
         Objects.requireNonNull(path, "path");
-        byte[] encoded = encode(image);
+        byte[] encoded = encode(image, compression);
         Path parent = path.toAbsolutePath().getParent();
         if (parent != null) {
             Files.createDirectories(parent);
@@ -140,6 +149,10 @@ public final class PngCodec {
 
     /** Encode only the pixel plane, without retaining any submitted PNG metadata. */
     public static byte[] encode(PixelImage image) {
+        return encode(image, Deflater.BEST_COMPRESSION);
+    }
+
+    private static byte[] encode(PixelImage image, int compression) {
         Objects.requireNonNull(image, "image");
         int width = image.getWidth();
         int height = image.getHeight();
@@ -164,7 +177,7 @@ public final class PngCodec {
         ByteBuffer ihdr = ByteBuffer.allocate(13);
         ihdr.putInt(width).putInt(height).put((byte) 8).put((byte) 6).put((byte) 0).put((byte) 0).put((byte) 0);
         writeChunk(out, "IHDR", ihdr.array());
-        writeChunk(out, "IDAT", deflate(rows));
+        writeChunk(out, "IDAT", deflate(rows, compression));
         writeChunk(out, "IEND", new byte[0]);
 
         return out.toByteArray();
@@ -384,8 +397,8 @@ public final class PngCodec {
         return sample(clear, number, 16) & ((1 << depth) - 1);
     }
 
-    private static byte[] deflate(byte[] raw) {
-        Deflater deflater = new Deflater(Deflater.BEST_COMPRESSION);
+    private static byte[] deflate(byte[] raw, int compression) {
+        Deflater deflater = new Deflater(compression);
         try {
             deflater.setInput(raw);
             deflater.finish();

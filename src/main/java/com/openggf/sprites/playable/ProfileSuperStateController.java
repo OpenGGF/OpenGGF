@@ -90,8 +90,8 @@ public final class ProfileSuperStateController extends SuperStateController impl
     /** S3K route script entry: keeps authored art/tier instead of installing Sonic's mappings. */
     public void startDoomsdayTransformation() {
         doomsday = true;
-        if (activateFromScript()) player.addRings(50);
-        else doomsday = false;
+        if (!activateFromScript()) doomsday = false;
+        else if (!player.isCpuControlled()) player.addRings(50);
     }
 
     /** Native route-script writes, retaining authored presentation. */

@@ -9,10 +9,10 @@ import com.openggf.level.resources.DeferredLevelResourceLoader;
 import com.openggf.level.resources.DeferredLevelResourceTracker;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
+import com.openggf.level.rings.RingSpawn;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
-import com.openggf.level.spawn.SpawnPoint;
 
 /**
  * {@link LevelManager}'s level builds prepared ahead of their install on the shared
@@ -29,12 +29,14 @@ final class LevelPreparedLoads {
     private int hostedJoinX;
     private int hostedEntranceX;
 
-    /**
-     * Filter the unreachable part of the approach before the initial object pass.
-     * Resyncing placed objects afterwards can orphan their dynamic children.
-     */
-    <S extends SpawnPoint> List<S> approachSpawns(List<S> layout) {
+    /** The approach has its own ring supply. Keep earlier ring groups out of it. */
+    List<RingSpawn> approachRings(List<RingSpawn> layout) {
         return entry == null ? layout : layout.stream().filter(spawn -> spawn.x() >= hostedEntranceX).toList();
+    }
+
+    // During the initial object pass the live RunwayApproach does not exist yet.
+    boolean defersApproachPlacement(int x) {
+        return entry != null && x < hostedEntranceX;
     }
 
     /** Admit the first placements at the leading edge, before any boss is in range. */

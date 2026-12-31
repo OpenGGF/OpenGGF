@@ -10,6 +10,8 @@ import java.util.*;
 /** Original test pixels behind the SDK boundary, with recipe identity metadata; no ROM pixel authority. */
 final class ArtFixture {
     long ticks;
+    String sha1 = "cfbf98c36c776677290a872547ac47c53d2761d6";
+    int failedFrame = -1;
     int spriteLoads;
     int paletteLoads;
     RuntimeException paletteFailure;
@@ -35,12 +37,16 @@ final class ArtFixture {
             public int[] palette(){int[] colors=new int[64];Arrays.fill(colors,0xFFC08040);return colors;}
         };
         SceneSpriteSet sprites=new SceneSpriteSet() {
-            public int frameCount(){return 4;}public SceneSprite frame(int index){return sprite;}
+            public int frameCount() { return 7; }
+            public SceneSprite frame(int index) {
+                if (index == failedFrame) throw new IllegalArgumentException("unreadable frame");
+                return sprite;
+            }
             public int[] animationFrames(int animation){return new int[]{0};}public int animationDelay(int animation){return 8;}
         };
         rom=(SceneRomArt)Proxy.newProxyInstance(SceneRomArt.class.getClassLoader(),new Class<?>[]{SceneRomArt.class},
                 (proxy,method,args)->switch(method.getName()) {
-                    case "gameId"->"s3k";case "romSha1"->"cfbf98c36c776677290a872547ac47c53d2761d6";case "levelKit"->kit;case "hasLevelKit"->true;
+                    case "gameId"->"s3k";case "romSha1"->sha1;case "levelKit"->kit;case "hasLevelKit"->true;
                     case "sprites"->{spriteLoads++;if(spriteFailure!=null)throw spriteFailure;yield sprites;}
                     case "character","characterAccessory"->sprites;
                     case "palette"->{paletteLoads++;if(paletteFailure!=null)throw paletteFailure;int[] colors=new int[(int)args[1]];Arrays.fill(colors,0xFFC08040);yield colors;}

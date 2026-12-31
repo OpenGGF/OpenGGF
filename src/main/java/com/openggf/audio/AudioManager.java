@@ -99,9 +99,18 @@ public class AudioManager implements MusicRestoreSink {
 
     /** Whether forward frames may be presented on a second thread. Only the live loop asks for it. */
     void setPresentationThread(boolean enabled) {
-        awaitPresentation();
-        presentationLoan.enabled = enabled;
-        if (!enabled) presentationLoan.handover.stop();
+        try {
+            awaitPresentation();
+        } finally {
+            // Shutdown can be the first handoff after a failed final frame.
+            presentationLoan.enabled = enabled;
+            if (!enabled) presentationLoan.handover.stop();
+        }
+    }
+
+    /** Only forward frames can be lent. Leave finished work for the usual take-back. */
+    boolean forwardPresentationInProgress() {
+        return presentationLoan.handover.working();
     }
 
     void takePresentationBack() {
@@ -1003,8 +1012,8 @@ public class AudioManager implements MusicRestoreSink {
     /**
      * Reinstalls the backend-owned speaker sink after a mode reset. A reset
      * intentionally closes the presentation producer and its sink while
-     * retaining the backend instance; the next title/game mode must ask the
-     * backend for a fresh sink before the producer is rebuilt.
+     * retaining the backend instance. A frame or sound request can rebuild
+     * the producer before the next mode asks for its speaker.
      */
     @EngineOnly
     public void ensurePresentationSink() {
@@ -3903,9 +3912,24 @@ public class AudioManager implements MusicRestoreSink {
         }
 
         private void ensurePresentationSink() {
-            if (backend != null && presentationSink == null) {
-                installBackendPresentationSink();
+            if (backend == null || presentationSink != null) return;
+            int rate = outputSampleRate();
+            installBackendPresentationSink();
+            // An early frame after reset builds a producer with a temporary silent sink.
+            // The producer owns both frame delivery and close, so give it the new device.
+            if (shadowProducer != null) {
+                shadowProducer.replaceSink(sinkForRate(rate));
             }
+        }
+
+        private AudioPresentationSink sinkForRate(int sampleRate) {
+            if (presentationSink == null) return new NoDeviceAudioSink(sampleRate);
+            if (presentationSink.sampleRate() != sampleRate) {
+                presentationSink.close();
+                presentationSink = new NoDeviceAudioSink(sampleRate);
+                presentationSpeakerFailed = true;
+            }
+            return presentationSink;
         }
 
         private void updateDevice() {
@@ -4104,13 +4128,7 @@ public class AudioManager implements MusicRestoreSink {
             // Bind the registry instance with the mixer. A crossfade can still
             // render this graph after another registry has been published.
             AudioPresentationMixer mixer = new AudioPresentationMixer(maxFrames, shadowRegistry::onVoiceFailure);
-            AudioPresentationSink sink = presentationSink != null
-                    ? presentationSink : new NoDeviceAudioSink(sampleRate);
-            if (sink.sampleRate() != sampleRate) {
-                sink.close();
-                sink = new NoDeviceAudioSink(sampleRate);
-                presentationSink = sink;
-            }
+            AudioPresentationSink sink = sinkForRate(sampleRate);
             shadowParity = new AudioPresentationParityProbe(sampleRate, frameRate);
             // A staged producer cannot present. At publication crossfadeFrom
             // moves the live device's history into it before recording can arm.
@@ -4123,7 +4141,8 @@ public class AudioManager implements MusicRestoreSink {
                     shadowRequestService == null ? null : shadowParity);
             if (shadowRequestService instanceof com.openggf.audio.presentation.GamePcmContributor contributor) {
                 contributor.bindOutputRate(sampleRate);
-                shadowProducer.addPcmOverlay(contributor::render);
+                contributor.bindPresentationBarrier(AudioManager.this::awaitPresentation);
+                shadowProducer.addPcmOverlay(contributor);
             }
             shadowSmpsSession = smpsSession;
             shadowFrameRate = frameRate;

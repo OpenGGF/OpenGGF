@@ -5,6 +5,7 @@ import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.backupram.CdBackupRamHost;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.common.CdRobotGenerator;
 import com.openggf.game.soniccd.program.CdProgramFlow;
 import com.openggf.game.soniccd.program.CdProgramRequest;
@@ -15,6 +16,7 @@ import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
@@ -26,6 +28,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** Load the boss through the running program, including both signposts and results sequences. */
 @Tag("exhaustive-audit")
 class TestCdGeneratorCampaign {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     @AfterEach
     void reset() { TestEnvironment.resetAll(); }
 
@@ -76,7 +81,7 @@ class TestCdGeneratorCampaign {
     }
 
     private static CdFlowHarness campaign(Path save) throws Exception {
-        return new CdFlowHarness(module -> module.getGameService(CdSceneCoordinator.class)
+        return new CdFlowHarness(DISC.borrow(), module -> module.getGameService(CdSceneCoordinator.class)
                 .attachBackupRamHost(CdBackupRamHost.durable(save), 0));
     }
 

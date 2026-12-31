@@ -11,7 +11,6 @@ import starpost.core.Game;
 import starpost.core.SaveSection;
 import starpost.scene.Actor;
 import starpost.scene.PlayScreen;
-import starpost.scene.Sfx;
 import starpost.scene.Shell;
 
 /**

@@ -16,7 +16,6 @@ final class Sounds {
 
     static final int SFX_RING = 0x33;           // sfx_RingRight
     static final int SFX_DEATH = 0x35;          // sfx_Death
-    static final int SFX_SPIKE = 0x37;          // sfx_SpikeHit
     static final int SFX_JUMP = 0x62;           // sfx_Jump
     static final int SFX_STARPOST = 0x63;       // sfx_Starpost
     static final int SFX_GATE = 0x65;           // sfx_BlueSphere: the special stage's ding
@@ -31,6 +30,5 @@ final class Sounds {
     static final int SFX_ERROR = 0xB2;          // sfx_Error
     static final int SFX_SPRING = 0xB1;         // sfx_Spring
     static final int SFX_DASH = 0xB6;           // sfx_Dash
-    static final int SFX_WHISTLE = 0x46;        // sfx_Whistle
     static final int SFX_SUPER = 0x9F;          // sfx_SuperTransform
 }

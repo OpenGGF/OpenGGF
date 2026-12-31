@@ -83,8 +83,10 @@ console region. Unknown images retain the historical compatibility policy.
 
 For data whose location may vary or needs to be discovered dynamically, the engine uses
 pattern-matching scanners. For example, `Sonic3kRomScanner` searches the S3K ROM for
-known byte signatures to locate tables and pointers. This is more resilient to minor ROM
-variations than hardcoded offsets, but slower and more complex.
+known byte signatures to locate tables and pointers. Several cartridges share
+signatures. The loader checks the level resources, layout, collision pointers
+and start position together before using the addresses. If a scan fails, the
+next cartridge still starts with the previous working addresses.
 
 In practice, most addresses are hardcoded constants. The scanners are used for S3K (which
 has a more complex ROM layout) and for cross-validation.

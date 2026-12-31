@@ -6,6 +6,7 @@ import com.openggf.graphics.GraphicsProjectionAccess;
 import com.openggf.graphics.HScrollBuffer;
 import com.openggf.graphics.ParallaxShaderProgram;
 import com.openggf.graphics.QuadRenderer;
+import com.openggf.graphics.RenderProjection;
 import com.openggf.level.PatternDesc;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.util.FboHelper;
@@ -78,6 +79,11 @@ public class Sonic1SpecialStageBackgroundRenderer {
     // State
     private boolean initialized = false;
     private final float[] fboProjection = new float[16];
+    private final RenderProjection tileProjection = new RenderProjection() {
+        @Override public float[] getProjectionMatrixBuffer() { return fboProjectionBuffer(); }
+        @Override public boolean isFBOProjectionActive() { return true; }
+        @Override public int getCurrentDisplayHeight() { return FBO_HEIGHT; }
+    };
     private final GraphicsProjectionAccess.Engine projection;
     private BackgroundPass backgroundPass;
     private float backdropR;
@@ -87,7 +93,7 @@ public class Sonic1SpecialStageBackgroundRenderer {
     private final GraphicsManager graphicsManager;
     private SpecialStageViewport specialStageViewport = SpecialStageViewport.nativeViewport();
     private final Deque<TilePassState> tilePassStates = new ArrayDeque<>();
-    private final Deque<ProjectionState> fboProjectionStates = new ArrayDeque<>();
+    private final Deque<GraphicsProjectionAccess.Scope> fboProjectionStates = new ArrayDeque<>();
     private boolean quadRendererOwned;
 
     public Sonic1SpecialStageBackgroundRenderer(GraphicsManager graphicsManager) {
@@ -171,8 +177,10 @@ public class Sonic1SpecialStageBackgroundRenderer {
      * Call BEFORE creating the pattern batch.
      */
     public void beginFBOProjection() {
-        fboProjectionStates.push(new ProjectionState(projection.matrixOverride()));
-        graphicsManager.setProjectionMatrixBuffer(fboProjectionBuffer());
+        // Pattern batches bake the Y flip when they begin. A matrix alone still
+        // flips against 224, clipping the top 288 rows of the 512-pixel plane.
+        graphicsManager.flushPatternBatch();
+        fboProjectionStates.push(GraphicsProjectionAccess.openProjection(graphicsManager, tileProjection));
     }
 
     /**
@@ -181,7 +189,8 @@ public class Sonic1SpecialStageBackgroundRenderer {
      */
     public void endFBOProjection() {
         if (!fboProjectionStates.isEmpty()) {
-            graphicsManager.setProjectionMatrixBuffer(fboProjectionStates.pop().projectionBuffer());
+            fboProjectionStates.peek().close();
+            fboProjectionStates.pop();
         }
     }
 
@@ -316,9 +325,6 @@ public class Sonic1SpecialStageBackgroundRenderer {
     private static void throwFailure(Throwable failure) {
         if (failure instanceof RuntimeException runtimeFailure) throw runtimeFailure;
         if (failure instanceof Error errorFailure) throw errorFailure;
-    }
-
-    private record ProjectionState(float[] projectionBuffer) {
     }
 
     /**
@@ -553,7 +559,7 @@ public class Sonic1SpecialStageBackgroundRenderer {
     public void cleanup() {
         Throwable failure = null;
         while (!fboProjectionStates.isEmpty()) {
-            graphicsManager.setProjectionMatrixBuffer(fboProjectionStates.pop().projectionBuffer());
+            endFBOProjection();
         }
         while (!tilePassStates.isEmpty()) {
             TilePassState state = tilePassStates.peek();

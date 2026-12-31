@@ -21,8 +21,8 @@ python3 examples/build_example.py tractor-factor --run
 For a package, omit `--run`. The output is
 `target/examples/tractor-factor/tractor-factor.jar`. Follow the
 [mod installation guide](../../docs/modding/installing-mods.md) to enable
-it in a matching JVM build. The all-mods edition also includes the mod.
-Open **Extras → Tractor Factor** on the master title.
+it in a matching JVM build. You can also get it from **Mods → Discover**.
+Once it is on, start the **Tractor Factor** card on the games shelf.
 
 Configure at least one supported game in OpenGGF. The shed lists the zones
 from every available game together. The small badge by a zone names its

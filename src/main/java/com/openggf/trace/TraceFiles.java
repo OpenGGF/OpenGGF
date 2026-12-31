@@ -44,14 +44,22 @@ public final class TraceFiles {
     }
 
     public static BufferedReader openReader(Path path) throws IOException {
+        return openReader(path, null);
+    }
+
+    /** Feed the encoded bytes read from a gzip fixture into the optional digest. */
+    public static BufferedReader openReader(Path path, MessageDigest gzipDigest) throws IOException {
         BufferedReader reader;
         if (!path.getFileName().toString().endsWith(".gz")) {
             reader = Files.newBufferedReader(path, StandardCharsets.UTF_8);
         } else {
             InputStream input = Files.newInputStream(path);
+            if (gzipDigest != null) {
+                input = new DigestInputStream(input, gzipDigest);
+            }
             try {
                 reader = new BufferedReader(new InputStreamReader(
-                        new GZIPInputStream(input), StandardCharsets.UTF_8));
+                        new GZIPInputStream(input, 32 * 1024), StandardCharsets.UTF_8));
             } catch (IOException e) {
                 input.close();
                 throw e;

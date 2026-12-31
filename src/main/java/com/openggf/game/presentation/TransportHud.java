@@ -2,8 +2,8 @@ package com.openggf.game.presentation;
 
 import com.openggf.debug.DebugColor;
 import com.openggf.game.MenuChrome;
-import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.OverlayRectBatchAccess;
 import com.openggf.graphics.PixelFontTextRenderer;
 
 import com.openggf.graphics.text.HostText;
@@ -311,7 +311,8 @@ public final class TransportHud {
     }
 
     static void rect(GraphicsManager graphics, int x, int y, int width, int height, float[] rgb, int alpha) {
-        graphics.registerCommand(GLCommand.screenSpaceRect(graphics, 224, x, y, width, height,
-                alpha << 24 | Math.round(rgb[0] * 255) << 16 | Math.round(rgb[1] * 255) << 8 | Math.round(rgb[2] * 255)));
+        // Neighbouring rectangles share one draw call: a plate and its icon are dozens of them.
+        OverlayRectBatchAccess.queueScreenRect(graphics, 224, x, y, x + width, y + height,
+                alpha << 24 | Math.round(rgb[0] * 255) << 16 | Math.round(rgb[1] * 255) << 8 | Math.round(rgb[2] * 255));
     }
 }

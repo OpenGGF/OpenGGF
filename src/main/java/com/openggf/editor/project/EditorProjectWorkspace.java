@@ -779,8 +779,7 @@ public final class EditorProjectWorkspace {
                         UiMessages.text("editor.welcome.hub.card_delete_note"), () -> welcomeIo("editor.welcome.error.trash_failed", () -> {
                             boolean isOpen = isOpen(entry);
                             claiming(entry, () -> {
-                                EditorProjectStore.requireUnchanged(entry.path(), asked);
-                                hubIndex.moveToTrash(entry);
+                                hubIndex.moveToTrash(entry, asked);
                                 if (isOpen) document.detachFromFile();
                             });
                             if (isOpen) {

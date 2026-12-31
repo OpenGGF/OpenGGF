@@ -137,6 +137,24 @@ class TractorTest {
         assertEquals(3, changed, "all three shades of the test driver's quills");
     }
 
+    @Test void descendingSwitchbackShowsBothHeadlightsBetweenOppositeProfiles() {
+        var motion = new RunHandle.PlayerMotion(14, 0x1800, 0, 0, 19,
+                false, false, false, false, false, true, false);
+        int mid = tractor.picture().originX();
+        var right = tractor.drive(garage, motion, 4, 0, Tractor.Bend.downhill(16, 16), false).image().pixels();
+        var front = tractor.drive(garage, motion, 4, 0, Tractor.Bend.downhill(-2, 16), false).image();
+        assertEquals(Pixels.GOLD, front.pixel(mid - 9, mid + 3));
+        assertEquals(Pixels.GOLD, front.pixel(mid + 9, mid + 3));
+        assertTrue(Arrays.stream(front.pixels()).filter(c -> c != 0).distinct().count() <= 15);
+        var left = tractor.drive(garage, motion, 4, 0, Tractor.Bend.downhill(-24, 16), false).image().pixels();
+        var leftBank = new RunHandle.PlayerMotion(242, 0x1800, 0, 0, 19,
+                false, true, false, false, false, true, false);
+        assertFalse(Arrays.equals(right, left));
+        assertArrayEquals(tractor.drive(garage, leftBank, 4, 0, false).image().pixels(), left);
+        var out = tractor.drive(garage, motion, 4, 0, Tractor.Bend.downhill(12, -3), false);
+        assertArrayEquals(right, out.image().pixels());
+    }
+
     @Test void rearAndFrontTyresFollowTheNormalThroughALoop() {
         contact(0,   false, false, 19, -12, 19, 15, 19);
         contact(192, false, false, 19, 19, 12, 19, -15);

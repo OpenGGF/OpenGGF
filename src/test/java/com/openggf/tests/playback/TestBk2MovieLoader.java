@@ -4,6 +4,8 @@ import com.openggf.control.InputActionMasks;
 import com.openggf.tests.TestTempFiles;
 import com.openggf.debug.playback.Bk2Movie;
 import com.openggf.debug.playback.Bk2MovieLoader;
+import com.openggf.debug.playback.Bk2SystemAction;
+import com.openggf.debug.playback.Bk2SystemActions;
 import com.openggf.game.recording.UserRecordingWriter;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,8 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -68,6 +72,33 @@ public class TestBk2MovieLoader {
         assertTrue((frame2 & AbstractPlayableSprite.INPUT_DOWN) != 0);
         assertTrue((frame2 & AbstractPlayableSprite.INPUT_LEFT) != 0);
         assertTrue((frame2 & AbstractPlayableSprite.INPUT_JUMP) != 0);
+    }
+
+    @Test
+    public void heldRowsKeepTheirOwnFrameNumbersAndBothPadsAndResetBoundaries() throws Exception {
+        String held = "|..|..L.....|...R....|";
+        String p2Start = "|..|..L.....|...R...S|";
+        String reset = "|.r|..L.....|...R...S|";
+        String[] rows = {held, held, held, p2Start, reset, reset, p2Start, held, held};
+        Bk2Movie movie = loader.load(createBk2("""
+                [Input]
+                LogKey:#Power|Reset|#P1 Up|P1 Down|P1 Left|P1 Right|P1 A|P1 B|P1 C|P1 Start|#P2 Up|P2 Down|P2 Left|P2 Right|P2 A|P2 B|P2 C|P2 Start|
+                %s
+                [/Input]
+                """.formatted(String.join("\n", rows))));
+
+        assertEquals(rows.length, movie.getFrameCount());
+        assertSame(movie.getFrame(0).rawLine(), movie.getFrame(1).rawLine());
+        for (int i = 0; i < rows.length; i++) {
+            var frame = movie.getFrame(i);
+            assertEquals(i, frame.frameIndex());
+            assertEquals(rows[i], frame.rawLine());
+            assertEquals(AbstractPlayableSprite.INPUT_LEFT, frame.p1InputMask());
+            assertEquals(AbstractPlayableSprite.INPUT_RIGHT, frame.p2InputMask());
+            assertEquals(i >= 3 && i <= 6, frame.p2StartPressed());
+            assertEquals(i == 4 || i == 5 ? Bk2SystemAction.RESET : Bk2SystemAction.NONE,
+                    Bk2SystemActions.at(movie, i));
+        }
     }
 
     @Test
@@ -176,6 +207,53 @@ public class TestBk2MovieLoader {
         assertEquals(0x01, movie.getFrame(0).p2ActionMask());
         assertTrue((movie.getFrame(0).p2InputMask() & AbstractPlayableSprite.INPUT_JUMP) != 0);
         assertTrue((movie.getFrame(0).p1InputMask() & AbstractPlayableSprite.INPUT_RIGHT) == 0);
+    }
+
+    @Test
+    public void lastKeyCanReplaceInvalidSystemColumnsAndBindBothPads() throws Exception {
+        String input = """
+                [Input]
+                LogKey:#Power|Reset|#P1 Up|#P2 Up|
+                ; comment
+                |.....A..|...R....|
+                [/Input]
+                LogKey:%s
+                """.formatted(UserRecordingWriter.LOG_KEY);
+        Path bk2 = createBk2(input);
+
+        Bk2Movie movie = loader.load(bk2);
+        Bk2Movie text = loader.parseInputLogText(bk2, input.lines().toList());
+        assertEquals(movie.getFrames(), text.getFrames());
+        assertEquals(movie.getLogKey(), text.getLogKey());
+        assertEquals(movie.getFirstFrameLineNumber(), text.getFirstFrameLineNumber());
+        assertTrue(text.getHeaderMetadata().isEmpty());
+        assertEquals(1, loader.countFrames(bk2, Bk2MovieLoader.ReadLimits.unrestricted()));
+        assertEquals(4, movie.getFirstFrameLineNumber());
+        assertEquals("unit-test", movie.getHeaderMetadata().get("Author"));
+        assertEquals(1, movie.getFrame(0).p1ActionMask());
+        assertEquals(AbstractPlayableSprite.INPUT_RIGHT, movie.getFrame(0).p2InputMask());
+    }
+
+    @Test
+    public void countAndPlaybackCheckSystemFieldsEvenWhenTheKeyFollowsTheRows() throws Exception {
+        String key = "LogKey:#Power|Reset|#P1 Up|#P2 Up|\n";
+        String rows = "[Input]\n|..|U|.|\n|P|.|U|\n[/Input]\n";
+        for (String log : new String[]{key + rows, rows + key, "LogKey:|P1 Up|\n" + rows + key}) {
+            Path bk2 = createBk2(log);
+            var full = assertThrows(IllegalArgumentException.class, () -> loader.load(bk2));
+            var count = assertThrows(IllegalArgumentException.class,
+                    () -> loader.countFrames(bk2, Bk2MovieLoader.ReadLimits.unrestricted()));
+            assertEquals("Truncated BK2 system-action field at row 1", full.getMessage());
+            assertEquals(full.getMessage(), count.getMessage());
+        }
+    }
+
+    @Test
+    public void limitsStillTakePrecedenceOverMalformedSystemFields() throws Exception {
+        Path bk2 = createBk2("[Input]\nLogKey:#Power|Reset|#P1 Up|\n|P|U|\n|..|.|\n[/Input]");
+        var limits = new Bk2MovieLoader.ReadLimits(256, 256, 128, 1);
+        var error = assertThrows(IOException.class, () -> loader.countFrames(bk2, limits));
+        assertEquals("BK2 input exceeds frame limit", error.getMessage());
     }
 
     @Test

@@ -69,6 +69,57 @@ def _nested_groups(pid):
     return groups
 
 
+def wait_for_owned_process(process):
+    """Collect exited workers adopted by the Linux subreaper while the leader runs."""
+    if sys.platform != 'linux' or signal.getsignal(signal.SIGCHLD) != signal.SIG_DFL:
+        return process.wait()
+
+    def reap_adopted(*_):
+        # A test may wait for its worker's descendants to disappear before it
+        # can finish. Waiting for Maven first would leave those exits as zombies.
+        try:
+            children = Path('/proc/thread-self/children').read_text().split()
+        except OSError:
+            return
+        adopted = set(map(int, children)) - {process.pid}
+        if not adopted:
+            return
+        groups = {process.pid, *_nested_groups(process.pid)}
+        for pid in adopted:
+            try:
+                if os.getpgid(pid) in groups:
+                    os.waitpid(pid, os.WNOHANG)
+            except (ChildProcessError, ProcessLookupError):
+                pass
+
+    # Leave the leader to Popen and unrelated child statuses to their owners.
+    # SIGCHLD wakes a blocking wait without polling during long suites.
+    previous = signal.signal(signal.SIGCHLD, reap_adopted)
+    try:
+        reap_adopted()
+        return process.wait()
+    finally:
+        signal.signal(signal.SIGCHLD, previous)
+
+
+def _adopted_payload_groups(marker):
+    """Find the scheduler's surviving sessions after their parent has exited."""
+    try:
+        children = Path('/proc/thread-self/children').read_text().split()
+    except OSError:
+        return set()
+    groups = set()
+    for child in children:
+        try:
+            # Subreaping alone is not proof of ownership. A caller can have
+            # other children, including sessions launched during our wait.
+            if marker in Path(f'/proc/{child}/environ').read_bytes().split(b'\0'):
+                groups.add(os.getpgid(int(child)))
+        except OSError:
+            continue
+    return groups
+
+
 def _reap_group(group):
     """Escalate only if a surviving process in the group is now our own adopted child."""
     while True:
@@ -170,10 +221,18 @@ def defer_spawn_cancellation():
 
 
 @contextmanager
-def owned_process(command, *, leases=(), grace=10, **kwargs):
+def owned_process(command, *, leases=(), grace=10, track_payload=False, **kwargs):
     """Register a group before delivering pending signals and retire it on every exit."""
     if os.name == 'posix' and leases:
         kwargs['pass_fds'] = tuple(leases)
+    marker = None
+    if track_payload and sys.platform == 'linux':
+        # agent-run starts its payload in a new session. If it dies before
+        # cancellation, its original process tree is no longer available.
+        token = os.urandom(16).hex()
+        env = kwargs.get('env')
+        kwargs['env'] = dict(os.environ if env is None else env, OPENGGF_LAUNCH_ID=token)
+        marker = f'OPENGGF_LAUNCH_ID={token}'.encode()
     try:
         with owned_child_reaper():
             process = None
@@ -186,6 +245,11 @@ def owned_process(command, *, leases=(), grace=10, **kwargs):
                     previous = {s: signal.signal(s, signal.SIG_IGN) for s in (signal.SIGINT, signal.SIGTERM)}
                     try:
                         stop_owned_group(process, grace=grace)
+                        # Stopping a session can expose another owned session
+                        # to this subreaper. Finish before returning the slot.
+                        while marker and (groups := _adopted_payload_groups(marker)):
+                            for group in groups:
+                                _reap_group(group)
                         if process.stdout is not None:
                             process.stdout.close()
                     finally:

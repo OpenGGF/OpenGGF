@@ -5,6 +5,7 @@ import com.openggf.data.RomChannel;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
 import com.openggf.game.sonic2.scroll.SwScrlHtz;
@@ -154,11 +155,16 @@ public class DynamicHtz {
         }
 
         GraphicsManager graphics = GameServices.graphics();
-        stream(cameraX, htzHandler, level.getPatternCount(), (index, bytes) -> {
-            Pattern pattern = level.getPattern(index);
-            pattern.fromSegaFormat(bytes);
-            if (graphics.isGlInitialized()) graphics.updatePatternTexture(pattern, index);
-        });
+        boolean batch = PatternAtlasInternalAccess.beginEmbeddedBatch(graphics);
+        try {
+            stream(cameraX, htzHandler, level.getPatternCount(), (index, bytes) -> {
+                Pattern pattern = level.getPattern(index);
+                pattern.fromSegaFormat(bytes);
+                if (graphics.isGlInitialized()) graphics.updatePatternTexture(pattern, index);
+            });
+        } finally {
+            if (batch) graphics.endPatternAtlasBatch();
+        }
     }
 
     /** Stream into an owned pattern array without publishing tiles or touching the live level. */

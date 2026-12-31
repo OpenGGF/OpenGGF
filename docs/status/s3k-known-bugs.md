@@ -75,30 +75,20 @@ and tests verify the terminal stop on the correct V-blank.
   playback of a mid-run bonus still lacks the earlier level's award flags.
 
 
-## Standalone S&K Chaos Special Stage layouts
-
-`sub_85B0` (sonic3k.asm:10845-10865) selects the decompressed S&K layout
-table when `SK_alone_flag` is set. `loc_8630` (sonic3k.asm:10893-10906)
-then skips the lock-on address adjustment. Tier 1 gap 5 in the standalone cartridge
-audit identified that `Sonic3kSpecialStageManager.loadRomData` sends ordinary
-Chaos stages to the Sonic 3 table at `$26A0E0`, above the standalone image's
-`$200000` limit. The source confirms the address mismatch. The audit did
-not reproduce the resulting load failure.
-
-Deferred to 0.9. Remove this entry when ordinary giant-ring entry from the
-standalone cartridge loads the S&K Chaos layout bank, with ROM-backed
-coverage across the seven layouts.
-
 ## Standalone Sonic 3 and Sonic & Knuckles title attract demos
 
 The original Sonic 3 title cycles Angel Island, Hydrocity and Marble Garden
-without a Special Stage (loc_3978 and DemoLevels, s3.asm:5058-5093). The
-standalone Sonic & Knuckles title has its own timer and rotates through
-Mushroom Hill, Flying Battery, Sandopolis and the second S&K Special Stage
-(loc_546C, sonic3k.asm:6655-6703).
-Both standalone cartridges still remain on the title after the idle timeout.
-Remove this entry when the 0.9 standalone titles use their own cartridge
-tables, player selections and return paths.
+without a Special Stage (loc_3978 and DemoLevels, s3.asm:5058-5093).
+That cartridge still stays at the title. A local trial with its own demo
+tables reached Angel Island and failed core table validation. The level
+title loader then tried to decode the wrong Nemesis data. The fallback scan
+changed shared table offsets and the next S&K and lock-on loads failed
+in the same process. Qualify Sonic 3 level resources and switching cartridges
+before enabling its three demos. The test checks it never starts an S&K demo.
+
+The [standalone S&K rotation](../architecture/validation/levels/s3k-mhz-act1.md#standalone-title-demos)
+now plays from the S&K cartridge. Remove this entry when Sonic 3 also
+plays and returns from its own rotation.
 
 ## HCZ geyser child lifetimes and cleanup sound commands
 
@@ -7027,12 +7017,13 @@ A budget model without route keys that reproduces all six measured native counts
 candidates are in the [ending lifecycle design](../architecture/designs/2026-10-13-s3k-ending-lifecycle.md#kos-idle-budget-measurement-of-the-hyper-sonic-residual-2026-10-15-opus-kos-budget-lane).
 
 ### Progress
-- 2026-10-16: `S3kKosServiceModel` reproduces the shipped `Process_Kos_Queue` service
-  from ROM instructions and costs. It matches all 63 retained native windows (bytes,
-  bookmark or retirement, per-instruction counts) when it is given their measured
-  budgets. It is not registered: the budget still needs a per-frame CPU ledger (refresh,
-  Z80-bus/H-int waits, V-int, and every owner's frame-body cost), so the published
-  counts are unchanged. See the
+- 2026-10-16: `S3kKosServiceModel` reproduced the shipped `Process_Kos_Queue` service
+  from ROM instructions and costs. Given the measured budgets, it matched all 63
+  retained native windows (bytes, bookmark or retirement, per-instruction counts).
+  Commit `f95ccfa5c117` removed the unused model.
+  Computing the budget still requires a per-frame CPU ledger (refresh, Z80-bus/H-int
+  waits, V-int and every owner's frame-body cost). The published counts are unchanged.
+  See the
   [design record](../architecture/designs/2026-10-13-s3k-ending-lifecycle.md#resumable-kos-service-consumer-2026-10-16-kos-cycle-consumer-lane).
 - 2026-10-16: `S3kVIntDmaLedger` records each S3K V-int's DMA work and its GPGX bus freeze, from the engine's own
   submissions (VInt_8 fixed transfers, the players' `*_Load_PLC`, `Tails_Tail_Load_PLC`, Animate_Tiles uploads, KosM

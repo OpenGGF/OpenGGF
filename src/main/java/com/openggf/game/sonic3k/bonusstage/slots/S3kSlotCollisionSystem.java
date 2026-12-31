@@ -4,7 +4,6 @@ import com.openggf.physics.TrigLookupTable;
 
 public final class S3kSlotCollisionSystem {
     static final int LAYOUT_STRIDE = 0x20;
-    static final int EXPANDED_STRIDE = 0x80;
     static final int CELL_SIZE = 0x18;
     static final int COLLISION_Y_OFFSET = 0x44;
     static final int COLLISION_X_OFFSET = 0x14;

@@ -99,7 +99,7 @@ public final class ModClassLoaderFactory {
      * hosts admit code only from the build-verified source for this boot ({@code bundled}) and the
      * official store.
      *
-     * @param official accepts a copy whose signatures the official store checked during this boot
+     * @param official accepts a copy whose signatures the official marketplace checked during this boot
      */
     public ModRuntime create(EffectiveModCatalog catalog, Set<String> trustedCodeOwners,
                              BundledModSource bundled, Predicate<ModDescriptor> official) throws IOException {
@@ -231,7 +231,8 @@ public final class ModClassLoaderFactory {
                         // Taken from the snapshot whose hash was just matched to the signed list.
                         byte[] code = snapshot.readBounded(ANDROID_CODE, limits.maxAssetBytes());
                         loaders.put(owner, ModClasses.downloaded(owner,
-                                PlatformRuntime.host().modClasses(snapshotHash, code), snapshot));
+                                PlatformRuntime.host().modClasses(snapshotHash, code,
+                                        ModClasses.packages(snapshot)), snapshot));
                     } catch (IOException | IllegalArgumentException | SecurityException refused) {
                         rejections.put(owner, rejection(ModRuntime.RejectionReason.VALIDATION_FAILED,
                                 "Downloaded code could not be loaded: " + refused.getMessage()));

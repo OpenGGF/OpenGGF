@@ -2,24 +2,30 @@ package com.openggf.game;
 
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.EngineContext;
+import com.openggf.tests.JavaSourceIndex;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public class TestProductionSingletonClosureGuard {
-
     private static final List<String> FORBIDDEN_SINGLETONS = List.of(
             "Sonic1SwitchManager.getInstance(",
             "Sonic1ConveyorState.getInstance(",
@@ -238,6 +244,18 @@ public class TestProductionSingletonClosureGuard {
             "com/openggf/tools/fbzvisual/HiddenGlCaptureSession.java"
     );
 
+    // A rule may span comments or lines around punctuation. Its last
+    // identifier must still occur verbatim. Keep the full pattern checks
+    // below for every candidate, including the per-test path exceptions.
+    private final Map<String, Rule> rules = new HashMap<>();
+    private final JavaSourceIndex productionSites = new JavaSourceIndex(findSourceRoot(),
+            Stream.of(FORBIDDEN_SINGLETONS, FORBIDDEN_PROCESS_SINGLETONS, List.of(
+                    LEGACY_BOOTSTRAP_BRIDGE, ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS,
+                    RUNTIME_CURRENT_LOCATOR, RUNTIME_ACTIVE_LOCATOR, RUNTIME_CREATE_GAMEPLAY,
+                    GAME_SERVICES_RUNTIME_OR_NULL, GAME_RUNTIME_REFERENCE, NEW_GAME_RUNTIME))
+                    .flatMap(List::stream).map(Rule::lastIdentifier).toList(),
+            List.of("getInstance"));
+
     @Test
     public void productionCodeDoesNotUseClosedGameSpecificSingletons() throws IOException {
         Path srcMain = findSourceRoot();
@@ -246,9 +264,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .forEach(path -> scanFile(srcMain, path, violations));
+        scanProduction(srcMain, violations, FORBIDDEN_SINGLETONS,
+                rel -> true);
 
         if (!violations.isEmpty()) {
             fail("Found closed game-specific singleton access in production code:\n  "
@@ -264,11 +281,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> !ENGINE_SERVICES_BOOTSTRAP_EXCEPTION.equals(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations, FORBIDDEN_PROCESS_SINGLETONS));
+        scanProduction(srcMain, violations, FORBIDDEN_PROCESS_SINGLETONS,
+                rel -> !ENGINE_SERVICES_BOOTSTRAP_EXCEPTION.equals(rel));
 
         if (!violations.isEmpty()) {
             fail("Found forbidden process singleton access in production code:\n  "
@@ -284,11 +298,12 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> !ENGINE_SERVICES_BOOTSTRAP_EXCEPTION.equals(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanRawGetInstanceCalls(srcMain, path, violations));
+        for (Path path : productionSites.containing("getInstance")) {
+            String relative = srcMain.relativize(path).toString().replace('\\', '/');
+            if (!ENGINE_SERVICES_BOOTSTRAP_EXCEPTION.equals(relative)) {
+                scanRawGetInstanceCalls(srcMain, path, violations);
+            }
+        }
 
         if (!violations.isEmpty()) {
             fail("Found raw .getInstance() usage outside EngineContext bootstrap bridge:\n  "
@@ -304,11 +319,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> !LEGACY_BOOTSTRAP_BRIDGE_ALLOWLIST.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(LEGACY_BOOTSTRAP_BRIDGE)));
+        scanProduction(srcMain, violations, List.of(LEGACY_BOOTSTRAP_BRIDGE),
+                rel -> !LEGACY_BOOTSTRAP_BRIDGE_ALLOWLIST.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found legacy bootstrap bridge usage outside the allowlist:\n  "
@@ -324,19 +336,11 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> !RUNTIME_CURRENT_LOCATOR_ALLOWLIST.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(RUNTIME_CURRENT_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(RUNTIME_CURRENT_LOCATOR),
+                rel -> !RUNTIME_CURRENT_LOCATOR_ALLOWLIST.contains(rel));
 
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> !RUNTIME_ACTIVE_LOCATOR_ALLOWLIST.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(RUNTIME_ACTIVE_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(RUNTIME_ACTIVE_LOCATOR),
+                rel -> !RUNTIME_ACTIVE_LOCATOR_ALLOWLIST.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager runtime-facade locator usage outside the migration allowlist:\n  "
@@ -352,12 +356,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> !RUNTIME_CREATE_GAMEPLAY_ALLOWLIST.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(RUNTIME_CREATE_GAMEPLAY)));
+        scanProduction(srcMain, violations, List.of(RUNTIME_CREATE_GAMEPLAY),
+                rel -> !RUNTIME_CREATE_GAMEPLAY_ALLOWLIST.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager.createGameplay() usage after facade removal:\n  "
@@ -373,12 +373,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> !GAME_RUNTIME_COMPATIBILITY_SURFACE.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(GAME_RUNTIME_REFERENCE, NEW_GAME_RUNTIME)));
+        scanProduction(srcMain, violations, List.of(GAME_RUNTIME_REFERENCE, NEW_GAME_RUNTIME),
+                rel -> !GAME_RUNTIME_COMPATIBILITY_SURFACE.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found GameRuntime reference after facade removal:\n  "
@@ -394,12 +390,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> !GAME_SERVICES_RUNTIME_OR_NULL_ALLOWLIST.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(GAME_SERVICES_RUNTIME_OR_NULL)));
+        scanProduction(srcMain, violations, List.of(GAME_SERVICES_RUNTIME_OR_NULL),
+                rel -> !GAME_SERVICES_RUNTIME_OR_NULL_ALLOWLIST.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found GameServices.runtimeOrNull() usage outside the migration allowlist:\n  "
@@ -415,12 +407,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> !"com/openggf/game/RuntimeManager.java".equals(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS),
+                rel -> !"com/openggf/game/RuntimeManager.java".equals(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services access outside the compatibility adapter:\n  "
@@ -436,10 +424,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> srcMain.relativize(path).toString().replace('\\', '/').startsWith(EDITOR_RENDERER_PACKAGE))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(EDITOR_RENDERER_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in editor renderer code:\n  "
@@ -455,11 +441,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> ABSTRACT_LEVEL_INIT_PROFILE.equals(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> ABSTRACT_LEVEL_INIT_PROFILE.equals(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in AbstractLevelInitProfile:\n  "
@@ -475,11 +458,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> BOOTSTRAP_ADJACENT_FILES.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> BOOTSTRAP_ADJACENT_FILES.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in bootstrap-adjacent helpers:\n  "
@@ -495,11 +475,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> COMPOSITION_ROOT_FILES.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> COMPOSITION_ROOT_FILES.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in composition-root files:\n  "
@@ -515,11 +492,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> MASTER_TITLE_SCREEN.equals(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> MASTER_TITLE_SCREEN.equals(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in MasterTitleScreen:\n  "
@@ -535,10 +509,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> srcMain.relativize(path).toString().replace('\\', '/').startsWith(SONIC2_MENU_PACKAGE))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC2_MENU_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 2 menu package:\n  "
@@ -554,10 +526,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> srcMain.relativize(path).toString().replace('\\', '/').startsWith(SONIC2_LEVELSELECT_PACKAGE))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC2_LEVELSELECT_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 2 level-select package:\n  "
@@ -573,14 +543,9 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> {
-                    String rel = srcMain.relativize(path).toString().replace('\\', '/');
-                    return rel.startsWith(SONIC2_TITLESCREEN_PACKAGE)
-                            || rel.startsWith(SONIC2_TITLECARD_PACKAGE);
-                })
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC2_TITLESCREEN_PACKAGE)
+                        || rel.startsWith(SONIC2_TITLECARD_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 2 title packages:\n  "
@@ -596,10 +561,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> srcMain.relativize(path).toString().replace('\\', '/').startsWith(SONIC2_CREDITS_PACKAGE))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC2_CREDITS_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 2 credits package:\n  "
@@ -615,14 +578,9 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> {
-                    String rel = srcMain.relativize(path).toString().replace('\\', '/');
-                    return rel.startsWith(SONIC2_SPECIAL_STAGE_PACKAGE) || SONIC2_SPECIAL_STAGE_DEBUG_FILE.equals(rel);
-                })
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(ENGINE_SERVICES_LOCATOR, RUNTIME_CURRENT_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR, RUNTIME_CURRENT_LOCATOR),
+                rel -> rel.startsWith(SONIC2_SPECIAL_STAGE_PACKAGE)
+                        || SONIC2_SPECIAL_STAGE_DEBUG_FILE.equals(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 2 special-stage package:\n  "
@@ -638,11 +596,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> SONIC2_CORE_FILES.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> SONIC2_CORE_FILES.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 2 core packages:\n  "
@@ -658,10 +613,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> srcMain.relativize(path).toString().replace('\\', '/').startsWith(SONIC3K_LEVELSELECT_PACKAGE))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC3K_LEVELSELECT_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 3K level-select package:\n  "
@@ -677,13 +630,9 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> {
-                    String rel = srcMain.relativize(path).toString().replace('\\', '/');
-                    return rel.startsWith(SONIC3K_TITLESCREEN_PACKAGE) || rel.startsWith(SONIC3K_TITLECARD_PACKAGE);
-                })
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC3K_TITLESCREEN_PACKAGE)
+                        || rel.startsWith(SONIC3K_TITLECARD_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 3K title packages:\n  "
@@ -699,11 +648,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> srcMain.relativize(path).toString().replace('\\', '/')
-                        .startsWith(SONIC3K_SPECIAL_STAGE_PACKAGE))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC3K_SPECIAL_STAGE_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 3K special-stage package:\n  "
@@ -719,11 +665,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> srcMain.relativize(path).toString().replace('\\', '/')
-                        .startsWith(SONIC3K_FEATURE_PACKAGE))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC3K_FEATURE_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 3K feature package:\n  "
@@ -739,12 +682,9 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> SONIC3K_CORE_FILES.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS, RUNTIME_CURRENT_LOCATOR)));
+        scanProduction(srcMain, violations,
+                List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS, RUNTIME_CURRENT_LOCATOR),
+                rel -> SONIC3K_CORE_FILES.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 3K core packages:\n  "
@@ -760,10 +700,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> srcMain.relativize(path).toString().replace('\\', '/').startsWith(SONIC1_LEVELSELECT_PACKAGE))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC1_LEVELSELECT_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 1 level-select package:\n  "
@@ -779,10 +717,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> srcMain.relativize(path).toString().replace('\\', '/').startsWith(SONIC1_TITLESCREEN_PACKAGE))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC1_TITLESCREEN_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 1 title-screen package:\n  "
@@ -798,10 +734,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> srcMain.relativize(path).toString().replace('\\', '/').startsWith(SONIC1_CREDITS_PACKAGE))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC1_CREDITS_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 1 credits package:\n  "
@@ -817,10 +751,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> srcMain.relativize(path).toString().replace('\\', '/').startsWith(SONIC1_TITLECARD_PACKAGE))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC1_TITLECARD_PACKAGE));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in Sonic 1 title-card package:\n  "
@@ -836,13 +768,9 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> {
-                    String rel = srcMain.relativize(path).toString().replace('\\', '/');
-                    return rel.startsWith(SONIC1_SPECIAL_STAGE_PACKAGE) || SONIC1_REMAINING_RUNTIME_FILES.contains(rel);
-                })
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> rel.startsWith(SONIC1_SPECIAL_STAGE_PACKAGE)
+                        || SONIC1_REMAINING_RUNTIME_FILES.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in remaining Sonic 1 runtime packages:\n  "
@@ -858,12 +786,9 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> LEVEL_AND_OBJECT_CORE_FILES.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS, RUNTIME_CURRENT_LOCATOR)));
+        scanProduction(srcMain, violations,
+                List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS, RUNTIME_CURRENT_LOCATOR),
+                rel -> LEVEL_AND_OBJECT_CORE_FILES.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in level/object core runtime:\n  "
@@ -879,11 +804,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> GRAPHICS_INFRASTRUCTURE_FILES.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations, List.of(ENGINE_SERVICES_LOCATOR)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR),
+                rel -> GRAPHICS_INFRASTRUCTURE_FILES.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in graphics infrastructure:\n  "
@@ -899,12 +821,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> AUDIO_INFRASTRUCTURE_FILES.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS),
+                rel -> AUDIO_INFRASTRUCTURE_FILES.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in audio infrastructure:\n  "
@@ -920,12 +838,8 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> DEBUG_INFRASTRUCTURE_FILES.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS)));
+        scanProduction(srcMain, violations, List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS),
+                rel -> DEBUG_INFRASTRUCTURE_FILES.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager engine-services locator usage in debug infrastructure:\n  "
@@ -941,12 +855,9 @@ public class TestProductionSingletonClosureGuard {
         }
 
         List<String> violations = new ArrayList<>();
-        Files.walk(srcMain)
-                .filter(path -> path.toString().endsWith(".java"))
-                .filter(path -> SPRITE_RUNTIME_FILES.contains(
-                        srcMain.relativize(path).toString().replace('\\', '/')))
-                .forEach(path -> scanFile(srcMain, path, violations,
-                        List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS, RUNTIME_CURRENT_LOCATOR)));
+        scanProduction(srcMain, violations,
+                List.of(ENGINE_SERVICES_LOCATOR, ENGINE_SERVICES_LOCATOR_ALIAS, RUNTIME_CURRENT_LOCATOR),
+                rel -> SPRITE_RUNTIME_FILES.contains(rel));
 
         if (!violations.isEmpty()) {
             fail("Found RuntimeManager locator usage in sprite runtime infrastructure:\n  "
@@ -1135,16 +1046,14 @@ public class TestProductionSingletonClosureGuard {
         assertTrue(violations.isEmpty());
     }
 
-    private static void scanFile(Path srcMain, Path file, List<String> violations) {
-        scanFile(srcMain, file, violations, FORBIDDEN_SINGLETONS);
-    }
-
-    private static void scanFile(Path srcMain, Path file, List<String> violations, List<String> forbiddenSingletons) {
-        try {
-            String relative = srcMain.relativize(file).toString().replace('\\', '/');
-            String source = Files.readString(file);
-            violations.addAll(scanSourceText(relative, source, forbiddenSingletons));
-        } catch (IOException ignored) {
+    private void scanProduction(Path srcMain, List<String> violations, List<String> forbidden,
+                                Predicate<String> inScope) throws IOException {
+        List<String> candidates = forbidden.stream().map(Rule::lastIdentifier).distinct().toList();
+        for (Path path : productionSites.containingAny(candidates)) {
+            String relative = srcMain.relativize(path).toString().replace('\\', '/');
+            if (inScope.test(relative)) {
+                violations.addAll(scanSourceText(relative, Files.readString(path), forbidden));
+            }
         }
     }
 
@@ -1228,11 +1137,30 @@ public class TestProductionSingletonClosureGuard {
     private record Receiver(String name, int start) {
     }
 
-    static List<String> scanSourceText(String relative, String source, List<String> forbiddenSingletons) {
-        String stripped = stripComments(source);
+    private record Rule(String firstIdentifier, Pattern pattern) {
+        private static String lastIdentifier(String forbidden) {
+            String[] parts = forbidden.split("[^\\p{javaJavaIdentifierPart}]+");
+            return parts[parts.length - 1];
+        }
+
+        private static Rule compile(String forbidden) {
+            String first = forbidden.split("[^\\p{javaJavaIdentifierPart}]+", 2)[0];
+            return new Rule(first, compileForbiddenPattern(forbidden));
+        }
+    }
+
+    private List<String> scanSourceText(String relative, String source, List<String> forbiddenSingletons) {
+        String stripped = null;
         List<String> violations = new ArrayList<>();
         for (String forbidden : forbiddenSingletons) {
-            Matcher matcher = compileForbiddenPattern(forbidden).matcher(stripped);
+            Rule rule = rules.computeIfAbsent(forbidden, Rule::compile);
+            if (!source.contains(rule.firstIdentifier())) {
+                continue;
+            }
+            if (stripped == null) {
+                stripped = stripComments(source);
+            }
+            Matcher matcher = rule.pattern().matcher(stripped);
             while (matcher.find()) {
                 violations.add(relative + ":" + lineNumberForOffset(stripped, matcher.start()) + " - " + forbidden);
             }

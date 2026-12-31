@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -126,7 +127,7 @@ public class SongFadeTransitionInstance extends AbstractObjectInstance implement
 
     private int resolveMusicId() {
         if (!restoreLevelMusic) return musicId >= 0 ? musicId : services().getCurrentLevelMusicId();
-        return com.openggf.game.sonic3k.audio.S3kLevelMusicRestore.resolve(services(),
+        return S3kLevelMusicRestore.resolve(services(),
                 musicId >= 0 ? musicId : services().getCurrentLevelMusicId());
     }
 
@@ -134,13 +135,6 @@ public class SongFadeTransitionInstance extends AbstractObjectInstance implement
         this(0, 0);
     }
 
-    int getMusicIdForTest() {
-        return musicId;
-    }
-
-    int nativeWaitWordForTest() {
-        return nativeWaitWord;
-    }
 
     @Override
     public int getX() {
@@ -189,7 +183,10 @@ public class SongFadeTransitionInstance extends AbstractObjectInstance implement
         // a word of 90 completes on update 91; a word of 120 completes on update 121.
         if (elapsedUpdates++ >= nativeWaitWord) {
             int resolvedMusicId = resolveMusicId();
-            if (resolvedMusicId >= 0) services().playMusic(resolvedMusicId);
+            if (resolvedMusicId >= 0) {
+                if (restoreLevelMusic) services().playMusic(resolvedMusicId);
+                else S3kLevelMusicRestore.playCurrent(services(), resolvedMusicId);
+            }
             setDestroyed(true);
         }
     }

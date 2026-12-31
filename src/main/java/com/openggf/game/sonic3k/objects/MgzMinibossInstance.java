@@ -103,7 +103,6 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
     private static final int RETURN_SWING_TIME = 0x3F;
     private static final int RETURN_SWING_RELEASE_TIME = 0x1F;
     private static final int DEFEAT_WAIT_TIME = 0x3F;
-    private static final int LEVEL_MUSIC_FADE_TIME = 2 * 60;
     private static final int MINIBOSS_MUSIC_FADE_TIME = 90;
 
     private static final int[] DROP_X_OFFSETS = {0x30, 0x48, 0x60, 0x78, 0xC8, 0xE0, 0xF8, 0x110};

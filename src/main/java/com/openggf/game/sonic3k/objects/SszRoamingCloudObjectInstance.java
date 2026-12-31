@@ -249,7 +249,5 @@ public final class SszRoamingCloudObjectInstance extends AbstractObjectInstance
     @Override public int getOnScreenHalfHeight() { return HALF_HEIGHT; }
 
     int rowIndexForTest() { return rowIndex; }
-    int oscillatingYForTest() { return oscillatingY; }
-    int fixedXForTest() { return xFixed; }
 
 }

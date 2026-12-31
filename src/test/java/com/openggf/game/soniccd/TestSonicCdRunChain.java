@@ -11,6 +11,7 @@ import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.HostedGameMedia;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.common.CdFlower;
 import com.openggf.game.soniccd.objects.common.CdRing;
 import com.openggf.game.soniccd.objects.ppz.PpzPlatform;
@@ -38,6 +39,7 @@ import com.openggf.trace.replay.CdStageTraceComparison;
 import com.openggf.trace.replay.runs.CdRunReplaySession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -73,6 +75,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @ExtendWith(SessionInvocationExtension.class)
 class TestSonicCdRunChain {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     @TempDir
     Path temporaryDirectory;
 
@@ -231,7 +236,8 @@ class TestSonicCdRunChain {
         assertTrue(replay.isOpeningReturn());
         GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
         GameServices.configuration().setSessionOverride(SonicConfiguration.LOAD_TIME_SIMULATION, "PROFILED");
-        try (var disc = CdDiscDataSource.open(discPath); var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow(discPath);
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             boot.setBootToTitle(true);
             var loop = boot.boot(disc, module, 0, 0);
             var screen = (CdTitleScreen) GameServices.module().getTitleScreenProvider();
@@ -400,12 +406,9 @@ class TestSonicCdRunChain {
         Path disc = CdTestMedia.usaCue();
         Path altered = temporaryDirectory.resolve("ending-swapped-stream");
         copyRun(endingRun(), altered);
-        String good;
-        String bad;
-        try (var source = CdDiscDataSource.open(disc)) {
-            good = streamFingerprint(source, com.openggf.game.soniccd.CdNativeFile.GOODENDSTM);
-            bad = streamFingerprint(source, com.openggf.game.soniccd.CdNativeFile.BADENDSTM);
-        }
+        var source = DISC.borrow(disc);
+        String good = streamFingerprint(source, com.openggf.game.soniccd.CdNativeFile.GOODENDSTM);
+        String bad = streamFingerprint(source, com.openggf.game.soniccd.CdNativeFile.BADENDSTM);
         // The bad ending's production submission names BADEND.STM, so the recorded GOODEND.STM completion mismatches.
         alterTiming(altered.resolve("hardware_timing.jsonl.gz"), rows -> {
             int stream = rows.size() - 2;
@@ -617,8 +620,8 @@ class TestSonicCdRunChain {
         if (savedRun) {
             GameServices.configuration().setSessionOverride(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
         }
-        try (var disc = CdDiscDataSource.open(discPath);
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow(discPath);
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             boot.setBootToTitle(recordedTitle || savedRun);
             if (!recordedTitle) {
                 boot.setModuleDecorator(host -> {

@@ -1,6 +1,5 @@
 package com.openggf.tests;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
@@ -431,6 +430,44 @@ public class TestDEZDeathEggRobot {
 
         for (int i = 0; i < expected.length; i++) {
             assertArrayEquals(expected[i], actual[i], "Break velocity entry " + i + " should match ROM");
+        }
+    }
+
+    /** ObjC7_FallingPieces (s2.asm:83835-83839): all eight parts leave the body, then expire. */
+    @Test
+    public void everyBrokenPartFallsAwayFromTheBody() throws Exception {
+        String[] names = {"shoulder", "frontLowerLeg", "frontForearm", "upperArm",
+                "frontThigh", "backLowerLeg", "backForearm", "backThigh"};
+        int[][] speeds = {{0x200, -0x400}, {-0x100, -0x100}, {0x300, -0x300}, {-0x100, -0x400},
+                {0x180, -0x200}, {-0x200, -0x300}, {0, -0x400}, {0x100, -0x300}};
+        var parts = new com.openggf.level.objects.boss.AbstractBossChild[names.length];
+        var start = new int[names.length][];
+        for (int i = 0; i < names.length; i++) {
+            Field field = Sonic2DeathEggRobotInstance.class.getDeclaredField(names[i]);
+            field.setAccessible(true);
+            parts[i] = (com.openggf.level.objects.boss.AbstractBossChild) field.get(boss);
+            start[i] = new int[] {parts[i].getX(), parts[i].getY()};
+        }
+        var breakApart = Sonic2DeathEggRobotInstance.class.getDeclaredMethod("breakApart");
+        breakApart.setAccessible(true);
+        breakApart.invoke(boss);
+        // The body repositions its remaining children on every defeat frame.
+        var reposition = Sonic2DeathEggRobotInstance.class.getDeclaredMethod("positionNonAnimatedChildren");
+        reposition.setAccessible(true);
+        for (int frame = 1; frame <= 0x80; frame++) {
+            reposition.invoke(boss);
+            for (var part : parts) part.update(frame, null);
+            if (frame != 0x40) continue;
+            for (int i = 0; i < parts.length; i++) {
+                assertEquals(start[i][0] + (speeds[i][0] * frame >> 8), parts[i].getX(), names[i] + " x");
+                assertEquals(start[i][1] + ((speeds[i][1] * frame + 0x38 * frame * (frame - 1) / 2) >> 8),
+                        parts[i].getY(), names[i] + " y");
+            }
+        }
+        for (var part : parts) {
+            assertFalse(part.isDestroyed());
+            part.update(0x81, null);
+            assertTrue(part.isDestroyed());
         }
     }
 

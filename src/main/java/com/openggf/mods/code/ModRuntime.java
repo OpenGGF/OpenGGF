@@ -37,6 +37,16 @@ public final class ModRuntime implements AutoCloseable {
     private Map<String, com.openggf.game.GameModule> standaloneModules = Map.of();
     private final Set<String> runtimeDisabledOwners = new java.util.LinkedHashSet<>();
     private boolean closed;
+    private Set<String> launchOwners;
+
+    /** Null restores full registration for discovery at the master title. */
+    public synchronized void selectLaunchOwners(Set<String> selected) {
+        launchOwners = selected == null ? null : Set.copyOf(selected);
+    }
+
+    /** The immutable scope also controls audio prepared for this launch. */
+    public synchronized Set<String> launchOwners() { return launchOwners; }
+
     private ModFaultBoundary faultBoundary;
     private java.nio.file.Path storageRoot = com.openggf.game.save.SavePaths.root();
     private java.util.function.BiConsumer<String,
@@ -87,6 +97,7 @@ public final class ModRuntime implements AutoCloseable {
         Map<String, com.openggf.game.GameModule> currentStandaloneModules = new LinkedHashMap<>();
         Map<String, OwnedTitleEntry> currentTitleEntries = new LinkedHashMap<>();
         for (String owner : owners) {
+            if (launchOwners != null && !launchOwners.contains(owner)) continue;
             ModDescriptor descriptor = descriptors.get(owner);
             if (descriptor == null) continue;
             if (runtimeDisabledOwners.contains(owner)) {
@@ -247,10 +258,11 @@ public final class ModRuntime implements AutoCloseable {
         return new ModuleResolutionService.PatchPlan(registrations, dependencies, ordering);
     }
 
-    /** Runs one fresh registration pass and returns the atomically published standalone module. */
+    /** A launch registers afresh. At the stock shelf, validate saves against the discovery snapshot. */
     public synchronized Optional<com.openggf.game.GameModule> prepareStandaloneModule(String ownerModId) {
         String owner = com.openggf.game.ModKeySyntax.requireManifestId(ownerModId);
-        newRegistrationPlan();
+        if (launchOwners == null || launchOwners.contains(owner)) newRegistrationPlan();
+        if (closed || runtimeDisabledOwners.contains(owner)) return Optional.empty();
         return Optional.ofNullable(standaloneModules.get(owner));
     }
 
@@ -362,7 +374,8 @@ public final class ModRuntime implements AutoCloseable {
     }
 
     private synchronized boolean isOwnerEnabled(String owner) {
-        return !closed && availableOwners.contains(owner) && !runtimeDisabledOwners.contains(owner);
+        return !closed && availableOwners.contains(owner) && !runtimeDisabledOwners.contains(owner)
+                && (launchOwners == null || launchOwners.contains(owner));
     }
 
     public Map<String, Set<String>> ownerDependencies() {

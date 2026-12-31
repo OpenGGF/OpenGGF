@@ -204,7 +204,7 @@ public class HudRenderManager {
         levelLookLine = line;
         tileCacheValid = false;
     }
-    /** Heroes mode: the palette line the life icon's face draws on (the leader's), or null. */
+    /** Private palette line for a borrowed face or the current Heroes leader, if any. */
     private java.util.function.IntUnaryOperator lifeIconPaletteLine;
 
     /**
@@ -222,7 +222,7 @@ public class HudRenderManager {
             graphicsManager.cachePatternTexture(art.patterns()[i], staticHudPatternIndex + i);
         }
         staticHudArt = art;
-        lifeIconPaletteLine = iconLine;
+        lifeIconPaletteLine = iconLine != null ? iconLine : mappedIconPalette(art);
         tileCacheValid = false;
         return true;
     }
@@ -331,7 +331,16 @@ public class HudRenderManager {
     public void setStaticHudArt(int basePatternIndex, HudStaticArt staticHudArt) {
         this.staticHudPatternIndex = basePatternIndex;
         this.staticHudArt = staticHudArt;
+        lifeIconPaletteLine = mappedIconPalette(staticHudArt);
         tileCacheValid = false;
+    }
+
+    // The cached tile word has only two palette bits. Use the same full-width face
+    // override as a Heroes switch when the starting icon belongs to a private palette.
+    private static java.util.function.IntUnaryOperator mappedIconPalette(HudStaticArt art) {
+        if (art == null || art.livesFrame() == null || art.livesFrame().pieces().isEmpty()) return null;
+        int line = art.livesFrame().pieces().getFirst().paletteIndex();
+        return line >= com.openggf.graphics.RenderContext.LINES_PER_CONTEXT ? ignored -> line : null;
     }
 
     public void setLivesNumbersPatternIndex(int livesNumbersPatternIndex) {

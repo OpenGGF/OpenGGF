@@ -239,10 +239,6 @@ public final class LrzPostDefeatCameraReleaseInstance extends AbstractObjectInst
         return gate;
     }
 
-    /** ROM: the waiter's {@code End_of_level_flag} test has not passed yet. */
-    public boolean isAwaitingEndOfLevel() {
-        return awaitingEndOfLevel;
-    }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

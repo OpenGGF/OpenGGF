@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.flow;
 
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.common.CdResults;
 import org.junit.jupiter.api.Tag;
 import com.openggf.camera.CameraPresentationAccess;
@@ -14,6 +15,7 @@ import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -26,6 +28,9 @@ import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 
 @Tag("exhaustive-audit")
 class TestCdStageLoadRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final int HISTORY_FRAMES = 8;
 
     @BeforeEach
@@ -45,7 +50,7 @@ class TestCdStageLoadRewind {
 
     @Test
     void heldRewindStopsAtTimeWarpArrival() throws Exception {
-        try (var game = new CdFlowHarness(null)) {
+        try (var game = new CdFlowHarness(DISC.borrow(), null)) {
             recordSourceHistory(game);
             game.place(0x1200, 0xB0, 0x1160, 0x69);
             var player = game.player();
@@ -73,7 +78,7 @@ class TestCdStageLoadRewind {
         config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
         config.setSessionOverride(SonicConfiguration.WIDESCREEN_DORMANT_STYLE, "NORMAL");
         config.resolveDisplayAspect();
-        try (var game = new CdFlowHarness(400, null)) {
+        try (var game = new CdFlowHarness(400, DISC.borrow(), null)) {
             recordSourceHistory(game);
             assertTrue(CameraPresentationAccess.hasMargin(GameServices.camera()),
                     "the act-entry fade must coexist with dormant-object presentation");
@@ -100,7 +105,7 @@ class TestCdStageLoadRewind {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void giantRingChoiceFollowsTheNewInputsAfterLiveRewind(boolean jumpAgain) throws Exception {
-        try (var game = new CdFlowHarness(null)) {
+        try (var game = new CdFlowHarness(DISC.borrow(), null)) {
             recordSourceHistory(game);
             game.player().addRings(50);
             game.place(9728, 489, 9568, 393);

@@ -28,9 +28,9 @@ python3 examples/slay-the-robotnik/build.py    # just compile and package target
 
 `play.sh` (and `build.py --run`) launches the engine with the mod as a development mod,
 which opens Sonic 3 & Knuckles, and so the mod's title screen, straight away. To install it
-normally instead, copy the jar into `mods/` and enable it in the Mod Manager; then choose
-**Sonic 3 & Knuckles** on the master title and the mod's title screen opens instead of the
-stock one. *Play Sonic 3 & Knuckles* on that menu returns to the stock game, and
+normally instead, copy the jar into `mods/` and enable it in the Mod Manager; then start
+its own card on the games shelf. The **Sonic 3 & Knuckles** card still opens the original
+game. *Play Sonic 3 & Knuckles* on that menu returns to the stock game, and
 holding Escape returns to the master title as everywhere else. The mod always plays in
 16:9 (400×224, from `ModContext.requireDisplayWidth(400)`), and the window refits to it; your
 aspect setting returns at the master title.

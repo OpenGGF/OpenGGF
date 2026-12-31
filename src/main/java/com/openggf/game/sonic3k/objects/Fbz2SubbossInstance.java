@@ -456,13 +456,7 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
     int defeatArtQueuedCount() { return defeatArtQueuedCount; }
     String defeatArtQueueFailure() { return defeatArtQueueFailure; }
     String paletteLoadFailure() { return paletteLoadFailure; }
-    Sonic3kPlcLoader.RawPlcApplyResult releaseRawPlcResultForTest() {
-        return new Sonic3kPlcLoader.RawPlcApplyResult(
-                releaseRawPlcAttempted, releaseRawPlcApplied, releaseRawPlcFailure);
-    }
     int hitFlashUpdatesRemaining() { return hitFlashTimer; }
-    int waitWordForTest() { return timer; }
-    void completeLaserCycleForTest() { completeLaserCycle(null); }
     static int[] activationBounds() { return ACTIVATION_BOUNDS.clone(); }
     static boolean cameraInActivationRange(int cameraX, int cameraY) {
         return cameraX >= ACTIVATION_BOUNDS[2] && cameraX <= ACTIVATION_BOUNDS[3]
@@ -473,11 +467,6 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
         int unsignedDistance = ((objectX & 0xFF80) - coarseCameraBack) & 0xFFFF;
         return unsignedDistance <= 0x280;
     }
-    static int triggerDistanceExclusive() { return 0x18; }
-    static int dropUpdates() { return 0x38; }
-    static int preLaserWaitUpdates() { return 0x40; }
-    static int cycleWaitUpdates() { return 0x80; }
-    static int defeatWaitUpdates() { return 0x60; }
     public String phaseName() { return phase().name(); }
     private static boolean bit(int bits, int bit) { return (bits & (1 << bit)) != 0; }
 }

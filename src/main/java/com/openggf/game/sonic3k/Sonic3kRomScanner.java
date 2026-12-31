@@ -13,33 +13,51 @@ import java.util.logging.Logger;
  * S3K combined ROMs can vary. This scanner finds tables by searching for
  * known data patterns (e.g., AIZ1 level boundaries).
  *
- * <p>The scanner populates the static fields in {@link Sonic3kConstants}.
- * If scanning fails for a particular table, the verified default address
- * from Sonic3kConstants is left in place.
+ * <p>Matching a few signatures does not establish that a cartridge uses these
+ * tables. The loader checks the whole candidate before making it visible.
  */
-public class Sonic3kRomScanner {
+final class Sonic3kRomScanner {
     private static final Logger LOG = Logger.getLogger(Sonic3kRomScanner.class.getName());
 
     private final Rom rom;
     private final int romSize;
 
-    public Sonic3kRomScanner(Rom rom) throws IOException {
+    Sonic3kRomScanner(Rom rom) throws IOException {
         this.rom = rom;
         this.romSize = (int) rom.getSize();
     }
 
-    /**
-     * Scans the ROM and populates Sonic3kConstants addresses.
-     * Call this once during initialization.
-     *
-     * @throws IOException if ROM reading fails
-     * @throws IllegalStateException if critical tables cannot be found
-     */
-    public void scan() throws IOException {
-        if (Sonic3kConstants.isScanned()) {
-            return;
+    record Tables(int sizes, int angles, int solids, int layouts, int loadBlocks,
+                  int sonicStarts, int knucklesStarts) {
+        static Tables current() {
+            return new Tables(Sonic3kConstants.LEVEL_SIZES_ADDR, Sonic3kConstants.SOLID_TILE_ANGLE_ADDR,
+                    Sonic3kConstants.SOLID_INDEXES_ADDR, Sonic3kConstants.LEVEL_PTRS_ADDR,
+                    Sonic3kConstants.LEVEL_LOAD_BLOCK_ADDR, Sonic3kConstants.SONIC_START_LOCATIONS_ADDR,
+                    Sonic3kConstants.KNUX_START_LOCATIONS_ADDR);
         }
 
+        void install() {
+            Sonic3kConstants.LEVEL_SIZES_ADDR = sizes;
+            Sonic3kConstants.SOLID_TILE_ANGLE_ADDR = angles;
+            Sonic3kConstants.SOLID_TILE_VERTICAL_MAP_ADDR = angles + Sonic3kConstants.SOLID_TILE_ANGLE_SIZE;
+            Sonic3kConstants.SOLID_TILE_HORIZONTAL_MAP_ADDR =
+                    Sonic3kConstants.SOLID_TILE_VERTICAL_MAP_ADDR + Sonic3kConstants.SOLID_TILE_MAP_SIZE;
+            Sonic3kConstants.SOLID_INDEXES_ADDR = solids;
+            Sonic3kConstants.LEVEL_PTRS_ADDR = layouts;
+            Sonic3kConstants.LEVEL_LOAD_BLOCK_ADDR = loadBlocks;
+            Sonic3kConstants.SONIC_START_LOCATIONS_ADDR = sonicStarts;
+            Sonic3kConstants.KNUX_START_LOCATIONS_ADDR = knucklesStarts;
+            Sonic3kConstants.SPRITE_LOC_PTRS_ADDR = knucklesStarts + startTableSize();
+            Sonic3kConstants.RING_LOC_PTRS_ADDR = Sonic3kConstants.SPRITE_LOC_PTRS_ADDR
+                    + Sonic3kConstants.START_LOCATION_ENTRY_COUNT * Integer.BYTES;
+        }
+    }
+
+    private static int startTableSize() {
+        return Sonic3kConstants.START_LOCATION_ENTRY_COUNT * Sonic3kConstants.START_LOCATION_ENTRY_SIZE;
+    }
+
+    Tables scan(Tables fallback) throws IOException {
         LOG.info("Scanning S3K ROM for table addresses...");
 
         // Find LevelSizes by searching for AIZ1's known boundaries: $1308, $6000, $0000, $0390
@@ -47,7 +65,6 @@ public class Sonic3kRomScanner {
         if (levelSizesAddr < 0) {
             throw new IllegalStateException("Could not find LevelSizes table in S3K ROM");
         }
-        Sonic3kConstants.LEVEL_SIZES_ADDR = levelSizesAddr;
         LOG.info(String.format("  LevelSizes: 0x%06X", levelSizesAddr));
 
         // From LevelSizes, we can find nearby tables.
@@ -59,22 +76,10 @@ public class Sonic3kRomScanner {
         int searchStart = levelSizesAddr + 0x200; // Skip past LevelSizes entries
 
         int angleArrayAddr = findAngleArray(searchStart);
-        if (angleArrayAddr >= 0) {
-            Sonic3kConstants.SOLID_TILE_ANGLE_ADDR = angleArrayAddr;
-            Sonic3kConstants.SOLID_TILE_VERTICAL_MAP_ADDR = angleArrayAddr + Sonic3kConstants.SOLID_TILE_ANGLE_SIZE;
-            Sonic3kConstants.SOLID_TILE_HORIZONTAL_MAP_ADDR =
-                    Sonic3kConstants.SOLID_TILE_VERTICAL_MAP_ADDR + Sonic3kConstants.SOLID_TILE_MAP_SIZE;
-            LOG.info(String.format("  AngleArray: 0x%06X", angleArrayAddr));
-            LOG.info(String.format("  HeightMaps: 0x%06X", Sonic3kConstants.SOLID_TILE_VERTICAL_MAP_ADDR));
-            LOG.info(String.format("  HeightMapsRot: 0x%06X", Sonic3kConstants.SOLID_TILE_HORIZONTAL_MAP_ADDR));
-        } else {
-            LOG.warning("Could not find AngleArray - collision data will not work");
-        }
 
-        // Find SolidIndexes: table of 32-bit pointers to collision data.
-        // First try right after HeightMapsRot, then fall back to wider search.
+        // Look immediately past the two height maps before widening the search.
         int solidSearchStart = angleArrayAddr >= 0
-                ? Sonic3kConstants.SOLID_TILE_HORIZONTAL_MAP_ADDR + Sonic3kConstants.SOLID_TILE_MAP_SIZE
+                ? angleArrayAddr + Sonic3kConstants.SOLID_TILE_ANGLE_SIZE + 2 * Sonic3kConstants.SOLID_TILE_MAP_SIZE
                 : searchStart + 0x8000;
         int solidIndexesAddr = findSolidIndexes(solidSearchStart);
         if (solidIndexesAddr < 0) {
@@ -82,53 +87,26 @@ public class Sonic3kRomScanner {
             LOG.info("SolidIndexes not found near HeightMapsRot, searching full ROM...");
             solidIndexesAddr = findSolidIndexes(0x10000);
         }
-        if (solidIndexesAddr >= 0) {
-            Sonic3kConstants.SOLID_INDEXES_ADDR = solidIndexesAddr;
-            LOG.info(String.format("  SolidIndexes: 0x%06X", solidIndexesAddr));
-        } else {
-            LOG.warning("Could not find SolidIndexes table - collision may not work");
-        }
-
-        // Find LevelPtrs: table of 32-bit ROM pointers to layout data.
         int levelPtrsAddr = findLevelPtrs(solidSearchStart);
-        if (levelPtrsAddr >= 0) {
-            Sonic3kConstants.LEVEL_PTRS_ADDR = levelPtrsAddr;
-            LOG.info(String.format("  LevelPtrs: 0x%06X", levelPtrsAddr));
-        } else {
-            LOG.warning("Could not find LevelPtrs table");
-        }
-
-        // Find LevelLoadBlock: 24-byte entries where first longword has high byte = PLC index
         int llbAddr = findLevelLoadBlock();
-        if (llbAddr >= 0) {
-            Sonic3kConstants.LEVEL_LOAD_BLOCK_ADDR = llbAddr;
-            LOG.info(String.format("  LevelLoadBlock: 0x%06X", llbAddr));
-        } else {
-            LOG.warning("Could not find LevelLoadBlock table");
-        }
-
-        // Find Start Locations
         int startLocAddr = findStartLocations();
-        if (startLocAddr >= 0) {
-            Sonic3kConstants.SONIC_START_LOCATIONS_ADDR = startLocAddr;
-            LOG.info(String.format("  Sonic_Start_Locations: 0x%06X", startLocAddr));
+
+        return new Tables(levelSizesAddr,
+                foundOrPrevious("AngleArray", angleArrayAddr, fallback.angles()),
+                foundOrPrevious("SolidIndexes", solidIndexesAddr, fallback.solids()),
+                foundOrPrevious("LevelPtrs", levelPtrsAddr, fallback.layouts()),
+                foundOrPrevious("LevelLoadBlock", llbAddr, fallback.loadBlocks()),
+                foundOrPrevious("Sonic_Start_Locations", startLocAddr, fallback.sonicStarts()),
+                startLocAddr < 0 ? fallback.knucklesStarts() : startLocAddr + startTableSize());
+    }
+
+    private static int foundOrPrevious(String table, int address, int previous) {
+        if (address < 0) {
+            LOG.warning("Could not find " + table + ", checking the previous address");
+            return previous;
         }
-
-        // SpriteLocPtrs and RingLocPtrs follow Knux_Start_Locations.
-        if (Sonic3kConstants.KNUX_START_LOCATIONS_ADDR > 0) {
-            int spritePtrs = Sonic3kConstants.KNUX_START_LOCATIONS_ADDR
-                    + Sonic3kConstants.START_LOCATION_ENTRY_COUNT * Sonic3kConstants.START_LOCATION_ENTRY_SIZE;
-            Sonic3kConstants.SPRITE_LOC_PTRS_ADDR = spritePtrs;
-            LOG.info(String.format("  SpriteLocPtrs: 0x%06X", spritePtrs));
-
-            // RingLocPtrs follows SpriteLocPtrs (48 entries of 4 bytes)
-            int ringPtrs = spritePtrs + Sonic3kConstants.START_LOCATION_ENTRY_COUNT * 4;
-            Sonic3kConstants.RING_LOC_PTRS_ADDR = ringPtrs;
-            LOG.info(String.format("  RingLocPtrs: 0x%06X", ringPtrs));
-        }
-
-        Sonic3kConstants.setScanned(true);
-        LOG.info("S3K ROM scan complete.");
+        LOG.info(String.format("  %s: 0x%06X", table, address));
+        return address;
     }
 
     /**
@@ -305,11 +283,6 @@ public class Sonic3kRomScanner {
             int x2 = rom.read16BitAddr(found + 4);
             int y2 = rom.read16BitAddr(found + 6);
             if (x2 < 0x8000 && y2 < 0x8000) {
-                // Knux starts 48 entries after Sonic
-                Sonic3kConstants.KNUX_START_LOCATIONS_ADDR =
-                        found + Sonic3kConstants.START_LOCATION_ENTRY_COUNT * Sonic3kConstants.START_LOCATION_ENTRY_SIZE;
-                LOG.info(String.format("  Knux_Start_Locations: 0x%06X",
-                        Sonic3kConstants.KNUX_START_LOCATIONS_ADDR));
                 return found;
             }
         }

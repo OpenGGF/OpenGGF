@@ -2,8 +2,10 @@ package com.openggf.mods.code;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.openggf.audio.NativeMusicOverridePort;
 import com.openggf.audio.StreamedMusicPort;
 import com.openggf.audio.rewind.SmpsSourceDescriptor;
 import com.openggf.game.GameModule;
@@ -71,6 +73,16 @@ class TestExampleModHarnessModAudio {
             assertTrue(audio.playNamespacedSfx(voice), "the mod's voice clip must reach the session");
         }
         assertFalse(audio.playNamespacedSfx(voice), "closing the harness removes the mod's sounds");
+    }
+
+    @Test
+    void capturePreparesCharacterMusicWithStockRomVoices() throws Exception {
+        // This character patch has no startup scene. Its portable songs use the player's FM voices.
+        var example = ExampleModHarness.compile(Path.of("examples/mica-and-talon"), work.resolve("build"));
+        try (var audio = ExampleModHarness.prepareModAudio(example.repository(), GameServices.module().getGameCode())) {
+            var title = new StreamedMusicPort.TrackRef("mica-and-talon", "sunshine-s3k");
+            assertNotNull(NativeMusicOverridePort.find(audio.streamedMusicPort(), title));
+        }
     }
 
     @Test

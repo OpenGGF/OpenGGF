@@ -12,6 +12,11 @@ public final class PlayableSpriteInternalAccess {
                 : PlayableSpriteRuntimeServices.resolveDrawnMappingFrame(player, player.getMappingFrame());
     }
 
+    /** A raw frame a host object writes, or the same pose on the sheet a donor supplies for this player. */
+    public static int hostPoseFrame(AbstractPlayableSprite player, int hostFrame) {
+        return PlayableSpriteRuntimeServices.hostPoseFrame(player, hostFrame);
+    }
+
     /** Original team position, independent of the current Heroes leader. Scripted bodies have no slot. */
     public static int launchTeamSlot(AbstractPlayableSprite player) {
         return player.launchTeamSlot;

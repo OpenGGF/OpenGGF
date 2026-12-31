@@ -1,7 +1,6 @@
 package com.openggf.game.soniccd.objects.ppz;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.common.CdObject;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -90,6 +89,4 @@ public final class ObjSonicHole extends CdObject implements ObjectVisualFacing.N
         String key = PpzObjectArt.key(provider, PpzObjectArt.PPZ_HOLE, tileWord, services().camera().getX());
         if (key != null) drawFrame(key, 0, false, false);
     }
-
-    public boolean isDisplayed() { return routine == DISPLAY; }
 }

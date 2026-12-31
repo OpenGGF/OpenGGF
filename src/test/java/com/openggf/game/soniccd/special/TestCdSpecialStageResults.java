@@ -3,10 +3,11 @@ package com.openggf.game.soniccd.special;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.NativeGameStateOps;
-import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -25,6 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * white before the tally, the tally itself, Start, the points handed to the campaign and the picture.
  */
 class TestCdSpecialStageResults {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     /** 10 rings and 5 seconds left: a 200-point ring bonus and a 100-point time bonus. */
     private static CdSpecialStageResult result(int timeStones) {
         return new CdSpecialStageResult(0, true, 0, timeStones, 1, 10, 5, false, true);
@@ -95,7 +99,8 @@ class TestCdSpecialStageResults {
     @CsvSource({"248, 249", "250, 249", "255, 1"})
     void specialStageAwardsTwoLivesToTheCampaignUsingTheDiscLimit(int startingLives, int expectedLives)
             throws Exception {
-        try (var disc = CdSpecialNative.disc(); var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var module = new SonicCdGameModule();
             var loop = boot.boot(disc, module, 0, 0);
             var campaign = GameServices.gameState();
@@ -122,7 +127,8 @@ class TestCdSpecialStageResults {
 
     @Test
     void specialStageAwardCrossesTheCampaignsFiftyThousandPointThreshold() throws Exception {
-        try (var disc = CdSpecialNative.disc(); var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var module = new SonicCdGameModule();
             var loop = boot.boot(disc, module, 0, 0);
             var campaign = GameServices.gameState();
@@ -151,7 +157,8 @@ class TestCdSpecialStageResults {
 
     @Test
     void campaignKeepsTheSpecialStageLifeEarnedAtTheScoreCap() throws Exception {
-        try (var disc = CdSpecialNative.disc(); var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var module = new SonicCdGameModule();
             var loop = boot.boot(disc, module, 0, 0);
             var campaign = GameServices.gameState();
@@ -186,7 +193,8 @@ class TestCdSpecialStageResults {
 
     @Test
     void levelScoreOneUpWrapsTheLivesByte() throws Exception {
-        try (var disc = CdSpecialNative.disc(); var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             boot.boot(disc, new SonicCdGameModule(), 0, 0);
             var campaign = GameServices.gameState();
             NativeGameStateOps.restoreLives(campaign, 255);
@@ -199,7 +207,8 @@ class TestCdSpecialStageResults {
 
     @Test
     void levelScoreOneUpCanPassTheSpecialStageLimit() throws Exception {
-        try (var disc = CdSpecialNative.disc(); var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             boot.boot(disc, new SonicCdGameModule(), 0, 0);
             var campaign = GameServices.gameState();
             while (campaign.getLives() < 249) campaign.addLife();
@@ -212,24 +221,23 @@ class TestCdSpecialStageResults {
 
     @Test
     void thePictureFadesInAndDrawsTheTallyFromTheDisc() throws Exception {
-        try (CdDiscDataSource disc = CdSpecialNative.disc()) {
-            var assets = CdSpecialStageAssets.load(disc);
-            var results = new CdSpecialStageResults(result(0b0000011), 0, 5000, 3, assets, points -> { });
-            var picture = results.picture();
-            assertEquals(0x0EEE, picture.colour(5), "PrepFadeFromWhite: all white before the first frame");
-            for (int f = 0; f < CdSpecialStageResults.FADE_IN_FRAMES; f++) results.frame(false);
-            short[] pal = CdSpecialStageAssets.words(assets.raw("Pal_Results"));
-            for (int i = 0; i < 64; i++) assertEquals(pal[i] & 0xFFFF, picture.colour(i), "colour " + i + " after the fade");
-            for (int f = 0; f < 15; f++) results.frame(false);
-            assertEquals(300, results.score());
-            // Score at $C730 (row 14, column 24): 300 units draw as 3000, four leading blanks.
-            for (int c = 0; c < 4; c++) assertEquals(0, picture.planeA(14, 24 + c), "blank " + c);
-            assertEquals(picture.digitUpper(3) & 0xFFFF, picture.planeA(14, 28));
-            for (int c = 29; c < 32; c++) assertEquals(picture.digitUpper(0) & 0xFFFF, picture.planeA(14, c));
-            // Both bonuses are zero: seven blanks then one zero (.DrawZero).
-            assertEquals(0, picture.planeA(17, 30));
-            assertEquals(picture.digitUpper(0) & 0xFFFF, picture.planeA(17, 31));
-            assertNotEquals(null, results.resultsBackdropColor());
-        }
+        var disc = DISC.borrow();
+        var assets = CdSpecialStageAssets.load(disc);
+        var results = new CdSpecialStageResults(result(0b0000011), 0, 5000, 3, assets, points -> { });
+        var picture = results.picture();
+        assertEquals(0x0EEE, picture.colour(5), "PrepFadeFromWhite: all white before the first frame");
+        for (int f = 0; f < CdSpecialStageResults.FADE_IN_FRAMES; f++) results.frame(false);
+        short[] pal = CdSpecialStageAssets.words(assets.raw("Pal_Results"));
+        for (int i = 0; i < 64; i++) assertEquals(pal[i] & 0xFFFF, picture.colour(i), "colour " + i + " after the fade");
+        for (int f = 0; f < 15; f++) results.frame(false);
+        assertEquals(300, results.score());
+        // Score at $C730 (row 14, column 24): 300 units draw as 3000, four leading blanks.
+        for (int c = 0; c < 4; c++) assertEquals(0, picture.planeA(14, 24 + c), "blank " + c);
+        assertEquals(picture.digitUpper(3) & 0xFFFF, picture.planeA(14, 28));
+        for (int c = 29; c < 32; c++) assertEquals(picture.digitUpper(0) & 0xFFFF, picture.planeA(14, c));
+        // Both bonuses are zero: seven blanks then one zero (.DrawZero).
+        assertEquals(0, picture.planeA(17, 30));
+        assertEquals(picture.digitUpper(0) & 0xFFFF, picture.planeA(17, 31));
+        assertNotEquals(null, results.resultsBackdropColor());
     }
 }

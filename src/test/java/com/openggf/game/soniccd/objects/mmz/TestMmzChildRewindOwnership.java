@@ -4,10 +4,10 @@ import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.shared.ObjMmzTubeDoor;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
@@ -15,6 +15,7 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,10 +28,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Metallic Madness children allocated by a routine keep native slot links through capture and full rebuilds. */
 class TestMmzChildRewindOwnership {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     @Test
     void scarabBeetleShellAndMonitorAreRebuiltInTheirSlotsByADestructiveRestore() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R81A);
             ObjectSpawn entry = activateScarabWithMonitor(runner);
             List<String> before = describe(MmzScarabBody.class, MmzScarabShell.class, MmzScarabItem.class);
@@ -44,8 +48,8 @@ class TestMmzChildRewindOwnership {
 
     @Test
     void scarabSpawnerHoldsOnlyTheSlotStateOfABeetleThatLeft() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R81A);
             ObjectSpawn entry = activateScarabWithMonitor(runner);
 
@@ -75,8 +79,8 @@ class TestMmzChildRewindOwnership {
 
     @Test
     void buzzsawHandleIsRebuiltInItsSlotByADestructiveRestore() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R81A);
             approach(runner, layoutEntry(0x27), -0x60, () -> !active(MmzBuzzsaw.Handle.class).isEmpty());
             List<String> before = describe(MmzBuzzsaw.class, MmzBuzzsaw.Handle.class);
@@ -89,8 +93,8 @@ class TestMmzChildRewindOwnership {
 
     @Test
     void tubeDoorCapAndLeafAreRebuiltInTheirSlotsByADestructiveRestore() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var runner = bootStage(boot, disc, CdStagePayload.R82A);
             approach(runner, layoutEntry(0x20), -0x60, () -> active(ObjMmzTubeDoor.class).size() >= 3);
             List<String> before = describe(ObjMmzTubeDoor.class);

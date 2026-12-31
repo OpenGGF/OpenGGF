@@ -1,6 +1,13 @@
 package com.openggf.mods.scene.art;
 
+import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
+import com.openggf.game.GameId;
+import com.openggf.game.GameServices;
 import com.openggf.mods.scene.*;
+import com.openggf.mods.scene.host.SceneRomArtFactory;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,11 +57,38 @@ class TestSceneArtHelpers {
         assertEquals(new SpriteComposition.Bounds(0,0,0,0),new SpriteComposition(List.of()).bounds());
     }
 
-    @Test void recipesFailClosedForUnknownOrWrongRomIdentity() {
+    @Test void recipesRequireStockIdentityOrReadableSourceData() {
         assertThrows(IllegalArgumentException.class, () -> StockSceneArt.S3K_RING.request(rom("")));
         assertThrows(IllegalArgumentException.class, () -> StockSceneArt.S3K_RING.request(rom("a".repeat(40))));
         assertEquals(0x192AEE, StockSceneArt.S3K_RING.request(rom(StockSceneArt.S3K_RING.romSha1())).artAddress());
         assertTrue(loads.isEmpty());
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void recipesAcceptChangesElsewhereButRequireTheirOwnArtMappingsAndCues() throws Exception {
+        Rom stock = GameServices.rom().getRom();
+        RomByteReader bytes = RomByteReader.fromRom(stock);
+        SceneRomArt original = SceneRomArtFactory.create(stock, GameId.S3K, () -> null, null);
+        SceneRomArt changedHeader = changedByte(bytes, 0x100);
+        for (var recipe : StockSceneArt.values()) {
+            assertSame(recipe.request(original), recipe.request(changedHeader), recipe.name());
+        }
+
+        var dust = StockSceneArt.S3K_DASH_DUST;
+        var request = dust.request(original);
+        for (int address : new int[]{request.artAddress(), request.mappingAddress(), request.dplcAddress()}) {
+            var changed = changedByte(bytes, address);
+            assertThrows(IllegalArgumentException.class, () -> dust.request(changed));
+            assertSame(StockSceneArt.S3K_RING.request(original), StockSceneArt.S3K_RING.request(changed));
+        }
+    }
+
+    private static SceneRomArt changedByte(RomByteReader bytes, int address) {
+        var view = RomByteReader.concat(bytes.window(0, address),
+                RomByteReader.fromBytes(new byte[]{(byte) (bytes.readU8(address) ^ 1)}),
+                bytes.window(address + 1, bytes.size() - address - 1));
+        return SceneRomArtFactory.create(Rom.fromReader(view, "one changed byte"), GameId.S3K, () -> null, null);
     }
 
     @Test void cacheOwnsPaletteIdentityEvictsAtCapacityAndCloses() {

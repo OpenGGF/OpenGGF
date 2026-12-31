@@ -365,8 +365,8 @@ public final class CdSpecialStage {
         timer = s.timer();
         ufoCount = s.ufoCount();
         updates = s.updates();
-        System.arraycopy(s.image(), 0, image, 0, image.length);
-        System.arraycopy(s.sonicArt(), 0, sonicArt, 0, sonicArt.length);
+        CdStampFloor.restoreImage(s.image, image);
+        System.arraycopy(s.sonicArt, 0, sonicArt, 0, sonicArt.length);
         floor.restore(s.floor());
         view.restore(s.view());
         trace.restore(s.trace());
@@ -390,10 +390,10 @@ public final class CdSpecialStage {
             CdSpecialSprites.Sprite.State sonicShadow, CdSpecialTimeStone.State timeStone) {
         State {
             sounds = List.copyOf(sounds);
-            image = image.clone();
+            image = CdStampFloor.packPixels(image);
             sonicArt = sonicArt.clone();
         }
-        @Override public byte[] image() { return image.clone(); }
+        @Override public byte[] image() { return CdStampFloor.copyImage(image); }
         @Override public byte[] sonicArt() { return sonicArt.clone(); }
     }
 }

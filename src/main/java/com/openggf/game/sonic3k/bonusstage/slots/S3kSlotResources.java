@@ -78,9 +78,6 @@ public final class S3kSlotResources {
         return values;
     }
     public byte[] targetRows() { return reader.slice(0x4C8B4, 24); }
-    public byte[] reelSequenceA() { return reelSequences[0].clone(); }
-    public byte[] reelSequenceB() { return reelSequences[1].clone(); }
-    public byte[] reelSequenceC() { return reelSequences[2].clone(); }
     // Package-owned read-only views keep the warmed panel publication allocation-free.
     byte[] reel(int index) { return reelSequences[index]; }
     public byte[] ringFrames() { return animationFrames(0x4B5EC, 5); }

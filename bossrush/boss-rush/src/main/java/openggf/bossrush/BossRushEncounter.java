@@ -34,7 +34,11 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
                         strip(0x2960, 0x2B00, 0x2900, 0x3000, 0x2B00).floor(0x3C0).extendFrom(0x2B00), Tier.ZONE),
                 // DLE_MZ3_Boss (_inc/DynamicLevelEvents.asm:445-471).
                 first("MZ", "Marble", 1, 2, new Arrival(0x16A0, 0x287, 0x1600, 0x83),
-                        new Departure(0x1800, 0x18E0, new RunHandle.Runway(0x1A00, 256, 0x1700, 0x1C00, 0x1A00, 0x2C0), 256, false), Tier.ZONE),
+                        // Keep the grassy slope at $1A00. The flat bank at $1900
+                        // joins its far edge without cutting off the raised grass.
+                        new Departure(0x1800, 0x18E0,
+                                new RunHandle.Runway(0x1900, 256, 0x1700, 0x1C00, 0x1A00, 0x2C0),
+                                256, false).extendFrom(0x1B00), Tier.ZONE),
                 // DLE_SYZ3_Main (_inc/DynamicLevelEvents.asm:603-635) installs the floor before the ship.
                 first("SYZ", "Spring Yard", 2, 2, new Arrival(0x2BC0, 0x54D, 0x2B20, 0x85, 256),
                         strip(0x2C00, 0x2E00, 0x2B00, 0x3100, 0x2E00).floor(0x560), Tier.ZONE),

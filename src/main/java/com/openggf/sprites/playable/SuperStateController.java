@@ -424,9 +424,10 @@ public abstract class SuperStateController {
         if (player.getDead() || player.isHurt() || player.isDebugMode()) return false;
         if (player.isObjectControlled()) return false;
         LevelState levelState = player.currentLevelState();
-        if (levelState != null && levelState.isTimerPaused()
-                && !(this instanceof NativeSuperStateBeforeAnimation nativeSuper
-                && nativeSuper.allowsTransformationWhileHudTimerStopped())) return false;
+        if (levelState != null && levelState.isTimerPaused()) {
+            if (teamFormMember || !(this instanceof NativeSuperStateBeforeAnimation nativeSuper)
+                    || !nativeSuper.allowsTransformationWhileHudTimerStopped()) return false;
+        }
         if (!passesGameSpecificTransformGates()) return false;
         return true;
     }
@@ -460,7 +461,8 @@ public abstract class SuperStateController {
         // and drains a ring on the transformation frame itself before reloading
         // 60 (:37510-37512). Other games override the ROM-owned seed when their
         // transform routine explicitly writes the counter.
-        ringDrainCounter = getInitialRingDrainCounter();
+        // Heroes starts a full shared interval even for a character with a zero native seed.
+        ringDrainCounter = teamFormMember ? getRingDrainInterval() : getInitialRingDrainCounter();
     }
 
     private boolean usesPlayerSlotTransformationLock() {
@@ -495,7 +497,9 @@ public abstract class SuperStateController {
             ObjectControlState.nativeBit7FullControl().applyTo(player);
         }
         if (state == SuperState.TRANSFORMING || state == SuperState.SUPER) {
-            runSuperFrameWork(false, state == SuperState.TRANSFORMING);
+            // A team transformation can be cancelled before the native animation
+            // releases its freeze. Keep the ROM's pose on revert outside Heroes.
+            runSuperFrameWork(false, !teamFormMember && state == SuperState.TRANSFORMING);
         }
     }
 
@@ -542,7 +546,7 @@ public abstract class SuperStateController {
         // already zero -- a reload of 60 therefore yields 61 frames between
         // drains, which is the cadence the complete-emerald recording shows
         // (ARZ1 drains at rows 4019, 4080, 4141).
-        // Heroes mode: a Super team drains the shared rings once per frame, through one member.
+        // Heroes mode advances the shared countdown at the team frame boundary.
         if (teamDrainSuppressed) return;
         ringDrainCounter--;
         if (ringDrainCounter < 0) {
@@ -560,7 +564,7 @@ public abstract class SuperStateController {
      * (a body the game would not let transform returns false); the jump/ring trigger does not.
      */
     boolean startTeamTransformation() {
-        if (state != SuperState.NORMAL || !transformationSupported() || !hasTransformationEmeralds()
+        if (state != SuperState.NORMAL || !hasTeamForm()
                 || !passesGameSpecificTransformGates() || player.getDead() || player.isDebugMode()) {
             return false;
         }
@@ -568,12 +572,17 @@ public abstract class SuperStateController {
         return true;
     }
 
+    // Scripted admission checks the character and emeralds before there is a jump trigger.
+    boolean hasTeamForm() {
+        return transformationSupported() && hasTransformationEmeralds();
+    }
+
     /** Heroes mode: the team leaves its Super form together. */
     void revertWithTeam() {
         if (state != SuperState.NORMAL) revertToNormal();
     }
 
-    /** Heroes mode: whether ring drain is currently suppressed because another team member drains. */
+    /** Heroes mode: whether the team owns the countdown. */
     boolean isTeamDrainSuppressed() {
         return teamDrainSuppressed;
     }

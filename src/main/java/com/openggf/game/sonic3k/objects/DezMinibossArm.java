@@ -199,7 +199,6 @@ final class DezMinibossArm extends DezMinibossSprite implements S3kTopSolidProvi
     @Override public boolean isTopSolidOnly() { return true; }
     @Override public boolean isSolidFor(PlayableEntity player) { return !debris && !pendingDelete; }
     DezMinibossSprite parentForTest() { return parent; }
-    DezMinibossSprite crossLinkForTest() { return crossLink; }
     int stateForTest() { return state; }
 
     /** loc_7E74A: independently allocated underside spikes follow the arm even as debris. */

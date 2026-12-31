@@ -187,7 +187,6 @@ public final class SszSolidCloudObjectInstance extends AbstractObjectInstance
 
     int rowIndexForTest() { return rowIndex; }
     int halfWidthForTest() { return halfWidth; }
-    int baseYForTest() { return baseY; }
 
     private SszZoneRuntimeState sszState() {
         return tryServices() == null ? null

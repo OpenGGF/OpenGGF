@@ -10,8 +10,16 @@ public final class DecodedPcm {
     private final int channels;
     private final int sampleRate;
     private final short[] samples;
+    private final String effectSlot;
+    private final int loopStart;
 
     public DecodedPcm(String assetId, int channels, int sampleRate, short[] samples) {
+        this(assetId, channels, sampleRate, samples, null, 0);
+    }
+
+    /** Effects sharing a slot replace each other. A loop can skip an initial attack. */
+    public DecodedPcm(String assetId, int channels, int sampleRate, short[] samples,
+                      String effectSlot, int loopStart) {
         this.assetId = requireAssetId(assetId);
         if (channels <= 0) {
             throw new IllegalArgumentException("channels must be positive");
@@ -25,7 +33,15 @@ public final class DecodedPcm {
         }
         this.channels = channels;
         this.sampleRate = sampleRate;
+        if (loopStart < 0 || (loopStart > 0 && loopStart >= sourceFrames())) {
+            throw new IllegalArgumentException("loop start outside sample");
+        }
+        this.effectSlot = effectSlot;
+        this.loopStart = loopStart;
     }
+
+    String effectSlot() { return effectSlot; }
+    int loopStart() { return loopStart; }
 
     public String assetId() {
         return assetId;

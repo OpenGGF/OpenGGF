@@ -48,6 +48,7 @@ public final class MenuPixelFont extends PixelFont {
     private TexturedQuadRenderer menuRenderer;
     private int compactTexture;
     private int fullTexture;
+    private int hudTexture;
     private GlyphAtlas glyphAtlas;
     private TextLanguage language;
     private boolean batching;
@@ -374,7 +375,8 @@ public final class MenuPixelFont extends PixelFont {
             return;
         }
         if (x == replayX && y == replayY && key.equals(replayKey)
-                && menuRenderer.replayColored(replayRevision, compactTexture)) return;
+                && (menuRenderer.replayColored(replayRevision, compactTexture)
+                || (hudTexture != 0 && menuRenderer.replayColored(replayRevision, hudTexture)))) return;
         replayKey = null;
         long before = menuRenderer.coloredRevision();
         draw.draw(this, x, y, data);
@@ -407,6 +409,26 @@ public final class MenuPixelFont extends PixelFont {
             try { draw.run(); }
             finally { flushActiveBatch(); }
         });
+    }
+
+    /** Draw from the smooth HUD sheet. Both the destination and the UVs start at the top left. */
+    public void drawHudRegion(float x, float y, float width, float height,
+                              float left, float top, float right, float bottom) {
+        if (menuRenderer == null) return;
+        if (hudTexture == 0) {
+            try {
+                hudTexture = PngTextureLoader.loadSmoothTexture("icon/controller.png");
+            } catch (IOException e) {
+                throw new IllegalStateException("Unable to load HUD artwork", e);
+            }
+        }
+        selectBatch(hudTexture);
+        ensureCapacity(quads + 1);
+        TexturedQuadRenderer.writeColoredQuadVerticesAtOffset(vertices,
+                quads++ * TexturedQuadRenderer.COLORED_QUAD_FLOATS,
+                x, 224 - y - height, width, height, left, 1 - bottom, right, 1 - top,
+                1, 1, 1, 1);
+        if (!batching) flushActiveBatch();
     }
 
     /** Draw a solid rectangle in the same top-left coordinate system as text. */
@@ -512,8 +534,10 @@ public final class MenuPixelFont extends PixelFont {
         glyphAtlas = null;
         PngTextureLoader.deleteTexture(compactTexture);
         PngTextureLoader.deleteTexture(fullTexture);
+        PngTextureLoader.deleteTexture(hudTexture);
         compactTexture = 0;
         fullTexture = 0;
+        hudTexture = 0;
         menuRenderer = null;
     }
 
@@ -525,7 +549,8 @@ public final class MenuPixelFont extends PixelFont {
             texture = glGenTextures();
             glBindTexture(GL_TEXTURE_2D, texture);
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            // Only a window smaller than the picture shrinks text; nearest would drop whole strokes there.
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);

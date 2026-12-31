@@ -621,7 +621,7 @@ public final class PlaybackDebugManager {
     }
 
     public synchronized List<String> buildOverlayLines() {
-        if (overlayOwnedExternally || (!enabled && movie == null)) {
+        if (!isHudVisible()) {
             return List.of();
         }
         List<String> lines = new ArrayList<>(8);
@@ -673,7 +673,8 @@ public final class PlaybackDebugManager {
     }
 
     public synchronized boolean isHudVisible() {
-        return !overlayOwnedExternally && (enabled || movie != null);
+        return !overlayOwnedExternally && !(frameObserver instanceof PlaybackHudObserver)
+                && (enabled || movie != null);
     }
 
     /**

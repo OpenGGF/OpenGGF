@@ -1,10 +1,13 @@
 package openggf.timeattack;
 
+import com.openggf.game.arena.MonitorRule;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.Mockito;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -118,7 +121,33 @@ class TestTimeAttackMenuState {
         assertEquals(1, request.zone());
         assertEquals(0, request.act());
         assertEquals("knuckles", request.character());
+        assertTrue(request.extraGhosts().isEmpty());
         assertNull(state.consumeLaunchRequest(), "launch request should be consumed once");
+    }
+
+    @Test
+    void multiplayerGoSkipsImportsAndSwitchingBackToSoloRacesThem(@TempDir Path root) throws Exception {
+        Path matching = root.resolve("s3k/import/racer.ggfghost");
+        writeImport(matching, 0, 0);
+        GhostStore store = Mockito.spy(new GhostStore(root));
+        var state = new TimeAttackMenuState(List.of("s3k"), "s3k", store);
+        focus(state, TimeAttackMenuState.Row.MODE);
+        for (var mode : List.of(TimeAttackMenuState.Mode.HOST_LAN, TimeAttackMenuState.Mode.JOIN_LAN,
+                TimeAttackMenuState.Mode.BROWSE)) {
+            state.adjust(1);
+            assertEquals(mode, state.mode());
+            assertEquals(1, state.importCount());
+            Mockito.clearInvocations(store); // Changing mode refreshes the summary before GO.
+            state.pressGo();
+            Mockito.verifyNoInteractions(store);
+            assertEquals(new TimeAttackLaunchRequest("s3k", 0, 0, "sonic", List.of()), state.consumeLaunchRequest());
+            assertNull(state.consumeLaunchRequest());
+        }
+
+        state.adjust(1);
+        assertEquals(TimeAttackMenuState.Mode.SOLO, state.mode());
+        state.pressGo();
+        assertEquals(List.of(matching), state.consumeLaunchRequest().extraGhosts());
     }
 
     @Test
@@ -127,17 +156,23 @@ class TestTimeAttackMenuState {
         for (int index = 0; index < TimeAttackMenuState.MAX_GHOSTS_RACED; index++) {
             writeImport(imports.resolve("a-other-" + index + ".ggfghost"), 1, 0);
         }
-        Path matching = imports.resolve("z-selected.ggfghost");
-        writeImport(matching, 0, 0);
+        Files.writeString(imports.resolve("b-invalid.ggfghost"), "invalid");
+        List<Path> matching = new ArrayList<>();
+        for (int index = 7; index >= 0; index--) {
+            Path path = imports.resolve("z-selected-" + index + ".ggfghost");
+            writeImport(path, 0, 0);
+            matching.addFirst(path);
+        }
         TimeAttackMenuState state = new TimeAttackMenuState(List.of("s3k"), "s3k", new GhostStore(root));
 
         state.pressGo();
         var request = state.consumeLaunchRequest();
+        assertEquals(matching.subList(0, 7), request.extraGhosts());
         TimeAttackRuntime runtime = new TimeAttackRuntime(new GhostStore(root), root.resolve("identity"), () -> false);
         runtime.armForLaunch(request);
         runtime.onLevelReady(new com.openggf.mods.run.RunLevelStart(runtime.runSpec(), "fp", false, 0, 0, false));
 
-        assertEquals(1, runtime.activeGhostsForTest().size(), "the selected act's valid ghost must be raced");
+        assertEquals(7, runtime.activeGhostsForTest().size());
     }
 
     private static void writeImport(Path path, int zone, int act) throws Exception {
@@ -239,6 +274,70 @@ class TestTimeAttackMenuState {
 
     private static void focus(TimeAttackMenuState state, TimeAttackMenuState.Row row) {
         while (state.focusedRow() != row) state.moveFocus(1);
+    }
+
+    @Test
+    void switchingHostsAndGamesKeepsOpenersSeparateFromTheDefaultVotePool(@TempDir Path root) {
+        TimeAttackMenuState state = hosted("s3k", root);
+        focus(state, TimeAttackMenuState.Row.RACE_MODE);
+        state.adjust(1);
+        var competition = new ArrayList<>(TimeAttackTrackCatalog.tracksFor("s3k"));
+        competition.addAll(TimeAttackTrackCatalog.arenas());
+        assertEquals(competition, state.currentTracks());
+
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        state.adjust(-1); // Arena zero shares a zone and act with Angel Island 1.
+        assertEquals("s3k:arena:0", state.currentTrackKey());
+        focus(state, TimeAttackMenuState.Row.MODE);
+        state.adjust(1); // Join always races Time Attack.
+        assertEquals(TimeAttackTrackCatalog.tracksFor("s3k"), state.currentTracks());
+        assertEquals("s3k:0:0", state.currentTrackKey());
+        state.adjust(1); // Browse can host Competition again.
+        assertEquals(competition, state.currentTracks());
+
+        focus(state, TimeAttackMenuState.Row.GAME);
+        state.adjust(-1);
+        assertEquals(TimeAttackTrackCatalog.tracksFor("s2"), state.currentTracks());
+        assertFalse(state.visibleRows().contains(TimeAttackMenuState.Row.LAPS));
+        assertEquals(List.of(MonitorRule.NORMAL, MonitorRule.OFF), state.legalMonitors(),
+                "S2's default pool includes capsule acts that cannot use randomised monitors");
+        state.adjust(-1);
+        assertEquals(CompetitionRoomSettings.Mode.TIME_ATTACK, state.raceMode());
+        assertEquals(TimeAttackTrackCatalog.tracksFor("s1"), state.currentTracks());
+        assertEquals(List.of(MonitorRule.NORMAL), state.legalMonitors());
+    }
+
+    @Test
+    void roomUsesTheLivePoolAndTheOpeningTrackEvenWhenThePoolNameStaysTheSame(@TempDir Path root) {
+        List<String> keys = new ArrayList<>(List.of("s3k:0:0", "s3k:1:0", "s3k:2:0"));
+        var pools = new TimeAttackMenuState.PoolChoices() {
+            @Override public List<String> names(String gameId) { return List.of("Race"); }
+            @Override public String chosen(String gameId) { return "Race"; }
+            @Override public void choose(String gameId, String name) { }
+            @Override public List<String> keys(String gameId, String name) { return keys; }
+        };
+        var state = new TimeAttackMenuState(List.of("s3k"), "s3k", new GhostStore(root), pools);
+        focus(state, TimeAttackMenuState.Row.MODE);
+        state.adjust(1);
+        focus(state, TimeAttackMenuState.Row.RACE_MODE);
+        state.adjust(1);
+        assertFalse(state.visibleRows().contains(TimeAttackMenuState.Row.LAPS));
+        assertEquals(List.of(MonitorRule.NORMAL, MonitorRule.OFF), state.legalMonitors());
+
+        keys.clear();
+        keys.addAll(List.of("s3k:arena:0", "s3k:arena:1", "s3k:arena:2"));
+        assertTrue(state.visibleRows().contains(TimeAttackMenuState.Row.LAPS));
+        assertEquals(List.of(MonitorRule.OFF), state.legalMonitors(), "the opening act still counts");
+        focus(state, TimeAttackMenuState.Row.ZONE);
+        state.adjust(-1);
+        assertEquals(List.of(MonitorRule.COMPETITION_ITEMS, MonitorRule.OFF), state.legalMonitors());
+
+        focus(state, TimeAttackMenuState.Row.RACE_MODE);
+        state.adjust(-1);
+        assertTrue(state.poolIllegalForMode(), "the saved arenas are illegal in Time Attack");
+        keys.clear();
+        keys.addAll(List.of("s3k:0:0", "s3k:1:0", "s3k:2:0"));
+        assertEquals(List.of(MonitorRule.NORMAL), state.legalMonitors());
     }
 
     @Test

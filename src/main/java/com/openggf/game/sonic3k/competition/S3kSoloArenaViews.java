@@ -149,8 +149,6 @@ public final class S3kSoloArenaViews implements S3kCompetitionNativeHost.Views, 
         return image(context, host);
     }
 
-    /** Drops the VInt image, so the next draw projects the live state (as after a rewind restore). */
-    void discardPublishedImage() { published = null; }
 
     /** Displayed world columns: half the logical width, twice magnified. */
     static int windowColumns(int logicalWidth) { return logicalWidth / 2; }

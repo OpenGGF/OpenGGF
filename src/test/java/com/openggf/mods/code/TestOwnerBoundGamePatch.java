@@ -2,6 +2,7 @@ package com.openggf.mods.code;
 
 import com.openggf.game.GameModule;
 import com.openggf.game.TitleScreenProvider;
+import com.openggf.game.internal.NativeFixedLevelObjectPass;
 import com.openggf.game.patch.*;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.io.*;
@@ -92,6 +93,38 @@ public class TestOwnerBoundGamePatch {
         assertEquals(Set.of("registered-owner", "dependent"), fixture.disabled().get());
         assertEquals("MOD_CALLBACK_FAILED", fixture.findings().findingsFor("registered-owner").getFirst().code());
         assertTrue(fixture.findings().findingsFor("claimed-other-owner").isEmpty());
+    }
+
+    @Test void forwardedNativeResultsPassRunsEvenWhenAndroidAllocatesItPerLookup() throws Exception {
+        var base = mock(GameModule.class);
+        var updates = new java.util.concurrent.atomic.AtomicInteger();
+        // Android desugars Sonic 1's stateless lambda to a new instance on every lookup.
+        when(base.getGameService(NativeFixedLevelObjectPass.class)).thenAnswer(ignored ->
+                new NativeFixedLevelObjectPass() {
+                    @Override public void beforeDynamicObjects() { updates.incrementAndGet(); }
+                });
+        var module = wrap(base, new Patched(base, new Mode(null), null), fixture());
+
+        var pass = NativeFixedLevelObjectPass.forModule(module);
+        assertNotNull(pass);
+        pass.beforeDynamicObjects();
+        assertEquals(1, updates.get());
+    }
+
+    @Test void forwardedNativePoliciesKeepTheirHostIdentity() throws Exception {
+        // A fresh wrapper per frame eventually aborts the run at the mod's callback limit.
+        // CD's bound method reference also exercises fresh allocation on a desktop JVM.
+        for (GameModule host : List.of(new com.openggf.game.sonic1.Sonic1GameModule(),
+                new com.openggf.game.sonic2.Sonic2GameModule(), new com.openggf.game.sonic3k.Sonic3kGameModule(),
+                new com.openggf.game.soniccd.SonicCdGameModule())) {
+            var patched = wrap(host, new Patched(host, new Mode(null), null), fixture());
+            Class<?> policy = host instanceof com.openggf.game.soniccd.SonicCdGameModule
+                    ? com.openggf.game.internal.NativeTimedRun.class
+                    : com.openggf.level.objects.ObjectManagerInternalAccess.DynamicDeathDisplay.class;
+            var nativePolicy = host.getGameService(policy);
+            assertNotNull(nativePolicy);
+            assertSame(nativePolicy, patched.getGameService(policy), host.getClass().getSimpleName());
+        }
     }
 
     @Test void noSaveAndFreshEntryQueriesRemainOwnedCallbacks() throws Exception {

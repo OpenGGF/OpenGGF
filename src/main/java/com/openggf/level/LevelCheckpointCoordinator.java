@@ -32,6 +32,11 @@ final class LevelCheckpointCoordinator {
         }
     }
 
+    // The profile snapshots this state before prepareForLevelStart clears the live post.
+    void beginAtCheckpoint(RespawnState checkpoint) {
+        checkpointState = checkpoint;
+    }
+
     void prepareForLevelStart() {
         if (checkpointState == null) {
             checkpointState = levelManager.gameModule.createRespawnState();

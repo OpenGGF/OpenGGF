@@ -47,9 +47,6 @@ final class S3kBlueSpheresPalette {
         fadeDelay2 = 0;
     }
 
-    void copyTargetToNormal() {
-        System.arraycopy(target, 0, normal, 0, COLOURS);
-    }
 
     /**
      * {@code Pal_FromBlack}/{@code Pal_AddColor} (sonic3k.asm:4987-5009): whole

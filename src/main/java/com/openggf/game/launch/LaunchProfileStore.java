@@ -5,6 +5,7 @@ import com.openggf.configuration.ConfigurationPersistence;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.MasterTitleScreen;
+import com.openggf.game.MasterTitleEntry;
 import com.openggf.game.patch.ModuleResolutionService;
 import com.openggf.game.patch.ResolutionContext;
 
@@ -96,6 +97,17 @@ public class LaunchProfileStore {
     public static boolean usesSonic3Music(String gameId, SonicConfigurationService config) {
         return MasterTitleScreen.GameEntry.SONIC_3K.gameId.equals(gameId)
                 && "s3".equals(config.getString(SonicConfiguration.LAUNCH_S3K_SOUNDTRACK));
+    }
+
+    /** Use only the host choices the card can run, without persisting the reduced team. */
+    public LaunchProfile loadForCard(MasterTitleScreen.GameEntry entry, MasterTitleEntry.ModGame card) {
+        if (!card.hostLeaders().isEmpty()) {
+            LaunchProfile host = load(entry);
+            if (card.hostLeaders().contains(host.mainCharacter()) && !host.teamChosenOnSaveScreen(entry)) {
+                return host.withSidekicks("none");
+            }
+        }
+        return LaunchProfile.stockFor(entry).withSidekicks("none");
     }
 
     public LaunchProfile load(MasterTitleScreen.GameEntry entry) {

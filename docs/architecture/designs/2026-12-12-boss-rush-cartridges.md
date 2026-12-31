@@ -610,14 +610,26 @@ and animation counters first advance on its own gameplay clock. The
 outgoing strip remains interactive. Regardless of readiness, record the
 first observed repeat of a steady forward stride. Include the
 plain shield's script position and remaining hold. Additional waits
-repeat complete cycles. Brake, turn, jump or roll before departure and
-the player needs a new run-up. At reservation the outgoing controller still owns the last
-input, including a deliberate jump or roll. Carry the player's screen
+normally repeat complete cycles. A jump breaks the cycle and a Bubble
+Shield can extend it across several jumps. Once the build is ready and
+the stop is closed, allow 180 forward steps without a match before
+offering the live pose. Keep that budget through jumps and rolls.
+Only a matching stride can supply saved landing fractions. The
+outgoing controller still owns the last input, including a deliberate
+jump or roll. Carry the player's screen
 offset, height above the floor, fractions, velocity, motion flags and
 direction to preserve that input. Carry the player's chosen rings and
 shield. The mod keeps supplies, lives, splits and total. Leave the
 outgoing RNG, native timers, objects, scores, animation clocks and
 world counters behind. A longer wait has no input to a destination clock.
+
+For a midair crossing, centre the camera window on the runner's screen
+position. Using the floor moved the camera by a full fast scroll on the
+first step. Carry underwater status between submerged positions to avoid
+a second water entry. The Hydrocity tunnel current starts on its native
+terrain, outside the synthetic approach. When the destination only has
+a basic shield, play the outgoing elemental animation until the join
+covers it. The destination still owns the new shield.
 
 `TestRunwayTiming` used the bundled host, rest card, real game loop, EGL
 and native damage callbacks. An injected hit reduces each boss to its
@@ -3135,9 +3147,8 @@ When no pit stop is due, `BossRushRun` skips opening a stop room and lets
 the runner travel directly from the outgoing runway (or live linked
 corridor) into the next arena. The engine still suspends `RaceClock` on
 `startRunway` / `startLinkedApproach`, publishes the prepared destination
-on the same steady-stride boundary, and resumes the fight clock on the
-next native arena trigger, preserving the seamless join and 0 / 4 / 15 s
-worker-wait determinism.
+at the same departure opportunity as a run with a stop, and resumes
+the fight clock on the next native arena trigger.
 
 Existing supply rules (**Restock** / **Shared stock**, shield choices and
 native monitor breaks) are unchanged except where stops occur. **Shared

@@ -152,10 +152,6 @@ final class TunnelExhaustControlObjectInstance extends AbstractObjectInstance
         }
     }
 
-    int subtypeForTesting() {
-        return subtype;
-    }
-
     private static int selectAngle(int xVel, int yVel) {
         int signedYVel = (short) yVel;
         if (signedYVel != 0) {
