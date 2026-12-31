@@ -12,9 +12,6 @@ import com.openggf.game.sonic3k.debug.Sonic3kLevelDebugPlacement;
 import com.openggf.game.Game;
 import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
-import com.openggf.data.RomFingerprint;
-import com.openggf.data.RomIdentity;
-import com.openggf.data.RomIdentityTable;
 import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
@@ -238,9 +235,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         try {
             var reader = RomByteReader.fromRom(rom);
             if (reader != boundAttractReader) {
-                boolean lockedOn = reader.size() == 0x400000 && RomIdentityTable.verify(RomIdentity.S3K,
-                        RomFingerprint.of(reader.slice(0, reader.size()))).isPresent();
-                attractProgram = lockedOn ? new Sonic3kAttractProgram(reader, specialStageProvider) : null;
+                attractProgram = Sonic3kAttractProgram.forCartridge(reader, specialStageProvider);
                 boundAttractReader = reader;
             }
             return attractProgram;

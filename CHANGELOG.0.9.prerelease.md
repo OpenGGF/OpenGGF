@@ -16,6 +16,9 @@ and are part of this branch too. Add entries under the matching area heading; se
 - Mushroom Hill Act 1 in standalone Sonic & Knuckles skips the rival scene
   and its artwork. Loading the act used to try to read the missing Sonic 3
   cartridge. Knuckles still has his own intro.
+- Leave **Sonic & Knuckles** at the title screen for 18 seconds to see
+  Knuckles in Mushroom Hill. Sonic takes over for Flying Battery, Sandopolis
+  and a Special Stage. Press Start to return to the title.
 - Turn on **Input visualiser** in **Settings > Display > HUD** to see which
   buttons player one is holding as you play or watch a replay. The pad from
   the OpenGGF videos now has a smaller row of X, Y and Z buttons above A, B and C.

@@ -453,7 +453,7 @@ final class GameLoopNativeMenus {
             case TitleAttractDemo.Destination.Level level ->
                     startNativeMenuLevel(new com.openggf.game.nativemenu.NativeMenuScreen.Exit(
                             com.openggf.game.nativemenu.NativeMenuScreen.Destination.LEVEL,
-                            level.team(), !launch.retainProgress(), level.zone(), level.act()));
+                            level.team(), !launch.retainProgress(), level.zone(), level.act()), level.checkpoint());
             case TitleAttractDemo.Destination.SpecialStage stage -> {
                 var world = SessionManager.getCurrentWorldSession();
                 var progress = launch.retainProgress() ? GameServices.gameState().capture() : null;
@@ -494,6 +494,11 @@ final class GameLoopNativeMenus {
     }
 
     void startNativeMenuLevel(com.openggf.game.nativemenu.NativeMenuScreen.Exit exit) {
+        startNativeMenuLevel(exit, null);
+    }
+
+    private void startNativeMenuLevel(com.openggf.game.nativemenu.NativeMenuScreen.Exit exit,
+                                      RespawnState checkpoint) {
         var world = SessionManager.getCurrentWorldSession();
         if (world == null || exit.team() == null) {
             throw new IllegalStateException("Native level launch requires a world and exact team");
@@ -512,7 +517,9 @@ final class GameLoopNativeMenus {
         close();
         try {
             bootstrap.get().openNativeMenuLaunch(root, module, engineServices,
-                    loop.configService, exit.zone(), exit.act(), launchPublisher, exit.team(), progress);
+                    loop.configService, exit.zone(), exit.act(), launchPublisher, exit.team(), progress,
+                    checkpoint == null ? null : () -> com.openggf.level.LevelEntryInitialization.loadDemoCheckpoint(
+                            GameServices.level(), exit.zone(), exit.act(), checkpoint));
         } catch (IOException failure) {
             throw new IllegalStateException("Failed to load native menu launch", failure);
         }

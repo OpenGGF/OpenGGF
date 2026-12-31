@@ -2,6 +2,7 @@ package com.openggf.game.internal;
 
 import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.GameplayLaunchTeam;
+import com.openggf.game.RespawnState;
 import com.openggf.game.nativemenu.NativeMenuHostContext;
 import com.openggf.game.nativemenu.NativeMenuScreen;
 
@@ -16,7 +17,10 @@ public interface TitleAttractDemo {
     }
 
     sealed interface Destination {
-        record Level(int zone, int act, GameplayLaunchTeam team) implements Destination { }
+        /** A demo can supply its own one-shot checkpoint for the new level's normal load path. */
+        record Level(int zone, int act, GameplayLaunchTeam team, RespawnState checkpoint) implements Destination {
+            public Level(int zone, int act, GameplayLaunchTeam team) { this(zone, act, team, null); }
+        }
 
         /** The entry's provider supplies ROM controls and the native wait program in Launch. */
         record SpecialStage(int stageIndex, EmeraldRewardKind rewardKind) implements Destination { }
