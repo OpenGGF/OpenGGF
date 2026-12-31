@@ -4,6 +4,11 @@ package com.openggf.level;
 public final class LevelTransitionHostAccess {
     private LevelTransitionHostAccess() { }
 
+    /** Requests consumed by level admission and the host's ordered fade dispatcher. */
+    public static boolean needsHostDispatch(LevelManager level) {
+        return level.getTransitions().needsHostDispatch();
+    }
+
     /** Native reloads that scan two disjoint regions of object memory. */
     public static SeamlessLevelTransitionRequest.Builder withAdditionalObjectOffsetRange(
             SeamlessLevelTransitionRequest.Builder builder, int start, int endExclusive) {

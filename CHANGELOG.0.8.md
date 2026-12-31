@@ -7,6 +7,13 @@ made for 0.8 need no changes.
 
 ## Gameplay and presentation
 
+- **Sonic 2** no longer crashes when you play with both **Stageplay Demo**
+  and **Mutator Lab** enabled. Thanks to Amar Aliji for reporting this!
+- While checking that crash, we found that dying in **Sonic 2** with
+  **Stageplay Demo** enabled left you stuck. The act now restarts as usual.
+- In **Boss Rush**, you can now see Knuckles in front of the waterfall
+  when he fights EggRobo in **Angel Island Act 2**.
+  Thanks to SonicTheHedgehog for reporting this!
 - In **Sonic 2**’s **Casino Night** boss fight, Eggman winces when you hit
   him, laughs when you or a partner get hurt and looks singed as his ship
   explodes. He still takes a while to notice the first hit, just like on
@@ -50,6 +57,9 @@ made for 0.8 need no changes.
   the red frame in widescreen and stay visible when you pause.
   In two-player mode, you no longer see a second set of reels below the machine.
   Thanks to Ralsei peluche for reporting this!
+- In **Sonic 3 Competition**, the highlighted level's picture now has its
+  proper colours when you choose a level, and the others are grey.
+  Thanks to Wafi for reporting this!
 - You and your partners now change back from **Super** or **Hyper** when a
   cutscene takes over. You can't transform or use special moves until you get
   control back. This fixes Sonic missing the Tornado or falling off it at the
@@ -58,21 +68,41 @@ made for 0.8 need no changes.
 
 ## Mods
 
-- **Putt Putt Paradise** no longer crashes as a hole starts when an earlier
-  graphics error was still waiting. The same thing could stop any game as a
-  level started. Thanks to Wafi for reporting this!
+- **Putt Putt Paradise** no longer crashes as a hole starts on some graphics
+  cards, such as **Intel HD 4600**. Its title menu made a drawing call that
+  their drivers reject, and clicking away from a mod's screen could leave a
+  similar error. An earlier error is now logged and no longer stops the game as
+  a level starts, and crash reports name your graphics card. Tiles drawn right
+  after a rectangle or a full-screen effect no longer go missing. Thanks to Wafi
+  for reporting this and testing the fix!
+- In **Chaos Mode**, tapping the title menu now picks the option you touched.
+  You can change settings with the arrows, drag either effect list to scroll
+  and tap **Done** to finish a search. These controls work with a mouse too.
+  Thanks to Jayden for reporting this!
+- You can now play **Typing of the Hedgehog** with the first releases of
+  **Sonic 1** and **Sonic 2**. Both story chapters used to stop at “RAIL FAULT”.
+  Thanks to Amar Aliji for reporting this!
 - The hills and water on **Putt Putt Paradise**'s title screen now move
   smoothly. They used to jump along eight pixels at a time. Thanks to
   Raiscan for spotting this!
 
 ## Setup
 
+- On desktop, the performance report you copy with **left Ctrl+P** (debug
+  tools on) now names the graphics card OpenGGF is using, its driver version,
+  your OpenGGF version and your operating system. Thanks to Raiscan for
+  requesting this!
 - **F12** just takes a screenshot now. With debug tools on, it used to open
   the art viewer as well. Hold left **Shift** and press **F12** to open the
   viewer instead. Thanks to Raiscan for spotting this!
 
 ## Android
 
+- You can now play with a friend using touch and one controller. Set
+  **Settings → Controls → Player 1 controller** to **none**, and the controller
+  becomes Player 2 while touch stays Player 1. Player 2 can fly
+  **Sonic 3 & Knuckles**’ Tails and carry you! Before, using a controller
+  always switched touch off. Thanks to Ralsei peluche and Raiscan!
 - In **Sonic 2**, there's less to draw when the ground moves in **Hill Top**
   and when the **Casino Night** reels line up on a larger screen.
   Thanks to Ralsei peluche for reporting both slowdowns!

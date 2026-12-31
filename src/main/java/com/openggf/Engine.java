@@ -737,7 +737,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return -1;
 	}
 
-	static String buildWindowTitle() {
+	public static String buildWindowTitle() {
 		return "OpenGGF " + AppVersion.get();
 	}
 
@@ -3773,6 +3773,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private Map<String, java.util.function.Supplier<String>> crashSessionFacts() {
 		var facts = new java.util.LinkedHashMap<String, java.util.function.Supplier<String>>();
+		facts.put("Graphics", DisplayDriverDiagnostics::card);
 		facts.put("Mode", () -> String.valueOf(getCurrentGameMode()));
 		facts.put("Game", () -> GameServices.module().getGameId().code());
 		facts.put("Zone index", () -> String.valueOf(levelManager.getCurrentZone()));

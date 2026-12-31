@@ -4,6 +4,7 @@ import com.openggf.platform.HostWindow;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.platform.TouchPreferences.Control;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -409,10 +410,14 @@ public final class TouchControls implements GamepadStateSource {
     }
 
     @Override public List<DeviceState> pollDevices() {
-        return pollDevices(true);
+        return pollDevices(true, false);
     }
 
-    List<DeviceState> pollDevices(boolean hardwareEnabled) {
+    /**
+     * Touch and hardware normally take turns as player one. With {@code touchKeepsPlayerOne}
+     * the touch pad stays on screen as the first device and hardware pads follow it.
+     */
+    List<DeviceState> pollDevices(boolean hardwareEnabled, boolean touchKeepsPlayerOne) {
         List<DeviceState> devices = hardwareEnabled ? physical.pollDevices() : List.of();
         if (devices.isEmpty()) {
             physicalActive = false;
@@ -424,17 +429,26 @@ public final class TouchControls implements GamepadStateSource {
                 if (device == null || !device.connected()) continue;
                 long bits = activity(device);
                 long previous = physicalState.getOrDefault(device.joystickId(), 0L);
-                if ((bits & ~previous) != 0) {
+                if (!touchKeepsPlayerOne && (bits & ~previous) != 0) {
                     physicalActive = true;
                     cancel();
                 }
                 connectedScratch.put(device.joystickId(), bits);
             }
-            if (connectedScratch.isEmpty()) physicalActive = false;
+            if (touchKeepsPlayerOne || connectedScratch.isEmpty()) physicalActive = false;
             physicalState.clear();
             physicalState.putAll(connectedScratch);
         }
         if (!enabled || !visible()) return devices;
+        List<DeviceState> touch = touchDevice();
+        if (!touchKeepsPlayerOne || devices.isEmpty()) return touch;
+        List<DeviceState> both = new ArrayList<>(devices.size() + 1);
+        both.addAll(touch);
+        both.addAll(devices);
+        return both;
+    }
+
+    private List<DeviceState> touchDevice() {
         int sample = (held & DIRECTIONS) == 0 ? held | latched : held | (latched & ~DIRECTIONS);
         if (sample == lastTouchSample && cachedTouchDeviceList != null) {
             return cachedTouchDeviceList;
