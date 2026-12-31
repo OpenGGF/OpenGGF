@@ -136,9 +136,6 @@ public class AizIntroWaveChild extends AbstractObjectInstance implements RewindR
         return mappingFrame;
     }
 
-    boolean isDeleteRoutinePending() {
-        return deleteRoutinePending;
-    }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

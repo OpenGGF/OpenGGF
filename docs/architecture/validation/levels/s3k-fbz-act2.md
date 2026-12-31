@@ -1,5 +1,11 @@
 # FBZ Act 2 coverage matrix
 
+**Bonus return, 28 December 2026.** `TestS3kBonusPostReturn` positions Sonic with Tails and Knuckles at post 6
+after the approach art has loaded. At 320 pixels, a jump into the stars and
+a hands-off Gumball exit must restore post 6 and the ten boss clouds.
+The title and terrain waits precede the cloud and pillar loads. The earlier
+activation and death checks do not cover this return.
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 The capsule and its fragments allocate and retire independently. Check the
 order of contact, release and the first results pass.

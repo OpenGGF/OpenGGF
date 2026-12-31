@@ -7,6 +7,19 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Expected loader failures are inspectable and retried; programming faults reach the owner. */
 class ArtTest {
+    @Test void aDecodedSetStillNeedsBothEggmanAndHisShip() {
+        for (int frame : new int[]{Art.SHIP_HEAD_IDLE0, Art.SHIP_BODY}) {
+            ArtFixture fixture = new ArtFixture();
+            fixture.failedFrame = frame;
+            Art art = fixture.game().art;
+            assertFalse(art.shipReady());
+            fixture.failedFrame = -1;
+            fixture.ticks = 120;
+            assertTrue(art.shipReady());
+            assertEquals(1, fixture.spriteLoads, "only the failed frame needs to be retried");
+        }
+    }
+
     @Test void failedDecodeRetriesAtABoundedIntervalInsteadOfPermanentlyCachingNull() {
         ArtFixture fixture=new ArtFixture();fixture.spriteFailure=new IllegalArgumentException("corrupt test art");
         Art art=fixture.game().art;

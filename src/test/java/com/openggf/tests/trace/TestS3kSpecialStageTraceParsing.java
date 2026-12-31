@@ -12,7 +12,6 @@ import java.util.zip.GZIPOutputStream;
 
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageTraceData;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageTraceFrame;
-import com.openggf.trace.TraceEvent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

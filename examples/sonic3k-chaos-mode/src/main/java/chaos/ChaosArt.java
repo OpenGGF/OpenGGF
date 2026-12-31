@@ -10,12 +10,11 @@ public final class ChaosArt {
     public enum Motif { RING,MONITOR,BADNIK,SPRING,SONIC,TAILS,ROLL,FIRE,LIGHTNING,BUBBLE }
     private final Map<Motif,SceneImage> images=new EnumMap<>(Motif.class);
     public ChaosArt(SceneRomArt rom) {
-        // Named recipes enforce game + exact locked-on ROM SHA-1 before any raw request below.
-        StockSceneArt.S3K_RING.request(Objects.requireNonNull(rom));
+        var ring=StockSceneArt.S3K_RING.request(Objects.requireNonNull(rom));
         int[] palette=new int[64];
         System.arraycopy(rom.palette(0x0A8A3C,16),0,palette,0,16); // Pal_SonicTails
         System.arraycopy(rom.palette(0x0A8B7C,48),0,palette,16,48); // Pal_AIZ, lines 1..3
-        images.put(Motif.RING,visible(rom.sprites(StockSceneArt.S3K_RING.request(rom),palette),0));
+        images.put(Motif.RING,visible(rom.sprites(ring,palette),0));
         images.put(Motif.MONITOR,visible(rom.sprites(StockSceneArt.S3K_MONITOR.request(rom),palette),0));
         images.put(Motif.BADNIK,visible(rom.sprites(StockSceneArt.S3K_BLOOMINATOR.request(rom),palette),0));
         // Obj_Spring uses SpikesSprings+$10; Map_Spring frame 0 is the red plate/base.

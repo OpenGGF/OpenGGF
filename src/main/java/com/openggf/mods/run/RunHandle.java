@@ -180,7 +180,8 @@ public interface RunHandle {
      * Worker completion cannot change the result between the host's admission and
      * after-step callbacks. A new preparation clears it until the next sample.
      * An open stop suppresses admission until the first sample after it closes.
-     * A cartridge change also requires a steady running stride. The number of
+     * A cartridge change prefers a steady running stride but can carry live
+     * forward motion when the stride fails to repeat. The number of
      * runway steps depends on the worker. Keep these steps outside the attempt
      * and use this sample only in hosted orchestration, never in native gameplay.
      */

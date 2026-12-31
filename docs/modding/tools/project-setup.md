@@ -126,7 +126,7 @@ with Pillow for the MICA and TALON example art. The version probe shows which JD
 
 ```sh
 python3 tools/testing/maven_queue.py -v
-python3 tools/testing/maven_queue.py -Dmse=off -DskipTests -Puniversal-jar verify
+python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true -Puniversal-jar verify
 python3 tools/modding/build_creator_kit.py --out ../OpenGGF-creator-kit.zip
 ```
 

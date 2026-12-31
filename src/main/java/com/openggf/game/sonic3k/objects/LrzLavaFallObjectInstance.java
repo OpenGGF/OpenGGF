@@ -134,9 +134,6 @@ public final class LrzLavaFallObjectInstance extends AbstractObjectInstance
         return soundAlternator;
     }
 
-    public boolean isLongLived() {
-        return longLived;
-    }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

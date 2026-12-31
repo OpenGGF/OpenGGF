@@ -5,6 +5,9 @@ import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.ContinueScreenProvider;
 import com.openggf.game.GameServices;
+import com.openggf.game.CrossGameFeatureInternalAccess;
+import com.openggf.game.sonic2.Sonic2CharacterPresentation;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.game.common.CommonSpriteDataLoader;
 import com.openggf.game.continuescreen.ContinueScreenArtwork;
 import com.openggf.game.sonic2.S2SpriteDataLoader;
@@ -31,6 +34,7 @@ public final class Sonic2ContinueScreenProvider implements ContinueScreenProvide
     private PatternSpriteRenderer icons;
     private ObjectAnimationState nagging;
     private Pattern[] digits;
+    private int iconPalette;
     private int timer, vint, sonicX, tailsX, sonicInertia, tailsInertia, count, iconFrame;
     private boolean accepted, finished, usedIconDeleted;
     private final Boolean tailsOnly;
@@ -73,7 +77,8 @@ public final class Sonic2ContinueScreenProvider implements ContinueScreenProvide
         var sprites = GameServices.spritesOrNull();
         var main = sprites != null ? sprites.getMainPlayable() : null;
         boolean retainedSuperFlag = main != null && main.isSuperSonic();
-        boolean miniTails = tailsOnly != null ? tailsOnly : com.openggf.game.session.ActiveGameplayTeamResolver.resolvePlayerCharacter(GameServices.configuration()) == com.openggf.game.PlayerCharacter.TAILS_ALONE;
+        boolean miniTails = tailsOnly != null ? tailsOnly
+                : Sonic2CharacterPresentation.tailsLeads(sprites, GameServices.configuration());
         reset();
         // One Vint_Menu between RunObjects and Pal_FadeFromBlack decrements the initial 659.
         timer = 658;
@@ -107,7 +112,17 @@ public final class Sonic2ContinueScreenProvider implements ContinueScreenProvide
             }
             art.loadNemesis(rom, ART_TAILS, 0);
             Pattern[] patchIcon = mainCharacterIcon == null || miniTails ? null : mainCharacterIcon.get();
-            if (patchIcon != null && patchIcon.length > 0) {
+            var switched = SpriteManagerInternalAccess.controlledLeaderOverride(sprites);
+            var borrowed = tailsOnly == null && patchIcon == null && !miniTails
+                    ? CrossGameFeatureInternalAccess.borrowedFinishArt(switched) : null;
+            iconPalette = 0;
+            if (borrowed != null) {
+                // Line 2 is free in the stock scene. Keep both ObjDB actors on their native palette.
+                var icon = borrowed.continues();
+                art.copyPatterns(icon.tiles(), 0, icon.tiles().length, 0x24);
+                iconPalette = 2;
+                art.setPalette(iconPalette, icon.palette());
+            } else if (patchIcon != null && patchIcon.length > 0) {
                 art.copyPatterns(patchIcon, 0, patchIcon.length, 0x24);
             } else {
                 art.loadNemesis(rom, miniTails ? ART_MINI_TAILS : ART_MINI_SONIC, 0x24);
@@ -209,7 +224,7 @@ public final class Sonic2ContinueScreenProvider implements ContinueScreenProvide
             if (i == n - 1 && count < 16 && accepted && (usedIconDeleted || (vint & 1) == 0)) continue;
             int iconX = 160 + (i % 2 == 0 ? -1 : 1) * (10 + i / 2 * 20) - ((n & 1) == 0 ? 10 : 0);
             if (iconReplacement != null && iconReplacement.draw("continue/icon", iconFrame, iconX + offset, 80, false)) continue;
-            icons.drawFrameIndexWithPaletteBase(iconFrame, iconX + offset, 80, false, false, 0);
+            icons.drawFrameIndexWithPaletteBase(iconFrame, iconX + offset, 80, false, false, iconPalette);
         }
     }
     @Override public void advanceFadeFrame() { vint++; }

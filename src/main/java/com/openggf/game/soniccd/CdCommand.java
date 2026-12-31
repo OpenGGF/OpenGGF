@@ -233,7 +233,6 @@ public enum CdCommand {
 
     public int id() { return id; }
     public String sourceHandler() { return sourceHandler; }
-    public boolean isDeclaredInvalid() { return this == INVALID_39; }
 
     public static CdCommand fromId(int id) {
         for (CdCommand command : values()) {

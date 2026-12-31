@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.special;
 
 import com.openggf.game.soniccd.device.CdStampGeometry;
 
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -47,6 +48,7 @@ public final class CdStampFloor {
     private int hazardAnimDelay;
     private int hazardAnimFrame;
     private int fanAnimFrame;
+    private MapImage lastCapture;
 
     CdStampFloor(byte[] stampSpace, short[] map, byte[] stampTypes, int[][] hazardAnim, int[][] fanAnim) {
         if (stampSpace.length != STAMP_SPACE_BYTES) throw new IllegalArgumentException("Stamp space must be $1C000 bytes");
@@ -158,17 +160,86 @@ public final class CdStampFloor {
     static int stampSpaceOffset(int stampNumber) { return stampNumber * STAMP_BYTES; }
     static int stampSpaceBytes() { return STAMP_SPACE_BYTES; }
 
-    State capture() { return new State(hazardAnimDelay, hazardAnimFrame, fanAnimFrame, map); }
+    // Every projected pixel is a four-bit index. The centre images have mutable views,
+    // so keep a full copy if a caller has written something outside that range.
+    static byte[] packPixels(byte[] pixels) {
+        if ((pixels.length & 1) != 0) throw new IllegalArgumentException("Floor pixels must come in pairs");
+        byte[] packed = new byte[pixels.length / 2];
+        for (int i = 0; i < packed.length; i++) {
+            int left = pixels[2 * i], right = pixels[2 * i + 1];
+            if (((left | right) & ~0xF) != 0) return pixels.clone();
+            packed[i] = (byte) ((left << 4) | right);
+        }
+        return packed;
+    }
+
+    static byte[] copyImage(byte[] saved) {
+        byte[] copy = new byte[IMAGE_WIDTH * IMAGE_HEIGHT];
+        restoreImage(saved, copy);
+        return copy;
+    }
+
+    static void restoreImage(byte[] saved, byte[] image) {
+        if (saved.length == image.length) {
+            System.arraycopy(saved, 0, image, 0, image.length);
+            return;
+        }
+        if (saved.length != image.length / 2) throw new IllegalArgumentException("Wrong floor image size");
+        for (int i = 0; i < saved.length; i++) {
+            int pair = saved[i] & 0xFF;
+            image[2 * i] = (byte) (pair >>> 4);
+            image[2 * i + 1] = (byte) (pair & 0xF);
+        }
+    }
+
+    State capture() {
+        lastCapture = MapImage.capture(map, lastCapture);
+        return new State(hazardAnimDelay, hazardAnimFrame, fanAnimFrame, lastCapture);
+    }
+
     void restore(State s) {
         hazardAnimDelay = s.hazardAnimDelay();
         hazardAnimFrame = s.hazardAnimFrame();
         fanAnimFrame = s.fanAnimFrame();
-        System.arraycopy(s.map(), 0, map, 0, map.length);
+        s.stamps.copyTo(map);
+        lastCapture = s.stamps;
     }
-    record State(int hazardAnimDelay, int hazardAnimFrame, int fanAnimFrame, short[] map) {
-        State {
-            map = map.clone();
+
+    record State(int hazardAnimDelay, int hazardAnimFrame, int fanAnimFrame, MapImage stamps) {
+        State(int delay, int hazard, int fan, short[] map) {
+            this(delay, hazard, fan, MapImage.capture(map, null));
         }
-        @Override public short[] map() { return map.clone(); }
+
+        public short[] map() {
+            short[] copy = new short[MAP_STAMPS * MAP_STAMPS];
+            stamps.copyTo(copy);
+            return copy;
+        }
+    }
+
+    // Check every row because mapView() can outlive a capture or restore. Each image holds
+    // its own row references, so pruning history never leaves a chain of older snapshots.
+    private record MapImage(short[][] rows) {
+        static MapImage capture(short[] map, MapImage previous) {
+            if (map.length != MAP_STAMPS * MAP_STAMPS) throw new IllegalArgumentException("Map must be 128 x 128");
+            short[][] rows = new short[MAP_STAMPS][];
+            for (int y = 0; y < rows.length; y++) {
+                int start = y * MAP_STAMPS;
+                short[] old = previous == null ? null : previous.rows[y];
+                rows[y] = old != null && Arrays.equals(map, start, start + MAP_STAMPS, old, 0, MAP_STAMPS)
+                        ? old : Arrays.copyOfRange(map, start, start + MAP_STAMPS);
+            }
+            return new MapImage(rows);
+        }
+
+        void copyTo(short[] target) {
+            for (int y = 0; y < rows.length; y++) {
+                System.arraycopy(rows[y], 0, target, y * MAP_STAMPS, MAP_STAMPS);
+            }
+        }
+
+        @Override public short[][] rows() {
+            return Arrays.stream(rows).map(short[]::clone).toArray(short[][]::new);
+        }
     }
 }

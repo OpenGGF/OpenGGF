@@ -20,6 +20,7 @@ import com.openggf.game.sonic3k.objects.Fbz2SubbossInstance;
 import com.openggf.game.sonic3k.objects.FbzMinibossInstance;
 import com.openggf.game.sonic3k.objects.FlyingBatteryTestContacts;
 import com.openggf.game.sonic3k.objects.LateIslandContacts;
+import com.openggf.game.sonic3k.objects.MhzMinibossInstance;
 import com.openggf.game.sonic3k.objects.SozEndBossInstance;
 import com.openggf.game.sonic3k.objects.SozMinibossInstance;
 import com.openggf.game.sonic3k.objects.bosses.MhzEndBossWeatherMachineChild;
@@ -43,6 +44,7 @@ import com.openggf.level.render.SpriteMappingRasterizer;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.game.mutators.MonitorContent;
+import com.openggf.sprites.playable.SuperState;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
@@ -76,6 +78,171 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private boolean postJump;
     private boolean lowerDeck;
     private boolean pursuing;
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OOZ", "GHZ"})
+    void arenaTriggerEndsTheRunwayPicture(String destination) throws Exception {
+        installed = destination.equals("GHZ") ? List.of("s1", "s2") : List.of("s2");
+        screenWidth = 800;
+        withGame(true, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "EHZ", destination).withPitStops("OFF"));
+            approach("EHZ");
+            resolve("EHZ");
+            // A headless advance alone never retains the outgoing terrain.
+            var source = GameServices.level();
+            input.handleKeyEvent(right, GLFW_PRESS);
+            for (int i = 0; i < 1500 && GameServices.level() == source; i++) {
+                tick();
+                renderGameplay(LevelManager.LevelRenderOptions.gameplay());
+                loop.renderHostedRunOverlay();
+            }
+            assertNotSame(source, GameServices.level());
+            assertNotNull(driver.handle.runwayJoin(), "the crossing still shows the old terrain");
+            approach(destination);
+            var picture = drawGameplay();
+            int masked = RunwayBackgroundProbe.opaqueLeftColumns(screenWidth);
+            if (destination.equals("OOZ")) {
+                assertTrue(masked > 0, "Oil Ocean must cover the left margin");
+                // The opaque mask is dark grain, well below Emerald Hill’s blue sky.
+                for (int x = 0; x < masked; x++) {
+                    assertTrue((picture.argb(x, HEIGHT / 2) & 255) < 64, "previous sky at column " + x);
+                }
+            }
+            // Green Hill's join reaches into the playable picture, beyond the mask.
+            assertNull(driver.handle.runwayJoin(), "the arena has taken over the whole picture");
+        });
+    }
+
+    @Test
+    void repeatedUnderwaterJumpsWithABubbleShieldLeaveTheRunway() throws Exception {
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "HCZ1", "HCZ2").withPitStops("OFF"));
+            approachIsland("HCZ1");
+            resolve("HCZ1", 1);
+            driver.handle.setPlayerLoadout(20, ShieldType.BUBBLE);
+            var source = GameServices.level();
+            var outgoing = player();
+            buttons(INPUT_RIGHT);
+            advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(source), 1000, "open the runway");
+            for (int i = 0; i < 4; i++) stepProtected();
+            PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            assertTrue(player().isInWater());
+            for (int i = 0; i < 300 && GameServices.level() == source; i++) {
+                buttons(INPUT_RIGHT | (i % 120 < 20 ? INPUT_JUMP : 0));
+                stepProtected();
+            }
+            assertNotSame(source, GameServices.level());
+            assertTrue(outgoing.getAir() && outgoing.isInWater(), "leave in mid-jump");
+            assertTrue(player().getAir() && player().isInWater());
+            assertEquals(outgoing.getXSpeed(), player().getXSpeed());
+            assertEquals(outgoing.getYSpeed(), player().getYSpeed());
+            assertEquals(ShieldType.BUBBLE, player().getShieldType());
+            assertEquals("HCZ2", driver.currentEncounterId());
+            buttons(INPUT_RIGHT);
+            advanceUntil(driver::inFight, 600, "the next arena starts");
+        });
+    }
+
+    @Test
+    void spinDashJumpCarriesTheFasterStrideIntoMushroomHillTwo() throws Exception {
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "MHZ1", "MHZ2").withPitStops("OFF"));
+            var source = GameServices.level();
+            buttons(INPUT_RIGHT);
+            advanceUntil(driver::inFight, 1500, "Mushroom Hill miniboss");
+
+            // Chase the woodcutter and jump on landing. Play through the fight with
+            // ordinary input so the escape starts with the runner's own momentum.
+            int jumpFrames = 0;
+            for (int i = 0; i < 4800 && !driver.step.bossDefeated(); i++) {
+                int target = source.getObjectManager().getActiveObjects().stream()
+                        .filter(o -> o instanceof MhzMinibossInstance && !o.isDestroyed())
+                        .mapToInt(ObjectInstance::getX).findFirst().orElse(GameServices.camera().getX() + 160);
+                int ahead = player().getCentreX() + player().getXSpeed() / 64;
+                int dx = target + 8 - ahead;
+                int steer = dx > 10 ? INPUT_RIGHT : dx < -10 ? INPUT_LEFT : 0;
+                if (!player().getAir() && jumpFrames < 0) jumpFrames = 40;
+                buttons(steer | (jumpFrames-- > 0 ? INPUT_JUMP : 0));
+                tick();
+            }
+            assertTrue(driver.step.bossDefeated());
+            stopOnRunway(source);
+            spinDashJump();
+            verifyFastTransfer(source, "MHZ2");
+        });
+    }
+
+    @Test
+    void spinDashJumpCarriesTheFasterStrideOutOfChemicalPlant() throws Exception {
+        installed = List.of("s2");
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "CPZ", "ARZ").withPitStops("OFF"));
+            approach("CPZ");
+            resolve("CPZ");
+            var source = GameServices.level();
+            stopOnRunway(source);
+            spinDashJump();
+            verifyFastTransfer(source, "ARZ");
+        });
+    }
+
+    @Test
+    void coastAboveRunningSpeedOutOfSpringYard() throws Exception {
+        installed = List.of("s1");
+        withGame(false, () -> {
+            open(BossRushTestDriver.cartridges("sonic", "SYZ", "SLZ").withPitStops("OFF"));
+            approach("SYZ");
+            resolve("SYZ");
+            var source = GameServices.level();
+            stopOnRunway(source);
+
+            // Sonic 1 has no Spin Dash and pressing Right clamps speed.
+            // Seed a fast ground speed once, then coast with normal friction.
+            player().setGSpeed((short) 0xC00);
+            player().setXSpeed((short) 0xC00);
+            advanceUntil(() -> GameServices.level() != source, 180, "coast across the join");
+            assertTrue(player().getGSpeed() > player().getMax());
+            assertEquals("SLZ", driver.currentEncounterId());
+            assertEquals(1, driver.loads);
+        });
+    }
+
+    private void stopOnRunway(LevelManager source) throws Exception {
+        buttons(INPUT_RIGHT);
+        advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(source), 1000, "open the runway");
+        buttons(0);
+        advanceUntil(() -> !player().getAir() && player().getGSpeed() == 0, 300, "stop on the runway");
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+    }
+
+    private void spinDashJump() throws Exception {
+        buttons(INPUT_DOWN);
+        tick();
+        tick();
+        for (int tap = 0; tap < 8; tap++) {
+            buttons(INPUT_DOWN | INPUT_JUMP);
+            tick();
+            buttons(INPUT_DOWN);
+            tick();
+        }
+        buttons(INPUT_RIGHT);
+        for (int i = 0; i < 3; i++) tick();
+        buttons(INPUT_RIGHT | INPUT_JUMP);
+        tick();
+        tick();
+        buttons(INPUT_RIGHT);
+        advanceUntil(() -> !player().getAir() && !player().getRolling(), 120, "land running");
+    }
+
+    private void verifyFastTransfer(LevelManager source, String next) throws Exception {
+        int speed = player().getGSpeed();
+        assertTrue(speed > player().getMax(), "the jump must leave Sonic above his running cap");
+        advanceUntil(() -> GameServices.level() != source, 400, "transfer without braking");
+        assertEquals(speed, player().getGSpeed());
+        assertEquals(next, driver.currentEncounterId());
+        advanceUntil(driver::inFight, 600, "the next arena starts");
+        assertEquals(1, driver.loads);
+    }
 
     @ParameterizedTest
     @CsvSource({"320,GHZ,run", "426,GHZ,run", "320,AIZ1,run", "426,AIZ1,run",
@@ -459,6 +626,48 @@ class TestBossRushIsland extends BossRushClassicRoute {
         advanceUntil(driver::restStopVisible, 1000, "start of the supply track");
     }
 
+    @Test
+    void linkedStopKeepsSuperColoursMoving() throws Exception {
+        withGame(true, () -> {
+            enterHeldRoom("FBZ2", "HANG", "sonic");
+            var level = GameServices.level();
+            int frame = level.getFrameCounter();
+            var graphics = GameServices.graphics();
+            int[] scenery = PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 2);
+            int blue = PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 0)[3];
+            var form = player().getSuperStateController();
+            var config = GameServices.configuration();
+            config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, true);
+            int key = config.getInt(SonicConfiguration.SUPER_SONIC_DEBUG_KEY);
+            input.handleKeyEvent(key, GLFW_PRESS);
+            tick();
+            input.handleKeyEvent(key, GLFW_RELEASE);
+            assertEquals(SuperState.TRANSFORMING, form.getState());
+            int rings = player().getRingCount();
+            int drain = form.captureRewindState().ringDrainCounter();
+            for (int i = 1; i < 26; i++) tick();
+            assertEquals(SuperState.SUPER, form.getState());
+            int gold = PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 0)[3];
+            assertNotEquals(blue, gold, "the runner must show the completed transformation");
+
+            buttons(INPUT_RIGHT);
+            boolean cycled = false;
+            // Hyper Sonic reloads 4 on expiry. Include the input that closes the room.
+            for (int i = 0; driver.restStopVisible() && i < 500; i++) {
+                int timer = form.captureRewindState().paletteTimer();
+                tick();
+                cycled |= gold != PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 0)[3];
+                assertEquals(timer == 0 ? 4 : timer - 1, form.captureRewindState().paletteTimer());
+            }
+            assertFalse(driver.restStopVisible());
+            assertTrue(cycled, "the displayed colours keep changing");
+            assertArrayEquals(scenery, PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 2));
+            assertEquals(frame, level.getFrameCounter());
+            assertEquals(rings, player().getRingCount());
+            assertEquals(drain, form.captureRewindState().ringDrainCounter());
+        });
+    }
+
     private void enterHeldRoom(String first, String second, String runner) throws Exception {
         open(BossRushTestDriver.cartridges(runner, first, second));
         segment = "linked-" + first;
@@ -529,7 +738,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
         var folder = TestSessionOutputPaths.diagnostics(Path.of("target"), "boss-rush-island-" + screenWidth);
         Files.createDirectories(folder);
         loop.renderHostedRunOverlay();
-        ScreenshotCapture.savePNG(captureViewport(),
+        ScreenshotCapture.saveFramePNG(captureViewport(),
                 folder.resolve(name + ".png"));
     }
 
@@ -1395,7 +1604,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private void captureMenu(String page) throws Exception {
         if (output == null) return;
         var frame = drawMenu();
-        ScreenshotCapture.savePNG(frame, output.resolve(prefix + page + ".png"));
+        ScreenshotCapture.saveFramePNG(frame, output.resolve(prefix + page + ".png"));
     }
 
     private void approachIsland(String id) throws Exception {
@@ -1815,7 +2024,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             if (output != null && (step == 200 || step == 600 || step == 1200)) {
                 renderGameplay(LevelManager.LevelRenderOptions.gameplay());
                 var frame = captureViewport();
-                ScreenshotCapture.savePNG(frame, output.resolve(segment + "-step" + step + ".png"));
+                ScreenshotCapture.saveFramePNG(frame, output.resolve(segment + "-step" + step + ".png"));
                 assertRunwayPixels(view.last(), frame);
             }
         }
@@ -2001,7 +2210,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 if (output != null) {
                     assertFalse(loop.resolveFadeManager().isActive());
                     assertNotNull(previous);
-                    ScreenshotCapture.savePNG(previous, output.resolve(segment + "-before.png"));
+                    ScreenshotCapture.saveFramePNG(previous, output.resolve(segment + "-before.png"));
                     save("publish");
                     var first = captureViewport();
                     assertFalse(java.util.Arrays.equals(previous.pixels(), first.pixels()), segment + " repeated a frame");
@@ -2119,15 +2328,13 @@ class TestBossRushIsland extends BossRushClassicRoute {
         }
         loop.renderHostedRunOverlay();
         var picture = captureViewport();
-        if (sanctuary != null && LevelFrameRuntimeAccess.onRunwayApproach(GameServices.level())) {
-            assertNotNull(driver.handle.runwayJoin(), "a masked join is still part of the approach");
-        }
         if (sanctuary != null) {
+            assertNull(driver.handle.runwayJoin(), "the fight has replaced the runway picture");
             // A moving camera can already be on a different tick from the
-            // published columns. Only a fully opaque wing hides the support.
+            // published columns. Compare only the fully opaque margin.
             int inset = RunwayBackgroundProbe.opaqueLeftColumns(screenWidth);
             if (screenWidth == 426 && screenHeight == 240 && suffix.equals("SSZG-contact")) {
-                assertTrue(inset > 0, "the tall sanctuary control must exercise a masked pole");
+                assertTrue(inset > 0, "the tall sanctuary control must exercise a masked margin");
             }
             for (int y = 0; y < picture.height(); y++) {
                 for (int x = 0; x < inset; x++) {
@@ -2135,7 +2342,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 }
             }
         }
-        ScreenshotCapture.savePNG(picture, output.resolve(segment + "-" + suffix + ".png"));
+        ScreenshotCapture.saveFramePNG(picture, output.resolve(segment + "-" + suffix + ".png"));
     }
 
     private void trace(String phase) {

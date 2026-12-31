@@ -25,6 +25,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.function.Supplier;
@@ -48,6 +49,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     private Pointer pointer = Pointer.NONE;
     private String pendingGameFilter;
     private Map<String, Boolean> pendingCartridgeAvailability;
+    private Set<String> pendingModCards;
     private String pendingFocusInstalled;
     private boolean pendingSuppressInput;
     private boolean loadingCloseRequested;
@@ -142,6 +144,7 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
         connectShelf(built);
         if (pendingGameFilter != null) built.setGameFilter(pendingGameFilter);
         if (pendingCartridgeAvailability != null) built.setCartridgeAvailability(pendingCartridgeAvailability);
+        if (pendingModCards != null) built.setModCards(pendingModCards);
         if (pendingFocusInstalled != null) built.focusInstalled(pendingFocusInstalled);
         if (pendingSuppressInput) built.suppressInputUntilNeutral();
         screen = built;
@@ -246,6 +249,13 @@ public final class ModManagerScreenHost implements MasterTitleScreen.ModManagerV
     @Override public void setCartridgeAvailability(Map<String, Boolean> availability) {
         if (screen != null) screen.setCartridgeAvailability(availability);
         else pendingCartridgeAvailability = availability;
+    }
+    @Override public void setModCards(Set<String> ids) {
+        if (screen != null) screen.setModCards(ids);
+        else pendingModCards = ids;
+    }
+    @Override public String consumeCardRequest() {
+        return screen == null ? null : screen.consumeCardRequest();
     }
     @Override public String consumeLocateRomRequest() {
         return screen == null ? null : screen.consumeLocateRomRequest();

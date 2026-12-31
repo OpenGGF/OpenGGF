@@ -1,19 +1,13 @@
 package com.openggf.game.rewind;
 
-import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameMode;
-import com.openggf.game.GameRng;
-import com.openggf.game.GameStateManager;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.SessionManager;
-import com.openggf.game.solid.DefaultSolidExecutionRegistry;
 import com.openggf.game.sonic2.Sonic2GameModule;
-import com.openggf.graphics.FadeManager;
 import com.openggf.tests.TestEnvironment;
-import com.openggf.timer.TimerManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

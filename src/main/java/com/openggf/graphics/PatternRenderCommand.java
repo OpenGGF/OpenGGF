@@ -198,6 +198,8 @@ public final class PatternRenderCommand implements GLCommandable {
         PatternRenderCommand command = obtainRows(entry, -1, paletteIndex, hFlip, vFlip, priority,
                 x, y, rowStart, rowEnd, graphics);
         command.nativeShadow15 = true;
+        command.presentationCount = 1;
+        command.presentationPriorityShader = false;
         command.shadowBackdrop = graphics.currentShadow15Backdrop;
         command.paletteReplay = null;
         return command;
@@ -541,12 +543,14 @@ public final class PatternRenderCommand implements GLCommandable {
         texCoordBuffer.clear();
         paletteBuffer.clear();
         if (presentationCount > 1) {
-            int displayHeight = resolveDisplayHeight(graphicsManager);
+            // Native rows already use GL coordinates. Only projected quads need a Y flip.
+            int displayHeight = presentationQuad == null ? 0 : resolveDisplayHeight(graphicsManager);
             for (int tile = 0; tile < presentationCount; tile++) {
                 int offset = tile * 12;
                 for (int vertex : PRESENTATION_TRIANGLES) {
+                    float y = presentationBatchData[offset + vertex * 2 + 1];
                     vertexBuffer.put(presentationBatchData[offset + vertex * 2])
-                            .put(displayHeight - presentationBatchData[offset + vertex * 2 + 1]);
+                            .put(presentationQuad == null ? y : displayHeight - y);
                     texCoordBuffer.put(presentationBatchData[offset + ((vertex == 0 || vertex == 3) ? 8 : 10)])
                             .put(presentationBatchData[offset + ((vertex < 2) ? 11 : 9)]);
                     paletteBuffer.put(effectivePalette);
@@ -616,6 +620,7 @@ public final class PatternRenderCommand implements GLCommandable {
                 || piecePriority != next.piecePriority || capturedTileOcclusionPaletteMask != next.capturedTileOcclusionPaletteMask
                 || ghostEffectActive != next.ghostEffectActive || ghostColour != next.ghostColour
                 || ghostAlpha != next.ghostAlpha
+                || (presentationQuad == null) != (next.presentationQuad == null)
                 || nativeShadow15 != next.nativeShadow15 || shadowBackdrop != next.shadowBackdrop
                 || presentationPriorityShader != next.presentationPriorityShader
                 || presentationHue != next.presentationHue || presentationOpacity != next.presentationOpacity
@@ -634,7 +639,22 @@ public final class PatternRenderCommand implements GLCommandable {
     }
 
     private void writePresentationData(PatternRenderCommand source, int offset) {
-        System.arraycopy(source.presentationQuad, 0, presentationBatchData, offset, 8);
+        if (source.presentationQuad == null) {
+            // Native SHADOW_15 rows already resolved their crop, flips and display height
+            // at obtain. Store corners in the same order as a presentation quad.
+            float right = source.x + source.width;
+            float top = source.y + source.height;
+            presentationBatchData[offset] = source.x;
+            presentationBatchData[offset + 1] = top;
+            presentationBatchData[offset + 2] = right;
+            presentationBatchData[offset + 3] = top;
+            presentationBatchData[offset + 4] = right;
+            presentationBatchData[offset + 5] = source.y;
+            presentationBatchData[offset + 6] = source.x;
+            presentationBatchData[offset + 7] = source.y;
+        } else {
+            System.arraycopy(source.presentationQuad, 0, presentationBatchData, offset, 8);
+        }
         presentationBatchData[offset + 8] = source.u0;
         presentationBatchData[offset + 9] = source.v0;
         presentationBatchData[offset + 10] = source.u1;

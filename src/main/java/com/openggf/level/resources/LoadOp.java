@@ -80,13 +80,6 @@ public record LoadOp(LoadSource source, CompressionType compressionType, int des
     }
 
     /**
-     * Creates a Kosinski Moduled overlay load operation.
-     */
-    public static LoadOp kosinskiMOverlay(int romAddr, int destOffsetBytes) {
-        return overlay(romAddr, CompressionType.KOSINSKI_MODULED, destOffsetBytes);
-    }
-
-    /**
      * Creates a Kosinski Moduled append load operation.
      */
     public static LoadOp kosinskiMAppend(int romAddr) {

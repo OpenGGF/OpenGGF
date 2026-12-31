@@ -30,9 +30,9 @@ public class PatternAtlas {
     private static final int MAX_ATLASES = 2;
     private static final int NATIVE_PATTERN_ID_MAX = 0x7FF;
     private static final int GOVERNED_RANGE_ALIGNMENT = 0x1000;
-    // Max distinct dirty slots tracked exactly per page per batch. Below/at this count,
-    // endBatch() uploads the dirty tiles as horizontal runs; past it, the bounding
-    // rectangle of ALL dirty tiles (bounds keep updating after overflow) is uploaded.
+    // Max distinct submitted slots tracked exactly per page per batch.
+    // Desktop GL keeps horizontal runs up to the limit. Larger batches
+    // use the changed bounds or at most three widely separated rows.
     // A whole sprite presentation (~65-70 scattered tiles in S3K LRZ1) must stay on
     // the exact path: its bounding rectangle was ~37x the dirty bytes, and that one
     // mid-frame glTexSubImage2D was measured at 1-100 ms against ~0.02 ms for the runs.
@@ -83,8 +83,7 @@ public class PatternAtlas {
 
     // Batch upload support: CPU-side pixel buffer mirrors the GPU atlas.
     // During batch mode, uploadPattern() writes to cpuPixels only (no GL calls).
-    // endBatch() uploads only the dirty region of each dirty page: individual tiles
-    // while the exact dirty-slot list holds, otherwise the dirty bounding rectangle.
+    // endBatch() chooses transfers from the final contents of each dirty page.
     private byte[][] cpuPixels;      // per-atlas-page pixel data [atlasWidth * atlasHeight]
     private boolean[] dirtyPages;    // tracks which pages were written during batch
     // Exact dirty-slot tracking (per page): fixed-capacity slot list with overflow flag.
@@ -98,6 +97,7 @@ public class PatternAtlas {
     private int[] dirtyMinTileY;
     private int[] dirtyMaxTileX;
     private int[] dirtyMaxTileY;
+    private final ChangedRows[] changedRows = new ChangedRows[MAX_ATLASES];
     private boolean batchMode = false;
     private int batchDepth;
     private byte[] patternUploadScratch;
@@ -114,6 +114,8 @@ public class PatternAtlas {
      * top-left source byte is {@code src[srcOffset]} to texel ({@code x},{@code y}).
      */
     interface AtlasUploadSink {
+        default boolean embedded() { return false; }
+
         void begin(int textureId);
 
         void upload(byte[] src, int srcOffset, int srcStride, int x, int y, int width, int height);
@@ -349,6 +351,7 @@ public class PatternAtlas {
         dirtyMaxTileX = new int[MAX_ATLASES];
         dirtyMaxTileY = new int[MAX_ATLASES];
         for (int i = 0; i < MAX_ATLASES; i++) {
+            changedRows[i] = new ChangedRows();
             clearDirtyState(i);
         }
     }
@@ -369,6 +372,7 @@ public class PatternAtlas {
             Arrays.fill(pages.get(atlasIndex).matchingSamples, null);
         }
         dirtySlotOverflow[atlasIndex] = true;
+        changedRows[atlasIndex].requireRectangle();
         dirtyMinTileX[atlasIndex] = 0;
         dirtyMinTileY[atlasIndex] = 0;
         dirtyMaxTileX[atlasIndex] = tilesPerRow - 1;
@@ -385,6 +389,7 @@ public class PatternAtlas {
         dirtyPages[atlasIndex] = false;
         dirtySlotCounts[atlasIndex] = 0;
         dirtySlotOverflow[atlasIndex] = false;
+        changedRows[atlasIndex].count = 0;
         dirtyMinTileX[atlasIndex] = Integer.MAX_VALUE;
         dirtyMinTileY[atlasIndex] = Integer.MAX_VALUE;
         dirtyMaxTileX[atlasIndex] = -1;
@@ -395,7 +400,8 @@ public class PatternAtlas {
         if (dirtyPages == null || atlasIndex < 0 || atlasIndex >= dirtyPages.length) {
             return;
         }
-        dirtyPages[atlasIndex] = true;
+        noteSubmittedSlot(atlasIndex, slot);
+        changedRows[atlasIndex].include(tileX, tileY);
         // Bounds must keep updating even after the exact slot list overflows so the
         // fallback rectangle always covers the union of every dirty tile.
         if (tileX < dirtyMinTileX[atlasIndex]) {
@@ -410,6 +416,13 @@ public class PatternAtlas {
         if (tileY > dirtyMaxTileY[atlasIndex]) {
             dirtyMaxTileY[atlasIndex] = tileY;
         }
+    }
+
+    // Preserve the original run budget, even when we can skip writing the
+    // mirror. Removing equal tiles from a contiguous run could split one
+    // driver call into many, or move a whole sheet back onto the run path.
+    private void noteSubmittedSlot(int atlasIndex, int slot) {
+        dirtyPages[atlasIndex] = true;
         if (dirtySlotOverflow[atlasIndex]) {
             return;
         }
@@ -436,8 +449,9 @@ public class PatternAtlas {
         }
         if (pattern != null) {
             if (!initialized) invalidateSampleMatch(entry);
-            uploadPattern(pattern, initialized ? entry : null);
-            publishPatternSample(entry, initialized);
+            if (uploadPattern(pattern, initialized ? entry : null)) {
+                publishPatternSample(entry, initialized);
+            }
         } else if (newEmptySlot) {
             // A newly admitted ID must never see the previous owner's pixels.
             byte[] pixels = ensurePatternUploadScratch();
@@ -590,7 +604,7 @@ public class PatternAtlas {
     private void publishPatternSample(Entry entry, boolean upload) {
         scenePatternSamples.put(entry.patternId(), patternUploadScratch);
         if (upload && getTextureId(entry.atlasIndex()) != 0 && pixelsFitSample(patternUploadScratch)) {
-            pages.get(entry.atlasIndex()).matchingSamples[entry.slot()] = entry;
+            pages.get(entry.atlasIndex()).certify(entry);
         }
     }
 
@@ -601,6 +615,29 @@ public class PatternAtlas {
             bits |= pixel;
         }
         return (bits & 0xF0) == 0;
+    }
+
+    // A sheet owner may reuse an exact image only while the same entry
+    // owns the physical slot. Count even a hit towards the batch run budget.
+    boolean resubmitImage(int id, Object image) {
+        if (!batchMode || !initialized || image == null) return false;
+        Entry entry = getEntry(id);
+        if (entry == null) return false;
+        AtlasPage page = pages.get(entry.atlasIndex());
+        if (page.matchingSamples[entry.slot()] != entry || page.pixelVersions == null
+                || page.pixelVersions[entry.slot()] != image) return false;
+        noteSubmittedSlot(entry.atlasIndex(), entry.slot());
+        return true;
+    }
+
+    void rememberImage(int id, Object image) {
+        if (!batchMode || !initialized) return;
+        Entry entry = getEntry(id);
+        if (entry == null) return;
+        AtlasPage page = pages.get(entry.atlasIndex());
+        if (page.matchingSamples[entry.slot()] != entry) return;
+        if (page.pixelVersions == null) page.pixelVersions = new Object[maxSlots];
+        page.pixelVersions[entry.slot()] = image;
     }
 
     private void invalidateSampleMatch(Entry entry) {
@@ -1042,7 +1079,7 @@ public class PatternAtlas {
 
     /**
      * Begin batch mode. Pattern uploads write to a CPU-side buffer only.
-     * Call {@link #endBatch()} to flush everything to the GPU in one call per page.
+     * Call {@link #endBatch()} to flush each changed page under one texture bind.
      */
     public void beginBatch() {
         ensureCpuMirror();
@@ -1052,9 +1089,9 @@ public class PatternAtlas {
 
     /**
      * End batch mode and upload the dirty region of every dirty atlas page to the
-     * GPU: individual 8x8 tile uploads under one texture bind while the exact
-     * dirty-slot list holds (≤{@value #DIRTY_SLOT_TRACK_LIMIT} distinct tiles),
-     * otherwise one upload of the dirty tiles' bounding rectangle.
+     * GPU. Through {@value #DIRTY_SLOT_TRACK_LIMIT} distinct submissions, desktop
+     * uses horizontal runs and GLES may bridge gaps or use the changed rectangle.
+     * Larger batches use one changed rectangle or up to three row spans.
      */
     public void endBatch() {
         if (!batchMode || --batchDepth > 0) {
@@ -1094,6 +1131,10 @@ public class PatternAtlas {
     }
 
     private void flushDirtyPage(int atlasIndex, int textureId) {
+        if (dirtyMaxTileY[atlasIndex] < 0) {
+            clearDirtyState(atlasIndex); // every submitted slot was already current
+            return;
+        }
         byte[] page = cpuPixels[atlasIndex];
         try {
             uploadDirtyPage(atlasIndex, textureId, page);
@@ -1105,47 +1146,137 @@ public class PatternAtlas {
         clearDirtyState(atlasIndex);
     }
 
+    // A large animation publication often touches the source plus one or two
+    // distant copies. Spend at most two extra calls, and only if the average saving is
+    // at least a full 2048-pixel atlas row of eight-pixel tiles (R8).
+    private static final class ChangedRows {
+        private static final int LIMIT = 3;
+        private final int[] y = new int[LIMIT];
+        private final int[] left = new int[LIMIT];
+        private final int[] right = new int[LIMIT];
+        private int count;
+
+        void requireRectangle() {
+            count = LIMIT + 1;
+        }
+
+        void include(int x, int row) {
+            if (count > LIMIT) return;
+            for (int i = 0; i < count; i++) {
+                if (y[i] == row) {
+                    left[i] = Math.min(left[i], x);
+                    right[i] = Math.max(right[i], x);
+                    return;
+                }
+            }
+            if (count == LIMIT) {
+                requireRectangle();
+                return;
+            }
+            y[count] = row;
+            left[count] = right[count] = x;
+            count++;
+        }
+
+        int width(int i) {
+            return (right[i] - left[i] + 1) * TILE_SIZE;
+        }
+
+        boolean worthSplitting(int bytes, int bytesPerCall) {
+            if (count < 2 || count > LIMIT) return false;
+            for (int i = 0; i < count; i++) bytes -= width(i) * TILE_SIZE;
+            return bytes >= (count - 1) * bytesPerCall;
+        }
+    }
+
+    // GLES, 12 paired blocks writing an in-use R8 sheet. One 442,368-byte
+    // upload added 4.7 ms. 16 and 64 calls for the same 10,240 bytes added
+    // 5.2 and 17.8 ms. Approximate 0.30 ms/call + 10 ns/byte in byte units.
+    private static final int GLES_CALL_BYTES = 30_000;
+    private enum Transfers { RUNS, ROWS, RECTANGLE }
+
+    private Transfers embeddedTransfers(int[] slots, int count, int rectangleBytes) {
+        int runs = 1;
+        int rows = 1;
+        int spanTiles = count;
+        for (int i = 1; i < count; i++) {
+            int previous = slots[i - 1];
+            int next = slots[i];
+            if (previous / tilesPerRow != next / tilesPerRow) {
+                rows++;
+                runs++;
+            } else if (next != previous + 1) {
+                runs++;
+                spanTiles += next - previous - 1;
+            }
+        }
+        int runCost = runs * GLES_CALL_BYTES + count * TILE_SIZE * TILE_SIZE;
+        int rowCost = rows * GLES_CALL_BYTES + spanTiles * TILE_SIZE * TILE_SIZE;
+        // Submitted runs may contain unchanged slots. The tighter changed
+        // bounds also suffice because the mirror already holds the final bytes.
+        if (GLES_CALL_BYTES + rectangleBytes < Math.min(runCost, rowCost)) {
+            return Transfers.RECTANGLE;
+        }
+        return rowCost < runCost ? Transfers.ROWS : Transfers.RUNS;
+    }
+
     private void uploadDirtyPage(int atlasIndex, int textureId, byte[] page) {
         uploadSink.begin(textureId);
         try {
+            int x0 = dirtyMinTileX[atlasIndex] * TILE_SIZE;
+            int y0 = dirtyMinTileY[atlasIndex] * TILE_SIZE;
+            int width = (dirtyMaxTileX[atlasIndex] + 1) * TILE_SIZE - x0;
+            int height = (dirtyMaxTileY[atlasIndex] + 1) * TILE_SIZE - y0;
+            boolean embedded = uploadSink.embedded();
             if (!dirtySlotOverflow[atlasIndex]) {
-                // Exact change: upload each horizontal run of dirty tiles under one bind.
-                // Every write is already in the CPU mirror and the runs are disjoint,
-                // so slot order is free; sorting groups adjacent tiles of one row.
-                byte[] tile = ensurePatternUploadScratch();
                 int[] slots = dirtySlots[atlasIndex];
                 int count = dirtySlotCounts[atlasIndex];
                 Arrays.sort(slots, 0, count);
-                for (int i = 0; i < count;) {
-                    int first = slots[i++];
-                    int tileRow = first / tilesPerRow;
-                    int last = first;
-                    while (i < count && slots[i] == last + 1 && slots[i] / tilesPerRow == tileRow) {
-                        last = slots[i++];
-                    }
-                    int pixelX = (first % tilesPerRow) * TILE_SIZE;
-                    int pixelY = tileRow * TILE_SIZE;
-                    if (last == first) {
-                        for (int row = 0; row < TILE_SIZE; row++) {
-                            System.arraycopy(page, (pixelY + row) * atlasWidth + pixelX,
-                                    tile, row * TILE_SIZE, TILE_SIZE);
-                        }
-                        uploadSink.upload(tile, 0, TILE_SIZE, pixelX, pixelY, TILE_SIZE, TILE_SIZE);
-                    } else {
-                        uploadSink.upload(page, pixelY * atlasWidth + pixelX, atlasWidth,
-                                pixelX, pixelY, (last - first + 1) * TILE_SIZE, TILE_SIZE);
-                    }
+                Transfers plan = embedded ? embeddedTransfers(slots, count, width * height) : Transfers.RUNS;
+                if (plan != Transfers.RECTANGLE) {
+                    uploadRuns(page, slots, count, plan == Transfers.ROWS);
+                    return;
                 }
             } else {
-                // Large change: upload the bounding rectangle of all dirty tiles.
-                int x0 = dirtyMinTileX[atlasIndex] * TILE_SIZE;
-                int y0 = dirtyMinTileY[atlasIndex] * TILE_SIZE;
-                int width = (dirtyMaxTileX[atlasIndex] + 1) * TILE_SIZE - x0;
-                int height = (dirtyMaxTileY[atlasIndex] + 1) * TILE_SIZE - y0;
-                uploadSink.upload(page, y0 * atlasWidth + x0, atlasWidth, x0, y0, width, height);
+                ChangedRows rows = changedRows[atlasIndex];
+                if (rows.worthSplitting(width * height, embedded ? GLES_CALL_BYTES : 16 * 1024)) {
+                    for (int i = 0; i < rows.count; i++) {
+                        int x = rows.left[i] * TILE_SIZE;
+                        int y = rows.y[i] * TILE_SIZE;
+                        uploadSink.upload(page, y * atlasWidth + x, atlasWidth,
+                                x, y, rows.width(i), TILE_SIZE);
+                    }
+                    return;
+                }
             }
+            uploadSink.upload(page, y0 * atlasWidth + x0, atlasWidth, x0, y0, width, height);
         } finally {
             uploadSink.end();
+        }
+    }
+
+    private void uploadRuns(byte[] page, int[] slots, int count, boolean joinGaps) {
+        byte[] tile = ensurePatternUploadScratch();
+        for (int i = 0; i < count;) {
+            int first = slots[i++];
+            int tileRow = first / tilesPerRow;
+            int last = first;
+            while (i < count && slots[i] / tilesPerRow == tileRow
+                    && (joinGaps || slots[i] == last + 1)) {
+                last = slots[i++];
+            }
+            int pixelX = (first % tilesPerRow) * TILE_SIZE;
+            int pixelY = tileRow * TILE_SIZE;
+            if (last == first) {
+                for (int row = 0; row < TILE_SIZE; row++) {
+                    System.arraycopy(page, (pixelY + row) * atlasWidth + pixelX,
+                            tile, row * TILE_SIZE, TILE_SIZE);
+                }
+                uploadSink.upload(tile, 0, TILE_SIZE, pixelX, pixelY, TILE_SIZE, TILE_SIZE);
+            } else {
+                uploadSink.upload(page, pixelY * atlasWidth + pixelX, atlasWidth,
+                        pixelX, pixelY, (last - first + 1) * TILE_SIZE, TILE_SIZE);
+            }
         }
     }
 
@@ -1188,7 +1319,7 @@ public class PatternAtlas {
         }
         if (!headless) {
             flushRestoredPage(atlasPage);
-            if (atlasPage.textureId() != 0) matches[entry.slot()] = entry;
+            if (atlasPage.textureId() != 0) atlasPage.certify(entry);
         }
     }
 
@@ -1219,11 +1350,33 @@ public class PatternAtlas {
      * Copies the pattern into {@link #patternUploadScratch} (where callers sample it)
      * and writes it to the entry's slot; a null entry samples CPU art without
      * touching GL (headless or pre-initialization).
+     * Returns false when both the sample and physical slot are already current.
      */
-    void uploadPattern(Pattern pattern, Entry entry) {
+    boolean uploadPattern(Pattern pattern, Entry entry) {
         byte[] patternPixels = ensurePatternUploadScratch();
         pattern.copyInto(patternPixels, 0);
-        if (entry != null) uploadPatternPixels(patternPixels, entry);
+        if (entry != null) {
+            // Only certified slots can skip the write. An untouched slot on a
+            // prepared page may have undefined GL contents despite a zero mirror.
+            if (batchMode && pages.get(entry.atlasIndex()).matchingSamples[entry.slot()] == entry
+                    && matchesTile(entry, patternPixels)) {
+                noteSubmittedSlot(entry.atlasIndex(), entry.slot());
+                return false;
+            }
+            uploadPatternPixels(patternPixels, entry);
+        }
+        return true;
+    }
+
+    private boolean matchesTile(Entry entry, byte[] pixels) {
+        // The packed sample alone loses the high nibble. Compare all eight bits
+        // against the last write, including any still pending in this batch.
+        byte[] page = cpuPixels[entry.atlasIndex()];
+        int dst = (entry.tileY() * atlasWidth + entry.tileX()) * TILE_SIZE;
+        for (int src = 0; src < TILE_SIZE * TILE_SIZE; src += TILE_SIZE, dst += atlasWidth) {
+            if (!Arrays.equals(page, dst, dst + TILE_SIZE, pixels, src, src + TILE_SIZE)) return false;
+        }
+        return true;
     }
 
     private void uploadPatternPixels(byte[] patternPixels, Entry entry) {
@@ -1281,6 +1434,11 @@ public class PatternAtlas {
         private int sessionTexture;
 
         @Override
+        public boolean embedded() {
+            return isEmbedded();
+        }
+
+        @Override
         public void begin(int textureId) {
             sessionTexture = textureId;
             pendingCount = 0;
@@ -1291,7 +1449,7 @@ public class PatternAtlas {
         public void upload(byte[] src, int srcOffset, int srcStride, int x, int y,
                 int width, int height) {
             // A session holds either the exact runs (at most DIRTY_SLOT_TRACK_LIMIT
-            // tiles) or one rectangle inside the page, so a page-sized buffer fits it.
+            // tiles) or disjoint rows or one rectangle, so a page-sized buffer fits it.
             ByteBuffer staging = ensureFullPageUploadBuffer();
             int stagingOffset = staging.position();
             if (srcStride == width) {
@@ -1414,8 +1572,16 @@ public class PatternAtlas {
         // The entry whose ID-keyed sample matches this slot's mirror bytes.
         // At most one alias is certified per slot. Any write clears its certificate.
         private final Entry[] matchingSamples;
+        private Object[] pixelVersions;
         private int nextSlot;
         private final ArrayDeque<Integer> freeSlots = new ArrayDeque<>();
+
+        // A frozen picture or a different upload may certify the same entry
+        // again with new bytes. Never carry over the previous source identity.
+        private void certify(Entry entry) {
+            matchingSamples[entry.slot()] = entry;
+            if (pixelVersions != null) pixelVersions[entry.slot()] = null;
+        }
 
         private AtlasPage(int atlasIndex, int textureId, int maxSlots) {
             this.atlasIndex = atlasIndex;

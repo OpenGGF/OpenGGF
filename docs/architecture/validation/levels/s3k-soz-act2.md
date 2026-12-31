@@ -1232,3 +1232,14 @@ passed all three cases with no skips on `acc9650853` plus these tests.
 This covers the positioned approaches only. Cold starts, other launch
 combinations, cartridge movement and matching pixels require separate
 checks.
+
+## Detached boss art
+
+`loc_7767C` (sonic3k.asm:158871-158881) requests
+`PLC_6D` (sonic3k.asm:200091-200095) to load the ship, explosion and
+capsule when the boss initializes. At 400×224,
+preparing the Sandopolis Act 2 layout during the Sonic and Tails complete
+run changed live patterns in the $500–$57F range on 8aae8b617b. The same
+pass leaves the tiles intact with the probe guard. `TestS3kDormantObjectArt`
+also checks a fresh load and confirms that a live cue can still write.
+This checks pattern ownership, without claiming a visible Sandopolis glitch.

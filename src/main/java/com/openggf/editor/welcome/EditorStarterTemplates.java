@@ -2,6 +2,7 @@ package com.openggf.editor.welcome;
 
 import com.openggf.editor.EditorPlacementIdAllocator;
 import com.openggf.editor.persistence.FullLevelExporter;
+import com.openggf.editor.project.EditorLevelCheck;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectLevel;
 import com.openggf.editor.project.EditorProjectMetadata;
@@ -202,7 +203,7 @@ public final class EditorStarterTemplates {
                 case SKY_PLATFORMS -> ground.islands();
                 default -> { if (!ground.loop()) outcome = ground.hills() ? Outcome.HILLS_NO_LOOP : Outcome.STEPS_NO_LOOP; }
             }
-            placeCourse(document, ground, template, game, maxX + 184);
+            placeCourse(document, ground, template, maxX + 184);
             document.markStartedFromTemplate();
         }
 
@@ -211,12 +212,14 @@ public final class EditorStarterTemplates {
     }
 
     /** The start, the goal and some rings, all just above the ground. */
-    private static void placeCourse(EditorProjectDocument document, StarterGround ground, Template template, GameId game, int goalX) {
+    private static void placeCourse(EditorProjectDocument document, StarterGround ground, Template template, int goalX) {
         MutableLevel level = document.level();
         EditorProjectMetadata metadata = document.metadata();
         document.setMetadata(metadata.withStart(START_X, ground.surface(START_X) - 32));
         var ids = new EditorPlacementIdAllocator(level);
-        placeGoal(level, game, goalX, ground.surface(goalX) - 32, ids.nextObjectId());
+        int goalY = ground.surface(goalX) - 32;
+        level.addObjectSpawn(new ObjectSpawn(goalX, goalY, 0, 0, 0, false, goalY, ids.nextObjectId(),
+                "openggf", EditorLevelCheck.GOAL_SIGN));
         int[] groups = template == Template.SKY_PLATFORMS ? new int[] {200, 472, 696, 920, 1144, 1368} : new int[] {200, 560, 920, 1280};
         int count = template == Template.SKY_PLATFORMS ? 4 : 6;
         for (int from : groups) for (int i = 0; i < count; i++) {
@@ -496,12 +499,6 @@ public final class EditorStarterTemplates {
             }
         }
         return map;
-    }
-
-    private static void placeGoal(MutableLevel level, GameId game, int x, int y, int id) {
-        level.addObjectSpawn(game == GameId.S3K
-                ? new ObjectSpawn(x, y, 0, 0, 0, false, y, id, "openggf", "openggf:authored-goal")
-                : new ObjectSpawn(x, y, 0x0D, 0, 0, false, y, id));
     }
 
     private static FullLevelExporter.ExportMusic exportMusic(MusicReference music) {

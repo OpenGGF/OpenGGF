@@ -1,5 +1,6 @@
 package com.openggf.level.resources;
 
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.data.Rom;
 import com.openggf.data.RomBorrowedViewAccess;
 import com.openggf.data.RomChannel;
@@ -190,6 +191,7 @@ public final class KosinskiModuleQueue
     /** Commit a paired logical admission only after physical validation, before FIFO mutation. */
     <T> T enqueueWithAdmission(Rom rom, int sourceAddress, int destinationVramBytes,
                               java.util.function.Supplier<T> admission) throws IOException {
+        ObjectConstructionContext.requireLiveSubmission();
         if (rom == null) {
             throw new IllegalArgumentException("rom");
         }

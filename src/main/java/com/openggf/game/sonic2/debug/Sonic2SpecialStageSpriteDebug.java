@@ -135,13 +135,6 @@ public class Sonic2SpecialStageSpriteDebug implements SpecialStageDebugProvider 
         return enabled;
     }
 
-    public GraphicsSet getCurrentSet() {
-        return currentSet;
-    }
-
-    public int getCurrentPage() {
-        return currentPage;
-    }
 
     public int getTotalPages() {
         return switch (currentSet) {
@@ -318,16 +311,4 @@ public class Sonic2SpecialStageSpriteDebug implements SpecialStageDebugProvider 
         graphicsManager.flushPatternBatch();
     }
 
-    public String getCurrentLabel() {
-        String setLabel = currentSet.getLabel();
-        int totalPages = getTotalPages();
-
-        if (currentSet == GraphicsSet.SONIC_SPRITES && currentPage < SONIC_PAGE_LABELS.length) {
-            return setLabel + ": " + SONIC_PAGE_LABELS[currentPage];
-        } else if (totalPages > 0) {
-            return setLabel + " (Page " + (currentPage + 1) + "/" + totalPages + ")";
-        } else {
-            return setLabel + " (No data)";
-        }
-    }
 }

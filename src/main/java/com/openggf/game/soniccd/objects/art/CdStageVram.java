@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.art;
 
+import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.level.Pattern;
 import com.openggf.level.resources.PlcParser;
@@ -29,6 +30,7 @@ public final class CdStageVram {
 
     /** Decodes every Nemesis entry of PLC {@code plcId} into its VRAM tiles. */
     public void loadPlc(CdStageImage image, int plcLists, int plcId) throws IOException {
+        ObjectConstructionContext.requireLiveSubmission();
         var definition = PlcParser.parse(image.reader(), plcLists, plcId);
         for (var entry : definition.entries()) {
             byte[] data = image.nemesis(image.offsetOf(entry.romAddr()));
@@ -38,6 +40,7 @@ public final class CdStageVram {
 
     /** Writes uncompressed tile bytes at a VRAM tile index (DMA or VDP data-port writes). */
     public void write(int tileIndex, byte[] data) {
+        ObjectConstructionContext.requireLiveSubmission();
         int count = data.length / Pattern.PATTERN_SIZE_IN_ROM;
         for (int t = 0; t < count && tileIndex + t < TILE_COUNT; t++) {
             tiles[tileIndex + t].fromSegaFormat(Arrays.copyOfRange(data, t * Pattern.PATTERN_SIZE_IN_ROM,

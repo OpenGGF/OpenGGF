@@ -7,6 +7,7 @@ import com.openggf.data.RomManager;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.GameServices;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.render.PatternArt;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.data.compression.EnigmaReader;
@@ -339,13 +340,8 @@ public class LevelSelectDataLoader {
         }
 
         // Cache all patterns with level select pattern base ID
-        int cachedCount = 0;
-        for (int i = 0; i < combinedPatterns.length; i++) {
-            if (combinedPatterns[i] != null) {
-                graphicsManager.cachePatternTexture(combinedPatterns[i], LevelSelectConstants.PATTERN_BASE + i);
-                cachedCount++;
-            }
-        }
+        int cachedCount = PatternArt.cacheSparsePatterns(graphicsManager, combinedPatterns,
+                LevelSelectConstants.PATTERN_BASE);
 
         LOGGER.info("Cached " + cachedCount + " level select patterns to GPU");
         artCached = true;
@@ -377,9 +373,6 @@ public class LevelSelectDataLoader {
         return iconMappingsWidth;
     }
 
-    public int getIconMappingsHeight() {
-        return iconMappingsHeight;
-    }
 
     /**
      * Gets the palette for a specific icon index.
@@ -402,33 +395,7 @@ public class LevelSelectDataLoader {
         return null;
     }
 
-    /**
-     * Gets the combined pattern array.
-     */
-    public Pattern[] getCombinedPatterns() {
-        return combinedPatterns;
-    }
 
-    /**
-     * Gets the level select pics patterns (zone preview icons).
-     */
-    public Pattern[] getLevelSelectPicsPatterns() {
-        return levelSelectPicsPatterns;
-    }
-
-    /**
-     * Gets the pattern offset for level select pics.
-     */
-    public int getLevelSelectPicsOffset() {
-        return LEVEL_SELECT_PICS_OFFSET;
-    }
-
-    /**
-     * Gets the font patterns.
-     */
-    public Pattern[] getFontPatterns() {
-        return fontPatterns;
-    }
 
     /**
      * Gets the pattern offset for font.

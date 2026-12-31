@@ -270,9 +270,6 @@ public class AizEmeraldScatterInstance extends AbstractObjectInstance implements
         return phase;
     }
 
-    public void setPhase(Phase phase) {
-        this.phase = phase;
-    }
 
     public int getXVel() {
         return xVel;

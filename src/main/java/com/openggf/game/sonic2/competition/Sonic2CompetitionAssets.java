@@ -282,7 +282,6 @@ public final class Sonic2CompetitionAssets {
     public Pattern[] backgroundPatterns() { return copyPatterns(backgroundPatterns); }
     public Pattern[] selectPatterns() { return copyPatterns(selectPatterns); }
     public Pattern[] resultsPatterns() { return copyPatterns(resultsPatterns); }
-    public TileMap selectPanel(boolean dimmed) { return dimmed ? dimmedPanel : panel; }
     public TileMap backgroundMap() { return backgroundMap; }
     public TileMap resultMap(ResultScreen screen) { return resultMaps.get(Objects.requireNonNull(screen)); }
 

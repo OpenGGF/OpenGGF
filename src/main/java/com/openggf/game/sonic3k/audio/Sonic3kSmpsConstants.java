@@ -78,20 +78,6 @@ public final class Sonic3kSmpsConstants {
     public static final int Z80_BANK_MASK = 0x7FFF;
 
     // -----------------------------------------------------------------------
-    // Sound RAM and speed shoes
-    // -----------------------------------------------------------------------
-
-    /** Sound RAM start in Z80 address space. */
-    public static final int Z80_SOUND_RAM = 0x1C00;
-
-    /**
-     * Speed shoes register in Z80 RAM.
-     * Writing a non-zero value here speeds up music by updating it multiple
-     * times per frame. Value of 0x08 = 125% speed (standard speed shoes).
-     */
-    public static final int Z80_SPEED_SHOES_REG = 0x1C08;
-
-    // -----------------------------------------------------------------------
     // DPCM delta table (from Pointers.txt, Z80 driver offset 0x1116 in S&K)
     // -----------------------------------------------------------------------
 

@@ -112,13 +112,18 @@ def write_engine_jar(classes, engine):
 
 def compiler_options():
     macos = platform.system() == 'Darwin'
-    # The 7 GiB Mac needs room to finish analysis with all mod members
-    # preserved. Compact headers apply only to the JVM running the compiler.
-    mac_options = ['-Os', '-J-XX:+UseCompactObjectHeaders'] if macos else []
-    heap = os.environ.get('OPENGGF_NATIVE_IMAGE_HEAP', '5632m' if macos else '8g')
-    return [*mac_options, '-J-Xmx' + heap,
-            '-J-XX:-UseParallelGC', '-J-XX:+UseG1GC',
-            '-J-XX:ActiveProcessorCount=3', '--parallelism=2']
+    heap = os.environ.get('OPENGGF_NATIVE_IMAGE_HEAP', '14g' if macos else '8g')
+    options = ['-J-Xmx' + heap, '-J-XX:-UseParallelGC', '-J-XX:ActiveProcessorCount=3', '--parallelism=2']
+    if not macos:
+        return [*options, '-J-XX:+UseG1GC']
+    # The free Mac has 7 GiB and the compiler keeps 5.4 GiB of live data, so
+    # each full collection drags the whole heap through macOS's memory
+    # compressor for minutes. Give garbage somewhere to sit and
+    # collect only the young generation. G1's concurrent marking has the same
+    # cost. The code cache otherwise requests full collections of its own.
+    # These flags change the JVM running the compiler, never the game.
+    return ['-Os', *options, '-J-XX:+UseSerialGC', '-J-Xmn1200m', '-J-XX:+UseCompactObjectHeaders',
+            '-J-XX:SweeperThreshold=100', '-J-XX:MetaspaceSize=1g']
 
 
 def build(graal, classes, dependencies, output, mods=None, compile_image=True):

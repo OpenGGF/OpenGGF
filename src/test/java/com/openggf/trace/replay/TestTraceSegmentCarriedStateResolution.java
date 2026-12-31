@@ -5,17 +5,23 @@ import com.openggf.tests.trace.TraceFixtureRoot;
 import com.openggf.trace.TraceEvent;
 import com.openggf.trace.TraceFixtures;
 import com.openggf.trace.TraceMetadata;
+import com.openggf.trace.TraceRunManifest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.zip.Deflater;
+import java.util.zip.GZIPOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -466,6 +472,57 @@ class TestTraceSegmentCarriedStateResolution {
                 new TraceSegmentCarriedState.ConsumedLayoutRing("seg", 12, 0x0100, 0x0200, 3, "touch"),
                 new TraceSegmentCarriedState.ConsumedLayoutRing("seg", 13, 0x0118, 0x0200, 5, "attract")),
                 TraceSegmentCarriedStateImport.recordedRingConsumptions(dir, "seg"));
+    }
+
+    @Test
+    void reusedAuxObservationsKeepTheirSegmentAndManifestDefaultsSeparate(@TempDir Path dir) throws Exception {
+        Path aux = dir.resolve("aux_state.jsonl.gz");
+        String event = """
+                {"frame":3,"event":"ring_consumed","index":12,"x":"0x0100","y":"0x0200","kind":"touch"}
+                """;
+        gzip(aux, event);
+        var segment = new TraceRunManifest.Segment("one", "level", null, 0, 1, 5, 2, null, null);
+        var revised = new TraceRunManifest.Segment("one", "level", null, 0, 1, 6, 1, null, null);
+        assertEquals(List.of(new TraceSegmentCarriedStateImport.LevelActPhase(0, 5, 1)),
+                TraceSegmentCarriedStateImport.recordedLevelActPhases(dir, segment));
+        assertEquals(List.of(new TraceSegmentCarriedStateImport.LevelActPhase(0, 6, 0)),
+                TraceSegmentCarriedStateImport.recordedLevelActPhases(dir, revised));
+        assertEquals("two", TraceSegmentCarriedStateImport.recordedRingConsumptions(dir, "two")
+                .getFirst().segmentDir());
+        gzip(aux, event.replace("0x0100", "0x0300"));
+        assertEquals(0x300, TraceSegmentCarriedStateImport.recordedRingConsumptions(dir, "one").getFirst().x());
+        Files.writeString(dir.resolve("aux_state.jsonl"), "");
+        assertTrue(TraceSegmentCarriedStateImport.recordedRingConsumptions(dir, "one").isEmpty());
+    }
+
+    @Test
+    void aRecaptureCanKeepItsSizeAndTimestampButChangeItsCounters(@TempDir Path dir) throws Exception {
+        Path physics = dir.resolve("physics.csv.gz");
+        String csv = "vblank_counter,extra,gameplay_frame_counter\n 0100 ,x, 0001 \n0101,y,0002\n";
+        gzip(physics, csv);
+        var modified = Files.getLastModifiedTime(physics);
+        long size = Files.size(physics);
+        assertEquals(new TraceSegmentCarriedStateImport.LevelLoopCounter(1, 0x100, 0, 2, false),
+                TraceSegmentCarriedStateImport.recordedLevelLoopCounter(dir));
+        gzip(physics, csv.replace("0002", "0003"));
+        Files.setLastModifiedTime(physics, modified);
+        assertEquals(size, Files.size(physics));
+        assertEquals(3, TraceSegmentCarriedStateImport.recordedLevelLoopCounter(dir).openEpochMax());
+        gzip(physics, csv.replace("0002", "oops"));
+        assertThrows(NumberFormatException.class, () -> TraceSegmentCarriedStateImport.recordedLevelLoopCounter(dir));
+    }
+
+    private static void gzip(Path file, String content) throws IOException {
+        // Stored blocks keep equally long replacements the same size on any zlib version.
+        class StoredGzip extends GZIPOutputStream {
+            StoredGzip() throws IOException {
+                super(Files.newOutputStream(file));
+                def.setLevel(Deflater.NO_COMPRESSION);
+            }
+        }
+        try (var out = new StoredGzip()) {
+            out.write(content.getBytes(StandardCharsets.UTF_8));
+        }
     }
 
     @Test

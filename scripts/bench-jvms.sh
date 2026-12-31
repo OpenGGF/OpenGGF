@@ -77,7 +77,7 @@ cd "$REPO_ROOT"
 # --- one jar, shared by every runtime ---------------------------------------
 if [[ $SKIP_BUILD -eq 0 ]]; then
     echo "== building jar =="
-    mvn -q package -DskipTests
+    mvn -q package -Dmaven.test.skip=true
 fi
 
 shopt -s nullglob

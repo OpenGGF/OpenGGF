@@ -1,6 +1,7 @@
 package com.openggf.game.menu;
 
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.level.Pattern;
 
 import java.util.Objects;
@@ -70,17 +71,22 @@ public class MenuBackgroundAnimator {
             return;
         }
 
-        for (int i = 0; i < TILES_PER_FRAME; i++) {
-            int srcIndex = tileId + i;
-            int destIndex = DEST_TILE_OFFSET + i;
-            if (srcIndex < 0 || srcIndex >= patterns.length) {
-                continue;
+        boolean batch = PatternAtlasInternalAccess.beginEmbeddedBatch(graphicsManager);
+        try {
+            for (int i = 0; i < TILES_PER_FRAME; i++) {
+                int srcIndex = tileId + i;
+                int destIndex = DEST_TILE_OFFSET + i;
+                if (srcIndex < 0 || srcIndex >= patterns.length) {
+                    continue;
+                }
+                Pattern source = patterns[srcIndex];
+                if (source == null) {
+                    continue;
+                }
+                graphicsManager.updatePatternTexture(source, patternBase + destIndex);
             }
-            Pattern source = patterns[srcIndex];
-            if (source == null) {
-                continue;
-            }
-            graphicsManager.updatePatternTexture(source, patternBase + destIndex);
+        } finally {
+            if (batch) graphicsManager.endPatternAtlasBatch();
         }
     }
 }

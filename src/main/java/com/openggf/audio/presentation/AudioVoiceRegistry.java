@@ -423,6 +423,21 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
         }
         ResolvedSmpsSfxSource source = Objects.requireNonNull(
                 command, "command").source();
+        // A replacement always retires the previous loop, even if a jingle blocks
+        // the incoming cue. No host sequencer or channel is displaced.
+        if (command.sample() != null) {
+            var pcm = dependencyResolver.resolvePcm(command.sample().snapshot().assetId());
+            String slot = Objects.requireNonNull(pcm.effectSlot(), "sampled effect slot");
+            for (int i = 0; i < sampleSfxCount; i++) {
+                var previous = sampleSfx[i];
+                if (slot.equals(previous.effectSlot())) {
+                    // A stop ends only the held sound. Landing must not cut a release short.
+                    if (pcm.sourceFrames() > 0 || previous.looping()) removeVoiceById(previous.voiceId());
+                    break;
+                }
+            }
+            if (pcm.sourceFrames() == 0) return null;
+        }
         SmpsSfxInstantiation.Admission admission =
                 sfxInstantiation.evaluateAdmission(source, null);
         if (!admission.result().accepted()) {
@@ -444,6 +459,11 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
                     sfxInstantiation.rejectedAdmission(admission,
                             SmpsRequestAdmissionPolicy.RejectionReason
                                     .BLOCKED));
+            return null;
+        }
+        if (command.sample() != null) {
+            admitSampleSfx(command.sample());
+            observeAdmissionQuarantined(admission);
             return null;
         }
         com.openggf.audio.session.PreparedSmpsSfxProgram program;
@@ -1708,6 +1728,9 @@ public final class AudioVoiceRegistry implements PresentationVoiceSource {
     }
 
     private void insertSampleSorted(SampleBackedVoice voice) {
+        if (voice.effectSlot() != null && smpsSession != null) {
+            voice.followPause(smpsSession::nativePauseBlocksDirectRequests);
+        }
         int insertion = sampleSfxCount;
         while (insertion > 0
                 && sampleSfx[insertion - 1].voiceId() > voice.voiceId()) {

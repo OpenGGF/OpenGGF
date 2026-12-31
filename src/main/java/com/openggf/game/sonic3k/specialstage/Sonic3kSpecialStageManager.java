@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.specialstage;
 
 import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
+import com.openggf.data.Rom;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.difficulty.BlueSphereLayoutPolicy;
 import com.openggf.game.sonic3k.difficulty.S3kDifficultyRules;
@@ -15,6 +16,7 @@ import com.openggf.game.internal.NativeLevelLoadPhaseAdmission;
 import com.openggf.game.internal.NativeLevelLoadPhaseAdmission.PreparedPhase;
 import com.openggf.game.internal.NativeSpecialStageStartup;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic3k.Sonic3kCartridgePolicy;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
@@ -217,10 +219,10 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
      * touches) does not advance. Two ROM waits stack back to back after the
      * boot's pre-call:
      * <ul>
-     *   <li>{@code Pal_FadeFromWhite} (sonic3k.asm:10771, routine at
-     *       5139-5150): {@code moveq #$15,d4 / dbf d4,loc_3C8E} runs 22
-     *       {@code Wait_VSync} iterations, calling only palette-fade helpers
-     *       -- no {@code Process_Sprites}.</li>
+     *   <li>{@code loc_8454} (sonic3k.asm:10750-10771) calls
+     *       {@code Pal_FadeFromWhite} (sonic3k.asm:5171-5182). Its
+     *       {@code move.w #$15,d4 / dbf d4,loc_3C8E} runs 22 waits with
+     *       palette and Nemesis queue work but no {@code Process_Sprites}.</li>
      *   <li>{@code loc_84C2}'s own leading {@code Wait_VSync}
      *       (sonic3k.asm:10777) before ITS first {@code Process_Sprites}
      *       call (sonic3k.asm:10780) -- one more real frame with no object
@@ -248,9 +250,9 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     /**
      * Remaining real, input-polled frames the ROM spends in the special
      * stage's ENTRY fade, before any special-stage state exists at all.
-     * {@code SpecialStage} (sonic3k.asm:10621) opens with
-     * {@code bsr.w Pal_FadeToWhite} (sonic3k.asm:10627); that routine
-     * (sonic3k.asm:5264-5274) is {@code move.w #$15,d4 / ... bsr.w Wait_VSync
+     * {@code SpecialStage} (sonic3k.asm:10621-10627) opens with a call to
+     * {@code Pal_FadeToWhite} (sonic3k.asm:5264-5274). Its
+     * {@code move.w #$15,d4 / ... bsr.w Wait_VSync
      * ... dbf d4,loc_3D3A}, so it blocks for 22 real frames calling only the
      * palette helpers -- no {@code Process_Sprites}, and
      * {@code Special_stage_rate} / {@code Special_stage_rate_timer} are not
@@ -365,11 +367,12 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
             if (blueSpheresStage != null || !Sonic3kSpecialStageRomOffsets.areOffsetsVerified()) {
                 throw new IllegalStateException("SpecialStage startup requires cartridge-backed stage data");
             }
-            var rom = com.openggf.data.RomByteReader.fromRom(GameServices.rom().getRom());
+            Rom cartridge = GameServices.rom().getRom();
+            var rom = com.openggf.data.RomByteReader.fromRom(cartridge);
             // SpecialStage (sonic3k.asm:10628-10761), from the mask through the first wait request.
             var inputs = NativeLevelLoadInputs.fromRom(rom,
                     List.of(new NativeLevelLoadInputs.RegionSelection(0x81E8, 0x8490 - 0x81E8)),
-                    List.of(currentStage & 7, superEmeraldMode || currentStage >= 8 ? 1 : 0,
+                    List.of(currentStage & 7, usesSkLayoutBank(cartridge) ? 1 : 0,
                             playerCharacter.ordinal()));
             startupPending = new PreparedPhase(++startupOrdinal, 1,
                     NativeLevelLoadPhaseAdmission.Phase.SPECIAL_STAGE_SETUP, inputs);
@@ -482,6 +485,13 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
     /** Pattern ID base for special stage art (avoids conflicts with level patterns). */
     private static final int SS_PATTERN_BASE = PatternAtlasRange.SPECIAL_STAGE_PLAYFIELD.base();
 
+    private boolean usesSkLayoutBank(Rom cartridge) {
+        // sub_85B0 (sonic3k.asm:10845-10865), loc_8630 (sonic3k.asm:10893-10906):
+        // SK_alone_flag selects the local layouts even for an ordinary Chaos reward.
+        // HPZ sets SK_special_stage_flag. Legacy indices 8-15 also request that bank.
+        return superEmeraldMode || currentStage >= 8 || Sonic3kCartridgePolicy.isStandaloneSk(cartridge);
+    }
+
     /**
      * Load all ROM data: layouts, art, palettes, perspective maps.
      * Caches decompressed patterns into the graphics atlas.
@@ -491,32 +501,30 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         renderer.setPlayerProjectionScalars(dataLoader.getScalarTable());
         GraphicsManager gm = GameServices.graphics();
 
-        // sub_85B0 / loc_85E4 (skdisasm 044fa46:10845-10904): SK_special_stage_flag
-        // selects the S&K bank independently of Current_special_stage. HPZ pedestals
-        // carry that flag in the Super Emerald reward; legacy indices 8-15 also
-        // explicitly request the S&K bank. Either bank is indexed by the low three bits.
-        com.openggf.data.Rom rom = GameServices.rom().getRom();
+        Rom rom = GameServices.rom().getRom();
+        boolean skBank = blueSpheresStage == null && usesSkLayoutBank(rom);
         renderer.setSphereMappingData(rom.readBytes(Sonic3kSpecialStageRomOffsets.MAP_SPHERE,
                 Sonic3kSpecialStageRomOffsets.MAP_SPHERE_SIZE));
         byte[] stageData;
         if (blueSpheresStage != null) {
             // sub_85B0: tst.b Blue_spheres_stage_flag / bne loc_86C8.
             stageData = blueSpheresStage.layout();
-        } else if (!superEmeraldMode && currentStage < 8) {
+        } else if (!skBank) {
             // S3 layouts
             long layoutAddr = Sonic3kSpecialStageRomOffsets.LAYOUT_S3_STAGE_1
                     + (long) currentStage * Sonic3kSpecialStageRomOffsets.LAYOUT_STAGE_SIZE;
             stageData = rom.readBytes(layoutAddr,
                     Sonic3kSpecialStageRomOffsets.LAYOUT_STAGE_SIZE);
         } else {
-            // SK layouts (Kosinski compressed)
-            byte[] skCompressed = dataLoader.getCompressedLayoutSet(0);
+            // SSLayoutOffs_RAM (sonic3k.asm:10832-10840) indexes decompressed Set 1.
+            byte[] layouts = dataLoader.getCompressedLayoutSet(0);
             int skStage = currentStage & 7;
             int offset = skStage * Sonic3kSpecialStageRomOffsets.LAYOUT_STAGE_SIZE;
             stageData = new byte[Sonic3kSpecialStageRomOffsets.LAYOUT_STAGE_SIZE];
-            if (offset + stageData.length <= skCompressed.length) {
-                System.arraycopy(skCompressed, offset, stageData, 0, stageData.length);
+            if (offset + stageData.length > layouts.length) {
+                throw new IOException("S&K special stage layout missing for index " + skStage);
             }
+            System.arraycopy(layouts, offset, stageData, 0, stageData.length);
         }
         // Creator layout services belong to the admitted world, not bootstrap state.
         var world = SessionManager.getCurrentWorldSession();
@@ -741,11 +749,8 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         // Scalars are used by the 3D projection system
 
         // Load and apply palettes to the graphics manager
-        // In the combined S3K ROM, SK_alone_flag=0 and SK_special_stage_flag=0
-        // for the first playthrough (chaos emeralds), so use S3 palettes (skMode=false).
-        // skMode=true would be for S&K standalone or super emerald stages.
-        // Use SK palettes for Super Emerald stages and stages 8+ (S&K layout set)
-        boolean skPalettes = superEmeraldMode || currentStage >= 8;
+        // loc_86A2 (sonic3k.asm:10938-10942) applies the same bank decision to the palette.
+        boolean skPalettes = skBank;
         int paletteIndex = currentStage & 7;
         if (blueSpheresStage != null) {
             // loc_8798: Blue_spheres_current_stage+2 bits 0-2 pick the palette
@@ -894,11 +899,11 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         player.update(frameHeldButtons, framePressedButtons);
 
         // Grid collision is the TAIL of the movement routine, not a separate
-        // later pass: the ROM's per-frame player routine loc_903E calls
-        // sub_9580 (sonic3k.asm:11503) which moves the player and then falls
-        // into its own jump gate -- tst.b (Special_stage_jumping).w / bmi.s
-        // locret_972C (sonic3k.asm:12110-12111) -- before bsr.s sub_972E
-        // (sonic3k.asm:12114), the cell-collision routine. Only AFTERWARDS,
+        // later pass. At loc_907E (sonic3k.asm:11502-11503) the player calls
+        // sub_9580 (sonic3k.asm:11950), which moves the player and falls
+        // into its own jump gate. At loc_9704 (sonic3k.asm:12101-12116) a
+        // negative Special_stage_jumping skips the call to sub_972E.
+        // Only AFTERWARDS,
         // at loc_911E (sonic3k.asm:11556-11563), does the jump physics land
         // the player and write 0 to Special_stage_jumping.
         //
@@ -1122,7 +1127,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
      * <p>The cell check is also the LAST thing sub_9580 does, so every earlier
      * exit from that routine suppresses it for the frame -- the fade-out
      * rotation's {@code rts} (sonic3k.asm:11958), the mid-turn
-     * {@code bne.w locret_972C} (sonic3k.asm:11985), and the bumper's
+     * branch at {@code loc_95BE} (sonic3k.asm:11974-11985), and the bumper's
      * different-cell unlock {@code rts} (loc_96CE, sonic3k.asm:12075).
      * {@link Sonic3kSpecialStagePlayer#reachedCellCheck()} reports whether the
      * routine got that far.

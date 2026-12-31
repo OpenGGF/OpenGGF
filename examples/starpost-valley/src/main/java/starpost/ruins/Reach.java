@@ -3,7 +3,6 @@ package starpost.ruins;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import starpost.valley.Ground;
 
 /**
  * Where a player can get to in a chamber, found by playing it: from every standing spot reached

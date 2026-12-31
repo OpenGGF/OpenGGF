@@ -6,6 +6,13 @@ the PreLevel bank. The one-time timer restore on the destination event
 removes 39 extra tally frames. Check Tails’ platform edge against the native
 sprite width, separately from the solid width.
 
+A 528 Native checkpoint probe (30 December 2026) advanced the boss special
+event with the player kept ahead of the camera. The mask remained through
+all 45 stationary updates, cleared on the first moving update and stayed
+clear through 341 scrolling updates. The event restored the lower bound
+at `$A00`. This checks the mask geometry independently of platform traversal
+and the full fight.
+
 Routine selection update (2026-10-27): the reviewed full configuration products
 and long cold-campaign qualifications in the [local budget record](../../research/2026-10-27-local-validation-cost.md#thirty-minute-local-command-target)
 now require explicit `exhaustive-audit`. Short real contact, lifecycle and
@@ -46,6 +53,17 @@ Placement baseline (`TestS3kLrzPlacementCensus`): 35 placed objects, of which **
 `PlaceholderObjectInstance`** (8 before the September 22 platform work); 52 live rings (53 records minus the
 leading `(0,0)` sentinel). The end boss, capsule, `StartNewLevel`, dome platform and Death Egg sprite are
 event-spawned and are not in the placement list.
+
+## Native widescreen checkpoint return (2026-12-28)
+
+`TestLrzBossBonusReturn` starts Sonic with Tails and Knuckles at the boss
+checkpoint with 50 rings and a 352-pixel Native picture. It jumps into the
+stars, lets Sonic fall out of Gumball and checks the checkpoint, team and
+camera when play resumes. `LRZ3_ScreenInit` (sonic3k.asm:119356-119388) puts
+the camera at `($920,$2F0)` beyond the opening autoscroll. The return title
+card needs all four module slots. An offscreen preview of the opening
+controller must leave them alone. This positioned test covers the return
+only. The cold route and native timing gaps below remain separate.
 
 ## Boss Rush departure (2026-12-14)
 

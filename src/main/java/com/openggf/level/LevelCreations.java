@@ -1,11 +1,27 @@
 package com.openggf.level;
 
+import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.creation.CreationArt;
 import com.openggf.level.objects.creation.CreationLibrary;
 
 /** Engine access to a level's immutable library and its derived presentation cache. */
 public final class LevelCreations {
     private LevelCreations() { }
+
+    static void releaseIfReplaced(Level current, Level next) {
+        if (current != next && current instanceof AbstractLevel previous) {
+            previous.releaseCreationArt();
+            previous.releaseLooks();
+        }
+    }
+
+    /** Reserve private rows before any pass computes palette texture coordinates. */
+    static void prepareForDraw(Level level, GraphicsManager graphics) {
+        if (level instanceof AbstractLevel base && !base.creations().isEmpty() && graphics.isGlInitialized()) {
+            base.creationArt().prepare(graphics);
+        }
+    }
+
     public static com.openggf.level.objects.creation.LookSet looks(Level level) {
         return level instanceof AbstractLevel base ? base.looks : com.openggf.level.objects.creation.LookSet.EMPTY;
     }

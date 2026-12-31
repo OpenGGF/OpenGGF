@@ -64,8 +64,6 @@ public class Sonic1SpikedBallChainObjectInstance extends AbstractObjectInstance
     // Display priority: move.b #4,obPriority(a0)
     private static final int DISPLAY_PRIORITY = 4;
 
-    // obActWid: move.b #8,obActWid(a0)
-    private static final int HALF_WIDTH = 8;
 
     // SYZ collision type: move.b #$98,obColType(a0)
     // All chain elements hurt in SYZ — HURT ($80) + size index $18

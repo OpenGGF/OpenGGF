@@ -63,6 +63,16 @@ class CitationPolicyTest(unittest.TestCase):
         path.write_text('// Obj_A (game.asm:10-12)\n// Obj_A (game.asm:5-7)\n')
         self.assertEqual(self.policy().returncode, 0)
 
+    def test_inherited_stale_label_after_unrelated_files_and_a_quoted_name(self):
+        self.fx.write('docs/A.md', 'Only a listing.lst:400 and no assembly reference.\n')
+        self.fx.write('docs/B.md', 'No prior filename. A bare :100 has no meaning here.\n')
+        name = 'docs/with\nlinebreak.md' if os.name == 'posix' else 'docs/with space.md'
+        self.fx.write(name, 'game.asm:10\nObj_A (:5)\n')
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            result = dc.main(['--repo', str(self.fx.sup), 'check-staged'])
+        self.assertEqual(1, result)
+        self.assertIn(name + ': stale/out-of-range citations increased 0 -> 1', err.getvalue())
+
     def test_out_of_range_new_file_and_per_file_budget(self):
         self.fx.write('src/main/java/A.java', '// Obj_A (game.asm:5-7)\n')
         git(self.fx.sup, 'commit', '-qm', 'existing debt')

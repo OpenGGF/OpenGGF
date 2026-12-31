@@ -1,13 +1,20 @@
 package com.openggf.game.recording;
 
-import com.openggf.serialization.EngineMappers;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.databind.ObjectWriter;
+import com.fasterxml.jackson.databind.SequenceWriter;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.openggf.control.InputActionMasks;
+import com.openggf.serialization.EngineMappers;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
+import java.io.BufferedOutputStream;
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.io.StringWriter;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -27,7 +34,10 @@ public final class UserRecordingWriter {
             "#P1 Up|P1 Down|P1 Left|P1 Right|P1 Start|P1 A|P1 B|P1 C|P1 X|P1 Y|P1 Z|"
                     + "#P2 Up|P2 Down|P2 Left|P2 Right|P2 Start|P2 A|P2 B|P2 C|P2 X|P2 Y|P2 Z|";
 
-    private static final ObjectMapper SIDECAR_MAPPER = EngineMappers.json();
+    private static final ObjectWriter SIDECAR_WRITER = EngineMappers.json().writerFor(DesyncLiteFrame.class)
+            .without(JsonGenerator.Feature.AUTO_CLOSE_TARGET)
+            .without(SerializationFeature.FLUSH_AFTER_WRITE_VALUE)
+            .withRootValueSeparator("\n");
 
     private UserRecordingWriter() {
     }
@@ -66,7 +76,10 @@ public final class UserRecordingWriter {
                     "Manifest frameCount " + manifest.frameCount() + " does not match input count " + inputs.size());
         }
         for (int i = 0; i < inputs.size(); i++) {
-            RecordedFrameInput input = Objects.requireNonNull(inputs.get(i), "inputs[" + i + "]");
+            RecordedFrameInput input = inputs.get(i);
+            if (input == null) {
+                throw new NullPointerException("inputs[" + i + "]");
+            }
             if (input.frame() != i) {
                 throw new IllegalArgumentException(
                         "Input frame " + input.frame() + " at index " + i + " does not match timeline");
@@ -79,7 +92,10 @@ public final class UserRecordingWriter {
                     + " does not match input count " + inputs.size());
         }
         for (int i = 0; i < sidecarFrames.size(); i++) {
-            DesyncLiteFrame sidecarFrame = Objects.requireNonNull(sidecarFrames.get(i), "sidecarFrames[" + i + "]");
+            DesyncLiteFrame sidecarFrame = sidecarFrames.get(i);
+            if (sidecarFrame == null) {
+                throw new NullPointerException("sidecarFrames[" + i + "]");
+            }
             if (sidecarFrame.frame() != i) {
                 throw new IllegalArgumentException(
                         "Sidecar frame " + sidecarFrame.frame() + " at index " + i + " does not match timeline");
@@ -106,12 +122,12 @@ public final class UserRecordingWriter {
 
     private static void writeZip(Path tmp, UserRecordingManifest manifest, List<RecordedFrameInput> inputs,
             List<DesyncLiteFrame> sidecarFrames) throws IOException {
-        try (OutputStream out = Files.newOutputStream(tmp);
+        try (OutputStream out = new BufferedOutputStream(Files.newOutputStream(tmp));
                 ZipOutputStream zip = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
             writeEntry(zip, "Header.txt", header(manifest));
-            writeEntry(zip, "Input Log.txt", inputLog(inputs));
+            writeInputLogEntry(zip, inputs);
             writeEntry(zip, "OpenGGF/manifest.json", UserRecordingJson.writeManifest(manifest));
-            writeEntry(zip, "OpenGGF/desync-lite.jsonl", sidecarJsonl(sidecarFrames));
+            writeSidecarEntry(zip, sidecarFrames);
         }
     }
 
@@ -129,70 +145,68 @@ public final class UserRecordingWriter {
      * recordings produce byte-identical frame lines.
      */
     public static String inputLogText(List<RecordedFrameInput> inputs) {
-        return inputLog(Objects.requireNonNull(inputs, "inputs"));
+        Objects.requireNonNull(inputs, "inputs");
+        StringWriter text = new StringWriter();
+        try {
+            writeInputLog(text, inputs);
+        } catch (IOException impossible) {
+            throw new AssertionError("StringWriter failed", impossible);
+        }
+        return text.toString();
     }
 
-    private static String inputLog(List<RecordedFrameInput> inputs) {
-        StringBuilder builder = new StringBuilder();
-        builder.append("[Input]\n");
-        // Keep the original byte-for-byte log layout unless a row needs the extra columns.
-        boolean six = inputs.stream().anyMatch(row ->
-                ((row.p1ActionMask() | row.p2ActionMask()) & InputActionMasks.ACTION_XYZ) != 0);
-        builder.append("LogKey:").append(six ? SIX_BUTTON_LOG_KEY : LOG_KEY).append('\n');
+    private static void writeInputLogEntry(ZipOutputStream zip, List<RecordedFrameInput> inputs) throws IOException {
+        zip.putNextEntry(new ZipEntry("Input Log.txt"));
+        Writer log = new BufferedWriter(new OutputStreamWriter(zip, StandardCharsets.UTF_8));
+        writeInputLog(log, inputs);
+        log.flush(); // Closing the writer would close the archive.
+        zip.closeEntry();
+    }
+
+    private static void writeInputLog(Writer out, List<RecordedFrameInput> inputs) throws IOException {
+        // Preserve the original log format unless a frame needs the extra columns.
+        boolean six = inputs.stream().anyMatch(input ->
+                ((input.p1ActionMask() | input.p2ActionMask()) & InputActionMasks.ACTION_XYZ) != 0);
+        out.write("[Input]\nLogKey:" + (six ? SIX_BUTTON_LOG_KEY : LOG_KEY) + "\n");
+        char[] row = (six ? "|...........|...........|\n" : "|........|........|\n").toCharArray();
+        int p2 = six ? 13 : 10;
         for (RecordedFrameInput input : inputs) {
-            builder.append('|')
-                    .append(controllerField(input.p1InputMask(), input.p1ActionMask(), input.p1Start(), six))
-                    .append('|')
-                    .append(controllerField(input.p2InputMask(), input.p2ActionMask(), input.p2Start(), six))
-                    .append('|')
-                    .append('\n');
+            controllerField(row, 1, input.p1InputMask(), input.p1ActionMask(), input.p1Start(), six);
+            controllerField(row, p2, input.p2InputMask(), input.p2ActionMask(), input.p2Start(), six);
+            out.write(row);
         }
-        builder.append("[/Input]\n");
-        return builder.toString();
+        out.write("[/Input]\n");
     }
 
-    private static String controllerField(int inputMask, int actionMask, boolean start, boolean six) {
-        char[] field = (six ? "..........." : "........").toCharArray();
-        if ((inputMask & AbstractPlayableSprite.INPUT_UP) != 0) {
-            field[0] = 'U';
-        }
-        if ((inputMask & AbstractPlayableSprite.INPUT_DOWN) != 0) {
-            field[1] = 'D';
-        }
-        if ((inputMask & AbstractPlayableSprite.INPUT_LEFT) != 0) {
-            field[2] = 'L';
-        }
-        if ((inputMask & AbstractPlayableSprite.INPUT_RIGHT) != 0) {
-            field[3] = 'R';
-        }
-        if (start) {
-            field[4] = 'S';
-        }
-        boolean hasExplicitJump = InputActionMasks.hasNativeAction(actionMask);
-        if ((actionMask & InputActionMasks.ACTION_A) != 0
-                || (!hasExplicitJump && (inputMask & AbstractPlayableSprite.INPUT_JUMP) != 0)) {
-            field[5] = 'A';
-        }
-        if ((actionMask & InputActionMasks.ACTION_B) != 0) {
-            field[6] = 'B';
-        }
-        if ((actionMask & InputActionMasks.ACTION_C) != 0) {
-            field[7] = 'C';
-        }
+    private static void controllerField(char[] row, int offset, int inputMask, int actionMask,
+                                        boolean start, boolean six) {
+        row[offset] = (inputMask & AbstractPlayableSprite.INPUT_UP) != 0 ? 'U' : '.';
+        row[offset + 1] = (inputMask & AbstractPlayableSprite.INPUT_DOWN) != 0 ? 'D' : '.';
+        row[offset + 2] = (inputMask & AbstractPlayableSprite.INPUT_LEFT) != 0 ? 'L' : '.';
+        row[offset + 3] = (inputMask & AbstractPlayableSprite.INPUT_RIGHT) != 0 ? 'R' : '.';
+        row[offset + 4] = start ? 'S' : '.';
+        boolean implicitA = !InputActionMasks.hasNativeAction(actionMask)
+                && (inputMask & AbstractPlayableSprite.INPUT_JUMP) != 0;
+        row[offset + 5] = (actionMask & InputActionMasks.ACTION_A) != 0 || implicitA ? 'A' : '.';
+        row[offset + 6] = (actionMask & InputActionMasks.ACTION_B) != 0 ? 'B' : '.';
+        row[offset + 7] = (actionMask & InputActionMasks.ACTION_C) != 0 ? 'C' : '.';
         if (six) {
-            if ((actionMask & InputActionMasks.ACTION_X) != 0) field[8] = 'X';
-            if ((actionMask & InputActionMasks.ACTION_Y) != 0) field[9] = 'Y';
-            if ((actionMask & InputActionMasks.ACTION_Z) != 0) field[10] = 'Z';
+            row[offset + 8] = (actionMask & InputActionMasks.ACTION_X) != 0 ? 'X' : '.';
+            row[offset + 9] = (actionMask & InputActionMasks.ACTION_Y) != 0 ? 'Y' : '.';
+            row[offset + 10] = (actionMask & InputActionMasks.ACTION_Z) != 0 ? 'Z' : '.';
         }
-        return new String(field);
     }
 
-    private static String sidecarJsonl(List<DesyncLiteFrame> sidecarFrames) throws IOException {
-        StringBuilder builder = new StringBuilder();
-        for (DesyncLiteFrame frame : sidecarFrames) {
-            builder.append(SIDECAR_MAPPER.writeValueAsString(frame)).append('\n');
+    private static void writeSidecarEntry(ZipOutputStream zip, List<DesyncLiteFrame> frames) throws IOException {
+        zip.putNextEntry(new ZipEntry("OpenGGF/desync-lite.jsonl"));
+        try (SequenceWriter json = SIDECAR_WRITER.writeValues(zip)) {
+            json.writeAll(frames);
         }
-        return builder.toString();
+        // Jackson separates adjacent roots. JSONL also terminates the final row.
+        if (!frames.isEmpty()) {
+            zip.write('\n');
+        }
+        zip.closeEntry();
     }
 
     private static void writeEntry(ZipOutputStream zip, String name, String content) throws IOException {

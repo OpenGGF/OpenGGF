@@ -15847,10 +15847,10 @@
       "reviewed": false
     }
   },
-  "settings.key.audio_hub_music_enabled.help": "Spielt das Titelthema des gewählten Spiels leise im Hub ab.",
+  "settings.key.audio_hub_music_enabled.help": "Musik aus dem ausgewählten Spiel im Hub leise in Endlosschleife abspielen.",
   "@settings.key.audio_hub_music_enabled.help": {
     "x-openggf": {
-      "sourceHash": "d40d21330d65c64adb53d44135aed30472d3c4961a805436bcce1727b4be974b",
+      "sourceHash": "c96662798b164b18a4787cc46fa0a6d14a8030d7b7707e580663887b475c100b",
       "origin": "claude-haiku-5-5",
       "reviewed": false
     }
@@ -33863,14 +33863,6 @@
       "reviewed": false
     }
   },
-  "menu.mods.discover.extras": "Nach dem Aktivieren Extras öffnen.",
-  "@menu.mods.discover.extras": {
-    "x-openggf": {
-      "sourceHash": "1f4b2564161691f38d57094dbb4a3013012f5997801380bda7e14ffc4363e970",
-      "origin": "gemini-4-neon",
-      "reviewed": false
-    }
-  },
   "menu.mods.discover.manage": "In Mods zeigen",
   "@menu.mods.discover.manage": {
     "x-openggf": {
@@ -46374,6 +46366,358 @@
     "x-openggf": {
       "origin": "claude-opus-5-6",
       "sourceHash": "c6eb2bcb6b50d13d1610cef8ad9af1d471453a64b0a394558e8d5ad992fa8bc8",
+      "reviewed": false
+    }
+  },
+  "hub.library.title": "Alle Karten",
+  "@hub.library.title": {
+    "x-openggf": {
+      "sourceHash": "b67ed18a00c55523b6229ec71d404b1b07e4c2948deb172f0dddeec0b4118936",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.all": "Alle",
+  "@hub.library.all": {
+    "x-openggf": {
+      "sourceHash": "7d855c041c08674676e7ff0d381fd97523cb4c5980f48cada67f24d1ee42add8",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.empty": "Keine Karten",
+  "@hub.library.empty": {
+    "x-openggf": {
+      "sourceHash": "48e79a9916e85c3aa9ce092dcb5fb6b1929465b618333e2d5f6719a8fa193c98",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.pin": "Anheften",
+  "@hub.library.pin": {
+    "x-openggf": {
+      "sourceHash": "d1333ee1b3dcc6b70f4daf7fe7b233701ae4c6d6375e346d10efabf2a9b74522",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.kept": "Karte lösen",
+  "@hub.library.kept": {
+    "x-openggf": {
+      "sourceHash": "0866c66237038fff5c2dcdbfe17bdf9cc7a9a92f1d8f1e603c372a11be47d8ae",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.unkept": "Karte anheften",
+  "@hub.library.unkept": {
+    "x-openggf": {
+      "sourceHash": "5536073a93a2affc342924dd1f5db2279cd2f8a04ac847af3bab2fb7392959d2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.range": "{first}–{last} von {total}",
+  "@hub.library.range": {
+    "x-openggf": {
+      "sourceHash": "3bd3110269f1b6b06908e63a06620c293003605a44049569057cf86c6d93214a",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "hub.library.detail": "{title} ({subtitle})",
+  "@hub.library.detail": {
+    "x-openggf": {
+      "sourceHash": "a9e2ea1ea5aba06f4730f0763922ab235cdcd9eb11da41fe18b192cc40aaafd6",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "legal.dont_show_again": "Nicht mehr anzeigen",
+  "@legal.dont_show_again": {
+    "x-openggf": {
+      "sourceHash": "deeb2bd4b37a337ee6acd8b3608b4dd06bf45e0a681bc96f915c385129a00ae3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.card": "Nach „Anwenden“ liegt die Karte im Spieleregal oder unter „Alle Karten“.",
+  "@menu.mods.discover.card": {
+    "x-openggf": {
+      "sourceHash": "42735526904afb93cd65587b2a2a49a4191b518bc4e1b49bc695cd6f28aa6b28",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.card_ready": "Die Karte liegt im Spieleregal oder unter „Alle Karten“.",
+  "@menu.mods.discover.card_ready": {
+    "x-openggf": {
+      "sourceHash": "7f27bd156bf73d0e9798a8acfddd3c9f2f97ee5c48937a52d134654c068ea3bc",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.show_card": "Karte zeigen",
+  "@menu.mods.discover.show_card": {
+    "x-openggf": {
+      "sourceHash": "a6373c226259fe89387451cb145d3ada66acc27ee5bd6a9f97313e9bf2e9d7da",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.discover.not_marketplace": "Diese Datei stammt nicht aus dem Marketplace.",
+  "menu.mods.discover.marketplace_only": "Auf Android kannst du nur Mods aus dem Marketplace hinzufügen. Such dir unter „Entdecken“ eine aus.",
+  "menu.mods.discover.own_mod": "Um eine eigene Mod hinzuzufügen, zieh sie auf den Titelbildschirm oder öffne „{entry}“ in den Menüs dort.",
+  "menu.mods.missing.title": "Hol dir deine Mods zurück",
+  "@menu.mods.missing.title": {
+    "x-openggf": {
+      "sourceHash": "d6a3da571a4f3852dd827a711a3ba796086fdd1ac094d3e7994cb15f5d3fc169",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.note": "Diese Mods sind jetzt separate Downloads. Deine Auswahl, Reihenfolge und Spielstände sind noch da.",
+  "@menu.mods.missing.note": {
+    "x-openggf": {
+      "sourceHash": "8ceca0a52eda8332f3488de2c0ae0bdb8d98f85f60b81ea53972e912c06471d5",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.size": "Gesamt: {size}",
+  "@menu.mods.missing.size": {
+    "x-openggf": {
+      "sourceHash": "5468422092459be687d35e1904b6e87ab3ac8b16340d3b173f3f8675131bbda9",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.offline": "Verbinde dich mit dem Internet, um sie zu holen, oder importiere OpenGGF-mods.zip von der OpenGGF-Downloadseite.",
+  "@menu.mods.missing.offline": {
+    "x-openggf": {
+      "sourceHash": "e4cebc62c23058dcffcab2567f4bf1a9b671cbf82c2d7c03cc20a623bd6802e4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.unavailable": "Derzeit nicht verfügbar: {names}",
+  "@menu.mods.missing.unavailable": {
+    "x-openggf": {
+      "sourceHash": "06f080414e14d1744e5f34392294137140938eed6175bc538a0da447c504b843",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.all": "Alle holen",
+  "@menu.mods.missing.all": {
+    "x-openggf": {
+      "sourceHash": "489cec19bc553eea111c488083e1405b9f03076dfcf5ec7296718b78b6d36bb4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.import": "Importieren",
+  "@menu.mods.missing.import": {
+    "x-openggf": {
+      "sourceHash": "80d88df6a9cfb8c7e3688e1d8576d330330403acdd8ccf32cfa63b152291856c",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.later": "Später",
+  "@menu.mods.missing.later": {
+    "x-openggf": {
+      "sourceHash": "69a2568a5cbae9571e13aa7251db53c1db3c374bccb2252259e34216ecbce4a4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.forget": "Nein, danke",
+  "@menu.mods.missing.forget": {
+    "x-openggf": {
+      "sourceHash": "409cdb662ebac7c169a41ba6e519944fcdd32a0c491731288ae59ffff5dca2c8",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.forget_note": "Du kannst sie später hier holen. Deine Spielstände bleiben erhalten.",
+  "@menu.mods.missing.forget_note": {
+    "x-openggf": {
+      "sourceHash": "f552e6fadafa1f543b035e76b618b892eacb63639702af113a1a7694f79ac046",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.held": "Noch nicht im Marketplace: {names}",
+  "@menu.mods.missing.held": {
+    "x-openggf": {
+      "sourceHash": "0515196e6d48607c48562521aa9e01b64822480d1510b844d1938b294480c0ba",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.held_note": "Noch in Arbeit. Fertige Mods bieten wir dir hier an. Deine Auswahl und Spielstände bleiben erhalten.",
+  "@menu.mods.missing.held_note": {
+    "x-openggf": {
+      "sourceHash": "b2581f2acf92198fef6b47f5834e46eed6e98fe4d18a0f93bfc6aa947be80f9b",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "menu.mods.missing.held_keep": "Bis dahin kannst du mit deiner älteren OpenGGF-universal-all-mods.jar weiterspielen.",
+  "@menu.mods.missing.held_keep": {
+    "x-openggf": {
+      "sourceHash": "f17871b6779df5bac4b44fa067335c49db25c5a2a49a0a92bee1b5e6e96d2a0a",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "speed.title": "Dieses Gerät beschleunigen",
+  "speed.note": "Einmalige Einrichtung für flüssigere Spiele",
+  "speed.explain": "Mit dieser Android-Version können Spiele anfangs langsam laufen. OpenGGF kann das beheben, indem es sich einmal neu installiert.\nAndroid fragt dich eventuell, ob OpenGGF Apps installieren darf. Danach schließt sich OpenGGF von selbst. Warte ein bis zwei Minuten und öffne es dann wieder.\nDeine Spiele, Spielstände, Mods und Einstellungen bleiben erhalten.",
+  "speed.yes": "Beschleunigen",
+  "speed.no": "Nicht jetzt",
+  "speed.ok": "OK",
+  "speed.cancel": "Abbrechen",
+  "speed.later": "Falls Spiele später langsam laufen, öffne {menu} und wähle \"{entry}\".",
+  "speed.working": "Wird eingerichtet. OpenGGF schließt sich von selbst. Warte ein bis zwei Minuten und öffne es dann wieder.",
+  "speed.not_allowed": "Es wurde nichts geändert, weil OpenGGF keine Apps installieren durfte.",
+  "speed.cancelled": "Einrichtung abgebrochen. Es wurde nichts geändert.",
+  "speed.blocked": "Es wurde nichts geändert, weil Android die Installation blockiert hat.",
+  "speed.no_space": "Es wurde nichts geändert, weil nicht genug Speicherplatz frei ist.",
+  "speed.failed": "Die Einrichtung wurde nicht abgeschlossen. Es wurde nichts geändert.",
+  "@speed.title": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "eaf6f718bfdbb5d7653aee74e8b8f3cc18fe76ccd60c731081eb8967f045cd09",
+      "reviewed": false
+    }
+  },
+  "@speed.note": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "caa29dfc1292618859e21e7d9df394227049d2ecb926ccfb5efe50a285efa616",
+      "reviewed": false
+    }
+  },
+  "@speed.explain": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "faa014f6f04959eed4fd5698ef93fce6922f43e244898cf40473264347b49c86",
+      "reviewed": false
+    }
+  },
+  "@speed.yes": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "3c8ef750a17c5cd6089f69ec9c1446f822a44ddb51f040ba379a029b81ecbea5",
+      "reviewed": false
+    }
+  },
+  "@speed.no": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "70312cb1dda17fa1c7c775b2e5f668e265a91ddc1c7380fb3d8a6b9c61fcb26d",
+      "reviewed": false
+    }
+  },
+  "@speed.ok": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "5dccf6059f663b103b0bfe09bccc869867acb4b37f8b47cd1a98406a4d7e8ef8",
+      "reviewed": false
+    }
+  },
+  "@speed.cancel": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "06e26952469e194e007f4292894e424336330742219be5e598dbc8b935bb1040",
+      "reviewed": false
+    }
+  },
+  "@speed.later": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "60cea55df0d22974e0e3f8b984081203da4fb690c2bc1c82084a19cf2e1447aa",
+      "reviewed": false
+    }
+  },
+  "@speed.working": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "9e4ce8de3a3daa736d18d5b60108409e70e92eb42d5c7e8c618930bff435aea2",
+      "reviewed": false
+    }
+  },
+  "@speed.not_allowed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "b1d03b2b22d4d764dc043b39d9e08836b9f331bf5d59e41f4addc6cd275ba331",
+      "reviewed": false
+    }
+  },
+  "@speed.cancelled": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "f2419ac78868f6041e8a967f74b2619fac8345bbba9db84acf7e6db58525977e",
+      "reviewed": false
+    }
+  },
+  "@speed.blocked": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "2df423ccfb41909547b30972a3596712fbe25cc44a28819bc636be062e25745d",
+      "reviewed": false
+    }
+  },
+  "@speed.no_space": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "5e3a9b93992901ff1383af863232396f771ebd8ebec1a601c411fa76a4be620d",
+      "reviewed": false
+    }
+  },
+  "@speed.failed": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "a2fb09863eee783ae2487853fbb20b6ddcd3ba4e92cbeaa8fda5ecd79ee32c05",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_hub_screensaver.label": "Hub-Bildschirmschoner",
+  "@settings.key.display_hub_screensaver.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "14a781eb649c0156e5228c091edfaed5488a1039ae96b1e7f5676d51c13457b9",
+      "reviewed": false
+    }
+  },
+  "settings.key.display_hub_screensaver.help": "Nach 1 Min. Leerlauf fliegt das Logo durchs All.",
+  "@settings.key.display_hub_screensaver.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "57f0e175970db48028c559011a0244ea5c5c8100338c185865c11433c916bd44",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.not_marketplace": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "1fbb3ee7cfd1ae9a478199e0173ca748e992803cf41de50468f9ed7d4f71c7ed",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.marketplace_only": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "70f8fab47439ce18115a4a573552e4ff0efffa088d3ebc722d5208bce72f3ce2",
+      "reviewed": false
+    }
+  },
+  "@menu.mods.discover.own_mod": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "ce86466010ea3cb9e3bdd0294ce31ba3db537b24b826ea2d5c118ddd3b5645d5",
       "reviewed": false
     }
   }

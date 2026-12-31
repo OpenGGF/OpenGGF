@@ -2,12 +2,11 @@ package com.openggf.game.soniccd.objects.mmz;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
-import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
@@ -16,6 +15,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,13 +36,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * play, across repeated restores (R81A's destructive replay lost both children, then failed to resolve a ridden one).
  */
 class TestMmzVanishPlatformRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final int VANISH_ID = 0x2C;
     private static final int FRAMES = 300;
 
     @Test
     void failedSecondSpawnDeletesTheParentAndTheFirstChildFollows() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var payload = CdStagePayload.R81A;
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
                     SonicCdZoneRegistry.actIndex(payload));
@@ -69,8 +72,8 @@ class TestMmzVanishPlatformRewind {
 
     @Test
     void childrenSurviveRepeatedDestructiveRestoreWhileRidden() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             var payload = CdStagePayload.R81A;
             boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload),
                     SonicCdZoneRegistry.actIndex(payload));

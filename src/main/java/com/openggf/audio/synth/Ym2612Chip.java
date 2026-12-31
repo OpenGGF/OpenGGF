@@ -125,6 +125,7 @@ public class Ym2612Chip implements FmChip {
      * one instead of contributing nothing.
      */
     private static final int YM2612_SILENT_PIN_VALUE = 3;
+    static final int SILENT_OUTPUT = YM2612_SILENT_PIN_VALUE * NukedOpn2.CYCLES_PER_FRAME << OUTPUT_SHIFT;
 
     /**
      * Channel whose output occupies each four-cycle pin window, indexed by

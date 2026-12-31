@@ -153,7 +153,7 @@ class SnapshotPolicyTests(unittest.TestCase):
         for name in ['validate-policy.sh', 'audit-release-tree.py',
                      'authored_fixture_policy.py', 'authored-fixtures.json',
                      'authored-clover-valley-assets.json',
-                     'machine-local-path-grandfather.sha256', 'mod_api_record_surface.py']:
+                     'machine-local-path-grandfather.sha256', 'mod_api_record_surface.py', 'policy_candidates.py']:
             text = (ROOT / '.githooks' / name).read_text().replace(BASELINE, baseline)
             text = text.replace(NEXT_BASELINE, getattr(self, 'next_baseline', NEXT_BASELINE))
             text = text.replace(PUBLISHED_BASELINE, getattr(self, 'published_baseline', PUBLISHED_BASELINE))
@@ -220,6 +220,84 @@ class SnapshotPolicyTests(unittest.TestCase):
         self.base = self.commit('existing candidate API declaration')
         self.write(path, new)
         self.assert_api_commit_policy(expected)
+
+    def ordinary_changes(self):
+        for name in ('First', 'Second', 'Third'):
+            self.write(f'src/{name}.java', f'class {name} {{}}\n')
+
+    def test_batch_reads_both_sides_of_api_edits_and_ignores_the_working_copy(self):
+        declaration = '@ModApi\npublic class Rules {}\n'
+        self.write('src/Rules.java', declaration)
+        self.commit('public API')
+        self.ordinary_changes()
+        self.write('src/Rules.java', 'public class Rules {}\n')
+        (self.repo / 'src/Rules.java').write_text(declaration)
+        self.assert_api_commit_policy('surface changes require')
+        self.git('rm', '-f', 'src/Rules.java')
+        self.assert_api_commit_policy('surface changes require')
+
+    def test_batch_catches_a_fully_qualified_annotation_on_a_new_file(self):
+        self.ordinary_changes()
+        self.write('src/Rules.java', '@com.openggf.game.ModApi\npublic class Rules {}\n')
+        self.assert_api_commit_policy('surface changes require')
+
+    def test_batch_checks_index_and_committed_paths_even_after_removal(self):
+        self.ordinary_changes()
+        path = 'docs/with spaces.md'
+        self.write(path, 'neutral\n')
+        self.assert_staged_policy(None)
+        self.commit('ordinary files')
+        self.write('src/First.java', 'class First { int n; }\n')
+        self.write('src/Second.java', 'class Second { int n; }\n')
+        for home in ('/ho' + 'me/example/repo', '/Us' + 'ers/example/repo', r'C:\Us' + r'ErS\example\repo'):
+            with self.subTest(home=home):
+                self.write(path, home + '\n')
+                (self.repo / path).write_text('neutral\n')
+                self.assert_staged_policy('machine-local')
+        self.commit('bad path')
+        self.git('add', path)
+        head = self.commit('remove bad path')
+        self.assert_policy(self.base, self.base, head, 'feature/paths', 'machine-local')
+
+    def test_batch_keeps_paths_introduced_by_git_text_conversion(self):
+        self.write('.gitattributes', 'doc/*.txt diff=fixture\n')
+        self.write('doc/example.txt', 'neutral\n')
+        self.base = self.commit('text conversion baseline')
+        self.git('config', 'diff.fixture.textconv', "sed 's|LOCAL|/ho" + "me/example/project|'")
+        self.ordinary_changes()
+        self.write('doc/example.txt', 'LOCAL\n')
+        self.assert_staged_policy('machine-local')
+
+    def test_batch_never_exempts_symlinks_or_small_disallowed_payloads(self):
+        self.ordinary_changes()
+        link = self.repo / 'src/link.txt'
+        link.symlink_to('/absolute')
+        self.git('add', 'src/link.txt')
+        self.assert_staged_policy('absolute symlink')
+        self.git('rm', '-f', 'src/link.txt')
+        self.write('src/art.BiN', 'small')
+        self.assert_staged_policy('ROM/binary')
+        self.git('rm', '-f', 'src/art.BiN')
+        self.write('src/test/resources/traces/level/title_lag_timing.jsonl', 'small')
+        self.assert_staged_policy('uncompressed trace payload')
+
+    def test_batch_preserves_size_alignment_after_an_unavailable_gitlink(self):
+        self.ordinary_changes()
+        self.git('update-index', '--add', '--cacheinfo', '160000', 'a' * len(self.base), 'src/other')
+        self.write('traces/physics big.csv', 'x' * 1048576)
+        self.assert_staged_policy('uncompressed trace payload')
+
+    def test_failed_batch_discards_partial_output_and_checks_every_file(self):
+        self.ordinary_changes()
+        self.write('src/Third.java', '// ' + '/ho' + 'me/example/repo\n')
+        command = next(self.policies(self.base))
+        (self.root / 'policy/policy_candidates.py').write_text(
+            'print("src/First.java")\nraise SystemExit(1)\n')
+        result = subprocess.run([*command, 'pre-commit'], cwd=self.repo, text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertNotEqual(0, result.returncode, result.stdout)
+        self.assertIn('src/Third.java', result.stdout)
+        self.assertIn('machine-local', result.stdout)
 
     def test_record_preset_initializer_and_implementation_bodies_do_not_require_pin(self):
         old = """@ModApi

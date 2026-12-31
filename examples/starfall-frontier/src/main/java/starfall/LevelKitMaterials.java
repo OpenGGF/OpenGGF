@@ -3,7 +3,6 @@ package starfall;
 import com.openggf.mods.scene.SceneImage;
 import com.openggf.mods.scene.SceneLevelKit;
 import com.openggf.mods.scene.SceneRomArt;
-import com.openggf.mods.scene.art.StockSceneArt;
 
 /**
  * Native material identities qualified against the locked-on ROM's 16px block decoder.
@@ -13,9 +12,9 @@ import com.openggf.mods.scene.art.StockSceneArt;
 final class LevelKitMaterials {
     private LevelKitMaterials() { }
     static SceneImage[] samples(SceneRomArt rom,Biome biome,int act) {
-        StockSceneArt.S3K_RING.request(rom); // The same verified ROM identity as the stock recipe bank.
+        if(!"s3k".equals(rom.gameId()))throw new IllegalArgumentException("Starfall materials require S3&K");
         SceneLevelKit kit=rom.levelKit(biome.zone,biome==Biome.HIDDEN_PALACE?1:act);
-        if(kit==null)throw new IllegalStateException("No material kit: "+biome+":"+act);
+        if(kit==null||kit.blockSize()!=128)throw new IllegalStateException("No material kit: "+biome+":"+act);
         int[][] cells=switch(biome) {
             case MARBLE_GARDEN -> new int[][]{{141,80,80,3},{25,64,48,0},{2,48,64,0}}; // native 280,2,36
             case MUSHROOM_HILL -> new int[][]{{2,64,48,0},{2,80,48,0},{2,96,32,0}}; // 50,51,44
@@ -31,7 +30,9 @@ final class LevelKitMaterials {
         };
         SceneImage[] result=new SceneImage[cells.length];
         for(int n=0;n<cells.length;n++) {
-            int[] cell=cells[n],pixels=new int[256];SceneImage source=kit.blockImage(cell[0]);
+            int[] cell=cells[n],pixels=new int[256];
+            if(cell[0]>=kit.blockCount())throw new IllegalStateException("Missing material block "+cell[0]+" in "+biome);
+            SceneImage source=kit.blockImage(cell[0]);
             for(int y=0;y<16;y++)for(int x=0;x<16;x++) {
                 int pixel=source.pixel(cell[1]+((cell[3]&1)==0?x:15-x),cell[2]+((cell[3]&2)==0?y:15-y));
                 // Preserve SceneRomArt.palette's truncation; Palette.Color/levelKit round by one

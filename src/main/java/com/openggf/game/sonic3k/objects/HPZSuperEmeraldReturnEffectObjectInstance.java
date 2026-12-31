@@ -153,9 +153,6 @@ public final class HPZSuperEmeraldReturnEffectObjectInstance
         return completed;
     }
 
-    public boolean isExpanding() {
-        return expanding;
-    }
 
     int radiusForTest() {
         return radius;
@@ -165,17 +162,8 @@ public final class HPZSuperEmeraldReturnEffectObjectInstance
         return laneMappingFrames[lane];
     }
 
-    int offsetXForTest(int lane) {
-        return laneOffsetX[lane];
-    }
 
-    int offsetYForTest(int lane) {
-        return laneOffsetY[lane];
-    }
 
-    boolean drawsCurrentFrameForTest() {
-        return drawCurrentFrame;
-    }
 
     // loc_2ECD0 never writes priority (sonic3k.asm:64213-64233), so the AllocateObject-cleared
     // word 0 stands: display list 0 is the ROM value.

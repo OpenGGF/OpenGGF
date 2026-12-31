@@ -25,11 +25,13 @@ class TestMenuRenderAlignment {
     @Test
     void holdToastStaysRightOfTheNativeHudColumnAndInsideTheFrame() {
         for (int width : new int[] {320, 400, 640}) {
-            int w = MenuChrome.holdToastWidth("Esc", "Hold to return to games");
-            int x = MenuChrome.holdToastX(width, w);
-            int hudRight = Math.max(0, (width - 320) / 2) + MenuChrome.GAMEPLAY_HUD_RIGHT;
-            org.junit.jupiter.api.Assertions.assertTrue(x > hudRight, "score digits stay visible at " + width);
-            org.junit.jupiter.api.Assertions.assertTrue(x + w <= width - 8, "toast stays inside the frame at " + width);
+            for (String key : List.of("Esc", "View", "Share")) {
+                int w = MenuChrome.holdToastWidth(key, "Hold to return to games");
+                int x = MenuChrome.holdToastX(width, w);
+                int hudRight = Math.max(0, (width - 320) / 2) + MenuChrome.GAMEPLAY_HUD_RIGHT;
+                assertTrue(x > hudRight, "score digits stay visible at " + width);
+                assertTrue(x + w <= width - 8, "toast stays inside the frame at " + width);
+            }
         }
     }
 

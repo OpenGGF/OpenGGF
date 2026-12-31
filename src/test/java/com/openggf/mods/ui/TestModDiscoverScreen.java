@@ -57,8 +57,8 @@ class TestModDiscoverScreen {
         assertTrue(render().containsAll(List.of("Bundled with OpenGGF", "1 / 2", "Flight", "Sky")));
         assertFalse(render().contains("Local version"));
         press(Key.LEFT); // Last populated category.
-        assertTrue(render().containsAll(List.of("Adventures", "Visit other planets", "1 / 1",
-                "Once enabled, start S3K from the shelf.")));
+        assertTrue(render().containsAll(List.of("Adventures", "Visit other planets", "1 / 1")));
+        assertTrue(render().stream().anyMatch(line -> line.startsWith("After Apply, find its card")), render().toString());
         press(Key.DETAILS);
         assertTrue(render().containsAll(List.of("Show in Mods", "Visit other planets", "By Alice, Bob  v1.2.3")));
         press(Key.BACK, Key.BACK);
@@ -284,7 +284,7 @@ class TestModDiscoverScreen {
                 for (boolean touch : List.of(false, true)) {
                     drawn.clear();
                     new DiscoverShelfView(touch).render(shelfFont, header, true, List.of(row), 0, 0,
-                            false, "", List.of(), false, 180);
+                            false, "", "", List.of(), false, 180);
                     var tabs = drawn.stream().filter(ink -> ink.y() == 10).toList();
                     var first = tabs.stream().filter(ink -> ink.value().equals(discover)).findFirst().orElseThrow();
                     var second = tabs.stream().filter(ink -> ink.value().equals(installed)).findFirst().orElseThrow();
@@ -300,6 +300,46 @@ class TestModDiscoverScreen {
         } finally {
             UiMessages.selectLanguage(before);
         }
+    }
+
+    /** The picture the title draws in the card once it had time to load, or null for the icon. */
+    private byte[] card() throws Exception {
+        for (int i = 0; i < 200; i++, Thread.sleep(2)) {
+            press(ModManagerScreen.MenuInput.NEUTRAL);
+            render();
+            var image = screen.screenshot();
+            if (image != null) {
+                assertTrue(screen.showingCover());
+                return image.rgba();
+            }
+        }
+        return null;
+    }
+
+    @Test void theModsInEveryDownloadShowTheirCoversOnEveryPageWithoutTheMarketplace() throws Exception {
+        var market = mock(ModShelf.class);
+        for (String id : List.of("time-attack", "boss-rush", "mica-and-talon")) {
+            byte[] approved = ModCatalogueScreen.image(TestShippedCovers.approved(id)).rgba();
+            var mod = mod(id, id, "any", "Ours");
+            open(List.of(mod), Set.of(mod), true);
+            screen.connectShelf(market, new ModShelf.Snapshot(List.of(), true, false), shelfFont,
+                    () -> CompletableFuture.completedFuture(null));
+            assertArrayEquals(approved, card(), id + " in Installed");
+            press(Key.RIGHT);
+            assertTrue(render().contains("Built in"));
+            assertArrayEquals(approved, card(), id + " in Discover");
+            press(Key.ACCEPT);
+            assertTrue(render().contains("v1.2.3"));
+            assertArrayEquals(approved, card(), id + " in its details");
+            screen.close();
+
+            open(List.of(mod), Set.of(), true); // The player's own file with the same ID.
+            screen.connectShelf(market, new ModShelf.Snapshot(List.of(), true, false), shelfFont,
+                    () -> CompletableFuture.completedFuture(null));
+            assertNull(card());
+            screen.close();
+        }
+        verifyNoInteractions(market);
     }
 
     @Test void sitarHeroKeepsItsMusicCategoryAcrossInstalledAndDiscover() {
@@ -332,8 +372,8 @@ class TestModDiscoverScreen {
     @Test void connectedDiscoverKeepsLessonsAndDoesNotReplaceADirtyDraft() {
         var game = mod("flappy-tails", "Flight", "s3k", "Fly");
         open(List.of(game), Set.of(game), true);
-        var store = mock(ModShelf.class);
-        screen.connectShelf(store, new ModShelf.Snapshot(List.of(), false, false), shelfFont,
+        var market = mock(ModShelf.class);
+        screen.connectShelf(market, new ModShelf.Snapshot(List.of(), false, false), shelfFont,
                 () -> CompletableFuture.completedFuture(null));
         click("Discover");
         assertTrue(render().containsAll(List.of("Built in", "Flight")));
@@ -350,14 +390,14 @@ class TestModDiscoverScreen {
         click("Discover");
         assertFalse(render().contains("Built in"));
         assertEquals(draft, screen.pendingState());
-        verifyNoInteractions(store);
+        verifyNoInteractions(market);
     }
 
     @Test void installedDetailsAndMoreShareTheDraftAndKeepTheManagerReport() {
         var mod = mod("my-pack", "Island Music", "s3k", "Music for the islands");
         open(List.of(mod), Set.of(), true);
-        var store = mock(ModShelf.class);
-        screen.connectShelf(store, new ModShelf.Snapshot(List.of(), false, false), shelfFont,
+        var market = mock(ModShelf.class);
+        screen.connectShelf(market, new ModShelf.Snapshot(List.of(), false, false), shelfFont,
                 () -> CompletableFuture.completedFuture(null));
         assertTrue(render().containsAll(List.of("Discover", "Installed 1", "Island Music", "Off")));
         press(Key.DETAILS, Key.ACCEPT);
@@ -374,7 +414,7 @@ class TestModDiscoverScreen {
         assertTrue(render().containsAll(List.of("Details", "Order", "Notices", "Apply")));
         press(Key.BACK, Key.BACK);
         assertFalse(screen.closeRequested());
-        verifyNoInteractions(store);
+        verifyNoInteractions(market);
     }
 
     @Test void withdrawnDownloadsRemainReachableWithoutAnEditableDescriptor() {
@@ -382,33 +422,33 @@ class TestModDiscoverScreen {
         var removed = new ModShelf.Entry("old-pack", ModShelf.Source.REVIEWED_DATA, ModShelf.Kind.MUSIC,
                 "Retired music", "Album", List.of(), "s2", null, List.of(), null,
                 new ModShelf.Version("1.0", 10, "a".repeat(64)), null, ModShelf.State.WITHDRAWN, false, "");
-        var store = mock(ModShelf.class);
-        screen.connectShelf(store, new ModShelf.Snapshot(List.of(removed), false, false), shelfFont,
+        var market = mock(ModShelf.class);
+        screen.connectShelf(market, new ModShelf.Snapshot(List.of(removed), false, false), shelfFont,
                 () -> CompletableFuture.completedFuture(null));
         assertTrue(render().containsAll(List.of("Retired music", "Withdrawn")));
         press(Key.ACCEPT);
         assertTrue(render().contains("Remove"));
         press(Key.ACCEPT, Key.BACK, Key.BACK);
         assertTrue(render().contains("Withdrawn"));
-        verifyNoInteractions(store);
+        verifyNoInteractions(market);
     }
 
     @Test void anEmptyManagerCanImportAndRequestATitleReloadWithoutNetwork() throws Exception {
         open(List.of(), Set.of(), true);
-        var store = mock(ModShelf.class);
+        var market = mock(ModShelf.class);
         var empty = new ModShelf.Snapshot(List.of(), true, false);
         var picker = new CompletableFuture<com.openggf.platform.PickedModPackage>();
         var file = root.resolve("official.jar");
         var imported = new ModShelf.Entry("theme", ModShelf.Source.REVIEWED_DATA, ModShelf.Kind.MUSIC,
                 "Theme", "Music", List.of(), "any", null, List.of(), null,
                 new ModShelf.Version("1.0", 10, "a".repeat(64)), null, ModShelf.State.INSTALLED, true, "");
-        when(store.importFile(eq(file), any()))
-                .thenReturn(new ModShelf.Snapshot(List.of(imported), true, false));
-        screen.connectShelf(store, empty, shelfFont, () -> picker);
+        when(market.importFile(eq(file), any()))
+                .thenReturn(new ModShelf.Batch(new ModShelf.Snapshot(List.of(imported), true, false), java.util.Map.of()));
+        screen.connectShelf(market, empty, shelfFont, () -> picker);
         press(Key.ACCEPT);
         assertTrue(render().contains("Refresh"));
         press(Key.RIGHT, Key.ACCEPT);
-        verifyNoInteractions(store);
+        verifyNoInteractions(market);
         picker.complete(() -> file);
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (screen.reloadSelection() == null && System.nanoTime() < deadline) {
@@ -417,7 +457,7 @@ class TestModDiscoverScreen {
         }
         assertEquals("theme", screen.reloadSelection());
         assertTrue(screen.consumeActivationRequested());
-        verify(store, never()).refresh(any());
+        verify(market, never()).refresh(any());
     }
 
     private static ModDescriptor mod(String id, String name, String game, String description) {

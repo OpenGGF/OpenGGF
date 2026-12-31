@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.sql.DriverManager;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -160,6 +161,40 @@ class TestSqliteIdentityStore {
             assertTrue(store.activeVerifierEnrollment(worker).isEmpty(),
                     "revocation survives a restart");
         }
+    }
+
+    @Test
+    void moderationFiltersMatchLiteralKeysAndKeepHistoryInIdOrder(@TempDir Path dir) {
+        try (var store = new SqliteIdentityStore(dir.resolve("ids.db"))) {
+            String player = "Player's %_";
+            String worker = "Verifier's _%";
+            long first = openItem(store, player, worker, 300);
+            long other = openItem(store, "Player's 01", "Verifier's 01", 200);
+            long last = openItem(store, player, "", 100);
+            assertTrue(store.decideModerationItem(first, "CLEAR", "mod", "checked", 400));
+            assertTrue(store.startSoftBan(player, first, 300));
+            assertTrue(store.liftSoftBan(player, "mod", "checked", 400));
+            assertTrue(store.startSoftBan("Player's 01", other, 200));
+            assertTrue(store.startSoftBan(player, last, 100));
+
+            var items = store.moderationItems();
+            assertEquals(List.of(first, other, last),
+                    items.stream().map(IdentityStore.ModerationItemRecord::id).toList());
+            assertEquals(List.of(items.getFirst(), items.getLast()),
+                    store.moderationItems(player, null));
+            assertEquals(List.of(items.getFirst()), store.moderationItems(null, worker));
+            assertEquals(List.of(items.getLast()), store.moderationItems(player, ""));
+            assertTrue(store.moderationItems("player's %_", null).isEmpty());
+            assertEquals(List.of(first, last), store.softBans(player).stream()
+                    .map(IdentityStore.SoftBanRecord::triggerItemId).toList());
+            assertTrue(store.softBans("").isEmpty());
+        }
+    }
+
+    private static long openItem(IdentityStore store, String player, String worker, long openedAt) {
+        return store.openModerationItem(new IdentityStore.ModerationItemRecord(0, player,
+                "room", "track", "job", "attempt", "hash", "FAIL_DIVERGENT", worker,
+                openedAt, 0, null, null, null));
     }
 
     @Test

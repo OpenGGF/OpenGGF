@@ -6,9 +6,8 @@ import com.openggf.game.rewind.CompositeSnapshot;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.snapshot.ObjectManagerSnapshot;
 import com.openggf.game.session.SessionManager;
-import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.common.CdSpring;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
@@ -22,6 +21,7 @@ import com.openggf.level.objects.StubObjectServices;
 import com.openggf.physics.Direction;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -46,6 +46,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * forward run.
  */
 class TestCczHiddenBlockRewind {
+    @RegisterExtension
+    static final CdTestDisc DISC = new CdTestDisc();
+
     private static final int SPRING_ID = 0x0A;
     private static final int FLIPPER_ID = 0x1E;
     private static final int SPIKES_ID = 0x20;
@@ -53,8 +56,8 @@ class TestCczHiddenBlockRewind {
     /** The reported site: sitting on the R31B flipper at (3616,619) with both spiked hidden blocks loaded. */
     @Test
     void destructiveRestoreOnFlipperRebuildsHiddenBlockSpikes() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             CczRewindStage stage = new CczRewindStage(boot, disc, CdStagePayload.R31B);
             ObjectSpawn flipperSpawn = stage.level.getObjects().stream()
                     .filter(o -> (o.objectId() & 0xFF) == FLIPPER_ID && o.x() == 3616 && o.y() == 619)
@@ -94,8 +97,8 @@ class TestCczHiddenBlockRewind {
      */
     @Test
     void restoredSpikesFollowTheRebuiltSlidingBlock() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             CczRewindStage stage = new CczRewindStage(boot, disc, CdStagePayload.R31B);
             placeAirborne(stage, 3500, 1040);
             CczHiddenBlock sliding = null;
@@ -131,8 +134,8 @@ class TestCczHiddenBlockRewind {
      */
     @Test
     void destructiveRestoreRebuildsHiddenBlockSpringAndFollowsSlide() throws Exception {
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var boot = new HeadlessGameBoot(320, 224)) {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
             CczRewindStage stage = new CczRewindStage(boot, disc, CdStagePayload.R31B);
             placeAirborne(stage, 3780, 1380);
             CczHiddenBlock sliding = null;

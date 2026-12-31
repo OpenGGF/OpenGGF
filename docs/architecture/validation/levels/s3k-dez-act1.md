@@ -28,7 +28,7 @@ follow-ups where explicitly stated. Nothing below certifies the act.
 LevelSizes (sonic3k.asm:38159): x `0`-`$6000`, y `0`-`$B20`. Start location `$30,$9AC`
 (measured: the engine's cold `$B00` load places Sonic at centre `$30,$9AC`).
 Level art: `levartptrs $36,$36,$20` (PLC `$36`, palette `$20`,
-`ArtKosM_DEZ_Primary`/`ArtKosM_DEZ1_Secondary`, sonic3k.asm:199455). Music
+`ArtKosM_DEZ_Primary`/`ArtKosM_DEZ1_Secondary`, `LevelLoadBlock` (sonic3k.asm:199539-199562)). Music
 `Sonic3kMusic.DEZ1`. `Obj_LevelIntro_PlayerRun` runs at cold entry
 (`SpawnLevelMainSprites` `loc_6986`; already implemented).
 Placements: 365 objects, 278 rings, no gravity writer (`$58/$59/$5B` are act 2 only).
@@ -1430,3 +1430,23 @@ on their own turns. `Child_DrawTouch_Sprite` and `Child_AddToTouchList`
 children run and a screen attack after they have run. A destructive rewind
 must restore both the still-active and retiring states after the parent
 is gone. The latter has exactly one turn left, with no draw or collision.
+
+## Turbine lights and Red Eye explosions (2026-12-28)
+
+`TestDeathEggActOnePresentation` uses local 320-pixel entries with Sonic,
+Tails and Knuckles. The turbine blows Sonic into the upper left panel.
+The test checks the red lamp against the yellow one opposite it.
+`Obj_DEZGravityPuzzle` (sonic3k.asm:96133-96155) places the display child
+at $200 ahead of the $280 shaft. The 8 by 32 overlays cover the outer
+columns of the shaft. The shared panel bits alone cannot prove visibility.
+
+At the boss entry, the same test checks that the explosion renderer has
+its patterns. `Obj_DEZMiniboss` (sonic3k.asm:167755-167779) loads
+`PLC_78_79_7A_7B` (sonic3k.asm:200137-200140). The final burst created by
+`loc_7EECC` (sonic3k.asm:169500-169506) uses that shared artwork.
+
+In separate gameplay captures at 320 and 400 pixels with Native drawing,
+Super Sonic and both partners completed the fight with visible explosions.
+A local 400-pixel turbine entry also showed Sonic and Tails lighting two
+different panels four ticks apart. These checks cover presentation only.
+The existing cold route, donor and rewind limits still apply.

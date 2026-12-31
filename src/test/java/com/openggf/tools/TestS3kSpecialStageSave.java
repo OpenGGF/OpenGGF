@@ -11,6 +11,7 @@ import com.openggf.game.save.SavePaths;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SaveSlotState;
 import com.openggf.game.save.SaveSlotSummary;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.S3kEmeraldProgression;
@@ -190,6 +191,45 @@ class TestS3kSpecialStageSave {
             assertEquals(grade > 0, payload.get("clear"));
             assertEquals(grade, payload.get("clearState"));
             if (grade > 0) assertEquals(zone == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA ? 13 : 14, payload.get("progressCode"));
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"tails", "knuckles"})
+    void heroesSaveWithSonicAsCompanionResumesFlightBeforeAwardingTheClear(String main) throws Exception {
+        System.setProperty(SavePaths.ROOT_PROPERTY, saves.toString());
+        var slots = new SaveManager(saves);
+        try (var session = new GameplayCaptureSession(SETTINGS)) {
+            launch(session, NEW_SLOT_START);
+        }
+        var team = new java.util.LinkedHashMap<>(slots.readSlotSummary("s3k", 1).payload());
+        team.put("mainCharacter", main);
+        team.put("sidekicks", List.of("sonic"));
+        team.put("zone", Sonic3kZoneIds.ZONE_MGZ);
+        team.put("progressCode", 3);
+        slots.writeSlot("s3k", 1, team);
+        try (var session = new GameplayCaptureSession(SETTINGS)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+            launch(session, LOAD_SLOT);
+            GameServices.level().loadZoneAndAct(Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA, 0);
+            S3kEmeraldProgression.restore(GameServices.gameState(), java.util.Collections.nCopies(7, 3), true);
+            assertTrue(S3kFullSaveGame.completeDeathEgg(GameServices.level().getObjectManager().getObjectServices()));
+            SessionSaveRequests.flushPendingSaves();
+            var saved = slots.readSlotSummary("s3k", 1).payload();
+            assertEquals(main, saved.get("mainCharacter"));
+            assertEquals(List.of("sonic"), saved.get("sidekicks"));
+            assertEquals(0, saved.get("clearState"));
+            assertEquals(false, saved.get("clear"));
+        }
+        try (var session = new GameplayCaptureSession(SETTINGS)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+            launch(session, LOAD_SLOT);
+            assertEquals(Sonic3kZoneIds.ZONE_DDZ, GameServices.level().getCurrentZone());
+            assertEquals(main, session.player().characterKey().persisted());
+            assertEquals(2, SessionManager.getCurrentGameplayMode().getHeroesMode().team().size());
+            S3kFullSaveGame.complete(GameServices.level().getObjectManager().getObjectServices());
+            SessionSaveRequests.flushPendingSaves();
+            assertEquals(3, slots.readSlotSummary("s3k", 1).payload().get("clearState"));
         }
     }
 

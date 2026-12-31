@@ -2,6 +2,7 @@ package com.openggf.game.recording;
 
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.PlaybackDebugManager;
+import com.openggf.debug.playback.PlaybackHudObserver;
 
 import java.util.HashMap;
 import java.util.List;
@@ -10,7 +11,7 @@ import java.util.Objects;
 import java.util.function.IntFunction;
 
 public final class UserRecordingVerifier {
-    private final Map<Integer, DesyncLiteFrame> expectedFramesById;
+    private final IntFunction<DesyncLiteFrame> expectedFrame;
     private final IntFunction<DesyncLiteFrame> snapshotter;
     private final PlaybackDebugManager.PlaybackFrameObserver observer = new Observer();
     private final VerificationAvailability availability;
@@ -39,11 +40,28 @@ public final class UserRecordingVerifier {
         this.snapshotter = Objects.requireNonNull(snapshotter, "snapshotter");
         this.sidecarMetadata = sidecarMetadata == null ? UserRecordingSidecarMetadata.everyFrame() : sidecarMetadata;
         this.availability = Objects.requireNonNull(availability, "availability");
-        this.expectedFramesById = new HashMap<>();
-        for (DesyncLiteFrame frame : expectedFrames) {
-            DesyncLiteFrame expected = Objects.requireNonNull(frame, "expectedFrames element");
-            expectedFramesById.put(expected.frame(), expected);
+        this.expectedFrame = indexFrames(expectedFrames);
+    }
+
+    private static IntFunction<DesyncLiteFrame> indexFrames(List<DesyncLiteFrame> expectedFrames) {
+        // The launcher validates every-frame sidecars, but callers can supply any order or mutate the list.
+        DesyncLiteFrame[] rows = expectedFrames.toArray(DesyncLiteFrame[]::new);
+        boolean consecutive = true;
+        for (int i = 0; i < rows.length; i++) {
+            DesyncLiteFrame row = Objects.requireNonNull(rows[i], "expectedFrames element");
+            if (row.frame() != i) {
+                consecutive = false;
+            }
         }
+        if (consecutive) {
+            return id -> id >= 0 && id < rows.length ? rows[id] : null;
+        }
+
+        Map<Integer, DesyncLiteFrame> byId = new HashMap<>();
+        for (DesyncLiteFrame row : rows) {
+            byId.put(row.frame(), row);
+        }
+        return byId::get;
     }
 
     static UserRecordingVerifier forTesting(List<DesyncLiteFrame> expectedFrames,
@@ -113,7 +131,7 @@ public final class UserRecordingVerifier {
         if (availability != VerificationAvailability.AVAILABLE) {
             return;
         }
-        DesyncLiteFrame expected = expectedFramesById.get(frame.frameIndex());
+        DesyncLiteFrame expected = expectedFrame.apply(frame.frameIndex());
         if (expected == null) {
             if (isEveryFrameSidecar()) {
                 truncatedSidecar = true;
@@ -186,7 +204,7 @@ public final class UserRecordingVerifier {
         SCHEMA_UNSUPPORTED
     }
 
-    private final class Observer implements PlaybackDebugManager.PlaybackFrameObserver {
+    private final class Observer implements PlaybackHudObserver {
         @Override
         public boolean shouldSkipGameplayTick(Bk2FrameInput frame) {
             return false;

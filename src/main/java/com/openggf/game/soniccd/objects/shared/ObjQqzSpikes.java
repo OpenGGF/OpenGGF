@@ -59,7 +59,8 @@ public final class ObjQqzSpikes extends CdObject implements BreakableSpikes, Ree
                 || !stoodOn(sprite)) {
             return;
         }
-        if (CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0) return;
+        if (CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0
+                || sprite.isSuperSonic()) return;
         // cmpi.b #4,obj.routine(a0); bcc; tst.w obj.var_30(a0); bne (:122-125).
         if (sprite.isHurt() || sprite.getDead() || sprite.getInvulnerableFrames() > 0) return;
         // obj.y.l -= y_speed << 8, then HurtPlayer with the spikes as the source (:127-134).

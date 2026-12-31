@@ -1,7 +1,5 @@
 package com.openggf.audio.presentation;
 
-import com.openggf.audio.GameAudioProfile.SegaPcmPlaybackPolicy;
-
 import com.openggf.audio.ChannelType;
 import com.openggf.audio.rewind.AudioSourceDescriptor;
 import com.openggf.audio.session.PreparedSmpsMusicActivation;
@@ -230,10 +228,18 @@ public sealed interface AudioPresentationCommand
 
     record AddSmpsSfx(
             ResolvedSmpsSfxSource source,
-            PreparedSmpsSfxProgram program)
+            PreparedSmpsSfxProgram program,
+            SampleVoiceDescriptor sample)
             implements AudioPresentationCommand {
+        public AddSmpsSfx(ResolvedSmpsSfxSource source, PreparedSmpsSfxProgram program) {
+            this(source, program, null);
+        }
+
         public AddSmpsSfx {
             Objects.requireNonNull(source, "source");
+            if (program != null && sample != null) {
+                throw new IllegalArgumentException("An effect has only one playback source");
+            }
         }
 
         /** Task-6 standalone/tool compatibility constructor. */

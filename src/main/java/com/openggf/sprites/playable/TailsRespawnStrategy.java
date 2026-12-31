@@ -271,9 +271,7 @@ public class TailsRespawnStrategy implements SidekickRespawnStrategy {
         sidekick.setLatchedSolidObjectId(0);
         sidekick.setDirection(Direction.RIGHT);
         sidekick.setAir(true);
-        sidekick.setHighPriority(leader.isHighPriority());
-        sidekick.setTopSolidBit(leader.getTopSolidBit());
-        sidekick.setLrbSolidBit(leader.getLrbSolidBit());
+        SidekickCpuController.inheritRespawnPlane(sidekick, leader);
     }
 
     @Override

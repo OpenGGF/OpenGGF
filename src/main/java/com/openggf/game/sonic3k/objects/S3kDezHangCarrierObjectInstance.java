@@ -154,10 +154,7 @@ public class S3kDezHangCarrierObjectInstance extends AbstractObjectInstance
         if (renderer != null && renderer.isReady()) renderer.drawFrameIndex(0, getX(), getY(),
                 (spawn.renderFlags() & 1) != 0, (spawn.renderFlags() & 2) != 0);
     }
-    public boolean grabbedForTest(int slot) { return grabbed[slot]; }
     public int cooldownForTest(int slot) { return cooldown[slot]; }
     public int routineForTest() { return routine; }
-    public int remainingTravelForTest() { return remainingTravel; }
     public int yVelocityForTest() { return yVelocity; }
-    public int yFractionForTest() { return yFixed & 0xFFFF; }
 }

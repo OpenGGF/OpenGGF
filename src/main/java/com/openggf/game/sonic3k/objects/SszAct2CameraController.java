@@ -98,7 +98,6 @@ public final class SszAct2CameraController extends AbstractObjectInstance implem
     }
 
     int routineForTest() { return routine; }
-    int cloudSpeedForTest() { return cloudSpeed; }
 
     @Override public boolean isPersistent() { return true; }
     @Override public void appendRenderCommands(List<GLCommand> commands) { }

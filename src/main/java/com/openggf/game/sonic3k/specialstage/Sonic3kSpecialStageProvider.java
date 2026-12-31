@@ -251,9 +251,9 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, TouchS
         return manager.isEntryFadeToWhiteActive();
     }
 
-    private boolean titleDemoPending;
+    private PlayerCharacter titleDemoCharacter;
 
-    public void armTitleDemo() { titleDemoPending = true; }
+    public void armTitleDemo(PlayerCharacter character) { titleDemoCharacter = character; }
 
     public boolean titleDemoMainLoopReady() { return manager.titleDemoMainLoopReady(); }
 
@@ -269,10 +269,9 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, TouchS
             manager.initializeBlueSpheres(blueSpheres.stage(), blueSpheres.character());
             return;
         }
-        boolean titleDemo = titleDemoPending;
-        titleDemoPending = false;
-        manager.initialize(stageIndex, rewardKind,
-                titleDemo ? com.openggf.game.PlayerCharacter.SONIC_AND_TAILS : null);
+        PlayerCharacter demo = titleDemoCharacter;
+        titleDemoCharacter = null;
+        manager.initialize(stageIndex, rewardKind, demo);
     }
 
     @Override

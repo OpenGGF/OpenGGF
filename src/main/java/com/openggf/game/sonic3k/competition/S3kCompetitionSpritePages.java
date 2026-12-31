@@ -303,7 +303,6 @@ public final class S3kCompetitionSpritePages implements RewindSnapshottable<S3kC
     public Pair uploaded() { return uploaded; }
     public int currentPageWord() { return currentPageWord; }
     public boolean flipPending() { return flipPending; }
-    public int inputPointer(int bucket,int word) { return inputPointers[bucket][word]; }
     @Override public State capture() {
         return new State(currentPageWord,flipPending,uploaded,List.of(pages[0],pages[1]),
                 Arrays.stream(inputPointers).map(row->Arrays.stream(row).boxed().toList()).toList());

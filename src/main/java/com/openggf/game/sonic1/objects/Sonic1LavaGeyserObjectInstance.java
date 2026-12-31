@@ -83,8 +83,6 @@ public class Sonic1LavaGeyserObjectInstance extends AbstractObjectInstance
     /** Lavafall start Y offset: subi.w #$250,obY(a0). */
     private static final int LAVAFALL_START_Y_OFFSET = 0x250;
 
-    /** Frame cycling timer: move.b #7,obTimeFrame(a0). */
-    private static final int COLUMN_ANIM_PERIOD = 8;
 
     /** Animation speed for head anims (from Ani_Geyser: dc.b 2). */
     private static final int ANIM_SPEED = 3; // speed byte 2 -> every 3 frames

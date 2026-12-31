@@ -1,6 +1,8 @@
 package com.openggf.graphics;
 
 import com.openggf.level.Pattern;
+import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.render.PatternSpriteRenderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -58,6 +60,60 @@ class TestFrozenPatternResidency {
         assertEquals(4, sink.uploads.size());
         atlas.cleanupHeadless();
     }
+    @Test void repeatedSheetTilesFollowLiveEditsAndPhysicalReplacement() {
+        resident();
+        atlas.init();
+        var live = new Pattern();
+        var graphics = new GraphicsManager();
+        graphics.installLevelAtlas(atlas);
+        graphics.setGlInitialized(true);
+        var sheet = new ObjectSpriteSheet(new Pattern[] {live}, java.util.List.of(), 0, 0);
+        var renderer = new PatternSpriteRenderer(sheet, graphics);
+        renderer.ensurePatternsCached(graphics, 0);
+        Runnable refresh = () -> renderer.updatePatternRange(graphics, 0, 1);
+        var source = new Pattern();
+        source.setPixel(7, 7, (byte) 3);
+        var sega = new byte[Pattern.PATTERN_SIZE_IN_ROM];
+        sega[sega.length - 1] = 4;
+        checkRefresh(refresh, () -> live.setPixel(7, 7, (byte) 1), 1);
+        checkRefresh(refresh, () -> live.copyFrom(source), 3);
+        checkRefresh(refresh, () -> live.fromSegaFormat(sega), 4);
+        checkRefresh(refresh, live::clear, 0);
+        checkRefresh(refresh, () -> atlas.restoreFrozenPattern(version(7), 0, false), 0);
+        checkRefresh(refresh, () -> {
+            assertTrue(atlas.aliasEntry(1, 0));
+            atlas.updatePattern(source, 1);
+        }, 0);
+        checkRefresh(refresh, () -> {
+            int slot = atlas.getEntry(0).slot();
+            assertTrue(atlas.removeEntry(1));
+            assertTrue(atlas.removeEntry(0));
+            assertEquals(slot, atlas.cachePattern(source, 0).slot());
+        }, 0);
+
+        var custom = new Pattern() {
+            byte last;
+            @Override public void copyInto(byte[] dst, int offset) {
+                super.copyInto(dst, offset);
+                dst[offset + 63] = last;
+            }
+        };
+        sheet.getPatterns()[0] = custom;
+        checkRefresh(refresh, () -> custom.last = 9, 9);
+    }
+
+    private void checkRefresh(Runnable refresh, Runnable change, int expected) {
+        sink.reset();
+        atlas.beginBatch();
+        refresh.run(); // establish and then reuse the exact match
+        refresh.run();
+        change.run();
+        refresh.run();
+        atlas.endBatch();
+        assertEquals(1, sink.uploads.size());
+        assertEquals(expected, sink.uploads.getFirst().pixels()[63]);
+    }
+
     @Test void sampleOnlyPublicationAfterLiveUploadDoesNotCertifyChangedArt() {
         resident();
         atlas.init();

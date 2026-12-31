@@ -435,17 +435,6 @@ public class SpecialStageBackgroundRenderer {
         }
     }
 
-    /**
-     * Apply a delta to all scanlines' H-scroll values.
-     * Used for the per-frame parallax scroll update.
-     *
-     * @param delta The value to add to each scanline's scroll
-     */
-    public void addHScrollDelta(int delta) {
-        for (int i = 0; i < SCREEN_HEIGHT; i++) {
-            hScrollData[i] += delta;
-        }
-    }
 
     /**
      * Check if renderer is initialized.

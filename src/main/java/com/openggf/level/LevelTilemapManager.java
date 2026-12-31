@@ -1374,7 +1374,7 @@ public class LevelTilemapManager {
                               BgBuildParams params, BlockLookup blockLookup,
                               Level level, int blockPixelSize) {
         if (layerIndex == 1 && level instanceof com.openggf.game.internal.BackgroundRowLayout rows) {
-            queryX = rows.backgroundLayoutX(queryX, queryY);
+            queryX = rows.backgroundLayoutX(queryX, queryY, params.builtWidthPx());
         }
         ChunkDesc chunkDesc;
         if (layerIndex == 1 && level instanceof BackgroundLayoutWorkspace workspace

@@ -14,7 +14,6 @@ import java.util.List;
 public final class FbzEndBossFlameChild extends AbstractFbzEndBossChild implements TouchResponseProvider {
     public static final int ACTIVE_COLLISION_FLAGS = 0x8B;
     public static final int FIRE_SHIELD_REACTION = 0x10;
-    public static final int CONTINUOUS_SFX_ID = 0x4F;
     private static final TouchResponseProfile TOUCH_RESPONSE_PROFILE = new TouchResponseProfile(
             TouchCategoryDecodeMode.NORMAL, false, true, false,
             TouchShieldDeflectCapability.NONE, FIRE_SHIELD_REACTION,
@@ -56,12 +55,9 @@ public final class FbzEndBossFlameChild extends AbstractFbzEndBossChild implemen
         super(spawn, "flame:0", "FBZEndBossFlame");
     }
     public static int nativeVolleyCount() { return 9; }
-    public static int[] nativeTimers() { return TIMERS.clone(); }
-    public static int[] nativeYOffsets() { return Y_OFFSETS.clone(); }
     public int getCollisionFlags() { return visibleAndTouching && !isDestroyed() ? ACTIVE_COLLISION_FLAGS : 0; }
     @Override public int getCollisionProperty() { return 0; }
     @Override public int getShieldReactionFlags() { return FIRE_SHIELD_REACTION; }
-    public int getShieldReaction() { return FIRE_SHIELD_REACTION; }
     @Override public TouchResponseProfile getTouchResponseProfile() { return TOUCH_RESPONSE_PROFILE; }
     @Override public TouchResponseProfile getTouchResponseProfile(boolean multiRegionSource) {
         return TOUCH_RESPONSE_PROFILE;

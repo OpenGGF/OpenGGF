@@ -209,7 +209,6 @@ public final class SszCollapsingColumnObjectInstance extends AbstractObjectInsta
     @Override public int getOnScreenHalfHeight() { return 0x21; }
 
     public boolean collapsedForTest() { return collapsed; }
-    public int pendingDebrisForTest() { return pendingDebris; }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {

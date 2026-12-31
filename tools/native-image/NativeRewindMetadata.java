@@ -119,7 +119,9 @@ public final class NativeRewindMetadata {
             }
         } else if (type.isEnum()) {
             entry(type).withArray("methods").addObject().put("name", "values").putArray("parameterTypes");
-        } else if (!RewindStateful.class.isAssignableFrom(type) && RewindCodecs.supportsInPlaceStateHolder(type)) {
+        } else if (RewindCodecs.supportsInPlaceStateHolder(type)) {
+            // A RewindStateful helper supplies its own snapshot as a field or collection value,
+            // but the array codec reads its fields one by one, so those must be retained too.
             noArgConstructor(type);
             fields(type);
         }

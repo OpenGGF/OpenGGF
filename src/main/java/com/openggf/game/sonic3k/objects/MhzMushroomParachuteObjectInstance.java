@@ -370,10 +370,6 @@ public final class MhzMushroomParachuteObjectInstance extends AbstractObjectInst
         angle = next;
     }
 
-    /** Test seam: runs one steering tick without the full falling-frame update. */
-    void tickSteeringForTest() {
-        updateAngle();
-    }
 
     /** Test seam: reads the current steering angle byte. */
     int angleForTest() {

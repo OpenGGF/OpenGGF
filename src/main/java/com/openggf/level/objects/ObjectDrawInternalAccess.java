@@ -6,6 +6,7 @@ import com.openggf.graphics.GLCommandGroup;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PresentationGraphicsAccess;
 import com.openggf.graphics.RenderPriority;
+import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.level.render.SpriteSlotEmission;
 import java.util.Collection;
 import java.util.List;
@@ -136,6 +137,7 @@ public final class ObjectDrawInternalAccess {
         private final Supplier<IntFunction<SpriteSlotEmission>> externalResolver;
         /** Checked once per render host; this engine collaborator is always the caller it admits. */
         private PresentationGraphicsAccess.Batch presentation;
+        private SpriteSatInternalAccess.Engine satAccess;
 
         Drawing(ObjectManager manager, GraphicsManager graphicsManager, Camera camera, ObjectServices objectServices,
                 ObjectCallbackRouter objectCallbacks, List<GLCommand> renderCommands,
@@ -281,6 +283,11 @@ public final class ObjectDrawInternalAccess {
             return presentation.maskIsPerInstance();
         }
 
+        private SpriteSatInternalAccess.Engine satAccess(GraphicsManager gfx) {
+            if (satAccess == null || !satAccess.boundTo(gfx)) satAccess = SpriteSatInternalAccess.engine(gfx);
+            return satAccess;
+        }
+
         void drawBucketInstancesWithPriority(List<ObjectRenderParts.RenderEntry> entries, int bucket,
                 GraphicsManager gfx, List<com.openggf.level.render.SpriteSlotEmission> external) {
             if (entries.isEmpty() && external.isEmpty()) return;
@@ -306,6 +313,7 @@ public final class ObjectDrawInternalAccess {
                 // Draw_Sprite / Render_Sprites consume SST order; masks affect later entries.
                 // The cached lists use reverse order for ordinary painter drawing.
                 boolean collectingSat = gfx.isSpriteSatCollectionActive();
+                SpriteSatInternalAccess.Engine table = collectingSat ? satAccess(gfx) : null;
                 int ordinary = 0, extra = 0;
                 while (ordinary < entries.size() || extra < external.size()) {
                     ObjectRenderParts.RenderEntry entry = ordinary < entries.size()
@@ -321,7 +329,9 @@ public final class ObjectDrawInternalAccess {
                             gfx.setCurrentSpriteTileOcclusionPaletteMask(next.tileOcclusionPaletteMask());
                             if (!perInstance) gfx.beginPatternBatch();
                         }
+                        int emitted = collectingSat ? table.beginObject() : -1;
                         next.draw().run();
+                        if (collectingSat) table.endObject(emitted);
                         extra++;
                         continue;
                     }
@@ -329,7 +339,9 @@ public final class ObjectDrawInternalAccess {
                     // A queued pointer owns this slot's presentation even when conversion/reuse
                     // changes the current object's inferred bucket. Preserve every native repeat.
                     if (!entry.nativeSubmission() && nativeSlots.contains(entry.slot())) continue;
+                    int submitted = collectingSat ? table.beginObject() : -1;
                     objectCallbacks.run(entry.instance(), this, entry, bucket, DRAW_PRIORITY_ENTRY);
+                    if (collectingSat) table.endObject(submitted);
                 }
 
                 if (!renderCommands.isEmpty()) {

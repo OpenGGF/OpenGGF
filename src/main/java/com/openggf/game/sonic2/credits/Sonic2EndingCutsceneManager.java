@@ -181,9 +181,13 @@ public class Sonic2EndingCutsceneManager {
     // ROM PaletteFadeTo increments Normal toward $EEE (white) for photo fade-out.
     private boolean paletteFadeToWhite;
     // ROM: ObjC9 uses fadeinTime delay between fade steps and fadeinAmount total steps.
-    // Photo fades: fadeinTime=8, fadeinAmount=7 (8 steps total); char/bg: fadeinTime=4, fadeinAmount=7.
+    // Photo fades: fadeinTime=8, fadeinAmount=7 (7 steps total); char/bg: fadeinTime=4, fadeinAmount=7.
     private int paletteFadeDelay;
     private int paletteFadeDelayTimer;
+    private byte[] superPaletteCycle;
+    private int superPaletteOffset;
+    private int superPaletteTimer;
+    private int superFadeSteps;
 
     // Photos palette (Pal_AD1E) — loaded into Target line 0 during photo display.
     // ROM: ObjC9 subtype 4 loads Pal_AD1E into Target offset 0, length $F (line 0).
@@ -192,13 +196,13 @@ public class Sonic2EndingCutsceneManager {
     // CHARACTER_APPEAR state — ROM spawns real Sonic/Tails object with Map_Sonic/Map_Tails
     // Float2 animation: SonAni_Float2 dc.b 7,$54,$55,$56,$57,$58,$FF
     //                    TailsAni_Float2 dc.b 9,$6E,$6F,$70,$71,$72,$FF
-    // Walk animation (Super Sonic): SonAni_Walk dc.b $FF,0,1,2,3,4,5,$FF
     private static final int[] SONIC_FLOAT2_FRAMES = {0x54, 0x55, 0x56, 0x57, 0x58};
     private static final int SONIC_FLOAT2_SPEED = 8; // speed byte 7 + 1
     private static final int[] TAILS_FLOAT2_FRAMES = {0x6E, 0x6F, 0x70, 0x71, 0x72};
     private static final int TAILS_FLOAT2_SPEED = 10; // speed byte 9 + 1
-    private static final int[] SONIC_WALK_FRAMES = {0, 1, 2, 3, 4, 5};
-    private static final int SONIC_WALK_SPEED = 4; // Approximation for inertia=$1000
+    // loc_A30A (s2.asm:13463-13479) sets Walk with $1000 inertia. SAnim_SuperRun
+    // (s2.asm:38517-38559) selects SupSonAni_Run (s2.asm:38809) with zero delay.
+    private static final int[] SUPER_FLIGHT_FRAMES = {0xB5, 0xB9};
 
     // Pilot animation sequences (ROM: byte_A6A2 / byte_A6B6 in ObjB2_Animate_Pilot).
     // Frame values are character DPLC frame indices passed to LoadSonic/TailsDynPLC_Part2.
@@ -543,6 +547,7 @@ public class Sonic2EndingCutsceneManager {
         // EndingSequence (s2.asm:13112-13120) starts in routine 6 before any photo.
         frameCounter = 0;
         stateFrameCounter = 0;
+        superPaletteCycle = null;
         photoIndex = skipPhotos ? PHOTO_COUNT : -1;
         state = skipPhotos ? CutsceneState.TAILS_BOOT_WAIT : CutsceneState.PALETTE_WAIT_2;
     }
@@ -577,6 +582,22 @@ public class Sonic2EndingCutsceneManager {
             case MAIN_ENDING -> updateMainEnding();
             case TRIGGER_CREDITS -> { /* terminal */ }
         }
+        // EndingSequence (s2.asm:13131-13136) runs PalCycle_Load after ObjC9,
+        // starting on the same pass that ObjCA enables Ending_PalCycle_flag.
+        if (superPaletteCycle != null) cycleSuperPalette();
+    }
+
+    private void cycleSuperPalette() {
+        if (--superPaletteTimer >= 0) return;
+        superPaletteTimer = 7;
+        // PalCycle_SuperSonic.normal (s2.asm:3199-3221) replaces line 0 colours 2-5.
+        for (int i = 0; i < 4; i++) {
+            displayPalettes[0].getColor(2 + i).fromSegaFormat(superPaletteCycle, superPaletteOffset + 2 * i);
+        }
+        superPaletteOffset += 8;
+        // Shipped fixBugs=0 wraps before $78. The fixed branch also displays that row.
+        if (superPaletteOffset >= 0x78) superPaletteOffset = 0x30;
+        cacheDisplayPalettes();
     }
 
     // ========================================================================
@@ -835,8 +856,16 @@ public class Sonic2EndingCutsceneManager {
             case SUPER_SONIC -> {
                 // loc_A30A selects Walk from Ending_Routine==2, not Super_Sonic_flag.
                 // The presentation's normal rotation/appearance route keeps Float2 for either outcome.
-                charAnimFrames = presentation == null ? SONIC_WALK_FRAMES : presentation.nativeSuperChoreography() ? presentation.walkingFrames() : presentation.floatingFrames();
-                charAnimSpeed = (presentation == null || presentation.nativeSuperChoreography()) ? SONIC_WALK_SPEED : presentation.floatingFrameDuration();
+                if (presentation == null) {
+                    charAnimFrames = SUPER_FLIGHT_FRAMES;
+                    charAnimSpeed = 1;
+                } else if (presentation.nativeSuperChoreography()) {
+                    charAnimFrames = presentation.walkingFrames();
+                    charAnimSpeed = 4;
+                } else {
+                    charAnimFrames = presentation.floatingFrames();
+                    charAnimSpeed = presentation.floatingFrameDuration();
+                }
             }
             case TAILS -> {
                 charAnimFrames = TAILS_FLOAT2_FRAMES;
@@ -975,7 +1004,12 @@ public class Sonic2EndingCutsceneManager {
                 startObjCc();
             }
         } else {
-            // Update tornado sub-state machine
+            // loc_A55C keeps the player flying. sub_A58C (s2.asm:13692-13702)
+            // leaves Super Sonic visible through rotation until loc_A6C6 hides him.
+            if (superFliesBesidePlane()) {
+                charAnimIndex = (charAnimIndex + 1) % charAnimFrames.length;
+                publishNormalPlayerDecision();
+            }
             switch (tornadoSubState) {
                 case APPROACH -> updateTornadoApproach();
                 case BIRDS_AND_HOLD -> updateBirdsAndHold();
@@ -1072,11 +1106,8 @@ public class Sonic2EndingCutsceneManager {
             birdSpawnCounter = Sonic2CreditsData.BIRD_SPAWN_COUNT;
             birdSpawnDelay = 0;
 
-            // The real player switches from Float2 to Wait. This direct
-            // runtime decision replaces the renderer-owned reload.
-            publishNormalPlayerDecision(presentation == null ? 1 : presentation.waitingFrame());
-
             tornadoSubState = TornadoSubState.BIRDS_AND_HOLD;
+            publishNormalPlayerDecision(planePlayerFrame());
             LOGGER.fine("Tornado arrived, entering BIRDS_AND_HOLD");
         } else {
             publishNormalPlayerDecision();
@@ -1084,6 +1115,20 @@ public class Sonic2EndingCutsceneManager {
     }
 
     // --- ObjCC Sub-state 2: Birds + Character on Tornado ---
+
+    private boolean superFliesBesidePlane() {
+        if (presentation != null || routine != Sonic2EndingArt.EndingRoutine.SUPER_SONIC) return false;
+        return switch (tornadoSubState) {
+            case BIRDS_AND_HOLD, ROTATION -> true;
+            case DEPARTURE -> charOnTornadoX < SCREEN_WIDTH;
+            default -> false;
+        };
+    }
+
+    private int planePlayerFrame() {
+        if (superFliesBesidePlane()) return charAnimFrames[charAnimIndex];
+        return presentation == null ? 1 : presentation.waitingFrame();
+    }
 
     private void updateBirdsAndHold() {
         // Spawn birds at random intervals
@@ -1483,21 +1528,13 @@ public class Sonic2EndingCutsceneManager {
 
         // Player character rendering depends on tornado sub-state:
         // APPROACH: ROM still shows the real MainCharacter at Float2 position (0xA0, 0x50)
-        // BIRDS_AND_HOLD: character on tornado using Wait animation (MapUnc_Sonic frame 1)
-        // ROTATION: ObjCF composite frame already includes character — DON'T draw separately
-        // DEPARTURE/CAMERA_PAN: character off-screen (non-Super), tornado rendered in drawTornado
-        // SUPER_FINAL: Super Sonic final positioning
+        // Only ordinary riders move into the composite plane sprite on rotation.
         if (tornadoSubState == TornadoSubState.APPROACH) {
-            // Character continues floating at center until tornado arrives
-            int frameIdx = charAnimFrames[charAnimIndex];
-            drawPlayerFrame(gm, frameIdx, 0xA0, 0x50);
-        } else if (tornadoSubState == TornadoSubState.BIRDS_AND_HOLD
+            drawPlayerFrame(gm, charAnimFrames[charAnimIndex], 0xA0, 0x50);
+        } else if ((tornadoSubState == TornadoSubState.BIRDS_AND_HOLD || superFliesBesidePlane())
                 && charOnTornadoX > -64 && charOnTornadoX < SCREEN_WIDTH
                 && charOnTornadoY > -64 && charOnTornadoY < SCREEN_HEIGHT) {
-            // ROM: real player object with Wait animation, positioned on tornado.
-            // SonAni_Wait: $FF, 1, $FF → frame 1; TailsAni_Wait: same.
-            int waitFrame = presentation == null ? 1 : presentation.waitingFrame();
-            drawPlayerFrame(gm, waitFrame, charOnTornadoX, charOnTornadoY);
+            drawPlayerFrame(gm, planePlayerFrame(), charOnTornadoX, charOnTornadoY);
         } else if (tornadoSubState == TornadoSubState.SUPER_FINAL
                 && charOnTornadoX > -64 && charOnTornadoX < SCREEN_WIDTH
                 && charOnTornadoY > -64 && charOnTornadoY < SCREEN_HEIGHT) {
@@ -1969,6 +2006,11 @@ public class Sonic2EndingCutsceneManager {
         }
         paletteFadeDelayTimer = paletteFadeDelay;
 
+        // ObjC9_Main (s2.asm:26948-26954) stops after seven steps even when
+        // the overlapping Super cycle keeps moving the colours away from Pal_AD3E.
+        if (superPaletteCycle != null && paletteFadeStartLine == 0 && --superFadeSteps == 0) {
+            paletteFadeActive = false;
+        }
         if (presentation != null) presentation.paletteStep(paletteFadeToWhite);
         boolean anyChanged = false;
 
@@ -2080,6 +2122,13 @@ public class Sonic2EndingCutsceneManager {
                 case SUPER_SONIC -> {
                     loadPaletteLinesToTarget(rom, address(rom, Sonic2Constants.PAL_ENDING_SUPER_SONIC_ADDR), 32,
                             targetPalettes, 0);
+                    // EndingSequence (s2.asm:13028-13036) primes the normal Super
+                    // cycle. The ending logo has a separate table and clock.
+                    superPaletteCycle = rom.readBytes(address(rom, Sonic2Constants.CYCLING_PAL_SS_TRANSFORMATION_ADDR),
+                            Sonic2Constants.CYCLING_PAL_SS_TRANSFORMATION_LEN);
+                    superPaletteOffset = 0x30;
+                    superPaletteTimer = 0xF;
+                    superFadeSteps = 7;
                     paletteFadeStartLine = 0;
                     paletteFadeEndLine = 0;
                 }

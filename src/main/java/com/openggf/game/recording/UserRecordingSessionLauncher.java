@@ -130,6 +130,8 @@ public final class UserRecordingSessionLauncher {
         playback.startSession(movie, 0);
         playback.setFrameObserver(verifier.observer());
 
+        // A completed recording's notice must not mask this movie's verification status.
+        if (!hasActiveRecordingSession()) activeRecordingSession = null;
         activeVerifier = verifier;
         activePlaybackOptions = options;
         activePlaybackState = UserRecordingPlaybackState.PLAYING;
@@ -171,6 +173,11 @@ public final class UserRecordingSessionLauncher {
     public void stopActiveRecording(UserRecordingStopReason reason) {
         if (hasActiveRecordingSession()) {
             activeRecordingSession.requestStop(reason);
+        }
+        // A manual stop stays visible in its level. Keep save errors visible on the hub, too.
+        if (reason == UserRecordingStopReason.LEVEL_ENDED && activeRecordingSession != null
+                && activeRecordingSession.stopReason() != UserRecordingStopReason.IO_ERROR) {
+            activeRecordingSession = null;
         }
     }
 

@@ -6,7 +6,7 @@
     "en"
   ],
   "mod.name": "타임 어택",
-  "mod.description": "엄선된 액트에서 즉시 재시작, 구간 기록, 가져온 고스트와 함께 자신의 최고 고스트와 경쟁하거나 LAN 또는 마스터 서버에서 다른 플레이어와 경주하세요. OpenGGF 기본 포함; 추가 기능 > 타임 어택에서 열 수 있습니다.",
+  "mod.description": "엄선된 액트에서 즉시 재시작, 구간 기록, 가져온 고스트와 함께 자신의 최고 고스트와 경쟁하거나 LAN 또는 마스터 서버에서 다른 플레이어와 경주하세요. OpenGGF 기본 포함.",
   "mod.title_entry": "타임 어택",
   "common.on": "켜짐",
   "common.off": "꺼짐",
@@ -640,7 +640,7 @@
   "@mod.description": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "fa73467506d3e0f02a7f4047b64c4b8bd433b23baa7227d4e2692d67d8523f4f",
+      "sourceHash": "961ce6e7711362d2ca8b9d32d0978faea55ca288a237923509dcf9121424e08c",
       "reviewed": false
     }
   },

@@ -1,5 +1,6 @@
 package com.openggf.audio;
 
+import com.openggf.audio.presentation.DecodedPcm;
 import com.openggf.audio.session.OwnedSmpsAudioStream;
 import com.openggf.audio.session.SmpsDriverSessionConfiguration;
 import com.openggf.audio.session.SmpsPhysicalDevice;
@@ -10,14 +11,15 @@ import com.openggf.audio.smps.SmpsCoordFlagRuntimeState;
 import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.audio.smps.SmpsSequencer;
 import com.openggf.audio.synth.ChipWriteObserver;
+import com.openggf.audio.synth.VirtualSynthesizer;
 
 import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** Prepare a bounded stereo one-shot at level load, using a private paced SMPS session. */
-final class MovementClip {
+/** Prepare bounded stereo movement effects at level load, using a private paced SMPS session. */
+public final class MovementClip {
     private MovementClip() { }
 
     // Stock movement sounds are finite. Bound work even if a replacement cue loops.
@@ -50,7 +52,7 @@ final class MovementClip {
                 var prepared = new EnumMap<GameSound, short[]>(GameSound.class);
                 for (var entry : ids.entrySet()) {
                     try {
-                        prepared.put(entry.getKey(), render(profile, loader, dac, entry.getValue(), rate, region));
+                        prepared.put(entry.getKey(), render(profile, loader, dac, entry.getValue(), rate, region, Playback.REMOTE));
                     } catch (RuntimeException failure) {
                         throw new IllegalStateException("Cannot prepare movement cue " + entry.getKey(), failure);
                     }
@@ -74,8 +76,21 @@ final class MovementClip {
         }
     }
 
+    private enum Playback { REMOTE, DONATED_FM, HELD_FM }
+
+    /** A donor can prepare long or layered cues without occupying the host's music channels. */
+    public interface SampledEffects {
+        DecodedPcm sampleFor(int id);
+    }
+
+    public static short[] renderDonated(GameAudioProfile profile, SmpsLoader loader, int id, int rate,
+                                        boolean held) {
+        return render(profile, loader, loader.loadDacData(), id, rate, SmpsSequencer.Region.NTSC,
+                held ? Playback.HELD_FM : Playback.DONATED_FM);
+    }
+
     private static short[] render(GameAudioProfile profile, SmpsLoader loader, DacData dac,
-                                  int id, int rate, SmpsSequencer.Region region) {
+                                  int id, int rate, SmpsSequencer.Region region, Playback playback) {
         var data = loader.loadSfx(id);
         if (data == null) return new short[0];
         String game = profile.presentationGameId();
@@ -92,21 +107,28 @@ final class MovementClip {
             seq.setSampleRate(rate);
             seq.setSfxMode(true);
             driver.addSequencer(seq, true);
+            int seconds = playback == Playback.HELD_FM ? 2 : MAX_SECONDS;
             int hz = (int) region.frameRate;
             short[] samples = new short[rate * 2];
             short[] packet = new short[((rate + hz - 1) / hz) * 2];
             int frames = 0;
-            for (int tick = 1; tick <= MAX_SECONDS * hz && !driver.isComplete(); tick++) {
+            for (int tick = 1; tick <= seconds * hz && !driver.isComplete(); tick++) {
                 int count = tick * rate / hz - frames;
                 if ((frames + count) * 2 > samples.length) {
                     samples = Arrays.copyOf(samples, samples.length * 2);
                 }
                 stream.serviceAndRenderFrame(packet, count);
+                // A cartridge restores its music on the stop tick itself.
+                if (playback == Playback.DONATED_FM && driver.isComplete()) break;
                 System.arraycopy(packet, 0, samples, frames * 2, count * 2);
                 frames += count;
             }
+            if (playback != Playback.REMOTE) {
+                // The host already supplies the chip's resting level. Mix just the effect.
+                for (int i = 0; i < frames * 2; i++) samples[i] -= VirtualSynthesizer.YM2612_REST_LEVEL;
+            }
             // Logical completion can leave a nonzero chip output. Fade the last 5 ms to silence.
-            int fade = Math.min(frames, rate / 200);
+            int fade = playback == Playback.HELD_FM ? 0 : Math.min(frames, rate / 200);
             for (int i = 0; i < fade; i++) {
                 int left = (frames - 1 - i) * 2;
                 samples[left] = (short) (samples[left] * i / fade);

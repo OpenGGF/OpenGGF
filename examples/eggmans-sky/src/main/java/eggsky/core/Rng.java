@@ -106,19 +106,6 @@ public final class Rng {
         return a + (b - a) * t;
     }
 
-    /** Fractal 1D noise: {@code octaves} layers, each half the size and amplitude. */
-    public static float fractal1(long seed, float x, int octaves) {
-        float sum = 0;
-        float amp = 1;
-        float norm = 0;
-        for (int o = 0; o < octaves; o++) {
-            sum += noise1(seed + o * 7919L, x) * amp;
-            norm += amp;
-            amp *= 0.5f;
-            x *= 2;
-        }
-        return sum / norm;
-    }
 
     /** Smooth 2D value noise in -1..1. */
     public static float noise2(long seed, float x, float y) {

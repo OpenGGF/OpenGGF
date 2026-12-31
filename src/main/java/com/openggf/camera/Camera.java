@@ -1265,16 +1265,20 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 * it; it is never used for gameplay and has no presentation inset of its own.
 	 */
 	Camera presentationProjection() {
-		Camera projection = new Camera(presentationWidth, height);
+		Camera projection = detachedCopy();
 		projection.width = presentationWidth;
-		projection.presentationWidth = presentationWidth;
-		projection.height = height;
-		projection.deadzoneMode = deadzoneMode;
-		projection.restoreValues(capture());
-		projection.focusedSprite = focusedSprite;
 		int inset = getPresentationInset();
 		projection.x = (short) (x - inset);
 		projection.renderCopyX = (short) (renderCopyX - inset);
+		return projection;
+	}
+
+	Camera detachedCopy() {
+		Camera projection = new Camera(width, height);
+		projection.presentationWidth = presentationWidth;
+		projection.deadzoneMode = deadzoneMode;
+		projection.restoreValues(capture());
+		projection.focusedSprite = focusedSprite;
 		return projection;
 	}
 

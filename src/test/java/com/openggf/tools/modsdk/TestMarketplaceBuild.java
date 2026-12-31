@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
@@ -39,7 +40,9 @@ class TestMarketplaceBuild {
 
     private void pack(String body, boolean android) throws IOException { pack(body, android, "[]"); }
 
-    private void pack(String body, boolean android, String needs) throws IOException {
+    private void pack(String body, boolean android, String needs) throws IOException { pack(body, android, needs, "sample"); }
+
+    private void pack(String body, boolean android, String needs, String id) throws IOException {
         Path source = Files.writeString(Files.createDirectories(temp.resolve("sample")).resolve("Mod.java"), """
                 package sample;
                 public final class Mod implements com.openggf.mods.code.GgfMod {
@@ -51,7 +54,7 @@ class TestMarketplaceBuild {
         Map<String, byte[]> files = new LinkedHashMap<>();
         files.put("META-INF/openggf-mod.yaml", """
                 formatVersion: 1
-                id: sample
+                id: %s
                 name: Sample
                 version: 1.0.0
                 authors: [OpenGGF]
@@ -63,7 +66,7 @@ class TestMarketplaceBuild {
                 dependencies: %s
                 audioOverrides: {}
                 artOverrides: {}
-                """.formatted(needs).getBytes(StandardCharsets.UTF_8));
+                """.formatted(id, needs).getBytes(StandardCharsets.UTF_8));
         files.put("sample/Mod.class", Files.readAllBytes(source.resolveSibling("Mod.class")));
         if (android) files.put(ModClassLoaderFactory.ANDROID_CODE, new byte[]{1});
         try (var jar = new JarOutputStream(Files.newOutputStream(packages.resolve("sample.jar")))) {
@@ -90,7 +93,7 @@ class TestMarketplaceBuild {
         assertFalse(Files.exists(temp.resolve(name).resolve("feed")));
     }
 
-    @Test void signsAFeedAndFilesWhichTheRealStoreInstalls() throws Exception {
+    @Test void signsAFeedAndFilesWhichTheRealMarketplaceInstalls() throws Exception {
         pack("", true);
         Path output = build("out", "{\"sample\":{\"kind\":\"GAME\"}}");
         try (var zip = new ZipFile(output.resolve("downloads/sample-1.0.0.zip").toFile())) {
@@ -105,6 +108,37 @@ class TestMarketplaceBuild {
         byte[] key = Files.readAllBytes(temp.resolve("keys/test-code.pkcs8"));
         build("again", "{\"sample\":{\"kind\":\"GAME\"}}");
         assertEquals(java.util.Arrays.hashCode(key), java.util.Arrays.hashCode(Files.readAllBytes(temp.resolve("keys/test-code.pkcs8"))));
+    }
+
+    @Test void checksAFeedSignedElsewhereWithItsPublicKeysAlone() throws Exception {
+        pack("", true);
+        Path feed = build("out", "{\"sample\":{\"kind\":\"GAME\"}}").resolve("feed");
+        String list = Files.readString(temp.resolve("keys/test-list.pub")), code = Files.readString(temp.resolve("keys/test-code.pub"));
+        Path checked = temp.resolve("checked");
+        var settings = new ObjectMapper().readTree("{\"mods\":{\"sample\":{\"kind\":\"GAME\"}}}");
+        MarketplaceBuild.verify(feed, settings, list, code, checked);
+        assertTrue(Files.readString(checked.resolve("review.md")).contains("Revision 1, expires "));
+        assertTrue(Files.exists(checked.resolve("downloads/sample-1.0.0.zip")));
+        assertTrue(Files.exists(checked.resolve("downloads/OpenGGF-mods.zip")));
+        try (var left = Files.list(checked)) { assertEquals(2, left.count(), "no settings for a test build"); }
+
+        // The list key alone must not be enough.
+        Path refused = temp.resolve("refused");
+        assertThrows(IOException.class, () -> MarketplaceBuild.verify(feed, settings, list, list, refused));
+        assertFalse(Files.exists(refused));
+
+        // Nor is a signature, for a mod which this checkout does not offer.
+        for (String why : List.of("Not listed", "Unfinished")) {
+            var without = new ObjectMapper().readTree(why.equals("Unfinished") ? "{\"mods\":{},\"heldBack\":{\"sample\":\"Unfinished\"}}" : "{}");
+            assertTrue(assertThrows(IOException.class, () -> MarketplaceBuild.verify(feed, without, list, code, refused))
+                    .getMessage().startsWith("sample: " + why));
+            assertFalse(Files.exists(refused));
+        }
+    }
+
+    @Test void neverPublishesTimeAttack() throws Exception {
+        pack("", true, "[]", "time-attack");
+        refused("Only ever comes with the game", "racing", "{\"time-attack\":{\"kind\":\"GAME\"}}");
     }
 
     @Test void listsWhatAModNeedsFromItsManifestAndWhatIsNewInExactlyThisVersion() throws Exception {

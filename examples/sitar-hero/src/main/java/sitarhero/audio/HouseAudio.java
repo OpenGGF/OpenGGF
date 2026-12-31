@@ -125,9 +125,6 @@ public final class HouseAudio {
         pending = null;
     }
 
-    /** True while the menu theme is the driver's current music (for tests and tools). */
-    public boolean menuThemePlaying() { return theme == Theme.MENU; }
-
     /** Sound effect IDs in each driver's own numbering; -1 where the ROM has no such cue. */
     static int sfx(String game, Cue cue) {
         return switch (game) {

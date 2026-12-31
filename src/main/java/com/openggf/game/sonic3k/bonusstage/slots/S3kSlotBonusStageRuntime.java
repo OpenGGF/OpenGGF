@@ -4,7 +4,6 @@ package com.openggf.game.sonic3k.bonusstage.slots;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.timing.VIntRunCounter;
 import com.openggf.audio.GameSound;
-import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.ActiveGameplayTeamResolver;

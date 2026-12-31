@@ -50,6 +50,7 @@ public class TilemapShaderProgram extends ShaderProgram {
     private int nametableBaseLocation = -1;
     private int upperBandWrapHeightPxLocation = -1;
     private int upperBandWrapWidthTilesLocation = -1;
+    private int columnPhaseLocation = -1;
     private int frameCounterLocation = -1;
     private int shimmerStyleLocation = -1;
     private int backgroundProjectionLocation = -1;
@@ -110,11 +111,16 @@ public class TilemapShaderProgram extends ShaderProgram {
         nametableBaseLocation = glGetUniformLocation(programId, "NametableBase");
         upperBandWrapHeightPxLocation = glGetUniformLocation(programId, "UpperBandWrapHeightPx");
         upperBandWrapWidthTilesLocation = glGetUniformLocation(programId, "UpperBandWrapWidthTiles");
+        columnPhaseLocation = glGetUniformLocation(programId, "ColumnPhaseX");
         frameCounterLocation = glGetUniformLocation(programId, "FrameCounter");
         shimmerStyleLocation = glGetUniformLocation(programId, "ShimmerStyle");
         backgroundProjectionLocation = glGetUniformLocation(programId, "BackgroundProjection");
         backgroundShimmerLocation = glGetUniformLocation(programId, "BackgroundShimmer");
         backgroundLineVScrollTextureLocation = glGetUniformLocation(programId, "BackgroundLineVScrollTexture");
+    }
+
+    void setColumnPhase(int phase) {
+        glUniform1f(columnPhaseLocation, phase);
     }
 
     void setBackgroundProjection(TilemapGpuRendererInternalAccess.BackgroundProjection projection) {

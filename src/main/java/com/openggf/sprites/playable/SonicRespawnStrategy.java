@@ -3,6 +3,7 @@ package com.openggf.sprites.playable;
 import com.openggf.audio.GameSound;
 import com.openggf.camera.Camera;
 import com.openggf.game.CanonicalAnimation;
+import com.openggf.game.GroundMode;
 import com.openggf.level.LevelManager;
 import com.openggf.physics.Direction;
 import com.openggf.physics.ObjectTerrainUtils;
@@ -28,8 +29,12 @@ import com.openggf.physics.TerrainCheckResult;
  */
 public class SonicRespawnStrategy implements SidekickRespawnStrategy {
 
-    /** Maximum downward probe depth in pixels (8 steps x 16px). */
+    /** Maximum floor search in either direction from the leader. */
     private static final int FLOOR_SEARCH_DEPTH = 128;
+
+    // Player_AnglePos (sonic3k.asm:18840-18866) accepts up to 14 pixels of
+    // upward correction. Use that limit on each side of the centre sample.
+    private static final int MAX_FOOT_OFFSET = 14;
 
     /** Horizontal distance to scan inward when the first edge floor is embedded in terrain. */
     private static final int SPAWN_CLEARANCE_SEARCH_WIDTH = 96;
@@ -115,20 +120,17 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
             return false;
         }
 
-        // Determine screen edge: leader moving right -> enter from left, and vice versa
-        int edgeX;
-        if (leader.getXSpeed() > 0) {
-            edgeX = camera.getX() - 32;
-        } else if (leader.getXSpeed() < 0) {
-            edgeX = camera.getX() + 320 + 32;
-        } else {
-            // Stopped — default to left edge
-            edgeX = camera.getX() - 32;
-        }
-
-        int probeY = leader.getCentreY();
-        int searchDirection = leader.getCentreX() >= edgeX ? 1 : -1;
-        SpawnPlacement placement = findClearFloorPlacement(sidekick, edgeX, probeY, searchDirection);
+        // Probe where movement can actually put us. A locked arena can be much
+        // narrower than the viewport. Clamping X after probing can put the
+        // partner on a different step with the old step's Y.
+        // Use the shared strict play area even when run-off is permitted
+        // Sonic_LevelBound (s2.asm:37233-37251), Player_LevelBound (sonic3k.asm:23207-23221).
+        int left = controller.getMinXBound(camera.getMinX()) + 0x10;
+        int right = controller.getMaxXBound(camera.getMaxX()) + 0x128;
+        boolean fromRight = leader.getXSpeed() < 0;
+        int edgeX = fromRight ? camera.getX() + camera.getWidth() + 32 : camera.getX() - 32;
+        SpawnPlacement placement = left > right ? null : findClearFloorPlacement(sidekick,
+                Math.clamp(edgeX, left, right), leader.getCentreY(), fromRight ? -1 : 1, left, right);
         if (placement == null) {
             // No clear ground found. Stay in SPAWNING until the walk-in has had
             // its chances, then jump in instead.
@@ -144,8 +146,14 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
 
         // Place sidekick on the floor at the screen edge, or the nearest inward
         // floor position whose body probes are clear of all-sides terrain.
+        int speedReference = entrySpeedReference(leader);
+        sidekick.setGroundMode(GroundMode.GROUND);
+        sidekick.setAngle((byte) 0);
+        sidekick.setRolling(speedReference > SPINDASH_SPEED_THRESHOLD);
         sidekick.setCentreX((short) placement.centreX());
-        sidekick.setCentreY((short) placement.centreY());
+        sidekick.setCentreY((short) (placement.floorY() - sidekick.getYRadius()));
+        sidekick.setOnObject(false);
+        sidekick.setPushing(false);
 
         // Reset state flags
         sidekick.setAir(false);
@@ -165,16 +173,8 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
         boolean leaderIsRight = leader.getCentreX() >= placement.centreX();
         sidekick.setDirection(leaderIsRight ? Direction.RIGHT : Direction.LEFT);
 
-        // Choose walk vs spindash based on the fastest relevant leader speed.
-        // Staggered multi-sidekick entries may approach a slow direct parent for
-        // spacing, but still need enough speed to catch the main player.
-        int speedReference = entrySpeedReference(leader);
-        if (speedReference > SPINDASH_SPEED_THRESHOLD) {
-            sidekick.setRolling(true);
-            sidekick.setGSpeed(entrySpeedTowardLeader(speedReference, leaderIsRight, SPINDASH_RELEASE_SPEED));
-        } else {
-            sidekick.setGSpeed(entrySpeedTowardLeader(speedReference, leaderIsRight, WALK_ENTRY_SPEED));
-        }
+        int minimumSpeed = sidekick.getRolling() ? SPINDASH_RELEASE_SPEED : WALK_ENTRY_SPEED;
+        sidekick.setGSpeed(entrySpeedTowardLeader(speedReference, leaderIsRight, minimumSpeed));
 
         // gSpeed drives ground movement; clear axis speeds
         sidekick.setXSpeed((short) 0);
@@ -227,7 +227,7 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
     }
 
     private boolean updateJumpIn(AbstractPlayableSprite sidekick, AbstractPlayableSprite leader) {
-        controller.setApproachInput(false, false);
+        controller.setApproachInput(0, false, false);
         if (jumpInPhase == JumpInPhase.RISING) {
             holdScriptedRise(sidekick);
             // Steer to be over the leader at the top of the arc.
@@ -248,6 +248,7 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
                 // Top of the arc: hand over to normal physics so the fall can
                 // land on terrain or on a solid object.
                 jumpInPhase = JumpInPhase.FALLING;
+                SidekickCpuController.inheritRespawnPlane(sidekick, leader);
                 sidekick.setControlLocked(false);
                 ObjectControlState.none().applyTo(sidekick);
                 sidekick.setForcedAnimationId(-1);
@@ -316,43 +317,85 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
     }
 
     private SpawnPlacement findClearFloorPlacement(AbstractPlayableSprite sidekick, int edgeX,
-                                                   int probeY, int searchDirection) {
+                                                   int probeY, int direction, int left, int right) {
         for (int offset = 0; offset <= SPAWN_CLEARANCE_SEARCH_WIDTH; offset += SPAWN_CLEARANCE_STEP) {
-            int candidateX = edgeX + (offset * searchDirection);
-            Integer floorY = findFloorY(candidateX, probeY);
-            if (floorY == null) {
-                continue;
+            int x = edgeX + offset * direction;
+            if (x < left || x > right) {
+                break;
             }
-            int centreY = floorY - (sidekick.getHeight() / 2);
-            if (isWallClearForSpawn(sidekick, candidateX, centreY)) {
-                return new SpawnPlacement(candidateX, centreY);
+            Integer floorY = findFloorY(sidekick, x, probeY);
+            if (floorY != null && isWallClearForSpawn(sidekick, x, floorY - sidekick.getStandYRadius())) {
+                return new SpawnPlacement(x, floorY);
             }
         }
         return null;
     }
 
-    private Integer findFloorY(int probeX, int probeY) {
-        TerrainCheckResult floorResult = null;
-        int foundProbeY = probeY;
-        for (int step = 0; step <= FLOOR_SEARCH_DEPTH / 16; step++) {
-            int testY = probeY + (step * 16);
-            TerrainCheckResult result = ObjectTerrainUtils.checkFloorDist(probeX, testY);
-            if (result.foundSurface() && result.distance() >= 0) {
-                floorResult = result;
-                foundProbeY = testY;
-                break;
+    private static Integer findFloorY(AbstractPlayableSprite sidekick, int x, int probeY) {
+        // FindFloor only sees neighbouring tiles. A hit from inside a stack
+        // can describe an internal seam. Look above as well as below and
+        // require an exposed surface with space for the standing partner.
+        for (int offset = 0; offset <= FLOOR_SEARCH_DEPTH; offset += 16) {
+            Integer floor = exposedFloor(sidekick, x, probeY + offset);
+            if (floor == null && offset != 0) {
+                floor = exposedFloor(sidekick, x, probeY - offset);
+            }
+            if (floor != null) {
+                return floor;
             }
         }
+        return null;
+    }
 
-        if (floorResult == null) {
+    private static Integer exposedFloor(AbstractPlayableSprite sidekick, int x, int y) {
+        TerrainCheckResult hit = floorAt(sidekick, x, y);
+        if (!hit.foundSurface() || hit.distance() < 0) {
             return null;
         }
-        return foundProbeY + floorResult.distance();
+        int floorY = y + hit.distance();
+        int radius = sidekick.getStandXRadius();
+        int left = floorAt(sidekick, x - radius, floorY).distance();
+        int right = floorAt(sidekick, x + radius, floorY).distance();
+        if (Math.abs(left) > MAX_FOOT_OFFSET || Math.abs(right) > MAX_FOOT_OFFSET) {
+            return null;
+        }
+
+        // Ground attachment takes the higher foot. Keep the centre clear
+        // too, and check each column against its own exposed surface.
+        int feetY = floorY + Math.min(0, Math.min(left, right));
+        int headY = feetY - 2 * sidekick.getStandYRadius();
+        if (!clearColumn(sidekick, x, headY, floorY)
+                || !clearColumn(sidekick, x - radius, headY, floorY + left)
+                || !clearColumn(sidekick, x + radius, headY, floorY + right)) {
+            return null;
+        }
+        return feetY;
+    }
+
+    private static boolean clearColumn(AbstractPlayableSprite sidekick, int x, int headY, int floorY) {
+        // A floor hit alone does not exclude an overhang solid only from below.
+        if (floorAt(sidekick, x, floorY).distance() != 0
+                || ObjectTerrainUtils.checkPlayerCeilingDistWithFlipAwareAngle(x, headY, 0,
+                        sidekick.getLrbSolidBit(), sidekick.getTopSolidBit() != 0x0C).hasCollision()) {
+            return false;
+        }
+        // Check the bottom of every tile row crossed by the body.
+        for (int y = (floorY & ~15) - 1; y >= headY; y -= 16) {
+            if (floorAt(sidekick, x, y).hasCollision()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static TerrainCheckResult floorAt(AbstractPlayableSprite sidekick, int x, int y) {
+        int bit = sidekick.getTopSolidBit();
+        return ObjectTerrainUtils.checkPlayerFloorDistWithFlipAwareAngle(x, y, bit, bit != 0x0C);
     }
 
     private static boolean isWallClearForSpawn(AbstractPlayableSprite sidekick, int centreX, int centreY) {
-        int xRadius = sidekick.getXRadius();
-        int yRadius = sidekick.getYRadius();
+        int xRadius = sidekick.getStandXRadius();
+        int yRadius = sidekick.getStandYRadius();
         int leftX = centreX - xRadius;
         int rightX = centreX + xRadius;
         int lowerBodyY = centreY + yRadius - 1;
@@ -363,8 +406,9 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
                 && !ObjectTerrainUtils.checkRightWallDist(rightX, lowerBodyY).hasCollision();
     }
 
-    private record SpawnPlacement(int centreX, int centreY) {}
+    private record SpawnPlacement(int centreX, int floorY) {}
 
+    // A staggered entry may follow a slow CPU partner but must still catch the main player.
     private int entrySpeedReference(AbstractPlayableSprite leader) {
         int speed = Math.abs(leader.getGSpeed());
         AbstractPlayableSprite rootLeader = controller.getRootLeader();
@@ -388,9 +432,22 @@ public class SonicRespawnStrategy implements SidekickRespawnStrategy {
         }
         // Keep pressing toward the leader so friction doesn't stop the sidekick.
         int dx = leader.getCentreX() - sidekick.getCentreX();
-        controller.setApproachInput(dx < 0, dx > 0);
+        boolean reached = Math.abs(dx) <= APPROACH_COMPLETE_THRESHOLD;
+        boolean jump = !reached && !sidekick.getAir()
+                && (sidekick.getPushing() || approachingDrop(sidekick, Integer.signum(dx)));
+        controller.setApproachInput(dx, jump || sidekick.isJumping(), jump);
+        return reached;
+    }
 
-        return Math.abs(dx) <= APPROACH_COMPLETE_THRESHOLD;
+    private static boolean approachingDrop(AbstractPlayableSprite sidekick, int direction) {
+        if (sidekick.isOnObject() || sidekick.getGroundMode() != GroundMode.GROUND) {
+            return false;
+        }
+        // Look just beyond the leading foot. Jump before walking off a
+        // ledge, while there is still support to launch from.
+        int x = sidekick.getCentreX() + direction * (sidekick.getXRadius() + 8);
+        int feet = sidekick.getCentreY() + sidekick.getYRadius();
+        return floorAt(sidekick, x, feet).distance() > 16;
     }
 
     @Override

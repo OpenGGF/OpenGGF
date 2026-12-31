@@ -210,9 +210,6 @@ public class MhzPollenParticleInstance extends AbstractObjectInstance implements
         return motion.yVel;
     }
 
-    public int getGravityStep() {
-        return gravityStep;
-    }
 
     public int getMappingFrame() {
         return mappingFrame;

@@ -456,6 +456,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	/** {@code clr.b oPlayerCharge}, for stage routines that stop a charge outside the movement modes. */
 	@EngineOnly
 	public void cancelTimedCharge() {
+		if (chargeTimer != 0 && borrowedTimedCharge()) {
+			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager);
+		}
 		chargeTimer = 0;
 	}
 
@@ -3778,6 +3781,19 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	// TIMED CHARGE MODEL (Sonic CD)
 	// ========================================
 
+	// Called only for timed moves. A native host also issues the stop on every idle
+	// frame. A borrowed stop would take a music channel even with no charge to end.
+	private boolean borrowedTimedCharge() {
+		GameModule host = sprite.currentGameModule();
+		return host != null && !host.getPolicies().rules().playerCapability().timedChargeMoves();
+	}
+
+	private void stopStandingChargeSound() {
+		if (chargeTimer != 0 || !borrowedTimedCharge()) {
+			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager);
+		}
+	}
+
 	private boolean timedChargeMovesEnabled() {
 		PlayerCapabilityRules rules = playerCapabilityRulesOrNull();
 		return rules != null && rules.timedChargeMoves();
@@ -3860,7 +3876,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		PlayerStageRoutines routines = stageRoutinesOrNull();
 		if (!sprite.isOnObject() && (routines == null || routines.balanceCancelsTimedCharge(sprite))
 				&& terrainCentreOverLedge()) {
-			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager);
+			stopStandingChargeSound();
 			chargeTimer = 0;
 			sprite.setGSpeed((short) 0);
 		}
@@ -3923,7 +3939,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			timedChargeResetScreen(camera);
 			return false;
 		}
-		com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // FM_CHARGESTOP (Main.asm:1033)
+		stopStandingChargeSound(); // FM_CHARGESTOP (Main.asm:1033)
 		chargeTimer = 0;
 		sprite.setGSpeed((short) 0);
 		return timedChargeCheckForSpindash(camera);
