@@ -1054,6 +1054,10 @@ The [live sidekick boundary check](../architecture/validation/levels/s3k-aiz2.md
 covers ordinary and hurt movement across a resize, with replay after restore
 in both gravity directions. S2 retains its separate CPU limit.
 
+AIZ2 Boss Rush waterfall (2026-12-31): the [Act 2 matrix](../architecture/validation/levels/s3k-aiz2.md#obligations)
+covers player priority at the arena trigger for both entrances. Full team and
+native picture coverage remain open.
+
 AIZ2 end-boss camera scroll (2026-11-23): the [Act 2 matrix](../architecture/validation/levels/s3k-aiz2.md#obligations)
 records the focused first-dispatch and exit checks and the Sonic+Tails route
 replay. Broader character, viewport, donor and team obligations remain open.
