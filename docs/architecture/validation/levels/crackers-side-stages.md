@@ -235,7 +235,7 @@ python3 tools/testing/maven_queue.py --no-roms -Dmse=off \
   '-Dtest=TestCrackers*,TestDesktopCartridgeFiles,TestMenuPathBrowser,TestNativeMenuRaster,TestLiveRewindInputSource,TestOwnedSmpsAudioStream' test
 ```
 
-The focused run passed all 92 tests without a skip. The eight
+The [Crackers PR](https://github.com/OpenGGF/OpenGGF/pull/1910) passed all 94 tests without a skip. The eight
 [inspector tests](../../../../src/test/java/com/openggf/game/crackers/TestCrackersProbe.java)
 cover identity, compressed stream bounds, path and shape selection,
 signed motion and both pull calculations. The 25
@@ -257,7 +257,11 @@ exercise the graphics decoder, menus, the partner delay on a field, the
 field exit, stage card, a branch from held input and rewind through the
 pause art restore. The desktop tests check
 raw, ZIP and 7z input, rejection of ambiguous archives, a failed load
-and the fixed-library restriction.
+and the fixed-library restriction. With the default keyboard the first
+desktop build couldn't leave Level Select with X. The hub now supplies
+keys for unbound buttons. I repeated this with the 7z, used X to return
+to the title and held Space, X and C while pressing Enter. The logo
+reappeared and the saved bindings were unchanged.
 
 ## Window and boundaries
 
@@ -266,8 +270,11 @@ and drove 401 inputs at both launcher widths. It compared the game
 texture to the software renderer, exercised the Start prompt, paused,
 resumed and returned to the menu. An independent 48 kHz run rewound
 300 steps, checked each picture and replayed the inputs with identical
-picture and stereo packet checksums. I also advanced all six sound
-programs for 3,600 updates each and verified that restoring each one
+picture and stereo packet checksums. I repeated this on `spikes-return`
+with a 15-second history. Rewind reached update 1,520, before any of
+the hits. All 905 pictures and stereo packets matched on replay.
+I also advanced all six sound programs for 3,600 updates each and
+verified that restoring each one
 reproduced its next 90 packets. Those checks establish replay stability.
 They do not measure audio fidelity.
 

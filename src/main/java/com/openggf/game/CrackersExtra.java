@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.ButtonPrompts;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
+import com.openggf.control.ThreeButtonControls;
 import com.openggf.game.crackers.CrackersConsole;
 import com.openggf.game.crackers.CrackersGame;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
@@ -28,6 +29,7 @@ import static com.openggf.platform.Keys.GLFW_KEY_ESCAPE;
 
 /** A self-contained desktop Extra. No stock cartridge, save slot or active module changes hands. */
 final class CrackersExtra implements AutoCloseable {
+    private final ThreeButtonControls controls;
     private final SonicConfigurationService config;
     private final PlatformHost.CartridgeFiles files;
     private final DisplayColorExpansion expansion;
@@ -44,6 +46,7 @@ final class CrackersExtra implements AutoCloseable {
 
     CrackersExtra(SonicConfigurationService config, PlatformHost.CartridgeFiles files, InputHandler input,
                   Path previous, int viewportWidth) {
+        controls = input == null ? null : new ThreeButtonControls(input);
         this.config = config;
         this.viewportWidth = viewportWidth;
         this.files = files;
@@ -73,8 +76,10 @@ final class CrackersExtra implements AutoCloseable {
                 "", actions, UiMessages.text("menu.crackers.formats")), viewportWidth);
     }
 
-    private static void control(List<Row> rows, InputHandler input, ButtonPrompts.Button button, String action) {
-        if (input != null) ButtonPrompts.label(input, 0, button).ifPresent(label -> rows.add(new Row(action, label)));
+    private void control(List<Row> rows, InputHandler input, ButtonPrompts.Button button, String action) {
+        if (input == null) return;
+        var prompt = controls == null ? ButtonPrompts.label(input, 0, button) : controls.label(input, button);
+        prompt.ifPresent(label -> rows.add(new Row(action, label)));
     }
 
     private void browse() {
@@ -118,12 +123,13 @@ final class CrackersExtra implements AutoCloseable {
         if (input.isKeyPressed(GLFW_KEY_ESCAPE) || input.isGamepadBackButtonPressed()
                 || pointer != null && pointer.backClick()) return true;
         var pads = input.logical();
+        var one = controls == null ? pads.player1() : controls.read(input);
         if (waitForRelease) {
-            if (pads.player1().startHeld() || pads.player1().actionHeldMask() != 0) return false;
+            if (one.startHeld() || one.actionHeldMask() != 0) return false;
             waitForRelease = false;
         }
         try {
-            console.step(pads.player1(), pads.player2(), config.getBoolean(LIVE_REWIND_ENABLED) && input.isRewindHeld());
+            console.step(one, pads.player2(), config.getBoolean(LIVE_REWIND_ENABLED) && input.isRewindHeld());
         } catch (IOException e) {
             fail(e);
         }
