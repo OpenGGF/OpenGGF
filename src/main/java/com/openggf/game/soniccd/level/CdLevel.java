@@ -9,12 +9,11 @@ import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.objects.ssz.SszStageLayer;
 import com.openggf.game.soniccd.zones.ssz.SszPlayerProfile;
 import com.openggf.game.soniccd.zones.wwz.WwzPlayerProfile;
-import com.openggf.graphics.GraphicsManager;
-import com.openggf.level.render.PatternArt;
 import com.openggf.level.AbstractLevel;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
 import com.openggf.level.ChunkDesc;
+import com.openggf.level.LevelGraphicsPublisher;
 import com.openggf.level.Map;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
@@ -122,10 +121,13 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
                 payload.stage().zone().nativeRound(), payload.stage().actNumber(), payload.stage().period().name(),
                 payload.file().isoName(), CHUNK_GRID);
         int index = entry.levelDataIndex();
-        GraphicsManager graphics = publishGraphics ? GameServices.graphics() : null;
-
-        loadPalettes(image, entry.paletteTable(), image.u8(index + 15), graphics);
-        loadPatterns(image, entry.plcLists(), image.u8(index), image.u32(index), graphics);
+        loadPalettes(image, entry.paletteTable(), image.u8(index + 15));
+        loadPatterns(image, entry.plcLists(), image.u8(index), image.u32(index));
+        var graphics = publishGraphics ? GameServices.graphics() : null;
+        if (graphics != null) {
+            // The whole tile bank is ready before any draw can sample it.
+            LevelGraphicsPublisher.publish(this, graphics);
+        }
         loadSolidTiles(image, entry);
         loadBlockMappings(image, image.offsetOf(image.u32(index + 4)), entry.levelCollision());
         loadChunks(image, image.offsetOf(image.u32(index + 8)));
@@ -528,7 +530,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         return playerLoopChunkRule.chunk(rawBlockIndex & 0x7F, onLoopPath);
     }
 
-    private void loadPalettes(CdStageImage image, int table, int levelPaletteId, GraphicsManager graphics) {
+    private void loadPalettes(CdStageImage image, int table, int levelPaletteId) {
         palettes = new Palette[PALETTE_COUNT];
         for (int i = 0; i < PALETTE_COUNT; i++) palettes[i] = new Palette();
         // Entry 0's destination is the palette buffer itself ("dc.w palette",
@@ -536,9 +538,6 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         int paletteBase = image.u16(table + 4);
         applyPaletteEntry(image, table, paletteBase, SONIC_PALETTE_ID);
         applyPaletteEntry(image, table, paletteBase, levelPaletteId);
-        if (graphics != null && graphics.isGlInitialized()) {
-            for (int i = 0; i < palettes.length; i++) graphics.cachePaletteTexture(palettes[i], i);
-        }
     }
 
     private void applyPaletteEntry(CdStageImage image, int table, int paletteBase, int id) {
@@ -557,8 +556,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
     }
 
     /** Decodes every Nemesis entry of the level PLC: count-1 word, then art.l + VRAM.w entries. */
-    private void loadPatterns(CdStageImage image, int plcLists, int plcId, int artPointer,
-                              GraphicsManager graphics) throws IOException {
+    private void loadPatterns(CdStageImage image, int plcLists, int plcId, int artPointer) throws IOException {
         List<int[]> cues = new ArrayList<>();
         if (plcId != 0) {
             int plc = plcLists + image.u16(plcLists + plcId * 2);
@@ -591,9 +589,6 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         }
         for (int i = 0; i < patternCount; i++) {
             if (patterns[i] == null) patterns[i] = new Pattern();
-        }
-        if (graphics != null && graphics.isGlInitialized()) {
-            PatternArt.cachePatternRange(graphics, patterns, 0, patternCount);
         }
     }
 

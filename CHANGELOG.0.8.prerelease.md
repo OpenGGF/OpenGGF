@@ -85,6 +85,9 @@ under the matching area heading; see the
 - Rewind in **Sonic CD** and the background colours now cycle in time
   with the action again, including in Palmtree Panic. Animated tiles in
   Tidal Tempest and Metallic Madness also return to the right frame.
+- On desktop, **Sonic CD** now sends the level tiles to the graphics
+  chip together when you load an act. It can skip tiles that are still
+  there after a restart.
 
 - If you turn off the title screen so **Sonic CD** opens straight in
   Palmtree Panic, losing your first life no longer closes OpenGGF.
