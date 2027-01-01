@@ -217,6 +217,8 @@ public class Sonic1LevelEventManager extends AbstractLevelEventManager implement
         }
         // move.w (v_limitright2).w,d1 / subi.w #$100,d1 / cmp.w d1,d0 / blt.s .return
         int threshold = (camera.getMaxX() & 0xFFFF) - SIGNPOST_ART_PRELOAD_DISTANCE;
+        // The new minX clamps the visible left edge on a turn back. Wait until
+        // that edge reaches the wall or scrolling left will jump right.
         if ((camera.getX() & 0xFFFF) < threshold) {
             return;
         }

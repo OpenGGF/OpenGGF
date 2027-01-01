@@ -46,6 +46,21 @@ public final class GameplayRunRouting {
         return (world != null && world.originalRecordingReplay) || usesPublishedRacingBehaviour(services);
     }
 
+    /** Both ends of an OpenGGF movie must use the level limits of existing recordings. */
+    public static void beginUserRecording(WorldSession world) {
+        world.userRecording = true;
+    }
+
+    /** Keep the published camera timing for hosted attempts (including Boss Rush
+     * and ghosts), their verifier, the challenge worker and stored movies. */
+    public static boolean usesLegacyLevelLimits() {
+        var mode = SessionManager.getCurrentGameplayMode();
+        if (mode == null) return false;
+        var world = mode.getWorldSession();
+        return mode.getRunZone() >= 0 || mode.getRunPolicy().returnsToHostOnActCompletion()
+                || world.exclusiveLiveInput || world.originalRecordingReplay || world.userRecording;
+    }
+
     /** Capture the host before a cartridge change. The worker must not read the live world. */
     public static Consumer<WorldSession> carrySceneRun(WorldSession source) {
         boolean ordinarySceneRun = source.ordinarySceneRun;
