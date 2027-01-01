@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Boss Rush**, stop before the bar between games and your character
+  now stands still, looks up, ducks or charges a Spin Dash in the previous
+  game’s style. Thanks to Enixoy for reporting this!
+
 - Borrowed characters now take the level’s underwater colours when they
   don’t bring their own. The colours stay consistent when Knuckles leads
   or Sonic turns Super. In **Chemical Plant**, even Sonic from **Sonic 1**
