@@ -8,6 +8,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In widescreen, the ripples on the water now reach both edges of the
+  screen in **Labyrinth**, **Scrap Brain 3**, **Chemical Plant 2**,
+  **Aquatic Ruin**, **Hydrocity** and **Tidal Tempest**. Thanks to Raiscan
+  for spotting this!
+
 - With **Soundtrack** set to **Sonic 3**, Knuckles’ theme and the mini-boss
   music now use the original Sonic 3 handclaps. Thanks to Wafi for spotting this!
 - In **Sonic 3 & Knuckles**, music and palette changes during the
