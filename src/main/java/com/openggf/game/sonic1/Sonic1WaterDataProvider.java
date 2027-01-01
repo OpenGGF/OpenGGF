@@ -104,10 +104,10 @@ public class Sonic1WaterDataProvider implements WaterDataProvider, CharacterWate
 
     @Override
     public Palette replaceDonorWater(int zone, int act, String donorGameId, Palette sonicWater) {
-        // CD Sonic shares Sonic 1's dry slots. Give him a private Labyrinth
-        // row for Super cycling. Scrap Brain 3 keeps his Tidal Tempest row.
-        return zone == Sonic1Constants.ZONE_LZ && act >= 0 && act < LZ_HEIGHTS.length
-                && GameId.SCD.code().equals(donorGameId) ? sonicWater.deepCopy() : null;
+        // CD Sonic shares Sonic 1's dry slots. Use the act's own Sonic row
+        // (Labyrinth or Scrap Brain 3) and keep Super cycling private.
+        return GameId.SCD.code().equals(donorGameId) && hasWater(zone, act, PlayerCharacter.SONIC_ALONE)
+                ? sonicWater.deepCopy() : null;
     }
 
     @Override

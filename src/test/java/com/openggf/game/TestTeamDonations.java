@@ -19,6 +19,7 @@ import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.HeroesModeRuntime;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
+import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
@@ -708,11 +709,11 @@ class TestTeamDonations {
         assertFalse(normal.dataEquals(second.getSpriteRenderer().getRenderContext().getPalette(0)));
     }
 
-    @Test
-    void cdSonicUsesLabyrinthWaterAsAPartner() throws Exception {
+    @ParameterizedTest
+    @CsvSource({Sonic1ZoneConstants.ZONE_LZ + ", 0", Sonic1ZoneConstants.ZONE_SBZ + ", 2"})
+    void cdSonicUsesSonic1StageWaterAsAPartner(int zone, int act) throws Exception {
         CdTestMedia.usaCue();
-        var fixture = boot(SONIC_1, List.of("sonic", "sonic"), "s1,scd",
-                com.openggf.game.sonic1.scroll.Sonic1ZoneConstants.ZONE_LZ, 0);
+        var fixture = boot(SONIC_1, List.of("sonic", "sonic"), "s1,scd", zone, act);
         var partner = fixture.gameplayMode().getHeroesMode().team().getLast();
         var level = GameServices.level();
         var water = GameServices.water().getUnderwaterPalette(level.getFeatureZoneId(), level.getFeatureActId())[0];
@@ -724,7 +725,7 @@ class TestTeamDonations {
     @Test
     void rewindRestoresTheScrapBrainAct3WaterPalette() {
         var fixture = boot(SONIC_1, List.of("sonic"), "s1+moves=s2",
-                com.openggf.game.sonic1.scroll.Sonic1ZoneConstants.ZONE_SBZ, 2);
+                Sonic1ZoneConstants.ZONE_SBZ, 2);
         var level = GameServices.level();
         assertNotEquals(level.getRomZoneId(), level.getFeatureZoneId());
         var row = GameServices.waterOrNull().getUnderwaterPalette(
