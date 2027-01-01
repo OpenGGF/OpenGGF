@@ -28,6 +28,22 @@ public final class CoopRoster {
     private final CoopSpareRings spare;
     private final PlayerInputState[] inputs;
     private Controls controls;
+    private int departed;
+
+    public boolean vacant(int seat) { return (departed & (1 << seat)) != 0; }
+    public int activeCount() { return seats.size() - Integer.bitCount(departed); }
+    public int pilot() { return Integer.numberOfTrailingZeros(~departed); }
+    int departed() { return departed; }
+    void restoreDeparted(int mask) { departed = mask; }
+
+    void leave(CoopEvent event) {
+        int seat = Objects.checkIndex(event.seat(), seats.size());
+        if (activeCount() <= 1 || vacant(seat)) throw new IllegalStateException("No remaining player");
+        int previous = pilot();
+        departed |= 1 << seat;
+        // Campaign objects require the main body. Its next pilot inherits control explicitly.
+        returns.retire(seat == previous ? pilot() : seat);
+    }
     private List<CoopRingBank> banks = List.of();
     private List<AbstractPlayableSprite> members = List.of();
     private List<AbstractPlayableSprite> partners = List.of();
@@ -111,6 +127,10 @@ public final class CoopRoster {
         int spacing = CoopLanding.entrySpacing(primary, partners);
         for (var player : partners) {
             player.resetState();
+            if (returns.retired(slotOf(player))) {
+                returns.retire(slotOf(player));
+                continue;
+            }
             player.setNativeSlotPresent(true);
             PlayableSpriteInternalAccess.initializeNativeSpeedWords(player, world);
             int slot = slotOf(player);

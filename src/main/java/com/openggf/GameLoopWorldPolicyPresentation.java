@@ -42,6 +42,8 @@ final class GameLoopWorldPolicyPresentation {
             canvas.fill(x - 4, canvas.height() - 46, width + 8, 16, 0xe0001038);
             canvas.text(label, x, canvas.height() - 43, 0xffffdf60);
         }
+        var pause = com.openggf.control.CoopLocalInput.pause(loop.getInputHandler());
+        if (pause != null) pause.draw(canvas);
         graphics.flushScreenSpace();
     }
 

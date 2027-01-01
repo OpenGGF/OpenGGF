@@ -1,0 +1,177 @@
+package com.openggf.game.coop;
+
+import com.openggf.InputBindingFactory;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.*;
+import com.openggf.game.CharacterKey;
+import com.openggf.game.GameId;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
+
+class TestCoopLobby {
+    private List<GamepadStateSource.DeviceState> devices = List.of();
+    private InputHandler input;
+    private CoopLobby lobby;
+
+    private void open(Path root, String game) {
+        var config = SonicConfigurationService.createStandalone(root);
+        config.setConfigValue(SonicConfiguration.CONTROLLER_ENABLED, true);
+        input = new InputHandler(InputBindingFactory.supplier(config), () -> devices);
+        lobby = new CoopLobby(game, game);
+        frame();
+    }
+
+    private void frame() {
+        input.refreshLogicalSnapshot();
+        lobby.update(input);
+        input.update();
+    }
+
+    private void press(int key) {
+        input.handleKeyEvent(key, GLFW_PRESS);
+        frame();
+        input.handleKeyEvent(key, GLFW_RELEASE);
+        frame();
+    }
+
+    private GamepadStateSource.DeviceState pad(int id, int button) {
+        boolean[] pressed = new boolean[15];
+        if (button >= 0) pressed[button] = true;
+        return GamepadStateSource.DeviceState.connected(id, "Xbox", pressed, 0, 0);
+    }
+
+    private void pads(int a, int b) {
+        devices = List.of(pad(4, a), pad(7, b));
+        frame();
+        devices = List.of(pad(4, -1), pad(7, -1));
+        frame();
+    }
+
+    @Test void pressedOrderSurvivesMixedFourPlayerLaunch(@TempDir Path root) {
+        open(root, "s3k");
+        pads(-1, 0);
+        press(GLFW_KEY_RIGHT_SHIFT);
+        pads(0, -1);
+        press(GLFW_KEY_SPACE);
+        pads(0, 0);
+        press(GLFW_KEY_RIGHT_SHIFT);
+        press(GLFW_KEY_SPACE);
+        pads(7, -1);
+        assertFalse(lobby.closed());
+        pads(-1, 7);
+        assertEquals(GameId.S3K, lobby.result().game());
+        assertEquals(CoopLaunch.CameraRule.PACE, lobby.result().camera());
+        assertEquals(List.of(7, CoopDevices.KEYS_TWO, 4, CoopDevices.KEYS_ONE), lobby.devices());
+        var team = lobby.result().team();
+        assertEquals(List.of(CharacterKey.TAILS, CharacterKey.KNUCKLES, CharacterKey.SONIC), team.sidekicks());
+        CoopLocalInput.bind(input, new CoopRoster(team));
+        CoopLocalInput.assign(input, lobby.devices());
+        devices = List.of(pad(4, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT), pad(7, GLFW_GAMEPAD_BUTTON_DPAD_LEFT));
+        input.handleKeyEvent(GLFW_KEY_UP, GLFW_PRESS);
+        input.handleKeyEvent(GLFW_KEY_K, GLFW_PRESS);
+        input.refreshLogicalSnapshot();
+        assertEquals(new CoopInputFrame(4, 2, 8, 1), CoopLocalInput.read(input));
+    }
+
+    @Test void readyThenChoosingThenOutAndOnlyEmptyCanBackOut(@TempDir Path root) {
+        open(root, "s1");
+        pads(0, 0);
+        pads(0, 0);
+        pads(1, -1);
+        assertEquals(2, lobby.devices().size());
+        pads(1, -1);
+        assertEquals(List.of(7), lobby.devices());
+        pads(1, -1);
+        assertFalse(lobby.closed());
+        pads(-1, 1);
+        pads(-1, 1);
+        assertTrue(lobby.closed());
+        assertNull(lobby.result());
+    }
+
+    @Test void oneKeyboardCanPickCharactersAndCamera(@TempDir Path root) {
+        open(root, "s2");
+        press(GLFW_KEY_SPACE);
+        press(GLFW_KEY_RIGHT_SHIFT);
+        press(GLFW_KEY_DOWN);
+        press(GLFW_KEY_RIGHT);
+        press(GLFW_KEY_SPACE);
+        press(GLFW_KEY_ENTER);
+        assertFalse(lobby.closed());
+        press(GLFW_KEY_RIGHT_SHIFT);
+        press(GLFW_KEY_ENTER);
+        assertEquals(CoopLaunch.CameraRule.P1, lobby.result().camera());
+        assertEquals(CharacterKey.TAILS, lobby.result().team().main());
+        assertFalse(lobby.result().rules().specialStageEntry());
+        assertFalse(lobby.result().rules().bonusStageEntry());
+    }
+    private void play(int first, int second) {
+        devices = List.of(pad(4, first), pad(7, second));
+        input.refreshLogicalSnapshot();
+        CoopLocalInput.sampleMenu(input);
+        input.update();
+    }
+
+    @Test void eitherPadPausesAndReconnectionDoesNotMoveOtherSeats(@TempDir Path root) {
+        open(root, "s2");
+        pads(0, 0);
+        pads(0, 0);
+        pads(7, -1);
+        var roster = new CoopRoster(lobby.result().team());
+        CoopLocalInput.bind(input, roster);
+        CoopLocalInput.assign(input, lobby.devices());
+        var menu = CoopLocalInput.pause(input);
+        play(-1, -1);
+        play(-1, GLFW_GAMEPAD_BUTTON_START);
+        assertTrue(menu.paused());
+        play(-1, -1);
+        play(GLFW_GAMEPAD_BUTTON_START, -1);
+        assertFalse(menu.paused());
+        devices = List.of(pad(4, -1));
+        input.refreshLogicalSnapshot();
+        CoopLocalInput.sampleMenu(input);
+        input.update();
+        assertTrue(menu.paused());
+        assertEquals(1, menu.missing());
+        play(-1, -1);
+        play(-1, GLFW_GAMEPAD_BUTTON_START);
+        assertFalse(menu.paused());
+        assertEquals(0, roster.controls().tick());
+        play(-1, -1);
+        play(-1, GLFW_GAMEPAD_BUTTON_START);
+        play(-1, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        play(-1, GLFW_GAMEPAD_BUTTON_A);
+        play(-1, -1);
+        play(-1, GLFW_GAMEPAD_BUTTON_A);
+        assertFalse(menu.paused());
+        assertTrue(roster.vacant(1));
+        assertEquals(1, roster.activeCount());
+        roster.resetControls();
+        assertTrue(roster.returns().retired(1));
+        play(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
+        assertEquals(new CoopInputFrame(8, 0, 0, 0), CoopLocalInput.read(input));
+    }
+
+    @Test void departingPilotHandsOffOnlyTheCampaignBody(@TempDir Path root) {
+        open(root, "scd");
+        pads(0, 0);
+        pads(0, 0);
+        pads(7, -1);
+        var roster = new CoopRoster(lobby.result().team());
+        CoopLocalInput.bind(input, roster);
+        CoopLocalInput.assign(input, lobby.devices());
+        var menu = CoopLocalInput.pause(input);
+        assertThrows(IllegalStateException.class, () -> menu.apply(new CoopEvent(1, CoopEvent.Kind.LEAVE, 0)));
+        menu.apply(new CoopEvent(0, CoopEvent.Kind.LEAVE, 0));
+        play(GLFW_GAMEPAD_BUTTON_DPAD_LEFT, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+        assertEquals(new CoopInputFrame(8, 0, 0, 0), CoopLocalInput.read(input));
+        assertThrows(IllegalStateException.class, () -> menu.apply(new CoopEvent(0, CoopEvent.Kind.LEAVE, 1)));
+    }
+}

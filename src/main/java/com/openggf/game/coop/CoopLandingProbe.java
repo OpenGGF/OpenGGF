@@ -30,6 +30,15 @@ final class CoopLandingProbe {
     Spot visible(Support point) { return check(point, true); }
 
     Spot check(Support point, boolean requireVisible) {
+        return check(point, requireVisible, false);
+    }
+
+    // When the runner is pushing against a wall, a stationary arrival on
+    // their exact footprint needs the full body clear but no launch runway.
+    // Retain the enlarged clearance for all live contacts and solid objects.
+    Spot standing(Support point) { return check(point, true, true); }
+
+    private Spot check(Support point, boolean requireVisible, boolean stationary) {
         int x = point.x(), feet = point.feet();
         int w = returning.getStandXRadius(), h = returning.getStandYRadius();
         int sx = x - camera.getX();
@@ -60,11 +69,13 @@ final class CoopLandingProbe {
         int margin = Math.clamp(Math.abs(runner.getXSpeed()) >> 7, 4, 20);
         int left = x - w - (runner.getXSpeed() <= 0 ? margin : 2);
         int right = x + w + (runner.getXSpeed() >= 0 ? margin : 2);
-        for (int at = left; at <= right; at += 4) {
+        int far = stationary ? x + w : right;
+        for (int at = stationary ? x - w : left; ; at = Math.min(at + 4, far)) {
             for (int row = y - h; row <= y + h - 4; row += 8) {
                 var inside = ObjectTerrainUtils.checkPlayerFloorDistWithFlipAwareAngle(at, row, side, secondary);
                 if (inside.distance() <= 0) return null;
             }
+            if (at == far) break;
         }
         var objects = level.getObjectManager();
         if (objects == null) return null;
@@ -78,7 +89,12 @@ final class CoopLandingProbe {
             // accelerate from rest if less than a quarter second separates them.
             if (box.category() != TouchCategory.SPECIAL && speed != 0) {
                 int clearance = (box.x() - x) * Integer.signum(speed) - w - box.widthRadius();
-                if (clearance >= 0 && clearance <= 8 + Math.abs(speed) * 15 / 256) speed = 0;
+                // The held direction applies again on the very next tick.
+                // Sum v + a, v + 2a ... in 8.8 before rounding to pixels.
+                int ticks = 15;
+                int travel = Math.abs(speed) * ticks + Math.max(0, returning.getEffectiveRunAccel())
+                        * ticks * (ticks + 1) / 2;
+                if (clearance >= 0 && clearance <= 8 + Math.ceilDiv(travel, 256)) speed = 0;
             }
         }
         for (var object : objects.getActiveObjects()) {
@@ -91,6 +107,8 @@ final class CoopLandingProbe {
                 return null;
             }
         }
+        // In an arena the nearest proven floor can be across the entire room.
+        if (stationary || runner.currentGameState().isBossFightActive()) speed = 0;
         return new Spot(point, y, angle, speed);
     }
 }

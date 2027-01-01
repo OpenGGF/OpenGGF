@@ -16,6 +16,7 @@ import org.junit.jupiter.api.parallel.Isolated;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
 
 @Isolated
 @RequiresRom(SonicGame.SONIC_2)
@@ -181,5 +182,62 @@ class TestCoopSharedScreen {
 
     static void step(GameplayCaptureSession session, CoopInputFrame frame) {
         CoopLocalInput.withFrame(session.loop().getInputHandler(), frame, session.loop()::step);
+    }
+    @Test
+    void controllerPauseUnplugAndLeaveFreezeTheWorldUntilResume() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        var launch = new CoopLaunch(new GameplayLaunchTeam(CharacterKey.SONIC,
+                List.of(CharacterKey.TAILS)), CoopLaunch.CameraRule.PACE);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(launch::decorate);
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var loop = session.loop();
+            var devices = new java.util.ArrayList<com.openggf.control.GamepadStateSource.DeviceState>();
+            var input = new com.openggf.control.InputHandler(com.openggf.InputBindingFactory.standaloneSupplier(),
+                    () -> List.copyOf(devices));
+            loop.setInputHandler(input);
+            CoopLocalInput.assign(input, List.of(2, 4));
+            var roster = CoopRoster.from(GameServices.level().getWorldSession());
+            java.util.function.BiConsumer<Integer, Integer> frame = (first, second) -> {
+                devices.clear();
+                devices.add(pad(2, first));
+                if (second != null) devices.add(pad(4, second));
+                GameServices.level().skipPendingInitialTitleCardPresentation();
+                loop.step();
+            };
+            for (int i = 0; i < 40; i++) frame.accept(-1, -1);
+            long tick = roster.controls().tick();
+            assertTrue(tick > 0);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_START);
+            assertTrue(loop.isUserPaused());
+            frame.accept(GLFW_GAMEPAD_BUTTON_START, -1);
+            assertFalse(loop.isUserPaused());
+            frame.accept(-1, null);
+            assertEquals(1, CoopLocalInput.pause(input).missing());
+            assertTrue(loop.isUserPaused());
+            frame.accept(-1, -1);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_START);
+            assertFalse(loop.isUserPaused());
+            assertEquals(tick, roster.controls().tick());
+            frame.accept(-1, -1);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_START);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_A);
+            frame.accept(-1, -1);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_A);
+            for (int i = 0; i < 60; i++) frame.accept(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
+            assertTrue(roster.controls().tick() > tick + 50);
+            assertEquals(1, roster.activeCount());
+            assertTrue(roster.members().get(1).isHidden());
+            assertEquals(List.of(roster.members().getFirst()),
+                    ObjectPlayerQuery.from(GameServices.sprites(), session.player())
+                            .playersFor(ObjectPlayerParticipationPolicy.NATIVE_P1_P2));
+        }
+    }
+
+    private static com.openggf.control.GamepadStateSource.DeviceState pad(int id, int button) {
+        var keys = new boolean[15];
+        if (button >= 0) keys[button] = true;
+        return com.openggf.control.GamepadStateSource.DeviceState.connected(id, "Xbox", keys, 0, 0);
     }
 }

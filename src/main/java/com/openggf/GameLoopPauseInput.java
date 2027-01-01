@@ -29,6 +29,21 @@ import java.util.function.Supplier;
 final class GameLoopPauseInput {
     private GameLoopPauseInput() { }
 
+    /** The local menu is serviced even while simulation and rewind are held. */
+    static boolean holdLocalParty(GameLoop loop) {
+        var input = loop.getInputHandler();
+        var pause = com.openggf.control.CoopLocalInput.pause(input);
+        if (pause == null || loop.getCurrentGameMode() != GameMode.LEVEL) return false;
+        boolean held = pause.paused();
+        com.openggf.control.CoopLocalInput.sampleMenu(input);
+        if (!held && !pause.paused()) return false;
+        if (pause.paused() != loop.isUserPaused()) loop.toggleUserPause();
+        InputHandlerInternalAccess.discardOrderedGameplayInput(input);
+        input.update();
+        if (pause.ending()) loop.returnToMasterTitle();
+        return true;
+    }
+
     record Ownership(boolean ownsPause, boolean hostPauseExit, boolean titleOwnsEscape,
                      LevelInputOverlay configurationOverlay) { }
 
@@ -43,6 +58,8 @@ final class GameLoopPauseInput {
                                       PlaybackDebugManager playback, Runnable publishPlayback,
                                       HostedRunController hostedRuns, Supplier<TitleScreenProvider> titleScreen,
                                       boolean userPaused) {
+        if (mode.get() == GameMode.LEVEL && com.openggf.control.CoopLocalInput.local(input))
+            return new Ownership(true, false, false, null);
         boolean recordedNativeOwnsPause = false;
         var nativeOwner = nativeInputOwner(mode.get());
         if (nativeOwner != null && playback.isDriving(mode.get())) {

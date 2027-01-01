@@ -18,7 +18,8 @@ public final class CoopStreak {
 
     static boolean visible(CoopReturns.Return state) {
         // Death first sends the body out of view. Once the flight is due,
-        // hold the final pose and show a lock until the floor is ready.
+        // hold the final pose and explain any wait in the player counter.
+        if (state.phase() == CoopReturns.Phase.LEFT) return false;
         return state.age() < 42 || state.flightTick() >= 0;
     }
 

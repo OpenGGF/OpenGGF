@@ -91,19 +91,26 @@ final class CoopLanding {
                 || runner.isDrowningPreDeath())) return null;
         var probe = new CoopLandingProbe(level, camera, runner, returning);
         int sign = runner.getDirection() == com.openggf.physics.Direction.LEFT ? -1 : 1;
-        // A runner pressed against a boss wall may have a full moving piston
-        // behind them. Admit earlier safe ground within the same visible arena.
-        int reach = runner.currentGameState().isBossFightActive() ? camera.getWidth() / 2 : 80;
+        // A locked-room fight can leave only the entrance side clear. Admit
+        // previously traversed floor there, even after the runner turns around.
+        boolean arena = runner.currentGameState().isBossFightActive();
         for (var point : trail) {
             int gap = (runner.getCentreX() - point.x()) * sign;
-            if (!stranded && (!point.samePlane(runner) || gap < 16 || gap > reach
+            if (arena) gap = Math.abs(gap);
+            if (!stranded && (!point.samePlane(runner) || gap < 16 || gap > (arena ? camera.getWidth() : 80)
                     || Math.abs(runner.getCentreY() - point.feet()) > 104)) continue;
             var spot = probe.visible(point);
             if (spot != null) return spot;
         }
+        if (!stranded && Math.abs(runner.getXSpeed()) < 0x100 && stable(runner)) {
+            var exact = new Support(runner.getCentreX(), runner.getCentreY() + runner.getYRadius(),
+                    runner.getTopSolidBit(), runner.getLrbSolidBit(), runner.isLoopLowPlane(), runner.isHighPriority());
+            var spot = probe.standing(exact);
+            if (spot != null) return spot;
+        }
         if (!stranded && flightTick >= 90 && flightTick % 6 == 0 && runner.getGroundMode() == GroundMode.GROUND
                 && !runner.getPinballMode() && !runner.getSpringing()) {
-            var nearby = besideRunner(probe, runner, sign);
+            var nearby = besideRunner(probe, runner, sign, camera.getWidth() / 2);
             if (nearby != null) return nearby;
         }
         if (trail.isEmpty() || !stranded && !stable(runner)) return null;
@@ -137,10 +144,10 @@ final class CoopLanding {
 
     /** A runner on a sprung platform may never supply a terrain pose. Look down on
      * the near side only, with a clear path at shoulder height and no intervening wall. */
-    private static Spot besideRunner(CoopLandingProbe probe, AbstractPlayableSprite runner, int sign) {
+    private static Spot besideRunner(CoopLandingProbe probe, AbstractPlayableSprite runner, int sign, int reach) {
         byte top = runner.getTopSolidBit(), side = runner.getLrbSolidBit();
         int shoulder = runner.getCentreY() - runner.getYRadius() / 2;
-        for (int distance = 4; distance <= 88; distance += 4) {
+        for (int distance = 4; distance <= reach; distance += 4) {
             int x = runner.getCentreX() - distance * sign;
             var wall = ObjectTerrainUtils.checkPlayerFloorDistWithFlipAwareAngle(x, shoulder, side, top != 0x0c);
             if (wall.distance() <= 0) break;
@@ -151,7 +158,14 @@ final class CoopLanding {
                 var point = new Support(x, y + floor.distance(), top, side,
                         runner.isLoopLowPlane(), runner.isHighPriority());
                 var result = probe.visible(point);
-                if (result != null) return result;
+                // At a distance accept only the runner's floor height, with no
+                // inherited momentum. A different tier may bypass the route.
+                if (result != null) {
+                    if (distance <= 88) return result;
+                    if (Math.abs(point.feet() - runner.getCentreY() - runner.getYRadius()) <= 16) {
+                        return new Spot(point, result.y(), result.angle(), (short) 0);
+                    }
+                }
                 break;
             }
         }

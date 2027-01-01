@@ -1,0 +1,116 @@
+package com.openggf.game.coop;
+
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.configuration.WidescreenAspect;
+import com.openggf.game.CharacterKey;
+import com.openggf.game.GameId;
+import com.openggf.game.GameModule;
+import com.openggf.game.GameplayLaunchTeam;
+import com.openggf.game.launch.DonationPlan;
+import com.openggf.game.patch.DelegatingGameModule;
+import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.game.session.GameplayTeamBootstrap;
+import com.openggf.game.session.WorldSessionPolicyProvider;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Objects;
+
+/** Immutable campaign agreement. Seat order survives a departure. No paths, devices or loaded assets. */
+public record CoopSession(int version, GameId game, Start start, List<Seat> seats,
+                          CoopLaunch.CameraRule camera, boolean spareRing, WorldSettings settings) {
+    public static final int VERSION = 1;
+
+    public record Start(int zone, int act) {
+        public static final Start BEGINNING = new Start(0, 0);
+
+        public Start {
+            if (zone < 0 || act < 0) throw new IllegalArgumentException("Invalid co-op start");
+        }
+    }
+
+    /**
+     * Bare built-ins belong to the session game unless a donor is specified. Creator keys
+     * include their owner. Only the presentation owner may interpret a recipe.
+     */
+    public record Seat(String character, String look, GameId donor) {
+        public Seat(String character, String look) { this(character, look, null); }
+
+        public Seat {
+            var key = CharacterKey.parsePersisted(character);
+            if (donor != null && (!key.isBuiltin() || donor == GameId.STANDALONE))
+                throw new IllegalArgumentException("Invalid co-op character source");
+            if (look != null && (look.length() > 3072 || look.getBytes(StandardCharsets.UTF_8).length > 3072))
+                throw new IllegalArgumentException("Look exceeds 3072 UTF-8 bytes");
+        }
+
+        public CharacterKey key() { return CharacterKey.parsePersisted(character); }
+    }
+
+    public record WorldSettings(WidescreenAspect aspect, String view, String deadzone, String capacity,
+                                String region, boolean skipIntros, String loadTime, boolean skipModCards) {
+        public static final WorldSettings STOCK = new WorldSettings(WidescreenAspect.NATIVE_4_3,
+                "EDGE", "PROPORTIONAL", "AUTO", "NTSC", false, "FAST", true);
+
+        public WorldSettings {
+            Objects.requireNonNull(aspect);
+            if (!List.of("EDGE", "NATIVE").contains(view)
+                    || !List.of("PROPORTIONAL", "CENTER_SCALED").contains(deadzone)
+                    || !List.of("AUTO", "ROM", "EXTENDED").contains(capacity)
+                    || !List.of("NTSC", "PAL").contains(region)
+                    || !List.of("NONE", "FAST", "PROFILED", "REALISTIC").contains(loadTime))
+                throw new IllegalArgumentException("Invalid co-op world settings");
+        }
+    }
+
+    public CoopSession {
+        if (version != VERSION) throw new IllegalArgumentException("Unsupported co-op session version");
+        Objects.requireNonNull(game);
+        Objects.requireNonNull(start);
+        Objects.requireNonNull(camera);
+        Objects.requireNonNull(settings);
+        seats = List.copyOf(seats);
+        if (seats.size() < 2 || seats.size() > 4) throw new IllegalArgumentException("Expected two to four seats");
+    }
+
+    public static CoopSession campaign(GameId game, List<Seat> seats, CoopLaunch.CameraRule camera, boolean spareRing) {
+        return new CoopSession(VERSION, game, Start.BEGINNING, seats, camera, spareRing, WorldSettings.STOCK);
+    }
+
+    public GameplayLaunchTeam team() {
+        return new GameplayLaunchTeam(seats.getFirst().key(), seats.stream().skip(1).map(Seat::key).toList());
+    }
+
+    public boolean allowsLocalControl() { return true; }
+
+    public GameplayRunPolicy rules() {
+        return new GameplayRunPolicy(false, false, GameplayRunPolicy.ActCompletion.CONTINUE,
+                allowsLocalControl(), false, GameplayRunPolicy.DeathRestart.STOCK, true, false);
+    }
+
+    public void apply(SonicConfigurationService config) {
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, seats.getFirst().character());
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
+                String.join(",", seats.stream().skip(1).map(Seat::character).toList()));
+        boolean borrowed = seats.stream().anyMatch(seat -> seat.donor() != null);
+        var plan = borrowed ? new DonationPlan(game, seats.stream().map(seat ->
+                new DonationPlan.Member(seat.key(), seat.donor() == null ? game : seat.donor())).toList(),
+                game, game, game) : null;
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, borrowed);
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE, borrowed ? DonationPlan.CUSTOM : "s2");
+        config.setSessionOverride(SonicConfiguration.CROSS_GAME_DONATIONS, borrowed ? plan.encode() : "");
+    }
+
+    public GameModule decorate(GameModule module) {
+        if (module.getGameId() != game) throw new IllegalArgumentException("Wrong host game");
+        GameplayTeamBootstrap.requireExactTeam(module.getPlayableCharacterRegistry(), team());
+        var base = module.getGameService(WorldSessionPolicyProvider.class);
+        var policies = WorldSessionPolicyProvider.compose(base, world -> new CoopWorld(this));
+        return new DelegatingGameModule(module, "engine:shared-screen") {
+            @Override public <T> T getGameService(Class<T> type) {
+                return type == WorldSessionPolicyProvider.class ? type.cast(policies) : super.getGameService(type);
+            }
+        };
+    }
+}

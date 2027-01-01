@@ -5,7 +5,6 @@ import com.openggf.platform.PerformanceReport;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.rewind.RewindPresentationProbeAccess;
 import com.openggf.game.nativemenu.NativeExtra;
-import com.openggf.game.workshop.WorkshopLaunch;
 import com.openggf.architecture.CompositionRoot;
 import com.openggf.game.internal.StageReader;
 import com.openggf.game.session.EngineContext;
@@ -1792,18 +1791,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		initializeGame(levelMod, null);
 	}
 
-	private void initializeGame(String levelMod, WorkshopLaunch characters) {
+	private void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local) {
 		boolean previousLaunch = gameplayLaunchInProgress;
 		gameplayLaunchInProgress = true;
 		try {
 			restoreGameplayProjectionWidth();
-			initializeGameBody(levelMod, characters);
+			initializeGameBody(levelMod, local);
 		} finally {
 			gameplayLaunchInProgress = previousLaunch;
 		}
 	}
 
-	private void initializeGameBody(String levelMod, WorkshopLaunch characters) {
+	private void initializeGameBody(String levelMod, com.openggf.game.coop.CoopSession local) {
 		GameModule rootModule;
 		GameDataSource dataSource;
 		String gameCode = configService.getString(SonicConfiguration.DEFAULT_ROM);
@@ -1831,16 +1830,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			showStartupRomError("Failed to load ROM during game initialization: " + e.getMessage());
 			return;
 		}
-		var coop = characters != null ? characters.prepare(configService)
-				: levelMod == null && playingCard == null && !(PlatformRuntime.host() instanceof WorkerHost)
+		if (local != null && local.game() != rootModule.getGameId()) {
+			throw new IllegalStateException("Co-op campaign does not match selected game");
+		}
+		var coop = local != null ? local : levelMod == null && playingCard == null && !(PlatformRuntime.host() instanceof WorkerHost)
 				&& ModSubsystem.current().developmentBaseGame().isEmpty()
-				? com.openggf.game.coop.CoopLaunch.requested(configService) : null;
+				? com.openggf.game.coop.CoopLaunch.requested(rootModule.getGameId(), configService) : null;
+		if (coop != null && local == null) coop.apply(configService);
 		GameModule module = resolveInitialModuleForLaunch(rootModule);
 		if (module == null) {
 			return;
 		}
 		if (coop != null) module = coop.decorate(module);
-		if (characters != null) module = characters.decorate(module);
 		if (levelMod != null && SharedLevelLauncher.firstZone(module, levelMod).isEmpty()) {
 			showSharedLevelLaunchError(gameCode, levelMod);
 			return;
@@ -1857,7 +1858,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			showTeamUnavailable(unavailable);
 			return;
 		}
-		boolean generationRan = coop == null && characters == null && maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
+		boolean generationRan = coop == null && maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
 		if (generationRan) {
 			// Preview capture loaded full levels into the LevelManager and
 			// GraphicsManager, corrupting the pattern atlas, palette textures,
@@ -1872,7 +1873,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			graphicsManager.runPendingRenderThreadTasks();
 		}
 		try {
-			if (coop != null || characters != null) gameLoop.startLevelDirectly(0, 0);
+			if (coop != null) gameLoop.startLevelDirectly(coop.start().zone(), coop.start().act());
 			else if (levelMod != null) startOwnLevels(levelMod, gameCode);
 			else enterConfiguredStartupMode();
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
@@ -2230,9 +2231,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// Set the DEFAULT_ROM config to the selected game
 		configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameId);
 
-		var characters = masterTitleScreen == null ? null : masterTitleScreen.takeWorkshopLaunch();
+		var local = masterTitleScreen == null ? null : masterTitleScreen.selectedCoop();
+		var controls = local == null ? null : masterTitleScreen.localControls();
 		retireMasterTitleForLaunch();
-		initializeGame(null, characters);
+		initializeGame(null, local);
+		if (controls != null && gameLoop != null) controls.accept(gameLoop.getInputHandler());
 	}
 
 	private void exitMasterTitleForNativeExtra(NativeExtra extra) {

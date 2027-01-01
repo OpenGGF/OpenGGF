@@ -1321,7 +1321,7 @@ public class GameLoop {
         }
         updatePlaybackShortcutInput(sceneCapturesText);
 
-        if (consumeRealtimeRewindInput()) {
+        if (GameLoopPauseInput.holdLocalParty(this) || consumeRealtimeRewindInput()) {
             return;
         }
 

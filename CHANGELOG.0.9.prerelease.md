@@ -16,7 +16,9 @@ and are part of this branch too. Add entries under the matching area heading; se
 - Fixed a stall on the Angel Island title card when starting a game directly
   from the hub.
 - An opt-in shared-screen co-op prototype lets two to four people control
-  their own characters in story play. Each player keeps their own rings.
+  their own characters in story play. Pick **Co-op** under a game, join with
+  controllers or two sets of keys, then choose characters and a camera.
+  Everyone keeps their own rings. Co-op skips saves, special and bonus stages.
 - In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and
   Knuckles to the cartridge’s own Special Stages to earn Chaos Emeralds.
 - Both players can bind **X, Y and Z** in **Settings > Controls**. Mods can use

@@ -54,6 +54,12 @@ public class MasterTitleLaunchCoordinator {
         MasterTitleScreen.GameEntry entry = MasterTitleScreen.GameEntry.fromGameId(selectedGameId);
         if (!programmaticSelection) {
             MasterTitleScreen screen = hub.get();
+            if (screen != null && screen.selectedCoop() != null) {
+                screen.selectedCoop().apply(configService);
+                pendingSessionOverrides = java.util.Map.of();
+                configService.resolveDisplayAspect();
+                return;
+            }
             LaunchProfileStore hubStore = screen != null ? screen.launchProfileStore() : null;
             LaunchProfileStore store = hubStore != null ? hubStore : profileStore;
             profileApplier.apply(store.load(entry), entry, store);

@@ -18,7 +18,10 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
     private final CoopHud hud;
     private GameplayModeContext gameplay;
 
-    CoopWorld(CoopLaunch launch) {
+    private final CoopSession session;
+
+    CoopWorld(CoopSession launch) {
+        session = launch;
         roster = new CoopRoster(launch.team(), launch.camera(), launch.spareRing());
         hud = new CoopHud(roster);
     }
@@ -37,8 +40,7 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
         gameplay = context;
         roster.bindLevel(context.getLevelManager());
         com.openggf.camera.CameraMotionInternalAccess.bindCoop(context.getCamera(), roster.camera());
-        context.beginGameplayRun(new GameplayRunPolicy(false, false, GameplayRunPolicy.ActCompletion.CONTINUE,
-                true, false, GameplayRunPolicy.DeathRestart.STOCK, true, false), 0, 0);
+        context.beginGameplayRun(session.rules(), session.start().zone(), session.start().act());
     }
 
     @Override public void bindRoster(SpriteManager sprites) {
@@ -73,18 +75,19 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
         if (clock != null && !clock.isTimerPaused()) hud.draw(canvas, gameplay.getCamera());
     }
 
-    record Snapshot(List<CoopRoster.Seat> seats, CoopRoster.Controls controls,
+    record Snapshot(List<CoopRoster.Seat> seats, int departed, CoopRoster.Controls controls,
                     List<Integer> banks, CoopCamera.State view, CoopReturns.State returns,
                     CoopSpareRings.State gifts) { }
 
     @Override public RewindSnapshottable<?> rewindAdapter() { return this; }
     @Override public String key() { return "shared-screen"; }
     @Override public Snapshot capture() {
-        return new Snapshot(roster.seats(), roster.controls(), roster.captureRings(),
+        return new Snapshot(roster.seats(), roster.departed(), roster.controls(), roster.captureRings(),
                 roster.camera().capture(), roster.returns().capture(), roster.giftState());
     }
     @Override public void restore(Snapshot snapshot) {
         if (!snapshot.seats().equals(roster.seats())) throw new IllegalStateException("Co-op roster changed");
+        roster.restoreDeparted(snapshot.departed());
         roster.restoreControls(snapshot.controls());
         roster.restoreRings(snapshot.banks());
         roster.camera().restore(snapshot.view());

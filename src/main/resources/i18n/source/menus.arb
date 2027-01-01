@@ -7332,5 +7332,141 @@
         "type": "String"
       }
     }
+  },
+  "hub.action.coop": "Co-op",
+  "@hub.action.coop": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.title": "Co-op",
+  "@coop.title": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.summary": "Play together on one screen",
+  "@coop.summary": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.join": "Press a button to join",
+  "@coop.join": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.ready": "READY",
+  "@coop.ready": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.choose": "CHOOSE",
+  "@coop.choose": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.play": "to play",
+  "@coop.play": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.wait": "Join with at least two players",
+  "@coop.wait": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.camera": "Camera",
+  "@coop.camera": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.pace": "Follow the run",
+  "@coop.pace": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.p1": "Follow player 1",
+  "@coop.p1": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.pad": "Pad",
+  "@coop.pad": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.note": "No saves, special stages or bonus stages",
+  "@coop.note": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.sonic": "Sonic",
+  "@coop.sonic": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.tails": "Tails",
+  "@coop.tails": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.knuckles": "Knuckles",
+  "@coop.knuckles": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.character": "Character",
+  "@coop.character": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.back": "Back",
+  "@coop.back": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.confirm": "Join / ready",
+  "@coop.confirm": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.start": "Start",
+  "@coop.start": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.paused": "Co-op paused",
+  "@coop.paused": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.lost": "Pad disconnected",
+  "@coop.lost": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.connect": "Reconnect and press Start",
+  "@coop.connect": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.resume": "Resume",
+  "@coop.resume": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.end": "End run",
+  "@coop.end": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.drop": "Drop player",
+  "@coop.drop": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.rejoin": "Reconnect",
+  "@coop.rejoin": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.press": "Press",
+  "@coop.press": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.choosing": "still choosing",
+  "@coop.choosing": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.stay": "Keep player 1 in view when you split up.",
+  "@coop.stay": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.lead": "Follow whoever runs ahead of the group.",
+  "@coop.lead": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.controls": "Up / Down   Start to select",
+  "@coop.controls": {
+    "description": "Local co-op pause menu. Up to 28 characters."
+  },
+  "coop.handoff": "Next player takes P1",
+  "@coop.handoff": {
+    "description": "Local co-op pause menu. Up to 28 characters."
+  },
+  "coop.arrows": "Arrow keys",
+  "@coop.arrows": {
+    "description": "The four arrow keys move this keyboard player."
   }
 }

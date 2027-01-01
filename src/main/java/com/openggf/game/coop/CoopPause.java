@@ -1,0 +1,105 @@
+package com.openggf.game.coop;
+
+import com.openggf.control.CoopDevices;
+import com.openggf.i18n.UiMessages;
+import com.openggf.mods.ui.MenuTheme;
+import com.openggf.mods.ui.PixelCanvas;
+
+import static com.openggf.game.coop.CoopEvent.Kind.*;
+
+/** Local authority for actions between two complete rows. Device IDs never enter the session. */
+public final class CoopPause {
+    private final CoopRoster roster;
+    private CoopEvent hold;
+    private int option;
+    private boolean confirm;
+    private boolean ending;
+
+    public CoopPause(CoopRoster roster) { this.roster = roster; }
+    public boolean paused() { return hold != null; }
+    public boolean ending() { return ending; }
+    public int missing() { return hold != null && hold.kind() == DISCONNECTED ? hold.seat() : -1; }
+
+    public void sample(int missing, int seat, int edge) {
+        long tick = roster.controls().tick();
+        if (missing >= 0 && missing != missing()) {
+            apply(new CoopEvent(tick, DISCONNECTED, missing));
+            return;
+        }
+        if (missing() >= 0 && missing < 0) {
+            apply(new CoopEvent(tick, PAUSE, hold.seat()));
+            return;
+        }
+        if (seat < 0 || edge == 0) return;
+        if (!paused()) {
+            if ((edge & CoopDevices.START) != 0) apply(new CoopEvent(tick, PAUSE, seat));
+            return;
+        }
+        if ((edge & CoopDevices.BACK) != 0) {
+            option = 0;
+            confirm = false;
+            return;
+        }
+        if ((edge & (CoopDevices.UP | CoopDevices.DOWN)) != 0) {
+            option = Math.floorMod(option + ((edge & CoopDevices.UP) != 0 ? -1 : 1), 3);
+            if (option == 1 && roster.activeCount() == 1) option = (edge & CoopDevices.UP) != 0 ? 0 : 2;
+            confirm = false;
+            return;
+        }
+        if ((edge & (CoopDevices.START | CoopDevices.ACCEPT)) == 0) return;
+        if (option == 0) {
+            if (missing < 0) apply(new CoopEvent(tick, RESUME, seat));
+        } else if (!confirm) {
+            confirm = true;
+        } else if (option == 2) {
+            apply(new CoopEvent(tick, END, seat));
+        } else if (missing >= 0 || seat == hold.seat()) {
+            apply(new CoopEvent(tick, LEAVE, hold.seat()));
+        }
+    }
+
+    public void apply(CoopEvent event) {
+        if (event.tick() != roster.controls().tick()) throw new IllegalStateException("Stale co-op event");
+        switch (event.kind()) {
+            case PAUSE, DISCONNECTED -> hold = event;
+            case RESUME -> hold = null;
+            case LEAVE -> {
+                roster.leave(event);
+                hold = null;
+            }
+            case END -> { ending = true; hold = null; }
+        }
+        confirm = false;
+        option = 0;
+    }
+
+    public void draw(PixelCanvas canvas) {
+        if (hold == null) return;
+        int top = (canvas.height() - 112) / 2;
+        int x = (canvas.width() - 296) / 2;
+        canvas.fill(x, top, 296, 112, MenuTheme.INK);
+        canvas.fill(x, top, 296, 2, MenuTheme.GOLD);
+        String who = "P" + (hold.seat() + 1);
+        line(canvas, top + 10, who + "   " + text(missing() >= 0 ? "lost" : "paused"), MenuTheme.CYAN);
+        line(canvas, top + 28, text(missing() >= 0 ? "connect" : "controls"), MenuTheme.TEXT);
+        for (int i = 0; i < 3; i++) {
+            if (i == 1 && roster.activeCount() == 1) continue;
+            String action = switch (i) {
+                case 0 -> text(missing() >= 0 ? "rejoin" : "resume");
+                case 1 -> text("drop") + " " + who;
+                default -> text("end");
+            };
+            if (i == option && confirm) action += " ?";
+            line(canvas, top + 48 + 17 * i, (i == option ? "> " : "") + action,
+                    i == option ? MenuTheme.GOLD : MenuTheme.TEXT);
+        }
+        if (option == 1 && hold.seat() == roster.pilot()) {
+            line(canvas, top + 98, text("handoff"), MenuTheme.AMBER);
+        }
+    }
+
+    private static String text(String id) { return UiMessages.text("coop." + id); }
+    private static void line(PixelCanvas canvas, int y, String text, int colour) {
+        canvas.text(text, (canvas.width() - canvas.textWidth(text)) / 2, y, colour);
+    }
+}

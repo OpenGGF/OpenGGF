@@ -92,6 +92,10 @@ final class GameLoopContinueCoordinator {
     }
 
     private void returnToTitleScreen(boolean direct) {
+        if (com.openggf.game.coop.CoopRoster.from(loop.levelManager.getWorldSession()) != null) {
+            loop.returnToMasterTitle();
+            return;
+        }
         if (loop.hostedRuns.isActive() && loop.hostedRuns.spec().policy().returnsToHostOnActCompletion()) {
             // For example a test play, which belongs to the editor that started it.
             loop.endHostedRun(com.openggf.mods.run.RunEndReason.ABORTED);

@@ -51,7 +51,8 @@ class TestMasterTitleSuspendedGame {
         screen.replaceEntries(List.of(MasterTitleEntry.Hosted.of(GameId.SCD)));
         screen.setHostedAvailabilityForTest(GameId.SCD, true, "");
         screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
-        assertEquals(List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP),
+        assertEquals(List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP,
+                        TitleHubNavigation.Action.COOP),
                 screen.hubActionsForTest());
         assertEquals(List.of(LaunchProfile.Row.MAIN_CHARACTER, LaunchProfile.Row.WIDESCREEN, LaunchProfile.Row.REWIND),
                 screen.hubChips().stream().map(HubSetupChips.Chip::row).toList());
