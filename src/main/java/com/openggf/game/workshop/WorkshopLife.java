@@ -6,9 +6,36 @@ import com.openggf.level.objects.HudStaticArt;
 
 import java.util.Locale;
 
-/** Only the four upper name tiles are private. Keep the lower cross, digits and native face. */
+/** Private helmet and short name, preserving native mappings, cross and digits. */
 public final class WorkshopLife {
     private WorkshopLife() {}
+
+    public static Pattern[] helmet(WorkshopLaunch launch) {
+        if (launch == null) return null;
+        var recipe = launch.seats().getFirst();
+        if (recipe.equipped(CharacterRecipe.Slot.HEAD) == null) return null;
+        Pattern[] tiles = {new Pattern(), new Pattern(), new Pattern(), new Pattern()};
+        var fit = WorkshopFit.side(8, 8, 0);
+        for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) {
+            int ink = WorkshopGear.pixel(recipe, fit, x, y, 0);
+            if (launch.game() == com.openggf.game.GameId.S3K && ink == 5) ink = 4;
+            tiles[x / 8 * 2 + y / 8].setPixel(x % 8, y % 8, (byte) WorkshopLaunch.ink(launch.game(), ink));
+        }
+        return tiles;
+    }
+
+    public static HudStaticArt dress(HudStaticArt stock, WorkshopLaunch launch) {
+        var art = named(stock, launch.seats().getFirst().name());
+        Pattern[] face = helmet(launch);
+        if (face == null || art == null || art.livesFrame() == null || art.livesFrame().pieces().isEmpty()) return art;
+        var icon = art.livesFrame().pieces().getFirst();
+        var tiles = art.patterns().clone();
+        if (icon.widthTiles() != 2 || icon.heightTiles() != 2 || icon.tileIndex() < 0
+                || icon.tileIndex() + 4 > tiles.length) return art;
+        System.arraycopy(face, 0, tiles, icon.tileIndex(), 4);
+        return new HudStaticArt(tiles, art.scoreFrame(), art.debugScoreFrame(), art.timeFrame(),
+                art.timeFlashFrame(), art.ringsFrame(), art.ringsFlashFrame(), art.livesFrame());
+    }
 
     public static HudStaticArt named(HudStaticArt stock, String name) {
         if (stock == null || stock.livesFrame() == null || stock.livesFrame().pieces().size() != 2

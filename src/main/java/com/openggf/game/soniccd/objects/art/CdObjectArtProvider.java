@@ -94,6 +94,11 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
     private com.openggf.sprites.render.PlayerSpriteRenderer donorLife;
     /** The lives piece's replacement icon: a donor's life art, or a creator leader's HUD icon. */
     public com.openggf.sprites.render.PlayerSpriteRenderer donorLifeRenderer() {
+        if (donorLife != null && workshopLife) {
+            var main = com.openggf.game.GameServices.sprites().getMainPlayable();
+            if (main != null && main.getSpriteRenderer() != null)
+                com.openggf.sprites.render.PlayerResidentBanks.shareWorkshopPalette(main.getSpriteRenderer(), donorLife);
+        }
         if (donorLife != null && creatorLife) {
             // The leader's private palette context exists once its art is initialized.
             var sprites = com.openggf.game.GameServices.spritesOrNull();
@@ -106,6 +111,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
     }
     /** Whether {@link #donorLifeArt} is a creator leader's icon rather than donor art. */
     private boolean creatorLife;
+    private boolean workshopLife;
     private CdStagePayload loaded;
     private CdStageImage image;
     private CdObjectCatalogue.Entry entry;
@@ -140,6 +146,16 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         loaded = level.payload();
         entry = CdObjectCatalogue.entry(loaded);
         vram = loadVram(stage, loaded);
+        var manager = com.openggf.game.GameServices.levelOrNull();
+        var world = manager == null ? null : manager.getWorldSession();
+        if (world != null) {
+            var workshop = world.resolvedGameModule().getGameService(com.openggf.game.workshop.WorkshopLaunch.class);
+            var helmet = com.openggf.game.workshop.WorkshopLife.helmet(workshop);
+            if (helmet != null) {
+                donorLifeArt = lifeArt(helmet);
+                workshopLife = true;
+            }
+        }
         if (CrossGameFeatureInternalAccess.mainArt() != null) {
             String character = com.openggf.game.session.ActiveGameplayTeamResolver.resolveMainCharacterCode(
                     com.openggf.game.GameServices.configuration());
@@ -287,6 +303,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
         donorLife = null;
         donorLifeArt = null;
         creatorLife = false;
+        workshopLife = false;
         image = null;
         loaded = null;
         entry = null;
@@ -692,7 +709,7 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
                     new com.openggf.sprites.art.SpriteArtSet(art.artTiles(), art.mappingFrames(),
                             art.dplcFrames(), art.paletteIndex(), next, art.frameDelay(), art.bankSize(),
                             art.animationProfile(), art.animationSet()), graphicsManager);
-            if (!creatorLife) donorLife.setRenderContext(CrossGameFeatureInternalAccess.mainArt().getDonorRenderContext());
+            if (!creatorLife && !workshopLife) donorLife.setRenderContext(CrossGameFeatureInternalAccess.mainArt().getDonorRenderContext());
             donorLife.ensureCached(graphicsManager);
             next += art.bankSize();
         }

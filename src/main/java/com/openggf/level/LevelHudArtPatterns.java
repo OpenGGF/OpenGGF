@@ -47,7 +47,7 @@ final class LevelHudArtPatterns {
             HudStaticArt staticHudArt = provider.getHudStaticArt();
             var workshop = module.getGameService(com.openggf.game.workshop.WorkshopLaunch.class);
             if (workshop != null) {
-                staticHudArt = com.openggf.game.workshop.WorkshopLife.named(staticHudArt, workshop.seats().getFirst().name());
+                staticHudArt = com.openggf.game.workshop.WorkshopLife.dress(staticHudArt, workshop);
             }
             if (staticHudArt != null && staticHudArt.patterns() != null) {
                 LOGGER.info("Cached " + staticHudArt.patterns().length

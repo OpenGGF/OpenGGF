@@ -241,7 +241,8 @@ public class Sonic1LevelInitProfile extends AbstractLevelInitProfile
 
     private void primeLevelEntryPresentation(LevelLoadContext ctx) {
         if (titlelessLoadSelected() || !(ctx.getLevel() instanceof Sonic1Level source)
-                || !(GameServices.module() instanceof Sonic1GameModule module)
+                || !(com.openggf.game.internal.CharacterPresentationModule.gameplayModule(GameServices.module())
+                        instanceof Sonic1GameModule module)
                 || !module.getRetailRomRevision().belongsTo(com.openggf.data.RomIdentity.S1)) {
             return;
         }

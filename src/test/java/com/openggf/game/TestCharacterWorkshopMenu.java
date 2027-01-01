@@ -46,6 +46,24 @@ class TestCharacterWorkshopMenu {
         }
     }
 
+    @Test @RequiresRom(SonicGame.SONIC_2)
+    void incompatibleDesignCannotReplaceADraftOrChangeItsFile(@TempDir Path home) throws Exception {
+        var library = new CharacterLibrary(StorageLocations.rootedAt(home));
+        var design = CharacterRecipe.create("Ridge", CharacterRecipe.Moves.KNUCKLES)
+                .wearing(CharacterRecipe.Slot.HEAD, "rook").painted(3, 62);
+        var entry = library.save(design);
+        var driver = new WorkshopVisits(home);
+        var screen = driver.visit();
+        var draft = screen.design();
+        driver.tap(246, 45);
+        driver.tap(160, 93);
+        driver.tap(160, 45);
+        assertEquals(draft, screen.design());
+        assertEquals(List.of(entry), library.list().entries());
+        assertThrows(IllegalArgumentException.class, () ->
+                new WorkshopLaunch(GameId.S2, List.of(design)).decorate(GameModuleRegistry.createStockModule(GameId.S2)));
+    }
+
     @Test void oneOrFourLocalHumansUseTransientTeamSettingsOnly(@TempDir Path home) {
         var config = SonicConfigurationService.createStandalone(home);
         var hub = new MasterTitleLaunchCoordinator(config);

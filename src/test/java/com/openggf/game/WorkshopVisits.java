@@ -57,13 +57,23 @@ public final class WorkshopVisits {
     }
 
     public static void openExtras(com.openggf.LiveEngineScript live) {
+        openExtras(live, GameId.S2);
+    }
+
+    public static void openExtras(com.openggf.LiveEngineScript live, GameId game) {
         var screen = live.engine().getMasterTitleScreen();
         live.inEngine(() -> {
             int index = screen.extrasRowsForTest().indexOf(com.openggf.i18n.UiMessages.text("workshop.title"));
-            assertTrue(index >= 0, "Workshop is available in Extras");
+            assertTrue(index >= 0, () -> "Workshop missing for " + game + " among " + screen.availableStockGames());
             screen.openExtrasRowForTest(index);
         });
         live.until("the workshop to claim input", 300, screen::acceptsContentDropLater);
+        live.frames(5);
+        int row = screen.availableStockGames().indexOf(game.code());
+        assertTrue(row >= 0);
+        for (int i = 0; i < row; i++) live.tap(GLFW_KEY_DOWN);
+        live.tap(GLFW_KEY_ENTER);
+        live.until("game preview", 3000, screen::acceptsContentDropLater);
         live.frames(5);
     }
 

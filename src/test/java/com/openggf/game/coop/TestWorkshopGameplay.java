@@ -99,11 +99,13 @@ class TestWorkshopGameplay {
             var after = play("dressed-" + zone, dressed, true, zone);
             assertEquals(before.ticks, after.ticks, "A drawing changed gameplay");
             int[] changes = new int[2];
+            int face = 0;
             var control = before.pose;
             var result = after.pose;
             for (int y = 0; y < control.pixels.height(); y++) {
                 for (int x = 0; x < control.pixels.width(); x++) {
                     if (control.pixels.argb(x, y) == result.pixels.argb(x, y)) continue;
+                    if (x >= 16 && x < 32 && y >= 200 && y < 216) { face++; continue; }
                     int nearest = -1, distance = Integer.MAX_VALUE;
                     for (int i = 0; i < changes.length; i++) {
                         var centre = result.centres.get(i);
@@ -114,6 +116,7 @@ class TestWorkshopGameplay {
                     changes[nearest]++;
                 }
             }
+            assertTrue(face > 20, "Expected the helmet on the life icon");
             for (int count : changes) assertTrue(count > 40, "Expected visible parts, got " + count + " pixels in " + zone);
         }
     }
@@ -221,6 +224,7 @@ class TestWorkshopGameplay {
         int changes = 0;
         for (int y = 0; y < 224; y++) for (int x = 0; x < 320; x++) {
             if (plain.frame().argb(x, y) == fitted.frame().argb(x, y)) continue;
+            if (x >= 16 && x < 32 && y >= 200 && y < 216) continue;
             assertTrue(Math.abs(x - fitted.x()) <= 32 && Math.abs(y - fitted.y()) <= 32);
             changes++;
         }
@@ -426,7 +430,7 @@ class TestWorkshopGameplay {
     }
 
     /** Only value observations participate. Render rows and object identities are process-local. */
-    private static byte[] observation(GameplayCaptureSession game, CoopRoster roster,
+    static byte[] observation(GameplayCaptureSession game, CoopRoster roster,
                                       List<AbstractPlayableSprite> players) throws IOException {
         var level = GameServices.level();
         var objects = level.getObjectManager();

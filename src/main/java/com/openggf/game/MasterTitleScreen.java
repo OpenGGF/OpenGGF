@@ -899,26 +899,34 @@ public class MasterTitleScreen {
 
     private boolean workshopAvailable() {
         return WorkshopLaunch.enabled(configService) && !(PlatformRuntime.host() instanceof com.openggf.isolation.WorkerHost)
-                && indexOfStock(GameEntry.SONIC_2) >= 0 && stockAvailability.getOrDefault(GameEntry.SONIC_2, false);
+                && !availableStockGames().isEmpty();
     }
 
     private void openWorkshop() {
         if (askToEndSuspended(UiMessages.text("hub.ui.opening_extras_ends_it"), this::openWorkshop)) return;
         playConfirmSound();
+        workshop = MenuCharacterWorkshop.choose(availableStockGames(), this::loadWorkshop);
+        childInputPending = true;
+    }
+
+    private void loadWorkshop(GameEntry entry) {
         var media = romCatalogue;
-        loadCatalog(UiMessages.text("workshop.title"),
-                () -> new WorkshopPreview(media.open(logicalRomFor(GameEntry.SONIC_2))),
+        var game = GameId.fromCode(entry.gameId);
+        workshop = null;
+        loadCatalog(UiMessages.text("workshop.title"), () -> entry.cartridge()
+                        ? new WorkshopPreview(game, media.open(logicalRomFor(entry)))
+                        : WorkshopPreview.hosted(game, configService),
                 preview -> workshop = new MenuCharacterWorkshop(preview, new CharacterLibrary(PlatformRuntime.storage())));
     }
 
     private void updateWorkshop(InputHandler input) {
         workshop.update(input, pointer, viewportWidth);
-        if (!workshop.closed()) return;
+        if (workshop == null || !workshop.closed()) return;
         var selection = workshop.launch();
         workshop = null;
         childInputPending = true;
         if (selection != null && workshopAvailable()) {
-            selectEntry(GameEntry.SONIC_2);
+            selectEntry(GameEntry.fromGameId(selection.game().code()));
             workshopLaunch = selection;
         }
     }

@@ -748,22 +748,31 @@ chosen.
 ### Character Workshop developer preview
 
 Start the JVM with `-Dopenggf.characterWorkshop=true` to show **Extras >
-Character Workshop** when Sonic 2 is available. The preview is off by default
-and hidden in test mode. Choose one to four players, then select a player. Set
-**Moves like** to Sonic or Tails, choose a colour and adjust its three channels.
+Character Workshop**. The preview is off by default and hidden in test mode.
+Choose an installed game, one to four players, then a player. **Moves like**
+offers Sonic in all four games, Tails in Sonic 2 and Sonic 3 & Knuckles, and
+Knuckles in Sonic 3 & Knuckles. A saved design works in any game that offers
+its moves. The library explains unavailable moves and leaves the file alone.
+
+Choose a colour and adjust its three channels.
 The striped swatch changes all fur shades together. The next fifteen swatches
 edit individual colours. Select the name to edit it. **Reset** restores the
 selected swatch or the whole fur group when the striped swatch is active. **Save**
-writes this player's design on the current device. **Play** starts Sonic 2 with
+writes this player's design on the current device. **Play** starts the game with
 the selected team for this game only. One player starts solo play.
 
 Select **Parts** to try Comet shoes, a Lynx or Rook helmet, a jacket and
 a scarf. Use left and right on a row to change one piece or return it to
 **Original**. The walking and running previews show each change. Select
 **Colours** to return to the swatches. Outfits use the same moves, hitboxes
-and timing as the original character. Rolled-up poses keep the usual ball.
-The life counter uses the lead player's colours and shows their name when
-the game font can fit it.
+and timing as the original character. Balls, miniature poses and some scripted
+poses retain their original shape. The life counter wears the lead player's
+helmet. Short names appear where the native display has room.
+
+Each player can have a separate palette. In Sonic 3 & Knuckles the fourth
+Sonic fur shade becomes shoe trim. The game keeps control of underwater colours,
+fades and temporary changes such as Super forms. Results and endings retain
+their own artwork.
 
 **My characters** can rename, copy, delete, import and export designs. The library
 lives in the host's private machine state under `characters/`. Import makes a new

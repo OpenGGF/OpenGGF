@@ -28,6 +28,9 @@ final class LevelLooks {
 
     private final List<com.openggf.sprites.render.WorkshopBank> outfits = new ArrayList<>(4);
     private AppearancePalettes.Block face;
+    private String stockSeats = "";
+
+    String stockSeats() { return stockSeats; }
 
     int workshopFaceLine(int line) {
         var context = face == null ? null : face.context();
@@ -46,6 +49,7 @@ final class LevelLooks {
         outfits.forEach(com.openggf.sprites.render.WorkshopBank::release);
         outfits.clear();
         face = null;
+        stockSeats = "";
     }
 
     /** Art refreshes can replace both renderers, including on a rewind reconstruction. */
@@ -57,26 +61,32 @@ final class LevelLooks {
         if (launch == null || !(manager.getCurrentLevel() instanceof AbstractLevel level)) return;
         var resources = level.lookResources();
         resources.releaseCostumes();
-        launch.forEachBody(world, sprites, main, (actor, recipe) -> resources.dress(level, graphics, actor, recipe, actor == main));
+        launch.forEachBody(world, sprites, main, (slot, actor, recipe) ->
+                resources.dress(level, graphics, actor, recipe, slot, launch.game()));
     }
 
     private void dress(AbstractLevel level, GraphicsManager graphics, AbstractPlayableSprite actor,
-                       CharacterRecipe recipe, boolean main) {
+                       CharacterRecipe recipe, int slot, GameId game) {
         PlayerSpriteRenderer renderer = actor.getSpriteRenderer();
         if (renderer == null) return;
+        var replacement = new Palette();
+        int mask = WorkshopLaunch.paint(game, recipe, replacement);
+        AppearancePalettes.Block block = null;
+        if (mask != 0) {
+            int line = renderer.paletteLine();
+            var original = renderer.getRenderContext();
+            var stock = original == null ? level.getPalette(line) : original.getPalette(line);
+            block = AppearancePalettes.acquire(graphics, original, line, stock, true, replacement, mask);
+            if (block == null) {
+                // The image budget is local. Keep every body and its inputs,
+                // draw this one normally and name its seat on the local HUD.
+                stockSeats += (stockSeats.isEmpty() ? "" : " ") + "P" + (slot + 1);
+                recipe = null;
+            } else costumes.add(block);
+        }
         var outfit = PlayerResidentBanks.dress(renderer, recipe);
         if (outfit != null) outfits.add(outfit);
-        var replacement = new Palette();
-        int mask = WorkshopLaunch.paint(recipe, replacement);
-        if (mask == 0) return;
-        int line = renderer.paletteLine();
-        var original = renderer.getRenderContext();
-        var stock = original == null ? level.getPalette(line) : original.getPalette(line);
-        if (stock == null) return;
-        var block = AppearancePalettes.acquire(graphics, original, line, stock, true, replacement, mask);
-        if (block == null) return;
-        costumes.add(block);
-        if (main) face = block;
+        if (slot == 0) face = block;
         PlayerResidentBanks.bindWorkshopPalette(renderer, block);
         var tail = actor.getTailsTailsController();
         if (tail != null && tail.getRenderer() != null) PlayerResidentBanks.bindWorkshopPalette(tail.getRenderer(), block);

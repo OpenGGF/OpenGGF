@@ -9,7 +9,7 @@ record WorkshopFit(int x, int y, int turn, View view) {
         return moves == CharacterRecipe.Moves.TAILS ? fox(index) : runner(index);
     }
 
-    private static WorkshopFit side(int x, int y, int turn) {
+    static WorkshopFit side(int x, int y, int turn) {
         return new WorkshopFit(x, y, turn, View.RIGHT);
     }
 

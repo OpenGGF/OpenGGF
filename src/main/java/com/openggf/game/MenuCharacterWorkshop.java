@@ -73,6 +73,15 @@ final class MenuCharacterWorkshop {
         for (int i = 0; i < slots.length; i++) slots[i] = fresh(i);
     }
 
+    static MenuCharacterWorkshop choose(List<String> available,
+                                        java.util.function.Consumer<MasterTitleScreen.GameEntry> select) {
+        var picker = new MenuCharacterWorkshop(null, null);
+        var rows = available.stream().map(MasterTitleScreen.GameEntry::fromGameId)
+                .map(game -> new Choice(game.localizedDisplayName(), () -> select.accept(game))).toList();
+        picker.choices = new WorkshopChoices(UiMessages.text("workshop.game"), rows, picker::close);
+        return picker;
+    }
+
     private static Draft fresh(int slot) {
         String name = UiMessages.text("workshop.player", Map.of("number", slot + 1));
         return new Draft(CharacterRecipe.create(name, Moves.SONIC), null, false);
@@ -154,7 +163,7 @@ final class MenuCharacterWorkshop {
                 seat = Math.min(seat, players - 1);
             }
             case SEAT -> seat = Math.floorMod(seat + delta, players);
-            case MOVES -> edit(design().movingLike(design().moves() == Moves.SONIC ? Moves.TAILS : Moves.SONIC));
+            case MOVES -> edit(design().movingLike(preview.next(design().moves(), delta)));
             case SWATCH -> ink = Math.floorMod(ink + delta, 16);
             case RED, GREEN, BLUE -> setChannel(Math.floorMod(channel(focus) + delta, 8));
             default -> { return; }
@@ -170,7 +179,7 @@ final class MenuCharacterWorkshop {
 
     private void setChannel(int value) {
         int shift = focus.shift();
-        edit(WorkshopColours.paint(design(), ink, (selectedColour() & ~(7 << shift)) | (value << shift)));
+        edit(WorkshopColours.paint(preview.game, design(), ink, (selectedColour() & ~(7 << shift)) | (value << shift)));
     }
 
     private void edit(CharacterRecipe next) {
@@ -184,7 +193,7 @@ final class MenuCharacterWorkshop {
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         switch (focus) {
             case NAME -> askName(design(), name -> edit(design().renamed(name)));
-            case RESET -> edit(WorkshopColours.paint(design(), ink, CharacterRecipe.BASE));
+            case RESET -> edit(WorkshopColours.paint(preview.game, design(), ink, CharacterRecipe.BASE));
             case LIBRARY -> openLibrary();
             case OUTFIT -> {
                 outfit = !outfit;
@@ -205,7 +214,7 @@ final class MenuCharacterWorkshop {
 
     private void leave(boolean play) {
         Runnable finish = () -> {
-            if (play) launch = new WorkshopLaunch(Arrays.stream(slots).limit(players).map(Draft::recipe).toList());
+            if (play) launch = new WorkshopLaunch(preview.game, Arrays.stream(slots).limit(players).map(Draft::recipe).toList());
             close();
         };
         if (Arrays.stream(slots).anyMatch(Draft::dirty)) {
@@ -248,7 +257,9 @@ final class MenuCharacterWorkshop {
     private void actions(Entry entry) {
         status = unavailable(entry.design());
         choices = new WorkshopChoices(entry.design().name(), List.of(
-                new Choice(UiMessages.text("workshop.use", Map.of("number", seat + 1)), () -> swap(() -> load(entry))),
+                preview.supports(entry.design().moves())
+                        ? new Choice(UiMessages.text("workshop.use", Map.of("number", seat + 1)), () -> swap(() -> load(entry)))
+                        : new Choice(status, this::openLibrary),
                 new Choice(UiMessages.text("workshop.rename"), () -> askName(entry.design(), name -> {
                     replace(entry, library.rename(entry, name));
                     openLibrary();
@@ -343,11 +354,16 @@ final class MenuCharacterWorkshop {
     }
 
     private static String moves(CharacterRecipe recipe) {
-        return recipe.moves() == Moves.SONIC ? UiMessages.text("settings.value.sonic")
-                : UiMessages.text("settings.value.tails");
+        return switch (recipe.moves()) {
+            case SONIC -> UiMessages.text("settings.value.sonic");
+            case TAILS -> UiMessages.text("settings.value.tails");
+            case KNUCKLES -> UiMessages.text("settings.value.knuckles");
+        };
     }
 
-    private static String unavailable(CharacterRecipe recipe) {
+    private String unavailable(CharacterRecipe recipe) {
+        if (!preview.supports(recipe.moves())) return recipe.moves() == Moves.KNUCKLES
+                ? UiMessages.text("workshop.needs_knuckles") : UiMessages.text("workshop.needs_tails");
         if (!recipe.packs().isEmpty()) return UiMessages.text("workshop.packs");
         return recipe.hasUnavailableParts() ? UiMessages.text("workshop.parts") : null;
     }
@@ -377,7 +393,7 @@ final class MenuCharacterWorkshop {
 
     private void drawDesign(PixelFont font, int width) {
         int left = (width - 320) / 2;
-        header(font, width, UiMessages.text("workshop.title"), UiMessages.text("settings.value.s2"));
+        header(font, width, UiMessages.text("workshop.title"), MasterTitleScreen.GameEntry.fromGameId(preview.game.code()).localizedMenuLabel());
         drawButton(font, left, Field.PLAYERS, players == 1 ? UiMessages.text("workshop.one_player")
                 : UiMessages.text("workshop.players", Map.of("count", players)));
         drawButton(font, left, Field.SEAT, UiMessages.text("workshop.seat", Map.of("number", seat + 1)));
@@ -405,7 +421,8 @@ final class MenuCharacterWorkshop {
     }
 
     private void drawColours(PixelFont font, int left) {
-        String colour = WorkshopColours.label(design().moves(), ink);
+        String colour = preview.game == GameId.S3K && ink == 5 ? UiMessages.text("workshop.shoe_trim")
+                : WorkshopColours.label(design().moves(), ink);
         compact(font, MenuStyle.pageText(colour, 111, MenuStyle.COMPACT, ticks), left + 125, 62, TEXT);
         drawButton(font, left, Field.RESET, UiMessages.text("workshop.reset"));
         drawSwatches(font, left + Field.SWATCH.x);
@@ -433,7 +450,7 @@ final class MenuCharacterWorkshop {
             int at = x + 8 + i * 11;
             if (i == 0) {
                 boolean tails = design().moves() == Moves.TAILS;
-                preview.chip(font, tails ? 14 : 5, at, y + 4, 10, 4);
+                preview.chip(font, tails ? 14 : preview.game == GameId.S3K ? 4 : 5, at, y + 4, 10, 4);
                 preview.chip(font, tails ? 15 : 3, at, y + 8, 10, 4);
                 preview.chip(font, tails ? 11 : 2, at, y + 12, 10, 4);
             } else preview.chip(font, i, at, y + 4, 10, 12);

@@ -7307,5 +7307,30 @@
   "workshop.jacket": "Jacket",
   "@workshop.jacket": {
     "description": "Character Workshop. Short label for jacket."
+  },
+  "workshop.game": "Choose a game",
+  "@workshop.game": {
+    "description": "Character Workshop. Short label for game."
+  },
+  "workshop.needs_knuckles": "Knuckles needs Sonic 3 & Knuckles",
+  "@workshop.needs_knuckles": {
+    "description": "Character Workshop. Short label for needs knuckles."
+  },
+  "workshop.needs_tails": "Tails needs Sonic 2 or Sonic 3 & Knuckles",
+  "@workshop.needs_tails": {
+    "description": "Character Workshop. Short label for needs tails."
+  },
+  "workshop.shoe_trim": "Green trim",
+  "@workshop.shoe_trim": {
+    "description": "Character Workshop. Short label for shoe trim."
+  },
+  "workshop.stock_look": "Original look for {players}",
+  "@workshop.stock_look": {
+    "description": "Character Workshop. HUD warning when the palette is full. Players is a list of seat labels such as P2 P4.",
+    "placeholders": {
+      "players": {
+        "type": "String"
+      }
+    }
   }
 }

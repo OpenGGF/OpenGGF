@@ -29,7 +29,7 @@ public record CharacterRecipe(String name, Moves moves, List<Pack> packs, Map<Sl
     private static final Pattern HASH = Pattern.compile("[0-9a-f]{64}");
 
     public enum Moves {
-        SONIC(CharacterKey.SONIC), TAILS(CharacterKey.TAILS);
+        SONIC(CharacterKey.SONIC), TAILS(CharacterKey.TAILS), KNUCKLES(CharacterKey.KNUCKLES);
         private final CharacterKey character;
         Moves(CharacterKey character) { this.character = character; }
         public CharacterKey character() { return character; }
@@ -100,7 +100,8 @@ public record CharacterRecipe(String name, Moves moves, List<Pack> packs, Map<Sl
                     case BODY -> part.id().equals("jacket");
                 });
             } else {
-                require(slot != Slot.NECK && part.source().equals(SHEET) && (part.id().equals("sonic") || part.id().equals("tails")));
+                require(slot != Slot.NECK && java.util.Arrays.stream(Moves.values())
+                        .anyMatch(move -> part.equals(baseBody(move))));
             }
         }
         require(used.equals(pins));
@@ -124,8 +125,13 @@ public record CharacterRecipe(String name, Moves moves, List<Pack> packs, Map<Sl
         if (!valid) throw new IllegalArgumentException("Invalid character recipe");
     }
 
+    // The v1 sheet identifies the default part in a saved file, independent of the host.
+    private static Part baseBody(Moves moves) {
+        return new Part(moves == Moves.KNUCKLES ? "s3k" : SHEET, moves.character().persisted());
+    }
+
     private static Map<Slot, Part> baseParts(Moves moves) {
-        Part body = new Part(SHEET, moves.character().persisted());
+        Part body = baseBody(moves);
         return Map.of(Slot.HEAD, body, Slot.BODY, body, Slot.SHOES, body, Slot.NECK, new Part(BUILTIN, "none"));
     }
 

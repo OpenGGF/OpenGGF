@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.game.GameMode;
+import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.WorkshopVisits;
@@ -27,6 +28,20 @@ import static org.lwjgl.glfw.GLFW.*;
 @Isolated
 @RequiresRom(SonicGame.SONIC_2)
 class WorkshopInGame {
+    private final com.openggf.graphics.GraphicsManager graphics = com.openggf.graphics.GraphicsManager.getInstance();
+    private boolean previousHeadless;
+
+    @org.junit.jupiter.api.BeforeEach void enableLiveDrawing() {
+        // A previous physics fixture may have disabled GL initialization in this JVM.
+        // A live return to the hub needs it to rebuild the game catalogue.
+        previousHeadless = graphics.isHeadlessMode();
+        graphics.setHeadlessMode(false);
+    }
+
+    @org.junit.jupiter.api.AfterEach void restoreDrawingMode() {
+        graphics.setHeadlessMode(previousHeadless);
+    }
+
     @Test void theSameEngineCanLaunchTwoDesignsThenOneThenAnEditThenAnOrdinaryGame(@TempDir Path home)
             throws Exception {
         String flag = "openggf.characterWorkshop";
@@ -94,9 +109,103 @@ class WorkshopInGame {
         }
     }
 
+    @Test @RequiresRom(SonicGame.SONIC_3K)
+    void ordinaryCoopReleasesTheTitleArtQueueOnDirectHubLaunch(@TempDir Path home) {
+        String previous = System.setProperty("openggf.coop", "sonic,sonic,sonic,knuckles");
+        try {
+            LiveEngineScript.play(home, 640, 448, config -> {
+                config.setConfigValue(SONIC_3K_ROM, RomTestUtils.ensureSonic3kRomAvailable().getAbsolutePath());
+                config.setConfigValue(SHOW_LEGAL_DISCLAIMER_ON_STARTUP, false);
+                config.setConfigValue(MASTER_TITLE_SCREEN_ON_STARTUP, true);
+                config.setConfigValue(SETUP_GUIDE, "done");
+                config.setConfigValue(AUDIO_MUSIC_VOLUME, 0);
+                config.setConfigValue(AUDIO_SFX_VOLUME, 0);
+            }, live -> {
+                title(live);
+                live.inEngine(() -> live.engine().getGameLoop().launchGameByEntry(
+                        MasterTitleScreen.GameEntry.SONIC_3K, () -> {}));
+                level(live);
+                var world = GameServices.level().getWorldSession();
+                assertNull(world.resolvedGameModule().getGameService(WorkshopLaunch.class));
+                assertEquals(4, CoopRoster.from(world).members().size());
+                assertTrue(GameServices.level().getFrameCounter() > 0);
+            });
+        } finally {
+            if (previous == null) System.clearProperty("openggf.coop");
+            else System.setProperty("openggf.coop", previous);
+        }
+    }
+
+    @Test void fourSeatsThroughTheHubOnEachAvailableHost(@TempDir Path home) throws Exception {
+        String flag = "openggf.characterWorkshop";
+        var library = new CharacterLibrary(StorageLocations.rootedAt(home));
+        var design = CharacterRecipe.create("Sky", CharacterRecipe.Moves.SONIC)
+                .wearing(CharacterRecipe.Slot.HEAD, "lynx").painted(3, 62);
+        var saved = library.save(design);
+        String original = System.setProperty(flag, "true");
+        try {
+            var disc = com.openggf.game.soniccd.CdTestMedia.usaCue();
+            LiveEngineScript.play(home, 640, 448, config -> {
+                config.setConfigValue(SONIC_1_ROM, RomTestUtils.ensureSonic1RomAvailable().getAbsolutePath());
+                config.setConfigValue(SONIC_2_ROM, RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath());
+                config.setConfigValue(SONIC_3K_ROM, RomTestUtils.ensureSonic3kRomAvailable().getAbsolutePath());
+                config.setConfigValue(SONIC_CD_DISC, disc.toString());
+                config.setConfigValue(SHOW_LEGAL_DISCLAIMER_ON_STARTUP, false);
+                config.setConfigValue(MASTER_TITLE_SCREEN_ON_STARTUP, true);
+                config.setConfigValue(SETUP_GUIDE, "done");
+                config.setConfigValue(TITLE_SCREEN_ON_STARTUP, false);
+                config.setConfigValue(LEVEL_SELECT_ON_STARTUP, false);
+                config.setConfigValue(AUDIO_MUSIC_VOLUME, 0);
+                config.setConfigValue(AUDIO_SFX_VOLUME, 0);
+            }, live -> {
+                title(live);
+                for (var game : List.of(GameId.S3K, GameId.S1, GameId.S2, GameId.SCD)) {
+                    WorkshopVisits.openExtras(live, game);
+                    up(live, 5);
+                    live.tap(GLFW_KEY_LEFT); // wrap to four
+                    down(live, 2);
+                    choose(live, 2);
+                    for (int i = 1; i <= 3; i++) {
+                        up(live, 4);
+                        live.tap(GLFW_KEY_RIGHT);
+                        down(live, 1);
+                        choose(live, 2);
+                    }
+                    if (game == GameId.S3K) {
+                        up(live, 1);
+                        live.tap(GLFW_KEY_LEFT);
+                        down(live, 1);
+                    }
+                    down(live, 6);
+                    live.tap(GLFW_KEY_ENTER);
+                    if (game == GameId.S3K) {
+                        live.tap(GLFW_KEY_DOWN);
+                        live.tap(GLFW_KEY_ENTER);
+                    }
+                    level(live);
+                    var world = GameServices.level().getWorldSession();
+                    var launch = world.resolvedGameModule().getGameService(WorkshopLaunch.class);
+                    assertNotNull(launch, game.code());
+                    assertEquals(game, launch.game());
+                    var party = CoopRoster.from(world);
+                    assertEquals(4, party.members().size());
+                    assertEquals(launch.team().sidekicks(), party.members().stream().skip(1).map(p -> p.characterKey()).toList());
+                    assertEquals(game == GameId.S3K ? CharacterRecipe.Moves.KNUCKLES : CharacterRecipe.Moves.SONIC,
+                            launch.seats().getLast().moves());
+                    returnToHub(live);
+                }
+            });
+            assertEquals(List.of(saved), library.list().entries());
+        } finally {
+            if (original == null) System.clearProperty(flag);
+            else System.setProperty(flag, original);
+        }
+    }
+
     private static void title(LiveEngineScript live) {
         live.until("title", 600, () -> live.engine().getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN);
         live.frames(48);
+        assertTrue(GameServices.graphics().isGlInitialized(), "The live hub needs a drawing context");
     }
 
     private static void returnToHub(LiveEngineScript live) {

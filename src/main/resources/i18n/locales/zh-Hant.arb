@@ -47342,5 +47342,45 @@
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
+  },
+  "workshop.game": "",
+  "@workshop.game": {
+    "x-openggf": {
+      "sourceHash": "2fa0a6057ba57e43a3e14a1a8b435a7d714f1fad1703a67f4397d8453f34ea13",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.needs_knuckles": "",
+  "@workshop.needs_knuckles": {
+    "x-openggf": {
+      "sourceHash": "a0b37a357ebb07c7138a3140260aa704f1c666763c2252bc37dda44a026a9a72",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.needs_tails": "",
+  "@workshop.needs_tails": {
+    "x-openggf": {
+      "sourceHash": "1b7d93ae1ae226540a362bcd127bc59db31610917d9a39ecf2dc6ec350bc7d8b",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.shoe_trim": "",
+  "@workshop.shoe_trim": {
+    "x-openggf": {
+      "sourceHash": "ad9a36f2665daaea68d0fd18b1c66fe40d1e3ca867ecb1a787513c9c4cd06cac",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.stock_look": "",
+  "@workshop.stock_look": {
+    "x-openggf": {
+      "sourceHash": "ab86fc2421c65e94c59c909e47215d18314474ecf26a16fd23d0102ec466d987",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
   }
 }

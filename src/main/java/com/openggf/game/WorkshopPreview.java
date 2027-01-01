@@ -15,28 +15,64 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** Detached, native-size menu preview. Only the stock provider sees the player's cartridge. */
+/** Detached, native-size menu preview. Stock providers supply the local cartridge or disc art. */
 final class WorkshopPreview {
     private record Poses(List<RasterizedFrame> walk, List<RasterizedFrame> run) {}
     private Poses poses;
     private final Map<Moves, SpriteArtSet> sheets = new EnumMap<>(Moves.class);
-    private final Palette stock;
+    private final Map<Moves, Palette> stock = new EnumMap<>(Moves.class);
+    final GameId game;
     private final float[][] display = new float[16][3];
     private CharacterRecipe shown;
 
     WorkshopPreview(RomByteReader rom) throws IOException {
-        var donor = GameModuleRegistry.createStockModule(GameId.S2).getCrossGameDonorProvider();
-        stock = donor.loadCharacterPalette(rom, CharacterKey.SONIC.persisted());
+        this(GameId.S2, rom);
+    }
+
+    WorkshopPreview(GameId game, RomByteReader rom) throws IOException {
+        this.game = game;
+        var module = GameModuleRegistry.createStockModule(game);
+        var donor = module.getCrossGameDonorProvider();
         var provider = donor.createPlayerArtProvider(rom);
-        // Both stock players share the same line here. Their walk and run mappings include the tails.
         for (Moves moves : Moves.values()) {
-            var art = provider.loadPlayerSpriteArt(moves.character().persisted());
-            for (int script = 0; script <= 1; script++) {
-                var frames = art.animationSet().getScript(script).frames();
-                if (frames.isEmpty() || frames.size() > 256) throw new IOException("Invalid character animation");
+            String code = moves.character().persisted();
+            if (module.getStockRunCharacters().contains(code)) {
+                add(moves, provider.loadPlayerSpriteArt(code), donor.loadCharacterPalette(rom, code));
             }
-            sheets.put(moves, art);
         }
+    }
+
+    static WorkshopPreview hosted(GameId game, com.openggf.configuration.SonicConfigurationService config)
+            throws IOException {
+        try (var launch = new com.openggf.game.launch.HostedMediaLaunch()) {
+            var media = launch.openSession(game, config);
+            var view = media.module().getGameService(com.openggf.game.internal.MediaSceneArt.class)
+                    .defaultArt(media.source());
+            return new WorkshopPreview(game, view.players().get());
+        }
+    }
+
+    private WorkshopPreview(GameId game, com.openggf.sprites.art.PlayerSpriteArtProvider provider)
+            throws IOException {
+        this.game = game;
+        String code = CharacterKey.SONIC.persisted();
+        add(Moves.SONIC, provider.loadPlayerSpriteArt(code), provider.loadCharacterPalette(code));
+    }
+
+    private void add(Moves moves, SpriteArtSet art, Palette palette) throws IOException {
+        for (int script = 0; script <= 1; script++) {
+            var frames = art.animationSet().getScript(script).frames();
+            if (frames.isEmpty() || frames.size() > 256) throw new IOException("Invalid character animation");
+        }
+        sheets.put(moves, art);
+        stock.put(moves, palette);
+    }
+
+    boolean supports(Moves moves) { return sheets.containsKey(moves); }
+
+    Moves next(Moves moves, int delta) {
+        var available = List.copyOf(sheets.keySet());
+        return available.get(Math.floorMod(available.indexOf(moves) + delta, available.size()));
     }
 
     private static List<RasterizedFrame> sequence(SpriteArtSet art, WorkshopParts parts, int script) {
@@ -49,7 +85,7 @@ final class WorkshopPreview {
     int swatch(CharacterRecipe recipe, int ink) {
         int selected = recipe.colors().get(ink - 1);
         if (selected != CharacterRecipe.BASE) return selected;
-        var color = stock.getColor(ink);
+        var color = stock.get(recipe.moves()).getColor(WorkshopLaunch.ink(game, ink));
         return (channel(color.r) << 6) | (channel(color.g) << 3) | channel(color.b);
     }
 
@@ -64,8 +100,8 @@ final class WorkshopPreview {
             var parts = WorkshopParts.fit(art, recipe);
             poses = new Poses(sequence(art, parts, 0), sequence(art, parts, 1));
         }
-        var palette = stock.deepCopy();
-        WorkshopLaunch.paint(recipe, palette);
+        var palette = stock.get(recipe.moves()).deepCopy();
+        WorkshopLaunch.paint(game, recipe, palette);
         for (int i = 1; i <= 15; i++) {
             var c = palette.getColor(i);
             display[i][0] = c.rFloat();
@@ -76,7 +112,7 @@ final class WorkshopPreview {
     }
 
     void chip(PixelFont font, int ink, int x, int y, int w, int h) {
-        MenuChrome.fill(font, x, y, w, h, display[ink]);
+        MenuChrome.fill(font, x, y, w, h, display[WorkshopLaunch.ink(game, ink)]);
     }
 
     void draw(PixelFont font, int centre, int floor, int ticks) {
@@ -93,7 +129,7 @@ final class WorkshopPreview {
                 int ink = frame.argb()[start + col] & 15;
                 int end = col + 1;
                 while (end < frame.width() && (frame.argb()[start + end] & 15) == ink) end++;
-                if (ink != 0) chip(font, ink, x + col, y + row, end - col, 1);
+                if (ink != 0) MenuChrome.fill(font, x + col, y + row, end - col, 1, display[ink]);
                 col = end;
             }
         }

@@ -8,11 +8,13 @@ and are part of this branch too. Add entries under the matching area heading; se
 ## Playing
 
 - A developer preview of **Extras > Character Workshop** lets you recolour
-  Sonic or Tails in Sonic 2, save a private design and share an `.ogfoc` file.
-  Choose a different look per player in solo or shared-screen play. Adjust
-  all fur shades together or edit individual colours. Mix helmets, shoes, a
-  jacket and a scarf in the live preview. The life counter shows the
-  first player’s colours and short names that fit.
+  and dress up to four players in Sonic 1, Sonic 2, Sonic 3 & Knuckles and
+  Sonic CD. Mix helmets, shoes, a jacket and a scarf in the live preview.
+  The life counter wears the first player’s helmet. Save a private design
+  or share an `.ogfoc` file. The same design works in any game that offers
+  its moves, including Knuckles in Sonic 3 & Knuckles.
+- Fixed a stall on the Angel Island title card when starting a game directly
+  from the hub.
 - An opt-in shared-screen co-op prototype lets two to four people control
   their own characters in story play. Each player keeps their own rings.
 - In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and

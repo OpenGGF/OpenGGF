@@ -18,8 +18,20 @@ public final class PlayerResidentBanks {
         renderer.workshopPalette = block;
     }
 
+    /** Literal script poses temporarily use a distinct renderer on the same native sheet.
+     * The level still owns the shared leases, including during the last held pose. */
+    public static void borrowWorkshopArt(PlayerSpriteRenderer body, PlayerSpriteRenderer script) {
+        if (body == null) return;
+        script.workshopBank = body.workshopBank;
+        script.workshopPalette = body.workshopPalette;
+    }
+
+    public static void shareWorkshopPalette(PlayerSpriteRenderer body, PlayerSpriteRenderer icon) {
+        icon.workshopPalette = body.workshopPalette;
+    }
+
     public static WorkshopBank dress(PlayerSpriteRenderer renderer, com.openggf.game.workshop.CharacterRecipe recipe) {
-        var parts = com.openggf.game.workshop.WorkshopParts.fit(renderer.presentationArt(), recipe);
+        var parts = recipe == null ? null : com.openggf.game.workshop.WorkshopParts.fit(renderer.presentationArt(), recipe);
         renderer.workshopBank = parts == null ? null : new WorkshopBank(parts);
         return renderer.workshopBank;
     }

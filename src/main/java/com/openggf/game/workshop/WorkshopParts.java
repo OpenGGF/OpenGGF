@@ -24,8 +24,7 @@ public final class WorkshopParts {
     public static WorkshopParts fit(SpriteArtSet sheet, CharacterRecipe recipe) {
         if (recipe.parts().keySet().stream().noneMatch(slot -> recipe.equipped(slot) != null)) return null;
         var profile = PlayerHeadProfile.resolve(sheet);
-        String expected = recipe.moves() == CharacterRecipe.Moves.TAILS ? "s2-tails" : "s2";
-        if (profile == null || !profile.id().equals(expected)) return null;
+        if (!WorkshopSheets.accepts(sheet, profile, recipe.moves())) return null;
         return new WorkshopParts(sheet, recipe, profile);
     }
 
@@ -36,10 +35,12 @@ public final class WorkshopParts {
     }
 
     public Picture picture(int frame) {
-        var head = profile.frame(frame);
+        if (frame < 0 || frame >= sheet.mappingFrames().size() || frame >= sheet.dplcFrames().size()) return null;
+        var head = profile == null ? null : profile.frame(frame);
         // The fox's tumble exposes the face in one of the frames classified as a ball
         // by the scale effect. Other rolled, detached tail and blank mappings stay native.
-        var fit = WorkshopFit.at(recipe.moves(), frame);
+        var fit = WorkshopSheets.fit(profile, recipe.moves(), frame);
+        boolean third = profile != null && profile.id().startsWith("s3k");
         if (fit == null) return null;
         var source = LookArt.source(sheet, frame);
         var raster = source.raster();
@@ -49,14 +50,21 @@ public final class WorkshopParts {
         for (int i = 0; i < pixels.length; i++) {
             int x = i % raster.width() - raster.originX();
             int y = i / raster.width() - raster.originY();
-            int ink = pixels[i] & 15;
+            int nativeInk = pixels[i] & 15;
+            int ink = third ? THIRD_TO_SAVED[nativeInk] : nativeInk;
             int paint = ink;
             if (shoes && (ink == 12 || ink == 13) && !onHead(head, x, y)) {
-                paint = comet(raster, x, y, ink);
+                paint = comet(raster, x, y, ink, third ? 6 : 12);
             }
             paint = WorkshopGear.pixel(recipe, fit, x, y, paint);
+            if (third) {
+                // Three fur shades and a separate green shoe trim. The helmet's
+                // fourth highlight shares the brightest fur colour.
+                if (paint == 5 && nativeInk != 5) paint = 4;
+                paint = WorkshopLaunch.ink(com.openggf.game.GameId.S3K, paint);
+            }
             pixels[i] = paint;
-            changed |= paint != ink;
+            changed |= paint != nativeInk;
         }
         if (!changed) return null;
         // Keep every piece's original size, position, priority and flips. A shared tile can be
@@ -91,7 +99,10 @@ public final class WorkshopParts {
                 tiles.toArray(Pattern[]::new), source.line()));
     }
 
+    private static final int[] THIRD_TO_SAVED = {0,6,4,3,2,5,12,13,14,15,10,11,7,8,9,1};
+
     private static boolean onHead(PlayerHeadProfile.FrameHead head, int x, int y) {
+        if (head == null) return false;
         for (int piece : head.pieces()) if (head.contains(piece, x, y)) return true;
         return false;
     }
@@ -99,14 +110,14 @@ public final class WorkshopParts {
     /** A bright piped upper and graphite sole. Stay inside the moving shoe, including speed arcs.
      * Ink 13 also shades skin and fur. Only use it where it meets the red shoe upper. */
     private static int comet(com.openggf.level.render.SpriteMappingRasterizer.RasterizedFrame raster,
-                             int x, int y, int ink) {
+                             int x, int y, int ink, int red) {
         int col = x + raster.originX(), row = y + raster.originY();
         int width = raster.width(), i = row * width + col;
         int[] p = raster.argb();
-        boolean above = row > 0 && p[i - width] == 12;
-        boolean below = row + 1 < raster.height() && p[i + width] == 12;
-        boolean left = col > 0 && p[i - 1] == 12;
-        boolean right = col + 1 < width && p[i + 1] == 12;
+        boolean above = row > 0 && p[i - width] == red;
+        boolean below = row + 1 < raster.height() && p[i + width] == red;
+        boolean left = col > 0 && p[i - 1] == red;
+        boolean right = col + 1 < width && p[i + 1] == red;
         if (ink == 13) return above || below || left || right ? 9 : ink;
         if (!above && below && (left || right)) return 6;
         if (!below) return 15;

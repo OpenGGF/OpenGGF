@@ -4,7 +4,7 @@ import com.openggf.game.workshop.CharacterRecipe;
 import com.openggf.game.workshop.CharacterRecipe.Moves;
 import com.openggf.i18n.UiMessages;
 
-/** S2 line zero. The first chip edits a ramp, never the transparent palette slot. */
+/** Saved v1 ink order. The first chip edits a ramp, never the transparent palette slot. */
 final class WorkshopColours {
     private WorkshopColours() {}
 
@@ -39,14 +39,18 @@ final class WorkshopColours {
     }
 
     static CharacterRecipe paint(CharacterRecipe design, int chip, int colour) {
+        return paint(GameId.S2, design, chip, colour);
+    }
+
+    static CharacterRecipe paint(GameId game, CharacterRecipe design, int chip, int colour) {
         if (chip != 0) return design.painted(chip, colour);
         // Avoid the shared shoe shadow (13) on the fox. The editable ramp is saved as ordinary v1 inks.
         if (design.moves() == Moves.TAILS) {
             return design.painted(11, shade(colour, -3)).painted(15, colour)
                     .painted(14, shade(colour, 2)).painted(10, shade(colour, 4));
         }
-        return design.painted(2, shade(colour, -3)).painted(3, colour)
-                .painted(4, shade(colour, 2)).painted(5, shade(colour, 4));
+        var ramp = design.painted(2, shade(colour, -3)).painted(3, colour).painted(4, shade(colour, 2));
+        return game == GameId.S3K ? ramp : ramp.painted(5, shade(colour, 4));
     }
 
     private static int shade(int rgb, int amount) {

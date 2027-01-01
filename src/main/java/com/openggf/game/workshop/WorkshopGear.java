@@ -94,6 +94,22 @@ final class WorkshopGear {
                 } : ink;
             }
         }
+        if (tails && below > 0 && below != 12 && below != 13 && fit.view() != WorkshopFit.View.BACK) {
+            // The fox has a very short white bib. A continuous wrap and lapels
+            // straddle its fur boundary, below the visor and above the feet.
+            int mid = dx * COS[turn] + dy * SIN[turn] + fit.x() * COS[turn] + fit.y() * SIN[turn];
+            int col = Math.floorDiv(mid + 8, 16);
+            if (v >= 7 && v <= 10 && Math.abs(col) <= 6 && recipe.equipped(Slot.NECK) != null) {
+                if (v == 10 || col == -6) return 13;
+                return v == 8 && col >= -2 && col <= 3 ? 6 : 12;
+            }
+            if (v >= 9 && v <= 16 && Math.abs(col) <= 4 && recipe.equipped(Slot.BODY) != null) {
+                if (v == 16 || col == -4) return 1;
+                if (col == 1) return 6;
+                return v == 14 ? 12 : col < 1 ? 9 : 8;
+            }
+        }
+        if (tails) return below;
         // These are fitted garments. Their weave is laid into the exposed chest and
         // shoulder, so a foreground glove, a raised shoe or a hole stays in front.
         if (below <= 1 || below == 12 || below == 13) return below;
@@ -107,7 +123,7 @@ final class WorkshopGear {
             return 12;
         }
         if (recipe.equipped(Slot.BODY) != null && down >= 0 && down <= 6
-                && Math.abs(chest) <= 4 && (tails ? below >= 6 && below <= 8 : below == 10 || below == 11)) {
+                && Math.abs(chest) <= 4 && (below == 10 || below == 11)) {
             // Short jacket, white zip and a contrasting cuff.
             if (down == 6 || chest == -4) return 1;
             if (chest == 2) return 6;
