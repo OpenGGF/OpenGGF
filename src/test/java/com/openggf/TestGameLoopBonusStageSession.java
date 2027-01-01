@@ -133,6 +133,7 @@ class TestGameLoopBonusStageSession {
         var order = inOrder(provider, fade, levels, audio);
         order.verify(provider).hasBonusStages(); order.verify(fade).isActive(); order.verify(levels).getCheckpointState();
         order.verify(audio).fadeOutMusic(); order.verify(fade).startFadeToBlack(any());
+        verify(provider, never()).getZoneId(any());
         verify(provider, never()).onEnter(any(), any()); assertNotNull(callback.get());
     }
     @Test void entryKeepsCapturedPublishedContextAcrossOnEnterAndLoadRebinding() throws Exception {

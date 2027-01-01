@@ -67,6 +67,13 @@ final class LevelLoadPreparer {
 
     synchronized void prepare(Object owner, Purpose purpose, int levelIndex, String mutationKey,
                               Callable<PreparedLevelBuild> task, boolean readyOnly) {
+        // A missed ready-only decode still owns the single ROM worker. A
+        // second fade (e.g. leaving a bonus stage) can fall back immediately
+        // without waiting for it here or building up a queue of stale levels.
+        if (readyOnly && purpose == Purpose.RELOAD && pending == null
+                && retirementBarrier != null && !retirementBarrier.isDone()) {
+            return;
+        }
         discard();
         if (!enabled) {
             return;
@@ -137,7 +144,10 @@ final class LevelLoadPreparer {
 
     /** Releases a full-load slot without waiting on a missed ready-only build. */
     synchronized void finishFullLoad() {
-        if (pending != null && pending.readyOnly() && !pending.future().isDone()) {
+        // A skipped preparation has no slot. Its predecessor's barrier is
+        // still needed by discard() before the ROM can be closed.
+        if (pending == null) return;
+        if (pending.readyOnly() && !pending.future().isDone()) {
             retireWithoutWaiting();
         } else {
             discard();

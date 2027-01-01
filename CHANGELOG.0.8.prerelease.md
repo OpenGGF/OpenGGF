@@ -91,6 +91,8 @@ under the matching area heading; see the
 
 - Rewind past your first Insta-Shield attack in **Sonic 3 & Knuckles**
   and its animation now waits until you use it again.
+- In **Sonic 3 & Knuckles**, the game can now start loading a **Bonus
+  Stage** as the screen fades to black. It does the same on the way back.
 
 - In **Heroes** mode, rewinding past a Super transformation now restores
   your partners’ usual colours too.
