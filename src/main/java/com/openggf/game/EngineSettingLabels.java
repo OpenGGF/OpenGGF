@@ -174,6 +174,7 @@ final class EngineSettingLabels {
             case "WIDE_16_10" -> UiMessages.text("settings.value.WIDE_16_10");
             case "WIDE_16_9" -> UiMessages.text("settings.value.WIDE_16_9");
             case "ULTRA_21_9" -> UiMessages.text("settings.value.ULTRA_21_9");
+            case "FILL_SCREEN" -> UiMessages.text("settings.value.FILL_SCREEN");
             case "SUPER_32_9" -> UiMessages.text("settings.value.SUPER_32_9");
             case "global" -> UiMessages.text("settings.value.global");
             case "s1" -> UiMessages.text("settings.value.s1");

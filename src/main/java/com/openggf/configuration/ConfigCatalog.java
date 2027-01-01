@@ -33,7 +33,7 @@ public final class ConfigCatalog {
     private static final Map<String, SonicConfiguration> BY_PATH = new LinkedHashMap<>();
     private static final Map<String, String> SECTION_TITLES = new LinkedHashMap<>();
     private static final Set<String> LAUNCH_ASPECT_VALUES = Set.of(
-            "global", "NATIVE_4_3", "WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9");
+            "global", "NATIVE_4_3", "WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9", "FILL_SCREEN");
     /** Per-game switches: {@code global} follows the all-games setting; on/off override it. */
     private static final Set<String> LAUNCH_TOGGLE_VALUES = Set.of("global", "on", "off");
     private static final Set<String> CROSS_GAME_VALUES =
@@ -59,7 +59,7 @@ public final class ConfigCatalog {
         // display
         put(DISPLAY_ASPECT, ofEnum("display", "aspect",
                 "Display aspect preset; resolves screen pixel width, height stays 224",
-                Set.of("NATIVE_4_3", "WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9")));
+                Set.of("NATIVE_4_3", "WIDE_16_10", "WIDE_16_9", "ULTRA_21_9", "SUPER_32_9", "FILL_SCREEN")));
         put(DISPLAY_WINDOW_MODE, ofEnum("display", "windowMode",
                 "Window presentation: WINDOWED, desktop BORDERLESS, or exclusive FULLSCREEN",
                 Set.of("WINDOWED", "BORDERLESS", "FULLSCREEN")));

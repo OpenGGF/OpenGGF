@@ -157,6 +157,22 @@ class TestMasterTitleHub {
         assertFalse(screen.isGameSelected());
     }
 
+    @Test void fillCanBeSavedForOneGameWithoutChangingTheGlobalAspect() {
+        var screen = screen();
+        press(screen, GLFW_KEY_TAB);
+        press(screen, GLFW_KEY_DOWN); // Team
+        press(screen, GLFW_KEY_DOWN); // Aspect
+        press(screen, GLFW_KEY_LEFT); // Follow Settings wraps to Fill
+        assertTrue(screen.currentLaunchProfileForTest().isExperimental(LaunchProfile.Row.WIDESCREEN));
+        press(screen, GLFW_KEY_TAB);
+        assertFalse(screen.isLaunchConfigPanelOpenForTest());
+        assertTrue(screen.hubChips().stream().anyMatch(chip -> chip.row() == LaunchProfile.Row.WIDESCREEN
+                && chip.thisGameOnly() && chip.label().equals("Fill the screen")));
+        var saved = SonicConfigurationService.createStandalone(directory);
+        assertEquals("FILL_SCREEN", saved.getString(SonicConfiguration.LAUNCH_S2_ASPECT));
+        assertEquals("NATIVE_4_3", saved.getString(SonicConfiguration.DISPLAY_ASPECT));
+    }
+
     @Test void theKeyboardPassesOverTheSetupChips() {
         var screen = screen();
         assertFalse(screen.hubChips().isEmpty(), "the selected game shows setup chips");

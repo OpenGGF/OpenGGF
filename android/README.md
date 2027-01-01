@@ -385,8 +385,11 @@ current scaling setting. On a 1200 × 900 screen, for example, **Fit** favours
 **Native 4:3** while **Integer** gives **Wide 16:9** the largest picture.
 
 Tap the highlighted ratio to use it, choose **Native 4:3** for the original
-view, or tap any other ratio. For example, a 2400 × 1080 phone gets **Ultra-wide
-21:9** as its closest match. The 21:9 and 32:9 presets are experimental.
+view, or tap any other ratio. With **Fit**, a 2400 × 1080 phone gets **Fill
+the screen** as its closest match. It shows 496 × 224 game pixels. If you
+fold or unfold the phone, return to the hub and resume a regular level to
+fit the new shape. Thin borders can remain. Fill the screen, 21:9 and 32:9
+are experimental.
 **Stock** and **Performance (Fast FM)** both use Native 4:3. Stock uses
 Accurate FM, which takes more processor time. Performance selects Fast FM,
 turns off interpolation and rewind and sets FPS and display pacing to Auto.
