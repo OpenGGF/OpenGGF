@@ -4,7 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 
 /** Compare ChaotixLinkProbe's end-of-input observations with the selected 32X image (#1741). */
-record ChaotixLink(CrackersProbe.PullTable pull) {
+record ChaotixLink(LinkedCartridge.PullTable pull) {
     record Result(int distance, int marker) {}
     record Comparison(int samples, int segmented, int capped) {}
 

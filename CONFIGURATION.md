@@ -1305,6 +1305,11 @@ unless you have permission to distribute every included asset.
 
 ## Key Bindings
 
+The [standalone Sonic Crackers preview](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-the-side-stages)
+uses fixed keys and leaves `config.yaml` alone. Use the arrows and Z for
+player one, WASD and Space for player two. P pauses, R restarts, Tab changes
+stage, T changes the number of players and Escape quits.
+
 Key bindings accept any of the following formats:
 
 | Format | Example | Notes |
