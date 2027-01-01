@@ -365,7 +365,8 @@ public class MasterTitleScreen {
     private com.openggf.game.coop.CoopSession coopSetup;
     private com.openggf.game.workshop.WorkshopSolo soloSetup;
     private boolean coopNotice;
-    private final com.openggf.editor.project.CoopProjects projects = new com.openggf.editor.project.CoopProjects();
+    private com.openggf.game.coop.LocalParty.Projects projects;
+    public void setCoopProjects(com.openggf.game.coop.LocalParty.Projects projects) { this.projects = projects; }
     private com.openggf.game.coop.LocalParty localParty = com.openggf.game.coop.LocalParty.EMPTY;
     public com.openggf.game.coop.LocalParty localParty() { return localParty; }
     private List<Integer> coopDevices = List.of();
@@ -950,7 +951,7 @@ public class MasterTitleScreen {
     }
 
     private boolean workshopAvailable() {
-        return WorkshopLaunch.enabled(configService) && !(PlatformRuntime.host() instanceof com.openggf.isolation.WorkerHost)
+        return WorkshopLaunch.enabled(configService) && !fixedLibrary
                 && !availableStockGames().isEmpty();
     }
 
@@ -1785,7 +1786,7 @@ public class MasterTitleScreen {
         coopLobby = workshopAvailable()
                 ? WorkshopCast.open(game, localizedMenuLabel(stock), new CharacterLibrary(PlatformRuntime.storage()))
                 : new com.openggf.game.coop.CoopLobby(stock.gameId(), localizedMenuLabel(stock));
-        if (PlatformRuntime.capabilities().editors()) coopLobby.addStarts(projects.list(game, PlatformRuntime.storage()));
+        if (projects != null) coopLobby.addStarts(projects.list(game, PlatformRuntime.storage()));
         coopLobby.rememberStarts(coopStarts);
         if (romCatalogue != null) coopLobby.loadPortraits(preview.sprites(), configService, romCatalogue);
     }

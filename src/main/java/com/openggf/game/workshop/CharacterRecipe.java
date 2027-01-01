@@ -2,7 +2,6 @@ package com.openggf.game.workshop;
 
 import com.openggf.game.CharacterKey;
 import com.openggf.game.ModKeySyntax;
-import com.openggf.mods.SemanticVersion;
 
 import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
@@ -50,11 +49,16 @@ public record CharacterRecipe(String name, Moves moves, List<Pack> packs, Map<Sl
         }
     }
 
-    public record Pack(String id, SemanticVersion version, String sha256) {
+    // Character files pin a canonical three-part version with 16-bit components.
+    private static final Pattern VERSION = Pattern.compile("(0|[1-9][0-9]{0,4})[.](0|[1-9][0-9]{0,4})[.](0|[1-9][0-9]{0,4})");
+
+    public record Pack(String id, String version, String sha256) {
         public Pack {
             ModKeySyntax.requireManifestId(id);
             require(!id.equals(BUILTIN) && !id.equals("openggf"));
-            require(version.major() <= 65535 && version.minor() <= 65535 && version.patch() <= 65535);
+            var parts = VERSION.matcher(version);
+            require(parts.matches());
+            for (int i = 1; i <= parts.groupCount(); i++) require(Integer.parseInt(parts.group(i)) <= 65535);
             require(HASH.matcher(sha256).matches());
         }
     }

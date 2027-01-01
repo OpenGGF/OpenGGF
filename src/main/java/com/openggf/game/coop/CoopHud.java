@@ -4,7 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.graphics.MenuGlyphs;
 import com.openggf.i18n.UiMessages;
-import com.openggf.mods.ui.LevelOverlayCanvas;
+import com.openggf.level.objects.HudProfileAccess;
 import com.openggf.mods.ui.MenuTheme;
 import com.openggf.mods.ui.PixelCanvas;
 
@@ -23,7 +23,7 @@ final class CoopHud {
 
     void draw(PixelCanvas canvas, Camera camera) {
         if (camera == null || roster.members().isEmpty() || !roster.camera().ready()) return;
-        int hud = canvas instanceof LevelOverlayCanvas level ? level.hudOriginX() : 0;
+        int hud = HudProfileAccess.nativeOriginX(com.openggf.game.GameServices.graphics(), canvas.width());
         int inset = CameraPresentationAccess.inset(camera, camera.getXCopy());
         int width = camera.getWidth(), height = camera.getHeight();
         if (CameraPresentationAccess.hasMargin(camera)) {

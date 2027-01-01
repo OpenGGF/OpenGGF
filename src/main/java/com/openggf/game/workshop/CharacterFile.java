@@ -10,7 +10,6 @@ import com.openggf.game.workshop.CharacterRecipe.Moves;
 import com.openggf.game.workshop.CharacterRecipe.Pack;
 import com.openggf.game.workshop.CharacterRecipe.Part;
 import com.openggf.game.workshop.CharacterRecipe.Slot;
-import com.openggf.mods.SemanticVersion;
 import com.openggf.serialization.EngineMappers;
 
 import java.io.IOException;
@@ -71,7 +70,7 @@ public final class CharacterFile {
             List<Pack> packs = new ArrayList<>();
             for (var pin : array(root.get("packs"), 0, 2)) {
                 fields(pin, "id", "version", "sha256");
-                packs.add(new Pack(string(pin.get("id")), SemanticVersion.parse(string(pin.get("version"))),
+                packs.add(new Pack(string(pin.get("id")), string(pin.get("version")),
                         string(pin.get("sha256"))));
             }
             var parts = new EnumMap<Slot, Part>(Slot.class);
@@ -142,7 +141,7 @@ public final class CharacterFile {
                 .put("rig", CharacterRecipe.RIG).put("fit", CharacterRecipe.FIT);
         var packs = root.putArray("packs");
         for (var pin : recipe.packs()) {
-            packs.addObject().put("id", pin.id()).put("version", pin.version().toString()).put("sha256", pin.sha256());
+            packs.addObject().put("id", pin.id()).put("version", pin.version()).put("sha256", pin.sha256());
         }
         var parts = root.putObject("parts");
         for (Slot slot : Slot.values()) {

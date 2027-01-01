@@ -61,6 +61,8 @@ class TestCharacterFile {
                 SKY.replace("\"v\":1", "\"v\":1,\"v\":1"), SKY.replace("\"v\":1", "\"v\":1,\"badges\":[]"),
                 SKY.replace("\"fit\"", "\"speed\""), SKY.replace("classic", "giant"),
                 SKY.replace("s2.duo.v1", "s2.duo.v9"), SKY.replace("tails.v1", "mod:factory"),
+                SKY.replace("1.2.0", "1.02.0"), SKY.replace("1.2.0", "65536.2.0"),
+                SKY.replace("1.2.0", "1.2"), SKY.replace("1.2.0", "1.2.0-alpha"),
                 SKY.replace("Sky", "  "), SKY.replace("Sky", "a".repeat(25)),
                 SKY.replace("Sky", "e\\u0301"), SKY.replace("Sky", "a\\u202Eb"),
                 SKY.replace("Sky", "a\\nB"), SKY.replace("Sky", "\\udfff"),

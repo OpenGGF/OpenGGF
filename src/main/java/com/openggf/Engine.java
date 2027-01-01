@@ -1917,7 +1917,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		try {
 			// Native project validation needs the verified media before the first level load.
 			if (com.openggf.game.internal.HostedGameMedia.of(module) != null) module.createGame(source);
-			return party.prepare(coop, module);
+			return com.openggf.editor.project.CoopProjects.prepare(party, coop, module);
 		} catch (IOException | IllegalArgumentException | com.openggf.game.modzone.ModZoneRegistrationException invalid) {
 			LOGGER.log(java.util.logging.Level.WARNING, "Cannot open the selected project", invalid);
 			gameLoop.returnToMasterTitle();
@@ -3210,7 +3210,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		screen.setModCoverProvider(com.openggf.mods.ui.ShelfCover::card);
 		screen.setPlaybackSelectionMemory(playbackSelection);
 		screen.setCoopStarts(coopStarts);
-		if (PlatformRuntime.capabilities().editors()) screen.setEditorProjectsOpenHandler(editorProjects::openHub);
+		if (PlatformRuntime.capabilities().editors()) {
+			screen.setEditorProjectsOpenHandler(editorProjects::openHub);
+			screen.setCoopProjects(new com.openggf.editor.project.CoopProjects());
+		}
 		suspension.installCard(screen, suspensionEffects);
 		if (takesFilesAtTitle()) TitleContentImportAccess.bind(screen, this::openContentImport);
 		screen.setEnabledModsByGame(enabledTitleModsByGame());

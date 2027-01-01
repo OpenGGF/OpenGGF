@@ -87,22 +87,22 @@ class TestCoopCarry {
             contact(other, knuckles, 0, 36);
             advance.run();
             assertFalse(other.getTailsCarryController().isCarryingMainCharacter());
-            roster.admit(new CoopInputFrame(0, 16, 0, 0));
+            roster.admit(new CoopInputFrame(0, 16, 0, 0), roster.controls().held());
             advance.run();
             assertFalse(other.isObjectControlled());
             assertEquals(-0x380, other.getYSpeed());
             assertTrue(fox.getTailsFlightController().isActive());
-            roster.admit(CoopInputFrame.NEUTRAL);
+            roster.admit(CoopInputFrame.NEUTRAL, roster.controls().held());
             contact(fox, other, 0, 36);
             contact(fox, knuckles, 0, 36);
             advance.run();
             assertTrue(carry.isCarrying(knuckles), "the other passenger is eligible immediately");
             advance.run();
-            roster.admit(new CoopInputFrame(0, 0, 18, 0));
+            roster.admit(new CoopInputFrame(0, 0, 18, 0), roster.controls().held());
             advance.run();
             assertEquals(-0x380, knuckles.getYSpeed());
             assertFalse(knuckles.isObjectControlled());
-            roster.admit(CoopInputFrame.NEUTRAL);
+            roster.admit(CoopInputFrame.NEUTRAL, roster.controls().held());
             contact(fox, knuckles, 0, 36);
             for (int i = 4; i < 18; i++) {
                 advance.run();

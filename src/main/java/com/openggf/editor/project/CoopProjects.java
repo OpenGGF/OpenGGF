@@ -6,6 +6,7 @@ import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.coop.CoopSession;
 import com.openggf.game.coop.CoopStartChoice;
+import com.openggf.game.coop.LocalParty;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
 import com.openggf.platform.StorageLocations;
@@ -20,10 +21,10 @@ import java.util.Map;
 
 /** Local editor files are never levels received from another player. Only the selected
  * revision enters the agreement. Decode those exact bytes once, before leaving the lobby. */
-public final class CoopProjects {
+public final class CoopProjects implements LocalParty.Projects {
     private final Map<String, Path> files = new HashMap<>();
 
-    public List<CoopStartChoice> list(GameId game, StorageLocations storage) {
+    @Override public List<CoopStartChoice> list(GameId game, StorageLocations storage) {
         files.clear();
         var choices = new ArrayList<CoopStartChoice>();
         try (var index = new ProjectHubIndex(storage.projects(), storage.saves().resolve("editor-hub"))) {
@@ -42,14 +43,18 @@ public final class CoopProjects {
         return List.copyOf(choices);
     }
 
-    public record Selection(EditorProjectDocument level, String digest, String reason) {
-        public EditorProjectRuntimeModule prepare(GameModule module) throws IOException {
-            var start = level.metadata();
-            return EditorProjectRuntimeModule.prepare(module, level, start.startX(), start.startY());
-        }
+    public record Selection(EditorProjectDocument level, String digest, String reason) implements LocalParty.Project { }
+
+    public static EditorProjectRuntimeModule prepare(LocalParty party, CoopSession session, GameModule module)
+            throws IOException {
+        if (!(party.project() instanceof Selection selected) || selected.level() == null
+                || !selected.digest().equals(session.start().contentDigest()))
+            throw new IOException("The starting level is unavailable");
+        var start = selected.level().metadata();
+        return EditorProjectRuntimeModule.prepare(module, selected.level(), start.startX(), start.startY());
     }
 
-    public Selection resolve(CoopSession session) {
+    @Override public Selection resolve(CoopSession session) {
         var start = session.start();
         var file = files.get(start.contentDigest());
         try {
