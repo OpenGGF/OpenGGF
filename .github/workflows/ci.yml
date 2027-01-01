@@ -184,6 +184,7 @@ jobs:
           python3 -m unittest discover -s tools/android -p 'test_surface_timing.py'
           python3 -m unittest discover -s tools/testing -p 'test_*release*.py'
           python3 -m unittest discover -s tools/testing -p 'test_check_route_obligations.py'
+          python3 -m unittest discover -s tools/ios/headless -p 'test_*.py'
           python3 -m unittest discover -s tools/modding -p 'test_prepare_catalogue.py'
           python3 -m unittest discover -s tools/modding -p 'test_market.py'
           python3 -m unittest discover -s tools/modding -p 'test_market_settings.py'
