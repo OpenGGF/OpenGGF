@@ -42,11 +42,12 @@ final class CrackersSprites {
     private void player(CrackersSession s, CrackersPlayer p, Tether tether, List<SpriteSatEntry> out) {
         int who = p.second ? 1 : 0;
         var arm = armPose(p.arm, p.second, tether);
-        if (arm != null) {
+        if (p.armVisible && arm != null) {
             int x = (p.arm.x() >> 16) - s.cameraX + ((arm.flips & 8) == 0 ? arm.dx : -arm.dx);
             int y = (p.arm.y() >> 16) - s.cameraY + ((arm.flips & 16) == 0 ? arm.dy : -arm.dy);
             append(out, arms[who], arm.index, x, y, arm.flips, who);
         }
+        if (!p.bodyVisible) return;
         int x = p.centreX() - s.cameraX, y = p.centreY() - s.cameraY;
         append(out, bodies[who], p.frame * 4, x, y, p.flips, who);
         if (p.second) tail(s, p, out, p.tail.x() - s.cameraX, p.tail.y() - s.cameraY);

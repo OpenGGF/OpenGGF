@@ -37,6 +37,7 @@ final class CrackersPlayer {
     State state = State.WALK;
     int animation, phase, frame, flips, tailPhase;
     private boolean outsideView;
+    boolean armVisible = true, bodyVisible = true;
 
     // The arm is updated just before its owner, after the current tug.
     record Arm(int x, int y, int animation, int index, int flips, int pull, int angle) {}
@@ -83,6 +84,8 @@ final class CrackersPlayer {
         flips = source.flips;
         tailPhase = source.tailPhase;
         outsideView = source.outsideView;
+        armVisible = source.armVisible;
+        bodyVisible = source.bodyVisible;
         arm = source.arm;
         tail = source.tail;
     }
@@ -96,6 +99,10 @@ final class CrackersPlayer {
     }
 
     void update(CrackersPad pad, CrackersPlayer partner, int distance) {
+        // loc_B422 / loc_B81A read the previous body flag before
+        // loc_C746 replaces it. loc_BC30 sees the new flag for the tail.
+        armVisible = bodyVisible;
+        bodyVisible = !outsideView;
         arm = armPose();
         consumedAction = false;
         switch (state) {
@@ -158,7 +165,7 @@ final class CrackersPlayer {
             // loc_BC30 runs after the body but before sub_D20A can push
             // it out of a spring and replace its velocity in the same step.
             tail = new TailOrigin(centreX(), centreY(), vx, vy);
-            if (!outsideView && (animation == 0 || animation >= 0x14 && animation <= 0x18 || animation == 0x1C)) {
+            if (bodyVisible && (animation == 0 || animation >= 0x14 && animation <= 0x18 || animation == 0x1C)) {
                 tailPhase = (tailPhase + 1) % 40;
             }
         }

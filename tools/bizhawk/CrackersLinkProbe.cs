@@ -30,7 +30,7 @@ internal static class CrackersLinkProbe
         bool basic = route == "techno-tower" || route == "speed-slider" || route == "opposed";
         bool extended = route == "pass" || route == "return" || route == "charge"
             || route == "solo" || route == "climb" || route == "spikes" || route == "jump"
-            || route == "speed-jump" || route == "speed-cross";
+            || Slider(route);
         bool valid = steps ? basic || extended || chaotix : pictures ? chaotix :
             (basic || (chaotix && !island)) &&
             (args.Length == 1 || (args.Length == 2 && !args[1].StartsWith("--", StringComparison.Ordinal)));
@@ -38,7 +38,7 @@ internal static class CrackersLinkProbe
             throw new ArgumentException("Expected techno-tower, opposed, speed-slider or chaotix [new file]. " +
                 "Use chaotix --steps or --sprites with a new file for the five demos, or chaotix-island for the path switch. " +
                 "Use chaotix-island --play <route> <new file> for controller replay through the island. " +
-                "Crackers also accepts <route> --steps <new file>, including pass, return, charge, solo, climb, spikes, jump, speed-jump and speed-cross. " +
+                "Crackers also accepts <route> --steps <new file>, including pass, return, charge, solo, climb, spikes, jump, speed-jump, speed-cross, speed-steep, speed-return and speed-top. " +
                 "Use --screens <checks> with the output of CrackersScreens.java.");
         byte[] rom = new BinaryReader(Console.OpenStandardInput()).ReadBytes(chaotix ? 0x300001 : 0x100001);
         string hash = Hash(rom);
@@ -79,15 +79,15 @@ internal static class CrackersLinkProbe
         path == null ? null : new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write));
 
     private static bool Slider(string route) =>
-        route == "speed-slider" || route == "speed-jump" || route == "speed-cross";
+        route == "speed-slider" || route == "speed-jump" || route == "speed-cross"
+        || route == "speed-steep" || route == "speed-return" || route == "speed-top";
 
     private static int EndInput(string route)
     {
+        // First update after the 64-tick clock reaches one minute.
+        if (Slider(route)) return 344 + 3841;
         switch (route)
         {
-            case "speed-cross":
-            case "speed-slider":
-            case "speed-jump": return 344 + 3841; // First update after the 64-tick clock reaches one minute.
             case "return": return 780;
             case "spikes": return 314 + 2070; // Same approach, release both pads after the throws.
             case "climb": return 314 + 2812; // First summit check.
@@ -132,7 +132,22 @@ internal static class CrackersLinkProbe
                 CrossSlider(pad, input);
                 return;
             }
-            if (input >= 115) pad.Set("P1 Right", true);
+            if (input < 115) return;
+            if (route == "speed-top")
+            {
+                // Both players go above the stored layout and drop back
+                // through the first row before setting off to the right.
+                int part = Math.Max(0, input - 344) / 22;
+                if (part == 0 || part == 4) pad.Set("P1 Left", true);
+                if (part <= 1) pad.Set("P1 Up", true);
+                if (part == 4) pad.Set("P1 Down", true);
+                if (part == 1 || part == 3 || part >= 5) pad.Set("P1 Right", true);
+                return;
+            }
+            // Reverse just after the left edge or stay off screen until
+            // the pair stretches far enough for a piece to wrap around.
+            int left = route == "speed-steep" ? 77 : route == "speed-return" ? 400 : 0;
+            pad.Set(left > 0 && input < 344 + left ? "P1 Left" : "P1 Right", true);
             if (route == "speed-jump" && input >= 437 && input < 481) pad.Set("P1 A", true);
             return;
         }
@@ -235,10 +250,13 @@ internal static class CrackersLinkProbe
             {
                 string[] fields = line.Split(' ');
                 if (fields.Length != 3) throw new InvalidDataException("Malformed screen sample at " + frame);
-                int bits = Byte.Parse(fields[0]);
+                int bits = UInt16.Parse(fields[0]);
                 pad.Clear();
                 for (int button = 0; button < names.Length; button++)
+                {
                     if ((bits & (1 << button)) != 0) pad.Set("P1 " + names[button], true);
+                    if ((bits & (0x100 << button)) != 0) pad.Set("P2 " + names[button], true);
+                }
                 core.FrameAdvance(pad, true, false);
                 string scene = fields[1];
                 if (scene == "-") continue;

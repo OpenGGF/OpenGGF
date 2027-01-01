@@ -89,7 +89,7 @@ over row-major RGB. Java draws the session with the limited channel range
 for this comparison. No pictures go in the file.
 
 ```bash
-for route in techno-tower opposed jump pass return charge solo climb speed-slider speed-jump speed-cross; do
+for route in techno-tower opposed jump pass return charge solo climb speed-slider speed-jump speed-cross speed-steep speed-return speed-top; do
     observations="$TASK_DIR/$route.steps"
     read_image | agent-run --cores 2 --mem 256M --est 10s -- \
         mono "$TASK_DIR/link.exe" "$route" --steps "$observations"
@@ -135,12 +135,15 @@ check_crackers_screens() {
     read_image | agent-run --cores 1 --mem 256M --est 12s -- \
         mono "$TASK_DIR/link.exe" --screens "$file"
 }
-for route in option rainbow electric pause slider-time tower-time tower-{1..5} circuit; do
+for route in option rainbow electric pause slider-time tower-time tower-{1..5} circuit pair; do
     check_crackers_screens "$route" "$TASK_DIR/$route.screens"
 done
 ```
 
 Start with `circuit` to visit all four maps and return to the Tower.
+The `pair` run follows the same path with two players. Both pads hold
+Right in Speed Slider. The low byte in the buttons column gives the
+first pad and the high byte gives the second.
 The numbered Tower routes select each attraction from the menu.
 `option` checks the sound test display and return. The output reports
 each group of samples and the first differing display from power-on.

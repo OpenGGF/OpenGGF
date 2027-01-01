@@ -36,7 +36,8 @@ and are part of this branch too. Add entries under the matching area heading; se
 - [Play Sonic Crackers](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-sonic-crackers)
   from Extras on desktop. Open your April prototype ROM, ZIP or 7z.
   Explore both fields, climb Techno Tower and try Speed Slider solo or
-  with a second player. Music and rewind work in the launcher and the
+  with a second player. You can run off the left of Speed Slider or
+  jump above the map and come back. Music and rewind work in the launcher and the
   standalone window.
 - [Try Knuckles' Chaotix](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-knuckles-chaotix)
   from Extras on desktop with either retail 32X cartridge. Guide
