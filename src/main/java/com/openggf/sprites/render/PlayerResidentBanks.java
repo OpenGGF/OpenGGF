@@ -12,6 +12,12 @@ import com.openggf.level.render.SpritePieceRenderer;
 public final class PlayerResidentBanks {
     private PlayerResidentBanks() { }
 
+    /** The level owns the lease. Body and tail may draw through the same private rows. */
+    public static void bindWorkshopPalette(PlayerSpriteRenderer renderer,
+                                           com.openggf.graphics.AppearancePalettes.Block block) {
+        renderer.workshopPalette = block;
+    }
+
     /** The immutable source art, independent of this renderer’s writable mapping bank. */
     public static com.openggf.sprites.art.SpriteArtSet presentationArt(PlayerSpriteRenderer renderer) {
         return renderer.presentationArt();

@@ -745,6 +745,22 @@ A refused launch offers to keep
 the team's first sidekicks that fit and saves that shorter team where it was
 chosen.
 
+### Character Workshop developer preview
+
+Start the JVM with `-Dopenggf.characterWorkshop=true` to show **Extras >
+Character Workshop** when Sonic 2 is available. The preview is off by default
+and hidden in test mode. Choose one to four players and select a seat. Set
+**Moves like** to Sonic or Tails, choose a colour and adjust its three channels.
+Select the name to edit it. **Reset** restores the selected colour. **Save**
+writes this seat's design on the current device. **Play** starts Sonic 2 with
+the selected team for this game only. A single seat starts solo play.
+
+**My characters** can rename, copy, delete, import and export designs. The library
+lives in the host's private machine state under `characters/`. Import makes a new
+copy. Export writes a fresh `.ogfoc` file to the chosen folder. Files contain
+choices and colour edits. Parts packs and other attachments are kept as
+unavailable references. The preview makes no downloads and rejects badges.
+
 ---
 
 ## Audio

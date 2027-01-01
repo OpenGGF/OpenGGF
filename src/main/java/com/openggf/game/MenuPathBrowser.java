@@ -23,6 +23,7 @@ public final class MenuPathBrowser {
     private final Path previousDirectory = lastDirectory;
     private final boolean filesOnly;
     private final boolean foldersOnly;
+    private final String fileSuffix;
     private final String title;
     private final String instruction;
     private MasterTitlePointer pointer;
@@ -50,7 +51,17 @@ public final class MenuPathBrowser {
     public static MenuPathBrowser folder(String initial, String title, String instruction) {
         return new MenuPathBrowser(initial, false, true, title, instruction);
     }
+    static MenuPathBrowser files(String initial, String suffix, String title, String instruction) {
+        return new MenuPathBrowser(initial, true, false, title, instruction, suffix);
+    }
+
     private MenuPathBrowser(String initial, boolean filesOnly, boolean foldersOnly, String title, String instruction) {
+        this(initial, filesOnly, foldersOnly, title, instruction, null);
+    }
+
+    private MenuPathBrowser(String initial, boolean filesOnly, boolean foldersOnly, String title,
+                            String instruction, String suffix) {
+        fileSuffix = suffix;
         this.filesOnly = filesOnly;
         this.foldersOnly = foldersOnly;
         this.title = title;
@@ -131,6 +142,8 @@ public final class MenuPathBrowser {
         try (var stream = Files.list(directory)) {
             List<Entry> found = stream.map(path -> new Entry(path, Files.isDirectory(path)))
                     .filter(entry -> !foldersOnly || entry.directory())
+                    .filter(entry -> fileSuffix == null || entry.directory()
+                            || entry.path().getFileName().toString().toLowerCase(Locale.ROOT).endsWith(fileSuffix))
                     .map(entry -> {
                         String name = entry.path().getFileName().toString();
                         return new Ranked(entry, name, filesOnly && likelyRom(name) ? 0 : 1);
@@ -206,7 +219,8 @@ public final class MenuPathBrowser {
                     + "\n" + (load == null ? "" : pendingPath + "\n") + (error == null ? full : error + "\n" + full)
                     + "\n" + UiMessages.text("menu.path.use_this_folder") + "\n" + UiMessages.text("menu.path.parent_folder")
                     + "\n" + UiMessages.text("menu.path.home") + "\n" + UiMessages.text("menu.path.downloads")
-                    + "\n" + UiMessages.text("menu.path.last_folder") + "\n" + UiMessages.text("menu.path.rom_caps")
+                    + "\n" + UiMessages.text("menu.path.last_folder")
+                    + (fileSuffix == null ? "\n" + UiMessages.text("menu.path.rom_caps") : "")
                     + "\n" + emptyText()); return;
         }
         // Shortcuts remain available while a slow folder is being read.

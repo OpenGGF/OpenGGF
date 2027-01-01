@@ -6987,5 +6987,202 @@
   "speed.failed": "Setup did not finish. Nothing was changed.",
   "@speed.failed": {
     "description": "One-time speed setup on Android 10 to 14. Any other failure."
+  },
+  "workshop.title": "Character Workshop",
+  "@workshop.title": {
+    "description": "Character Workshop. Extras menu item and title for the character colour editor."
+  },
+  "workshop.player": "Player {number}",
+  "@workshop.player": {
+    "description": "Character Workshop. Initial name for a new character. The number identifies a local player from 1 to 4.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "workshop.players": "Players {count}",
+  "@workshop.players": {
+    "description": "Character Workshop. Number of local human players, from 1 to 4. Keep this label short.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workshop.seat": "Seat {number}",
+  "@workshop.seat": {
+    "description": "Character Workshop. The player whose design is being edited. Numbered from 1 to 4.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "workshop.library": "My characters",
+  "@workshop.library": {
+    "description": "Character Workshop. Opens the private local library."
+  },
+  "workshop.name": "Character name",
+  "@workshop.name": {
+    "description": "Character Workshop. Title of the name entry screen."
+  },
+  "workshop.moves": "Moves like",
+  "@workshop.moves": {
+    "description": "Character Workshop. Caption above the choice of the complete move set."
+  },
+  "workshop.colour": "Colour {number}",
+  "@workshop.colour": {
+    "description": "Character Workshop. One of the fifteen editable colours.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "workshop.reset": "Reset",
+  "@workshop.reset": {
+    "description": "Character Workshop. Restore just the selected colour from the game."
+  },
+  "workshop.red": "Red",
+  "@workshop.red": {
+    "description": "Character Workshop. Red colour channel. Limit to 43 pixels."
+  },
+  "workshop.green": "Green",
+  "@workshop.green": {
+    "description": "Character Workshop. Green colour channel. Limit to 43 pixels."
+  },
+  "workshop.blue": "Blue",
+  "@workshop.blue": {
+    "description": "Character Workshop. Blue colour channel. Limit to 43 pixels."
+  },
+  "workshop.save": "Save",
+  "@workshop.save": {
+    "description": "Character Workshop. Save the current design on this device."
+  },
+  "workshop.play": "Play",
+  "@workshop.play": {
+    "description": "Character Workshop. Start the game using the selected characters."
+  },
+  "workshop.move": "Move",
+  "@workshop.move": {
+    "description": "Character Workshop. Hint for moving the focus up and down."
+  },
+  "workshop.adjust": "Adjust",
+  "@workshop.adjust": {
+    "description": "Character Workshop. Hint for changing a value left and right."
+  },
+  "workshop.select": "Select",
+  "@workshop.select": {
+    "description": "Character Workshop. Hint for accepting the focused command."
+  },
+  "workshop.saved": "Saved on this device",
+  "@workshop.saved": {
+    "description": "Character Workshop. Confirmation after saving a character."
+  },
+  "workshop.play_unsaved": "Play without saving changes?",
+  "@workshop.play_unsaved": {
+    "description": "Character Workshop. Confirm that unsaved designs will be used only in this game."
+  },
+  "workshop.discard": "Discard unsaved changes?",
+  "@workshop.discard": {
+    "description": "Character Workshop. Confirm discarding a draft."
+  },
+  "workshop.leave": "Leave",
+  "@workshop.leave": {
+    "description": "Character Workshop. Confirm leaving without saving."
+  },
+  "workshop.cancel": "Cancel",
+  "@workshop.cancel": {
+    "description": "Character Workshop. Keep the current draft or character."
+  },
+  "workshop.replace": "Replace",
+  "@workshop.replace": {
+    "description": "Character Workshop. Confirm replacing a draft with another design."
+  },
+  "workshop.new": "New character",
+  "@workshop.new": {
+    "description": "Character Workshop. Start an empty design for this seat."
+  },
+  "workshop.import": "Import a file",
+  "@workshop.import": {
+    "description": "Character Workshop. Open a character file and store a private copy."
+  },
+  "workshop.choose_file": "Choose an .ogfoc file",
+  "@workshop.choose_file": {
+    "description": "Character Workshop. File picker instructions. Preserve the file extension."
+  },
+  "workshop.entry": "{name}   ·   {moves}",
+  "@workshop.entry": {
+    "description": "Character Workshop. A saved design and the stock character it moves like. Both are proper names.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "moves": {
+        "type": "String"
+      }
+    }
+  },
+  "workshop.use": "Use for player {number}",
+  "@workshop.use": {
+    "description": "Character Workshop. Assign the selected design to the numbered player.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "workshop.rename": "Rename",
+  "@workshop.rename": {
+    "description": "Character Workshop. Give the selected saved design a new name."
+  },
+  "workshop.copy": "Make a copy",
+  "@workshop.copy": {
+    "description": "Character Workshop. Copy a saved character under a name of your choice."
+  },
+  "workshop.export": "Export a file",
+  "@workshop.export": {
+    "description": "Character Workshop. Export a separate copy of a saved design."
+  },
+  "workshop.choose_folder": "Choose a folder for the copy",
+  "@workshop.choose_folder": {
+    "description": "Character Workshop. Folder picker instructions for an export."
+  },
+  "workshop.exported": "Exported a new .ogfoc file",
+  "@workshop.exported": {
+    "description": "Character Workshop. Export completed. Preserve the extension."
+  },
+  "workshop.imported": "Saved a private copy",
+  "@workshop.imported": {
+    "description": "Character Workshop. Import completed. The source file stays untouched."
+  },
+  "workshop.delete": "Delete",
+  "@workshop.delete": {
+    "description": "Character Workshop. Delete a saved design after confirmation."
+  },
+  "workshop.delete_prompt": "Delete this character?",
+  "@workshop.delete_prompt": {
+    "description": "Character Workshop. Confirm removal from the local library."
+  },
+  "workshop.invalid_name": "Choose a shorter, visible name",
+  "@workshop.invalid_name": {
+    "description": "Character Workshop. Name is empty, contains unsafe text or exceeds the file limit."
+  },
+  "workshop.file_error": "Could not use this file or folder",
+  "@workshop.file_error": {
+    "description": "Character Workshop. File reading, validation, write or access failure."
+  },
+  "workshop.unreadable": "Some saved characters could not be read",
+  "@workshop.unreadable": {
+    "description": "Character Workshop. Library omitted a damaged file."
+  },
+  "workshop.packs": "Packs unavailable. Using colours only.",
+  "@workshop.packs": {
+    "description": "Character Workshop. A file lists external parts packs. No downloads are offered."
+  },
+  "workshop.parts": "Extra parts unavailable. Using colours only.",
+  "@workshop.parts": {
+    "description": "Character Workshop. The file includes additional visual parts or ink mappings."
   }
 }

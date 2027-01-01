@@ -5,6 +5,7 @@ import com.openggf.platform.PerformanceReport;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.game.rewind.RewindPresentationProbeAccess;
 import com.openggf.game.nativemenu.NativeExtra;
+import com.openggf.game.workshop.WorkshopLaunch;
 import com.openggf.architecture.CompositionRoot;
 import com.openggf.game.internal.StageReader;
 import com.openggf.game.session.EngineContext;
@@ -1788,17 +1789,21 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * startup mode when that is {@code null}.
 	 */
 	void initializeGame(String levelMod) {
+		initializeGame(levelMod, null);
+	}
+
+	private void initializeGame(String levelMod, WorkshopLaunch characters) {
 		boolean previousLaunch = gameplayLaunchInProgress;
 		gameplayLaunchInProgress = true;
 		try {
 			restoreGameplayProjectionWidth();
-			initializeGameBody(levelMod);
+			initializeGameBody(levelMod, characters);
 		} finally {
 			gameplayLaunchInProgress = previousLaunch;
 		}
 	}
 
-	private void initializeGameBody(String levelMod) {
+	private void initializeGameBody(String levelMod, WorkshopLaunch characters) {
 		GameModule rootModule;
 		GameDataSource dataSource;
 		String gameCode = configService.getString(SonicConfiguration.DEFAULT_ROM);
@@ -1826,7 +1831,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			showStartupRomError("Failed to load ROM during game initialization: " + e.getMessage());
 			return;
 		}
-		var coop = levelMod == null && playingCard == null && !(PlatformRuntime.host() instanceof WorkerHost)
+		var coop = characters != null ? characters.prepare(configService)
+				: levelMod == null && playingCard == null && !(PlatformRuntime.host() instanceof WorkerHost)
 				&& ModSubsystem.current().developmentBaseGame().isEmpty()
 				? com.openggf.game.coop.CoopLaunch.requested(configService) : null;
 		GameModule module = resolveInitialModuleForLaunch(rootModule);
@@ -1834,6 +1840,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			return;
 		}
 		if (coop != null) module = coop.decorate(module);
+		if (characters != null) module = characters.decorate(module);
 		if (levelMod != null && SharedLevelLauncher.firstZone(module, levelMod).isEmpty()) {
 			showSharedLevelLaunchError(gameCode, levelMod);
 			return;
@@ -1850,7 +1857,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			showTeamUnavailable(unavailable);
 			return;
 		}
-		boolean generationRan = coop == null && maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
+		boolean generationRan = coop == null && characters == null && maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
 		if (generationRan) {
 			// Preview capture loaded full levels into the LevelManager and
 			// GraphicsManager, corrupting the pattern atlas, palette textures,
@@ -1865,7 +1872,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			graphicsManager.runPendingRenderThreadTasks();
 		}
 		try {
-			if (coop != null) gameLoop.startLevelDirectly(0, 0);
+			if (coop != null || characters != null) gameLoop.startLevelDirectly(0, 0);
 			else if (levelMod != null) startOwnLevels(levelMod, gameCode);
 			else enterConfiguredStartupMode();
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
@@ -2223,8 +2230,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// Set the DEFAULT_ROM config to the selected game
 		configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameId);
 
+		var characters = masterTitleScreen == null ? null : masterTitleScreen.takeWorkshopLaunch();
 		retireMasterTitleForLaunch();
-		initializeGame();
+		initializeGame(null, characters);
 	}
 
 	private void exitMasterTitleForNativeExtra(NativeExtra extra) {

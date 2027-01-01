@@ -414,6 +414,7 @@ final class LevelPlayableArtInitializer {
         }
         if (runtimeRefresh) bindTeamWater();
         RenderContext.uploadDonorPalettes(graphicsManager);
+        LevelLooks.bindWorkshop(levelManager, spriteManager, main, graphicsManager);
     }
 
     DynamicArtDecisionOwner createAbsentCharacterBankOwner(String character) {

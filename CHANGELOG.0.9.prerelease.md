@@ -7,6 +7,9 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- A developer preview of **Extras > Character Workshop** lets you recolour
+  Sonic or Tails in Sonic 2, save a private design and share an `.ogfoc` file.
+  Choose a different look per player in solo or shared-screen play.
 - An opt-in shared-screen co-op prototype lets two to four people control
   their own characters in story play. Each player keeps their own rings.
 - In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and

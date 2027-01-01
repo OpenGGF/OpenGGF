@@ -1,0 +1,189 @@
+package com.openggf.game;
+
+import com.openggf.InputBindingFactory;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.GamepadStateSource;
+import com.openggf.control.InputHandler;
+import com.openggf.control.MenuInput;
+import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
+import com.openggf.game.workshop.CharacterLibrary;
+import com.openggf.game.workshop.WorkshopLaunch;
+import com.openggf.graphics.MenuPixelFont;
+import com.openggf.graphics.OrthoMatrix;
+import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.graphics.TexturedQuadRenderer;
+import com.openggf.platform.StorageLocations;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tools.PresentationOffscreenTestContext;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static com.openggf.configuration.SonicConfiguration.*;
+import static com.openggf.platform.gl.GL.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.lwjgl.glfw.GLFW.*;
+
+/** Scripted player actions on the actual menu, sharing a private library across launches. */
+public final class WorkshopVisits {
+    private final WorkshopPreview preview;
+    private final CharacterLibrary library;
+    private List<GamepadStateSource.DeviceState> pads = List.of();
+    private final InputHandler input;
+    private MenuCharacterWorkshop screen;
+
+    public WorkshopVisits(Path home) throws IOException {
+        library = new CharacterLibrary(StorageLocations.rootedAt(home));
+        var config = SonicConfigurationService.createStandalone(home);
+        config.setConfigValue(CONTROLLER_ENABLED, true);
+        config.setConfigValue(CONTROLLER_PLAYER1, "auto");
+        config.setConfigValue(CONTROLLER_PLAYER2, "none");
+        input = new InputHandler(InputBindingFactory.supplier(config), () -> pads);
+        try (var rom = new Rom()) {
+            assertTrue(rom.open(RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath()));
+            preview = new WorkshopPreview(RomByteReader.fromRom(rom));
+        }
+        visit();
+    }
+
+    MenuCharacterWorkshop visit() {
+        screen = new MenuCharacterWorkshop(preview, library);
+        pad();
+        tick(null);
+        return screen;
+    }
+
+    public static void openExtras(com.openggf.LiveEngineScript live) {
+        var screen = live.engine().getMasterTitleScreen();
+        live.inEngine(() -> {
+            int index = screen.extrasRowsForTest().indexOf(com.openggf.i18n.UiMessages.text("workshop.title"));
+            assertTrue(index >= 0, "Workshop is available in Extras");
+            screen.openExtrasRowForTest(index);
+        });
+        live.until("the workshop to claim input", 300, screen::acceptsContentDropLater);
+        live.frames(5);
+    }
+
+    public WorkshopLaunch duo() {
+        visit();
+        tap(93, 40); // two players
+        pick(3);     // Sky
+        tap(181, 40);
+        pick(2);     // Rose
+        return play();
+    }
+
+    public WorkshopLaunch solo() {
+        visit();
+        pick(3);
+        return play();
+    }
+
+    /** Optional local pictures and the ordinary regression test use exactly the same edits. */
+    public WorkshopLaunch editAndSave(Path pictures, int... inks) throws Exception {
+        visit();
+        pick(3);
+        if (pictures == null) change(null, null, inks);
+        else {
+            Files.createDirectories(pictures);
+            try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
+                    PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+                var renderer = new TexturedQuadRenderer();
+                var font = new MenuPixelFont();
+                try {
+                    renderer.init();
+                    renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
+                    font.init(null, renderer);
+                    glViewport(0, 0, 320, 224);
+                    glEnable(GL_BLEND);
+                    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                    change(font, pictures, inks);
+                } finally { font.cleanup(); renderer.cleanup(); }
+            }
+        }
+        return play();
+    }
+
+    private void change(MenuPixelFont font, Path pictures, int[] inks) throws IOException {
+        int frame = record(font, pictures, 0, 24);
+        for (int i = 0; i < inks.length; i++) {
+            tap(144 + i * 12, 86);
+            for (int channel = 0; channel < 3; channel++) {
+                int value = (inks[i] >> (6 - channel * 3)) & 7;
+                tap(177 + 15 * value, 109 + channel * 24);
+                frame = record(font, pictures, frame, 8);
+            }
+        }
+        tap(48, 188);
+        record(font, pictures, frame, 30);
+    }
+
+    private int record(MenuPixelFont font, Path output, int frame, int count) throws IOException {
+        for (int i = 0; i < count; i++) {
+            tick(null);
+            if (font != null) {
+                glClear(GL_COLOR_BUFFER_BIT);
+                screen.render(font, 320);
+                ScreenshotCapture.captureAndSavePNG(320, 224, output.resolve("%04d.png".formatted(frame++)));
+            }
+        }
+        return frame;
+    }
+
+    private void pick(int row) {
+        tap(246, 45);
+        tap(160, 45 + 24 * row);
+        tap(160, 45);
+    }
+
+    private WorkshopLaunch play() {
+        tap(158, 187);
+        assertTrue(screen.closed());
+        assertNotNull(screen.launch());
+        return screen.launch();
+    }
+
+    void tap(int x, int y) {
+        tick(new MasterTitlePointer(x, y, true, true, false, 0));
+        tick(null);
+    }
+
+    void key(int key) {
+        input.handleKeyEvent(key, GLFW_PRESS);
+        tick(null);
+        input.handleKeyEvent(key, GLFW_RELEASE);
+        tick(null);
+    }
+
+    void type(String value) {
+        input.handleKeyEvent(GLFW_KEY_LEFT_CONTROL, GLFW_PRESS);
+        key(GLFW_KEY_A);
+        input.handleKeyEvent(GLFW_KEY_LEFT_CONTROL, GLFW_RELEASE);
+        tick(null);
+        value.codePoints().forEach(code -> MenuInput.handleCharEvent(input, code));
+        tick(null);
+        key(GLFW_KEY_ENTER);
+    }
+
+    void press(int button) {
+        pad(button);
+        tick(null);
+        pad();
+        tick(null);
+    }
+
+    private void pad(int... buttons) {
+        boolean[] values = new boolean[GLFW_GAMEPAD_BUTTON_LAST + 1];
+        for (int button : buttons) values[button] = true;
+        pads = List.of(GamepadStateSource.DeviceState.connected(0, "Menu test pad", values, 0, 0));
+    }
+
+    private void tick(MasterTitlePointer pointer) {
+        input.refreshLogicalSnapshot();
+        if (!screen.closed()) screen.update(input, pointer, 320);
+        input.update();
+    }
+}

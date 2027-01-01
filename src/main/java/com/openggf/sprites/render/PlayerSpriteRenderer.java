@@ -29,6 +29,8 @@ public class PlayerSpriteRenderer {
     private SpriteSatInternalAccess.Engine sat;
     private final PatternDesc reusableDesc = new PatternDesc();
     private RenderContext renderContext;
+    // Draw only. Native palette writers must continue to see the unmodified render context.
+    com.openggf.graphics.AppearancePalettes.Block workshopPalette;
     private int lastFrame = -1;
     private HostedPlayerBody hostedBody;
     HostedSignpost hostedSignpost;
@@ -296,7 +298,7 @@ public class PlayerSpriteRenderer {
         if (vFlip) descIndex |= 0x1000;
         descIndex |= (paletteIndex & 0x3) << 13;
         reusableDesc.set(descIndex);
-        if (renderContext != null) reusableDesc.setPaletteIndex(renderContext.getEffectivePaletteLine(paletteIndex));
+        if (renderContext != null || workshopPalette != null) reusableDesc.setPaletteIndex(resolveRenderPaletteIndex(paletteIndex));
         graphicsManager.renderPatternWithId(patternIndex, reusableDesc, drawX, drawY);
     }
 
@@ -383,10 +385,9 @@ public class PlayerSpriteRenderer {
     }
 
     int resolveRenderPaletteIndex(int logicalPaletteIndex) {
-        if (renderContext == null) {
-            return logicalPaletteIndex;
-        }
-        return renderContext.getEffectivePaletteLine(logicalPaletteIndex);
+        RenderContext presentation = workshopPalette == null ? null : workshopPalette.context();
+        if (presentation == null) presentation = renderContext;
+        return presentation == null ? logicalPaletteIndex : presentation.getEffectivePaletteLine(logicalPaletteIndex);
     }
 
     /**

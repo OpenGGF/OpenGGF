@@ -1,0 +1,262 @@
+package com.openggf.game.coop;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.control.CoopLocalInput;
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.GameServices;
+import com.openggf.game.WorkshopVisits;
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
+import com.openggf.game.workshop.CharacterLibrary;
+import com.openggf.game.workshop.CharacterRecipe;
+import com.openggf.game.workshop.WorkshopLaunch;
+import com.openggf.graphics.RgbaImage;
+import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.platform.StorageLocations;
+import com.openggf.platform.image.PixelImage;
+import com.openggf.platform.image.PngCodec;
+import com.openggf.serialization.EngineMappers;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.GameplayCaptureSession;
+import com.openggf.trace.TraceCharacterState;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Isolated;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** A comparison of the same inputs, incl. a real seek to a non-keyframe and replay, within one JVM. */
+@Isolated
+@RequiresRom(SonicGame.SONIC_2)
+class TestWorkshopGameplay {
+    private static final ObjectMapper JSON = EngineMappers.json();
+    private static final String OUTPUT = System.getProperty("openggf.workshop.pictures");
+    private static final int FORWARD = OUTPUT == null ? 148 : 320;
+    private static final int SEEK = 33;
+
+    private record Picture(RgbaImage pixels, List<int[]> centres, List<Set<Integer>> colours) {}
+    private record Run(List<String> ticks, Picture pose, Picture replay) {}
+
+    @Test void duplicateBodiesThenSameFileSoloThenEditThenPlainPlay(@TempDir Path home) throws Exception {
+        var library = new CharacterLibrary(StorageLocations.rootedAt(home));
+        var sky = library.save(colours("Sky", 383, 62, 44, 26));
+        var rose = library.save(colours("Rose", 493, 467, 330, 194));
+        var workshop = new WorkshopVisits(home);
+        var team = workshop.duo();
+        assertEquals(List.of(sky.design(), rose.design()), team.seats());
+        var plain = play("stock-team", team, false);
+        var duo = play("team", team, true);
+        sameGame(plain, duo);
+
+        var single = workshop.solo();
+        assertEquals(List.of(sky.design()), single.seats());
+        var solo = play("solo", single, true);
+        var changed = workshop.editAndSave(OUTPUT == null ? null : Path.of(OUTPUT, "editor"), 509, 496, 416, 264);
+        assertEquals(List.of(colours("Sky", 509, 496, 416, 264)), changed.seats());
+        assertTrue(library.list().entries().contains(new CharacterLibrary.Entry(sky.id(), changed.seats().getFirst())));
+        var after = play("edited", changed, true);
+        var stock = play("ordinary", changed, false);
+        sameGame(stock, solo);
+        sameGame(stock, after);
+        sameGame(solo, after);
+    }
+
+    @Test void fourIdenticalMoveSetsHaveIndependentBodyAndTailColours() throws Exception {
+        var designs = List.of(57, 469, 313, 417).stream().map(colour -> {
+            var recipe = CharacterRecipe.create("Player", CharacterRecipe.Moves.TAILS);
+            for (int i = 1; i <= 15; i++) recipe = recipe.painted(i, colour);
+            return recipe;
+        }).toList();
+        var launch = new WorkshopLaunch(designs);
+        var settings = new GameplayCaptureSession.Settings(320, "tails", "tails,tails,tails", "off", null, null, null);
+        var coop = new CoopLaunch(launch.team(), CoopLaunch.CameraRule.PACE);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(base -> launch.decorate(coop.decorate(base)));
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_CPZ, 0, settings);
+            var roster = CoopRoster.from(GameServices.level().getWorldSession());
+            assertEquals(4, roster.members().size());
+            for (int i = 0; i < 35; i++) stepParty(session, CoopInputFrame.NEUTRAL);
+            var standing = session.render();
+            for (var actor : roster.members()) {
+                int ink = swatches(designs.get(roster.slotOf(actor))).iterator().next();
+                assertTrue(matchingPixels(standing, actor, ink, -6, 6) > 60, "Wrong body colour for " + actor.getCode());
+            }
+            // The four counters and number tags can cover the centre during a jump. Sample below
+            // the rolling body, where only the separate tail renderer can draw the player's colour.
+            for (int i = 0; i < 13; i++) stepParty(session, new CoopInputFrame(0x10, 0x10, 0x10, 0x10));
+            var airborne = session.render();
+            for (var actor : roster.members()) {
+                assertNotNull(actor.getTailsTailsController().presentation());
+                int ink = swatches(designs.get(roster.slotOf(actor))).iterator().next();
+                assertTrue(matchingPixels(airborne, actor, ink, 20, 36) > 20, "Wrong tail colour for " + actor.getCode());
+            }
+        }
+    }
+
+    private static void stepParty(GameplayCaptureSession game, CoopInputFrame pads) {
+        CoopLocalInput.withFrame(game.loop().getInputHandler(), pads, game.loop()::step);
+    }
+
+    private static int matchingPixels(RgbaImage frame, AbstractPlayableSprite actor, int ink, int top, int bottom) {
+        var camera = GameServices.camera();
+        int x = actor.getRenderCentreX() - camera.getX(), y = actor.getRenderCentreY() - camera.getY();
+        int match = 0;
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dy = top; dy <= bottom; dy++) {
+                if ((frame.argb(x + dx, y + dy) & 0xffffff) == ink) match++;
+            }
+        }
+        return match;
+    }
+
+    private static CharacterRecipe colours(String name, int... entries) {
+        var design = CharacterRecipe.create(name, CharacterRecipe.Moves.SONIC);
+        for (int i = 0; i < entries.length; i++) design = design.painted(2 + i, entries[i]);
+        return design;
+    }
+
+    private static Set<Integer> swatches(CharacterRecipe design) {
+        return design.colors().stream().filter(c -> c != CharacterRecipe.BASE).map(c ->
+                ((c >> 6) * 255 + 3) / 7 << 16 | (((c >> 3) & 7) * 255 + 3) / 7 << 8 | ((c & 7) * 255 + 3) / 7)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private static void sameGame(Run first, Run second) {
+        for (int i = 0; i < first.ticks.size(); i++) {
+            assertEquals(first.ticks.get(i), second.ticks.get(i), "Gameplay diverged on service " + i);
+        }
+        changedOnlyBodies(first.pose, second.pose);
+        changedOnlyBodies(first.replay, second.replay);
+    }
+
+    private static void changedOnlyBodies(Picture before, Picture after) {
+        int[] changes = new int[before.centres.size()];
+        for (int y = 0; y < before.pixels.height(); y++) {
+            for (int x = 0; x < before.pixels.width(); x++) {
+                if (before.pixels.argb(x, y) == after.pixels.argb(x, y)) continue;
+                int rgb = after.pixels.argb(x, y) & 0xffffff;
+                int nearest = -1, distance = Integer.MAX_VALUE;
+                for (int i = 0; i < before.centres.size(); i++) {
+                    if (!after.colours.get(i).contains(rgb)) continue;
+                    int[] centre = before.centres.get(i);
+                    int d = Math.max(Math.abs(x - centre[0]), Math.abs(y - centre[1]));
+                    if (d < distance) { nearest = i; distance = d; }
+                }
+                if (distance > 32) fail("Palette escaped the actor at " + x + ", " + y);
+                changes[nearest]++;
+            }
+        }
+        for (int i = 0; i < changes.length; i++) assertTrue(changes[i] > 20, "No visible recolour on seat " + i);
+    }
+
+    private Run play(String name, WorkshopLaunch choices, boolean enabled) throws Exception {
+        boolean team = choices.seats().size() > 1;
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", team ? "sonic" : "", "off", null, null, null);
+        List<String> ticks = new ArrayList<>();
+        var sha = MessageDigest.getInstance("SHA-256");
+        try (var game = new GameplayCaptureSession(settings)) {
+            if (team || enabled) game.decorateModule(module -> {
+                if (team) module = new CoopLaunch(choices.team(), CoopLaunch.CameraRule.PACE).decorate(module);
+                return enabled ? choices.decorate(module) : module;
+            });
+            game.enableLiveRewind();
+            game.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_CPZ, 0, settings);
+            assertTrue(game.usesNullAudioBackend());
+            var roster = CoopRoster.from(GameServices.level().getWorldSession());
+            assertEquals(team, roster != null);
+            var players = team ? roster.members() : List.of(game.player());
+            assertEquals(choices.seats().size(), players.size());
+            assertEquals(team ? 1 : 0, GameServices.sprites().getRegisteredSidekicks().size());
+            var folder = OUTPUT == null ? null : Files.createDirectories(Path.of(OUTPUT, name));
+            Picture pose = null, replay = null;
+            RgbaImage lastLive = null;
+            var assigned = choices.seats().stream().map(TestWorkshopGameplay::swatches).toList();
+            int lastFrame = 0;
+            var speeds = new ArrayList<String>();
+            for (int service = 0; service < FORWARD + SEEK * 2; service++) {
+                if (service == FORWARD) game.holdLiveRewind(true);
+                if (service == FORWARD + SEEK) game.holdLiveRewind(false);
+                boolean seeking = service >= FORWARD && service < FORWARD + SEEK;
+                int input = service < FORWARD ? service : service - 2 * SEEK;
+                int right = seeking ? 4 : 8;
+                if (team) {
+                    var pads = new CoopInputFrame(right, input < 6 ? 0 : right, 0, 0);
+                    stepParty(game, pads);
+                } else game.step(new Bk2FrameInput(service, right, 0, false, ""));
+                GameServices.graphics().runPendingRenderThreadTasks();
+                int frame = GameServices.level().getFrameCounter();
+                if (service == FORWARD - 1) lastFrame = frame;
+                if (service == FORWARD + SEEK - 1) assertEquals(lastFrame - SEEK, frame, "Rewind must really seek");
+                if (service == FORWARD + 2 * SEEK - 1) assertEquals(lastFrame, frame, "Replay must recover the tick");
+                var snapshot = service == 60 || service == FORWARD - 1 || service == FORWARD + 2 * SEEK - 1;
+                if (snapshot || folder != null) {
+                    var picture = game.render();
+                    if (folder != null) {
+                        PngCodec.writeFrame(folder.resolve("%04d.png".formatted(service)),
+                                new PixelImage(picture.width(), picture.height(), picture.pixels()));
+                        speeds.add(service + " " + players.stream().map(p -> Short.toString(p.getXSpeed()))
+                                .collect(Collectors.joining(" ")));
+                    }
+                    if (snapshot) {
+                        var camera = GameServices.camera();
+                        var shot = new Picture(picture, players.stream().map(p -> new int[]{
+                                p.getCentreX() - camera.getX(), p.getCentreY() - camera.getY()}).toList(), assigned);
+                        if (service == 60) pose = shot;
+                        else if (service == FORWARD - 1) lastLive = picture;
+                        else replay = shot;
+                    }
+                }
+                String digest = HexFormat.of().formatHex(sha.digest(observation(game, roster, players)));
+                if (service >= FORWARD) {
+                    int original = seeking ? FORWARD - 2 - (service - FORWARD) : input;
+                    assertEquals(ticks.get(original), digest, "Rewind or replay diverged from tick " + original);
+                }
+                ticks.add(digest);
+            }
+            assertArrayEquals(lastLive.pixels(), replay.pixels.pixels(), "The final picture must survive replay");
+            if (folder != null) {
+                Files.write(folder.resolve("ticks.txt"), ticks);
+                Files.write(folder.resolve("x-speeds.txt"), speeds);
+            }
+            return new Run(ticks, pose, replay);
+        }
+    }
+
+    /** Only value observations participate. Render rows and object identities are process-local. */
+    private static byte[] observation(GameplayCaptureSession game, CoopRoster roster,
+                                      List<AbstractPlayableSprite> players) throws IOException {
+        var level = GameServices.level();
+        var objects = level.getObjectManager();
+        var hud = level.getLevelGamestate();
+        var active = new ArrayList<String>();
+        for (var o : objects.getActiveObjects()) {
+            int slot = o instanceof AbstractObjectInstance body ? body.getSlotIndex() : -1;
+            String pos = o.getSpawn() == null ? "-" : o.getX() + "/" + o.getY();
+            active.add(slot + "/" + o.getClass().getName() + "/" + pos + "/" + o.isDestroyed()
+                    + "/" + o.getPreUpdateCollisionFlags());
+        }
+        active.sort(null);
+        var party = roster == null ? null : new CoopWorld.Snapshot(roster.seats(), roster.controls(),
+                roster.captureRings(), roster.camera().capture(), roster.returns().capture(), roster.giftState());
+        var bodies = players.stream().map(p -> List.of(p.getCode(), TraceCharacterState.fromSprite(p),
+                p.getLogicalInputState(), p.getRingCount(), p.getInvulnerableFrames(), p.hasShield(),
+                p.getDead(), p.isCpuControlled())).toList();
+        return JSON.writeValueAsBytes(new Object[]{party, bodies, game.loop().getCurrentGameMode(),
+                level.getCurrentZone(), level.getCurrentAct(), level.getFrameCounter(), objects.getFrameCounter(),
+                objects.getVblaCounter(), GameServices.rng().getSeed(), GameServices.camera().capture(),
+                GameServices.gameState().capture(), hud.getTimerFrames(), hud.isTimerPaused(), hud.getRings(),
+                hud.getRingExtraLifeFlags(), level.getRingManager().capture(), active});
+    }
+}
