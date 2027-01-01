@@ -72,6 +72,11 @@ class PublishChecks(unittest.TestCase):
         That job shows as cancelled, but its result in the release condition is 'abandoned' (probe run
         52145332205). Evaluate the real condition for every result, including ones GitHub may add.
         """
+        arm_job = WORKFLOW.split('\n  build-linux-arm64:\n', 1)[1].split('\n  universal-jar:', 1)[0]
+        self.assertNotIn('timeout-minutes:', arm_job)
+        compiler = WORKFLOW.split('      - name: Build native image\n', 1)[1].split('\n      - name:', 1)[0]
+        self.assertIn("matrix.platform == 'linux-arm64' && 45", compiler)
+
         condition = re.search(r'^    if: (.+)$', PUBLISH, re.M).group(1)
         jobs = re.search(r'^    needs: \[(.*)]$', PUBLISH, re.M).group(1).split(', ')
 
@@ -107,6 +112,33 @@ class PublishChecks(unittest.TestCase):
         self.assertIn('MACOS_OUTCOME: ${{ steps.macos.outcome }}', PUBLISH)
         notify = WORKFLOW.split('\n  notify-website:\n', 1)[1]
         self.assertIn("if: ${{ !cancelled() && needs.release.result == 'success' }}", notify)
+
+    def test_linux_window_setup_retries_once_before_the_graphics_gate(self):
+        setup, check = WORKFLOW.split('      - name: Install Xvfb and Mesa ', 1)[1].split(
+            '      - name: Start the extracted Linux game window ', 1)
+        check = check.split('\n      - name:', 1)[0]
+        for step in (setup, check):
+            self.assertIn("if: matrix.platform == 'linux' || matrix.platform == 'linux-arm64'", step)
+            self.assertIn('timeout-minutes: 5', step)
+            self.assertNotIn('continue-on-error:', step)
+        self.assertIn('--check-graphics es', check)
+        script = textwrap.dedent(setup.split('        run: |\n', 1)[1])
+        # Stand in for sudo. A timeout returns 124 and apt errors return 100.
+        stub = textwrap.dedent("""
+            calls=0
+            sudo() {
+                echo "$*"
+                calls=$((calls + 1))
+                return "${codes[calls-1]:?unexpected extra attempt}"
+            }
+        """)
+        for codes, success in (('0 0', True), ('124 0 0', True), ('0 100 0 0', True),
+                               ('124 124', False), ('0 100 0 100', False)):
+            with self.subTest(codes=codes):
+                result = subprocess.run(['bash', '-e', '-c', f'codes=({codes})\n' + stub + script],
+                                        cwd=self.root, capture_output=True, text=True, timeout=5)
+                self.assertEqual(len(codes.split()), len(result.stdout.splitlines()), result.stderr)
+                self.assertEqual(success, result.returncode == 0, result.stdout + result.stderr)
 
     def test_arm_package_must_be_from_this_run(self):
         download = PUBLISH.split('        id: linux-arm64\n', 1)[1].split('\n      - name:', 1)[0]

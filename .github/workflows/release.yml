@@ -318,8 +318,8 @@ jobs:
       - name: Build native image
         shell: bash
         # The free 7 GiB Mac takes 45 to 60 minutes; tools/native-image/README.md has the measurements.
-        # The limit bounds the wait for publication, which goes ahead without the Mac package.
-        timeout-minutes: ${{ matrix.platform == 'macos' && 90 || 120 }}
+        # Limit the compiler step so an optional build can fail without cancelling the release.
+        timeout-minutes: ${{ matrix.platform == 'macos' && 90 || matrix.platform == 'linux-arm64' && 45 || 120 }}
         run: python tools/native-image/build.py --stage compile
 
       - name: Audit retention and load bundled code through normal native boot
@@ -588,6 +588,17 @@ jobs:
           print(f"Smoke validated {platform} release artifact for version {version}")
           PY
 
+      - name: Install Xvfb and Mesa for the Linux window check
+        if: matrix.platform == 'linux' || matrix.platform == 'linux-arm64'
+        timeout-minutes: 5
+        run: |
+          # Leave time for a second attempt even if a mirror stalls.
+          install_window_dependencies() {
+            sudo timeout --kill-after=5s 60s apt-get -o APT::Update::Error-Mode=any update &&
+              sudo timeout --kill-after=5s 60s apt-get install -y xvfb xauth libgl1-mesa-dri libgles2 libegl1
+          }
+          install_window_dependencies || install_window_dependencies
+
       - name: Start the extracted Linux game window on software Mesa
         if: matrix.platform == 'linux' || matrix.platform == 'linux-arm64'
         timeout-minutes: 5
@@ -597,8 +608,6 @@ jobs:
           PULSE_SERVER: /dev/null
           OPENGGF_DISCORD_PRESENCE: 'off'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb xauth libgl1-mesa-dri libgles2 libegl1
           mkdir -p "$RUNNER_TEMP/linux-smoke"
           if [[ "${{ matrix.platform }}" == linux-arm64 ]]; then
             unzip -q target/OpenGGF-linux-arm64.zip -d "$RUNNER_TEMP/linux-smoke"
@@ -642,7 +651,6 @@ jobs:
 
   build-linux-arm64:
     needs: test
-    timeout-minutes: 60
     strategy:
       matrix:
         include:

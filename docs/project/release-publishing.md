@@ -31,9 +31,13 @@ Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinne
 distribution. On the free `macos-15` runner the compiler uses
 [its own memory settings](../../tools/native-image/README.md#the-free-mac-runner)
 and takes 45 to 60 minutes, with a 90-minute limit. The full mod contract stays.
-The `ubuntu-24.04-arm` job has a 60-minute limit and checks AArch64 ELF
-headers. Both Linux jobs have five minutes to start the extracted game under
-Xvfb with software Mesa, check desktop GL, force ES and check automatic
+On `ubuntu-24.04-arm` the native compiler step has a 45-minute limit.
+A timeout fails the optional build and the release can proceed without
+the ARM64 ZIP. The job also checks AArch64 ELF headers.
+
+Both Linux jobs allow five minutes to install Xvfb and Mesa, including
+one retry. A separate five-minute check starts the extracted game under
+Xvfb with software Mesa and tests desktop GL, forced ES and automatic
 fallback both below GL 3.3 and without GLX. Both use the same `linux`
 marketplace compatibility rules. Check the release for
 `OpenGGF-linux-arm64.zip` and `OpenGGF-macos.zip` before announcing either.
