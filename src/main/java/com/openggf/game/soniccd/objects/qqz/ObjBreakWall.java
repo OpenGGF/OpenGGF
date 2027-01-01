@@ -68,24 +68,24 @@ public final class ObjBreakWall extends QqzBreakable {
     }
 
     /** BreakWallObject_0_Routine2 (objects/r5/break_wall.asm:36-59). */
-    private void wall(PlayableEntity player) {
-        if (!wasHit()) {
+    private void wall(PlayableEntity lead) {
+        PlayableEntity player = takeBreaker(lead);
+        if (player == null) {
             solidObject(Entry.SOLID);                         // loc_20F794
             return;
         }
         colType = 0;                                          // clr.w obj.collide_type(a0): type and status
-        clearHit();
         routine += 2;
         solidThenGetOff(player);
-        breakApart(player);
+        breakApart(player, lead);
     }
 
     /** loc_20F7AA to loc_20F83A (objects/r5/break_wall.asm:61-107). */
-    private void breakApart(PlayableEntity player) {
+    private void breakApart(PlayableEntity player, PlayableEntity lead) {
         services().playSfx(0xB0);
         int[] frames = (spawn.subtype() & 1) == 0 ? FRAMES_EVEN : FRAMES_ODD;   // btst #0,obj.subtype(a0)
-        if (player != null) player.setXSpeed((short) (player.getXSpeed() >> 1)); // asr obj.x_speed(a3)
-        boolean toRight = player != null && player.getXSpeed() < 0;             // tst.w obj.x_speed(a3); bpl.s
+        player.setXSpeed((short) (player.getXSpeed() >> 1)); // asr obj.x_speed(a3)
+        boolean toRight = player.getXSpeed() < 0;             // tst.w obj.x_speed(a3); bpl.s
         xRadius = 8;
         width = 8;
         yRadius = 8;
@@ -102,6 +102,6 @@ public final class ObjBreakWall extends QqzBreakable {
             objects.addDynamicObject(piece);
             if (piece.isDestroyed()) break;
         }
-        pieceStep(player);                                    // falls into BreakWallObject_0_Routine4
+        pieceStep(lead);                                      // falls into BreakWallObject_0_Routine4
     }
 }

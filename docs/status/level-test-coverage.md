@@ -22,6 +22,11 @@ each rider's height before a staircase moves them, airborne belt exclusion
 and preservation of horizontal subpixels. Full team routes, viewport and
 donor combinations and rewind across these interactions remain open.
 
+`TestRingNativeSlotDispatch` checks shared rings on a Spring Yard Yadrin hit
+and a ringless partner hit in Wacky Workbench. `TestSolidObjectManager`
+checks individual and simultaneous contact with a Collision Chaos bumper
+platform. Full team routes and rewind between touch and response remain open.
+
 `TestS1MovingBlockHandoff` checks the Labyrinth Act 1 shortcut raft before,
 during and after the switch press. `TestAirBubbleObjectControl` checks a
 large bubble against a drowning player and a living partner in Labyrinth

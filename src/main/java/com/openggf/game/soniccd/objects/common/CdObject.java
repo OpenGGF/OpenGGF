@@ -1,10 +1,12 @@
 package com.openggf.game.soniccd.objects.common;
 
+import com.openggf.game.session.GameplayRunRouting;
+import com.openggf.level.objects.PlayerControlOwners;
+import com.openggf.level.objects.PlayerTouchDamage;
 import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.audio.GameSound;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.configuration.SonicConfiguration;
-import com.openggf.game.DamageCause;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.internal.ObjectTerrainProbeLayout.SpriteState;
 import com.openggf.game.solid.ContactKind;
@@ -86,6 +88,26 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
 
     protected final TerrainCheckResult checkCeiling(int probeX, int probeY, int radius) {
         return ObjectTerrainUtils.checkObjectCeiling(services().levelManager(), probeX, probeY, radius, this);
+    }
+
+    /** Bumpers award one prize per object turn, but each player who touched one gets the launch. */
+    protected final void launchTouchingPlayers(PlayerControlOwners touches, PlayableEntity lead,
+                                               Consumer<AbstractPlayableSprite> launch) {
+        if (legacyPartnerTouches()) {
+            if (lead instanceof AbstractPlayableSprite sprite) launch.accept(sprite);
+        } else {
+            touches.players().forEach(launch);
+        }
+        touches.clear();
+    }
+
+    /** A single-slot script that moves the lead must be started by the lead. */
+    protected final boolean canStartLeadScript(PlayableEntity player) {
+        return !player.isCpuControlled() || legacyPartnerTouches();
+    }
+
+    protected final boolean legacyPartnerTouches() {
+        return timeAttackMode() || GameplayRunRouting.usesLegacyPartnerTouches(services());
     }
 
     protected final boolean timeAttackMode() {
@@ -523,11 +545,14 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
      */
     protected final void hurtFromSpecialEnemyTouch(AbstractPlayableSprite player, int frameCounter) {
         if (player.getInvulnerable()) return;
-        boolean hadRings = player.getRingCount() > 0;
-        if (hadRings && !player.hasShield() && !player.suppressesLostRingSpawnOnHurt()) {
-            services().spawnLostRings(player, frameCounter);
-        }
-        player.applyHurtOrDeath(x, DamageCause.NORMAL, hadRings);
+        PlayerTouchDamage.hurt(player, x, legacyPartnerTouches(), () -> {
+            if (!player.suppressesLostRingSpawnOnHurt()) services().spawnLostRings(player, frameCounter);
+        });
+    }
+
+    protected final boolean hurtFromObject(AbstractPlayableSprite player, int frameCounter) {
+        return PlayerTouchDamage.hurt(player, x, legacyPartnerTouches(),
+                () -> services().spawnLostRings(player, frameCounter));
     }
 
     /**

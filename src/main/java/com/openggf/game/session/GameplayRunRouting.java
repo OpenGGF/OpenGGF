@@ -46,6 +46,14 @@ public final class GameplayRunRouting {
         return (world != null && world.originalRecordingReplay) || usesPublishedRacingBehaviour(services);
     }
 
+    /** Keep both ends of a recorded run and published attempts on the same touch rules. */
+    public static boolean usesLegacyPartnerTouches(ObjectServices services) {
+        if (services == null) return false;
+        var world = services.worldSession();
+        return (world != null && (world.userRecording || world.originalRecordingReplay))
+                || usesPublishedRacingBehaviour(services);
+    }
+
     /** Both ends of an OpenGGF movie must use the level limits of existing recordings. */
     public static void beginUserRecording(WorldSession world) {
         world.userRecording = true;

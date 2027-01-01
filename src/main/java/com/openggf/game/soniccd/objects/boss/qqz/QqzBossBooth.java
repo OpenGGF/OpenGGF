@@ -277,7 +277,8 @@ public final class QqzBossBooth extends QqzBossPiece implements ReevaluatingSoli
      */
     @Override
     public void onPlayerAttack(PlayableEntity player, TouchResponseResult result) {
-        if (colStatus == 0) return;
+        // Clearing the type starts the belt's scripted push of the lead (BossBeltObject_0_Routine2).
+        if (colStatus == 0 || !canStartLeadScript(player)) return;
         colType = 0;
         colStatus = (colStatus - 1) & 0xFF;
     }

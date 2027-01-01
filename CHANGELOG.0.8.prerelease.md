@@ -17,6 +17,10 @@ under the matching area heading; see the
   onto a spinning disc or launcher from a distance either. Thanks to Jayden
   for reporting this!
 
+- In **Sonic 1** and **Sonic CD**, a computer-controlled partner getting hit
+  no longer costs you your rings. In **Sonic CD**, bumpers and breakable walls
+  now throw or slow the player who touched them, and a partner can’t get Sonic
+  grabbed by a Scarab from across the screen. Thanks to Jayden for reporting this!
 - In **Sonic 1**, Sonic borrowed from **Sonic 3 & Knuckles** no longer
   looks scrambled after a quick restart or when you skip the title card.
   Thanks to Raiscan for spotting this!
