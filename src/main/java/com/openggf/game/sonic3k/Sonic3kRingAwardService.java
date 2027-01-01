@@ -22,8 +22,7 @@ public final class Sonic3kRingAwardService {
         int next = Math.min(MAX_RINGS, current + 1);
         var coop = com.openggf.game.coop.CoopRoster.from(services.worldSession());
         if (coop != null && level != null) {
-            var recipient = coop.fieldRingRecipient(collector);
-            recipient.setRingCount(recipient.getRingCount() + next - current);
+            collector.setRingCount(collector.getRingCount() + next - current);
         } else if (level != null) {
             level.setRings(next);
         } else if (next != current) {

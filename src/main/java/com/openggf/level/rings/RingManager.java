@@ -652,8 +652,6 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private void awardStageRing(AbstractPlayableSprite player) {
-        var coop = com.openggf.game.coop.CoopRoster.from(mutatorWorld);
-        if (coop != null) player = coop.fieldRingRecipient(player);
         if (!ringExtraLifeReplacesPickupSound) playRingAcquisitionSound();
         boolean awardedExtraLife;
         var roster = nativeCompetitionStreamingActive() ? nativeCompetitionRoster() : null;

@@ -88,9 +88,9 @@ final class EditorPartyTrips {
         var catalogue = new CoopProjects();
         var start = catalogue.list(session.game(), home).stream()
                 .filter(row -> row.label().equals("Small ledge")).findFirst().orElseThrow().start();
-        var full = CoopSession.campaign(session.game(), start, session.seats(), session.camera(), false);
+        var full = CoopSession.campaign(session.game(), start, session.seats(), session.camera());
         assertEquals(com.openggf.i18n.UiMessages.text("coop.project.room"), catalogue.resolve(full).reason());
-        var pair = CoopSession.campaign(session.game(), start, session.seats().subList(0, 2), session.camera(), false);
+        var pair = CoopSession.campaign(session.game(), start, session.seats().subList(0, 2), session.camera());
         assertNotNull(catalogue.resolve(pair).level());
         doc.setMetadata(doc.metadata().withName("Changed"));
         store.save(file, doc);

@@ -71,22 +71,6 @@ public final class CoopCamera {
             }
         }
         int x = leader.getCentreX(), y = leader.getCentreY();
-        if (rule == CoopLaunch.CameraRule.GROUP) {
-            int left = x, right = x, top = y, bottom = y;
-            for (int seat = 0; seat < roster.members().size(); seat++) {
-                if (!roster.canLead(seat)) continue;
-                var player = roster.members().get(seat);
-                left = Math.min(left, player.getCentreX());
-                right = Math.max(right, player.getCentreX());
-                int otherY = y + relativeY(camera, player.getCentreY(), y);
-                top = Math.min(top, otherY);
-                bottom = Math.max(bottom, otherY);
-            }
-            // If the two extremes pull apart forever, the runner must still see the next obstacle.
-            int travel = Math.max(0, camera.getWidth() / 2 - 96);
-            x += Math.clamp((left + right) / 2 - x, -travel, travel);
-            y += Math.clamp((top + bottom) / 2 - y, -32, 32);
-        }
         state = new State(incumbent, candidate, age, direction, x, y, true);
     }
 

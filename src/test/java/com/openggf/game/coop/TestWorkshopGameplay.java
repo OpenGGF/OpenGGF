@@ -440,7 +440,7 @@ class TestWorkshopGameplay {
         }
         active.sort(null);
         var party = roster == null ? null : new CoopWorld.Snapshot(roster.seats(), roster.departed(), roster.controls(),
-                roster.captureRings(), roster.camera().capture(), roster.returns().capture(), roster.giftState());
+                roster.captureRings(), roster.camera().capture(), roster.returns().capture());
         var bodies = players.stream().map(p -> List.of(p.getCode(), TraceCharacterState.fromSprite(p),
                 p.getLogicalInputState(), p.getRingCount(), p.getInvulnerableFrames(), p.hasShield(),
                 p.getDead(), p.isCpuControlled())).toList();

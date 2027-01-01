@@ -511,7 +511,7 @@ class TestEngineConfiguredHeadlessStartup {
         var oldTeam = System.getProperty("openggf.coop");
         try {
             var seat = new CoopSession.Seat("sonic", null);
-            var lobby = CoopSession.campaign(GameId.SCD, java.util.List.of(seat, seat), CoopLaunch.CameraRule.PACE, false);
+            var lobby = CoopSession.campaign(GameId.SCD, java.util.List.of(seat, seat), CoopLaunch.CameraRule.PACE);
             System.clearProperty("openggf.coop");
             visitCd(lobby, false, root, original);
             visitCd(lobby, true, root, original);

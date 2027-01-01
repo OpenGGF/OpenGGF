@@ -19,7 +19,7 @@ import java.util.Objects;
 
 /** Immutable campaign agreement. Seat order survives a departure. No paths, devices or loaded assets. */
 public record CoopSession(int version, GameId game, Start start, List<Seat> seats,
-                          CoopLaunch.CameraRule camera, boolean spareRing, WorldSettings settings) {
+                          CoopLaunch.CameraRule camera, WorldSettings settings) {
     public static final int VERSION = 1;
 
     public record Start(int zone, int act, String contentDigest) {
@@ -77,13 +77,13 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
         if (seats.size() < 2 || seats.size() > 4) throw new IllegalArgumentException("Expected two to four seats");
     }
 
-    public static CoopSession campaign(GameId game, List<Seat> seats, CoopLaunch.CameraRule camera, boolean spareRing) {
-        return campaign(game, Start.BEGINNING, seats, camera, spareRing);
+    public static CoopSession campaign(GameId game, List<Seat> seats, CoopLaunch.CameraRule camera) {
+        return campaign(game, Start.BEGINNING, seats, camera);
     }
 
     public static CoopSession campaign(GameId game, Start start, List<Seat> seats,
-                                       CoopLaunch.CameraRule camera, boolean spareRing) {
-        return new CoopSession(VERSION, game, start, seats, camera, spareRing, WorldSettings.STOCK);
+                                       CoopLaunch.CameraRule camera) {
+        return new CoopSession(VERSION, game, start, seats, camera, WorldSettings.STOCK);
     }
 
     public GameplayLaunchTeam team() {

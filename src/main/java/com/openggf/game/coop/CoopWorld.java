@@ -22,7 +22,7 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
 
     CoopWorld(CoopSession launch) {
         session = launch;
-        roster = new CoopRoster(launch.team(), launch.camera(), launch.spareRing());
+        roster = new CoopRoster(launch.team(), launch.camera());
         hud = new CoopHud(roster);
     }
 
@@ -55,7 +55,6 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
             case FULL_LEVEL_ASSEMBLY, FULL_RESTART -> {
                 CoopLeadership.advance(gameplay, roster, true);
                 roster.resetControls();
-                roster.restoreGifts(CoopSpareRings.State.EMPTY);
             }
             case SEAMLESS_HANDOFF, CHECKPOINT_RESTORE -> CoopLeadership.advance(gameplay, roster, true);
             case DECODE_ONLY, PREVIEW -> { }
@@ -82,14 +81,13 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
     }
 
     record Snapshot(List<CoopRoster.Seat> seats, int departed, CoopRoster.Controls controls,
-                    List<Integer> banks, CoopCamera.State view, CoopReturns.State returns,
-                    CoopSpareRings.State gifts) { }
+                    List<Integer> banks, CoopCamera.State view, CoopReturns.State returns) { }
 
     @Override public RewindSnapshottable<?> rewindAdapter() { return this; }
     @Override public String key() { return "shared-screen"; }
     @Override public Snapshot capture() {
         return new Snapshot(roster.seats(), roster.departed(), roster.controls(), roster.captureRings(),
-                roster.camera().capture(), roster.returns().capture(), roster.giftState());
+                roster.camera().capture(), roster.returns().capture());
     }
     @Override public void restore(Snapshot snapshot) {
         if (!snapshot.seats().equals(roster.seats())) throw new IllegalStateException("Co-op roster changed");
@@ -98,7 +96,6 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
         roster.restoreRings(snapshot.banks());
         roster.camera().restore(snapshot.view());
         roster.returns().restore(snapshot.returns());
-        roster.restoreGifts(snapshot.gifts());
     }
 
     @Override public void failedAssembly(LevelLoadCause cause) { }

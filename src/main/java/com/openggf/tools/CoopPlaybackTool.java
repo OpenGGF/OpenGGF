@@ -23,7 +23,7 @@ import java.util.Locale;
 
 /**
  * Shared-screen #1750. Compare cameras on the same uninterrupted campaign inputs.
- * Arguments: media, movie, output dir, width, PACE|P1|GROUP, comma-separated team,
+ * Arguments: media, movie, output dir, width, PACE|P1, comma-separated team,
  * optionally EDGE|NATIVE, pictures (1-based ranges or -), live|normal, zone and act (0-based).
  * A movie row is a repeat count then a hexadecimal held mask per player, in seat order.
  * Negative counts hold rewind in live mode. Only the normal game loop writes gameplay state.
@@ -43,7 +43,7 @@ public final class CoopPlaybackTool {
         var names = List.of(args[5].split(",", -1));
         var party = names.stream().map(CharacterKey::parsePersisted).toList();
         var team = new GameplayLaunchTeam(party.getFirst(), party.subList(1, party.size()));
-        var launch = new CoopLaunch(team, rule, Boolean.getBoolean("openggf.coop.spareRing"));
+        var launch = new CoopLaunch(team, rule);
         String view = args.length > 6 ? args[6] : "EDGE";
         var pictures = pictures(args.length > 7 ? args[7] : "-");
         boolean live = args.length > 8 && args[8].equals("live");

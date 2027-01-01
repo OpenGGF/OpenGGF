@@ -31,7 +31,7 @@ public record WorkshopParty(GameId game, List<CharacterRecipe> seats) {
     }
 
     public CoopSession selection(boolean dressed) {
-        return CoopSession.campaign(game, cast(dressed), CoopLaunch.CameraRule.PACE, false);
+        return CoopSession.campaign(game, cast(dressed), CoopLaunch.CameraRule.PACE);
     }
 
     public GameModule decorate(GameModule base) { return decorate(base, true); }

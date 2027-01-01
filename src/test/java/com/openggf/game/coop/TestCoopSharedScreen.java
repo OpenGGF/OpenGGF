@@ -101,7 +101,7 @@ class TestCoopSharedScreen {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "sonic", "off", null, null, null);
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.SONIC));
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.GROUP)::decorate);
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
             session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
             var roster = CoopRoster.from(GameServices.level().getWorldSession());
             var one = session.player();
@@ -136,31 +136,17 @@ class TestCoopSharedScreen {
     }
 
     @Test
-    void optInSpareRedirectsOneFieldRingPerFriendUntilAnotherCheckpoint() throws Exception {
+    void playersKeepTheirOwnRingsAndShareTheExtraLifeThreshold() throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "sonic,sonic,sonic", "off", null, null, null);
         var sonic = CharacterKey.SONIC;
         var team = new GameplayLaunchTeam(sonic, List.of(sonic, sonic, sonic));
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.P1, true)::decorate);
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.P1)::decorate);
             session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
             for (int i = 0; i < 10; i++) step(session, CoopInputFrame.NEUTRAL);
             var level = GameServices.level();
             var roster = CoopRoster.from(level.getWorldSession());
-            var rings = level.getCurrentLevel().getRings();
-            for (int i = 0; i < 4; i++) {
-                assertTrue(level.getRingManager().collectPlacedRing(rings.get(i), session.player(), i));
-            }
-            assertEquals(List.of(1, 1, 1, 1), roster.members().stream().map(p -> p.getRingCount()).toList());
-            assertEquals(4, level.getLevelGamestate().getRings());
-            roster.members().get(1).setRingCount(0);
-            assertTrue(level.getRingManager().collectPlacedRing(rings.get(4), session.player(), 4));
-            assertEquals(0, roster.members().get(1).getRingCount());
-            assertEquals(2, session.player().getRingCount());
-            level.getCheckpointState().restoreStarPostActivationMark(1);
-            assertTrue(level.getRingManager().collectPlacedRing(rings.get(5), session.player(), 5));
-            assertEquals(1, roster.members().get(1).getRingCount());
-            assertEquals(2, session.player().getRingCount());
-
+            for (var member : roster.members()) member.setRingCount(1);
             int lives = GameServices.gameState().getLives();
             session.player().setRingCount(96);
             assertEquals(99, level.getLevelGamestate().getRings());
