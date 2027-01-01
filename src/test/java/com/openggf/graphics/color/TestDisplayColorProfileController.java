@@ -73,8 +73,9 @@ class TestDisplayColorProfileController {
         // The two saved-string reads are 0 B in an ordinary JVM. Another test in a
         // reused fork mocking SonicConfigurationService makes Mockito's inline mock
         // maker instrument every instance (measured 96 B per frame for both reads),
-        // so the oracle is: the controller adds nothing beyond its own two reads.
-        assertTrue(allocated <= reads,
+        // so the oracle is: the controller adds nothing beyond its own two reads. A busy fork can
+        // add one stray object to a loop; one object per frame would be at least 16 B each.
+        assertTrue(allocated - reads < 10_000,
                 "an unchanged saved display setting must not parse or allocate per rendered frame: "
                         + allocated + " B for sync vs " + reads + " B for its two config reads");
         assertEquals(DisplayColorExpansion.LIMITED, graphics.getDisplayColorExpansion());

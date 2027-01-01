@@ -10,8 +10,10 @@ import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.sonic1.objects.Sonic1BreakableWallObjectInstance;
 import com.openggf.game.sonic1.objects.Sonic1SpikeObjectInstance;
+import com.openggf.game.sonic1.objects.Sonic1SpikedPoleHelixObjectInstance;
 import com.openggf.game.sonic1.objects.badniks.Sonic1MotobugBadnikInstance;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
+import com.openggf.game.sonic2.objects.SlidingSpikeObjectInstance;
 import com.openggf.game.sonic2.objects.SpikeObjectInstance;
 import com.openggf.game.sonic2.objects.SpikyBlockObjectInstance;
 import com.openggf.game.sonic2.objects.SpikyBlockSpikeInstance;
@@ -25,6 +27,7 @@ import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.game.soniccd.timetravel.CdTimeWarp;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.StubObjectServices;
 import com.openggf.mods.run.RunHandle;
 import com.openggf.mods.run.RunHost;
 import com.openggf.mods.run.RunInput;
@@ -40,6 +43,8 @@ import com.openggf.sprites.playable.Sonic;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.file.Files;
 import java.util.List;
@@ -85,6 +90,44 @@ class TestHostedPlayerBoost extends BossRushSceneFixture {
         boost.endStep();
         driver.setRolling(false);
         assertFalse(boost.request(driver), "a free fall is not a rolling jump");
+    }
+
+    static List<AbstractObjectInstance> linkedSpikes() {
+        return List.of(
+                new Sonic1SpikedPoleHelixObjectInstance(new ObjectSpawn(
+                        160, 96, Sonic1ObjectIds.SPIKED_POLE_HELIX, 6, 0, false, 96)),
+                new SlidingSpikeObjectInstance(new ObjectSpawn(
+                        160, 96, Sonic2ObjectIds.SLIDING_SPIKE, 6, 0, false, 96), "SlidingSpike"));
+    }
+
+    @ParameterizedTest @MethodSource("linkedSpikes")
+    void rewindingABrokenSpikeRestoresItsSlotAndLinks(AbstractObjectInstance owner) {
+        var objects = new StubObjectServices().withIsolatedObjectManager().objectManager();
+        objects.addDynamicObject(owner);
+        owner.update(1, null);
+        var slots = objects.occupiedDynamicSlotIds();
+        var rewind = objects.rewindSnapshottable();
+        var intact = rewind.capture();
+        var driver = new Sonic("sonic", (short) 160, (short) 96);
+        driver.setAir(false);
+        var boost = new HostedPlayerBoost();
+        int ownerSlot = owner.getSlotIndex();
+        for (int pass = 0; pass < 2; pass++) {
+            var spike = objects.getActiveObjects().stream().map(AbstractObjectInstance.class::cast)
+                    .filter(o -> o.getSlotIndex() != ownerSlot).findFirst().orElseThrow();
+            int slot = spike.getSlotIndex();
+            assertTrue(boost.request(driver));
+            boost.beginStep(0);
+            assertTrue(HostedPlayerBoost.breakSpikes(driver, spike));
+            boost.endStep();
+            assertTrue(spike.isDestroyed());
+            objects.removeDynamicObject(spike);
+            assertEquals(-1, objects.objectIdInSlot(slot));
+            assertEquals(slots.size() - 1, objects.getActiveObjects().size());
+            rewind.capture();
+            rewind.restore(intact);
+            assertEquals(slots, objects.occupiedDynamicSlotIds());
+        }
     }
 
     @Test void aFastCoastCanOpenTheCameraBoundaryButCannotShatterSpikes() {

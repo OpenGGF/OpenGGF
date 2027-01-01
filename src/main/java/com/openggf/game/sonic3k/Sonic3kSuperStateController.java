@@ -3,6 +3,8 @@ package com.openggf.game.sonic3k;
 import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.CrossGameFeatureInternalAccess;
+import com.openggf.game.LevelEventRewindResolver;
+import com.openggf.game.internal.NativeGameModuleLineage;
 import com.openggf.game.internal.NativeSuperReversionPolicy;
 import com.openggf.game.internal.PoweredSpindashReleaseProfile;
 import com.openggf.game.GameServices;
@@ -306,7 +308,10 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         LevelManager level = player.currentLevelManagerIfAvailable();
         var sprites = GameServices.spritesOrNull();
         if (level != null && level.getCurrentLevel() != null
-                && level.getGameModule() instanceof Sonic3kGameModule
+                && level.getGameModule() != null
+                // The player tick must still run the fade if a mod replaces the level events.
+                && LevelEventRewindResolver.resolve(level.getGameModule().getLevelEventProvider(),
+                        level.getCurrentZone()) instanceof Sonic3kLevelEventManager
                 && level.getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animation
                 && sprites != null && sprites.getMainPlayable() == player) {
             return animation;
@@ -829,7 +834,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         // Slot 96 is outside AllocateObject's pool (sonic3k.constants.asm:310-321).
         // Process_Sprites (sonic3k.asm:36005-36032) reaches it in the same pass.
         LevelManager level = player.currentLevelManagerIfAvailable();
-        if (level == null || !(level.getGameModule() instanceof Sonic3kGameModule)
+        if (level == null || !(NativeGameModuleLineage.root(level.getGameModule()) instanceof Sonic3kGameModule)
                 || GameServices.sprites().getMainPlayable() != player) {
             return true;
         }
