@@ -12,6 +12,7 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.GameplayInputFilter;
 import com.openggf.game.HardwareBoundaryDispatch;
 import com.openggf.game.NoOpBonusStageProvider;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.RuntimeArtCoordinator;
 import com.openggf.game.animation.AnimatedTileChannelGraph;
@@ -1187,7 +1188,8 @@ public final class GameplayModeContext implements ModeContext {
         if (provider == null) {
             return;
         }
-        if (provider instanceof com.openggf.game.rewind.RewindSnapshottable<?> snap) {
+        if (ObjectArtOverlayProvider.owner(provider)
+                instanceof com.openggf.game.rewind.RewindSnapshottable<?> snap) {
             rewindRegistry.deregister(snap.key());
             rewindRegistry.register(snap);
         }
