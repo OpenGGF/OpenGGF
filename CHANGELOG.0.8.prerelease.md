@@ -16,6 +16,10 @@ under the matching area heading; see the
   and custom teams. His borrowed lives icon in **Sonic 2** no longer
   uses Sonic’s blues in Aquatic Ruin.
 
+- In the first release of **Sonic 1** (REV00), a strip of sky no longer
+  appears below the water when the camera is high in **Green Hill**.
+  Thanks to Avery for reporting this!
+
 - **Sonic 1** plays its ending music again. If you finish with fewer than six
   Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
   hands. Thanks to Jayden for reporting both bugs!
