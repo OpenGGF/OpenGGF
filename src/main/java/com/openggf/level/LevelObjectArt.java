@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.level.metadata.ObjectArtPreviewSource;
 import com.openggf.level.objects.ObjectSpawn;
@@ -32,7 +33,8 @@ public final class LevelObjectArt {
     /** Explicit project-library loading only. Never called by drawing or ordinary editor snapshots. */
     public static Level authoringLibrary(Level source, ObjectArtProvider provider) throws IOException {
         if (!catalogue(source).nativeLibrary()
-                || !(provider instanceof ObjectArtPreviewSource extra)) return source;
+                || !(ObjectArtOverlayProvider.owner(provider)
+                        instanceof ObjectArtPreviewSource extra)) return source;
         Level detached = extra.editorAssetLibrary(source);
         if (detached != source) publish(detached, provider);
         return detached;
@@ -64,8 +66,10 @@ public final class LevelObjectArt {
             if (sheet != null) sources.put(key, sheet);
         }
         Map<Integer, Palette> palettes = Map.of();
-        if (provider instanceof ObjectArtPreviewSource extra) {
-            sources.putAll(extra.editorPreviewSheets(level));
+        if (ObjectArtOverlayProvider.owner(provider) instanceof ObjectArtPreviewSource extra) {
+            extra.editorPreviewSheets(level).forEach((key, sheet) -> {
+                if (!ObjectArtOverlayProvider.overrides(provider, key)) sources.put(key, sheet);
+            });
             palettes = Map.copyOf(extra.editorPreviewPalettes(level));
         }
         var snapshots = new LinkedHashMap<String, SheetSnapshot>();
