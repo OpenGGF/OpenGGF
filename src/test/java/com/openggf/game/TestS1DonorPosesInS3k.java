@@ -280,6 +280,15 @@ class TestS1DonorPosesInS3k {
                     assertEquals(raw, PlayableSpriteInternalAccess.drawnMappingFrame(player));
                 }
             }
+            if (donor.equals("s1")) assertEquals("s1", player.getSpriteRenderer().headProfileId());
+            player.setAnimationId(Sonic2AnimationIds.HANG2);
+            player.getAnimationManager().publishPreviousAnimationId(player.getAnimationId());
+            player.setObjectControlled(true);
+            player.addRings(10);
+            int held = PlayableSpriteInternalAccess.drawnMappingFrame(player);
+            player.applyHurtIgnoringIFrames(player.getCentreX() - 32, false);
+            assertTrue(player.isHurt());
+            assertEquals(held, PlayableSpriteInternalAccess.drawnMappingFrame(player));
         }
     }
 

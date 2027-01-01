@@ -26,7 +26,9 @@ under the matching area heading; see the
 
 - Borrow Sonic from **Sonic 1** or **Sonic CD** in **Sonic 2** and he now
   hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
-  Thanks to Ralsei peluche for spotting this!
+  He stays upright when he takes a hit, too. Thanks to Ralsei peluche
+  for spotting this! Sonic from **Sonic 1** also keeps his **Big Head**
+  on the rest of his poses in **Sonic 2**.
 
 - Rewinding just after destroying a Buzzer in **Sonic 2** keeps its flame
   until the explosion clears. Star Pointer’s spikes in **Sonic 3 & Knuckles**

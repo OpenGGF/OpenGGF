@@ -228,9 +228,14 @@ final class PlayableSpriteRuntimeServices {
                         return requestedFrame;
                 }
                 var frames = PlayerResidentBanks.presentationArt(renderer).mappingFrames();
+                if (!UprightHangArt.hasScriptedGrip(frames)) return requestedFrame;
+                // A hit changes the animation before the object releases its grip.
+                // The mapping still belongs to the script that published it this tick.
                 int animation = sprite.getAnimationId();
-                if (!UprightHangArt.hasScriptedGrip(frames)
-                                || animation != donation.resolveDonatedAnimation(CanonicalAnimation.HANG2)
+                if (sprite.isHurt() && sprite.isObjectControlled() && sprite.getAnimationManager() != null) {
+                        animation = sprite.getAnimationManager().captureRewindState().lastAnimationId();
+                }
+                if (animation != donation.resolveDonatedAnimation(CanonicalAnimation.HANG2)
                                 || animation == donation.resolveDonatedAnimation(CanonicalAnimation.HANG)) {
                         return requestedFrame;
                 }

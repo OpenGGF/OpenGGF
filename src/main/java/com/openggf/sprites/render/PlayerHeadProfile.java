@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -30,10 +31,11 @@ public final class PlayerHeadProfile {
     private static final FrameHead UNKNOWN = new FrameHead(Kind.UNSUPPORTED, 0, 0, Set.of(), List.of(),
             "This art/pose has no reviewed head mask; stock pixels retained");
     private static final List<PlayerHeadProfile> STOCK = loadAll();
-    private final String id, fingerprint;
+    private final String id;
+    private final Set<String> fingerprints;
     private final List<FrameHead> frames;
-    private PlayerHeadProfile(String id, String fingerprint, List<FrameHead> frames) {
-        this.id = id; this.fingerprint = fingerprint; this.frames = List.copyOf(frames);
+    private PlayerHeadProfile(String id, Set<String> fingerprints, List<FrameHead> frames) {
+        this.id = id; this.fingerprints = Set.copyOf(fingerprints); this.frames = List.copyOf(frames);
     }
     public String id() { return id; }
     public int frameCount() { return frames.size(); }
@@ -41,11 +43,11 @@ public final class PlayerHeadProfile {
     public static FrameHead unsupported() { return UNKNOWN; }
     public static PlayerHeadProfile resolve(SpriteArtSet art) {
         String identity = fingerprint(art);
-        return STOCK.stream().filter(p -> p.fingerprint.equals(identity)).findFirst().orElse(null);
+        return STOCK.stream().filter(p -> p.fingerprints.contains(identity)).findFirst().orElse(null);
     }
     public static PlayerHeadProfile resolve(com.openggf.level.render.SpriteSheet<?> art) {
         String identity=fingerprint(art);
-        return STOCK.stream().filter(p->p.fingerprint.equals(identity)).findFirst().orElse(null);
+        return STOCK.stream().filter(p->p.fingerprints.contains(identity)).findFirst().orElse(null);
     }
     /** Object identity follows actual mapped ROM pixels, excluding unrelated shared-bank slots. */
     public static String fingerprint(com.openggf.level.render.SpriteSheet<?> art) {
@@ -141,11 +143,11 @@ public final class PlayerHeadProfile {
         try (var stream = PlayerHeadProfile.class.getResourceAsStream(resource)) {
             if (stream == null) throw new IllegalStateException("Missing head metadata " + resource);
             var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
-            String fingerprint = null;
+            Set<String> fingerprints = new HashSet<>();
             List<FrameHead> frames = new ArrayList<>();
             for (String line; (line = reader.readLine()) != null;) {
                 line = line.strip(); if (line.isEmpty() || line.startsWith("#")) continue;
-                if (line.startsWith("fingerprint=")) { fingerprint = line.substring(12); continue; }
+                if (line.startsWith("fingerprint=")) { fingerprints.add(line.substring(12)); continue; }
                 String[] fields = line.split("\\s+", 6);
                 int frame = Integer.parseInt(fields[0], 16);
                 if (frame != frames.size()) throw new IllegalStateException("Non-contiguous head frame " + line);
@@ -170,8 +172,8 @@ public final class PlayerHeadProfile {
                         Integer.parseInt(fields[3]), head.pieces(), head.polygon(), foreground);
                 frames.add(new FrameHead(kind, mask, "Reviewed ROM head"));
             }
-            if (fingerprint == null || frames.isEmpty()) throw new IllegalStateException("Invalid head profile " + id);
-            return new PlayerHeadProfile(id, fingerprint, frames);
+            if (fingerprints.isEmpty() || frames.isEmpty()) throw new IllegalStateException("Invalid head profile " + id);
+            return new PlayerHeadProfile(id, fingerprints, frames);
         } catch (java.io.IOException failure) { throw new IllegalStateException("Head metadata unavailable", failure); }
     }
     private static com.openggf.graphics.SpritePresentation.MaskRegion region(String pieceIds, String contour) {
