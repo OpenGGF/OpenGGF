@@ -1,11 +1,14 @@
 package com.openggf.game.internal;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameDataSource;
 import com.openggf.game.GameModule;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Function;
 
 /**
  * A stock game hosted from user media other than a cartridge ROM (Sonic CD's disc image). The
@@ -41,10 +44,13 @@ public interface HostedGameMedia {
         NOT_THIS_GAME
     }
 
-    /** Lower scan order wins among ready images of this game. An explicit selection stands alone. */
-    record Inspection(MediaKind kind, String detail, int scanOrder) {
+    /**
+     * Lower scan order wins the game slot. A module may also name a library key for a usable
+     * release, so setup can remember the other images independently of the player's game choice.
+     */
+    record Inspection(MediaKind kind, String detail, int scanOrder, SonicConfiguration libraryKey) {
         public Inspection(MediaKind kind, String detail) {
-            this(kind, detail, 0);
+            this(kind, detail, 0, null);
         }
 
         public Inspection {
@@ -58,6 +64,11 @@ public interface HostedGameMedia {
 
     /** Inspects one candidate file; never throws for a missing, foreign or damaged image. */
     default Inspection inspect(Path file) { return new Inspection(MediaKind.NOT_THIS_GAME, ""); }
+
+    /** Soundtrack choices identified in the player's library, using the pending Files settings. */
+    default List<String> soundtrackChoices(Function<SonicConfiguration, String> settings) {
+        return List.of();
+    }
 
     /** The game's full name, for the master title's header. */
     String displayName();

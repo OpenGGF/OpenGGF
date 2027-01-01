@@ -46744,5 +46744,101 @@
       "sourceHash": "ce86466010ea3cb9e3bdd0294ce31ba3db537b24b826ea2d5c118ddd3b5645d5",
       "reviewed": false
     }
+  },
+  "settings.key.audio_sonic_cd_soundtrack.label": "Sonic CD का संगीत",
+  "@settings.key.audio_sonic_cd_soundtrack.label": {
+    "x-openggf": {
+      "sourceHash": "9b8f022b731a77ac97426af29239d6183ea38cb703487f0b89dd9d50a3d7ef94",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.audio_sonic_cd_soundtrack.help": "संगीत की डिस्क चुनें। वह न मिले तो गेम की डिस्क का संगीत बजेगा।",
+  "@settings.key.audio_sonic_cd_soundtrack.help": {
+    "x-openggf": {
+      "sourceHash": "1f14f6739ae3536cafd8d3599ead48b5af245ca0cb8c49e6ec6b09f038925fa2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.GAME": "गेम की डिस्क",
+  "@settings.value.GAME": {
+    "x-openggf": {
+      "sourceHash": "02ca83454e1fe8b43baaf2cb912fcf2884b40cd4399dbe59017afc89b466aa07",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.USA": "अमेरिका",
+  "@settings.value.USA": {
+    "x-openggf": {
+      "sourceHash": "0f1e33ef38e6874f6b7d60f191a50875b9477fb32bc01518cbf13ebc4330fdad",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_usa.label": "Sonic CD (अमेरिका)",
+  "@settings.key.hub_sonic_cd_usa.label": {
+    "x-openggf": {
+      "sourceHash": "69154ec46c9aa8e65d608e2c77e1b4055a23cd41eb4fd3c49466f641e5987dc9",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_usa.help": "सेटअप में मिली Sonic CD डिस्क (अमेरिका)",
+  "@settings.key.hub_sonic_cd_usa.help": {
+    "x-openggf": {
+      "sourceHash": "96d389a5f279d048655a83fe4b1b39278805fcc309acf9b00918f2154e9ea041",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.JAPAN": "जापान",
+  "@settings.value.JAPAN": {
+    "x-openggf": {
+      "sourceHash": "cd6a69a80ebdabdb6d5d88fce880f56bf9d54a0307e4a4cf48bebaca8d80516b",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_japan.label": "Sonic CD (जापान)",
+  "@settings.key.hub_sonic_cd_japan.label": {
+    "x-openggf": {
+      "sourceHash": "458a85cb89c71e77f4bf63558aa184cd0bd2ae387281b3a91d55914a7d3f79f5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_japan.help": "सेटअप में मिली Sonic CD डिस्क (जापान)",
+  "@settings.key.hub_sonic_cd_japan.help": {
+    "x-openggf": {
+      "sourceHash": "683cb6f478f739d2d608d6ba9c8bbb0ee2973d438b23aaef7b11ca1b302229d0",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.EUROPE": "यूरोप",
+  "@settings.value.EUROPE": {
+    "x-openggf": {
+      "sourceHash": "44fff135c90a436491ea80730ef33b395683d4369c71cf750b64fd5c089fd7e5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_europe.label": "Sonic CD (यूरोप)",
+  "@settings.key.hub_sonic_cd_europe.label": {
+    "x-openggf": {
+      "sourceHash": "a948929bc5cb60237c4a8d8062c09a8b8e96ff09035e1791c014f868db87ef0e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_europe.help": "सेटअप में मिली Sonic CD डिस्क (यूरोप)",
+  "@settings.key.hub_sonic_cd_europe.help": {
+    "x-openggf": {
+      "sourceHash": "1a6a414fd016c29800bf9d78427added2e20a05ae70d85f96872695f811b238f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
   }
 }

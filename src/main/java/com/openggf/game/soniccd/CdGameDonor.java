@@ -8,7 +8,6 @@ import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.DonorCapabilities;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.internal.HostedGameDonor;
-import com.openggf.game.internal.MediaCheckProgress;
 import com.openggf.game.soniccd.audio.CdFmSmpsLoader;
 import com.openggf.game.soniccd.audio.CdFmSoundAssets;
 import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
@@ -37,7 +36,7 @@ final class CdGameDonor implements HostedGameDonor.Source {
     }
 
     static com.openggf.game.internal.DonorLifeArt.Portrait portrait(SonicConfigurationService config) throws IOException {
-        try (var disc = new CdHostedMedia().openForPlayer(config, MediaCheckProgress.NONE)) {
+        try (var disc = new CdHostedMedia().openPlayerAssets(config)) {
             var image = new CdStageLoader(disc).readStage(ART_SOURCE);
             var palette = CdPlayerArt.normalPalette(image, image.entry());
             int icons = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(image).lifeIconArt();
@@ -49,7 +48,7 @@ final class CdGameDonor implements HostedGameDonor.Source {
 
     @Override
     public HostedGameDonor load(SonicConfigurationService config) throws IOException {
-        try (var disc = new CdHostedMedia().openForPlayer(config, MediaCheckProgress.NONE)) {
+        try (var disc = new CdHostedMedia().openPlayerAssets(config)) {
             var image = new CdStageLoader(disc).readStage(ART_SOURCE);
             var entry = image.entry();
             var art = CdPlayerArt.loadForDonation(image, entry);

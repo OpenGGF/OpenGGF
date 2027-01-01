@@ -95,6 +95,9 @@ public final class EngineSettingsScreen {
     private MenuTextEditor textEditor;
     private final MenuGamePicker gamePicker = new MenuGamePicker();
     private MenuLoadTask<Map<SonicConfiguration, String>> gameFiles;
+    private MenuLoadTask<List<String>> soundtrackScan;
+    private List<String> soundtracks = List.of();
+    private int soundtrackStep;
     private MenuDetailsScreen details;
     private InputHandler lastInput;
     private MenuContentFrame frame = MenuContentFrame.fit(320);
@@ -225,6 +228,8 @@ public final class EngineSettingsScreen {
 
     void close() {
         gamePicker.cancel();
+        if (soundtrackScan != null) soundtrackScan.cancel();
+        soundtrackScan = null;
         if (gameFiles != null) gameFiles.cancel();
         gameFiles = null;
         cancelDisplayTrial();
@@ -244,10 +249,18 @@ public final class EngineSettingsScreen {
         if (!refreshPresentation()) return;
         ticks++;
         focusTicks++;
-        if (gameFiles == null && messageTicks > 0 && --messageTicks == 0) message = null;
+        if (gameFiles == null && soundtrackScan == null && messageTicks > 0 && --messageTicks == 0) message = null;
         lastInput = input;
         MenuInput.Pointer localPointer = frame.local(pointer);
         if (gamePicker.active()) return;
+        if (soundtrackScan != null) {
+            if (MenuInput.back(input) || localPointer.rightPressed()) {
+                soundtrackScan.cancel();
+                soundtrackScan = null;
+                message = null;
+            } else if (soundtrackScan.done()) finishSoundtrackScan();
+            return;
+        }
         if (gameFiles != null) {
             if (gameFiles.done()) finishGameFiles();
             else if (MenuInput.back(input) || localPointer.rightPressed()) {
@@ -397,6 +410,10 @@ public final class EngineSettingsScreen {
         if ((MenuInput.left(input) || MenuInput.right(input) || MenuInput.accept(input)) && refuseUnavailable()) return;
         try {
             if (MenuInput.left(input) || MenuInput.right(input)) {
+                if (selected() == SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK) {
+                    scanSoundtracks(MenuInput.left(input) ? -1 : 1);
+                    return;
+                }
                 String before = draft.text(selected());
                 draft.step(selected(), MenuInput.left(input) ? -1 : 1);
                 if (!before.equals(draft.text(selected()))) MenuFeedback.emit(NAVIGATE);
@@ -408,6 +425,10 @@ public final class EngineSettingsScreen {
 
     private void openEditor() {
         MenuFeedback.emit(CONFIRM);
+        if (selected() == SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK) {
+            scanSoundtracks(0);
+            return;
+        }
         if (selected() == SonicConfiguration.UI_LANGUAGE) {
             languagePicker = new LanguagePickerScreen(draft.text(selected()),
                     tag -> draft.set(SonicConfiguration.UI_LANGUAGE, tag));
@@ -1037,7 +1058,42 @@ public final class EngineSettingsScreen {
         }
     }
 
+    /** Scan only on a picker request. Keep the list stable while the player navigates it. */
+    private void scanSoundtracks(int step) {
+        var settings = draft.textSnapshot();
+        soundtrackStep = step;
+        flash(UiMessages.text("menu.onboarding.looking_for_your_games"));
+        soundtrackScan = new MenuLoadTask<>(() ->
+                GameModuleRegistry.hostedMedia(GameId.SCD).soundtrackChoices(settings::get));
+    }
+
+    private void finishSoundtrackScan() {
+        message = null;
+        try {
+            soundtracks = soundtrackScan.result();
+            rowLayout = null;
+            if (selected() != SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK) return;
+            int current = Math.max(0, soundtracks.indexOf(draft.text(selected())));
+            if (soundtrackStep == 0) {
+                choosing = true;
+                choice = current;
+            } else {
+                String next = soundtracks.get(Math.floorMod(current + soundtrackStep, soundtracks.size()));
+                if (!next.equals(draft.text(selected()))) MenuFeedback.emit(NAVIGATE);
+                draft.set(selected(), next);
+            }
+        } catch (ExecutionException failure) {
+            flash(UiMessages.text("menu.onboarding.could_not_read_this_folder"));
+            MenuFeedback.emit(ERROR);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        } finally {
+            soundtrackScan = null;
+        }
+    }
+
     private List<String> options() {
+        if (selected() == SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK) return soundtracks;
         if (selected() == SonicConfiguration.REWIND_BUDGET_SCOPE || selected() == SonicConfiguration.REWIND_BUDGET_SECONDS)
             return EngineSettingsDraft.rewindOptions(selected());
         if (selected() == SonicConfiguration.FPS) {
@@ -1642,6 +1698,10 @@ public final class EngineSettingsScreen {
         if (key == SonicConfiguration.ROMS_DIRECTORY && MenuGamePicker.importsCopies())
             return UiMessages.text("menu.onboarding.scan_a_folder");
         String value = valueLabels.get(key);
+        if (key == SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK && !soundtracks.isEmpty()
+                && !soundtracks.contains(draft.text(key))) {
+            return value + " → " + EngineSettingLabels.value(key, "GAME");
+        }
         return value == null || value.isEmpty() ? UiMessages.text("settings.screen.none") : value;
     }
 
@@ -1889,6 +1949,10 @@ public final class EngineSettingsScreen {
             MenuChrome.header(font, width, pageLabel(EngineSettingLabels.label(selected()), width - 90),
                     UiMessages.text("settings.screen.choose_caps"));
             List<String> values = options();
+            String currentValue = draft.text(selected());
+            if (selected() == SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK && !values.contains(currentValue)) {
+                currentValue = "GAME";
+            }
             String defaultText = String.valueOf(config.getDefaultValue(selected()));
             OptionRows rows = optionRows(values.size() + 1);
             for (int i = rows.first(); i < rows.end(); i++) {
@@ -1898,7 +1962,7 @@ public final class EngineSettingsScreen {
                 else if (TouchMenuFooter.labelsOnly()) MenuChrome.panel(font, 9, rows.y(i), width - 18, rows.pitch() - 2);
                 String label = i == values.size() ? UiMessages.text("settings.screen.restore_default") : EngineSettingLabels.value(selected(), values.get(i));
                 boolean nonDefault = i < values.size() && !values.get(i).equals(defaultText);
-                boolean current = i < values.size() && values.get(i).equals(draft.text(selected()));
+                boolean current = i < values.size() && values.get(i).equals(currentValue);
                 if (current) MenuChrome.fill(font, 14, y + 3, 3, 3, MenuChrome.CYAN);
                 // Option rows share the light face used by the parent Settings form.
                 MenuChrome.compact(font, MenuStyle.fit(label, width - 40, MenuStyle.COMPACT),

@@ -173,7 +173,7 @@ campaign behavior. See [ROM discovery](../../../CONFIGURATION.md#rom-files).
 
 **Development preview in 0.9.** Sonic CD plays the Japanese, European and
 USA retail releases. The engine reads the game programs, graphics, movies
-and soundtrack from your disc. It handles backup RAM without a BIOS image.
+and, by default, music from your disc. It handles backup RAM without a BIOS image.
 All three releases use the same save in `soniccd/slot0.json`.
 
 The European disc runs at 50 Hz (PAL). The Japanese and USA discs run at
@@ -220,6 +220,20 @@ one release, setup and automatic discovery prefer the USA disc, then the
 other supported releases. Within each group, CUE sheets come before CHDs,
 then paths sort alphabetically. An explicit choice takes priority. If that
 file fails a check, the engine reports the error and leaves the other discs alone.
+
+To play one release with another's music, add both discs in Setup. You can
+keep the current game when Setup asks about replacing it. In **Settings →
+Sound → Sonic CD soundtrack**, choose a release and save. **Game disc**
+follows the disc you play. The other choices come from the releases
+OpenGGF finds, with one choice per release even if you have both formats.
+If the music disc goes missing or fails its check, the game still starts
+with its own music. Your choice takes effect again when the disc is available
+on a later launch.
+
+This changes the CD tracks, including the hub theme, stages and Sound Test.
+The Past uses the same music on all three discs. Movies keep their own
+sound so the music stays in time with the picture. The game disc still
+determines the rules and speed.
 
 The first time you play, OpenGGF checks all 35 tracks against the matching
 release (Redump 1632 for Japan, 8302 for Europe and 29188 for the USA).

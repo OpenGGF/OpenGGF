@@ -1,5 +1,11 @@
 package com.openggf.game.soniccd;
 
+import com.openggf.configuration.FrameRateResolver;
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.GameId;
+import com.openggf.game.launch.HostedMediaLaunch;
+import com.openggf.game.soniccd.audio.CdCddaPlayer;
 import com.openggf.game.soniccd.audio.CdFmSoundAssets;
 import com.openggf.game.soniccd.audio.CdSubCpuAudio;
 import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
@@ -15,6 +21,7 @@ import com.openggf.game.soniccd.media.CdR3PcmSource;
 import com.openggf.game.soniccd.media.CdR4PcmSource;
 import com.openggf.game.soniccd.media.CdSystemProgramSource;
 import com.openggf.game.soniccd.media.CdTimeWarpPrograms;
+import com.openggf.game.soniccd.media.SyntheticProgramDisc;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.program.CdProgramData;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
@@ -26,8 +33,14 @@ import com.openggf.game.soniccd.title.CdTitleAssets;
 import com.openggf.game.soniccd.title.CdTitleProgram;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -38,6 +51,115 @@ class TestCdRegionalMedia {
 
     private static CdDiscDataSource open(CdReleaseVariant variant) throws IOException {
         return (CdDiscDataSource) new CdHostedMedia().openMedia(CdTestMedia.disc(variant));
+    }
+
+    @Test
+    void soundtrackFollowsTheChosenDiscWithoutChangingTheGame(@TempDir Path directory) throws Exception {
+        Path root = CdTestMedia.mediaRoot();
+        var paths = new EnumMap<CdReleaseVariant, Path>(CdReleaseVariant.class);
+        for (var release : CdReleaseVariant.values()) paths.put(release, CdTestMedia.disc(release));
+        var config = SonicConfigurationService.createStandalone(directory);
+        var media = new CdHostedMedia();
+        try (var ignored = CdTestMedia.withoutDiscProperties()) {
+            config.setSessionOverride(SonicConfiguration.ROMS_DIRECTORY, root.toString());
+            for (var entry : paths.entrySet()) {
+                var game = entry.getKey();
+                config.setSessionOverride(SonicConfiguration.SONIC_CD_DISC, entry.getValue().toString());
+                config.setSessionOverride(SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK, "GAME");
+                try (var reference = media.openConfiguredMedia(config)) {
+                    assertEquals(game, reference.soundtrackVariant());
+                    for (var other : paths.entrySet()) {
+                        var music = other.getKey();
+                        if (music == game) continue;
+                        config.setSessionOverride(SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK, music.name());
+                        var progress = new ArrayList<Double>();
+                        try (var launch = new HostedMediaLaunch();
+                             var original = CdDiscDataSource.open(other.getValue())) {
+                            var opened = launch.open(GameId.SCD, config, directory.resolve("saves"), progress::add);
+                            var pair = (CdDiscDataSource) opened.source();
+                            assertEquals(game == CdReleaseVariant.EUROPE ? 50 : 60, FrameRateResolver.simulation(config));
+                            assertEquals(1.0, progress.getLast());
+                            assertEquals(1, java.util.Collections.frequency(progress, 1.0));
+                            assertEquals(progress.stream().sorted().toList(), progress);
+                            assertEquals(reference.identity(), pair.identity());
+                            assertEquals(game, pair.variant());
+                            assertEquals(music, pair.soundtrackVariant());
+                            assertEquals(reference.stageEntryFingerprint(CdStagePayload.R11A),
+                                    pair.stageEntryFingerprint(CdStagePayload.R11A));
+                            assertEquals(reference.assets().entry(CdNativeFile.GOODENDSTM),
+                                    pair.assets().entry(CdNativeFile.GOODENDSTM));
+                            assertArrayEquals(reference.readFile(CdNativeFile.R1PCM), pair.readFile(CdNativeFile.R1PCM));
+                            checkTimeAttackAndAudio(pair, game, music);
+                            checkSoundtrack(pair, original);
+                        }
+                        assertFalse(config.hasSessionOverride(SonicConfiguration.REGION));
+                    }
+                }
+            }
+
+            // A matching header alone cannot supply music. Losing the optional disc must not
+            // block a valid launch, nor may it silently reconfigure the player's preference.
+            config.setSessionOverride(SonicConfiguration.SONIC_CD_DISC, paths.get(CdReleaseVariant.USA).toString());
+            config.setSessionOverride(SonicConfiguration.ROMS_DIRECTORY, directory.toString());
+            config.setSessionOverride(SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK, "JAPAN");
+            Path image = SyntheticProgramDisc.write(directory.resolve("fake"), CdReleaseVariant.JAPAN);
+            try (var fallback = media.openConfiguredMedia(config)) {
+                assertEquals(CdReleaseVariant.USA, fallback.soundtrackVariant());
+            }
+            Files.delete(image);
+            try (var fallback = media.openConfiguredMedia(config)) {
+                assertEquals(CdReleaseVariant.USA, fallback.soundtrackVariant());
+                assertEquals("JAPAN", config.getString(SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK));
+            }
+        }
+    }
+
+    private static void checkSoundtrack(CdDiscDataSource pair, CdDiscDataSource original) throws IOException {
+        var tracks = pair.audioTracks();
+        for (int track = 2; track <= 35; track++) {
+            long frames = original.assets().audioTrackFrames(track);
+            assertEquals(frames, tracks.programFrames(track));
+            assertTrue(Arrays.equals(original.assets().readAudioFrames(track, frames / 2, 1),
+                    tracks.readFrames(track, frames / 2, 1)), "Wrong disc for track " + track);
+        }
+        // Compare the actual mixer with the selected disc alone. Seek through the release-specific
+        // loop or stop point, then repeat the same output from the rewind snapshot.
+        var player = new SonicCdAudioProfile(() -> pair).subCpuAudio();
+        player.bindOutputRate(44_100);
+        var reference = new SonicCdAudioProfile(() -> original).subCpuAudio();
+        reference.bindOutputRate(44_100);
+        for (String name : List.of("SCMD_R1AMUS", "SCMD_RESULTMUS", "SCMD_ENDINGMUST")) {
+            int command = CdSubCpuAudio.commandId(name);
+            assertTrue(player.submit(command));
+            var play = player.state().cdda();
+            long end = original.assets().audioTrackFrames(play.track()) * 588;
+            var middle = new CdSubCpuAudio.State(new CdCddaPlayer.State(play.track(), play.repeat(),
+                    false, end / 2, 0, play.volume(), play.master(), play.fadeVolume(), false), 0);
+            reference.restore(middle);
+            player.restore(middle);
+            var expected = new short[512];
+            var actual = new short[512];
+            reference.render(expected, 256);
+            player.render(actual, 256);
+            assertFalse(Arrays.equals(new short[512], expected), name);
+            assertArrayEquals(expected, actual, name);
+            var nearEnd = new CdCddaPlayer.State(play.track(), play.repeat(), false, end - 100, 0,
+                    play.volume(), play.master(), play.fadeVolume(), false);
+            var snapshot = new CdSubCpuAudio.State(nearEnd, 0);
+            player.restore(snapshot);
+            player.submit(CdSubCpuAudio.commandId("SCMD_PAUSECDA"));
+            player.render(new short[512], 256);
+            assertEquals(nearEnd.position(), player.state().cdda().position());
+            player.submit(CdSubCpuAudio.commandId("SCMD_UNPAUSECDA"));
+            var first = new short[512];
+            player.render(first, 256);
+            assertEquals(play.repeat() ? 156 : 0, player.state().cdda().position());
+            assertEquals(play.repeat() ? play.track() : 0, player.state().cdda().track());
+            player.restore(snapshot);
+            var replay = new short[512];
+            player.render(replay, 256);
+            assertArrayEquals(first, replay);
+        }
     }
 
     @Test
@@ -61,7 +183,7 @@ class TestCdRegionalMedia {
                     assertEquals(region, CdWarpAssets.fromPrograms(CdTimeWarpPrograms.fromPrograms(disc.assets()))
                             .source().variant());
                     assertArrayEquals(initial, CdSaveRecord.decode(CdBackupRamAssets.initialRecord(disc)).encode());
-                    checkTimeAttackAndAudio(disc, region);
+                    checkTimeAttackAndAudio(disc, region, region);
                     var data = new CdProgramData(disc);
                     assertEquals(70, CdStageSelection.read(data).stream().flatMap(row -> row.stage().stream()).distinct().count());
                     var loader = new CdStageLoader(disc);
@@ -112,7 +234,8 @@ class TestCdRegionalMedia {
         }
     }
 
-    private static void checkTimeAttackAndAudio(CdDiscDataSource disc, CdReleaseVariant region) throws IOException {
+    private static void checkTimeAttackAndAudio(CdDiscDataSource disc, CdReleaseVariant region,
+                                                CdReleaseVariant soundtrack) throws IOException {
         var player = new SonicCdAudioProfile(() -> disc);
         assertEquals(region, CdFmSoundAssets.fromPrograms(disc.assets()).source().variant());
         assertEquals(region == CdReleaseVariant.EUROPE ? 53_203_424 : 53_693_175,
@@ -130,7 +253,9 @@ class TestCdRegionalMedia {
             var program = menu.program();
             for (int n = 0; n < 120; n++) program.frame(0);
             assertTrue(program.screen().display(), "Time Attack must finish loading its regional graphics");
-            assertEquals(List.of(CdTimeAttackProgram.AudioRequest.TIME_ATTACK_MUSIC), program.drainAudio());
+            assertEquals(List.of(soundtrack == CdReleaseVariant.USA
+                    ? CdTimeAttackProgram.AudioRequest.DA_GARDEN_MUSIC
+                    : CdTimeAttackProgram.AudioRequest.TIME_ATTACK_MUSIC), program.drainAudio());
         } finally {
             menu.reset();
         }

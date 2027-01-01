@@ -469,6 +469,22 @@ and slow-motion rewind plays back lower and stretched in time.
 
 </details>
 
+## How do I play Sonic CD with another disc’s music?
+
+Add both releases in [disc setup](game-status.md#disc-setup). Set the game
+in **Settings → Files → Sonic CD disc** and the music in **Settings → Sound →
+Sonic CD soundtrack**. Save, then start Sonic CD. For example, choose the
+USA game disc and **Japan** for the music. The equivalent music setting is
+
+```yaml
+audio:
+  sonicCdSoundtrack: JAPAN
+```
+
+**Game disc** (`GAME`) is the default. If the music disc is unavailable,
+the game uses its own music. The opening and ending movies always keep
+their original sound.
+
 ## How do I mute audio?
 
 ```yaml

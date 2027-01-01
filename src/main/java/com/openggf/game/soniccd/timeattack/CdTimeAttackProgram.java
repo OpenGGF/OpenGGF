@@ -98,14 +98,15 @@ public final class CdTimeAttackProgram {
     private int exitLevel = -1;
     private final List<AudioRequest> audio = new ArrayList<>();
 
-    public CdTimeAttackProgram(CdTimeAttackAssets assets, Saves saves, Host host) {
+    public CdTimeAttackProgram(CdTimeAttackAssets assets, CdReleaseVariant soundtrack, Saves saves, Host host) {
         this.assets = assets;
         this.saves = saves;
         this.host = host;
         this.image = assets.image();
         this.imageBase = assets.origin();
         this.fiber = new CdProgramFiber(this::start);
-        audio.add(assets.variant() == CdReleaseVariant.USA
+        // SPCmd_LoadTimeAttack (SPX.asm:1349-1356) varies the cue, not the track catalogue.
+        audio.add(soundtrack == CdReleaseVariant.USA
                 ? AudioRequest.DA_GARDEN_MUSIC : AudioRequest.TIME_ATTACK_MUSIC);
     }
 

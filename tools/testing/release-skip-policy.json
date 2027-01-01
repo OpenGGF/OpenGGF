@@ -13,6 +13,13 @@
   },
   "rules": [
     {
+      "match": "com.openggf.game.soniccd.TestCdRegionalMedia#soundtrackFollowsTheChosenDiscWithoutChangingTheGame(Path)",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",
+      "allowed_when_absent": "soniccd_media",
+      "note": "Compares all six cross-region soundtrack choices against the three complete retail discs."
+    },
+    {
       "match": "com.openggf.game.soniccd.TestCdRegionalMedia#regionalStagesAndDemosUseTheOpenedProgramEvenWithAnotherDiscOpen",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/game/soniccd/CdTestMedia.java:52",

@@ -84,6 +84,7 @@ input:
 audio:
   hubMusicEnabled: false   # Loop music from the selected game in the hub
   hubMusicVolume: 20   # Hub theme volume, 0 to 100 percent
+  sonicCdSoundtrack: "GAME"   # GAME follows the game disc. USA, JAPAN and EUROPE use another disc's music if available.
   enabled: true   # Enable music and SFX
   musicVolume: 100   # Music volume, 0 to 100 percent; 0 keeps sound effects without music
   sfxVolume: 100   # Sound-effect volume, 0 to 100 percent
@@ -101,6 +102,9 @@ multiplayer:
 # Hub navigation history (managed by OpenGGF)
 hub:
   lastGame: "s2"
+  sonicCdUsa: ""   # Disc paths remembered by Setup for Sonic CD music
+  sonicCdJapan: ""
+  sonicCdEurope: ""
   dismissedNotices: ""   # Support notices hidden with Don't show again (game:stage)
   continueS1Character: ""
   continueS1Zone: -1

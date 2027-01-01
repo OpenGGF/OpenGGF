@@ -807,6 +807,14 @@ public enum SonicConfiguration {
 	DISPLAY_INPUT_VISUALISER,
 
 	/** Let the games shelf show the OpenGGF screensaver after a minute without input. */
-	@EngineOnly DISPLAY_HUB_SCREENSAVER;
+	@EngineOnly DISPLAY_HUB_SCREENSAVER,
+
+	/** GAME follows the played disc. An explicit release selects its CD audio only. */
+	@EngineOnly AUDIO_SONIC_CD_SOUNDTRACK,
+
+	/** Setup remembers one image per soundtrack even across separate imports. */
+	@EngineOnly HUB_SONIC_CD_USA,
+	@EngineOnly HUB_SONIC_CD_JAPAN,
+	@EngineOnly HUB_SONIC_CD_EUROPE;
 
 }

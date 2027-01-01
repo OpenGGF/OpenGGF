@@ -45,6 +45,9 @@ public final class CdCddaPlayer {
 
         /** Raw little-endian stereo s16 frames from INDEX 01. */
         byte[] readFrames(int track, long firstFrame, int count) throws IOException;
+
+        /** An optional second disc failed mid-stream. Return true only on the switch back. */
+        default boolean fallBackToGame() { return false; }
     }
 
     /** Immutable transport state; track 0 is idle. */
@@ -124,22 +127,33 @@ public final class CdCddaPlayer {
         long total = source.programFrames(s.track()) * SAMPLES_PER_FRAME;
         double faderStep = FADE_UNITS_PER_SECOND / outputRate;
         int track = s.track();
-        for (int i = 0; i < stereoFrames; i++) {
+        for (int i = 0; i < stereoFrames;) {
             if (position >= total) {
                 if (!s.repeat()) {
                     state = new State(0, false, false, 0, 0, s.volume(), s.master(), fader, false);
                     return;
                 }
-                position -= total;
+                position %= total;
             }
             double gain = fader / FADER_FULL;
             // Linear interpolation from the 44.1 kHz disc clock to the output clock.
             long next = position + 1 < total ? position + 1 : s.repeat() ? 0 : position;
             double frac = (double) phase / outputRate;
-            int l0 = sample(track, position, 0);
-            int r0 = sample(track, position, 1);
-            int l1 = sample(track, next, 0);
-            int r1 = sample(track, next, 1);
+            int l0, r0, l1, r1;
+            try {
+                l0 = sample(track, position, 0);
+                r0 = sample(track, position, 1);
+                l1 = sample(track, next, 0);
+                r1 = sample(track, next, 1);
+            } catch (IOException failure) {
+                if (!source.fallBackToGame()) {
+                    throw new UncheckedIOException("CD audio track " + track + " read failed", failure);
+                }
+                // Retry this sample without mixing discs. The game track may have ended already.
+                chunkTrack = -1;
+                total = source.programFrames(track) * SAMPLES_PER_FRAME;
+                continue;
+            }
             double l = l0 + (l1 - l0) * frac;
             double r = r0 + (r1 - r0) * frac;
             target[i * 2] = clamp(target[i * 2] + (int) Math.round(l * gain));
@@ -151,23 +165,20 @@ public final class CdCddaPlayer {
             phase += SOURCE_RATE;
             position += phase / outputRate;
             phase %= outputRate;
+            i++;
         }
         state = new State(track, s.repeat(), false, position, phase, s.volume(), s.master(), fader, fading);
     }
 
-    private int sample(int track, long position, int channel) {
+    private int sample(int track, long position, int channel) throws IOException {
         if (track != chunkTrack || position < chunkFirstSample || position >= chunkFirstSample + chunkSamples) {
             long firstFrame = position / SAMPLES_PER_FRAME;
             int frames = (int) Math.min(CHUNK_FRAMES, source.programFrames(track) - firstFrame);
-            try {
-                byte[] raw = source.readFrames(track, firstFrame, frames);
-                chunkSamples = raw.length / 4;
-                if (chunk.length < chunkSamples * 2) chunk = new short[chunkSamples * 2];
-                for (int k = 0; k < chunkSamples * 2; k++) {
-                    chunk[k] = (short) ((raw[k * 2] & 0xFF) | (raw[k * 2 + 1] << 8));
-                }
-            } catch (IOException e) {
-                throw new UncheckedIOException("CD audio track " + track + " read failed", e);
+            byte[] raw = source.readFrames(track, firstFrame, frames);
+            chunkSamples = raw.length / 4;
+            if (chunk.length < chunkSamples * 2) chunk = new short[chunkSamples * 2];
+            for (int k = 0; k < chunkSamples * 2; k++) {
+                chunk[k] = (short) ((raw[k * 2] & 0xFF) | (raw[k * 2 + 1] << 8));
             }
             chunkTrack = track;
             chunkFirstSample = firstFrame * SAMPLES_PER_FRAME;

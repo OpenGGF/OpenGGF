@@ -274,14 +274,7 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
 
     private CdCddaPlayer.TrackSource trackSource() {
         CdDiscDataSource current = disc.get();
-        if (current == null) return null;
-        var programs = current.assets();
-        return new CdCddaPlayer.TrackSource() {
-            @Override public long programFrames(int track) { return programs.audioTrackFrames(track); }
-            @Override public byte[] readFrames(int track, long firstFrame, int count) throws IOException {
-                return programs.readAudioFrames(track, firstFrame, count);
-            }
-        };
+        return current == null ? null : current.audioTracks();
     }
 
     private static int[][] loadStageMusic() {

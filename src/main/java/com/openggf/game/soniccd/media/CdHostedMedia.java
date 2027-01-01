@@ -18,6 +18,7 @@ import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.release.CdRetailRelease;
 import com.openggf.game.soniccd.release.CdRetailReleases;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.i18n.UiMessages;
 
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -80,6 +82,9 @@ public final class CdHostedMedia implements HostedGameMedia {
     @Override public boolean candidate(Path file) { return CdDiscLocator.candidate(file); }
 
     @Override public Inspection inspect(Path file) { return CdDiscLocator.inspect(file); }
+    @Override public List<String> soundtrackChoices(Function<SonicConfiguration, String> settings) {
+        return CdSoundtrack.choices(settings);
+    }
     @Override public String menuLabel() { return "Sonic CD"; }
 
     @Override
@@ -101,13 +106,11 @@ public final class CdHostedMedia implements HostedGameMedia {
     public CdDiscDataSource openConfiguredMedia(SonicConfigurationService config,
                                                 com.openggf.game.internal.MediaCheckProgress progress)
             throws IOException {
-        CdDiscLocator.Result found = CdDiscLocator.locate(config);
-        if (!found.found()) throw new IOException(found.detail());
-        return openVerified(found.disc().orElseThrow(), progress);
+        return CdSoundtrack.open(config, Optional.empty(), progress);
     }
 
     /**
-     * The player's own opens (the launch, the shelf's title preview and its menu music): a CHD whose
+     * The player's launch and the shelf's menu music. A CHD whose
      * passed check is on record and unchanged opens without hashing; anything else gets the full check.
      * A disc named by the test and tool properties, or a process without an interactive host, always
      * gets the full check.
@@ -116,11 +119,13 @@ public final class CdHostedMedia implements HostedGameMedia {
     public CdDiscDataSource openForPlayer(SonicConfigurationService config,
                                           com.openggf.game.internal.MediaCheckProgress progress)
             throws IOException {
-        CdDiscLocator.Result found = CdDiscLocator.locate(config);
-        if (!found.found()) throw new IOException(found.detail());
-        Optional<Path> record = playerCheckRecord();
-        if (record.isPresent() && propertyDisc().isPresent()) record = Optional.empty();
-        return openForPlayer(found.disc().orElseThrow(), record, progress);
+        return CdSoundtrack.open(config, playerCheckRecord(), progress);
+    }
+
+    /** Silent previews and donated art and effects only need the game disc. */
+    public CdDiscDataSource openPlayerAssets(SonicConfigurationService config) throws IOException {
+        return openForPlayer(configuredPath(config), playerCheckRecord(),
+                com.openggf.game.internal.MediaCheckProgress.NONE);
     }
 
     /** Once discovery has selected an image, keep its name on failures from either check. */
@@ -136,7 +141,9 @@ public final class CdHostedMedia implements HostedGameMedia {
 
     /** The machine-local record of a passed check, when an interactive host owns the storage. */
     private static Optional<Path> playerCheckRecord() {
-        if (com.openggf.platform.PlatformRuntime.host() == null) return Optional.empty();
+        if (com.openggf.platform.PlatformRuntime.host() == null
+                || !System.getProperty(MEDIA_ROOT_PROPERTY, "").isBlank()
+                || !System.getProperty(DISC_PATH_PROPERTY, "").isBlank()) return Optional.empty();
         return Optional.of(com.openggf.platform.PlatformRuntime.storage().machineState()
                 .resolve(PLAYER_CHECK_RECORD));
     }
@@ -164,7 +171,7 @@ public final class CdHostedMedia implements HostedGameMedia {
     @Override
     public Optional<com.openggf.game.preview.TitlePreviewProvider.Sequence> titlePreview(
             SonicConfigurationService config) throws IOException {
-        try (var source = openForPlayer(config, com.openggf.game.internal.MediaCheckProgress.NONE)) {
+        try (var source = openPlayerAssets(config)) {
             return Optional.of(com.openggf.game.soniccd.title.CdTitlePreview.load(source));
         }
     }

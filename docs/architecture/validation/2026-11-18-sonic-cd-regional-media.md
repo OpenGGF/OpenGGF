@@ -8,13 +8,13 @@ every track against `CdRetailReleases` and requires the data header to
 agree with the result. The existing [CHD check](../../guide/playing/game-status.md#disc-setup)
 can reuse a successful result for the same unchanged compressed image.
 
-| Release | Redump | Default play rate | Stage tables | Time Attack track |
+| Release | Redump | Default play rate | Stage tables | Default Time Attack track |
 | --- | --- | --- | --- | --- |
 | Japan | 1632 | 60 Hz | `jp-eu/` | 27 |
 | Europe | 8302 | 50 Hz | `jp-eu/` | 27 |
 | USA | 29188 | 60 Hz | Original USA tables | 33 |
 
-The selected image owns its identity, program offsets and audio. Opening
+The game disc owns the session identity, program offsets and clock. Opening
 a second disc for a preview or donor leaves the running game alone. A
 launch sets the play rate for the session and respects an existing session
 override. Closing it restores the previous setting. Native editor projects
@@ -73,8 +73,39 @@ assets from the selected disc at runtime.
   `23f3df846b228c8de5b55cb6503318f05df1a49c5bdfe282ceecf2502ce5bc99`.
   The European release clocks Timer B and the FM effects at the PAL
   rate. `TestSmpsHardwareFrameBudget` measures the synthesizer's master
-  clock after one second of output. CD audio and the PCM banks use the
-  selected image and their own playback rates.
+  clock after one second of output. CD audio and the PCM banks use their
+  own playback rates.
+
+## Selecting a second disc for music
+
+The game disc supplies all ISO files. An optional second retail disc supplies
+only the Red Book track lengths and samples. Its check has a separate
+`soniccd-soundtrack-check.json` record. The transport falls back to the game
+disc on a failed read, drops the old chunk and checks the new track length
+before resuming. No disc name or preference enters the game's replay identity.
+
+The 34 track numbers from `MusID_ProtoWarp` through `MusID_Ending`
+(`SPX.asm:2530-2597`) match the words at offset `0x1840` in each
+`SPX___.BIN`. The command catalogue therefore works for all three.
+`SPCmd_LoadTimeAttack` (`SPX.asm:1349-1356`) chooses a different cue
+by region. The Time Attack menu takes that choice from the music disc.
+The regular D.A. Garden command still plays track 33 on every release.
+Stage events such as the Stardust Speedway race still follow the game program.
+
+The movie player reads audio and pictures together from the game disc.
+The USA `OPN.STM` contains 6,843 sectors against 6,768 on Japan and Europe.
+The two USA endings each contain 18,618 sectors. The Japanese and European
+endings contain 16,500 for `BADEND.STM` and 16,650 for `GOODEND.STM`.
+Substituting PCM packets by index could put the end of the song about
+28 seconds away from the end of the picture. Sound Test plays the separate
+CD tracks 34 and 35 from the chosen music disc.
+
+`TestCdRegionalMedia.soundtrackFollowsTheChosenDiscWithoutChangingTheGame`
+checks all six pairings. It compares lengths and a frame from every track
+with the music disc, compares mixed samples, and checks pause, rewind,
+loop and end positions. The launch rate, stage fingerprint, FM clock and
+movie file still match the game disc. The same test exercises missing and
+altered media and checks that closing the game restores the previous rate.
 
 ## Coverage and limits
 

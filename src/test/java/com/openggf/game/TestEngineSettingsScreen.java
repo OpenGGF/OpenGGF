@@ -9,6 +9,8 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
 import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.CdReleaseVariant;
+import com.openggf.game.soniccd.media.SyntheticProgramDisc;
 import com.openggf.graphics.PixelFont;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
@@ -34,6 +36,57 @@ class TestEngineSettingsScreen {
     @TempDir Path directory;
 
     private static final int DISPLAY = 0, SOUND = 1, CONTROLS = 2, GAMEPLAY = 3, FILES = 4, CAPTURE = 5;
+
+    @Test
+    void soundtrackPickerAndSteppingUseOnlyDetectedDiscsAndSaveTheRelease() throws Exception {
+        try (var ignored = CdTestMedia.withoutDiscProperties()) {
+            Path folder = directory.resolve("discs");
+            Path usa = SyntheticProgramDisc.write(folder.resolve("a"), CdReleaseVariant.USA);
+            Path japan = SyntheticProgramDisc.write(folder.resolve("b"), CdReleaseVariant.JAPAN);
+            Fixture f = new Fixture(EngineSettingsScreen.Scope.MAIN, config -> {
+                config.setConfigValue(ROMS_DIRECTORY, folder.toString());
+                config.setConfigValue(SONIC_CD_DISC, usa.toString());
+            });
+            f.tab(SOUND);
+            f.focus(AUDIO_SONIC_CD_SOUNDTRACK);
+            assertTrue(f.texts().contains("Game disc"));
+            f.press(GLFW_KEY_ENTER);
+            f.awaitText("Japan");
+            assertTrue(f.texts().contains("USA"));
+            assertFalse(f.texts().contains("Europe"));
+            f.assertTextBounds(320);
+            f.assertTextBounds(400);
+            f.screen.update(f.input, new MenuInput.Pointer(24, f.line("USA").y() + 3, true, true, false, 0));
+            assertTrue(f.texts().contains("USA"));
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
+            f.awaitText("Japan");
+            assertEquals("GAME", f.config.getString(AUDIO_SONIC_CD_SOUNDTRACK));
+            f.press(GLFW_KEY_ESCAPE);
+            f.press(GLFW_KEY_ENTER);
+            var saved = SonicConfigurationService.createStandalone(directory);
+            assertEquals("JAPAN", saved.getString(AUDIO_SONIC_CD_SOUNDTRACK));
+            assertEquals(usa.toString(), saved.getString(SONIC_CD_DISC));
+
+            // An unavailable preference stays saved. The next scan reflects a returned disc.
+            Files.delete(japan.resolveSibling("audio12.bin"));
+            Fixture reopened = new Fixture();
+            reopened.tab(SOUND);
+            reopened.focus(AUDIO_SONIC_CD_SOUNDTRACK);
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.awaitText("USA");
+            assertFalse(reopened.texts().contains("Japan"));
+            reopened.press(GLFW_KEY_ESCAPE);
+            assertTrue(reopened.texts().contains("Japan → Game disc"), reopened.texts().toString());
+            reopened.assertTextBounds(320);
+            SyntheticProgramDisc.write(folder.resolve("b"), CdReleaseVariant.JAPAN);
+            reopened.press(GLFW_KEY_ENTER);
+            reopened.awaitText("USA");
+            assertTrue(reopened.texts().contains("Japan"));
+            reopened.press(GLFW_KEY_ESCAPE);
+            assertTrue(reopened.texts().contains("Japan"));
+            assertFalse(reopened.texts().contains("1 UNSAVED"));
+        }
+    }
 
     @Test
     void interpolationShortcutIsRebindableBesideTheColourProfileShortcut() {
@@ -1255,6 +1308,14 @@ class TestEngineSettingsScreen {
             pads = List.of(GamepadStateSource.DeviceState.connected(0, padName, state, 0, 0));
         }
         void frame() { input.refreshLogicalSnapshot(); screen.update(input); input.update(); }
+        void awaitText(String expected) throws Exception {
+            long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+            while (!texts().contains(expected) && System.nanoTime() < deadline) {
+                frame();
+                Thread.sleep(5);
+            }
+            assertTrue(texts().contains(expected), () -> "Expected " + expected + " in " + texts());
+        }
         List<String> descriptionLines() {
             texts();
             return font.lines.stream().filter(line -> line.y == 173 || line.y == 173 + MenuChrome.DESCRIPTION_PITCH).map(Line::text).toList();

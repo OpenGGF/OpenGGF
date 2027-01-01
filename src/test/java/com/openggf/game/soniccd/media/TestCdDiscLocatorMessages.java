@@ -54,8 +54,14 @@ class TestCdDiscLocatorMessages {
             assertEquals(japan, CdDiscLocator.locate(config).disc().orElseThrow());
             Path usa = SyntheticProgramDisc.write(dir.resolve("z"), CdReleaseVariant.USA);
             assertEquals(usa, CdDiscLocator.locate(config).disc().orElseThrow());
+            Path europe = SyntheticProgramDisc.write(dir.resolve("e"), CdReleaseVariant.EUROPE);
+            Path duplicate = SyntheticProgramDisc.write(dir.resolve("other"), CdReleaseVariant.JAPAN);
+            assertEquals(java.util.List.of(usa, japan, europe, duplicate),
+                    CdDiscLocator.locate(config).images().stream().map(CdDiscLocator.Image::path).toList());
             config.setSessionOverride(SonicConfiguration.SONIC_CD_DISC, japan.toString());
             assertEquals(japan, CdDiscLocator.locate(config).disc().orElseThrow());
+            assertEquals(java.util.List.of("GAME", "EUROPE", "JAPAN", "USA"),
+                    new CdHostedMedia().soundtrackChoices(config::getString));
             Files.delete(japan.resolveSibling("audio12.bin"));
             assertFalse(CdDiscLocator.locate(config).found());
         }

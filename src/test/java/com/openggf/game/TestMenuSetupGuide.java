@@ -604,6 +604,30 @@ class TestMenuSetupGuide {
                 "Keep current file is the default");
     }
 
+    @Test void keepingTheGameStillRemembersEachSoundtrackAcrossImports() throws Exception {
+        try (var ignored = CdTestMedia.withoutDiscProperties()) {
+            var config = config();
+            Path usa = SyntheticProgramDisc.write(dir.resolve("first"), CdReleaseVariant.USA);
+            Path jp = SyntheticProgramDisc.write(dir.resolve("second/jp"), CdReleaseVariant.JAPAN);
+            Path eu = SyntheticProgramDisc.write(dir.resolve("third/eu"), CdReleaseVariant.EUROPE);
+            var games = SetupGuideLibrary.games();
+            var guide = guide(config, new SetupGuideSession(false), false);
+            guide.acceptFindings(SetupGuideLibrary.locate(usa, games));
+            available.put("scd", usa);
+            var others = SetupGuideLibrary.findCopies(List.of(jp, eu), games, false);
+            guide.acceptFindings(others);
+            assertTrue(guide.promptOpen());
+            key(guide, keyboard(config), GLFW_KEY_ENTER);
+            var stored = saved();
+            assertEquals(usa.toString(), stored.getString(SonicConfiguration.SONIC_CD_DISC));
+            var media = new CdHostedMedia();
+            assertEquals(List.of("GAME", "EUROPE", "JAPAN", "USA"), media.soundtrackChoices(stored::getString));
+            java.nio.file.Files.delete(jp.resolveSibling("audio12.bin"));
+            assertEquals(List.of("GAME", "EUROPE", "USA"), media.soundtrackChoices(stored::getString));
+            assertEquals(usa, media.configuredPath(stored));
+        }
+    }
+
     @Test void problemDiscsShowTheirKindAndDoNotBlockTheOtherGames() throws Exception {
         available.put("s2", dir.resolve("s2.gen"));
         var config = config();
@@ -996,6 +1020,27 @@ class TestMenuSetupGuide {
             assertTrue(guide.promptOpen());
             key(guide, input, GLFW_KEY_ENTER);
             assertEquals(europe.toString(), saved().getString(cd.key()), "Keep the selected disc by default");
+        }
+
+        @Test void replacingTheGameKeepsThePreviousDiscForMusicAndChecksTheReleaseAgain() throws Exception {
+            Path original = SyntheticProgramDisc.write(dir.resolve("old"), CdReleaseVariant.EUROPE);
+            Path replacement = SyntheticProgramDisc.write(dir.resolve("new"), CdReleaseVariant.JAPAN);
+            config.setConfigValue(cd.key(), original.toString());
+            open();
+            guide.acceptFindings(SetupGuideLibrary.locate(replacement, SetupGuideLibrary.games()));
+            assertTrue(guide.promptOpen());
+            SyntheticProgramDisc.write(replacement.getParent(), CdReleaseVariant.USA);
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(original.toString(), config.getString(cd.key()));
+            assertEquals(0, libraryChanges);
+
+            guide.acceptFindings(SetupGuideLibrary.locate(replacement, SetupGuideLibrary.games()));
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            var stored = saved();
+            assertEquals(replacement.toString(), stored.getString(cd.key()));
+            assertEquals(List.of("GAME", "EUROPE", "USA"), new CdHostedMedia().soundtrackChoices(stored::getString));
         }
 
         @ParameterizedTest
