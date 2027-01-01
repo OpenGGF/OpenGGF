@@ -128,6 +128,14 @@ public final class CoopRoster {
     public List<AbstractPlayableSprite> partners() { return partners; }
 
     public int slotOf(Object actor) {
+    /** Per-player contacts run in seat order. Timers and object updates remain per object. */
+    public void forEachActive(java.util.function.Consumer<AbstractPlayableSprite> visit) {
+        for (int i = 0; i < members.size(); i++) {
+            var player = members.get(i);
+            if (!player.getDead() && !returns.at(i).away()) visit.accept(player);
+        }
+    }
+
         for (int i = 0; i < members.size(); i++) if (members.get(i) == actor) return i;
         return -1;
     }

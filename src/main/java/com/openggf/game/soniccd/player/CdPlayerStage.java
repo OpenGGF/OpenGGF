@@ -325,17 +325,35 @@ public final class CdPlayerStage implements PlayerStageRoutines {
             int hold = (flags.playerCtrlHold >> 8) & 0xFF;
             int mask = hold & 0x0F;                                        // up, down, left, right
             if ((hold & 0x70) != 0) mask |= AbstractPlayableSprite.INPUT_JUMP;   // A, B or C
-            player.setControlLocked(true);
             // playerCtrlHold is the held byte, playerCtrlTap the pressed byte; the ROM's forced
             // writes set both (Level/_Objects/Level End/Main.asm:501, 831-834).
             int pressed = (flags.playerCtrlHold & 0x70) != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0;
-            PlayableSpriteInternalAccess.setForcedInputMasks(player, mask, pressed);
+            setStageLock(player, true, mask, pressed);
             lockedPlayer = player;
         } else if (lockedPlayer == player) {
-            player.setControlLocked(false);
+            setStageLock(player, false, 0, 0);
+            lockedPlayer = null;
+        }
+    }
+
+    // The title and the forced end walk control the whole picture. A partner
+    // cannot leave the starting grid while the title card still holds P1.
+    private static void setStageLock(AbstractPlayableSprite primary, boolean locked, int mask, int pressed) {
+        setActorLock(primary, locked, mask, pressed);
+        var level = primary.currentLevelManagerIfAvailable();
+        var coop = level == null ? null : com.openggf.game.coop.CoopRoster.from(level.getWorldSession());
+        if (coop == null) return;
+        for (var partner : coop.partners()) {
+            if (!coop.returning(partner)) setActorLock(partner, locked, mask, pressed);
+        }
+    }
+
+    private static void setActorLock(AbstractPlayableSprite player, boolean locked, int mask, int pressed) {
+        player.setControlLocked(locked);
+        if (locked) PlayableSpriteInternalAccess.setForcedInputMasks(player, mask, pressed);
+        else {
             player.clearForcedInputMask();
             player.clearLogicalInputState();
-            lockedPlayer = null;
         }
     }
 

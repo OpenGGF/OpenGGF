@@ -23,16 +23,49 @@ class TestCoopCdContact {
     @RegisterExtension
     static final CdTestDisc DISC = new CdTestDisc();
 
+    private static final GameplayCaptureSession.Settings SETTINGS =
+            new GameplayCaptureSession.Settings(320, "sonic", "sonic", "off", null, null, null);
+
+    private static CoopRoster boot(GameplayCaptureSession game) throws Exception {
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.SONIC));
+        game.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+        game.boot(DISC.borrow(), new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(CdStagePayload.R11A),
+                SonicCdZoneRegistry.actIndex(CdStagePayload.R11A), SETTINGS);
+        return CoopRoster.from(GameServices.level().getWorldSession());
+    }
+
+    @Test
+    void titleHoldsBothPlayersAndTheBoosterLaunchesEachOnContact() throws Exception {
+        try (var game = new GameplayCaptureSession(SETTINGS)) {
+            var players = boot(game).members();
+            var first = players.getFirst();
+            var second = players.getLast();
+            var run = new CoopInputFrame(8, 8, 0, 0);
+            TestCoopSharedScreen.step(game, run);
+            assertTrue(first.isControlLocked());
+            int start = second.getCentreX();
+            for (int n = 0; n < 200 && first.isControlLocked(); n++) {
+                assertTrue(second.isControlLocked());
+                assertEquals(start, second.getCentreX());
+                TestCoopSharedScreen.step(game, run);
+            }
+            assertFalse(second.isControlLocked());
+            int p1 = -1, p2 = -1;
+            for (int n = 0; n < 450 && (p1 < 0 || p2 < 0); n++) {
+                TestCoopSharedScreen.step(game, run);
+                if (p1 < 0 && first.getYSpeed() == -0xC00) p1 = n;
+                if (p2 < 0 && second.getYSpeed() == -0xC00) p2 = n;
+            }
+            assertTrue(p1 >= 0 && p2 >= 0, "both players should launch up the ramp");
+            assertNotEquals(p1, p2, "a shared trigger would launch both on the same tick");
+        }
+    }
+
     @Test
     void onlyThePartnerWhoLandsOnSpikesGetsHurtAndSpillsRings() throws Exception {
-        var settings = new GameplayCaptureSession.Settings(320, "sonic", "sonic", "off", null, null, null);
-        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.SONIC));
-        try (var game = new GameplayCaptureSession(settings)) {
-            game.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
-            game.boot(DISC.borrow(), new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(CdStagePayload.R11A),
-                    SonicCdZoneRegistry.actIndex(CdStagePayload.R11A), settings);
-            var roster = CoopRoster.from(GameServices.level().getWorldSession());
-            for (int i = 0; i < 45; i++) TestCoopSharedScreen.step(game, CoopInputFrame.NEUTRAL);
+        try (var game = new GameplayCaptureSession(SETTINGS)) {
+            var roster = boot(game);
+            for (int i = 0; i < 160; i++) TestCoopSharedScreen.step(game, CoopInputFrame.NEUTRAL);
             var first = game.player();
             var second = roster.members().get(1);
             first.setRingCount(5);

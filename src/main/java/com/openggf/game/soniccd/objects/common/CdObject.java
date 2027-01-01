@@ -371,11 +371,7 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
             visitor.accept(primary, anyVerticalContact(batch));
             return;
         }
-        for (var player : coop.members()) {
-            if (!player.getDead() && !coop.returning(player)) {
-                visitor.accept(player, verticalContact(batch.perPlayer().get(player)));
-            }
-        }
+        coop.forEachActive(player -> visitor.accept(player, verticalContact(batch.perPlayer().get(player))));
     }
 
     private com.openggf.game.solid.SolidCheckpointBatch solidBatch(
