@@ -77,7 +77,7 @@ public final class TouchControlsRenderer {
             float menuOpacity = context.compactPad() || look != Look.CLASSIC ? opacity : 1f;
             switch (context.primary) {
                 case JUMP -> drawControl(font, look, jump, appearance.jump(), MenuChrome.Icon.UP,
-                        Math.max(1, jump.radius() / 12), opacity);
+                        Math.max(1, jump.radius() / (look == Look.OUTLINE ? 8 : 12)), opacity);
                 case OK -> drawMenuAction(font, look, jump, MenuChrome.Icon.CHECK, true, appearance.jump(), menuOpacity);
                 case A -> drawLabel(font, look, jump, appearance.jump(), "A", MenuChrome.Icon.CHECK, opacity);
                 case ABC, SIX_BUTTONS -> {
@@ -96,12 +96,12 @@ public final class TouchControlsRenderer {
                         MenuChrome.Icon.PLAY, opacity);
             }
             Disc secondary = layout.pause();
-            int iconScale = layout.custom() ? Math.max(1, layout.rewind().radius() / 11) : 1;
+            int iconScale = layout.custom() ? Math.max(1, layout.rewind().radius() / 5) : 1;
             drawControl(font, look, layout.rewind(), appearance.rewind(), MenuChrome.Icon.REWIND, iconScale, opacity);
             // Pause wins hit testing. Paint it last too, including after a fold changes the spacing.
             switch (context.secondary) {
                 case PAUSE -> drawControl(font, look, secondary, appearance.secondary(), MenuChrome.Icon.PAUSE,
-                        layout.custom() ? Math.max(1, secondary.radius() / 11) : 1, opacity);
+                        layout.custom() ? Math.max(1, secondary.radius() / 5) : 1, opacity);
                 case BACK -> drawMenuAction(font, look, secondary, MenuChrome.Icon.LEFT, false, appearance.secondary(), menuOpacity);
                 case SKIP -> drawLabel(font, look, secondary, appearance.secondary(), UiMessages.text("touch.skip"), MenuChrome.Icon.RIGHT, opacity);
                 default -> { }
@@ -121,8 +121,11 @@ public final class TouchControlsRenderer {
         int x = disc.x(), y = disc.y(), r = disc.radius();
         switch (look) {
             case CLASSIC -> MenuChrome.disc(font, x, y, r, pressed, opacity);
-            case OUTLINE -> MenuChrome.disc(font, x, y, r, pressed ? MenuChrome.GOLD : MenuChrome.WHITE,
-                    opacity, MenuChrome.NAVY, pressed ? opacity * .7f : 0);
+            case OUTLINE -> {
+                MenuChrome.disc(font, x, y, r, MenuChrome.INK, opacity, MenuChrome.NAVY, 0);
+                MenuChrome.disc(font, x, y, r - 1, pressed ? MenuChrome.GOLD : MenuChrome.WHITE,
+                        opacity, MenuChrome.NAVY, pressed ? opacity * .7f : 0);
+            }
             case CONTRAST -> MenuChrome.disc(font, x, y, r, pressed ? MenuChrome.GOLD : MenuChrome.WHITE,
                     opacity, pressed ? MenuChrome.FOCUS_FILL : MenuChrome.INK, opacity);
         }
@@ -194,7 +197,12 @@ public final class TouchControlsRenderer {
     private static void drawControl(PixelFont font, Look look, Disc disc, boolean selected, MenuChrome.Icon glyph,
                                     int scale, float opacity) {
         disc(font, disc, selected, opacity, look);
-        if (disc.radius() >= 5) icon(font, glyph, disc.x(), disc.y(), selected, scale, opacity);
+        if (disc.radius() < 5) return;
+        if (look == Look.OUTLINE) {
+            int half = MenuChrome.ICON_SIZE * scale / 2;
+            MenuChrome.outlinedIcon(font, glyph, disc.x() - half, disc.y() - half,
+                    selected ? MenuChrome.GOLD : MenuChrome.WHITE, opacity, scale);
+        } else icon(font, glyph, disc.x(), disc.y(), selected, scale, opacity);
     }
 
     private static void icon(PixelFont font, MenuChrome.Icon glyph, int x, int y, boolean selected,

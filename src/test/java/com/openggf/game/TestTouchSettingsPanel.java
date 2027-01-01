@@ -3,6 +3,7 @@ package com.openggf.game;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
+import com.openggf.control.TouchControlContext;
 import com.openggf.control.TouchControls;
 import com.openggf.control.TouchLayout.Screen;
 import com.openggf.platform.HostWindow.Insets;
@@ -59,6 +60,44 @@ class TestTouchSettingsPanel {
                 assertTrue(disc.x() - disc.radius() >= screen.left());
                 assertTrue(disc.y() + disc.radius() <= screen.bottom());
                 assertTrue(disc.radius() >= screen.mm() * 4);
+            }
+        }
+    }
+
+    @Test
+    void layoutPresetsKeepTheChosenLookAndOpacity() {
+        var outlined = DEFAULT.preset(TouchProfile.Preset.MOBILE).nextOpacity();
+        for (var preset : new TouchProfile.Preset[]{TouchProfile.Preset.LARGE, TouchProfile.Preset.MIRROR}) {
+            var result = outlined.preset(preset);
+            assertEquals(40, result.opacity());
+            assertEquals(TouchProfile.Look.OUTLINE, result.profile().look());
+            assertTrue(result.profile().fixed());
+            assertEquals(TouchProfile.Look.CLASSIC, DEFAULT.preset(preset).profile().look());
+        }
+    }
+
+    @Test
+    void tabletCanGrabEveryControlFromTheEdgeNearestTheTools() {
+        var tablet = new Screen(1340, 800, 41, 1257, 800, new Insets(0, 0, 0, 20), 170 / 25.4);
+        var host = mock(PlatformHost.class);
+        when(host.touchPreferences()).thenReturn(DEFAULT);
+        for (var mode : new TouchControlContext[]{GAMEPLAY, SIX_BUTTON_GAMEPLAY, DEBUG_GAMEPLAY}) {
+            var layout = tablet.fit(mode, true, DEFAULT);
+            for (var button : Button.values()) {
+                var disc = layout.button(button);
+                if (disc == null || disc.radius() == 0) continue;
+                var panel = new TouchSettingsPanel(host);
+                panel.surface(tablet);
+                panel.activate(BUTTONS);
+                panel.activate(mode == GAMEPLAY ? SINGLE : mode == SIX_BUTTON_GAMEPLAY ? SIX : DEBUG);
+                int x = disc.x() + (disc.x() < layout.width() / 2 ? 1 : -1) * (disc.radius() - 1);
+                panel.touch(0, TouchAction.DOWN, x, disc.y());
+                panel.touch(0, TouchAction.UP, x, 100);
+                panel.activate(DONE);
+                verify(host).saveTouchPreferences(argThat(saved ->
+                        saved.profile().positions().keySet().equals(Set.of(button))
+                                && tablet.fit(mode, true, saved).button(button).y() == 100));
+                clearInvocations(host);
             }
         }
     }

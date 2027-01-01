@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.control.TouchControlContext;
+import com.openggf.control.TouchControls.Disc;
 import com.openggf.control.TouchControls.Layout;
 import com.openggf.control.TouchLayout.Screen;
 import com.openggf.game.TouchSettingsPanel.Action;
@@ -16,6 +17,11 @@ import static com.openggf.game.TouchSettingsPanel.Action.*;
 
 /** Shared measured targets for taps, directional focus and drawing. */
 final class TouchEditorTools {
+    enum Visibility { AUTO, OPEN, CLOSED }
+
+    private static final Button[] CONTROLS = Button.values();
+    private static final int MIN_WIDTH = 184;
+
     private record Key(Action action, int x, int y, int width, int height, int row) {
         int center() { return x + width / 2; }
     }
@@ -24,33 +30,25 @@ final class TouchEditorTools {
     private Screen screen;
     private Layout layout;
     private int left, top, width, pitch;
-    private int nameCenter, sizeCenter;
-    private boolean trying, hidden;
+    private int sizeCenter;
+    private Layout standard;
+    private boolean trying, hidden, buttons;
 
-    void arrange(Screen screen, Layout layout, Action tab, boolean trying, boolean hidden) {
+    boolean hidden() { return hidden; }
+
+    void arrange(Screen screen, Layout layout, Action tab, boolean trying, Visibility visibility,
+                 TouchControlContext mode) {
         this.screen = screen;
         this.layout = layout;
         this.trying = trying;
-        this.hidden = hidden;
+        buttons = tab == BUTTONS;
         width = Math.min(218, screen.right() - screen.left());
         left = (screen.right() + screen.left() - width) / 2;
-        // Shift the tool tray into the open lane between the resting controls when it fits.
-        var pad = layout.pad();
-        var jump = layout.jump();
-        int west = pad.x() < jump.x() ? pad.x() + pad.radius() : jump.x() + jump.radius();
-        int east = pad.x() < jump.x() ? jump.x() - jump.radius() : pad.x() - pad.radius();
-        if (layout.scene() != null) {
-            for (Button button : new Button[]{Button.B, Button.C, Button.X, Button.Y, Button.Z}) {
-                var disc = layout.button(button);
-                if (disc.radius() == 0) continue;
-                if (jump.x() > pad.x()) east = Math.min(east, disc.x() - disc.radius());
-                else west = Math.max(west, disc.x() + disc.radius());
-            }
-        }
-        if (east - west >= width + 6) left = Math.clamp(left, west + 3, east - width - 3);
         pitch = Math.min(30, (screen.bottom() - screen.top() - 24) / 5);
         top = screen.top() + Math.max(0, (screen.bottom() - screen.top() - height()) / 4);
         keys.clear();
+        // An explicit Tools tap can always open the tray, even over a crowded custom layout.
+        hidden = !trying && (visibility == Visibility.CLOSED || !findSpace() && visibility == Visibility.AUTO);
         if (trying || hidden) {
             // Keep an exit even with all controls moved into the middle of the screen.
             for (int y = screen.top(); y + pitch <= screen.bottom(); y += pitch) {
@@ -64,14 +62,17 @@ final class TouchEditorTools {
             return;
         }
         row(0, null, null, HIDE, TRY);
-        row(1, MOVE, STYLE, PRESETS);
+        row(1, MOVE, STYLE, PRESETS, BUTTONS);
         if (tab == MOVE) {
-            int start = keys.size();
-            row(2, PREVIOUS, null, null, NEXT, SMALLER, null, BIGGER);
-            nameCenter = (keys.get(start + 1).x + keys.get(start + 3).x) / 2;
-            sizeCenter = keys.get(start + 5).center();
-            int x = left + 4, y = top + 4 + 3 * pitch;
+            standard = screen.fit(mode, true, TouchPreferences.DEFAULT);
+            int x = left + 4, y = top + 4 + 2 * pitch;
             int step = (width - 6) / 7;
+            keys.add(new Key(NEXT, x, y, step * 4 - 2, pitch - 2, 2));
+            keys.add(new Key(SMALLER, x + step * 4, y, step - 2, pitch - 2, 2));
+            int plus = left + width - 4 - step;
+            sizeCenter = (x + step * 5 + plus) / 2;
+            keys.add(new Key(BIGGER, plus, y, step, pitch - 2, 2));
+            y += pitch;
             for (Action direction : new Action[]{LEFT, UP, DOWN, RIGHT}) {
                 keys.add(new Key(direction, x, y, step - 2, pitch - 2, 3));
                 x += step;
@@ -82,15 +83,43 @@ final class TouchEditorTools {
         } else if (tab == STYLE) {
             row(2, PAD, LOOK);
             row(3, OPACITY, VIBRATION);
+        } else if (tab == BUTTONS) {
+            row(3, SINGLE, SIX, DEBUG);
         } else {
             row(2, ORIGINAL, MIRROR);
             row(3, MOBILE, LARGE);
         }
-        row(4, MODE, UNDO, CANCEL, DONE);
+        row(4, UNDO, CANCEL, DONE);
+    }
+
+    // A scene can have six face buttons as well as Start. Fit between all visible
+    // targets, including their tap margins, and move below the top row if needed.
+    private boolean findSpace() {
+        int fullPitch = pitch;
+        for (; pitch >= 24; pitch -= 2) {
+            for (int y = screen.top(); y + height() <= screen.bottom(); y += 3) {
+                int west = screen.left(), east = screen.right();
+                for (Button button : CONTROLS) {
+                    var d = layout.button(button);
+                    if (d == null || d.radius() == 0) continue;
+                    int reach = d.radius() + layout.hitPadding() + 3;
+                    if (d.y() + reach <= y || d.y() - reach >= y + height()) continue;
+                    if (d.x() < left + width / 2) west = Math.max(west, d.x() + reach);
+                    else east = Math.min(east, d.x() - reach);
+                }
+                if (east - west < MIN_WIDTH) continue;
+                width = Math.min(width, east - west);
+                left = Math.clamp((screen.left() + screen.right() - width) / 2, west, east - width);
+                top = y;
+                return true;
+            }
+        }
+        pitch = fullPitch;
+        return false;
     }
 
     private boolean clear(int x, int y) {
-        for (Button b : Button.values()) {
+        for (Button b : CONTROLS) {
             var d = layout.button(b);
             if (d != null && d.radius() > 0 && Math.hypot(d.x() - Math.clamp(d.x(), x, x + 72),
                     d.y() - Math.clamp(d.y(), y, y + pitch)) <= d.radius() + layout.hitPadding()) return false;
@@ -105,7 +134,7 @@ final class TouchEditorTools {
             int x = left + 4 + i * (width - 6) / actions.length;
             int end = left + 4 + (i + 1) * (width - 6) / actions.length;
             keys.add(new Key(actions[i], x, top + 4 + row * pitch + (row == 4 ? 3 : 0),
-                    end - x - 2, pitch - 2, row));
+                    end - x - 2, pitch - 2, buttons && row > 2 ? row - 1 : row));
         }
     }
 
@@ -138,11 +167,10 @@ final class TouchEditorTools {
         return focus;
     }
 
-    void draw(PixelFont font, TouchPreferences draft, TouchControlContext mode, Button selected,
+    void draw(PixelFont font, Disc target, TouchPreferences draft, TouchControlContext mode, Button selected,
               Action tab, Action focus, boolean dragging, boolean canUndo, boolean overlap, boolean error) {
         font.beginMegaBatch();
         try {
-            var target = layout.button(selected);
             if (!trying) {
                 disc(font, target.x(), target.y(), target.radius(), GOLD, 1, GOLD, .12f);
             }
@@ -162,20 +190,23 @@ final class TouchEditorTools {
                 } else centered(font, title, left + width / 4, top + 3 + pitch / 2, WHITE);
                 if (tab == MOVE) {
                     int y = top + 3 + pitch * 2 + pitch / 2;
-                    centered(font, name(selected), nameCenter, y, WHITE);
-                    int diameter = (int) Math.round(2 * target.radius() / screen.mm());
-                    centered(font, UiMessages.text("settings.touch.editor.diameter",
-                            java.util.Map.of("value", Integer.toString(diameter))), sizeCenter, y, CYAN);
+                    int radius = standard.button(selected).radius();
+                    centered(font, percent(Math.round(100f * target.radius() / Math.max(1, radius))), sizeCenter, y, CYAN);
+                } else if (tab == BUTTONS) {
+                    centered(font, fitCompact(text("shown"), width - 8), left + width / 2, top + 3 + pitch * 2 + pitch / 2, WHITE);
                 }
                 String hint = error ? UiMessages.text("settings.touch.save_error") : overlap ? text("overlap")
-                        : text(tab == MOVE ? "drag" : tab == STYLE ? "cycle" : "choose");
+                        : text(tab == MOVE ? "drag" : tab == STYLE ? "cycle" : tab == BUTTONS ? "preview" : "choose");
                 centered(font, fitCompact(hint, width - 8), left + width / 2, top + height() - 9,
                         error || overlap ? AMBER : TEXT);
             }
             for (Key key : keys) {
                 Action action = key.action;
                 if (action == null) continue;
-                boolean active = action == tab || action == DONE || action == TRY && trying;
+                boolean active = action == tab || action == DONE || action == TRY && trying
+                        || action == SINGLE && mode == TouchControlContext.GAMEPLAY
+                        || action == SIX && mode == TouchControlContext.SIX_BUTTON_GAMEPLAY
+                        || action == DEBUG && mode == TouchControlContext.DEBUG_GAMEPLAY;
                 boolean focused = action == focus;
                 int y = key.y + key.height / 2;
                 if (active) fill(font, key.x, key.y, key.width, key.height, action == tab ? CYAN : GOLD);
@@ -184,14 +215,17 @@ final class TouchEditorTools {
                 if (active && focused) outline(font, key.x + 1, key.y + 1, key.width - 2, key.height - 2, INK, 1, 1);
                 var colour = active ? GOLD_INK : action == UNDO && !canUndo ? DIM : WHITE;
                 Icon icon = switch (action) {
-                    case LEFT, PREVIOUS -> Icon.LEFT;
-                    case RIGHT, NEXT -> Icon.RIGHT;
+                    case LEFT -> Icon.LEFT;
+                    case RIGHT -> Icon.RIGHT;
                     case UP -> Icon.UP;
                     case DOWN -> Icon.DOWN;
                     default -> null;
                 };
                 if (icon != null) icon(font, icon, key.center() - 3, y - 3, colour);
-                else centered(font, fitCompact(label(action, draft, mode), key.width - 3), key.center(), y, colour);
+                else if (action == NEXT) {
+                    centered(font, text("control"), key.center(), y - 5, CYAN);
+                    centered(font, fitCompact(name(selected), key.width - 4), key.center(), y + 5, colour);
+                } else centered(font, fitCompact(label(action, draft), key.width - 3), key.center(), y, colour);
             }
         } finally {
             font.endMegaBatch();
@@ -218,13 +252,9 @@ final class TouchEditorTools {
         return UiMessages.text("settings.touch.percent", java.util.Map.of("value", Integer.toString(value)));
     }
 
-    private String label(Action action, TouchPreferences draft, TouchControlContext mode) {
+    private String label(Action action, TouchPreferences draft) {
         return switch (action) {
-            case MODE -> text(switch (mode) {
-                case SIX_BUTTON_GAMEPLAY -> "six";
-                case DEBUG_GAMEPLAY -> "debug";
-                default -> "single";
-            });
+            case SINGLE -> text("jump");
             case HIDE -> text(hidden ? "show" : "hide");
             case TRY -> text(trying ? "edit" : "try");
             case PAD -> text(draft.profile().fixed() ? "fixed" : "stick");

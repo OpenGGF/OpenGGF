@@ -43,7 +43,7 @@ public record TouchProfile(boolean fixed, Look look, Map<Button, Placement> posi
     public static TouchProfile preset(Preset preset) {
         if (preset == Preset.ORIGINAL || preset == Preset.MIRROR) return AUTO;
         boolean large = preset == Preset.LARGE;
-        return new TouchProfile(!large, large ? Look.CONTRAST : Look.OUTLINE, Map.of(
+        return new TouchProfile(!large, large ? Look.CLASSIC : Look.OUTLINE, Map.of(
                 Button.MOVEMENT, new Placement(large ? 50 : 350, 9300, large ? 140 : 115),
                 Button.JUMP, new Placement(large ? 9950 : 9650, 9300, large ? 150 : 130),
                 Button.PAUSE, new Placement(large ? 9900 : 8650, 100, large ? 160 : 120),

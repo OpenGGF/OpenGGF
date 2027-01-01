@@ -41,8 +41,11 @@ public record TouchPreferences(int size, int opacity, Set<Control> rightControls
     }
 
     public TouchPreferences preset(TouchProfile.Preset preset) {
-        return new TouchPreferences(100, 100, preset == TouchProfile.Preset.MIRROR, vibration)
-                .withProfile(TouchProfile.preset(preset));
+        boolean mirror = preset == TouchProfile.Preset.MIRROR;
+        boolean keepStyle = mirror || preset == TouchProfile.Preset.LARGE;
+        var layout = TouchProfile.preset(preset);
+        if (keepStyle) layout = new TouchProfile(profile.fixed(), profile.look(), layout.positions());
+        return new TouchPreferences(100, keepStyle ? opacity : 100, mirror, vibration).withProfile(layout);
     }
 
     /** Earlier installs stored a single switch that mirrored all four controls. */

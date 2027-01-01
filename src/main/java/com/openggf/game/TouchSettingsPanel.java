@@ -9,6 +9,7 @@ import com.openggf.control.TouchControls.Disc;
 import com.openggf.control.TouchControls.Layout;
 import com.openggf.control.TouchLayout.Screen;
 import com.openggf.control.TouchStageControls;
+import com.openggf.game.TouchEditorTools.Visibility;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.platform.HostWindow.TouchAction;
@@ -28,12 +29,12 @@ import static com.openggf.platform.TouchProfile.Button.*;
 /** Full-surface touch editor shared by the shelf and paused Settings. No preview input reaches the game. */
 public final class TouchSettingsPanel {
     enum Action {
-        MODE, HIDE, TRY, MOVE, STYLE, PRESETS, PREVIOUS, NEXT, SMALLER, BIGGER,
+        HIDE, TRY, MOVE, STYLE, PRESETS, BUTTONS, SINGLE, SIX, DEBUG, NEXT, SMALLER, BIGGER,
         LEFT, UP, DOWN, RIGHT, RESET, RESET_ALL, PAD, LOOK, OPACITY, VIBRATION,
         ORIGINAL, MIRROR, MOBILE, LARGE, CANCEL, UNDO, DONE
     }
 
-    private static final Button[] BUTTONS = Button.values();
+    private static final Button[] CONTROLS = Button.values();
     private static final TouchControlContext[] MODES = {GAMEPLAY, SIX_BUTTON_GAMEPLAY, DEBUG_GAMEPLAY};
     private final TouchControls preview = new TouchControls(GamepadStateSource.noop());
     private final TouchControlsRenderer renderer = new TouchControlsRenderer();
@@ -53,7 +54,8 @@ public final class TouchSettingsPanel {
     private double startX, startY;
     private Disc origin;
     private TouchPreferences beforeDrag;
-    private boolean hidden, trying, close, overlap, error;
+    private Visibility visibility = Visibility.AUTO;
+    private boolean trying, close, overlap, error;
 
     TouchSettingsPanel(PlatformHost host) {
         this.host = host;
@@ -78,7 +80,12 @@ public final class TouchSettingsPanel {
                 if (mode != other && screen.fit(other, true, draft).overlaps()) overlap = true;
             }
         }
-        tools.arrange(screen, layout, tab, trying, hidden);
+        if (beforeDrag == null) arrangeTools();
+    }
+
+    private void arrangeTools() {
+        tools.arrange(screen, layout, tab, trying, visibility, mode);
+        if (tools.hidden()) focus = HIDE;
     }
 
     private static boolean present(Disc disc) {
@@ -119,10 +126,10 @@ public final class TouchSettingsPanel {
             return;
         }
         if (action == TouchAction.DOWN && owner < 0) {
-            if (!hidden && tools.inside(x, y)) return;
+            if (!tools.hidden() && tools.inside(x, y)) return;
             Button nearest = null;
             double distance = Double.MAX_VALUE;
-            for (Button button : BUTTONS) {
+            for (Button button : CONTROLS) {
                 Disc d = layout.button(button);
                 if (!present(d)) continue;
                 double delta = Math.hypot(x - d.x(), y - d.y());
@@ -138,8 +145,8 @@ public final class TouchSettingsPanel {
             startX = x;
             startY = y;
             tab = MOVE;
-            focus = hidden ? HIDE : MOVE;
-            tools.arrange(screen, layout, tab, trying, hidden);
+            focus = MOVE;
+            arrangeTools();
         }
         if (pointer != owner) return;
         if (origin != null && (beforeDrag != null || Math.hypot(x - startX, y - startY) > screen.mm())) {
@@ -149,9 +156,13 @@ public final class TouchSettingsPanel {
         }
         if (action == TouchAction.UP) {
             Action click = pressed;
-            if (beforeDrag != null) remember(beforeDrag);
+            if (beforeDrag != null) {
+                remember(beforeDrag);
+                beforeDrag = null;
+                if (visibility == Visibility.OPEN) visibility = Visibility.AUTO;
+                arrangeTools();
+            }
             owner = -1;
-            beforeDrag = null;
             origin = null;
             pressed = null;
             if (click != null && tools.hit(x, y) == click) activate(click);
@@ -163,7 +174,7 @@ public final class TouchSettingsPanel {
         if (MenuInput.back(input) || pointer.rightPressed()) {
             cancelContacts();
             if (trying) activate(TRY);
-            else if (hidden) activate(HIDE);
+            else if (tools.hidden()) activate(HIDE);
             else return true;
         } else if (layout != null && owner < 0) {
             if (MenuInput.accept(input)) activate(focus);
@@ -193,17 +204,19 @@ public final class TouchSettingsPanel {
         focus = action;
         error = false;
         switch (action) {
-            case MODE -> mode = mode == GAMEPLAY ? SIX_BUTTON_GAMEPLAY : mode == SIX_BUTTON_GAMEPLAY ? DEBUG_GAMEPLAY : GAMEPLAY;
-            case HIDE -> hidden = !hidden;
+            case SINGLE, SIX, DEBUG -> {
+                mode = action == SINGLE ? GAMEPLAY : action == SIX ? SIX_BUTTON_GAMEPLAY : DEBUG_GAMEPLAY;
+                visibility = Visibility.AUTO;
+            }
+            case HIDE -> visibility = tools.hidden() ? Visibility.OPEN : Visibility.CLOSED;
             case TRY -> {
                 cancelContacts();
                 trying = !trying;
             }
-            case MOVE, STYLE, PRESETS -> tab = action;
-            case NEXT, PREVIOUS -> {
-                int step = action == NEXT ? 1 : -1;
+            case MOVE, STYLE, PRESETS, BUTTONS -> tab = action;
+            case NEXT -> {
                 do {
-                    selected = BUTTONS[Math.floorMod(selected.ordinal() + step, BUTTONS.length)];
+                    selected = CONTROLS[(selected.ordinal() + 1) % CONTROLS.length];
                 } while (!present(layout.button(selected)));
             }
             case SMALLER, BIGGER -> {
@@ -220,7 +233,10 @@ public final class TouchSettingsPanel {
                     Look.values()[(profile.look().ordinal() + 1) % Look.values().length], profile.positions()));
             case OPACITY -> draft = draft.nextOpacity();
             case VIBRATION -> draft = draft.toggleVibration();
-            case ORIGINAL, MIRROR, MOBILE, LARGE -> draft = draft.preset(Preset.valueOf(action.name()));
+            case ORIGINAL, MIRROR, MOBILE, LARGE -> {
+                draft = draft.preset(Preset.valueOf(action.name()));
+                visibility = Visibility.AUTO;
+            }
             case CANCEL -> close = true;
             case UNDO -> { if (!undo.isEmpty()) draft = undo.pop(); }
             case DONE -> {
@@ -239,10 +255,10 @@ public final class TouchSettingsPanel {
         var font = text.font();
         try {
             TouchPreviewScene.draw(font, (int) Math.ceil(layout.width()), (int) Math.ceil(layout.height()));
-            renderer.draw(layout, preview.appearance(layout), text, mode, TouchStageControls.Directions.ALL,
+            renderer.draw(layout, preview.appearance(layout, trying), text, mode, TouchStageControls.Directions.ALL,
                     draft.opacity() / 100f);
             preview.acknowledge();
-            tools.draw(font, draft, mode, selected, tab, pressed == null ? focus : pressed,
+            tools.draw(font, layout.button(selected), draft, mode, selected, tab, pressed == null ? focus : pressed,
                     beforeDrag != null, !undo.isEmpty(), overlap, error);
         } finally {
             text.swapProjectionMatrix(previous);

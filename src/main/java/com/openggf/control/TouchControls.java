@@ -637,6 +637,11 @@ public final class TouchControls implements GamepadStateSource {
     }
 
     public Appearance appearance(Layout layout) {
+        return appearance(layout, true);
+    }
+
+    /** In the editor a drag moves the control itself. Show steering hints only during Try and play. */
+    public Appearance appearance(Layout layout, boolean steeringHint) {
         Disc pad = layout.pad();
         Disc thumb = null;
         if (padPointer != null && layout.floating(context.floating())) {
@@ -650,7 +655,7 @@ public final class TouchControls implements GamepadStateSource {
         }
         int primary = context.primary == OK ? START | BUTTON_C : JUMP;
         int active = held | latched;
-        return new Appearance(pad, thumb, layout.floating(context.floating()) && !hasSteered,
+        return new Appearance(pad, thumb, steeringHint && layout.floating(context.floating()) && !hasSteered,
                 (held & UP) != 0, (held & DOWN) != 0, (held & LEFT) != 0, (held & RIGHT) != 0,
                 (active & primary) != 0, (held & REWIND) != 0, secondaryPressed,
                 (active & BUTTON_B) != 0, (active & BUTTON_C) != 0, (active & BUTTON_X) != 0,
