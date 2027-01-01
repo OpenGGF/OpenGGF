@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Flying Battery 2** no longer crashes when you lose a life after the last
+  star post, just before the boss. The title card now appears as usual and
+  you pick up from that post.
+
 - Borrowed characters now take the level’s underwater colours when they
   don’t bring their own. The colours stay consistent when Knuckles leads
   or Sonic turns Super. In **Chemical Plant**, even Sonic from **Sonic 1**

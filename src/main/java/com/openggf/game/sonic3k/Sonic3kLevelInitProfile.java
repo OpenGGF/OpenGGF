@@ -537,7 +537,8 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                     () -> {
                         if (GameServices.module().getLevelEventProvider() instanceof Sonic3kLevelEventManager events)
                             events.deferScreenInitToLevelSetup(ctx.isQueueFreshLevelRuntimeArt()
-                                    || GameServices.level().isBonusStageReturn());
+                                    || GameServices.level().isBonusStageReturn()
+                                    || waitsForStockTitle(ctx));
                     }));
             InitStep events = initLevelEventsStep();
             steps.add(new InitStep(events.name(),
@@ -574,6 +575,18 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
                 "End the load-only fixed-slot installation scope",
                 freshTitleCardSst::finishInstallation));
         return List.copyOf(steps);
+    }
+
+    /**
+     * loc_62CC (sonic3k.asm:7769-7780) drains the title's four archives before LevelSetup
+     * runs. FBZ2_ScreenInit (sonic3k.asm:109351-109371) then queues two more, which cannot
+     * share the four-entry FIFO with them. Every stock Level entry that shows the card waits,
+     * death restarts included. Fast hosted retries have no card and keep their timing.
+     */
+    private static boolean waitsForStockTitle(LevelLoadContext ctx) {
+        var level = GameServices.level();
+        return level.runPolicy().deathRestart() == GameplayRunPolicy.DeathRestart.STOCK
+                && com.openggf.level.NativeLevelLoadAccess.retainsTitlePresentation(level, ctx);
     }
 
     /** True only while {@link #loadResultsBackdrop} runs its synchronous reload. */
