@@ -17,6 +17,7 @@ final class CoopReturns implements NativePlayerDeathPass {
     static final int RECOVERY_TICKS = 120;
     static final int OUTSIDE_TICKS = 15;
     static final int FLIGHT_TICKS = 45;
+    static final int SHARE_SPOT_TICK = FLIGHT_TICKS + 180;
     static final int DEATH_DELAY = 120 - FLIGHT_TICKS;
 
     enum Phase { PLAYING, CATCH_UP, LOST, LEFT }
@@ -185,7 +186,7 @@ final class CoopReturns implements NativePlayerDeathPass {
                 players[i] = Return.playing(0, players[i].boss());
             } else if (players[i].away()) {
                 advance(i, level, camera, runner, actor, false);
-            } else if (!canRecall(actor) || !outside(actor, camera)) {
+            } else if (!outside(actor, camera) || !canRecall(level, actor)) {
                 players[i] = Return.playing(0, players[i].boss());
             } else if (players[i].outside() + 1 >= OUTSIDE_TICKS) {
                 begin(i, level, camera, actor, Phase.CATCH_UP);
@@ -208,12 +209,16 @@ final class CoopReturns implements NativePlayerDeathPass {
                 || y + actor.getYRadius() < 0 || y - actor.getYRadius() >= camera.getHeight();
     }
 
-    private static boolean canRecall(AbstractPlayableSprite actor) {
+    private static boolean canRecall(LevelManager level, AbstractPlayableSprite actor) {
         // Never pluck someone from a ride, a grab, a protected traversal or a committed hit.
         return !actor.getDead() && !actor.isDrowningPreDeath() && !actor.isHidden()
                 && !actor.currentGameState().isReverseGravityActive()
                 && !actor.isHurt() && !actor.isControlLocked() && !actor.isObjectControlled()
-                && !actor.isOnObject() && !actor.getPinballMode() && !actor.getSpringing()
+                // A placed solid can unload behind the camera without clearing
+                // the rider bit. Bespoke rides may have only a latched owner.
+                && (!actor.isOnObject() || actor.isLatchedSolidObjectReleased()
+                        && level.getObjectManager().getRidingObject(actor) == null)
+                && !actor.getPinballMode() && !actor.getSpringing()
                 // Off-screen swimmers must finish their descent first. A grounded
                 // partner can leave the chase. The water system still owns air.
                 && (!actor.isInWater() || !actor.getAir())
@@ -246,7 +251,12 @@ final class CoopReturns implements NativePlayerDeathPass {
         CoopStreak.prepare(actor, runner, current);
         if (current.flightTick() < FLIGHT_TICKS || needsHit || actor.isDrowningPreDeath()) return;
         var spot = landing.find(level, camera, runner, actor, stranded, current.flightTick());
-        if (spot == null) return;
+        boolean share = spot == null;
+        if (share) {
+            if (stranded || current.flightTick() < SHARE_SPOT_TICK) return;
+            spot = new CoopLandingProbe(level, camera, runner, actor).shareFooting();
+            if (spot == null) return;
+        }
         if (current.phase() == Phase.LOST) {
             actor.resetState();
             actor.setNativeSlotPresent(true);
@@ -255,13 +265,15 @@ final class CoopReturns implements NativePlayerDeathPass {
         ObjectControlState.none().applyTo(actor);
         actor.setHidden(false);
         actor.setControlLocked(false);
-        actor.setAir(false);
+        actor.setAir(share);
+        if (share) actor.setInvulnerableFrames(Math.max(actor.getInvulnerableFrames(), 120));
         actor.setSpindash(false);
         actor.setJumping(false);
-        actor.setRolling(false);
+        actor.setRolling(spot.rolling());
+        actor.setCrouching(share && !spot.rolling() && runner.getCrouching());
         actor.setPushing(false);
         actor.setSpringing(0);
-        actor.setGroundMode(GroundMode.GROUND);
+        actor.setGroundMode(share ? runner.getGroundMode() : GroundMode.GROUND);
         actor.setAngle(spot.angle());
         actor.setDirection(runner.getDirection());
         actor.setTopSolidBit(spot.support().top());

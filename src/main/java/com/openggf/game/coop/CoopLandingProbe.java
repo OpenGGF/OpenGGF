@@ -27,6 +27,52 @@ final class CoopLandingProbe {
         this.returning = returning;
     }
 
+    // A living player proves there is support here, even on a moving ride.
+    // Release in air so the next ordinary pass has to acquire its own contact.
+    Spot shareFooting() {
+        if (runner.getAir() || runner.isHidden() || runner.getDead() || runner.isHurt()
+                || runner.isObjectControlled() || runner.isControlLocked() || runner.isDrowningPreDeath()
+                || runner.getTailsCarryController().isCarryingMainCharacter()
+                || camera.getFrozen() || level.isLevelInactiveForTransition()) return null;
+        if (!runner.getRolling()) {
+            var standing = fitAtSupport(false);
+            if (standing != null) return standing;
+        }
+        return fitAtSupport(true);
+    }
+
+    private Spot fitAtSupport(boolean rolling) {
+        int w = rolling ? returning.getPhysicsProfile().rollXRadius() : returning.getStandXRadius();
+        int h = rolling ? returning.getRollYRadius() : returning.getStandYRadius();
+        int sign = runner.currentGameState().isReverseGravityActive() ? -1 : 1;
+        int x = runner.getCentreX(), supportY = runner.getCentreY() + sign * runner.getYRadius();
+        int y = supportY - sign * h;
+        int sx = x - camera.getX(), sy = CoopCamera.relativeY(camera, y, camera.getY());
+        if (sx < w || sx >= camera.getWidth() - w || sy < h || sy >= camera.getHeight() - h) return null;
+        byte side = runner.getLrbSolidBit(), top = runner.getTopSolidBit();
+        // Use the arriving body's dimensions, in both directions under either gravity.
+        for (int at = x - w; ; at = Math.min(at + 4, x + w)) {
+            for (int row = y - h + 1; ; row = Math.min(row + 8, y + h - 1)) {
+                var inside = ObjectTerrainUtils.checkPlayerFloorDistWithFlipAwareAngle(at, row, side, top != 0x0c);
+                if (inside.distance() < 0) return null;
+                if (row == y + h - 1) break;
+            }
+            if (at == x + w) break;
+        }
+        var objects = level.getObjectManager();
+        if (objects == null) return null;
+        var ride = objects.getRidingObject(runner);
+        for (var box : ObjectManagerInternalAccess.liveTouchBoxes(objects, runner)) {
+            if (box.object() == ride && box.category() != TouchCategory.HURT) continue;
+            if (Math.abs(box.x() - x) <= w + box.widthRadius() + 6
+                    && Math.abs(box.y() - y) <= h + box.heightRadius() + 6) return null;
+        }
+        // Keep the same exclusion around nearby solids (doors and crushers).
+        if (blocked(x - w, x + w, y, h, ride)) return null;
+        var support = new Support(x, supportY, top, side, runner.isLoopLowPlane(), runner.isHighPriority());
+        return new Spot(support, y, runner.getAngle(), (short) 0, rolling);
+    }
+
     Spot visible(Support point) { return check(point, true); }
 
     Spot check(Support point, boolean requireVisible) {
@@ -98,18 +144,23 @@ final class CoopLandingProbe {
                 if (clearance >= 0 && clearance <= 8 + Math.ceilDiv(travel, 256)) speed = 0;
             }
         }
-        for (var object : objects.getActiveObjects()) {
-            if (!(object instanceof SolidObjectProvider solid) || object.isDestroyed()) continue;
+        if (blocked(left, right, y, h, null)) return null;
+        // In an arena the nearest proven floor can be across the entire room.
+        if (stationary || runner.currentGameState().isBossFightActive()) speed = 0;
+        return new Spot(point, y, angle, speed);
+    }
+
+    private boolean blocked(int left, int right, int y, int h, com.openggf.level.objects.ObjectInstance ride) {
+        for (var object : level.getObjectManager().getActiveObjects()) {
+            if (object == ride || !(object instanceof SolidObjectProvider solid) || object.isDestroyed()) continue;
             var bounds = solid.getSolidParams();
             if (bounds == null) continue;
             int ox = object.getX() + bounds.offsetX(), oy = object.getY() + bounds.offsetY();
             if (ox + bounds.halfWidth() >= left - 6 && ox - bounds.halfWidth() <= right + 6
                     && Math.abs(oy - y) <= h + Math.max(bounds.airHalfHeight(), bounds.groundHalfHeight()) + 6) {
-                return null;
+                return true;
             }
         }
-        // In an arena the nearest proven floor can be across the entire room.
-        if (stationary || runner.currentGameState().isBossFightActive()) speed = 0;
-        return new Spot(point, y, angle, speed);
+        return false;
     }
 }

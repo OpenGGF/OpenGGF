@@ -1,5 +1,10 @@
 # Level test coverage backlog
 
+`TestCoopReturns.cageStillReadsPartnerJumpAfterTheFirstRiderLeaves` checks
+Carnival Night 1 at 320 pixels. Sonic changes his cage pose as human Tails
+boards, then both jump off in turn. Full routes, rewind on the cage, donor
+characters and wider views remain open for this interaction.
+
 `TestSolidObjectManager.s1PushesEachEligiblePlayerOnce` checks Star Light
 fans and Scrap Brain Act 2 belts with a leader and three partners. It covers
 each rider's height before a staircase moves them, airborne belt exclusion

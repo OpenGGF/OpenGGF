@@ -22,7 +22,11 @@ final class CoopLanding {
         }
     }
 
-    record Spot(Support support, int y, byte angle, short speed) { }
+    record Spot(Support support, int y, byte angle, short speed, boolean rolling) {
+        Spot(Support support, int y, byte angle, short speed) {
+            this(support, y, angle, speed, false);
+        }
+    }
     private static final int HISTORY = 48;
     private List<Support> trail = List.of();
 

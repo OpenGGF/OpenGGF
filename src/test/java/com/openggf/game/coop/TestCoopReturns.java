@@ -18,6 +18,43 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestCoopReturns {
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
+    void cageStillReadsPartnerJumpAfterTheFirstRiderLeaves() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 3, 0, settings);
+            var level = GameServices.level();
+            var leader = session.player();
+            var partner = CoopRoster.from(level.getWorldSession()).members().getLast();
+            var spawn = new com.openggf.level.objects.ObjectSpawn(512, 512, 0x4e, 16, 0, false, 0);
+            var cage = level.getObjectManager().createDynamicObject(
+                    () -> new com.openggf.game.sonic3k.objects.CnzWireCageObjectInstance(spawn));
+            leader.setCentreX((short) 512);
+            leader.setCentreY((short) 512);
+            leader.setAir(true);
+            cage.update(1, leader);
+            assertTrue(leader.isObjectControlled());
+            leader.setMappingFrame(0);
+            partner.setCentreX((short) 512);
+            partner.setCentreY((short) 512);
+            partner.setAir(true);
+            cage.update(2, leader);
+            assertNotEquals(0, leader.getMappingFrame());
+            assertTrue(partner.isObjectControlled());
+            leader.setJumpInputPressed(true, true);
+            cage.update(3, leader);
+            assertFalse(leader.isObjectControlled());
+            partner.setJumpInputPressed(true, true);
+            cage.update(4, leader);
+            assertFalse(partner.isObjectControlled());
+            assertTrue(partner.getAir());
+            assertTrue(partner.getYSpeed() < 0);
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
     void besideRetractingSpikesUseTheStationaryLeadersFooting() throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
@@ -46,6 +83,44 @@ class TestCoopReturns {
             }
             assertTrue(recalled > 0);
             assertEquals(CoopReturns.FLIGHT_TICKS, returned - recalled);
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void lateArrivalAlignsWithTheSurvivorsCeilingOnlyAfterTheNormalSearch() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var level = GameServices.level();
+            var roster = CoopRoster.from(level.getWorldSession());
+            for (int i = 0; i < 30; i++) TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
+            var runner = roster.members().getFirst();
+            var friend = roster.members().getLast();
+            friend.setHidden(true);
+            var away = new CoopReturns.Return(CoopReturns.Phase.CATCH_UP, 0, CoopReturns.SHARE_SPOT_TICK - 2,
+                    10, 10, CoopBossProgress.OPEN, false);
+            roster.returns().restore(new CoopReturns.State(List.of(CoopReturns.Return.PLAYING, away),
+                    false, 0, null, List.of()));
+            runner.currentGameState().setReverseGravityActive(true);
+            runner.setGroundMode(com.openggf.game.GroundMode.CEILING);
+            roster.afterObjects(level, GameServices.camera());
+            assertTrue(friend.isHidden());
+            runner.setObjectControlled(true);
+            roster.afterObjects(level, GameServices.camera());
+            assertTrue(friend.isHidden());
+            runner.setObjectControlled(false);
+            roster.afterObjects(level, GameServices.camera());
+            assertFalse(friend.isHidden());
+            assertEquals(runner.getCentreX(), friend.getCentreX());
+            assertEquals(runner.getCentreY() - runner.getYRadius(), friend.getCentreY() - friend.getYRadius());
+            assertEquals(runner.getGroundMode(), friend.getGroundMode());
+            assertTrue(friend.getAir());
+            assertEquals(0, friend.getXSpeed());
+            assertEquals(0, friend.getYSpeed());
+            assertTrue(friend.getInvulnerableFrames() > 0);
         }
     }
 

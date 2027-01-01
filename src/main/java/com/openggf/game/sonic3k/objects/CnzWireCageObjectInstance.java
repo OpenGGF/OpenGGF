@@ -146,7 +146,11 @@ public final class CnzWireCageObjectInstance extends AbstractObjectInstance impl
         }
         AbstractPlayableSprite nativeP2 = nativeP2From(services, leader);
         if (nativeP2 != null) {
-            processPlayer(vIntRunCount, nativeP2, true, leaderDplcClobberedD6);
+            // A human has no CPU warp to escape the stale standing bit after
+            // the leader leaves. Give them the same stable bit as extra seats.
+            // Solo keeps the shipped FixBugs=0 DPLC behaviour below.
+            boolean dirty = leaderDplcClobberedD6 && !com.openggf.game.coop.CoopRoster.isHuman(nativeP2);
+            processPlayer(vIntRunCount, nativeP2, true, dirty);
         }
         PlayableEntity queryMain = services.playerQuery().mainPlayerOrNull();
         List<PlayableEntity> participants = new ArrayList<>(services.playerQuery().playersFor(
