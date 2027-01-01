@@ -19,7 +19,7 @@ python3 tools/testing/maven_queue.py --no-agent-run --compact-maven --cores 5 --
     -Dtest=TestCoopReturns,TestCoopSharedScreen test
 python3 -B "$dir/setup.py"
 . "$scratch/env"
-javac -cp "$cp" -d "$scratch/classes" "$dir/Survey.java"
+javac -cp "$cp" -d "$scratch/classes" "$dir/Survey.java" "$dir/PollSchedule.java"
 java -Xmx1300m -Djava.awt.headless=true -Dopenggf.headless.gl=surfaceless-egl --enable-native-access=ALL-UNNAMED \
     -Duser.home="$scratch/home" -Dopenggf.discord.presence=off -Dlimit=33000 -cp "$cp" \
     Survey "$scratch" results '.*' "${MODES:-solo,copy,idle}"

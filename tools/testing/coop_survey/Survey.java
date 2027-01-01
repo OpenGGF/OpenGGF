@@ -37,6 +37,8 @@ public final class Survey {
         String id, g, hero, other;
         int z, a;
         byte[] tape;
+        PollSchedule schedule;
+        boolean soloCleared;
         List<Sample> baseline = new ArrayList<>();
         Case(String l) throws Exception {
             String[] f = l.split("\t");
@@ -47,6 +49,7 @@ public final class Survey {
             hero = f[4];
             other = g.equals("s3k") || g.equals("s2") && !id.equals("ehz2") ? "tails" : "sonic";
             tape = Files.readAllBytes(out.resolve(id + ".pad"));
+            schedule = new PollSchedule(out, id, g, tape);
         }
         int pad(int i) {
             return i < 0 || i >= tape.length ? 0 : tape[i] & 255;
@@ -64,7 +67,7 @@ public final class Survey {
             CoopEvent last = null;
             var random = new Random(1750);
             var ending = new ArrayList<String>();
-            int exitPass = 0;
+            int exitPass = 0, holds = 0;
             var settings =
                 new GameplayCaptureSession.Settings(320, hero, solo ? "" : other, "off", null, null, null);
             boolean cd = g.equals("scd");
@@ -91,6 +94,8 @@ public final class Survey {
                     hosted.prepareDirectCampaign(module, z, a);
                 var loop = s.loop();
                 var input = loop.getInputHandler();
+                var pacing = schedule.driver(s.player(), loop);
+
                 var prev = CoopInputFrame.NEUTRAL;
                 int varied = 0;
                 int limit = Math.min(tape.length + 800, Integer.getInteger("limit", 65000));
@@ -108,7 +113,10 @@ public final class Survey {
                     };
                     var row = exitPass > 0 ? CoopInputFrame.NEUTRAL : new CoopInputFrame(pad(i), b, 0, 0);
                     GameServices.level().skipPendingInitialTitleCardPresentation();
-                    if (solo) {
+                    boolean held = exitPass == 0 && schedule.serviceHold(pacing, i);
+                    if (held) {
+                        holds++;
+                    } else if (solo) {
                         var snap = LogicalInputSnapshot.ofPlayers(row.input(0, prev), PlayerInputState.neutral());
                         InputHandlerInternalAccess.withNativeInput(input, snap, () -> {
                             loop.step();
@@ -116,7 +124,7 @@ public final class Survey {
                         });
                     } else
                         CoopLocalInput.withFrame(input, row, loop::step);
-                    prev = row;
+                    if (!held) prev = row;
                     GameMode mode = loop.getCurrentGameMode();
                     if (exitPass > 0) {
                         String marker = mode.name();
@@ -276,7 +284,8 @@ public final class Survey {
                 "" + firstBoss, "" + clearing, "" + dead2, "" + peak, "" + wait, "" + peakHidden, "" + wet,
                 "" + ride, "" + script, "" + waiting, String.join(",", rides), String.join(",", events),
                 String.join(">", ending), "" + (exitPass == 0 ? 0 : frame - exitPass));
-            log.println(result);
+            if (solo) soloCleared = status.equals("cleared");
+            log.println(result + "\t" + holds);
             log.flush();
             System.out.println("RESULT " + result);
         }
@@ -292,11 +301,13 @@ public final class Survey {
             log = file;
             log.println("id\ttest\tstatus\tcause\tframe\txy\tphase\tmaxX\tdiff\tring\tcamera\tlead\tdeath\thurt\t"
                         + "reset\tboss\tresults\tdeath2\tlongest\taway\thidden\twet\tride\tscript\tp1away\trides"
-                        + "\tfallback\tending\tafterExit");
+                        + "\tfallback\tending\tafterExit\tholds");
             for (String line : Files.readAllLines(out.resolve("cases.tsv"))) {
                 var c = new Case(line);
                 if (c.id.matches(args[2]))
-                    for (String mode : modes.split(",")) c.run(mode);
+                    for (String mode : modes.split(",")) {
+                        if (mode.equals("solo") || c.soloCleared) c.run(mode);
+                    }
             }
         }
     }

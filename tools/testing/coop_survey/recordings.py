@@ -1,7 +1,9 @@
-"""Build controller-only survey cases. Only the recording spans are read from manifests."""
+"""Build controller-only survey cases. Keep only the three execution clocks for recording-backed inputs."""
 from pathlib import Path
 from zipfile import ZipFile
 from functools import lru_cache
+import gzip
+import struct
 import hashlib
 import json
 import os
@@ -26,6 +28,27 @@ def bk(f):
         raise ValueError(f'Malformed pad row in {f}')
     return bytes(sum(layout[i] for i,x in enumerate(row) if x!='.') for row in rows)
 
+def clocks(folder, start, size):
+    # Never retain or pass gameplay state to the replay. The v5 counter fields
+    # alone classify held iterations. Neutral and load rows keep their indices.
+    path = folder / "physics.csv.gz"
+    stream = gzip.open(path, "rt") if path.exists() else (folder / "physics.csv").open()
+    rows = bytearray()
+    with stream:
+        columns = stream.readline().strip().split(",")
+        indices = [columns.index(k) for k in ("vblank_counter", "gameplay_frame_counter", "lag_counter")]
+        for i, line in enumerate(stream):
+            if i < start:
+                continue
+            if i >= start + size:
+                break
+            fields = line.split(",", max(indices) + 1)
+            rows.extend(struct.pack(">iii", *(int(fields[k], 16) for k in indices)))
+    if len(rows) != size * 12:
+        raise ValueError(f"Incomplete timing span in {folder}")
+    return rows
+
+
 def rec(g,stem,start=0,stop=None):
     root=t/g/stem
     meta=json.loads((root/'metadata.json').read_text())
@@ -34,7 +57,8 @@ def rec(g,stem,start=0,stop=None):
     if not movie.exists():movie=t/g/'_movies'/f
     a=meta['bk2_frame_offset']
     b=a+meta['trace_frame_count']
-    return bk(movie)[a:b][start:stop].lstrip(b'\0'),stem+(f'+{start}' if start else '')
+    raw = bk(movie)[a:b][start:stop]
+    return raw, stem + (f'+{start}' if start else ''), clocks(root, start, len(raw))
 
 def route(name,start=0):
     return bk(r/(name+'-320.bk2'))[start:],name+(f'+{start}' if start else '')
@@ -55,12 +79,14 @@ def script(name):
 cases=[]
 
 def add(g,z,a,id,src,hero='sonic',kind='recorded'):
-    raw,source=src
+    raw,source,*timing=src
     if g=="s2" and id.startswith("cnz"):id="casino"+id[-1]
     if not raw or id in {c[0] for c in cases}:
         raise ValueError(f'Empty or duplicate input for {id}')
     (out/(id+'.pad')).write_bytes(raw)
-    cases.append((id,g,z,a,hero,kind,source,len(raw)))
+    if timing:
+        (out / (id + '.clock')).write_bytes(timing[0])
+    cases.append((id,g,z,a,hero,kind,source,len(raw),'clock' if timing else 'route'))
 for z,key in enumerate('ghz mz syz lz slz sbz fz'.split()):
     for a in range(3 if z<6 else 1):
         id=key+str(a+1)
@@ -103,7 +129,7 @@ for z,key in enumerate('ppz ccz ttz qqz wwz ssz mmz'.split()):
         raw=bk(movie)[start:start+meta['trace_frame_count']]
         if len(raw) != meta['trace_frame_count']:
             raise ValueError(f'Incomplete recording for {movie}')
-        add('scd',z,a,id,(raw,inlet))
+        add('scd',z,a,id,(raw,inlet,clocks(folder/'trace',0,len(raw))))
 with (out/'cases.tsv').open('w') as f:
     for row in cases:print(*row,sep='\t',file=f)
-print(len(cases),'act starts',sum(x[-1] for x in cases),'input rows')
+print(len(cases),'act starts',sum(x[7] for x in cases),'input rows')

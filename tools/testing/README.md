@@ -411,9 +411,13 @@ agent-run --cores 5 --mem 4096M --est 430 --java-cores --label "OpenGGF co-op su
   bash tools/testing/coop_survey/survey.sh "$COOP_ART/survey/new"
 ```
 
-The script runs focused tests via the Maven queue, then replays P1 buttons
+The script runs focused tests via the Maven queue, then qualifies each fresh solo start before replaying its buttons with a partner. It takes the buttons
 from cartridge fixtures, route recordings, and the local files. It reads
-recording spans and identities from metadata. It never imports trace state,
+recording spans and identities from metadata. On matching V5 recordings, the
+three counter columns alone go to TraceExecutionModel. Held rows use
+RecordingFrameDriver.skipFrameFromRecording without a new pad poll.
+Standalone route scripts run as authored. The second pad runs only after a
+solo handoff. A failed control leaves the co-op outcome unproven. It never imports trace state,
 saved games, object positions or timing. It writes a table, a compact TSV of
 outcomes, and an input index. No frames or audio are recorded. Set
 `MODES=solo,copy,idle,seed` to add a fourth attempt per act.
