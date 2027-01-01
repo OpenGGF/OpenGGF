@@ -20,6 +20,10 @@ under the matching area heading; see the
   hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
   Thanks to Ralsei peluche for spotting this!
 
+- Rewinding just after destroying a Buzzer in **Sonic 2** keeps its flame
+  until the explosion clears. Star Pointer’s spikes in **Sonic 3 & Knuckles**
+  can also finish flying or breaking apart after you rewind.
+
 ## Mods
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.
