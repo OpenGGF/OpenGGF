@@ -314,8 +314,8 @@ public class GLCommand implements GLCommandable {
 				glBindVertexArray(vaoId);
 				if (buffer == 0) buffer = glGenBuffers();
 				glBindBuffer(GL_ARRAY_BUFFER, buffer);
-				int first = updateBuffer(displayHeight);
-				drawBoundVertices(GL_TRIANGLES, first * 6, count);
+				updateBuffer(displayHeight);
+				drawBoundVertices(GL_TRIANGLES, count);
 			} finally {
 				discard();
 			}
@@ -324,82 +324,15 @@ public class GLCommand implements GLCommandable {
 		// One resident batch, separate from the scratch VBO used by other primitives.
 		// Only the clipped, faded geometry survives. The live queue still owns every
 		// draw, including its position in painter order and the current projection.
-		private static final int FLOATS_PER_RECT = 6 * VERTEX_SIZE;
-		private static int buffer, capacity, firstRect, previousCount, previousHeight;
+		private static int buffer, previousUsed, previousHeight;
 		private static int[] previous;
 
-		private int updateBuffer(int displayHeight) {
-			int count = used / STRIDE;
-			if (previousHeight == displayHeight && previousCount == count
-					&& Arrays.equals(rectangles, 0, used, previous, 0, used)) return firstRect;
+		private void updateBuffer(int displayHeight) {
+			if (previousHeight == displayHeight && previousUsed == used
+					&& Arrays.equals(rectangles, 0, used, previous, 0, used)) return;
 
-			int oldCount = previousHeight == displayHeight ? previousCount : 0;
-			// Do not trust a partly written buffer if a driver call throws.
-			previousCount = 0;
-			int first = firstRect;
-			if (oldCount > 0 && count != oldCount) {
-				// A variable trail can precede a fixed HUD. Try lining up the
-				// opposite ends as well so growing the trail needn't move the HUD.
-				int aligned = firstRect + oldCount - count;
-				if (aligned >= 0 && matches(count, oldCount, oldCount - count) > matches(count, oldCount, 0))
-					first = aligned;
-			}
-			if (oldCount == 0 || first > capacity - count) {
-				int size = Math.max(16, Integer.highestOneBit(count) * 2);
-				glBufferData(GL_ARRAY_BUFFER, (long) size * FLOATS_PER_RECT * Float.BYTES, GL_DYNAMIC_DRAW);
-				capacity = size;
-				first = (size - count) / 2;
-				oldCount = 0;
-			}
-
-			// Preserve the unchanged ends and the largest unchanged interior
-			// run (e.g. lettering between a trail and a meter). At most two
-			// writes, even when individual animated fills are interleaved.
-			int delta = first - firstRect;
-			int start = 0, end = count;
-			while (start < end && same(start, start + delta, oldCount)) start++;
-			while (end > start && same(end - 1, end - 1 + delta, oldCount)) end--;
-			int gapStart = end, gapEnd = end;
-			if (oldCount != 0) {
-				for (int i = start + 1; i < end; i++) {
-					int run = i;
-					while (i < end && same(i, i + delta, oldCount)) i++;
-					if (i - run > gapEnd - gapStart) {
-						gapStart = run;
-						gapEnd = i;
-					}
-				}
-				// Let a mobile driver retire a fully replaced store without
-				// waiting for an in-flight draw.
-				if (start == 0 && end == count && gapStart == end)
-					glBufferData(GL_ARRAY_BUFFER, (long) capacity * FLOATS_PER_RECT * Float.BYTES, GL_DYNAMIC_DRAW);
-			}
-			if (start < gapStart) upload(first, start, gapStart, displayHeight);
-			if (gapEnd < end) upload(first, gapEnd, end, displayHeight);
-
-			int[] spare = previous;
-			previous = rectangles;
-			rectangles = spare;
-			previousHeight = displayHeight;
-			previousCount = count;
-			firstRect = first;
-			return first;
-		}
-
-		private int matches(int count, int oldCount, int delta) {
-			int matches = 0;
-			for (int i = 0; i < count; i++) if (same(i, i + delta, oldCount)) matches++;
-			return matches;
-		}
-
-		private boolean same(int index, int old, int oldCount) {
-			return old >= 0 && old < oldCount && Arrays.equals(rectangles, index * STRIDE, (index + 1) * STRIDE,
-					previous, old * STRIDE, (old + 1) * STRIDE);
-		}
-
-		private void upload(int first, int from, int to, int displayHeight) {
 			vertexBuffer.clear();
-			for (int i = from * STRIDE; i < to * STRIDE; i += STRIDE) {
+			for (int i = 0; i < used; i += STRIDE) {
 				float left = rectangles[i], top = displayHeight - rectangles[i + 1];
 				float right = rectangles[i + 2], bottom = displayHeight - rectangles[i + 3];
 				int argb = rectangles[i + 4];
@@ -413,11 +346,18 @@ public class GLCommand implements GLCommandable {
 				putVertex(left, bottom, r, g, b, a);
 			}
 			vertexBuffer.flip();
-			glBufferSubData(GL_ARRAY_BUFFER, (long) (first + from) * FLOATS_PER_RECT * Float.BYTES, vertexBuffer);
+			// Replace the whole store. Earlier frames may still be reading it.
+			previousUsed = 0;
+			glBufferData(GL_ARRAY_BUFFER, vertexBuffer, GL_DYNAMIC_DRAW);
+			int[] spare = previous;
+			previous = rectangles;
+			rectangles = spare;
+			previousHeight = displayHeight;
+			previousUsed = used;
 		}
 
 		private static void reset() {
-			buffer = capacity = firstRect = previousCount = previousHeight = 0;
+			buffer = previousUsed = previousHeight = 0;
 			previous = null;
 		}
 
@@ -620,10 +560,10 @@ public class GLCommand implements GLCommandable {
 		glBindVertexArray(vaoId);
 		glBindBuffer(GL_ARRAY_BUFFER, vboId);
 		glBufferData(GL_ARRAY_BUFFER, vertices, GL_DYNAMIC_DRAW);
-		drawBoundVertices(drawMode, 0, vertexCount);
+		drawBoundVertices(drawMode, vertexCount);
 	}
 
-	private static void drawBoundVertices(int drawMode, int first, int vertexCount) {
+	private static void drawBoundVertices(int drawMode, int vertexCount) {
 		// Position attribute (location 0)
 		glVertexAttribPointer(0, 2, GL_FLOAT, false, VERTEX_SIZE * 4, 0L);
 		glEnableVertexAttribArray(0);
@@ -632,7 +572,7 @@ public class GLCommand implements GLCommandable {
 		glVertexAttribPointer(1, 4, GL_FLOAT, false, VERTEX_SIZE * 4, 2 * 4L);
 		glEnableVertexAttribArray(1);
 
-		glDrawArrays(drawMode, first, vertexCount);
+		glDrawArrays(drawMode, 0, vertexCount);
 
 		glDisableVertexAttribArray(0);
 		glDisableVertexAttribArray(1);
