@@ -268,6 +268,23 @@ class TestCrackersSession {
         assertEquals(161, pieces.get(1).piece().x());
         assertEquals(61, pieces.getFirst().piece().y());
 
+        // Branch just after the hit. The second player can land on the
+        // same spikes while the first scatter still owns 32 slots.
+        var overlap = new CrackersSession(session);
+        overlap.second.x = 160 << 16;
+        overlap.second.y = 70 << 16;
+        overlap.objects.update(overlap);
+        assertEquals(CrackersPlayer.State.HURT, overlap.second.state);
+        // The synthetic Speed Slider header has no Tower palette objects.
+        // Of the 49 available slots, one belongs to the spikes.
+        assertEquals(48, overlap.objects.ringCount());
+        for (int i = 2; i < 254; i++) overlap.objects.update(overlap);
+        assertEquals(48, overlap.objects.ringCount());
+        overlap.objects.update(overlap);
+        assertEquals(16, overlap.objects.ringCount());
+        overlap.objects.update(overlap);
+        assertEquals(0, overlap.objects.ringCount());
+
         for (int i = 1; i < 254; i++) session.objects.update(session);
         assertEquals(32, session.objects.ringCount());
         session.objects.update(session);

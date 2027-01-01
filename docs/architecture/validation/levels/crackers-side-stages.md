@@ -205,6 +205,27 @@ checker compares one picture per update. It never selects a pose based
 on the recording and still exits with an error on this run. See the
 [display and map limits](../../../status/known-discrepancies.md#sonic-crackers-preview).
 
+I also brought both players onto the spikes, then tried landing the first
+player on them three times. Two recordings from power-on for each route
+gave identical results. Each run used the same `--steps` check as above.
+
+| Route | Contacts | Gameplay matched | RGB matched |
+| --- | --- | ---: | ---: |
+| `spikes-pair` | P1 at 1,642 and P2 at 1,670 | 2,430 / 2,430 | 2,231 / 2,430 |
+| `spikes-return` | P1 at 1,642, 1,787 and 1,899 | 2,425 / 2,425 | 1,751 / 2,425 |
+
+Techno Tower has room for 46 rings here. The pair, link, clock, two
+palette objects and the spikes occupy the other 18 slots. Both times
+the first hit produced 32 rings and the second added 14. At 1,896 the
+first 32 expired. On the return, the third hit filled all 32 free slots
+and the last rings disappeared at 2,153. The count and motion checksum
+matched throughout. Both runs still report their first picture difference
+at 1,643.
+
+Moving the turn one display earlier in the return run put two updates
+in a single display. The recorder rejects that run. It has no separate
+picture to compare for the first update.
+
 ## ROM-free checks
 
 From the checkout root with Java 25, run
@@ -262,5 +283,5 @@ of held inputs in two-player mode. The [previous version](https://github.com/Ope
 stopped 101 of those runs at a map edge. All 336 now reach the timer,
 a total of 2,580,816 updates and 38,388 pictures including the last
 one in each run. This checks safe termination and skipped draws.
-There is no native comparison for this set. Repeated damage, other
-spring approaches and movement beyond the decoded tables remain open.
+There is no native comparison for this set. Other spring approaches
+and movement beyond the decoded tables remain open.
