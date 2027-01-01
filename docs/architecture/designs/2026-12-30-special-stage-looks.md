@@ -244,7 +244,9 @@ its own geometry, shaders and lettering in `look/modern`.
   floor instead of lying on it, and stand where the original's striped rings are. They widen
   in a curve where they meet the floor's stripes and the rims. Tubes of light run along both
   rims on brackets, and arches of lamps stand over the pipe where the ROM has its own, each
-  foot on a brass plate in the rim.
+  foot on a brass plate in the rim. The lamps are the crystals of the blue spheres
+  (`modern/crystal.glsl`) in the colour that the stage gives its arches, threaded on the rod
+  between two brass cups. A far one is a single glowing bead.
 - **Colours** come from the stage's palette. So every stage keeps its own, and fades and
   flashes follow the ROM's. Rings, bombs and emeralds are solid shapes.
 - **Runners** (`Actors`) are the ROM's pictures painted again at several times their size,
@@ -374,7 +376,7 @@ shader with Java in a straight, a turn and a clear, on GL and ES.
 Each kind of sphere is made of something else:
 
 - Blue and red spheres are clear glass around a glowing crystal
-  (`spheres/crystal.glsl`). The shader bends the line of sight into the
+  (`modern/crystal.glsl`, coloured by `spheres/crystal.glsl`). The shader bends the line of sight into the
   crystal and follows it past two faces at the back. It looks up how bright
   it is out there and how close the line came to the light in the middle, so
   every facet shows its own piece of the glow. The crystal stands still on
@@ -473,7 +475,7 @@ display from the best parts of all six:
 | Track surface | A and D, see-through like F, with hoops set into the floor |
 | Floor stripes and arrows | A, with E's arrows |
 | Rails | A's tubes and C's glow, with brackets to hold them |
-| Arches and lamps | A, C and D |
+| Arches and lamps | A, C and D, and later the blue spheres' crystals |
 | Background | A, without its jumps on hills |
 | Counters and messages | A, redrawn as shapes that are sharp at any size |
 | Sonic and Tails | Between A, B and F: crisp, but not in pixels |

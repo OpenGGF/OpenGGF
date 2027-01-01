@@ -102,7 +102,7 @@ final class Track implements AutoCloseable {
 
     /** Where lamp {@code i} of an arch hangs, to the right of the pipe's centre line and above it. */
     static double lampX(int i) {
-        return Math.clamp(Math.cos(Math.PI * i / (LAMPS - 1)) * HalfpipeTrack.ARCH_HALF_WIDTH, -0.865, 0.865);
+        return Math.clamp(Math.cos(Math.PI * i / (LAMPS - 1)) * HalfpipeTrack.ARCH_HALF_WIDTH, -0.84, 0.84);
     }
 
     static double lampY(int i) {
@@ -118,8 +118,7 @@ final class Track implements AutoCloseable {
             if (at >= LAST != scene.last) continue;
             fittings.add(1, at);
             for (int i = 0; i < LAMPS; i++) {
-                // The rod runs through the lamps' caps, so those lean outwards a little, the more the lower they hang.
-                list.add(lampX(i), lampY(i), at, Math.PI / 2 + (Math.PI * i / (LAMPS - 1) - Math.PI / 2) * 0.45);
+                list.add(lampX(i), lampY(i), at, Math.PI / 2 + Math.PI * i / (LAMPS - 1));
             }
         }
         if (scene.last) scene.clear();
