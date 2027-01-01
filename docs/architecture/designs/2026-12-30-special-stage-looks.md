@@ -194,9 +194,11 @@ its own geometry, shaders and lettering in `look/modern`.
   any size. The ROM still decides where every letter is, its colour and how it flies off. The letters,
   flags, wings and hand are our own drawings. A name with a letter that has none is
   painted from the ROM's picture instead. Knuckles has his name over his counter, which the
-  ROM leaves empty.
+  ROM leaves empty. Every name stands over the middle of RINGS and its figures, and slides
+  along when a ring brings one figure more.
 - **The sky** (`Sky`) moves as the ROM's does: sideways with the bends, and up or down only
-  on a hill, where it rolls round twice.
+  on a hill, where it rolls round twice. Each bend takes it on by exactly two of the ROM's
+  pictures, so on a straight one of its great diamonds is always right ahead.
 - **Slow devices.** When pictures fall behind, Modern times the next four and, if they
   take long, four more that are a little smaller (`LookPace`). If those are quicker, the
   scene from then on gets only as many pixels as the device can draw in 6 ms, though never

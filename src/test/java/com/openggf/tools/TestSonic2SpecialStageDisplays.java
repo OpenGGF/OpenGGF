@@ -115,18 +115,47 @@ class TestSonic2SpecialStageDisplays {
             assertTrue(white.length > 60, "row " + row + ": only " + white.length + " white dots");
             for (String display : ConfigCatalog.meta(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY).choices()) {
                 byte[] seen = picture(stage, display, width, edges);
-                // Modern writes the same in letters of its own, with softer edges that may lie a dot out.
-                int reach = display.equals("MODERN") ? 1 : 0, least = reach == 0 ? 255 : 160;
+                // Modern writes the same in letters of its own, with softer edges that may lie a dot out. Its figures also swell with every ring.
+                boolean modern = display.equals("MODERN");
+                int reach = modern ? 1 : 0, least = modern ? 160 : 255;
                 long kept = IntStream.of(white).filter(i -> bright(seen, width, i, reach, least) > 0).count();
-                assertTrue(kept > white.length * 0.97, "row " + row + ", " + display + ": " + kept + " of " + white.length + " white dots");
-                if (run == KNUCKLES) assertEquals(display.equals("MODERN"), redAboveHisRings(seen, width) > 60, "row " + row + ", " + display + ": his name");
+                assertTrue(kept > white.length * (modern ? 0.95 : 0.97), "row " + row + ", " + display + ": " + kept + " of " + white.length + " white dots");
+                if (run != KNUCKLES) continue;
+                int[] red = redAboveHisRings(seen, width);
+                assertEquals(modern, red.length > 60, "row " + row + ", " + display + ": his name");
+                if (red.length == 0) continue;
+                // RINGS starts 19.5 dots to the left of the middle. The first figure ends 31.5 to the right of it, the next one 8 further on.
+                int figures = (IntStream.of(white).map(i -> i % width).max().orElseThrow() - width / 2 - 24) / 8;
+                double name = (IntStream.of(red).map(i -> i % width).min().orElseThrow() + IntStream.of(red).map(i -> i % width).max().orElseThrow() + 1) / 2.0;
+                assertEquals(width / 2 + 6 + figures * 4, name, 1, "row " + row + ": the middle of his name over that of RINGS and its figures");
             }
         });
     }
 
-    private static long redAboveHisRings(byte[] picture, int width) {
-        return IntStream.range((224 - 24) * width, (224 - 16) * width).filter(i -> Math.abs(i % width - width / 2) < 40)
-                .map(i -> colour(picture, i)).filter(c -> c >> 16 > 160 && (c >> 8 & 255) < 90 && (c & 255) < 90).count();
+    private static int[] redAboveHisRings(byte[] picture, int width) {
+        return IntStream.range((224 - 24) * width, (224 - 16) * width).filter(i -> Math.abs(i % width - width / 2) < 40).filter(i -> {
+            int c = colour(picture, i);
+            return c >> 16 > 160 && (c >> 8 & 255) < 90 && (c & 255) < 90;
+        }).toArray();
+    }
+
+    /** Every turn moves the sky on by whole pictures, so that on a straight one of its diamonds is right ahead again. */
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void modernsSkyIsInTheMiddleOnEveryStraight() throws Exception {
+        play(RECORDING, 400, 2100, (row, stage, recording) -> {
+            if (row != 480 && row != 900 && row != 2100) return;
+            byte[] seen = picture(stage, "MODERN", 400, false);
+            double across = 0, along = 0;
+            for (int i = (224 - 62) * 400; i < (224 - 30) * 400; i++) {
+                int c = colour(seen, i);
+                double green = Math.max(0, (c >> 8 & 255) - Math.max(c >> 16, c & 255) - 20), turn = (i % 400 + 0.5 - 200) / 35 * 2 * Math.PI;
+                across += green * Math.sin(turn);
+                along += green * Math.cos(turn);
+            }
+            assertTrue(Math.hypot(across, along) > 20_000, "row " + row + ": too few green diamonds to tell");
+            assertEquals(0, Math.atan2(across, along) / (2 * Math.PI) * 35, 2, "row " + row + ": dots from the nearest diamond to the middle");
+        });
     }
 
     /** How many dots within {@code reach} of one have at least this much of every colour. */

@@ -22,6 +22,8 @@ final class Signs implements AutoCloseable {
     private static final int COUNTERS = 48;
     /** A figure or letter fills 7×14 of its 8×16 pixels. */
     private static final double LETTER = 14 / Drawings.TALL, INK = 3.5, PIXEL = HalfpipeTarget.H32_PIXEL_ASPECT;
+    private static final String RINGS = "RINGS";
+    private static final double GAP = 2.1;
     private static final double[] WHITE = {1, 1, 1}, GREY = {0.72, 0.76, 0.86}, RED = {1, 0.14, 0.14};
 
     private final Drawings drawings;
@@ -31,6 +33,8 @@ final class Signs implements AutoCloseable {
     private HalfpipeFrame frame;
     private HalfpipeTarget target;
     private double widen;
+    /** The middles of a counter's first and last figure, in the ROM's pixels. */
+    private double first, last;
 
     Signs(Scene scene) {
         drawings = new Drawings(scene);
@@ -153,10 +157,30 @@ final class Signs implements AutoCloseable {
 
     // The counters
 
-    /** -1 for a part of the left counter, 1 for the right one, 0 for all the rest. */
+    /** -1 for a part of the left counter, 1 for the right one, 0 for the total and for the only counter of a single runner. */
     private static int side(HalfpipeSprite sprite) {
         double middle = sprite.x - sprite.image.originX + sprite.image.width / 2.0;
-        return middle < 100 ? -1 : middle > 156 ? 1 : 0;
+        return middle < 100 ? -1 : middle > 174 ? 1 : 0;
+    }
+
+    private static HalfpipeSprite.Role player(int side) {
+        return side < 0 ? SONIC : side > 0 ? TAILS : null;
+    }
+
+    private static boolean counts(HalfpipeSprite sprite) {
+        return sprite.role == NUMBER && sprite.picture < 0 && sprite.y < COUNTERS;
+    }
+
+    /** Find a counter's {@link #first} and {@link #last} figure. A wide screen has them beyond 0 and 256. */
+    private void figures(int side) {
+        first = Double.MAX_VALUE;
+        last = -Double.MAX_VALUE;
+        for (HalfpipeSprite sprite : frame.overlay) {
+            if (!counts(sprite) || side(sprite) != side) continue;
+            double at = sprite.x - sprite.image.originX + INK;
+            first = Math.min(first, at);
+            last = Math.max(last, at);
+        }
     }
 
     /** The name over RINGS, or TOTAL in its frame: that one is a third higher. */
@@ -171,21 +195,30 @@ final class Signs implements AutoCloseable {
             return;
         }
         String name = name(frame, sprite);
-        // In the middle over RINGS and two figures.
-        if (!name.isEmpty() && bare(sprite)) word(name, left + 27.5 * PIXEL, top - 4, true, 0.92, 1, 1.2, RED, 1.35);
-        else if (!name.isEmpty()) word(name, left + ink(image) * PIXEL, top + 4, true, 1, 1, 1.4, colour(image, 0, 8), 1.35);
-        word("RINGS", left + 19.5 * PIXEL, top + image.height - 8, false, LETTER, LETTER, 2.1, colour(image, image.height - 16, image.height), 1.35);
+        double rings = left + 19.5 * PIXEL;
+        if (!name.isEmpty()) {
+            double middle = over(side(sprite), rings);
+            if (bare(sprite)) word(name, middle, top - 4, true, 0.92, 1, 1.2, RED, 1.35);
+            else word(name, middle, top + 4, true, 1, 1, 1.4, colour(image, 0, 8), 1.35);
+        }
+        word(RINGS, rings, top + image.height - 8, false, LETTER, LETTER, GAP, colour(image, image.height - 16, image.height), 1.35);
     }
 
-    /** The middle of a name, which the ROM does not always put in the middle of its picture. */
-    private static double ink(HalfpipeImage image) {
-        int from = image.width, to = 0;
-        for (int i = 0; i < image.width * 8; i++) {
-            if (image.pixels[i] == 0) continue;
-            from = Math.min(from, i % image.width);
-            to = Math.max(to, i % image.width);
+    /** The middle of RINGS and its figures, where a name belongs. A ring that brings one figure more moves it along. */
+    private double over(int side, double rings) {
+        double half = width(RINGS, false, LETTER, GAP) / 2, end = rings + half;
+        figures(side);
+        if (first <= last) end = x(last) + Drawings.WIDE / 2 * LETTER;
+        int count = side < 0 ? frame.sonicRings : side > 0 ? frame.tailsRings : frame.rings;
+        for (int i = frame.events.size() - 1; i >= 0; i--) {
+            HalfpipeFrame.Event e = frame.events.get(i);
+            double since = e.age / 0.2;
+            if (since >= 1) break;
+            if (e.kind != HalfpipeFrame.EventKind.RING || side != 0 && e.player != player(side)) continue;
+            if (count == 10 || count == 100) end -= 8 * PIXEL * (1 - since * since * (3 - 2 * since));
+            count--;
         }
-        return (from + to) / 2.0;
+        return (rings - half + end) / 2;
     }
 
     /** The colour that most of these lines have, leaving out what is nearly black. */
@@ -206,19 +239,14 @@ final class Signs implements AutoCloseable {
 
     private void digit(HalfpipeSprite sprite) {
         double x = sprite.x - sprite.image.originX + INK, size = 1;
-        boolean counts = sprite.picture < 0 && sprite.y < COUNTERS;
-        if (counts) {
+        if (counts(sprite)) {
             // The figures of a counter swell together when a ring goes to it.
             int side = side(sprite);
-            size = 1 + 0.20 * justTaken(side < 0 ? SONIC : side > 0 ? TAILS : null);
-            double from = Double.MAX_VALUE, to = -Double.MAX_VALUE; // a wide screen has them beyond 0 and 256
-            for (HalfpipeSprite other : frame.overlay) {
-                if (other.role != NUMBER || other.picture >= 0 || other.y >= COUNTERS || side(other) != side) continue;
-                double at = other.x - other.image.originX + INK;
-                from = Math.min(from, at);
-                to = Math.max(to, at);
-            }
-            x = (from + to) / 2 + (x - (from + to) / 2) * size;
+            size = 1 + 0.20 * justTaken(player(side));
+            figures(side);
+            x = (first + last) / 2 + (x - (first + last) / 2) * size;
+            // The ROM has them half a pixel to the left of where they belong in TOTAL's frame.
+            if (side == 0 && frame.players.size() > 1) x += 0.5;
         }
         letter(sprite.letter, x(x), middle(sprite), LETTER * size, WHITE, 1.35);
     }

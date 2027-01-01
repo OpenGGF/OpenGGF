@@ -28,6 +28,8 @@ public final class HalfpipeTrack {
     /** Heading change per picture in a turn, and pitch change per picture on a hill. */
     public static final double TURN_RATE = 0.182;
     public static final double HILL_RATE = 0.1906;
+    /** A turn takes this many pictures. */
+    public static final int TURN = 12;
 
     /** The camera hangs this far below the open top. */
     public static final double EYE_BELOW_RIM = 0.4645;
@@ -182,11 +184,11 @@ public final class HalfpipeTrack {
                     case TURN_THEN_STRAIGHT -> false;
                 };
                 if (decides) mirrored = g.mirrored;
-                boolean turning = k < 12 && (g.kind == Kind.TURN_THEN_RISE || g.kind == Kind.TURN_THEN_DROP
+                boolean turning = k < TURN && (g.kind == Kind.TURN_THEN_RISE || g.kind == Kind.TURN_THEN_DROP
                         || g.kind == Kind.TURN_THEN_STRAIGHT);
                 if (turning) turnRate[g.start + k] = mirrored ? -TURN_RATE : TURN_RATE;
-                if (k >= 12 && g.kind == Kind.TURN_THEN_RISE) climbRate[g.start + k] = k < 18 ? HILL_RATE : -HILL_RATE;
-                if (k >= 12 && g.kind == Kind.TURN_THEN_DROP) climbRate[g.start + k] = k < 18 ? -HILL_RATE : HILL_RATE;
+                if (k >= TURN && g.kind == Kind.TURN_THEN_RISE) climbRate[g.start + k] = k < 18 ? HILL_RATE : -HILL_RATE;
+                if (k >= TURN && g.kind == Kind.TURN_THEN_DROP) climbRate[g.start + k] = k < 18 ? -HILL_RATE : HILL_RATE;
                 if (g.kind == Kind.STRAIGHT || g.kind == Kind.STRAIGHT_THEN_TURN) straight[g.start + k] = 1;
             }
         }
@@ -290,7 +292,7 @@ public final class HalfpipeTrack {
     private <T> T pick(double hoop, T straight, T turn, T hill) {
         Segment g = segmentAt(hoop);
         if (g.kind == Kind.STRAIGHT || g.kind == Kind.STRAIGHT_THEN_TURN) return straight;
-        return hoop - Math.floor(hoop / length) * length - g.start < 12 ? turn : hill;
+        return hoop - Math.floor(hoop / length) * length - g.start < TURN ? turn : hill;
     }
 
     /** Where the arch over a hoop stands on the rim. */

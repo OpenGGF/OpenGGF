@@ -1,6 +1,7 @@
 // The night sky: the ROM's colours gathered along the horizon, stars, and its diamonds as cut stones.
 #include "modern/scene.glsl"
 uniform vec2 uTurned;      // lines the sky has turned to the left, never wrapped, and rolled down the screen
+uniform float uRepeat;     // from one great diamond to the next, in lines
 uniform float uWhole;      // 0 for the small one behind the glass, which has no use for what is small
 uniform vec3 uGem0, uGem1, uGem2, uGem3;
 uniform sampler2D uNoise;
@@ -11,8 +12,7 @@ flat in vec4 vEnd;
 flat in float vThere;
 out vec4 outColour;
 
-const float REPEAT = 341.4; // two of the ROM's sky pictures to every bend, in lines
-const float COLUMN = REPEAT / 8.0, LINE = SKY / 8.0;    // from one of its diamonds to the next
+const float LINE = SKY / 8.0;   // from one row of its diamonds to the next
 
 vec3 stars(vec2 at, float size, float amount)
 {
@@ -57,7 +57,7 @@ void main()
     vec2 at = vec2(uTurned.x + atan(vRay.x, vRay.z) * 321.0, row);
 
     vec3 colour = skyLight(row);
-    float cloud = texture(uNoise, at / vec2(REPEAT * 1.5, SKY * 1.5)).r, wisp = texture(uNoise, at / vec2(REPEAT * 0.75, SKY * 0.75) + 0.37).r;
+    float cloud = texture(uNoise, at / vec2(uRepeat * 1.5, SKY * 1.5)).r, wisp = texture(uNoise, at / vec2(uRepeat * 0.75, SKY * 0.75) + 0.37).r;
     colour *= 0.70 + 0.70 * cloud;
     float night = smoothstep(20.0, 125.0, abs(mod(row - HORIZON + SKY * 0.5, SKY) - SKY * 0.5));
     colour += (lin(uPipe1) * 0.10 + vec3(0.020, 0.006, 0.045)) * smoothstep(0.42, 0.80, cloud * 0.6 + wisp * 0.4) * min(night + 0.2, 1.0);
@@ -66,15 +66,15 @@ void main()
     // The ROM's great diamond made of diamonds, one to every repeat, tip to tip above and below.
     // The gaps between them are full of smaller stones, far off in the night.
     float w = fwidth(row) + 0.0001, first = floor((row - 2.0) / LINE - 0.5);
-    float home = at.x - floor(at.x / REPEAT + 0.5) * REPEAT, column = floor(home / COLUMN + 0.5);
+    float home = at.x - floor(at.x / uRepeat + 0.5) * uRepeat, wide = uRepeat / 8.0, column = floor(home / wide + 0.5);
     for (float i = 0.0; i < 2.0; i++) {
         float n = first + i, high = abs(mod(n, 8.0) - 3.5);    // 0.5 in the widest lines, 3.5 at the tips
         bool great = abs(column) < 3.6 - high;
         float seed = mod(column, 8.0) * 3.1 + n * 7.7;
         float size = great ? 1.0 : 0.20 + 0.30 * hash(vec2(seed, 3.0));
         vec3 paint = lin(high > 3.0 ? uGem0 : high > 2.0 ? uGem1 : high > 1.0 ? uGem2 : uGem3);
-        vec2 middle = vec2(column * COLUMN, 18.0 + n * LINE + sin(uTime * 0.7 + seed) * 1.2);
-        vec4 gem = stone((vec2(home, row) - middle) / vec2(COLUMN * 0.5, 17.0) / size, uTime * 0.35 + seed, great ? paint : paint * 0.6, w / 17.0 / size);
+        vec2 middle = vec2(column * wide, 18.0 + n * LINE + sin(uTime * 0.7 + seed) * 1.2);
+        vec4 gem = stone((vec2(home, row) - middle) / vec2(wide * 0.5, 17.0) / size, uTime * 0.35 + seed, great ? paint : paint * 0.6, w / 17.0 / size);
         // They let less of the sky through where it is bright, and so keep their colour.
         colour = mix(colour, gem.rgb + colour * 0.25 * night, gem.a * mix(0.96, 0.86, night));
     }

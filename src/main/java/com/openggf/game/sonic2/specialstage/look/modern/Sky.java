@@ -19,6 +19,11 @@ final class Sky implements AutoCloseable {
     private static final double[] RISE = {0, 5, 10, 32, 88, 144, 200, 256, 312, 368, 412, 458, 492, 509, 512};
     private static final double[] DROP = {0, 3, 20, 54, 100, 144, 200, 256, 312, 368, 424, 480, 502, 512};
     private static final double RISE_FROM = 7.6, DROP_FROM = 8.6;
+    /**
+     * From one great diamond to the next, in lines. The ROM moves its sky by exactly two of its pictures in every turn
+     * (SSPlaneB_SetHorizOffset, s2.asm:9242-9313), so that on a straight there is always one right ahead.
+     */
+    private static final double REPEAT = HalfpipeTrack.TURN * HalfpipeTrack.TURN_RATE * HalfpipeCamera.FOCAL / 2;
     /** The sky as it is seen through the pipe's glass is this many times smaller than the picture. */
     private static final int COARSE = 3;
 
@@ -64,7 +69,7 @@ final class Sky implements AutoCloseable {
         scene.use(sky).set("uLens", (float) (scene.target.logicalWidth / 2 / HalfpipeCamera.FOCAL), (float) (112 / HalfpipeCamera.FOCAL),
                         (float) (-(HalfpipeCamera.CENTRE_Y - 112) / 112))
                 .set("uLean", (float) Math.cos(lean), (float) Math.sin(lean)).set("uWhole", whole ? 1f : 0f)
-                .set("uTurned", (float) (c.heading * HalfpipeCamera.FOCAL), (float) rolled())
+                .set("uTurned", (float) (c.heading * HalfpipeCamera.FOCAL), (float) rolled()).set("uRepeat", (float) REPEAT)
                 .colour("uGem0", scene.frame, 8).colour("uGem1", scene.frame, 5).colour("uGem2", scene.frame, 6).colour("uGem3", scene.frame, 3);
         scene.screen.draw();
     }
