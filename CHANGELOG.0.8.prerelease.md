@@ -62,6 +62,8 @@ under the matching area heading; see the
 - In **Palmtree Panic**, changes in how far the scenery scrolls no longer make
   the engine send the same background to the graphics chip again.
 
+- **Sonic CD** uses less memory to prepare object art when you start or
+  restart a stage. Sections now share the tiles they have in common.
 - Borrow Sonic from **Sonic 3 & Knuckles** in **Sonic 2** or **Sonic CD**
   and he now wobbles at a ledge instead of tumbling on the spot when he’s
   facing away from the drop. Thanks to SuperSpongy for spotting this!
