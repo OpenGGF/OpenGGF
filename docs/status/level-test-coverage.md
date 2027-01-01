@@ -2,9 +2,9 @@
 
 The [Sonic Crackers checks](../architecture/validation/levels/crackers-side-stages.md)
 cover a two-player Techno Tower summit, a solo crossing to the far end of
-Speed Slider, both overhead fields and the return to Tower. Remaining
-gaps include repeated hits, off-map behaviour and some pictures during
-scene changes and ring scatter.
+Speed Slider, three edges of its map and a full circuit in both modes.
+Remaining gaps include repeated hits, movement beyond the decoded
+tables and some pictures during scene changes and ring scatter.
 
 `TestSonic1Gargoyle` checks both directions of fireball travel and the
 sprite flip before and after rewind reconstruction. It covers the object
