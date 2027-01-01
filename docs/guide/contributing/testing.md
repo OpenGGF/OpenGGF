@@ -289,6 +289,48 @@ comparison, including a missing case or different controls. A report also
 returns nonzero if a batch was incomplete or its repeats differed. It keeps
 the usable individual samples.
 
+### Comparing level transitions
+
+Take two [isolated measurements](#run-a-small-sample) with the same cases and
+settings. Give each build a fresh output directory. Keep JFR, class loading
+logs, task samples, GPU queries and pixel readback in separate diagnostic runs.
+For example,
+use `--group openings --only '^(s1-syz1|scd-r31a)-open$' --frames 2250 --repeat 2`
+on each build. Then compare the raw captures offline.
+
+```bash
+python3 tools/performance/level_transitions.py --before "$work/old" \
+    --after "$work/new" --out "$work/changes"
+```
+
+Each side can take several directories with disjoint cases. The comparator
+checks the frame logs, inputs, renderer, module, 14 state fields, player
+presence and trace indices across all repeats. A mismatch stops the comparison.
+It cannot verify identical pixels, machine load or which change caused a stall.
+Keep the isolation reports with the original captures.
+
+The standard suite visits the first Special Stage. To compare other boards,
+use the [expanded capture tools](https://github.com/OpenGGF/OpenGGF/pull/1780)
+on **both** builds. For example, select `--only '^s1-special3-open$'`.
+That runner asks for layout 3 and records the board the stage provider
+actually opened. The comparator rejects a forced start if the recorded
+`special_layout` is missing or differs from the request.
+
+- `runs.csv` counts frames with changed draw and transfer counters across the
+  whole run, including runs with no transition. It records revisions, dirty
+  flags and log checksums. Save the diff when testing a dirty checkout.
+- `changes.csv` pairs every change of mode, zone or act and every level tick
+  reset in level play through the first return to the title screen. Frame
+  indices start at zero. The first frame and later title demos are excluded.
+  Select the same kinds of change before comparing times. A restart may reset
+  the tick without changing mode. A title card can end on a separate frame.
+- Compare `work_ns` with `window_work_ns`, `window_misses` (over 1/60 s) and
+  `other_peak_ns` (largest neighbouring frame). Each window includes up to 12
+  frames either side. Set `--radius` to change that span. Windows can overlap,
+  so adding their totals would double-count some frames. `next_start_ns` is
+  the interval to the next update, blank on the last frame. Only paced
+  captures spend the intervening time waiting for the next deadline.
+
 ### Cross-check the other clocks
 
 The [ART workload](../../../android/art-feasibility/src/com/openggf/tools/ArtFeasibilityProbe.java)
