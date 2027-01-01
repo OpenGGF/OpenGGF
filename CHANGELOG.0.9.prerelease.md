@@ -42,8 +42,8 @@ and are part of this branch too. Add entries under the matching area heading; se
   from Extras on desktop. Open your April prototype ROM, ZIP or 7z.
   Explore both fields, climb Techno Tower and try Speed Slider solo or
   with a second player. You can run off the left of Speed Slider or
-  jump above the map and come back. Music and rewind work in the launcher and the
-  standalone window.
+  jump above the map and come back. X leaves Level Select on the default
+  keyboard. Music and rewind work in the launcher and the standalone window.
 
 ## Modding and tools
 

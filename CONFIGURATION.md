@@ -1306,8 +1306,12 @@ unless you have permission to distribute every included asset.
 ## Key Bindings
 
 On desktop, [Extras → Sonic Crackers](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-sonic-crackers)
-uses the two configured pads and the live rewind binding. Escape or
-controller Back returns to Extras. The separate [command-line window](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-the-side-stages)
+uses the two configured pads and the live rewind binding. It supplies
+temporary keyboard controls for unbound A, B and C buttons. With the
+default layout, A is Space, B is X and C is C. These keys apply only
+inside the game. Escape or controller Back returns to Extras.
+
+The separate Crackers [command-line window](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-the-side-stages)
 has fixed keys. Press Enter for Start, including on the stage card.
 Use the arrows and Z/X/C for player one, WASD and Space/F/G for player
 two. Hold Backspace to rewind. P freezes the window, R restarts, Tab
