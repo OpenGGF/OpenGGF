@@ -19,6 +19,38 @@ import static org.junit.jupiter.api.Assertions.*;
 @RequiresRom(SonicGame.SONIC_1)
 class TestSonic1PreparedLevelLoads {
     @Test
+    void resultsFadePreparesTheNamedActWithoutConsumingTheRequest() throws Exception {
+        HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+        var manager = GameServices.level();
+        var previous = manager.getCurrentLevel();
+        int installs = manager.preparedLevelInstallCount();
+        manager.requestZoneAndAct(0, 1);
+        LevelReloadPreparationAccess.prepareResultsReturn(manager);
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        assertSame(previous, manager.getCurrentLevel());
+        assertTrue(manager.consumeZoneActRequest());
+        manager.loadZoneAndAct(manager.getRequestedZone(), manager.getRequestedAct());
+        assertEquals(1, manager.getCurrentAct());
+        assertEquals(installs + 1, manager.preparedLevelInstallCount());
+        assertNull(manager.preparedLoads.preparer.pendingPurpose());
+    }
+
+    @Test
+    void rewindRetiresThePreparedActBeforeASecondDeath() throws Exception {
+        var fixture = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+        var manager = GameServices.level();
+        var rewind = fixture.gameplayMode().getRewindRegistry();
+        var saved = rewind.capture();
+        int installs = manager.preparedLevelInstallCount();
+        assertTrue(LevelReloadPreparationAccess.prepareCurrentLevelReload(manager));
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
+        rewind.restore(saved);
+        assertNull(manager.preparedLoads.preparer.pendingPurpose());
+        manager.restartCurrentLevelAfterDeath();
+        assertEquals(installs, manager.preparedLevelInstallCount());
+    }
+
+    @Test
     void greenHillRingsLeavingTheLeftEdgeFallThroughTheClearedColumn() throws Exception {
         HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
         var level = GameServices.level();

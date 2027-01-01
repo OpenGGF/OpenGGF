@@ -56,6 +56,10 @@ under the matching area heading; see the
   The same fix keeps Sonic in **Angel Island Act 1** and Knuckles in
   **Act 2** alive on the way down to solid ground.
 
+- Restarting an act in **Sonic 1**, **Sonic 2** and **Knuckles in Sonic 2**
+  has less to load when the screen goes black. The game starts reading the act
+  during the fade. This also helps when you come back from a Special Stage,
+  including in **Sonic 3 & Knuckles**.
 - **Sonic 1** plays its ending music again. If you finish with fewer than six
   Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
   hands. Thanks to Jayden for reporting both bugs!
