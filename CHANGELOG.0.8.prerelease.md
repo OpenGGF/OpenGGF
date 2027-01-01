@@ -18,6 +18,10 @@ under the matching area heading; see the
 - Sinking in **Oil Ocean** or running out of time now plays the normal death
   sound. Thanks to SuperSpongy for reporting this!
 
+- In native widescreen, enemies that have wandered off no longer wait at the
+  edge of the picture and vanish as you get close. They come back into view
+  when the game can really bring them back. Thanks to Wafi for reporting this!
+
 - Fixed a rewind crash in **Oil Ocean** when there was no room for the
   second sliding spike.
 - **Flying Battery 2** no longer crashes when you lose a life after the last

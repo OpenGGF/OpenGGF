@@ -508,8 +508,9 @@ final class DormantObjectLayer {
 
     /**
      * Adds this bucket's dormant draws after the live slot emissions. Candidates lie in
-     * the presentation viewport but outside the native window, have no live instance and
-     * have neither a recorded destruction nor a native respawn latch.
+     * the presentation viewport but outside the native window, have no live instance, have
+     * neither a recorded destruction nor a native respawn latch, and can still be loaded
+     * before the native window reaches them.
      */
     List<SpriteSlotEmission> withDormantEmissions(int bucket, GraphicsManager graphics,
                                                   List<SpriteSlotEmission> external) {
@@ -563,7 +564,8 @@ final class DormantObjectLayer {
             }
             Frame frame = frameFor(pose);
             if (!frame.drawsIn(index) || liveLayout.contains(population, spawn, formation != null)
-                    || manager.placement.isRetiredForPresentation(spawn)) continue;
+                    || manager.placement.isRetiredForPresentation(spawn)
+                    || manager.placement.isPassedByLoader(spawn)) continue;
             int slot = SLOT_BASE + poseIndex;
             if (formation != null) {
                 for (int i = 0; i < formation.parts.size(); i++) {
