@@ -749,17 +749,23 @@ chosen.
 
 Start the JVM with `-Dopenggf.characterWorkshop=true` to show **Extras >
 Character Workshop**. The preview is off by default and hidden in test mode.
-Choose an installed game, one to four players, then a player. **Moves like**
-offers Sonic in all four games, Tails in Sonic 2 and Sonic 3 & Knuckles, and
-Knuckles in Sonic 3 & Knuckles. A saved design works in any game that offers
+Choose an installed game and a design. **Moves like** offers Sonic in all four
+games, Tails in Sonic 2 and Sonic 3 & Knuckles, and Knuckles in Sonic 3 & Knuckles. A saved design works in any game that offers
 its moves. The library explains unavailable moves and leaves the file alone.
 
 Choose a colour and adjust its three channels.
 The striped swatch changes all fur shades together. The next fifteen swatches
 edit individual colours. Select the name to edit it. **Reset** restores the
 selected swatch or the whole fur group when the striped swatch is active. **Save**
-writes this player's design on the current device. **Play** starts the game with
-the selected team for this game only. One player starts solo play.
+writes the design on the current device. **Play solo** also works with unsaved
+changes.
+
+To play together, choose **Co-op** on the game's card. Each player joins with
+a controller or one of the two keyboard layouts. Use left and right to choose
+a stock character or a compatible saved design, then confirm. Player 1 can
+change the camera with up and down and press Start when everyone is ready.
+Two to four players can join. Choosing the same move set or design more than
+once is fine.
 
 Select **Parts** to try Comet shoes, a Lynx or Rook helmet, a jacket and
 a scarf. Use left and right on a row to change one piece or return it to
@@ -769,9 +775,10 @@ and timing as the original character. Balls, miniature poses and some scripted
 poses retain their original shape. The life counter wears the lead player's
 helmet. Short names appear where the native display has room.
 
-Each player can have a separate palette. In Sonic 3 & Knuckles the fourth
-Sonic fur shade becomes shoe trim. The game keeps control of underwater colours,
-fades and temporary changes such as Super forms. Results and endings retain
+Each player can have a separate palette. If private palettes run out, a HUD
+message names the players using their original look. In Sonic 3 & Knuckles
+the fourth Sonic fur shade becomes shoe trim. The game keeps control of
+underwater colours, fades and temporary changes such as Super forms. Results and endings retain
 their own artwork.
 
 **My characters** can rename, copy, delete, import and export designs. The library

@@ -80,25 +80,24 @@ public final class CoopPause {
         canvas.fill(x, top, 296, 112, MenuTheme.INK);
         canvas.fill(x, top, 296, 2, MenuTheme.GOLD);
         String who = "P" + (hold.seat() + 1);
-        line(canvas, top + 10, who + "   " + text(missing() >= 0 ? "lost" : "paused"), MenuTheme.CYAN);
-        line(canvas, top + 28, text(missing() >= 0 ? "connect" : "controls"), MenuTheme.TEXT);
+        line(canvas, top + 10, who + "   " + (missing() >= 0 ? UiMessages.text("coop.lost") : UiMessages.text("coop.paused")), MenuTheme.CYAN);
+        line(canvas, top + 28, (missing() >= 0 ? UiMessages.text("coop.connect") : UiMessages.text("coop.controls")), MenuTheme.TEXT);
         for (int i = 0; i < 3; i++) {
             if (i == 1 && roster.activeCount() == 1) continue;
             String action = switch (i) {
-                case 0 -> text(missing() >= 0 ? "rejoin" : "resume");
-                case 1 -> text("drop") + " " + who;
-                default -> text("end");
+                case 0 -> (missing() >= 0 ? UiMessages.text("coop.rejoin") : UiMessages.text("coop.resume"));
+                case 1 -> UiMessages.text("coop.drop") + " " + who;
+                default -> UiMessages.text("coop.end");
             };
             if (i == option && confirm) action += " ?";
             line(canvas, top + 48 + 17 * i, (i == option ? "> " : "") + action,
                     i == option ? MenuTheme.GOLD : MenuTheme.TEXT);
         }
         if (option == 1 && hold.seat() == roster.pilot()) {
-            line(canvas, top + 98, text("handoff"), MenuTheme.AMBER);
+            line(canvas, top + 98, UiMessages.text("coop.handoff"), MenuTheme.AMBER);
         }
     }
 
-    private static String text(String id) { return UiMessages.text("coop." + id); }
     private static void line(PixelCanvas canvas, int y, String text, int colour) {
         canvas.text(text, (canvas.width() - canvas.textWidth(text)) / 2, y, colour);
     }

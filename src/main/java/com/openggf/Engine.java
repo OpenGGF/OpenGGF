@@ -1841,7 +1841,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (module == null) {
 			return;
 		}
-		if (coop != null) module = coop.decorate(module);
+		if (coop != null) module = com.openggf.game.workshop.WorkshopLaunch.present(coop, coop.decorate(module));
 		if (levelMod != null && SharedLevelLauncher.firstZone(module, levelMod).isEmpty()) {
 			showSharedLevelLaunchError(gameCode, levelMod);
 			return;
@@ -2232,7 +2232,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameId);
 
 		var local = masterTitleScreen == null ? null : masterTitleScreen.selectedCoop();
-		var controls = local == null ? null : masterTitleScreen.localControls();
+		var controls = local == null || local.solo() ? null : masterTitleScreen.localControls();
 		retireMasterTitleForLaunch();
 		initializeGame(null, local);
 		if (controls != null && gameLoop != null) controls.accept(gameLoop.getInputHandler());

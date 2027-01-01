@@ -11,7 +11,8 @@ and are part of this branch too. Add entries under the matching area heading; se
   and dress up to four players in Sonic 1, Sonic 2, Sonic 3 & Knuckles and
   Sonic CD. Mix helmets, shoes, a jacket and a scarf in the live preview.
   The life counter wears the first player’s helmet. Save a private design
-  or share an `.ogfoc` file. The same design works in any game that offers
+  or share an `.ogfoc` file. Play solo in the Workshop or pick a saved look
+  when joining **Co-op**. The same design works in any game that offers
   its moves, including Knuckles in Sonic 3 & Knuckles.
 - Fixed a stall on the Angel Island title card when starting a game directly
   from the hub.

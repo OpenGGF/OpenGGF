@@ -45,6 +45,12 @@ public final class LiveEngineScript {
     private Runnable between;
     private int modifiers;
     private int loudest;
+    private java.util.List<com.openggf.platform.HostGamepads.Sample> pads = java.util.List.of();
+
+    /** Standard host input, sampled by the live engine alongside the script's keyboard. */
+    public void gamepads(java.util.List<com.openggf.platform.HostGamepads.Sample> devices) {
+        pads = java.util.List.copyOf(devices);
+    }
 
     private LiveEngineScript(int width, int height) { this.width = width; this.height = height; }
 
@@ -200,6 +206,7 @@ public final class LiveEngineScript {
             return new Window();
         }
         @Override public StorageLocations storage() { return storage; }
+        @Override public com.openggf.platform.HostGamepads gamepads() { return () -> pads; }
         @Override public HostCapabilities capabilities() { return HostCapabilities.DESKTOP; }
         @Override public PcmDevice openPcmDevice(boolean isolated) { return new Speaker(); }
     }

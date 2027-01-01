@@ -77,39 +77,62 @@ public final class WorkshopVisits {
         live.frames(5);
     }
 
-    public WorkshopLaunch duo() {
-        visit();
-        tap(72, 40); // two players
-        pick(3);     // Sky
-        tap(148, 40);
-        pick(2);     // Rose
-        return play();
+    public static void join(com.openggf.LiveEngineScript live, GameId game) {
+        var screen = live.engine().getMasterTitleScreen();
+        live.inEngine(() -> {
+            for (int i = 0; i < 4 && !game.code().equals(screen.getSelectedGameId()); i++) {
+                screen.setSelectedIndexForTest(i);
+            }
+            assertEquals(game.code(), screen.getSelectedGameId());
+        });
+        live.tap(GLFW_KEY_DOWN);
+        for (int i = 0; i < 4 && screen.focusedActionForTest() != TitleHubNavigation.Action.COOP; i++)
+            live.tap(GLFW_KEY_RIGHT);
+        assertEquals(TitleHubNavigation.Action.COOP, screen.focusedActionForTest());
+        live.tap(GLFW_KEY_ENTER);
+        if (screen.supportNoticeForTest() != null) live.tap(GLFW_KEY_ENTER);
+        live.frames(5);
     }
 
-    public WorkshopLaunch solo() {
+    public static void captureJoin(com.openggf.LiveEngineScript live, Path file) {
+        var screen = live.engine().getMasterTitleScreen();
+        live.until("all join portraits", 3000, screen::joinPicturesReadyForTest);
+        live.frames(2);
+        live.picture(file);
+    }
+
+    public WorkshopParty duo() {
+        visit();
+        pick(3); // Sky
+        var first = play().seats().getFirst();
+        visit();
+        pick(2); // Rose
+        return new WorkshopParty(List.of(first, play().seats().getFirst()));
+    }
+
+    public WorkshopParty solo() {
         visit();
         pick(3);
         return play();
     }
 
     /** Optional local pictures and the ordinary regression test use exactly the same edits. */
-    public WorkshopLaunch editAndSave(Path pictures, int... inks) throws Exception {
+    public WorkshopParty editAndSave(Path pictures, int... inks) throws Exception {
         visit();
         pick(3);
         recordChanges(pictures, inks);
         return play();
     }
 
-    public WorkshopLaunch dressDuo(Path pictures) throws Exception {
+    public WorkshopParty dressDuo(Path pictures) throws Exception {
         visit();
-        tap(72, 40);
         pick(3);
         recordChanges(pictures, null);
-        tap(190, 43); // Colours
-        tap(148, 40);
+        var first = play().seats().getFirst();
+        visit();
         pick(2);
         recordChanges(null, null);
-        return play();
+        return new WorkshopParty(List.of(first, play().seats().getFirst()));
     }
 
     private void recordChanges(Path pictures, int[] inks) throws Exception {
@@ -172,11 +195,12 @@ public final class WorkshopVisits {
         tap(160, 45);
     }
 
-    private WorkshopLaunch play() {
+    private WorkshopParty play() {
         tap(158, 187);
         assertTrue(screen.closed());
         assertNotNull(screen.launch());
-        return screen.launch();
+        assertTrue(screen.launch().solo());
+        return new WorkshopParty(List.of(WorkshopLaunch.read(screen.launch().seats().getFirst()).orElseThrow()));
     }
 
     void tap(int x, int y) {

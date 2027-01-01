@@ -12,8 +12,8 @@ public final class WorkshopLife {
 
     public static Pattern[] helmet(WorkshopLaunch launch) {
         if (launch == null) return null;
-        var recipe = launch.seats().getFirst();
-        if (recipe.equipped(CharacterRecipe.Slot.HEAD) == null) return null;
+        var recipe = launch.looks().getFirst().orElse(null);
+        if (recipe == null || recipe.equipped(CharacterRecipe.Slot.HEAD) == null) return null;
         Pattern[] tiles = {new Pattern(), new Pattern(), new Pattern(), new Pattern()};
         var fit = WorkshopFit.side(8, 8, 0);
         for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) {
@@ -25,7 +25,8 @@ public final class WorkshopLife {
     }
 
     public static HudStaticArt dress(HudStaticArt stock, WorkshopLaunch launch) {
-        var art = named(stock, launch.seats().getFirst().name());
+        if (launch.looks().getFirst().isEmpty()) return stock;
+        var art = named(stock, launch.looks().getFirst().orElseThrow().name());
         Pattern[] face = helmet(launch);
         if (face == null || art == null || art.livesFrame() == null || art.livesFrame().pieces().isEmpty()) return art;
         var icon = art.livesFrame().pieces().getFirst();

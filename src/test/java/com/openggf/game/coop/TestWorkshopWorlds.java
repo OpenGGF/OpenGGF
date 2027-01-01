@@ -12,7 +12,7 @@ import com.openggf.game.workshop.CharacterFile;
 import com.openggf.game.workshop.CharacterRecipe;
 import com.openggf.game.workshop.CharacterRecipe.Moves;
 import com.openggf.game.workshop.CharacterRecipe.Slot;
-import com.openggf.game.workshop.WorkshopLaunch;
+import com.openggf.game.WorkshopParty;
 import com.openggf.game.workshop.WorkshopParts;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.platform.image.PixelImage;
@@ -74,8 +74,8 @@ class TestWorkshopWorlds {
         var seats = List.of(character(0, Moves.SONIC),
                 character(1, id == GameId.S3K ? Moves.KNUCKLES : Moves.SONIC), character(2, Moves.SONIC),
                 character(3, id == GameId.S3K || id == GameId.S2 ? Moves.TAILS : Moves.SONIC));
-        var dressed = new WorkshopLaunch(id, seats);
-        var plain = new WorkshopLaunch(id, seats.stream().map(s -> CharacterRecipe.create(s.name(), s.moves())).toList());
+        var dressed = new WorkshopParty(id, seats);
+        var plain = new WorkshopParty(id, seats.stream().map(s -> CharacterRecipe.create(s.name(), s.moves())).toList());
         var custom = run(dressed, true, OUTPUT == null ? null : Path.of(OUTPUT, id.code()));
         var control = run(plain, false, null);
         var empty = run(plain, true, null);
@@ -83,7 +83,7 @@ class TestWorkshopWorlds {
         assertIterableEquals(control.ticks, custom.ticks);
         assertArrayEquals(control.image.pixels(), empty.image.pixels());
         assertVisible(control, custom);
-        var single = new WorkshopLaunch(id, plain.seats().subList(0,1));
+        var single = new WorkshopParty(id, plain.seats().subList(0,1));
         var solo = run(single, false, null);
         var original = run(single, true, null);
         assertIterableEquals(solo.ticks, original.ticks);
@@ -92,8 +92,8 @@ class TestWorkshopWorlds {
 
     @Test @RequiresRom(SonicGame.SONIC_3K)
     void dressedEncounterCarryFromContactToJumpRelease() throws Exception {
-        var riders = new WorkshopLaunch(GameId.S3K, List.of(character(0, Moves.SONIC), character(1, Moves.TAILS)));
-        var unadorned = new WorkshopLaunch(GameId.S3K, riders.seats().stream().map(s ->
+        var riders = new WorkshopParty(GameId.S3K, List.of(character(0, Moves.SONIC), character(1, Moves.TAILS)));
+        var unadorned = new WorkshopParty(GameId.S3K, riders.seats().stream().map(s ->
                 s.wearing(Slot.HEAD, null).wearing(Slot.NECK, null).wearing(Slot.BODY, null).wearing(Slot.SHOES, null)).toList());
         var stock = carry(riders, false);
         var coloured = carry(unadorned, true);
@@ -103,13 +103,10 @@ class TestWorkshopWorlds {
         assertVisible(coloured, dressed);
     }
 
-    private static Run carry(WorkshopLaunch riders, boolean enabled) throws Exception {
+    private static Run carry(WorkshopParty riders, boolean enabled) throws Exception {
         var settings = new GameplayCaptureSession.Settings(400, "sonic", "tails", "off", null, null, null);
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(m -> {
-                var coop = new CoopLaunch(riders.team(), CoopLaunch.CameraRule.PACE).decorate(m);
-                return enabled ? riders.decorate(coop) : coop;
-            });
+            session.decorateModule(m -> riders.decorate(m, enabled));
             boot(session, GameId.S3K, settings);
             var roster = CoopRoster.from(GameServices.level().getWorldSession());
             var players = roster.members();
@@ -178,7 +175,7 @@ class TestWorkshopWorlds {
         }
     }
 
-    private static Run run(WorkshopLaunch launch, boolean enabled, Path folder) throws Exception {
+    private static Run run(WorkshopParty launch, boolean enabled, Path folder) throws Exception {
         var id = launch.game();
         boolean party = launch.seats().size() > 1;
         String others = launch.seats().stream().skip(1).map(s -> s.moves().character().persisted())
@@ -189,10 +186,13 @@ class TestWorkshopWorlds {
         var sha = MessageDigest.getInstance("SHA-256");
         if (folder != null) Files.createDirectories(folder);
         try (var session = new GameplayCaptureSession(settings)) {
-            if (enabled || party) session.decorateModule(m -> {
-                if (party) m = new CoopLaunch(launch.team(), CoopLaunch.CameraRule.PACE).decorate(m);
-                return enabled ? launch.decorate(m) : m;
-            });
+            if (enabled || party) {
+                var agreement = launch.selection(enabled);
+                var json = new com.fasterxml.jackson.databind.ObjectMapper();
+                var copy = json.readValue(json.writeValueAsBytes(agreement), CoopSession.class);
+                assertEquals(agreement, copy);
+                session.decorateModule(m -> com.openggf.game.workshop.WorkshopLaunch.present(copy, copy.decorate(m)));
+            }
             boot(session, id, settings);
             var roster = CoopRoster.from(GameServices.level().getWorldSession());
             var players = party ? roster.members() : List.of(session.player());
@@ -201,16 +201,14 @@ class TestWorkshopWorlds {
             int wait = id == GameId.SCD ? 148 : 0;
             int sample = id == GameId.S1 ? 148 : 100;
             Run result = null;
-            for (int i = -wait; i <= (folder != null ? 210 : sample); i++) {
+            for (int i = -wait; i <= 210; i++) {
                 int gap = id == GameId.S1 ? 7 : id == GameId.SCD ? 10 : 5;
                 if (party) TestCoopSharedScreen.step(session,
                         new CoopInputFrame(8, i >= gap ? 8 : 0, i >= gap*2 ? 8 : 0, i >= gap*3 ? 8 : 0));
                 else session.step(new Bk2FrameInput(i + wait, 8, 0, false, ""));
                 GameServices.graphics().runPendingRenderThreadTasks();
-                if (i <= sample) {
-                    var state = TestWorkshopGameplay.observation(session, roster, players);
-                    ticks.add(HexFormat.of().formatHex(sha.digest(state)));
-                }
+                var state = TestWorkshopGameplay.observation(session, roster, players);
+                ticks.add(HexFormat.of().formatHex(sha.digest(state)));
                 if (i == sample || folder != null && i >= 0) {
                     var image = session.render();
                     var cam = GameServices.camera();

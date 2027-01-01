@@ -7001,24 +7001,6 @@
       }
     }
   },
-  "workshop.players": "{count} players",
-  "@workshop.players": {
-    "description": "Character Workshop. Number of local human players, from 1 to 4. Keep this label short.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "workshop.seat": "Player {number}",
-  "@workshop.seat": {
-    "description": "Character Workshop. The player whose design is being edited. Numbered from 1 to 4.",
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
   "workshop.library": "My characters",
   "@workshop.library": {
     "description": "Character Workshop. Opens the private local library."
@@ -7115,15 +7097,6 @@
       }
     }
   },
-  "workshop.use": "Use for player {number}",
-  "@workshop.use": {
-    "description": "Character Workshop. Assign the selected design to the numbered player.",
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
-  },
   "workshop.rename": "Rename",
   "@workshop.rename": {
     "description": "Character Workshop. Give the selected saved design a new name."
@@ -7175,10 +7148,6 @@
   "workshop.parts": "Some parts are unavailable. Using defaults.",
   "@workshop.parts": {
     "description": "Character Workshop. The file includes additional visual parts or ink mappings."
-  },
-  "workshop.one_player": "1 player",
-  "@workshop.one_player": {
-    "description": "Character Workshop. Short label for one player."
   },
   "workshop.fur_group": "Fur · all shades",
   "@workshop.fur_group": {
@@ -7468,5 +7437,17 @@
   "coop.arrows": "Arrow keys",
   "@coop.arrows": {
     "description": "The four arrow keys move this keyboard player."
+  },
+  "workshop.play_solo": "Play solo",
+  "@workshop.play_solo": {
+    "description": "Character Workshop. Play solo"
+  },
+  "workshop.edit": "Edit character",
+  "@workshop.edit": {
+    "description": "Character Workshop. Edit character"
+  },
+  "workshop.saved_coop": "Saved. Choose it in Co-op.",
+  "@workshop.saved_coop": {
+    "description": "Character Workshop. Saved. Choose it in Co-op."
   }
 }

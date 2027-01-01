@@ -3,10 +3,9 @@ package com.openggf.level;
 import com.openggf.control.CoopLocalInput;
 import com.openggf.game.GameServices;
 import com.openggf.game.coop.CoopInputFrame;
-import com.openggf.game.coop.CoopLaunch;
 import com.openggf.game.coop.CoopRoster;
 import com.openggf.game.workshop.CharacterRecipe;
-import com.openggf.game.workshop.WorkshopLaunch;
+import com.openggf.game.WorkshopParty;
 import com.openggf.graphics.AppearancePalettes;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
@@ -25,11 +24,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestWorkshopPaletteBudget {
     @Test void aShortageOnlyChangesThePictureAndNamesTheAffectedSeats() throws Exception {
         var design = CharacterRecipe.create("Sky", CharacterRecipe.Moves.SONIC)
-                .wearing(CharacterRecipe.Slot.HEAD, "lynx").painted(3, 62);
-        var launch = new WorkshopLaunch(Collections.nCopies(4, design));
+                .wearing(CharacterRecipe.Slot.HEAD, "lynx")
+                .painted(2, 10).painted(3, 37).painted(4, 118).painted(5, 247);
+        var launch = new WorkshopParty(Collections.nCopies(4, design));
         var settings = new GameplayCaptureSession.Settings(400, "sonic", "sonic,sonic,sonic", "off", null, null, null);
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(m -> launch.decorate(new CoopLaunch(launch.team(), CoopLaunch.CameraRule.PACE).decorate(m)));
+            session.decorateModule(launch::decorate);
             session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 3, 0, settings);
             var manager = GameServices.level();
             var level = (AbstractLevel) manager.getCurrentLevel();
@@ -51,9 +51,15 @@ class TestWorkshopPaletteBudget {
                 LevelLooks.bindWorkshop(manager, GameServices.sprites(), session.player(), graphics);
                 assertEquals("P2 P3 P4", LevelArtInternalAccess.stockLookSeats(manager));
                 int start = manager.getFrameCounter();
-                for (int i = 0; i < 8; i++) CoopLocalInput.withFrame(session.loop().getInputHandler(),
-                        new CoopInputFrame(8, 8, 8, 8), session.loop()::step);
-                session.render();
+                for (int i = 0; i <= 77; i++) CoopLocalInput.withFrame(session.loop().getInputHandler(),
+                        new CoopInputFrame(8, i >= 5 ? 8 : 0, i >= 10 ? 8 : 0, i >= 15 ? 8 : 0), session.loop()::step);
+                var frame = session.render();
+                String output = System.getProperty("openggf.workshop.worlds");
+                if (output != null) {
+                    var folder = java.nio.file.Files.createDirectories(java.nio.file.Path.of(output));
+                    com.openggf.platform.image.PngCodec.writeFrame(folder.resolve("shortage.png"),
+                            new com.openggf.platform.image.PixelImage(frame.width(), frame.height(), frame.pixels()));
+                }
                 assertTrue(manager.getFrameCounter() > start);
                 assertEquals(players, roster.members());
             } finally {

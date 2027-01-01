@@ -39,7 +39,7 @@ class TestCharacterWorkshopMenu {
             hub.setRomAvailableForTest(MasterTitleScreen.GameEntry.SONIC_2, true);
             config.setSessionOverride(TEST_MODE_ENABLED, true);
             assertFalse(hub.extrasRowsForTest().contains(workshop));
-            assertNull(hub.takeWorkshopLaunch());
+            assertNull(hub.selectedCoop());
         } finally {
             if (saved == null) System.clearProperty(property);
             else System.setProperty(property, saved);
@@ -60,8 +60,26 @@ class TestCharacterWorkshopMenu {
         driver.tap(160, 45);
         assertEquals(draft, screen.design());
         assertEquals(List.of(entry), library.list().entries());
-        assertThrows(IllegalArgumentException.class, () ->
-                new WorkshopLaunch(GameId.S2, List.of(design)).decorate(GameModuleRegistry.createStockModule(GameId.S2)));
+        var base = GameModuleRegistry.createStockModule(GameId.S2);
+        var unsupported = new WorkshopParty(List.of(design)).selection(true);
+        assertSame(base, WorkshopLaunch.present(unsupported, base), "An unavailable look must leave the module intact");
+    }
+
+    @Test void refusedOrMismatchedLooksNeverReplaceTheAgreedBody() throws Exception {
+        var sky = CharacterRecipe.create("Sky", CharacterRecipe.Moves.SONIC).painted(3, 62);
+        var good = WorkshopLaunch.seat(sky);
+        var session = com.openggf.game.coop.CoopSession.campaign(GameId.S2, List.of(
+                new com.openggf.game.coop.CoopSession.Seat("tails", good.look()),
+                new com.openggf.game.coop.CoopSession.Seat("sonic", "{"),
+                new com.openggf.game.coop.CoopSession.Seat("tails", null), good),
+                com.openggf.game.coop.CoopLaunch.CameraRule.PACE, false);
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        var copy = json.readValue(json.writeValueAsBytes(session), com.openggf.game.coop.CoopSession.class);
+        var nativeTeam = copy.decorate(GameModuleRegistry.createStockModule(GameId.S2));
+        var presented = WorkshopLaunch.present(copy, nativeTeam);
+        assertEquals(CharacterKey.TAILS, copy.team().main());
+        assertEquals(List.of(java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.of(sky)),
+                presented.getGameService(WorkshopLaunch.class).looks());
     }
 
     @Test void oneOrFourLocalHumansUseTransientTeamSettingsOnly(@TempDir Path home) {
@@ -71,13 +89,13 @@ class TestCharacterWorkshopMenu {
         config.setConfigValue(SIDEKICK_CHARACTER_CODE, "tails");
         var coat = CharacterRecipe.create("Coat", CharacterRecipe.Moves.TAILS);
         var cape = CharacterRecipe.create("Cape", CharacterRecipe.Moves.SONIC);
-        var party = new WorkshopLaunch(List.of(coat, coat, cape, cape));
-        var coop = party.prepare(config);
-        assertNotNull(coop);
-        assertEquals(party.team(), coop.team());
+        var coop = new WorkshopParty(List.of(coat, coat, cape, cape)).selection(true);
+        coop.apply(config);
+        assertEquals(CharacterKey.TAILS, coop.team().main());
         assertEquals("tails,sonic,sonic", config.getString(SIDEKICK_CHARACTER_CODE));
-        var single = new WorkshopLaunch(List.of(coat));
-        assertNull(single.prepare(config));
+        var single = new WorkshopParty(List.of(coat)).selection(true);
+        assertTrue(single.solo());
+        single.apply(config);
         assertEquals("tails", config.getString(MAIN_CHARACTER_CODE));
         assertEquals("", config.getString(SIDEKICK_CHARACTER_CODE));
         hub.prepareExit("s2", true);

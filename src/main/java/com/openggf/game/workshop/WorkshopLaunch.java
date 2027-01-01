@@ -2,30 +2,26 @@ package com.openggf.game.workshop;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
-import com.openggf.game.CharacterKey;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameId;
-import com.openggf.game.GameplayLaunchTeam;
-import com.openggf.game.coop.CoopLaunch;
+import com.openggf.game.coop.CoopSession;
 import com.openggf.game.coop.CoopRoster;
 import com.openggf.game.internal.CharacterPresentationModule;
-import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.WorldSession;
 import com.openggf.level.Palette;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Optional;
 
-/** Immutable choices moved from a single Workshop visit to its ordinary gameplay module. */
-public record WorkshopLaunch(GameId game, List<CharacterRecipe> seats) {
-    public WorkshopLaunch(List<CharacterRecipe> seats) { this(GameId.S2, seats); }
-
+/** Presentation-only view of the optional designs, in session seat order. */
+public record WorkshopLaunch(GameId game, List<Optional<CharacterRecipe>> looks) {
     public WorkshopLaunch {
-        java.util.Objects.requireNonNull(game, "game");
-        seats = List.copyOf(seats);
-        if (seats.isEmpty() || seats.size() > 4) throw new IllegalArgumentException("Expected one to four designs");
+        looks = List.copyOf(looks);
+        if (looks.isEmpty() || looks.size() > 4) throw new IllegalArgumentException("Expected one to four seats");
     }
 
     public static boolean enabled(SonicConfigurationService config) {
@@ -33,28 +29,32 @@ public record WorkshopLaunch(GameId game, List<CharacterRecipe> seats) {
                 && !config.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
     }
 
-    public GameplayLaunchTeam team() {
-        return new GameplayLaunchTeam(seats.getFirst().moves().character(),
-                seats.stream().skip(1).map(recipe -> recipe.moves().character()).toList());
+    public static CoopSession.Seat seat(CharacterRecipe design) throws IOException {
+        return new CoopSession.Seat(design.moves().character().persisted(),
+                new String(CharacterFile.encode(design), StandardCharsets.UTF_8));
     }
 
-    /** Only the editor's Play action installs these overrides. The normal hub exit clears them. */
-    public CoopLaunch prepare(SonicConfigurationService config) {
-        var team = team();
-        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, team.main().persisted());
-        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
-                team.sidekicks().stream().map(CharacterKey::persisted).collect(Collectors.joining(",")));
-        return seats.size() == 1 ? null : new CoopLaunch(team, CoopLaunch.CameraRule.PACE);
-    }
-
-    /** Applied after co-op decoration, if present. No extra rewind state or player registration. */
-    public GameModule decorate(GameModule module) {
-        if (module.getGameId() != game || seats.stream().anyMatch(s ->
-                !module.getStockRunCharacters().contains(s.moves().character().persisted()))) {
-            throw new IllegalArgumentException("This game does not support the selected moves");
+    /** A recipe can only dress the chosen native body. It cannot select a body,
+     * install a donor or make an otherwise playable session fail. */
+    public static Optional<CharacterRecipe> read(CoopSession.Seat seat) {
+        if (seat.look() == null || seat.donor() != null || !seat.key().isBuiltin()
+                || !StandardCharsets.UTF_8.newEncoder().canEncode(seat.look())) return Optional.empty();
+        try {
+            var recipe = CharacterFile.decode(seat.look().getBytes(StandardCharsets.UTF_8));
+            if (recipe.moves().character().equals(seat.key())) return Optional.of(recipe);
+        } catch (IOException refused) {
+            // Keep this seat's ordinary art. Other seats are independent.
         }
-        GameplayTeamBootstrap.requireExactTeam(module.getPlayableCharacterRegistry(), team());
-        return new CharacterPresentationModule(module, this);
+        return Optional.empty();
+    }
+
+    public static GameModule present(CoopSession session, GameModule module) {
+        if (session.seats().stream().noneMatch(seat -> seat.look() != null)) return module;
+        var supported = module.getStockRunCharacters();
+        var looks = session.seats().stream().map(seat -> supported.contains(seat.character())
+                ? read(seat) : Optional.<CharacterRecipe>empty()).toList();
+        if (looks.stream().allMatch(Optional::isEmpty)) return module;
+        return new CharacterPresentationModule(module, new WorkshopLaunch(session.game(), looks));
     }
 
     @FunctionalInterface public interface BodyArt {
@@ -66,14 +66,15 @@ public record WorkshopLaunch(GameId game, List<CharacterRecipe> seats) {
                             BodyArt art) {
         var roster = CoopRoster.from(world);
         if (roster == null) {
-            if (seats.size() == 1 && seats.getFirst().moves().character().equals(main.characterKey())) {
-                art.bind(0, main, seats.getFirst());
-            }
+            if (looks.size() == 1) looks.getFirst()
+                    .filter(design -> design.moves().character().equals(main.characterKey()))
+                    .ifPresent(design -> art.bind(0, main, design));
             return;
         }
-        if (roster.seats().size() != seats.size()) return;
+        if (roster.seats().size() != looks.size()) return;
         for (var seat : roster.seats()) {
-            var design = seats.get(seat.slot());
+            var design = looks.get(seat.slot()).orElse(null);
+            if (design == null) continue;
             if (seat.character().equals(design.moves().character())
                     && sprites.getSprite(seat.bodyCode()) instanceof AbstractPlayableSprite actor
                     && seat.character().equals(actor.characterKey())) {

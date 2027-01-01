@@ -4,6 +4,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.game.WorkshopChoices.Action;
 import com.openggf.game.WorkshopChoices.Choice;
+import com.openggf.game.coop.CoopSession;
 import com.openggf.game.workshop.CharacterFile;
 import com.openggf.game.workshop.CharacterLibrary;
 import com.openggf.game.workshop.CharacterLibrary.Entry;
@@ -17,7 +18,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -26,15 +26,15 @@ import static com.openggf.game.MenuChrome.*;
 /** The hub owns one visit. The world receives only the frozen choices confirmed by Play. */
 final class MenuCharacterWorkshop {
     private enum Field {
-        PLAYERS(8, 33, 78), SEAT(90, 33, 70), LIBRARY(227, 33, 85),
+        LIBRARY(207, 33, 105),
         NAME(10, 59, 104), MOVES(10, 148, 104),
         SWATCH(119, 78, 193), RED(119, 101, 193), GREEN(119, 125, 193), BLUE(119, 149, 193),
-        RESET(244, 56, 68), SAVE(8, 177, 97), PLAY(109, 177, 91), BACK(204, 177, 108), OUTFIT(164, 33, 59);
+        RESET(244, 56, 68), SAVE(8, 177, 97), PLAY(109, 177, 91), BACK(204, 177, 108), OUTFIT(110, 33, 93), NEW(8, 33, 98);
 
         final int x, y, width;
         Field(int x, int y, int width) { this.x = x; this.y = y; this.width = width; }
         boolean adjustable() {
-            return this == PLAYERS || this == SEAT || this == MOVES || this == SWATCH || channel();
+            return this == MOVES || this == SWATCH || channel();
         }
         boolean channel() { return this == RED || this == GREEN || this == BLUE; }
         int shift() { return 3 * (BLUE.ordinal() - ordinal()); }
@@ -50,9 +50,7 @@ final class MenuCharacterWorkshop {
     private static final int HEIGHT = 20;
     private final WorkshopPreview preview;
     private final CharacterLibrary library;
-    private final Draft[] slots = new Draft[4];
-    private int players = 1;
-    private int seat;
+    private Draft draft = fresh();
     private int ink;
     private boolean outfit;
     private int ticks;
@@ -64,13 +62,12 @@ final class MenuCharacterWorkshop {
     private MenuPathBrowser browser;
     private Entry exporting;
     private String status;
-    private WorkshopLaunch launch;
+    private CoopSession launch;
     private boolean closed;
 
     MenuCharacterWorkshop(WorkshopPreview preview, CharacterLibrary library) {
         this.preview = preview;
         this.library = library;
-        for (int i = 0; i < slots.length; i++) slots[i] = fresh(i);
     }
 
     static MenuCharacterWorkshop choose(List<String> available,
@@ -82,14 +79,14 @@ final class MenuCharacterWorkshop {
         return picker;
     }
 
-    private static Draft fresh(int slot) {
-        String name = UiMessages.text("workshop.player", Map.of("number", slot + 1));
+    private static Draft fresh() {
+        String name = UiMessages.text("workshop.player", Map.of("number", 1));
         return new Draft(CharacterRecipe.create(name, Moves.SONIC), null, false);
     }
 
-    WorkshopLaunch launch() { return launch; }
+    CoopSession launch() { return launch; }
     boolean closed() { return closed; }
-    CharacterRecipe design() { return slots[seat].recipe(); }
+    CharacterRecipe design() { return draft.recipe(); }
     void close() {
         if (browser != null) browser.cancel();
         closed = true;
@@ -158,11 +155,6 @@ final class MenuCharacterWorkshop {
             return;
         }
         switch (focus) {
-            case PLAYERS -> {
-                players = 1 + Math.floorMod(players - 1 + delta, slots.length);
-                seat = Math.min(seat, players - 1);
-            }
-            case SEAT -> seat = Math.floorMod(seat + delta, players);
             case MOVES -> edit(design().movingLike(preview.next(design().moves(), delta)));
             case SWATCH -> ink = Math.floorMod(ink + delta, 16);
             case RED, GREEN, BLUE -> setChannel(Math.floorMod(channel(focus) + delta, 8));
@@ -184,7 +176,7 @@ final class MenuCharacterWorkshop {
 
     private void edit(CharacterRecipe next) {
         status = null;
-        slots[seat] = slots[seat].edit(next);
+        draft = draft.edit(next);
     }
 
     private void activate() throws IOException {
@@ -194,17 +186,18 @@ final class MenuCharacterWorkshop {
         switch (focus) {
             case NAME -> askName(design(), name -> edit(design().renamed(name)));
             case RESET -> edit(WorkshopColours.paint(preview.game, design(), ink, CharacterRecipe.BASE));
+            case NEW -> swap(() -> draft = fresh());
             case LIBRARY -> openLibrary();
             case OUTFIT -> {
                 outfit = !outfit;
                 focus = Field.SWATCH;
             }
             case SAVE -> {
-                var previous = slots[seat].entry();
+                var previous = draft.entry();
                 var saved = previous == null ? library.save(design()) : library.save(previous, design());
                 replace(previous, saved);
                 load(saved);
-                status = UiMessages.text("workshop.saved");
+                status = UiMessages.text("workshop.saved_coop");
             }
             case PLAY -> leave(true);
             case BACK -> leave(false);
@@ -212,12 +205,13 @@ final class MenuCharacterWorkshop {
         }
     }
 
-    private void leave(boolean play) {
+    private void leave(boolean play) throws IOException {
+        var selection = play ? CoopSession.solo(preview.game, WorkshopLaunch.seat(design())) : null;
         Runnable finish = () -> {
-            if (play) launch = new WorkshopLaunch(preview.game, Arrays.stream(slots).limit(players).map(Draft::recipe).toList());
+            launch = selection;
             close();
         };
-        if (Arrays.stream(slots).anyMatch(Draft::dirty)) {
+        if (draft.dirty()) {
             confirm(play ? UiMessages.text("workshop.play_unsaved") : UiMessages.text("workshop.discard"),
                     play ? UiMessages.text("workshop.play") : UiMessages.text("workshop.leave"), finish::run);
         } else finish.run();
@@ -234,7 +228,7 @@ final class MenuCharacterWorkshop {
         var listing = library.list();
         var rows = new ArrayList<Choice>();
         rows.add(new Choice(UiMessages.text("workshop.new"), () -> swap(() -> {
-            slots[seat] = fresh(seat);
+            draft = fresh();
             choices = null;
         })));
         rows.add(new Choice(UiMessages.text("workshop.import"), () -> {
@@ -258,7 +252,7 @@ final class MenuCharacterWorkshop {
         status = unavailable(entry.design());
         choices = new WorkshopChoices(entry.design().name(), List.of(
                 preview.supports(entry.design().moves())
-                        ? new Choice(UiMessages.text("workshop.use", Map.of("number", seat + 1)), () -> swap(() -> load(entry)))
+                        ? new Choice(UiMessages.text("workshop.edit"), () -> swap(() -> load(entry)))
                         : new Choice(status, this::openLibrary),
                 new Choice(UiMessages.text("workshop.rename"), () -> askName(entry.design(), name -> {
                     replace(entry, library.rename(entry, name));
@@ -282,28 +276,22 @@ final class MenuCharacterWorkshop {
     }
 
     private void swap(Action change) throws IOException {
-        if (slots[seat].dirty()) confirm(UiMessages.text("workshop.discard"), UiMessages.text("workshop.replace"), change);
+        if (draft.dirty()) confirm(UiMessages.text("workshop.discard"), UiMessages.text("workshop.replace"), change);
         else change.run();
     }
 
     private void load(Entry entry) {
-        slots[seat] = new Draft(entry.design(), entry, false);
+        draft = new Draft(entry.design(), entry, false);
         choices = null;
         status = null;
         focus = Field.SWATCH;
     }
 
-    /** An edit on one seat must not silently change a different seat's current colours. */
     private void replace(Entry previous, Entry next) {
-        if (previous == null) return;
-        for (int i = 0; i < slots.length; i++) {
-            var draft = slots[i];
-            if (!previous.equals(draft.entry())) continue;
-            if (next == null) slots[i] = draft.dirty() ? new Draft(draft.recipe(), null, true) : fresh(i);
-            else if (!draft.dirty() && previous.design().renamed(next.design().name()).equals(next.design())) {
-                slots[i] = new Draft(next.design(), next, false);
-            } else slots[i] = new Draft(draft.recipe(), null, true);
-        }
+        if (previous == null || !previous.equals(draft.entry())) return;
+        if (next == null) draft = draft.dirty() ? new Draft(draft.recipe(), null, true) : fresh();
+        else if (!draft.dirty()) draft = new Draft(next.design(), next, false);
+        else draft = new Draft(draft.recipe(), next, true);
     }
 
     private void askName(CharacterRecipe recipe, NameAction action) {
@@ -394,15 +382,13 @@ final class MenuCharacterWorkshop {
     private void drawDesign(PixelFont font, int width) {
         int left = (width - 320) / 2;
         header(font, width, UiMessages.text("workshop.title"), MasterTitleScreen.GameEntry.fromGameId(preview.game.code()).localizedMenuLabel());
-        drawButton(font, left, Field.PLAYERS, players == 1 ? UiMessages.text("workshop.one_player")
-                : UiMessages.text("workshop.players", Map.of("count", players)));
-        drawButton(font, left, Field.SEAT, UiMessages.text("workshop.seat", Map.of("number", seat + 1)));
+        drawButton(font, left, Field.NEW, UiMessages.text("workshop.new"));
         drawButton(font, left, Field.OUTFIT, outfit ? UiMessages.text("workshop.colours") : UiMessages.text("workshop.outfit"));
         drawButton(font, left, Field.LIBRARY, UiMessages.text("workshop.library"));
         preview.show(design());
         panel(font, left + 8, 57, 108, 115);
         drawButton(font, left, Field.NAME, design().name());
-        if (slots[seat].dirty()) changedMarker(font, left + 106, 62);
+        if (draft.dirty()) changedMarker(font, left + 106, 62);
         fill(font, left + 10, 80, 104, 52, BUTTON);
         fill(font, left + 10, 128, 104, 2, EDGE);
         preview.draw(font, left + 62, 128, ticks);
@@ -416,7 +402,7 @@ final class MenuCharacterWorkshop {
             }
         } else drawColours(font, left);
         drawButton(font, left, Field.SAVE, UiMessages.text("workshop.save"));
-        drawButton(font, left, Field.PLAY, UiMessages.text("workshop.play"));
+        drawButton(font, left, Field.PLAY, UiMessages.text("workshop.play_solo"));
         drawButton(font, left, Field.BACK, UiMessages.text("menu.details.back"));
     }
 

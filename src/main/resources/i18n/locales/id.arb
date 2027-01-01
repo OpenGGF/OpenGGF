@@ -46985,14 +46985,6 @@
       "reviewed": false
     }
   },
-  "workshop.players": "",
-  "@workshop.players": {
-    "x-openggf": {
-      "sourceHash": "f553a5803984c3a8fe42409a4ebd2031b985f71cdc942e827ab1b660d42b8227",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
   "workshop.red": "",
   "@workshop.red": {
     "x-openggf": {
@@ -47041,14 +47033,6 @@
       "reviewed": false
     }
   },
-  "workshop.seat": "",
-  "@workshop.seat": {
-    "x-openggf": {
-      "sourceHash": "5e28da9362842d8c66bc41730b9f5cd83d569959c58b200fea343bceefefdd88",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
   "workshop.select": "",
   "@workshop.select": {
     "x-openggf": {
@@ -47069,22 +47053,6 @@
   "@workshop.unreadable": {
     "x-openggf": {
       "sourceHash": "d435ea3940bdca785f7e9d4210b3a20e04cc571d5a021e4a73acb27b3f64713c",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "workshop.use": "",
-  "@workshop.use": {
-    "x-openggf": {
-      "sourceHash": "c64ee7f54a8100f825e4877593fb1c6adb5f70e25beee7b7e282beb9178cb9bb",
-      "origin": "openai-codex-gpt-6",
-      "reviewed": false
-    }
-  },
-  "workshop.one_player": "",
-  "@workshop.one_player": {
-    "x-openggf": {
-      "sourceHash": "5a5bf94a9ee14d15ee2404b2422ad10a483db7dba375ef6bd036eb7295ecbbd1",
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
@@ -47381,6 +47349,30 @@
   "@workshop.stock_look": {
     "x-openggf": {
       "sourceHash": "ab86fc2421c65e94c59c909e47215d18314474ecf26a16fd23d0102ec466d987",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.play_solo": "",
+  "@workshop.play_solo": {
+    "x-openggf": {
+      "sourceHash": "9e712cbd6aa523cceac4d4ef14c8ce31663b3897c24ae4fe79c43da30e61e57d",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.edit": "",
+  "@workshop.edit": {
+    "x-openggf": {
+      "sourceHash": "19192d694c858aa188578ef9f26060216138b9854908a377628bb8951bf6d2f1",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.saved_coop": "",
+  "@workshop.saved_coop": {
+    "x-openggf": {
+      "sourceHash": "e69a31b4550d852c6d5d9ea4393441a56fe0cc5c892061416386ed3cfc5f3f1a",
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }

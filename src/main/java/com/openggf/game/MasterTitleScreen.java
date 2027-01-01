@@ -320,7 +320,6 @@ public class MasterTitleScreen {
     private boolean fixedLibrary;
     private MenuSetupGuide setupGuide;
     private MenuCharacterWorkshop workshop;
-    private WorkshopLaunch workshopLaunch;
     /** Open-source licences page opened from Extras; null when closed. */
     private MenuDetailsScreen licences;
     /** The Extras entry Race online opens (the bundled Time Attack mode), or -1 when it is not enabled. */
@@ -965,15 +964,8 @@ public class MasterTitleScreen {
         childInputPending = true;
         if (selection != null && workshopAvailable()) {
             selectEntry(GameEntry.fromGameId(selection.game().code()));
-            workshopLaunch = selection;
+            coopSetup = selection;
         }
-    }
-
-    /** The hub relinquishes this one-shot selection before it retires for gameplay. */
-    public WorkshopLaunch takeWorkshopLaunch() {
-        WorkshopLaunch selection = workshopLaunch;
-        workshopLaunch = null;
-        return selection;
     }
 
     MenuDetailsScreen licencesForTest() { return licences; }
@@ -1123,6 +1115,7 @@ public class MasterTitleScreen {
     }
 
     boolean isRomLocatorOpenForTest() { return romLocator != null; }
+    boolean joinPicturesReadyForTest() { return coopLobby != null && coopLobby.portraitsReady(); }
     TitleHubNavigation.Action focusedActionForTest() { return focusedAction(); }
     boolean errorPageOpenForTest() { return state == State.ERROR_DISPLAY; }
 
@@ -1773,7 +1766,10 @@ public class MasterTitleScreen {
 
     private void openCoop(MasterTitleEntry.Stock stock) {
         var preview = GameModuleRegistry.stockTeamPreview(GameId.fromCode(stock.gameId()));
-        coopLobby = new com.openggf.game.coop.CoopLobby(stock.gameId(), localizedMenuLabel(stock));
+        var game = GameId.fromCode(stock.gameId());
+        coopLobby = workshopAvailable()
+                ? WorkshopCast.open(game, localizedMenuLabel(stock), new CharacterLibrary(PlatformRuntime.storage()))
+                : new com.openggf.game.coop.CoopLobby(stock.gameId(), localizedMenuLabel(stock));
         if (romCatalogue != null) coopLobby.loadPortraits(preview.sprites(), configService, romCatalogue);
     }
 
@@ -1880,7 +1876,6 @@ public class MasterTitleScreen {
     private void confirmLaunch(MasterTitleEntry.Launch launch, boolean programmatic) {
         if (!programmatic) rememberPlayed(launch.entry());
         else hubProgress.flush();
-        workshopLaunch = null;
         coopSetup = null;
         selectedLaunch = launch;
         state = State.CONFIRMING;
@@ -4202,7 +4197,6 @@ public class MasterTitleScreen {
         onboarding = null;
         if (workshop != null) workshop.close();
         workshop = null;
-        workshopLaunch = null;
         if (setupGuide != null) setupGuide.close();
         setupGuide = null;
         licences = null;

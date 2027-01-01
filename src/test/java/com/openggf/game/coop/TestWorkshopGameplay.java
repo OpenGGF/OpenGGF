@@ -10,7 +10,7 @@ import com.openggf.sprites.render.PlayerResidentBanks;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.workshop.CharacterLibrary;
 import com.openggf.game.workshop.CharacterRecipe;
-import com.openggf.game.workshop.WorkshopLaunch;
+import com.openggf.game.WorkshopParty;
 import com.openggf.game.workshop.CharacterRecipe.Slot;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.level.LevelSpritePresentation;
@@ -128,7 +128,7 @@ class TestWorkshopGameplay {
 
     @Test void mysticCavePostsOccludeDressedPixelsInBothDirections() throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
-        var outfit = new WorkshopLaunch(List.of(outfit(colours("Sky", 10, 37, 118, 247), "lynx")));
+        var outfit = new WorkshopParty(List.of(outfit(colours("Sky", 10, 37, 118, 247), "lynx")));
         try (var game = new GameplayCaptureSession(settings)) {
             game.decorateModule(outfit::decorate);
             game.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_MCZ, 0, settings);
@@ -179,7 +179,7 @@ class TestWorkshopGameplay {
 
     private List<TraceCharacterState> launchFromSpring(CharacterRecipe design) throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
-        var launch = new WorkshopLaunch(List.of(design));
+        var launch = new WorkshopParty(List.of(design));
         try (var game = new GameplayCaptureSession(settings)) {
             game.decorateModule(launch::decorate);
             game.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_EHZ, 0, settings);
@@ -235,7 +235,7 @@ class TestWorkshopGameplay {
 
     private Diver dive(CharacterRecipe design) throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, 0x980, 0x460);
-        var launch = new WorkshopLaunch(List.of(design));
+        var launch = new WorkshopParty(List.of(design));
         try (var game = new GameplayCaptureSession(settings)) {
             game.decorateModule(launch::decorate);
             game.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_ARZ, 0, settings);
@@ -257,11 +257,10 @@ class TestWorkshopGameplay {
             for (int i = 1; i <= 15; i++) recipe = recipe.painted(i, colour);
             return recipe;
         }).toList();
-        var launch = new WorkshopLaunch(designs);
+        var launch = new WorkshopParty(designs);
         var settings = new GameplayCaptureSession.Settings(320, "tails", "tails,tails,tails", "off", null, null, null);
-        var coop = new CoopLaunch(launch.team(), CoopLaunch.CameraRule.PACE);
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(base -> launch.decorate(coop.decorate(base)));
+            session.decorateModule(launch::decorate);
             session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_CPZ, 0, settings);
             var roster = CoopRoster.from(GameServices.level().getWorldSession());
             assertEquals(4, roster.members().size());
@@ -347,20 +346,17 @@ class TestWorkshopGameplay {
         for (int i = 0; i < changes.length; i++) assertTrue(changes[i] > 20, "No visible recolour on seat " + i);
     }
 
-    private Run play(String name, WorkshopLaunch choices, boolean enabled) throws Exception {
+    private Run play(String name, WorkshopParty choices, boolean enabled) throws Exception {
         return play(name, choices, enabled, Sonic2ZoneConstants.ZONE_CPZ);
     }
 
-    private Run play(String name, WorkshopLaunch choices, boolean enabled, int zone) throws Exception {
+    private Run play(String name, WorkshopParty choices, boolean enabled, int zone) throws Exception {
         boolean team = choices.seats().size() > 1;
         var settings = new GameplayCaptureSession.Settings(320, "sonic", team ? "sonic" : "", "off", null, null, null);
         List<String> ticks = new ArrayList<>();
         var sha = MessageDigest.getInstance("SHA-256");
         try (var game = new GameplayCaptureSession(settings)) {
-            if (team || enabled) game.decorateModule(module -> {
-                if (team) module = new CoopLaunch(choices.team(), CoopLaunch.CameraRule.PACE).decorate(module);
-                return enabled ? choices.decorate(module) : module;
-            });
+            if (team || enabled) game.decorateModule(module -> choices.decorate(module, enabled));
             game.enableLiveRewind();
             game.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), zone, 0, settings);
             assertTrue(game.usesNullAudioBackend());
@@ -443,7 +439,7 @@ class TestWorkshopGameplay {
                     + "/" + o.getPreUpdateCollisionFlags());
         }
         active.sort(null);
-        var party = roster == null ? null : new CoopWorld.Snapshot(roster.seats(), roster.controls(),
+        var party = roster == null ? null : new CoopWorld.Snapshot(roster.seats(), roster.departed(), roster.controls(),
                 roster.captureRings(), roster.camera().capture(), roster.returns().capture(), roster.giftState());
         var bodies = players.stream().map(p -> List.of(p.getCode(), TraceCharacterState.fromSprite(p),
                 p.getLogicalInputState(), p.getRingCount(), p.getInvulnerableFrames(), p.hasShield(),
