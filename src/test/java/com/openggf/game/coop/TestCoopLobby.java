@@ -151,6 +151,7 @@ class TestCoopLobby {
         devices = List.of(pad(4, first), pad(7, second));
         input.refreshLogicalSnapshot();
         CoopLocalInput.sampleMenu(input, false);
+        CoopLocalInput.applyMenu(input);
         if (!CoopLocalInput.pause(input).paused()) assertTrue(CoopLocalInput.admit(input));
         input.update();
     }
@@ -173,6 +174,7 @@ class TestCoopLobby {
         devices = List.of(pad(4, -1));
         input.refreshLogicalSnapshot();
         CoopLocalInput.sampleMenu(input, false);
+        CoopLocalInput.applyMenu(input);
         if (!CoopLocalInput.pause(input).paused()) assertTrue(CoopLocalInput.admit(input));
         input.update();
         assertTrue(menu.paused());
@@ -194,6 +196,35 @@ class TestCoopLobby {
         assertTrue(roster.returns().retired(1));
         play(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
         assertEquals(new CoopInputFrame(8, 0, 0, 0), CoopLocalInput.read(input));
+    }
+
+    @Test void inactiveWindowAndAnUnpluggedPadEachBlockResume(@TempDir Path root) {
+        open(root, "s2");
+        pads(0, 0);
+        pads(0, 0);
+        pads(7, -1);
+        var roster = new CoopRoster(lobby.result().team());
+        CoopLocalInput.bind(input, roster);
+        CoopLocalInput.assign(input, lobby.devices());
+        var menu = CoopLocalInput.pause(input);
+        play(-1, -1);
+        assertTrue(CoopLocalInput.windowActive(input, false));
+        assertFalse(menu.paused(), "The host requests a pause between passes");
+        CoopLocalInput.applyMenu(input);
+        assertTrue(menu.paused());
+        play(GLFW_GAMEPAD_BUTTON_START, -1);
+        assertTrue(menu.paused());
+        assertTrue(CoopLocalInput.windowActive(input, true));
+        devices = List.of(pad(4, -1));
+        input.refreshLogicalSnapshot();
+        CoopLocalInput.sampleMenu(input, false);
+        CoopLocalInput.applyMenu(input);
+        assertEquals(1, menu.missing());
+        assertEquals(1, CoopLocalInput.pass(input));
+        assertThrows(IllegalStateException.class, () -> menu.apply(new CoopEvent(1, CoopEvent.Kind.RESUME, 0, 2)));
+        play(-1, -1);
+        play(-1, GLFW_GAMEPAD_BUTTON_START);
+        assertFalse(menu.paused());
     }
 
     @Test void aHeldActionStaysHeldAtTheSpecialStageInputBoundary(@TempDir Path root) {
@@ -237,7 +268,7 @@ class TestCoopLobby {
         for (int i = 0; i < rows.size(); i++) {
             if (i == 2) {
                 assertThrows(IllegalStateException.class, () -> menu.apply(new CoopEvent(1, CoopEvent.Kind.LEAVE, 0)));
-                menu.apply(new CoopEvent(2, CoopEvent.Kind.LEAVE, 0));
+                menu.apply(new CoopEvent(2, CoopEvent.Kind.LEAVE, 0, 1));
             }
             int pilot = i < 2 ? 4 : 8;
             CoopLocalInput.withFrame(input, rows.get(i), () -> {

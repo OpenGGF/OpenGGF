@@ -1057,6 +1057,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (textInputWindow != null) textInputWindow.focus(focused);
 				if (editorChrome != null) editorChrome.focus(focused);
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
+				if (com.openggf.control.CoopLocalInput.windowActive(inputHandler, focused && !window.iconified())) return;
 				paused = applyWindowActivation(focused || gameLoop.hostedRuns.continuesWithoutFocus(), inputHandler,
 						gameLoop::pause, gameLoop::resume, () -> gameLoop.modSceneHost.windowFocusChanged(focused),
 						() -> sceneFocusPresentation.withdraw(window::swapBuffers));
@@ -1066,6 +1067,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (iconified) suspendIsolatedGame();
 				if (textInputWindow != null) textInputWindow.focus(!iconified && window.focused());
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
+				if (com.openggf.control.CoopLocalInput.windowActive(inputHandler, !iconified && window.focused())) return;
 				paused = applyWindowActivation(!iconified || gameLoop.hostedRuns.continuesWithoutFocus(), inputHandler,
 						gameLoop::pause, gameLoop::resume, () -> gameLoop.modSceneHost.windowIconifyChanged(iconified),
 						() -> sceneFocusPresentation.withdraw(window::swapBuffers));
@@ -1325,9 +1327,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (inputHandler != null) inputHandler.clearKeyState();
 			if (textInputWindow != null) textInputWindow.focus(false);
 			gameLoop.modSceneHost.windowFocusChanged(false);
-			gameLoop.pause();
+			boolean party = com.openggf.control.CoopLocalInput.windowActive(inputHandler, false);
+			if (!party) gameLoop.pause();
 			audioManager.pause();
-			if (GameLoopPauseInput.userPauseAllowed(getCurrentGameMode())) {
+			if (!party && GameLoopPauseInput.userPauseAllowed(getCurrentGameMode())) {
 				if (event == HostWindow.Lifecycle.PAUSE && touchControls != null && touchPause == null
 						&& !gameLoop.resolveFadeManager().isActive()) {
 					openTouchPause();
@@ -1343,6 +1346,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (inputHandler != null) inputHandler.clearKeyState();
 			if (textInputWindow != null) textInputWindow.focus(window.focused());
 			gameLoop.modSceneHost.windowFocusChanged(window.focused());
+			if (com.openggf.control.CoopLocalInput.windowActive(inputHandler, window.focused() && !window.iconified())) return;
 			paused = !window.focused() || window.iconified();
 			if (!paused) {
 				gameLoop.resume();

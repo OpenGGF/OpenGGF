@@ -41,6 +41,7 @@ final class GameLoopPauseInput {
         if (pause == null) return !CoopLocalInput.admit(input);
         boolean held = pause.paused();
         CoopLocalInput.sampleMenu(input, loop.getCurrentGameMode() == GameMode.CONTINUE_SCREEN);
+        CoopLocalInput.applyMenu(input);
         if (!held && !pause.paused()) return !CoopLocalInput.admit(input);
         if (pause.paused() != loop.isUserPaused()) loop.toggleUserPause();
         InputHandlerInternalAccess.discardOrderedGameplayInput(input);

@@ -14,6 +14,8 @@ public final class CoopPause {
     private int option;
     private boolean confirm;
     private boolean ending;
+    private long accepted;
+    private CoopEvent pending;
 
     private final java.util.function.LongSupplier pass;
 
@@ -26,17 +28,35 @@ public final class CoopPause {
     public int missing() { return hold != null && hold.kind() == DISCONNECTED ? hold.seat() : -1; }
 
     /** Navigation belongs to this menu. Only its decision crosses the session boundary. */
-    public CoopEvent sample(int missing, int seat, int edge) {
-        long number = pass.getAsLong();
+    public void requestPause() {
+        if (!paused() && pending == null) pending = decision(PAUSE, roster.pilot());
+    }
+
+    public void queue(int missing, int seat, int edge) {
+        if (pending == null) pending = sample(missing, seat, edge);
+    }
+
+    public void betweenPasses(boolean active) {
+        var event = pending;
+        pending = null;
+        if (event == null || !active && event.kind() == RESUME) return;
+        apply(event);
+    }
+
+    private CoopEvent decision(CoopEvent.Kind kind, int seat) {
+        return new CoopEvent(pass.getAsLong(), kind, seat, accepted + 1);
+    }
+
+    private CoopEvent sample(int missing, int seat, int edge) {
         if (missing >= 0 && missing != missing()) {
-            return new CoopEvent(number, DISCONNECTED, missing);
+            return decision(DISCONNECTED, missing);
         }
         if (missing() >= 0 && missing < 0) {
-            return new CoopEvent(number, PAUSE, hold.seat());
+            return decision(PAUSE, hold.seat());
         }
         if (seat < 0 || edge == 0) return null;
         if (!paused()) {
-            if ((edge & CoopDevices.START) != 0) return new CoopEvent(number, PAUSE, seat);
+            if ((edge & CoopDevices.START) != 0) return decision(PAUSE, seat);
             return null;
         }
         if ((edge & CoopDevices.BACK) != 0) {
@@ -52,22 +72,25 @@ public final class CoopPause {
         }
         if ((edge & (CoopDevices.START | CoopDevices.ACCEPT)) == 0) return null;
         if (option == 0) {
-            if (missing < 0) return new CoopEvent(number, RESUME, seat);
+            if (missing < 0) return decision(RESUME, seat);
         } else if (!confirm) {
             confirm = true;
         } else if (option == 2) {
-            return new CoopEvent(number, END, seat);
+            return decision(END, seat);
         } else if (missing >= 0 || seat == hold.seat()) {
-            return new CoopEvent(number, LEAVE, hold.seat());
+            return decision(LEAVE, hold.seat());
         }
         return null;
     }
 
     public void apply(CoopEvent event) {
-        if (event.pass() != pass.getAsLong()) throw new IllegalStateException("Stale co-op event");
+        if (event.order() != accepted + 1) throw new IllegalStateException("Out-of-order co-op command");
         switch (event.kind()) {
             case PAUSE, DISCONNECTED -> hold = event;
-            case RESUME -> hold = null;
+            case RESUME -> {
+                if (missing() >= 0 || !paused()) throw new IllegalStateException("Cannot resume this party");
+                hold = null;
+            }
             case LEAVE -> {
                 roster.leave(event);
                 hold = null;
@@ -75,6 +98,7 @@ public final class CoopPause {
             case TEAM_WIPE, FREE_RESTART -> throw new IllegalArgumentException("Simulation event");
             case END -> { ending = true; hold = null; }
         }
+        accepted = event.order();
         confirm = false;
         option = 0;
     }

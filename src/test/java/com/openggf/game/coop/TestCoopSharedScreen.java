@@ -195,7 +195,7 @@ class TestCoopSharedScreen {
             var partner = roster.members().get(1);
             assertFalse(partner.isHidden());
             var menu = new CoopPause(roster, () -> CoopLocalInput.pass(input));
-            menu.apply(new CoopEvent(CoopLocalInput.pass(input), CoopEvent.Kind.LEAVE, 1));
+            menu.apply(new CoopEvent(CoopLocalInput.pass(input), CoopEvent.Kind.LEAVE, 1, 1));
             step(session, CoopInputFrame.NEUTRAL);
             var target = roster.controls();
             int x = partner.getCentreX(), y = partner.getCentreY();

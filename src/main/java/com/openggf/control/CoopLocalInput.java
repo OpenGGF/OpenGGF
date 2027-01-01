@@ -43,6 +43,21 @@ public final class CoopLocalInput {
         return handler.coop.pass;
     }
 
+    private boolean windowActive = true;
+
+    public static boolean windowActive(InputHandler handler, boolean active) {
+        if (!local(handler)) return false;
+        var host = handler.coop;
+        handler.clearKeyState();
+        host.windowActive = active;
+        if (!active) host.pause.requestPause();
+        return true;
+    }
+
+    public static void applyMenu(InputHandler handler) {
+        if (local(handler)) handler.coop.pause.betweenPasses(handler.coop.windowActive);
+    }
+
     public static void sampleMenu(InputHandler handler, boolean continueScreen) {
         if (local(handler)) handler.coop.pollMenu(handler, continueScreen);
     }
@@ -73,8 +88,7 @@ public final class CoopLocalInput {
                 }
             }
         }
-        var event = pause.sample(missing, seat, edge);
-        if (event != null) pause.apply(event);
+        pause.queue(missing, seat, windowActive ? edge : 0);
     }
     private PlayerInputState one = PlayerInputState.neutral(), two = PlayerInputState.neutral();
 
