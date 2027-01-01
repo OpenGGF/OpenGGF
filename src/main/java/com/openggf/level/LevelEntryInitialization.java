@@ -65,6 +65,9 @@ public final class LevelEntryInitialization {
 
     public static void repositionSidekicks(LevelManager level, int xOffset, int yOffset,
                                           LevelEntryProvenance provenance) {
-        level.repositionSidekicks(xOffset, yOffset, provenance);
+        // Native entries already applied the side effects of spawning the party.
+        if (Objects.requireNonNull(provenance, "provenance").isPositioned()) {
+            level.placeSidekicks(xOffset, yOffset, provenance == LevelEntryProvenance.UNCLASSIFIED_ENTRY);
+        }
     }
 }

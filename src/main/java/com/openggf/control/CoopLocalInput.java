@@ -26,6 +26,10 @@ public final class CoopLocalInput {
         Arrays.fill(pads, PlayerInputState.neutral());
     }
 
+    public static void bindGameplay(InputHandler handler, com.openggf.game.session.GameplayModeContext gameplay) {
+        bind(handler, gameplay == null ? null : CoopRoster.from(gameplay.getWorldSession()));
+    }
+
     public static void bind(InputHandler handler, CoopRoster roster) {
         if (handler == null || (handler.coop == null ? null : handler.coop.roster) == roster) return;
         handler.discardOrderedGameplayInput();

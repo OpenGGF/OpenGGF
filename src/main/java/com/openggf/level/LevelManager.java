@@ -3408,16 +3408,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         placeSidekicks(xOffset, yOffset, true);
     }
 
-    /** Entry provenance determines whether native spawn side effects are already complete. */
-    void repositionSidekicks(int xOffset, int yOffset,
-                                   com.openggf.game.session.LevelEntryProvenance provenance) {
-        java.util.Objects.requireNonNull(provenance, "provenance");
-        if (!provenance.isPositioned()) return;
-        placeSidekicks(xOffset, yOffset,
-                provenance == com.openggf.game.session.LevelEntryProvenance.UNCLASSIFIED_ENTRY);
-    }
-
-    private void placeSidekicks(int xOffset, int yOffset, boolean initializeLeaderHistory) {
+    void placeSidekicks(int xOffset, int yOffset, boolean initializeLeaderHistory) {
         spriteManager.removeTemporarySidekicks();
         Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (player == null) {
