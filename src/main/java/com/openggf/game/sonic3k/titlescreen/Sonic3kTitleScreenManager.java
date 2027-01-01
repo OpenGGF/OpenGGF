@@ -51,7 +51,7 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
  * <ol>
  *   <li><b>SEGA phase</b> (~3s): Shows first animation frame, fades from black, plays SEGA sound</li>
  *   <li><b>Palette transition</b> (~8 frames): Pal_Title gradually transitions colors to black</li>
- *   <li><b>Sonic animation</b> (12 frames over ~3.5s): Full-screen plane animation with
+ *   <li><b>Sonic animation</b> (11 pictures after the logo): Full-screen plane animation with
  *       per-frame art/palette/mapping changes</li>
  *   <li><b>White flash</b> (~8 frames): Flash screen white, load final scene</li>
  *   <li><b>Interactive menu</b>: Banner bounces in, sprites animate, menu selection</li>
@@ -168,7 +168,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         SEGA_HOLD,
         /** Pal_Title transition to black. */
         PAL_TRANSITION,
-        /** 12-frame Sonic running animation. */
+        /** Sonic running animation: pictures Sonic2 to SonicC. */
         SONIC_ANIMATION,
         /** Flash screen white, load final scene. */
         WHITE_FLASH,
@@ -247,14 +247,16 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     private static final int EXIT_FADE_DURATION = 21;
 
     /**
-     * SonicFrameIndex table: animation frame indices to advance through.
-     * Values 1-0xB, terminated by 0xFF meaning animation complete.
+     * {@code SonicFrameIndex} (sonic3k.asm:5843-5845): {@code TitleSonic_Frames}
+     * indices, ended by 0xFF. That table counts from 0, so index 1 is
+     * {@code Sonic2} and index 0xB is {@code SonicC}; index 0 is the SEGA logo.
+     * {@link #pictureOf} gives the data loader's number for an index.
      */
     private static final int[] SONIC_FRAME_INDEX_TABLE = {
             1, 2, 3, 4, 5, 6, 7, 8, 9, 0xA, 0xB, 0xFF
     };
 
-    /** Frame index representing the final static scene (frame D = 0xD = 13). */
+    /** Data loader picture number of the final static scene, {@code SonicD}. */
     private static final int FINAL_FRAME_INDEX = 0xD;
 
     /**
@@ -264,8 +266,10 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
      * (sonic3k.asm:5557-5560), and {@code TitleSonic_LoadFrame} takes the
      * {@code loc_4446} DMA path for it instead of decompressing
      * ({@code cmpi.w #7,d7 / beq.s loc_4446}, sonic3k.asm:5874-5875).
-     * {@code Process_Kos_Queue} is resumable across V-ints, so the ROM never
-     * stalls on it; the engine only requires it to be ready when frame 7 loads.
+     * {@code VInt_4} sets no Kosinski bookmark (sonic3k.asm:701-712), so on
+     * hardware the first {@code Process_Kos_Queue} decodes all of it while the
+     * second picture is up. The engine does not charge that wait; it only
+     * requires the art to be ready when frame 7 loads.
      */
     private static final int QUEUED_ART_FRAME = 7;
 
@@ -278,6 +282,11 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
      * 9 is {@code SonicA}, A is {@code SonicB}, B is {@code SonicC}.
      */
     private static final int LAST_SYNCHRONOUS_DECODE_FRAME = 0xB;
+
+    /** The data loader numbers its pictures from 1, as the {@code Sonic1} to {@code SonicD} labels do. */
+    private static int pictureOf(int frameIndex) {
+        return frameIndex + 1;
+    }
 
     private int romFrameArtAddress(int frame) {
         return dataLoader.profile().address(switch (frame) {
@@ -310,16 +319,17 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     /** Current index into SONIC_FRAME_INDEX_TABLE. */
     private int animTableIndex = 0;
 
-    /** Current animation frame index (1-based, 1 through 0xD). */
+    /** {@code TitleSonic_Frames} index most recently passed to {@code TitleSonic_LoadFrame}. */
     private int currentAnimFrame = 1;
 
     /**
-     * The frame whose art and palette are actually in VRAM. While
-     * {@code TitleSonic_LoadFrame} is still decompressing the next frame the
-     * display keeps showing this one: the new mappings, palette and art only
-     * land after the decode (sonic3k.asm:5878-5903), never piecemeal.
+     * Picture on screen, in the data loader's numbering. {@code TitleSonic_LoadFrame}
+     * fills the hidden nametable and {@code Target_palette}; this one stays up
+     * until {@code TitleAnim_FlipBuffer} swaps both (sonic3k.asm:5782-5799).
      */
     private int displayedAnimFrame = 1;
+    /** Picture waiting in the hidden buffer for the next flip. */
+    private int loadedAnimFrame = 1;
     private boolean hideTrademarks;
 
     /**
@@ -551,6 +561,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         animTableIndex = 0;
         currentAnimFrame = 1;
         displayedAnimFrame = 1;
+        loadedAnimFrame = 1;
         animFrameTimer = 0;
         segaSoundPlayed = false;
         segaChantStopped = false;
@@ -901,9 +912,9 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         animFrameTimer = 0;
         state = State.FADE_IN;
 
-        // The logo picture stays up with the palette Pal_Title left; initialize() cached its art.
-        dataLoader.publishNativeAnimationFrame(currentAnimFrame);
-        displayedAnimFrame = currentAnimFrame;
+        // TitleSonic_LoadFrame fills the hidden buffer; the logo stays up, in the palette of the last
+        // VSync, until the first VInt_4 of Wait_TitleS3K flips to this picture.
+        loadedAnimFrame = pictureOf(currentAnimFrame);
         beginTitleLoopKosWork();
 
         // Play title music
@@ -975,9 +986,9 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
 
     /**
      * {@code TitleSonic_LoadFrame} (sonic3k.asm:5854-5903) for the frame just
-     * selected by {@code Iterate_TitleSonicFrame}. Frames with Kosinski work
-     * present their art only once it is ready; a synchronous decode that is
-     * not ready stalls the loop (see {@link #updateSonicAnimation}).
+     * selected by {@code Iterate_TitleSonicFrame}, into the hidden buffer.
+     * A synchronous decode that is not ready stalls the loop
+     * (see {@link #updateSonicAnimation}).
      */
     private void loadTitleSonicFrame(int frame) {
         HardwareWorkHandle art = null;
@@ -994,14 +1005,14 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         if (art != null) {
             titleKosQueue.claim(art);
         }
-        presentAnimationFrame(frame);
+        loadedAnimFrame = pictureOf(frame);
     }
 
-    /** The decoded frame's art, mappings and palette reach VRAM together. */
-    private void presentAnimationFrame(int frame) {
-        dataLoader.publishNativeAnimationFrame(frame);
-        dataLoader.cacheAnimationFrame(frame);
-        displayedAnimFrame = frame;
+    /** The loaded picture's art, mappings and palette come on screen together. */
+    private void flipAnimationBuffer() {
+        dataLoader.publishNativeAnimationFrame(loadedAnimFrame);
+        dataLoader.cacheAnimationFrame(loadedAnimFrame);
+        displayedAnimFrame = loadedAnimFrame;
     }
 
     int displayedAnimFrame() {
@@ -1015,10 +1026,6 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         pendingFrameArt = null;
     }
 
-    int currentAnimFrame() {
-        return currentAnimFrame;
-    }
-
     int stalledFrames() {
         return stalledFrames;
     }
@@ -1029,7 +1036,6 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     }
 
     private void updateSonicAnimation(InputHandler input) {
-        if (segaPictureShown()) uploadSegaCram();
         // Process_Kos_Queue at the top of every Wait_TitleS3K iteration
         // (sonic3k.asm:5563): the one service point of the title loop.
         serviceTitleLoopKosWork();
@@ -1047,21 +1053,21 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
             }
             titleKosQueue.claim(pendingFrameArt);
             pendingFrameArt = null;
-            presentAnimationFrame(currentAnimFrame);
+            loadedAnimFrame = pictureOf(currentAnimFrame);
+        }
+
+        // TitleAnim_FlipBuffer, V_int routine 4 (sonic3k.asm:5775-5804). Zero
+        // reloads the delay, copies Target_palette over Normal_palette and flips
+        // the nametable buffer; anything else decrements. VInt_4 runs it before
+        // the CRAM upload (:701-703), so picture and palette change together.
+        if (animFrameTimer == 0) {
+            animFrameTimer = TITLE_ANIM_DELAY_RELOAD;
+            flipAnimationBuffer();
+        } else {
+            animFrameTimer--;
         }
         if (checkSkipToInteractive(input)) {
             return;
-        }
-
-        // TitleAnim_FlipBuffer, V_int routine 4 (sonic3k.asm:5776-5804). Zero
-        // reloads the delay (and, on hardware, flips the nametable buffer and
-        // copies Target_palette over Normal_palette); anything else decrements.
-        // The buffer flip itself is not modelled here -- the engine draws the
-        // cached frame directly rather than alternating two nametables.
-        if (animFrameTimer == 0) {
-            animFrameTimer = TITLE_ANIM_DELAY_RELOAD;
-        } else {
-            animFrameTimer--;
         }
 
         // Iterate_TitleSonicFrame (sonic3k.asm:5824-5832): advance only on the
@@ -1089,6 +1095,13 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
 
     private void updateWhiteFlash(InputHandler input) {
         phaseTimer++;
+        if (phaseTimer == 1) {
+            // loc_4090 whitens Normal_palette after the loop's last VSync, so
+            // white first shows, and SonicD first loads, at this one.
+            displayedAnimFrame = FINAL_FRAME_INDEX;
+            dataLoader.publishNativeAnimationFrame(FINAL_FRAME_INDEX);
+            dataLoader.cacheFinalScene();
+        }
 
         if (phaseTimer >= WHITE_FLASH_DURATION) {
             transitionToInteractive();
@@ -1231,12 +1244,6 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         phase = Phase.WHITE_FLASH;
         phaseTimer = 0;
         state = State.FADE_IN;
-
-        // Load final frame
-        currentAnimFrame = FINAL_FRAME_INDEX;
-        displayedAnimFrame = FINAL_FRAME_INDEX;
-        dataLoader.publishNativeAnimationFrame(FINAL_FRAME_INDEX);
-        dataLoader.cacheFinalScene();
 
         // Play title music if not already playing
         if (!musicPlaying) {
@@ -1580,12 +1587,16 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
 
     /** Draws the white flash transition and the final frame underneath. */
     private void drawWhiteFlash(GraphicsManager gm) {
+        if (phaseTimer == 0) {
+            drawAnimationPhase(gm);
+            return;
+        }
         renderForeground(gm, FINAL_FRAME_INDEX, 0, false);
 
         // White flash overlay, fading out.
         // Width extended to viewportWidth() so side-bars are also covered;
         // at native 320 viewportWidth() == SCREEN_WIDTH — byte-identical.
-        float flashAlpha = 1.0f - (float) phaseTimer / WHITE_FLASH_DURATION;
+        float flashAlpha = 1.0f - (float) (phaseTimer - 1) / (WHITE_FLASH_DURATION - 1);
         if (flashAlpha > 0.0f) {
             gm.registerCommand(new GLCommand(
                     GLCommand.CommandType.RECTI, -1,
