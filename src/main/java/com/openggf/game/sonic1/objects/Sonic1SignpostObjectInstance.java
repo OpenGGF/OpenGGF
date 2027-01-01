@@ -406,7 +406,8 @@ public class Sonic1SignpostObjectInstance extends AbstractObjectInstance
     private void triggerGotThroughAct(AbstractPlayableSprite player) {
         var levelGamestate = services().levelGamestate();
         final int elapsedSeconds = levelGamestate != null ? levelGamestate.getElapsedSeconds() : 0;
-        final int ringCount = player.getRingCount();
+        final int ringCount = com.openggf.game.coop.CoopRoster.from(services().worldSession()) != null
+                && levelGamestate != null ? levelGamestate.getRings() : player.getRingCount();
         final int actNumber = services().currentAct() + 1; // 1-indexed for display
         final boolean specialStageAfter = services().gameState() != null
                 && services().gameState().isBigRingCollected();

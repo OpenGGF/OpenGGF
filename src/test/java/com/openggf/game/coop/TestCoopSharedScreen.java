@@ -148,6 +148,7 @@ class TestCoopSharedScreen {
                 assertTrue(level.getRingManager().collectPlacedRing(rings.get(i), session.player(), i));
             }
             assertEquals(List.of(1, 1, 1, 1), roster.members().stream().map(p -> p.getRingCount()).toList());
+            assertEquals(4, level.getLevelGamestate().getRings());
             roster.members().get(1).setRingCount(0);
             assertTrue(level.getRingManager().collectPlacedRing(rings.get(4), session.player(), 4));
             assertEquals(0, roster.members().get(1).getRingCount());
@@ -156,6 +157,20 @@ class TestCoopSharedScreen {
             assertTrue(level.getRingManager().collectPlacedRing(rings.get(5), session.player(), 5));
             assertEquals(1, roster.members().get(1).getRingCount());
             assertEquals(2, session.player().getRingCount());
+
+            int lives = GameServices.gameState().getLives();
+            session.player().setRingCount(96);
+            assertEquals(99, level.getLevelGamestate().getRings());
+            var friend = roster.members().get(2);
+            friend.addRings(1);
+            assertEquals(2, friend.getRingCount());
+            assertEquals(100, level.getLevelGamestate().getRings());
+            assertEquals(lives + 1, GameServices.gameState().getLives());
+            friend.currentLevelState().resetRingsForLoss();
+            assertEquals(96, session.player().getRingCount());
+            assertEquals(98, level.getLevelGamestate().getRings());
+            session.player().addRings(2);
+            assertEquals(lives + 1, GameServices.gameState().getLives());
         }
     }
 

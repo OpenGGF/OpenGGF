@@ -74,7 +74,7 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
     }
 
     record Snapshot(List<CoopRoster.Seat> seats, CoopRoster.Controls controls,
-                    List<CoopRingBank.State> banks, CoopCamera.State view, CoopReturns.State returns,
+                    List<Integer> banks, CoopCamera.State view, CoopReturns.State returns,
                     CoopSpareRings.State gifts) { }
 
     @Override public RewindSnapshottable<?> rewindAdapter() { return this; }

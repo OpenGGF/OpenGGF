@@ -79,20 +79,26 @@ public final class CoopRoster {
     }
 
     void bindLevel(LevelManager level) {
-        banks = seats.stream().skip(1).map(s -> new CoopRingBank(level)).toList();
+        banks = seats.stream().map(s -> new CoopRingBank(level, this, s.slot())).toList();
     }
 
     public LevelState levelState(AbstractPlayableSprite player, LevelState shared) {
         int slot = slotOf(player);
-        return slot <= 0 ? shared : banks.get(slot - 1);
+        return slot < 0 || shared == null ? shared : banks.get(slot);
     }
 
-    List<CoopRingBank.State> captureRings() {
-        return banks.stream().map(CoopRingBank::capture).toList();
+    int partnerRings() {
+        int total = 0;
+        for (int i = 1; i < banks.size(); i++) total += banks.get(i).getRings();
+        return total;
     }
 
-    void restoreRings(List<CoopRingBank.State> states) {
-        for (int i = 0; i < states.size(); i++) banks.get(i).restore(states.get(i));
+    List<Integer> captureRings() {
+        return banks.stream().skip(1).map(CoopRingBank::capture).toList();
+    }
+
+    void restoreRings(List<Integer> states) {
+        for (int i = 0; i < states.size(); i++) banks.get(i + 1).restore(states.get(i));
     }
 
     /** Also covers games with no native partner spawn step. */
@@ -110,7 +116,7 @@ public final class CoopRoster {
             player.setTopSolidBit(primary.getTopSolidBit());
             player.setLrbSolidBit(primary.getLrbSolidBit());
             player.resetPositionAndStatTableHistory();
-            banks.get(slot - 1).resetRingsForLoss();
+            banks.get(slot).restore(0);
         }
     }
 

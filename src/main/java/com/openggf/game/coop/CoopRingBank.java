@@ -3,29 +3,49 @@ package com.openggf.game.coop;
 import com.openggf.game.LevelState;
 import com.openggf.level.LevelManager;
 
-/** A partner uses the game's own ring and life thresholds, and the same clock as P1. */
+/**
+ * Each player can spend only their own rings. The level owns the team total and
+ * pays its native life thresholds once. Shared writes, such as an inherited
+ * checkpoint balance, belong to P1 unless an award has a named collector.
+ */
 final class CoopRingBank implements LevelState {
-    record State(int rings, int flags) { }
-    private final LevelState bank;
     private final LevelManager level;
+    private final CoopRoster roster;
+    private final int slot;
+    private int balance;
 
-    CoopRingBank(LevelManager level) {
+    CoopRingBank(LevelManager level, CoopRoster roster, int slot) {
         this.level = level;
-        bank = level.getWorldSession().getGameModule().createLevelState();
+        this.roster = roster;
+        this.slot = slot;
     }
 
-    State capture() { return new State(getRings(), getRingExtraLifeFlags()); }
-    void restore(State state) {
-        setRings(state.rings());
-        setRingExtraLifeFlags(state.flags());
+    // LevelRewindSnapshotAdapter already restores the total and threshold flags.
+    // Restoring personal balances must neither write it again nor pay an award.
+    int capture() { return balance; }
+    void restore(int value) { balance = value; }
+
+    @Override public int getRings() {
+        return slot == 0 ? Math.max(0, clock().getRings() - roster.partnerRings()) : balance;
     }
 
-    @Override public int getRings() { return bank.getRings(); }
-    @Override public void addRings(int amount) { bank.addRings(amount); }
-    @Override public void setRings(int rings) { bank.setRings(rings); }
-    @Override public int getRingExtraLifeFlags() { return bank.getRingExtraLifeFlags(); }
-    @Override public void setRingExtraLifeFlags(int flags) { bank.setRingExtraLifeFlags(flags); }
-    @Override public void resetRingsForLoss() { bank.resetRingsForLoss(); }
+    @Override public void addRings(int amount) {
+        var total = clock();
+        int before = total.getRings();
+        total.addRings(Math.max(-getRings(), amount));
+        if (slot != 0) balance += total.getRings() - before;
+    }
+
+    @Override public void setRings(int rings) {
+        int next = Math.max(0, rings);
+        var total = clock();
+        total.setRings(total.getRings() - getRings() + next);
+        if (slot != 0) balance = next;
+    }
+
+    @Override public int getRingExtraLifeFlags() { return clock().getRingExtraLifeFlags(); }
+    @Override public void setRingExtraLifeFlags(int flags) { clock().setRingExtraLifeFlags(flags); }
+    @Override public void resetRingsForLoss() { setRings(0); }
 
     private LevelState clock() { return level.getLevelGamestate(); }
     @Override public void update() { /* LevelManager ticks the one shared clock. */ }
