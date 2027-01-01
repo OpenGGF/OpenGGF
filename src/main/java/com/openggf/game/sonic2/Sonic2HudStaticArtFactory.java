@@ -13,9 +13,11 @@ public final class Sonic2HudStaticArtFactory {
     }
 
     public static HudStaticArt create(Pattern[] textPatterns, Pattern[] livesPatterns, boolean donorUsesIconPalette) {
-        return HudStaticArtFactory.create(
-                textPatterns,
-                livesPatterns,
-                donorUsesIconPalette ? DONOR_LAYOUT : NATIVE_LAYOUT);
+        return create(textPatterns, livesPatterns, donorUsesIconPalette, 0);
+    }
+
+    static HudStaticArt create(Pattern[] textPatterns, Pattern[] livesPatterns, boolean knucklesName, int facePalette) {
+        return HudStaticArtFactory.create(textPatterns, livesPatterns,
+                knucklesName ? DONOR_LAYOUT : NATIVE_LAYOUT, facePalette);
     }
 }

@@ -40,6 +40,7 @@ final class ControlledLevelIteration {
             LiveRewindManager rewind, PlaybackDebugManager playback,
             HostPause hostPause, ConfigurationCommands configuration, SceneActAdmission sceneAct,
             Runnable syncPlayback, Runnable beginAudio,
+            java.util.function.Consumer<LevelFrameResult> loopTail, Runnable stageEntry,
             Runnable finishAudio, Runnable showTitle) {
         input.refreshLogicalSnapshot();
         boolean fadeWasActive = context.getFadeManager().isActive();
@@ -119,9 +120,12 @@ final class ControlledLevelIteration {
         // deterministic aim/meter/menu input even when world physics is frozen.
         if (result != LevelFrameResult.SETUP_ONLY) {
             recording.afterLevelFrame();
+            if (result == LevelFrameResult.GAMEPLAY_FRAME) loopTail.accept(result);
             playback.onCurrentGameplayTickExecuted();
             playback.onLevelFrameAdvanced();
-            rewind.recordExternalFrame(context, GameMode.LEVEL, null, frameStep, input, false);
+            rewind.recordExternalFrame(context, GameMode.LEVEL, null, frameStep, input,
+                    context.getLevelManager().consumeActTransitionRewindBoundaryDuringFrame());
+            if (result == LevelFrameResult.GAMEPLAY_FRAME) stageEntry.run();
         }
         finishAudio.run();
         if (controller.consumeTitleRequest()) {

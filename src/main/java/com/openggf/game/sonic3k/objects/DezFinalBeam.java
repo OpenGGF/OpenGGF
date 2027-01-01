@@ -1,7 +1,10 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SimulationViewport;
 import com.openggf.game.DamageCause;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState;
 import com.openggf.level.objects.*;
@@ -93,7 +96,15 @@ final class DezFinalBeam extends DezFinalBossSprite implements RewindRecreatable
     private void hurt(PlayableEntity player,int vIntRunCount) {
         if(player==null || player.getDead() || player.getInvulnerable()) return;
         int x=player.getCentreX()&0xFFFF,y=player.getCentreY()&0xFFFF;
-        if(x<getX() || x>=((getX()+0x120)&0xFFFF)
+        // word_80FF2 (sonic3k.asm:172776-172777) gives an exclusive right
+        // edge. Keep that reach even when it already extends past the picture.
+        int right = (getX() + 0x120) & 0xFFFF;
+        var camera = services().camera();
+        int width = CameraPresentationAccess.width(camera);
+        if (width > SimulationViewport.NATIVE_WIDTH && !GameplayRunRouting.usesPublishedRacingBehaviour(services())) {
+            right = Math.max(right, (camera.getX() - CameraPresentationAccess.inset(camera) + width) & 0xFFFF);
+        }
+        if(x<getX() || x>=right
                 || y<((getY()-0x20)&0xFFFF) || y>=((getY()+0x20)&0xFFFF)) return;
         if(player.isCpuControlled()) player.applyHurt(getX(),DamageCause.NORMAL);
         else {

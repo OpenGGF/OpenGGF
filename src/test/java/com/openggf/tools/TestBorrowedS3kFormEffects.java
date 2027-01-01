@@ -29,6 +29,31 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @Isolated
 class TestBorrowedS3kFormEffects {
     @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void rewindingANativeHeroesTransformationRestoresKnucklesColours() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "knuckles", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            GameServices.configuration().setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 2, 0, settings);
+            var mode = SessionManager.getCurrentGameplayMode();
+            var sonic = session.player();
+            var knuckles = mode.getHeroesMode().team().getLast();
+            advance(session, 120);
+            sonic.addRings(100);
+            sonic.currentGameState().restoreS3kEmeraldProgress(java.util.Collections.nCopies(7, 1), false);
+            var row = knuckles.getSpriteRenderer().getRenderContext().getPalette(0);
+            var normal = row.deepCopy();
+            var before = mode.getRewindRegistry().capture();
+            assertTrue(sonic.getSuperStateController().activateFromAirAbility());
+            advance(session, 59);
+            assertFalse(normal.dataEquals(row), "Partner should have Super colours");
+            mode.getRewindRegistry().restore(before);
+            assertTrue(normal.dataEquals(knuckles.getSpriteRenderer().getRenderContext().getPalette(0)),
+                    "Rewinding the transformation should restore Knuckles' colours");
+        }
+    }
+
+    @Test
     @RequiresRom(SonicGame.SONIC_1)
     void greenHill() throws Exception {
         checkFlock(RomTestUtils.ensureSonic1RomAvailable(), Sonic1ObjectIds.BUZZ_BOMBER);
