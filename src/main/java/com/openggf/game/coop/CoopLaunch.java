@@ -14,8 +14,12 @@ import java.util.Locale;
 import java.util.Objects;
 
 /** Explicit, ordinary-campaign opt-in. No changes to the saved team or competitive launches. */
-public record CoopLaunch(GameplayLaunchTeam team, CameraRule camera) {
-    public enum CameraRule { PACE, GROUP }
+public record CoopLaunch(GameplayLaunchTeam team, CameraRule camera, boolean spareRing) {
+    public enum CameraRule { PACE, P1, GROUP }
+
+    public CoopLaunch(GameplayLaunchTeam team, CameraRule camera) {
+        this(team, camera, false);
+    }
 
     public CoopLaunch {
         Objects.requireNonNull(team);
@@ -32,7 +36,8 @@ public record CoopLaunch(GameplayLaunchTeam team, CameraRule camera) {
         var players = Arrays.stream(request.split(",", -1))
                 .map(s -> CharacterKey.builtin(s.strip().toLowerCase(Locale.ROOT))).toList();
         var launch = new CoopLaunch(new GameplayLaunchTeam(players.getFirst(), players.subList(1, players.size())),
-                CameraRule.valueOf(System.getProperty("openggf.coop.camera", "pace").toUpperCase(Locale.ROOT)));
+                CameraRule.valueOf(System.getProperty("openggf.coop.camera", "pace").toUpperCase(Locale.ROOT)),
+                Boolean.getBoolean("openggf.coop.spareRing"));
         config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, launch.team.main().persisted());
         config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
                 String.join(",", launch.team.sidekicks().stream().map(CharacterKey::persisted).toList()));

@@ -25,6 +25,7 @@ public final class CoopRoster {
     private final List<Seat> seats;
     private final CoopCamera camera;
     private final CoopReturns returns;
+    private final CoopSpareRings spare;
     private final PlayerInputState[] inputs;
     private Controls controls;
     private List<CoopRingBank> banks = List.of();
@@ -32,10 +33,10 @@ public final class CoopRoster {
     private List<AbstractPlayableSprite> partners = List.of();
 
     public CoopRoster(GameplayLaunchTeam team) {
-        this(team, CoopLaunch.CameraRule.PACE);
+        this(team, CoopLaunch.CameraRule.PACE, false);
     }
 
-    CoopRoster(GameplayLaunchTeam team, CoopLaunch.CameraRule rule) {
+    CoopRoster(GameplayLaunchTeam team, CoopLaunch.CameraRule rule, boolean spareRing) {
         int size = 1 + team.sidekicks().size();
         if (size < 2 || size > 4) throw new IllegalArgumentException("Co-op needs two to four players");
         var members = new ArrayList<Seat>(size);
@@ -48,11 +49,18 @@ public final class CoopRoster {
         inputs = new PlayerInputState[size];
         camera = new CoopCamera(this, rule);
         returns = new CoopReturns(this);
+        spare = spareRing ? new CoopSpareRings(this) : null;
         resetControls();
     }
 
     public static CoopRoster from(WorldSession world) {
         return WorldSessionPolicyAccess.getService(world, CoopRoster.class);
+    }
+
+    public static boolean isHuman(AbstractPlayableSprite actor) {
+        var level = actor.currentLevelManagerIfAvailable();
+        var roster = level == null ? null : from(level.getWorldSession());
+        return roster != null && roster.slotOf(actor) >= 0;
     }
 
     /** Resolve the entire team before publishing a new binding, also on restore. */
@@ -117,6 +125,13 @@ public final class CoopRoster {
         for (int i = 0; i < members.size(); i++) if (members.get(i) == actor) return i;
         return -1;
     }
+
+    public AbstractPlayableSprite fieldRingRecipient(AbstractPlayableSprite player) {
+        return spare == null ? player : spare.recipient(player);
+    }
+
+    CoopSpareRings.State giftState() { return spare == null ? CoopSpareRings.State.EMPTY : spare.capture(); }
+    void restoreGifts(CoopSpareRings.State state) { if (spare != null) spare.restore(state); }
 
     public CoopCamera camera() { return camera; }
     CoopReturns returns() { return returns; }
