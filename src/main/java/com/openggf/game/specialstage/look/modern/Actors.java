@@ -5,6 +5,7 @@ import com.openggf.game.specialstage.look.LookImage;
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
@@ -93,8 +94,8 @@ public final class Actors implements AutoCloseable {
         }
     }
 
-    private LookKit.Program grain, paint, program;
-    private Copies pictures;
+    private final LookKit.Program grain, paint, program;
+    private final Copies pictures;
     private final LookKit.Screen screen;
     /**
      * What is new goes to the graphics card on a sheet: each picture's pixels, and beside them its
@@ -105,7 +106,8 @@ public final class Actors implements AutoCloseable {
     private final int[] sheet = new int[SHEET * SHEET];
     private final ByteBuffer bytes = ByteBuffer.allocateDirect(sheet.length * 4);
     private final IntBuffer upload = bytes.asIntBuffer();
-    private int lines, linesBuffer, atlas, atlasBuffer, atlasHeight;
+    private final int lines, atlas, atlasHeight;
+    private int linesBuffer, atlasBuffer;
     /** How many times as large as the ROM's its paintings are. */
     private int detail = 4;
     private final Map<Integer, Painting> paintings = new HashMap<>();
@@ -133,20 +135,18 @@ public final class Actors implements AutoCloseable {
     /** The strength of a fine dark edge, and of a broad outline that is dark at {@link #pale} 0 and light at 1. */
     public float edge, outline, pale;
 
-    public Actors(ModernScene scene) {
+    public Actors(ModernScene scene) throws IOException {
         screen = scene.screen;
         met[metCount++] = 0;
-        scene.program("common/fullscreen.vert", "modern/grain.frag", made -> grain = made);
-        scene.program("common/fullscreen.vert", "modern/paint.frag", made -> paint = made);
-        scene.program("modern/actor.vert", "modern/actor.frag", made -> program = made);
-        scene.making.add(() -> {
-            pictures = new Copies(new int[0], new float[0], new int[] {2, 4, 4, 4, 4, 2}, 64);
-            for (int i = 0; i < sheets.length; i++) sheets[i] = texture(SHEET, SHEET);
-            linesBuffer = buffer(lines = texture(SHEET, SHEET));
-            atlasHeight = Math.min(4096, glGetInteger(GL_MAX_TEXTURE_SIZE));
-            atlasBuffer = buffer(atlas = texture(WIDTH, atlasHeight));
-        });
-        for (int i = 0; i < sheets.length; i++) scene.rehearsing.add(this::rehearse);
+        grain = new LookKit.Program("common/fullscreen.vert", "modern/grain.frag");
+        paint = new LookKit.Program("common/fullscreen.vert", "modern/paint.frag");
+        program = new LookKit.Program("modern/actor.vert", "modern/actor.frag");
+        pictures = new Copies(new int[0], new float[0], new int[] {2, 4, 4, 4, 4, 2}, 64);
+        for (int i = 0; i < sheets.length; i++) sheets[i] = texture(SHEET, SHEET);
+        lines = texture(SHEET, SHEET);
+        atlasHeight = Math.min(4096, glGetInteger(GL_MAX_TEXTURE_SIZE));
+        atlas = texture(WIDTH, atlasHeight);
+        for (int i = 0; i < sheets.length; i++) scene.rehearsals.add(this::rehearse);
         scene.rehearse(false, () -> {
             program.use().texture("uAtlas", 0, atlas);
             pictures.rehearse(GL_TRIANGLE_STRIP);
@@ -218,6 +218,12 @@ public final class Actors implements AutoCloseable {
         paint();
         empty();
         outlines.clear();
+        putAway();
+    }
+
+    private void putAway() {
+        for (int each : new int[] {linesBuffer, atlasBuffer}) glDeleteFramebuffers(each);
+        linesBuffer = atlasBuffer = 0;
     }
 
     public void reset() {
@@ -385,6 +391,10 @@ public final class Actors implements AutoCloseable {
 
     /** Paint as many of the missing pictures as fit on one sheet, from the first one given, and return the next. */
     private int paint(int first) {
+        if (atlasBuffer == 0) {
+            linesBuffer = buffer(lines);
+            atlasBuffer = buffer(atlas);
+        }
         int[] left = new int[missing.size()], top = new int[missing.size()];
         int x = 0, y = 0, high = 0, next = first;
         for (; next < missing.size(); next++) {
@@ -497,7 +507,7 @@ public final class Actors implements AutoCloseable {
         for (LookKit.Program each : List.of(grain, paint, program)) each.close();
         pictures.close();
         for (int each : sheets) glDeleteTextures(each);
-        for (int each : new int[] {linesBuffer, atlasBuffer}) glDeleteFramebuffers(each);
+        putAway();
         for (int each : new int[] {lines, atlas}) glDeleteTextures(each);
     }
 }

@@ -194,6 +194,7 @@ final class HubSetupChips {
             case "WIDE_16_10" -> "16:10";
             case "WIDE_16_9" -> "16:9";
             case "ULTRA_21_9" -> "21:9";
+            case "FILL_SCREEN" -> UiMessages.text("settings.value.FILL_SCREEN");
             case "SUPER_32_9" -> "32:9";
             default -> "4:3";
         };

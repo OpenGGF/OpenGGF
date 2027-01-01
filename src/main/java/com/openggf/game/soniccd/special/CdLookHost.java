@@ -25,7 +25,7 @@ final class CdLookHost extends LookHost<CdLookFrame> {
     private boolean paused, ready, sampled;
 
     CdLookHost(Supplier<CdSpecialStageSession> session) {
-        // Modern has its own pace and opening sequence. For now it uses the same art as High.
+        // Modern has its own pace. For now it uses the same art as High.
         super(1, CdSpecialStageScreen.HEIGHT, () -> plain(session.get()), () -> plain(session.get()));
     }
 
@@ -56,8 +56,8 @@ final class CdLookHost extends LookHost<CdLookFrame> {
         }
         margin = width > 320 && "LEFT_EDGE".equals(GameServices.configuration()
                 .getString(SonicConfiguration.DISPLAY_HUD_ANCHOR)) ? (width - CdSpecialStageScreen.WIDTH) / 2 : 0;
-        // During rehearsal frame() already advanced the clock, even though
-        // the original stays on screen. Count that refresh only once.
+        // The picture that nobody sees takes a frame() as well, and that
+        // already advances the clock. Count this refresh only once.
         sampled = false;
         boolean drawn = draw(graphics, true, width);
         if (!sampled) motion.follow(now());

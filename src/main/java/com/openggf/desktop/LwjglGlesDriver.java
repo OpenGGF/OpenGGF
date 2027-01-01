@@ -1,6 +1,7 @@
 package com.openggf.desktop;
 
 import com.openggf.platform.gl.GL;
+import com.openggf.platform.gl.GlAside;
 import com.openggf.platform.gl.GlDriver;
 import org.lwjgl.system.NativeResource;
 import org.lwjgl.opengles.GLES;
@@ -43,6 +44,11 @@ final class LwjglGlesDriver implements GlDriver {
 
     @Override public Object contextIdentity() {
         return GLES.getCapabilities();
+    }
+
+    @Override public GlAside.Context aside() {
+        var capabilities = GLES.getCapabilities();
+        return DesktopAside.open(new LwjglGlesDriver(), () -> GLES.setCapabilities(capabilities), () -> GLES.setCapabilities(null));
     }
 
     @Override public boolean isEmbedded() {

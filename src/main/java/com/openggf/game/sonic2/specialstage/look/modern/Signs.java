@@ -6,6 +6,8 @@ import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.game.specialstage.look.modern.Lettering;
 
+import java.io.IOException;
+
 import static com.openggf.game.specialstage.look.LookSprite.Role.NUMBER;
 import static com.openggf.game.specialstage.look.LookSprite.Role.SONIC;
 import static com.openggf.game.specialstage.look.LookSprite.Role.TAILS;
@@ -30,7 +32,7 @@ final class Signs extends Lettering {
     /** The middles of a counter's first and last figure, in the ROM's pixels. */
     private double first, last;
 
-    Signs(Scene scene) {
+    Signs(Scene scene) throws IOException {
         super(scene);
     }
 

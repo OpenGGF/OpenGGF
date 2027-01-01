@@ -4,6 +4,7 @@ import com.openggf.game.specialstage.look.LookFrame;
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
 
+import java.io.IOException;
 import java.util.List;
 
 import static com.openggf.platform.gl.GL.*;
@@ -13,13 +14,13 @@ public final class Glow implements AutoCloseable {
     private final ModernScene scene;
     private final LookKit.Canvas canvas = new LookKit.Canvas(true);
     private final LookKit.Canvas[] small = new LookKit.Canvas[4];
-    private LookKit.Program glow, spread, finish;
+    private final LookKit.Program glow, spread, finish;
 
-    public Glow(ModernScene scene) {
+    public Glow(ModernScene scene) throws IOException {
         this.scene = scene;
-        scene.program("common/fullscreen.vert", "modern/glow.frag", made -> glow = made);
-        scene.program("common/fullscreen.vert", "modern/spread.frag", made -> spread = made);
-        scene.program("common/fullscreen.vert", "modern/finish.frag", made -> finish = made);
+        glow = new LookKit.Program("common/fullscreen.vert", "modern/glow.frag");
+        spread = new LookKit.Program("common/fullscreen.vert", "modern/spread.frag");
+        finish = new LookKit.Program("common/fullscreen.vert", "modern/finish.frag");
         for (int i = 0; i < small.length; i++) small[i] = new LookKit.Canvas(false);
         scene.rehearse(true, () -> {
             for (LookKit.Program each : List.of(glow, spread, finish)) {

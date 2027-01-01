@@ -135,10 +135,10 @@ ui:
 | `DISPLAY_COLOR_EXPANSION` | `display.colorExpansion` | string | `"FULL"` | Independent palette RGB output range, selectable as Full or Limited in Settings → Display. Full preserves current output (maximum 255); Limited applies rounded 238/255 gain after fades and the selected profile, including arbitrary creator palette RGB. The saved choice applies to cached normal and underwater palettes, the palette colour-0 backdrop and clear colour, and headless gameplay captures (applied at each capture boot through the same owner as the window). RAW_RGB + LIMITED matches GPGX normal digital ROM channel levels; this is not video 16–235 range or shadow/highlight emulation. |
 | `DISPLAY_INTERPOLATION_TOGGLE_KEY` | `display.interpolationToggleKey` | key | `N` | Runtime key to toggle and save presentation interpolation, with a brief On/Off notification. Rebind under Controls beside the colour-profile shortcut; binding changes apply after restart. |
 | `DISPLAY_COLOR_PROFILE_TOGGLE_KEY` | `display.colorProfileToggleKey` | key | `V` | Runtime key used to cycle display color profiles. The selected profile is saved to `config.yaml` and shown briefly in the bottom-left corner. |
-| `DISPLAY_ASPECT` | `display.aspect` | string | `"NATIVE_4_3"` | Display aspect preset. Controls the logical pixel width used by the renderer. Accepted values: `"NATIVE_4_3"` (320 px, exact native behavior), `"WIDE_16_10"` (352 px, supported), `"WIDE_16_9"` (400 px, primary supported widescreen target), `"ULTRA_21_9"` (528 px, best-effort smoke tier), and `"SUPER_32_9"` (800 px, exploratory). Wider presentation does not widen ROM world boundaries or trace-comparison authority. With sprite limits enabled, gameplay retains H40 sprite capacity (20 pieces/320 fetched pixels per line, 80 table entries), so side pieces compete for that fixed budget; masks still span the wider logical raster. A game module (such as a mod) may pin a preset for its session; the setting itself is unchanged and returns at the master title. |
+| `DISPLAY_ASPECT` | `display.aspect` | string | `"NATIVE_4_3"` | Display aspect preset. Controls the logical pixel width used by the renderer. Accepted values: `"NATIVE_4_3"` (320 px, exact native behavior), `"WIDE_16_10"` (352 px, supported), `"WIDE_16_9"` (400 px, primary supported widescreen target), `"ULTRA_21_9"` (528 px, best-effort smoke tier), `"SUPER_32_9"` (800 px, exploratory) and `"FILL_SCREEN"` (experimental, 320–800 px in steps of 16). Fill chooses the largest picture at the current scaling on launch (including direct launch) or on resuming a regular level from the hub. Integer scaling keeps whole pixels whenever 320×224 fits. Fill uses native gameplay width even with a saved Edge setting. Wider presentation does not widen ROM world boundaries or trace-comparison authority. With sprite limits enabled, gameplay retains H40 sprite capacity (20 pieces/320 fetched pixels per line, 80 table entries), so side pieces compete for that fixed budget; masks still span the wider logical raster. A game module (such as a mod) may pin a preset for its session; the setting itself is unchanged and returns at the master title. |
 | `DISPLAY_WINDOW_MODE` | `display.windowMode` | enum | `"WINDOWED"` | `"WINDOWED"` allows normal resizing and maximising; `"BORDERLESS"` covers the current monitor without window borders; `"FULLSCREEN"` uses exclusive fullscreen at the monitor's current resolution. Saving a changed mode previews it for 15 seconds; Keep changes persists it, while Revert, Back or timeout restores the previous mode. Returning to windowed mode restores the previous window placement. |
 | `DISPLAY_SCALING` | `display.scaling` | enum | `"INTEGER"` | `"INTEGER"` uses the largest whole-number scale that fits, preserving equal-sized square pixels. `"FIT"` uses the largest proportional fit, allowing fractional scaling. Both preserve the game image's proportions and centre it with bars where necessary. Changes apply when saved. |
-| `DISPLAY_WINDOW_AUTOSIZE` | `display.windowAutosize` | bool | `true` | When `true` and a widescreen preset is active, the OS window is derived from the preset at 2x baseline (e.g. `WIDE_16_9` → 800×448). When a launch changes the aspect (a launch profile, or a module's required aspect such as a mod laid out for 16:9), a windowed, non-maximised window is refitted: it keeps its whole-number height scale and takes the new aspect's width, within the monitor, rather than letterboxing. When `false`, `SCREEN_WIDTH`/`SCREEN_HEIGHT` are used verbatim so a custom window size is preserved, and launches never resize the window. At startup it has no effect when `DISPLAY_ASPECT` is `"NATIVE_4_3"`. |
+| `DISPLAY_WINDOW_AUTOSIZE` | `display.windowAutosize` | bool | `true` | When `true` and a fixed widescreen preset is active, the OS window is derived from the preset at 2x baseline (e.g. `WIDE_16_9` → 800×448). When a launch changes the aspect (a launch profile, or a module's required aspect such as a mod laid out for 16:9), a windowed, non-maximised window is refitted: it keeps its whole-number height scale and takes the new aspect's width, within the monitor, rather than letterboxing. When `false`, `SCREEN_WIDTH`/`SCREEN_HEIGHT` are used verbatim so a custom window size is preserved, and launches never resize the window. At startup it has no effect with `"NATIVE_4_3"`. `"FILL_SCREEN"` always fits the existing window and never resizes it. |
 | `DISPLAY_SHADER_LIBRARY_ROOT` | `display.shaderLibraryRoot` | string | `"shaders"` | Root directory scanned for user display shaders, resolved relative to the working directory. |
 | `DISPLAY_SHADER_SELECTION` | `display.shaderSelection` | string | `"OFF"` | Last selected display shader. Use `"OFF"` or a root-relative forward-slash path under `DISPLAY_SHADER_LIBRARY_ROOT`. |
 | `DISPLAY_SHADER_NEXT_KEY` | `display.shaderNextKey` | key | `RIGHT_BRACKET` | Runtime key used to advance to the next display shader. |
@@ -524,7 +524,7 @@ Edits form a draft. A **Save changes** footer button appears while edits are uns
 reach it after Mods with Down, before the first row with Up, or click it to save and close. `Esc`/B with unsaved
 changes asks **Save**, **Discard** or **Keep editing**; without changes it simply
 returns. `Tab` (controller Back/Select) saves and closes. Failed saves keep the
-draft open for another try. 21:9 and 32:9 aspect ratios are marked EXPERIMENTAL.
+draft open for another try. Fill the screen, 21:9 and 32:9 are marked EXPERIMENTAL.
 
 ### Engine settings from the title
 
@@ -660,9 +660,8 @@ belongs to the slot. See [Custom teams](#custom-teams) for per-player sources.
 aspect values such as `"WIDE_16_9"` apply only for that game session. They change the
 logical projection within the existing window, restoring the global projection
 when returning to the master title. In Game Setup, pinned aspects are amber
-overrides. The 21:9 preset remains a best-effort smoke tier, while 32:9 is
-exploratory; both are red and marked EXPERIMENTAL so Game Setup does not imply the
-same support level as 16:10/16:9.
+overrides. Fill the screen, 21:9 and 32:9 are red and marked EXPERIMENTAL.
+Fill stores the choice in the profile. Each device works out its own width.
 
 Stock defaults:
 
@@ -710,7 +709,7 @@ Launch profile values
 | Field | Values |
 |-------|--------|
 | `crossGameSource` | `"off"`, `"s1"`, `"s2"`, `"s3k"`, `"scd"`, `"custom"`. A preset naming the host becomes `"off"`. |
-| `aspect` | `"global"`, `"NATIVE_4_3"`, `"WIDE_16_10"`, `"WIDE_16_9"`, `"ULTRA_21_9"`, `"SUPER_32_9"` |
+| `aspect` | `"global"`, `"NATIVE_4_3"`, `"WIDE_16_10"`, `"WIDE_16_9"`, `"ULTRA_21_9"`, `"SUPER_32_9"`, `"FILL_SCREEN"` |
 | `mainCharacter` | `"sonic"`, `"tails"`, `"knuckles"` or an available mod character such as `"mica-and-talon:mica"` from the MICA and TALON example. Choices depend on the host and donor. |
 | `sidekick` | `"none"` for solo play or a comma-separated list of available character codes in follow order. |
 
@@ -1811,7 +1810,8 @@ rebuilt. **Extras › Setup guide** opens it at any time; Extras is then always 
   values (`launch.*`) are never changed.
 - **Android aspect ratio** follows Balanced or Enhanced. The guide highlights
   the preset that covers the most pixels with the current `display.scaling`
-  setting. It saves your chosen preset in `display.aspect` when you finish.
+  setting. A fixed preset wins a tie with Fill the screen. The guide saves
+  your chosen preset in `display.aspect` when you finish.
   A wide choice sets `display.widescreenDrawMode: NATIVE`. Native 4:3 leaves
   the widescreen mode alone. A new Android installation starts with 16:9,
   Native widescreen and Fit scaling if you skip the guide.

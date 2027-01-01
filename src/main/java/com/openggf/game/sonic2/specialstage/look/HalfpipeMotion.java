@@ -17,22 +17,28 @@ import java.util.Map;
  * Turns the stage's uneven updates into motion that advances on every displayed frame.
  *
  * <p>The stage runs at its original pace, about 38 updates a second, but they come in bursts: two
- * at once, then nothing for up to four video frames. This class shows a moment about 30 ms behind
- * the newest update and rolls on at the updates' own average rate. Between two updates it blends
- * them. When the next one is late it carries everything on the way it was going, for at most
- * 2.5 updates, and lets any wrong guess fade. It never runs the stage early, late or
- * faster.</p>
+ * at once, then nothing for up to four video frames. This class rolls on at the updates' own average
+ * rate, and is as close to the player's hands as the original. Between two updates it blends them.
+ * Until the next one arrives it carries everything on the way it was going, for at most 2.5 updates,
+ * and lets any wrong guess fade. It never runs the stage early, late or faster.</p>
+ *
+ * <p>Only movement is smoothed. A jump, a landing, a touch, a runner's picture and the counters show
+ * in the first picture after the stage knows of them.</p>
  */
 public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
     public HalfpipeMotion() {
-        // At 1.7 updates behind the average, the rings meet the runners within 1 ms on average.
-        super(38, 1.7, 2.5);
+        super(38, 2.5);
     }
 
     /** A wrong guess about a runner fades by two thirds in this time. */
     private static final double SURPRISE_SECONDS = 0.03;
     /** A runner further off than this was put somewhere else, not misjudged. */
     private static final double SURPRISE_LIMIT = 40;
+    /**
+     * Messages and the stars behind it all follow this many updates later, so that they always move between two that
+     * are known. Nobody can foresee where they stop, and nobody waits for them.
+     */
+    private static final double UNHURRIED = 1;
     private static final double EVENT_SECONDS = 3;
     private static final double LEAVE_SECONDS = 1;
     /** A look may draw this many pixels around a sprite. Further off the top or the bottom it is out of sight. */
@@ -101,7 +107,7 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
         double seconds = advance(now);
         long index = Math.min(newest, (long) Math.floor(shown));
         double f = shown - index;
-        HalfpipeTick earlier = tick(index - 1), before = tick(index);
+        HalfpipeTick earlier = tick(index - 1), before = tick(index), latest = newest();
 
         frame.stage = before.stage();
         frame.track = before.track();
@@ -110,53 +116,64 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
         frame.time = blend(earlier.time(), before.time(), tick(index + 1).time(), index, f);
         frame.camera.follow(frame.track, frame.s);
         frame.playerAhead = frame.track.along(frame.s, HalfpipeTrack.PLAYER_DISTANCE) - frame.s;
-        frame.sonicRings = before.sonicRings();
-        frame.tailsRings = before.tailsRings();
-        frame.rings = before.rings();
-        frame.ringsToGo = before.ringsToGo();
-        frame.ringsToGoShown = before.ringsToGoShown();
-        frame.skyScrollX = (float) blend(earlier.skyScrollX(), before.skyScrollX(), tick(index + 1).skyScrollX(), index, f);
-        frame.skyScrollY = (float) blend(earlier.skyScrollY(), before.skyScrollY(), tick(index + 1).skyScrollY(), index, f);
+        frame.sonicRings = latest.sonicRings();
+        frame.tailsRings = latest.tailsRings();
+        frame.rings = latest.rings();
+        frame.ringsToGo = latest.ringsToGo();
+        frame.ringsToGoShown = latest.ringsToGoShown();
         frame.players = players(index, f, seconds);
         frame.items = items(index, f);
-        frame.spilledRings = with(rings, RING_FALL,
-                slide(earlier.spilledRings(), before.spilledRings(), tick(index + 1).spilledRings(), index, f));
-        frame.overlay = with(messages, 0, slide(earlier.overlay(), before.overlay(), tick(index + 1).overlay(), index, f));
-        frame.shadows = slide(earlier.shadows(), before.shadows(), tick(index + 1).shadows(), index, f);
+        frame.spilledRings = with(rings, RING_FALL, shown, index < newest
+                ? slide(before.spilledRings(), tick(index + 1).spilledRings(), f)
+                : slide(before.spilledRings(), earlier.spilledRings(), -f));
         frame.events = events();
+        skyAndMessages(Math.clamp(shown - UNHURRIED, oldest, newest));
+        frame.overlay.addAll(latest.counters());
         lastShown = shown;
         lastNewest = newest;
         return frame;
     }
 
-    private List<HalfpipeFrame.Player> players(long index, double f, double seconds) {
+    private void skyAndMessages(double moment) {
+        long index = (long) moment;
+        double f = moment - index;
         HalfpipeTick before = tick(index), after = tick(index + 1);
-        List<HalfpipeFrame.Player> out = new ArrayList<>(before.players().size());
-        for (HalfpipeTick.Player a : before.players()) {
-            HalfpipeTick.Player b = find(after, a), c = find(tick(index - 1), a);
+        frame.skyScrollX = (float) mix(before.skyScrollX(), after.skyScrollX(), f);
+        frame.skyScrollY = (float) mix(before.skyScrollY(), after.skyScrollY(), f);
+        frame.overlay = new ArrayList<>(with(messages, 0, moment, slide(before.overlay(), after.overlay(), f)));
+    }
+
+    private List<HalfpipeFrame.Player> players(long index, double f, double seconds) {
+        List<HalfpipeFrame.Player> out = new ArrayList<>(2);
+        for (HalfpipeTick.Player now : newest().players()) {
+            HalfpipeTick.Player a = find(tick(index), now), b = find(tick(index + 1), a), c = find(tick(index - 1), a);
             HalfpipeFrame.Player p = new HalfpipeFrame.Player();
-            p.role = a.role();
-            p.visible = a.visible();
-            p.body = a.body();
-            p.tails = a.tails();
-            p.bodyPicture = a.bodyPicture();
+            p.role = now.role();
+            p.visible = now.visible();
+            p.body = now.body();
+            p.tails = now.tails();
+            p.bodyPicture = now.bodyPicture();
             p.nativeX = (float) blend(c.nativeX(), a.nativeX(), b.nativeX(), index, f);
             p.nativeY = (float) blend(c.nativeY(), a.nativeY(), b.nativeY(), index, f);
-            p.jumping = a.jumping();
-            p.hurt = a.hurt();
-            p.invulnerable = a.invulnerable();
-            double[] at = where(a, shown, newest, scratchA), off = surprise(a, seconds);
+            p.jumping = now.jumping();
+            p.hurt = now.hurt();
+            p.invulnerable = now.invulnerable();
+            double[] at = where(now, shown, newest, scratchA), off = surprise(now, seconds);
             double z = at[2] + off[2];
             place(p, (at[0] + off[0]) / z, (at[1] + off[1]) / z, z);
-            if (a.shadow() != null) {
-                LookSprite next = b.shadow() == null ? a.shadow() : b.shadow(), last = c.shadow() == null ? a.shadow() : c.shadow();
-                p.shadow = a.shadow().image;
-                p.shadowX = p.screenX + (float) (blend(last.x, a.shadow().x, next.x, index, f) - p.nativeX) * LookTarget.H32_PIXEL_ASPECT;
-                p.shadowY = p.screenY + (float) blend(last.y, a.shadow().y, next.y, index, f) - p.nativeY;
+            if (now.shadow() != null) {
+                LookSprite shadow = or(a.shadow(), now.shadow()), next = or(b.shadow(), shadow), last = or(c.shadow(), shadow);
+                p.shadow = now.shadow().image;
+                p.shadowX = p.screenX + (float) (blend(last.x, shadow.x, next.x, index, f) - p.nativeX) * LookTarget.H32_PIXEL_ASPECT;
+                p.shadowY = p.screenY + (float) blend(last.y, shadow.y, next.y, index, f) - p.nativeY;
             }
             out.add(p);
         }
         return out;
+    }
+
+    private static LookSprite or(LookSprite sprite, LookSprite other) {
+        return sprite == null ? other : sprite;
     }
 
     /** A runner's ss_x, ss_y and ss_z at a moment, going by the updates up to {@code known}. */
@@ -165,9 +182,21 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
         double f = moment - index;
         HalfpipeTick.Player b = find(tick(index), like), a = find(tick(index - 1), b);
         HalfpipeTick.Player c = index < known ? find(tick(index + 1), b) : b, d = index + 1 < known ? find(tick(index + 2), c) : c;
-        out[0] = glide(a.x(), b.x(), c.x(), d.x(), index, known, f);
-        out[1] = glide(a.y(), b.y(), c.y(), d.y(), index, known, f);
         out[2] = glide(a.z(), b.z(), c.z(), d.z(), index, known, f);
+        if (index >= known) {
+            out[0] = mix(b.x(), b.nextX(), f);
+            out[1] = mix(b.y(), b.nextY(), f);
+            // Nobody falls through the pipe (SSPlayer_DoLevelCollision, s2.asm:69600-69622), and who runs on it stays on it.
+            double reach = Math.hypot(out[0], out[1]) / out[2];
+            if (!b.jumping() || out[1] > 0 && reach > 1) {
+                out[0] /= reach;
+                out[1] /= reach;
+            }
+            return out;
+        }
+        boolean last = index + 1 >= known;
+        out[0] = curve(a.x(), b.x(), c.x(), last ? c.nextX() : d.x(), f);
+        out[1] = curve(a.y(), b.y(), c.y(), last ? c.nextY() : d.y(), f);
         return out;
     }
 
@@ -260,11 +289,14 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
     }
 
     private List<HalfpipeFrame.Item> items(long index, double f) {
-        HalfpipeTick before = tick(index), after = tick(index + 1);
+        HalfpipeTick before = tick(index);
+        boolean late = index >= newest;
         List<HalfpipeFrame.Item> out = new ArrayList<>(before.items().size());
         for (HalfpipeTick.Item a : before.items()) {
-            HalfpipeTick.Item b = find(after, a.id());
-            out.add(item(a, b == null ? a : b, index < newest ? f : 0));
+            HalfpipeTick.Item b = find(tick(late ? index - 1 : index + 1), a.id()), now = find(newest(), a.id());
+            // A touch shows at once.
+            if (now != null && now.touched() && !a.touched()) out.add(item(now, now, 0));
+            else out.add(item(a, b == null ? a : b, late ? -f : f));
         }
         // The stage lets go of a ring or a bomb level with the camera, where a wide screen still shows it.
         for (int back = 1; back <= PASSING_UPDATES; back++) {
@@ -284,7 +316,7 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
         return null;
     }
 
-    /** An item on its way from {@code a} to {@code b}. It stays put on the track while the next update is late. */
+    /** An item on its way from {@code a} to {@code b}. Only the emerald moves along the track, always just ahead of the camera. */
     private HalfpipeFrame.Item item(HalfpipeTick.Item a, HalfpipeTick.Item b, double f) {
         HalfpipeFrame.Item item = new HalfpipeFrame.Item();
         item.id = a.id();
@@ -295,8 +327,7 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
         item.touched = a.touched();
         Long since = touchedAt.get(a.id());
         item.age = a.touched() && since != null ? Math.max(0, (shown - since) / rate) : 0;
-        item.sprite = a.sprite() == null || b.sprite() == null ? a.sprite() : a.sprite().movedTo(
-                (float) mix(a.sprite().x, b.sprite().x, Math.min(1, f)), (float) mix(a.sprite().y, b.sprite().y, Math.min(1, f)));
+        item.sprite = a.sprite();
         item.shadow = a.shadow() == null ? null : a.shadow().image;
         place(item.s, item.degrees, item.kind == ItemKind.EMERALD ? HalfpipeTrack.EMERALD_RADIUS
                 : HalfpipeTrack.ITEM_RADIUS, 0, item.world);
@@ -308,20 +339,15 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
         frame.track.pose(s, pose).at(Math.sin(a) * radius, lift - Math.cos(a) * radius, 0, out);
     }
 
-    /** The sprites of update {@code index}, on their way to the next one, or carried on when that is late. */
-    private List<LookSprite> slide(List<LookSprite> earlier, List<LookSprite> before,
-                                       List<LookSprite> after, long index, double f) {
-        if (f == 0) return before;
-        boolean late = index >= newest;
-        List<LookSprite> other = late ? earlier : after;
-        if (other == before) return before;
-        double way = late ? -f : f;
-        List<LookSprite> out = new ArrayList<>(before.size());
-        for (LookSprite a : before) {
-            LookSprite b = same(other, a);
+    /** The sprites of one update on their way to those of another, or with a negative {@code f} further away from them. */
+    private static List<LookSprite> slide(List<LookSprite> sprites, List<LookSprite> others, double f) {
+        if (f == 0 || others == sprites) return sprites;
+        List<LookSprite> out = new ArrayList<>(sprites.size());
+        for (LookSprite a : sprites) {
+            LookSprite b = same(others, a);
             // Anything that jumps across the screen was placed there, not moved there.
             boolean moves = b != null && Math.abs(b.x - a.x) < 40 && Math.abs(b.y - a.y) < 40;
-            out.add(moves ? a.movedTo((float) mix(a.x, b.x, way), (float) mix(a.y, b.y, way)) : a);
+            out.add(moves ? a.movedTo((float) mix(a.x, b.x, f), (float) mix(a.y, b.y, f)) : a);
         }
         return out;
     }
@@ -342,10 +368,10 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
         }
     }
 
-    private List<LookSprite> with(List<Leaving> leaving, double fall, List<LookSprite> sprites) {
+    private List<LookSprite> with(List<Leaving> leaving, double fall, double moment, List<LookSprite> sprites) {
         List<LookSprite> out = sprites;
         for (Leaving l : leaving) {
-            double updates = shown - l.index;
+            double updates = moment - l.index;
             if (updates < 0 || updates / rate > LEAVE_SECONDS) continue;
             if (out == sprites) out = new ArrayList<>(sprites);
             out.removeIf(sprite -> sprite.id == l.sprite.id && sprite.role == l.sprite.role);
@@ -409,8 +435,8 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
     private List<HalfpipeFrame.Event> events() {
         List<HalfpipeFrame.Event> out = new ArrayList<>(happenings.size());
         for (Happening h : happenings) {
-            double age = (shown - h.index) / rate;
-            if (age < 0 || age > EVENT_SECONDS) continue;
+            double age = Math.max(0, (shown - h.index) / rate);
+            if (age > EVENT_SECONDS) continue;
             HalfpipeFrame.Event event = new HalfpipeFrame.Event();
             event.kind = h.kind;
             event.id = h.id;
@@ -449,7 +475,10 @@ public final class HalfpipeMotion extends LookMotion<HalfpipeTick> {
      */
     private static double glide(double a, double b, double c, double d, long index, long known, double f) {
         if (index >= known) return b + (b - a) * f;
-        if (index + 1 >= known) d = c + (c - b);
+        return curve(a, b, c, index + 1 >= known ? c + (c - b) : d, f);
+    }
+
+    private static double curve(double a, double b, double c, double d, double f) {
         return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
     }
 }

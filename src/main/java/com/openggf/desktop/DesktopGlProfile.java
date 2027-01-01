@@ -37,6 +37,7 @@ public enum DesktopGlProfile {
                 gameProfiles(Platform.get(), "es".equals(System.getProperty("openggf.desktop.gl"))));
     }
 
+    private static volatile boolean hasWindow;
     private final int major;
     private final int minor;
 
@@ -90,7 +91,11 @@ public enum DesktopGlProfile {
         }
     }
 
+    /** Whether this process draws in windows. */
+    static boolean hasWindow() { return hasWindow; }
+
     private long createWindow(int width, int height, String title) {
+        hasWindow = true;
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, major);
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, minor);
         if (this == ES_30) {

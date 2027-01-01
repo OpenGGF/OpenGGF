@@ -16,8 +16,9 @@ public interface SpecialStageDisplays {
     boolean smooth();
 
     /**
-     * Paces the smooth displays by this clock instead of real time. A film is drawn faster or slower than
-     * it will be watched.
+     * Paces the smooth displays by this clock instead of real time, or by real time again if it is null. A film is drawn
+     * faster or slower than it will be watched, and has to come out the same every time. So a display that is chosen
+     * then does not open on the side but at once.
      */
     void displayClock(LongSupplier nanoseconds);
 

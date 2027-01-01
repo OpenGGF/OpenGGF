@@ -239,12 +239,12 @@ public final class SpecialStageLookCaptureTool {
         byte[] film = new byte[filmWidth * height * 4], other = new byte[width * height * 4];
         Path silent = out.resolve("silent.mp4"), pcm = out.resolve("audio.pcm");
         long[] clock = {0};
-        // A film clock is still during a draw. That defeats the host's time
-        // budget and makes it build all the shaders on a single refresh.
+        // By a film's clock a display opens at once. What a switch costs the
+        // player shows only in real time.
         boolean live = timings && swap > 0 && !video && stills.isEmpty()
                 && view.equals("display") && fps == FPS && slow == 1;
         if (stage instanceof SpecialStageDisplays selectable) {
-            selectable.displayClock(live ? System::nanoTime : () -> clock[0]);
+            selectable.displayClock(live ? null : () -> clock[0]);
         }
         List<String> turns = displays.size() > 1 ? displays : List.of(displays.getFirst(), ORIGINAL);
         int last = Math.min(to, run.finishRow() + (spheres || cd ? 0 : EXIT_FADE));
@@ -428,7 +428,7 @@ public final class SpecialStageLookCaptureTool {
         }
         requested = display;
         if (switching) {
-            // Include the offscreen rehearsal and the first visible picture.
+            // Include the picture that nobody sees and the first visible one.
             int i = switches.size() - 1;
             switches.set(i, Math.max(switches.get(i), System.nanoTime() - before));
             switching = stage instanceof SpecialStageDisplays s && !s.shown().display().equals(display);

@@ -96,14 +96,16 @@ final class HalfpipeLookCheck {
 
     HalfpipeTick tick(int update) {
         double s = update / 5.0;
-        double swing = Math.sin(update * 0.03) * 1.3;
+        double swing = Math.sin(update * 0.03) * 1.3, next = Math.sin((update + 1) * 0.03) * 1.3;
         boolean jumping = update % 150 > 100 && update % 150 < 140, hurt = update % 230 > 200;
         double z = 110, lift = jumping ? 0.5 : 1;
         List<HalfpipeTick.Player> players = new ArrayList<>();
         players.add(new HalfpipeTick.Player(Role.TAILS, update % 230 < 200 || update % 2 == 0, body, tails, 3, 120, 170,
-                Math.sin(swing * 0.8) * z, Math.cos(swing * 0.8) * z, z, false, false, false, 1, null));
+                Math.sin(swing * 0.8) * z, Math.cos(swing * 0.8) * z, z, Math.sin(next * 0.8) * z, Math.cos(next * 0.8) * z,
+                false, false, false, 1, null));
         players.add(new HalfpipeTick.Player(Role.SONIC, true, body, null, update / 4 % 4, 128, 176,
-                Math.sin(swing) * z * lift, Math.cos(swing) * z * lift, z, jumping, hurt, hurt, 2,
+                Math.sin(swing) * z * lift, Math.cos(swing) * z * lift, z, Math.sin(next) * z * lift, Math.cos(next) * z * lift,
+                jumping, hurt, hurt, 2,
                 sprite(80, Role.SHADOW, text, 128, 200, '\0')));
         List<HalfpipeTick.Item> items = new ArrayList<>();
         for (int i = 0; i < 60; i++) {
@@ -121,11 +123,9 @@ final class HalfpipeLookCheck {
             items.add(new HalfpipeTick.Item(9, ItemKind.EMERALD, s + (won ? 2.5 : 2.5 + (640 - update) / 8.0), 0x40, won,
                     new LookSprite(9, Role.EMERALD, small, 128, 90, 0, '\0', 5), null));
         }
-        List<LookSprite> overlay = new ArrayList<>(), spilled = new ArrayList<>(), shadows = new ArrayList<>();
-        overlay.add(sprite(20, Role.HUD, plate, 24, 24, '\0'));
-        overlay.add(sprite(21, Role.HUD, plate, 200, 24, '\0'));
-        overlay.add(sprite(24, Role.HUD, text, 128, 24, '\0'));
-        overlay.add(sprite(22, Role.NUMBER, small, 70, 24, '4'));
+        List<LookSprite> overlay = new ArrayList<>(), spilled = new ArrayList<>();
+        List<LookSprite> counters = List.of(sprite(20, Role.HUD, plate, 24, 24, '\0'), sprite(21, Role.HUD, plate, 200, 24, '\0'),
+                sprite(24, Role.HUD, text, 128, 24, '\0'), sprite(22, Role.NUMBER, small, 70, 24, '4'));
         if (update < 60) overlay.add(sprite(23, Role.BANNER, text, 128, 4 - Math.max(0, update - 40) * 4, '\0'));
         if (update > 60 && update < 130) {
             for (int i = 0; i < 5; i++) {
@@ -140,8 +140,7 @@ final class HalfpipeLookCheck {
         if (update % 230 > 200) {
             for (int i = 0; i < 8; i++) spilled.add(sprite(60 + i, Role.RING, ring, 128 + (i - 4) * (update % 230 - 200) * 2, 150, '\0'));
         }
-        for (int i = 0; i < 4; i++) shadows.add(sprite(70 + i, Role.SHADOW, text, 60 + i * 40, 190, '\0'));
-        return new HalfpipeTick(update, update / 39.0, 0, track, s, players, items, spilled, overlay, shadows,
+        return new HalfpipeTick(update, update / 39.0, 0, track, s, players, items, spilled, overlay, counters,
                 update / 20, update / 50, update / 14, Math.max(0, 40 - update / 14), update > 200, update / 9 % 256, update / 13 % 256);
     }
 

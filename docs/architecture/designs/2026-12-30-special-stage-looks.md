@@ -78,9 +78,17 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
   gives back the shape, the camera and the turn and hill rates.
 - **`HalfpipeMotion`** spreads the uneven updates into steady movement for any
   refresh rate. The updates come in bursts, so following each one as it arrives
-  makes the picture pulse. Instead it rolls on at their average rate, about 30 ms
-  behind the newest. The game also starts on some pictures later than on others, so
-  the scene keeps the screen's own even beat, not the time of each start.
+  makes the picture pulse. Instead it rolls on at their average rate. The game also
+  starts on some pictures later than on others, so the scene keeps the screen's own
+  even beat, not the time of each start.
+- **Nothing shows later than in the original.** The smoothing used to stay 30 ms behind
+  the newest update, and a jump showed two or three pictures late. Now it keeps up with
+  the newest and carries the movement on from there until the next one comes. The track's
+  path is known, and a runner goes where the next update would put them if the same
+  buttons stay held. What the stage decides is never guessed: a jump, a landing, a touch,
+  a runner's picture and the counters show in the first picture after the stage knows of
+  them. Only the letters and the sky follow one update later, because they move in jumps
+  that nothing foretells.
 - **Lag stays part of the game.** In play the stage skips about a third of its updates,
   as the console did. A skipped update has no number of its own. With one, the smoothing
   would take every skip for a rewind and start again.
@@ -89,34 +97,39 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
   back to one for each frame of the game. The original stays at 60, because it has
   nothing to show in between. So do phones, to save power. The setting that smooths
   levels plays no part in this.
-- **`StageLook`** has three methods: `open`, which queues up many small steps,
-  `draw` and `close`. It must draw the same picture for the same frame, so a replay,
-  a rewind or a swap can't upset it. `PlainLook` draws all three 3D displays; only the number of
-  track lines differs. `ModernLook` draws Modern.
+- **`StageLook`** opens, draws and closes a display. It must draw the same picture for
+  the same frame, so a replay, a rewind or a swap can't upset it. `PlainLook` draws all
+  three 3D displays; only the number of track lines differs. `ModernLook` draws Modern.
 - **Characters and counters come from the ROM** through the frame, so Knuckles, Miles and
   a mod's characters work in every display. No Sega art ships in the engine.
 - **A switch moves nothing.** Every display keeps the original's proportions and
   its places for the runners, rings, bombs and counters. A
   television showed the game's pixels a quarter wider than that.
 - **Switching doesn't interrupt play.** A new display needs shaders and textures. In the
-  middle of a stage the host makes those a few milliseconds at a time, some with each
-  picture, and the display before stays on the screen until everything is ready. Done all
-  at once, that stopped the game for 0.1 to 0.2 seconds. A driver can take 30 ms over one
-  large shader, so those are made in three steps, and loops in them get their length from
-  outside: a driver unrolls a loop of known length, and then one of Modern's took five
-  times as long to build. From then on the host keeps following the stage while the
-  original is showing. Stages load behind a white screen, and each kind of picture the
-  player has used is drawn there in turn, so a later switch costs one ordinary picture and
-  the movement carries straight on.
+  middle of a stage another thread makes those and draws with everything once, because a
+  driver may finish a program only when it draws. That thread has a graphics context of
+  its own, which shares what it makes with the game's (`GlAside`). Meanwhile the display
+  before stays on the screen. Then the game's thread draws one picture that nobody sees,
+  and the next one shows. Done all at once on the game's thread, it stopped the game for
+  0.1 to 0.2 seconds. Doing a little with each picture wasn't enough either: a phone took
+  up to 25 ms over a single shader and missed several pictures in a row. One picture can
+  still come late the first time a display is ever opened on a computer with Mesa: both
+  threads share a lock there, and the driver holds it while it makes its own shader for
+  copying a texture. Loops in our shaders get their length from outside: a driver unrolls
+  a loop of known length, and then one of Modern's took five times as long to build. From
+  then on the host keeps following the stage while the original is showing. Stages load
+  behind a white screen, and each kind of picture the player has used is drawn there in
+  turn, so a later switch costs one ordinary picture and the movement carries straight on.
 
 ### What is checked
 
 | Promise | Check |
 | --- | --- |
 | Physics and replays are identical | A checksum of the whole stage after every row of a recorded stage, with the original only and with the displays taking turns (`TestSonic2SpecialStageDisplays`, `look.sh check`) |
-| A display can start at any moment | Every tested frame is drawn by a look that has been running and by one just opened; the pictures must match (`TestHalfpipeLook`, `look.sh check`) |
+| A display can start at any moment | Every tested frame is drawn by a look that has been running and by one that another thread has just opened; the pictures must match (`TestHalfpipeLook`, `TestS3kLook`, `look.sh check`). A made-up display that takes as long as it likes to open must not hold the game up (`TestLookHost`, `TestGlAside`) |
 | Switching moves nothing | The counters are compared dot by dot between the displays, in both places the player can put them. Modern writes in letters of its own, which have to lie within a dot of the original's |
 | Low-end graphics | `look.sh check` repeats the test on an OpenGL ES 3.2 context, using ES 3.0 features only |
+| Nothing shows late | On screens of 60 to 144 Hz every jump, landing, touch and count has to be in the first picture after its update, and the scene within one update of the stage (`TestHalfpipeLook`) |
 | Movement is even | The smoothing gets pictures that begin up to 3 ms late, miss a turn or move to another screen (`TestHalfpipeLook`). The frame loop runs against screens of 120 to 240 Hz (`TestLiveFrameLoadShedding`). Skipped updates must leave no gap in the numbers (`Sonic2SpecialStageBootstrapCadenceTest`) |
 | Slow phones keep up | Made-up phones of three speeds play the displays, on GL and ES. The quick one must never be slowed down by a measurement (`TestLookHost`, `TestLookPace`) |
 | Everything lines up | Films place the original and another display side by side from one run. The shared layer was also measured against the ROM's sprite positions over all seven recorded stages (below) |
@@ -180,9 +193,9 @@ console's 320-dot modes make of 256 columns.
 ## What the three stages share
 
 `game.specialstage.look` owns the GL kit, sprite pictures, palette, target and
-display clock. `LookHost` opens a `StageLook` a few steps at a time and keeps
-the previous display on screen while it does so. Its three 3D resolutions
-share one painter. `LookMotion` follows the average rate of the last twenty
+display clock. In the middle of a stage `LookHost` has another thread open a
+`StageLook` and keeps the previous display on screen meanwhile. Its three 3D
+resolutions share one painter. `LookMotion` follows the average rate of the last twenty
 updates on the beat of the screen. Each game supplies its own rate and tells
 the clock about resets. The half-pipe's camera, track and `TrackSpace` stay
 with the half-pipe.
@@ -200,12 +213,17 @@ and Modern look after themselves in all three games. `LookPace` decides and `Loo
 - **The scene gives up pixels only if they are to blame.** If the chip is done in 11 of the
   16.7 ms, something else is slow and the scene keeps its size. Otherwise it gets fewer
   lines. Two sizes tell what a pixel costs and what costs the same at any size, so the
-  next one is usually right. Counters and messages always have the screen's full
-  resolution, and so do the characters in 3D.
+  next one is usually right. A phone's chip changes its own speed all the time, so every
+  size is compared with the first and largest one, never with one that is nearly the same.
+  Counters and messages always have the screen's full resolution, and so do the
+  characters in 3D.
 - **The slowest devices show each picture of the scene twice.** When fewer than 640x360
   pixels would be left, 30 pictures a second with more pixels look better. The stage
   still runs at 60.
-- **A display remembers what it found out** until the game closes, so this happens once.
+- **A display remembers what it found out**, so this happens once. Each new stage loads
+  behind a white screen, and there a display that lost lines is timed again from full
+  size. A phone that was only hot or busy gets its sharpness back, and nobody sees it
+  being measured.
 - **The performance panel shows it.** Press P to see the display on the screen, the size of
   its scene and the chip's time for one picture (`SpecialStageMeter`).
 
@@ -227,7 +245,9 @@ its own geometry, shaders and lettering in `look/modern`.
   floor instead of lying on it, and stand where the original's striped rings are. They widen
   in a curve where they meet the floor's stripes and the rims. Tubes of light run along both
   rims on brackets, and arches of lamps stand over the pipe where the ROM has its own, each
-  foot on a brass plate in the rim.
+  foot on a brass plate in the rim. The lamps are the crystals of the blue spheres
+  (`modern/crystal.glsl`) in the colour that the stage gives its arches, threaded on the rod
+  between two brass cups. A far one is a single glowing bead.
 - **Colours** come from the stage's palette. So every stage keeps its own, and fades and
   flashes follow the ROM's. Rings, bombs and emeralds are solid shapes.
 - **Runners** (`Actors`) are the ROM's pictures painted again at several times their size,
@@ -357,7 +377,7 @@ shader with Java in a straight, a turn and a clear, on GL and ES.
 Each kind of sphere is made of something else:
 
 - Blue and red spheres are clear glass around a glowing crystal
-  (`spheres/crystal.glsl`). The shader bends the line of sight into the
+  (`modern/crystal.glsl`, coloured by `spheres/crystal.glsl`). The shader bends the line of sight into the
   crystal and follows it past two faces at the back. It looks up how bright
   it is out there and how close the line came to the light in the middle, so
   every facet shows its own piece of the glow. The crystal stands still on
@@ -608,7 +628,7 @@ display from the best parts of all six:
 | Track surface | A and D, see-through like F, with hoops set into the floor |
 | Floor stripes and arrows | A, with E's arrows |
 | Rails | A's tubes and C's glow, with brackets to hold them |
-| Arches and lamps | A, C and D |
+| Arches and lamps | A, C and D, and later the blue spheres' crystals |
 | Background | A, without its jumps on hills |
 | Counters and messages | A, redrawn as shapes that are sharp at any size |
 | Sonic and Tails | Between A, B and F: crisp, but not in pixels |
@@ -624,8 +644,9 @@ display from the best parts of all six:
   original's code did it in about one start of five, until it became a method of
   its own. Test a new look with the compiler's `StressIGVN` and `RepeatCompilation`
   options.
-- On a Galaxy S21 Ultra at its full 3200x1440, the prototypes took 10 to 13 ms a
-  picture, of the 16.7 ms that 60 a second allows, and the plain 3D track 12. Drawing at
-  75% of the width and height takes 6 to 8. Modern has yet to be timed on a phone.
+- Every display holds 60 pictures a second on a Galaxy S21 Ultra at its full 3200x1440.
+  Of the 16.7 ms that allows, Modern's blue spheres take 11 on the graphics chip, Modern's
+  half-pipe takes 9, and everything else takes less than 4. Slower phones have only been
+  tried by giving this one more work.
 - Competition's special stage has a renderer of its own for its split screen, and always
   shows the original pictures. Sonic 1's maze still has only the original display.

@@ -11,6 +11,7 @@ import android.util.Log;
 
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.gl.GL;
+import com.openggf.platform.gl.GlAside;
 import com.openggf.platform.gl.GlesState;
 
 import java.util.Arrays;
@@ -343,6 +344,7 @@ final class AndroidWindow implements HostWindow {
     @Override public void close() {
         try {
             if (display != EGL_NO_DISPLAY) {
+                GlAside.closeAll();
                 eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
                 if (window != EGL_NO_SURFACE) eglDestroySurface(display, window);
                 if (parking != EGL_NO_SURFACE) eglDestroySurface(display, parking);

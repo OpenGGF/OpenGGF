@@ -24,7 +24,7 @@ public abstract class LookMotion<T> {
     /** A picture may begin this much of a turn before its own. */
     private static final double EARLY = 0.2;
 
-    private final double nominalRate, delay, ahead;
+    private final double nominalRate, ahead;
     private final List<T> ticks = new ArrayList<>(Collections.nCopies(KEEP, null));
     private final double[] arrivals = new double[KEEP];
     protected long newest = -1;
@@ -32,16 +32,15 @@ public abstract class LookMotion<T> {
     protected double shown;
     protected double rate;
     private double lastNow = Double.NaN;
+    protected boolean paused;
     /** When the last picture was begun, when it was due, and how far apart they are due. */
     private double lastStart, lastBeat, pace;
     /** How many pictures tell this beat, up to {@link #BEATS}, and how many in a row have missed a turn. */
     private int beats, missed;
 
-    /** @param delay updates behind the mean arrival line, or zero to draw the current update
-     *  @param ahead maximum updates to predict when the next is late */
-    protected LookMotion(double nominalRate, double delay, double ahead) {
+    /** @param ahead maximum updates to predict when the next is late */
+    protected LookMotion(double nominalRate, double ahead) {
         this.nominalRate = nominalRate;
-        this.delay = delay;
         this.ahead = ahead;
         rate = nominalRate;
     }
@@ -74,10 +73,14 @@ public abstract class LookMotion<T> {
         ticks.set(slot(newest), tick);
         arrivals[slot(newest)] = now;
         oldest = Math.max(oldest, newest - KEEP + 1);
-        if (newest == 0) {
-            shown = newest;
-            lastNow = now;
-        }
+        // A manual step while play is paused shows that update itself.
+        if (newest == 0 || paused) shown = newest;
+        if (newest == 0) lastNow = now;
+    }
+
+    /** Hold the picture still while play is paused. */
+    public final void paused(boolean paused) {
+        this.paused = paused;
     }
 
     /**
@@ -103,6 +106,7 @@ public abstract class LookMotion<T> {
 
     /** Move {@link #shown} on, and return the seconds since the last picture. */
     protected final double advance(double clock) {
+        if (paused) return 0;
         double now = beat(clock);
         double away = Double.isNaN(lastNow) ? 0 : now - lastNow;
         double dt = Math.max(0, Math.min(AWAY_SECONDS, away));
@@ -123,12 +127,12 @@ public abstract class LookMotion<T> {
         double measured = n < STEADY || spread <= 0 ? nominalRate : together / spread;
         // The correction is measured before the step below. To show a contact
         // on its own frame, allow for just the one refresh we are about to draw.
-        double lag = delay > 0 ? delay : Math.min(1, rate * (beats > 1 ? pace : dt));
-        double behind = meanIndex + measured * (now - meanTime) - lag - shown;
+        double refresh = Math.min(1, rate * (beats > 1 ? pace : dt));
+        double behind = meanIndex + measured * (now - meanTime) - refresh - shown;
         if (away > AWAY_SECONDS) {
             // After a time away there is nothing on the screen to move on from, so start in the right place.
             rate = measured;
-            shown += behind;
+            shown += behind + refresh;
         } else {
             behind = Math.max(-CATCH_UP, Math.min(CATCH_UP, behind));
             rate += FOLLOW * FOLLOW * behind * dt;

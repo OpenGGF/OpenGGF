@@ -28,6 +28,12 @@ public interface GlDriver {
     /** GLSL version for desktop shader source. ES contexts use their own header. */
     default int desktopGlslVersion() { return 410; }
 
+    /**
+     * Another context for another thread, which shares programs, buffers, textures and renderbuffers with the one that
+     * is current here. Null where there can be none.
+     */
+    default GlAside.Context aside() { return null; }
+
     /** The unsupported case preserves the legacy desktop readback fallback. */
     default boolean supportsPixelPackBuffers() { return true; }
 

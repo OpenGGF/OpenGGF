@@ -1,5 +1,7 @@
 package com.openggf.platform;
 
+import com.openggf.platform.gl.GlAside;
+
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -170,10 +172,10 @@ public final class PerformanceReport extends FrameDiagnostics {
         return device.cpuNanos();
     }
 
-    /** EGL owner only. Overlay time includes its GL calls, so suppress nested samples. */
+    /** The engine's own GL thread only. Overlay time includes its GL calls, so suppress nested samples. */
     public static long beginGl() {
         var report = currentReport;
-        return report != null && report.detail && !report.overlay ? report.device.cpuNanos() : -1;
+        return report != null && report.detail && !report.overlay && !GlAside.here() ? report.device.cpuNanos() : -1;
     }
 
     public static void endGl(long start, Phase phase) {

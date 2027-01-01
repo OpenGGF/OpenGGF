@@ -4,12 +4,11 @@ import com.openggf.game.sonic2.specialstage.look.HalfpipeCamera;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
-import com.openggf.game.specialstage.look.StageLook;
 import com.openggf.game.specialstage.look.modern.ModernScene;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Queue;
 
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.PIPE;
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeFrame.RINGS;
@@ -43,15 +42,10 @@ final class Scene extends ModernScene {
     private final List<Brush> brushes = new ArrayList<>();
     private final int[] shared = new int[3];
 
-    Scene(Queue<StageLook.Step> making) {
-        super(making);
-    }
-
     /** A program of the scene, closed with it. */
-    Brush brush(String vertex, String fragment) {
+    Brush brush(String vertex, String fragment) throws IOException {
         Brush brush = new Brush(vertex, fragment);
         brushes.add(brush);
-        making.addAll(brush.steps());
         return brush;
     }
 
