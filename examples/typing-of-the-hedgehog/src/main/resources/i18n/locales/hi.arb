@@ -27,6 +27,8 @@
   "common.act_game": "एक्ट {act}  {game}",
   "common.act_game_switch": "एक्ट {act}  {game}  (गेम बदलेगा)",
   "common.act_diff_game": "एक्ट {act}   {difficulty}   {game}",
+  "common.unsupported_rom": "यह ROM समर्थित नहीं है",
+  "story.skipped": "कहानी मोड में छोड़ दिया जाएगा",
   "common.zone_fallback": "ज़ोन {zone}",
   "card.demo": "डेमो",
   "card.now_entering": "प्रवेश कर रहे हैं",
@@ -513,6 +515,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "4e5fadf9d218f22e7c7479940d84c2789336d6e494035b516bcd32875d0f8938",
+      "reviewed": false
+    }
+  },
+  "@common.unsupported_rom": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9893f97dd342268312f88be9a92fbdd2f93d5a875f2ac813473138cf1c571e56",
+      "reviewed": false
+    }
+  },
+  "@story.skipped": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "007753a605868055da8d9120cdf427192a66ae982fd4b18efe54338719e39b57",
       "reviewed": false
     }
   },

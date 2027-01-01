@@ -2286,10 +2286,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
                 this::eventSidekicks);
         for (PlayableEntity participant : playerQuery.playersFor(
                 ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
-            // Obj_PathSwap subtype $22 at x=$3F68 sets art_tile bit 7 before
-            // the waterfall arena. Re-publish that native handoff here so a
-            // direct/rewound event entry cannot leave the player behind the
-            // high-priority waterfall tiles (sonic3k.asm:39820-39890).
             participant.setHighPriority(true);
         }
     }
@@ -2392,6 +2388,11 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         }
         eventsFg5 = true;
         battleshipBgYOffset = knuckles ? -0x198 : 0xA8;
+        // Positioned entries skip Obj_PathSwap at $3F68,$610 ($22, Knuckles)
+        // or $4590,$1B0 ($62, Sonic/Tails). Restore the rightward art priority
+        // here even when the placed boss pre-empts the fallback spawn.
+        // loc_1CE54 (sonic3k.asm:39880-39885).
+        applyEndBossPlayerPriority();
         var camera = camera();
         if (knuckles) {
             // AIZ2_KnuxResize5 (sonic3k.asm:39278-39286).

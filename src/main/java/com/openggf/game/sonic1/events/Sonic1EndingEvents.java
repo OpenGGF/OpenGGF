@@ -16,7 +16,7 @@ import com.openggf.sprites.NativePositionOps;
  *
  * <p>Implements the transition choreography right after entering id_EndZ:
  * force Sonic to run left, switch to right at X &lt; 0x90, then stop at X &gt;= 0xA0.
- * Once stopped, hides the player sprite and spawns Object 87 (EndSonic) which
+ * Once stopped, hands control to Object 87 (EndSonic) which
  * manages the remainder of the ending cutscene (emeralds, STH logo, credits).
  */
 class Sonic1EndingEvents extends Sonic1ZoneEvents {
@@ -141,8 +141,8 @@ class Sonic1EndingEvents extends Sonic1ZoneEvents {
 
     /**
      * ROM End_MoveSonic state 4 → 6: Transform player into Obj87 (EndSonic).
-     * In the ROM, this overwrites the player's object ID. In the engine, we
-     * hide the player and spawn a separate EndingSonic object at the same position.
+     * End_MoveSon3 (sonic.asm:3795-3801) replaces the object ID but keeps
+     * the player's current mapping and facing until Obj87 installs Map_ESon.
      */
     private void updateStop(AbstractPlayableSprite player) {
         for (AbstractPlayableSprite participant : participants(player)) {
@@ -153,18 +153,15 @@ class Sonic1EndingEvents extends Sonic1ZoneEvents {
             participant.setXSpeed((short) 0);
             participant.clearForcedInputMask();
             CutsceneControl.lockInput(participant);
-            participant.setHidden(true);
-            // End_MoveSon3 changes obID to EndSonic (sonic.asm:3807-3810).
-            // The separate ending object owns presentation now; retire the
-            // ordinary playable animation/DPLC owner rather than leaving a
-            // hidden Sonic to submit idle art throughout the cutscene.
+            // Freeze the last playable picture without submitting further idle
+            // animation or DPLCs. Only the lead occupies the replaced slot.
+            participant.setHidden(participant != player);
             participant.setNativeSlotPresent(false);
         }
 
         eventRoutine = END_MOVE_DONE;
 
         // ROM: move.b #id_EndSonic,obID+v_player / clr.b obRoutine+v_player
-        // Hide the player sprite and spawn the ending Sonic object.
         if (!endingSonicSpawned) {
             endingSonicSpawned = true;
             int sonicX = player.getCentreX() & 0xFFFF;

@@ -12,6 +12,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, GifImagePlugin
 
 ROOT = Path(__file__).resolve().parents[2]
+# Sonic3kGameModule.HOST_FAMILIES keeps these bindings out of the stock donor profile.
+CREATOR_BALANCE = {('S3K', 'sonic', 29): 'BALANCE3', ('S3K', 'sonic', 30): 'BALANCE4'}
 
 
 def load(path):
@@ -120,6 +122,9 @@ def reference_binding(game, sid, script, binding):
 
 def trigger_for(game, character, sid, binding):
     animation = binding.get('animation')
+    if (game, character, sid) in CREATOR_BALANCE:
+        return ('Creator sheets can supply this pose via HOST_FAMILIES. Stock Sonic turns towards the drop '
+                'and uses BALANCE or BALANCE2 in Sonic_Balance (sonic3k.asm:22566-22627).')
     if binding.get('family') is None:
         return 'reserved/character-specific script; no normal-character selector claimed'
     if character == 'sonic' and sid == 32:
@@ -136,8 +141,6 @@ def trigger_for(game, character, sid, binding):
     if game == 'S3K' and character == 'sonic':
         if sid == 25:
             return 'ice slide / ending recoil: loc_726E (sonic3k.asm:9120-9124), loc_7402 (sonic3k.asm:9278-9283)'
-        if animation in ('BALANCE3', 'BALANCE4'):
-            return 'retained reverse-edge slot; ordinary S3K mirrors facing and selects BALANCE/BALANCE2: loc_11128 (sonic3k.asm:22531-22541)'
         if animation in ('BLINK', 'GET_UP'):
             return 'legacy idle-interrupt slot; no single-player finite idle gate'
     if binding.get('family') == 'TAILS_CARRIED' and animation is None:
@@ -206,6 +209,8 @@ def main():
                 if character == 'tails':
                     binding = reference_binding(game, int(sid), script, binding)
                 animation = binding.get('animation')
+                if creator_pose := CREATOR_BALANCE.get((game, character, int(sid))):
+                    animation = creator_pose + ' (creator sheets only)'
                 rows.append(dict(character=character, host=game, native_id=int(sid),
                     animation=animation or ('unnamed native family script' if binding.get('family') else 'N/A: unused/character-specific slot'),
                     family=binding.get('family'), phases=binding.get('phases', []), offset_x=binding.get('offsetX',0), offset_y=binding.get('offsetY',0),
