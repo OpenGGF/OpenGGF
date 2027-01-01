@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd;
 
 import com.openggf.game.GameServices;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.LevelEventProvider;
@@ -55,7 +56,7 @@ final class CdLevelEventProvider implements LevelEventProvider,
         runBoredTimer();
         runTimeWarp();
         var level = GameServices.levelOrNull();
-        if (level != null && GameServices.module().getObjectArtProvider() instanceof
+        if (level != null && ObjectArtOverlayProvider.owner(GameServices.module().getObjectArtProvider()) instanceof
                 com.openggf.game.soniccd.objects.art.CdObjectArtProvider art) {
             var boss = art.zoneArt(WwzBossRam.class);
             if (boss != null && boss.willStartPaletteWait(level)) {
@@ -77,7 +78,7 @@ final class CdLevelEventProvider implements LevelEventProvider,
      * runs it in {@link CdFirstMainLoopIteration}.
      */
     static void chooseArtSection() {
-        if (GameServices.module().getObjectArtProvider() instanceof
+        if (ObjectArtOverlayProvider.owner(GameServices.module().getObjectArtProvider()) instanceof
                 com.openggf.game.soniccd.objects.art.CdObjectArtProvider art) {
             art.chooseSection(GameServices.camera().getX());
         }

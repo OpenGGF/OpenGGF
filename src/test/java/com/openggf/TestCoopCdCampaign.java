@@ -16,6 +16,7 @@ import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
+import com.openggf.game.soniccd.zones.CdPaletteCycle;
 import com.openggf.game.soniccd.objects.common.CdTimePost;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TouchCategory;
@@ -132,9 +133,17 @@ class TestCoopCdCampaign {
             for (int i = 0; i < 1600 && !stage.water(first).sinking(); i++) stage.afterPlayerSlot(first);
             assertTrue(first.isDrowningPreDeath());
             var registry = com.openggf.game.session.SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var cycle = assertInstanceOf(CdPaletteCycle.class, GameServices.level().getAnimatedPaletteManager());
+            var colours = cycle.captureState();
             var before = registry.capture();
+            // The palette can complete a whole cycle during the sink. Restore once
+            // while both the colour phase and the swimmer's countdown differ.
+            for (int i = 0; i < 17; i++) step(game, CoopInputFrame.NEUTRAL);
+            assertNotEquals(colours, cycle.captureState());
+            assertEquals(103, stage.water(first).capture().sink());
             for (int attempt = 0; attempt < 2; attempt++) {
-                if (attempt > 0) registry.restore(before);
+                registry.restore(before);
+                assertEquals(colours, cycle.captureState());
                 assertEquals(120, stage.water(first).capture().sink());
                 for (int i = 1; i <= 120; i++) {
                     step(game, CoopInputFrame.NEUTRAL);

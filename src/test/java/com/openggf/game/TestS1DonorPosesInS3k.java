@@ -1,18 +1,33 @@
 package com.openggf.game;
 
+import com.openggf.game.ghost.GhostFrameSampler;
+import com.openggf.game.sonic2.Sonic2LevelEventManager;
+import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
+import com.openggf.game.sonic2.objects.badniks.SpikerDrillObjectInstance;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.game.sonic3k.objects.AizGiantRideVineObjectInstance;
 import com.openggf.game.sonic3k.objects.AizRideVineObjectInstance;
+import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.render.SpritePieceRenderer;
+import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.art.UprightHangArt;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.sprites.render.PlayerResidentBanks;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,16 +35,14 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Verifies that Sonic 1 Sonic borrowed into Sonic 3 & Knuckles remains visible on
- * Angel Island swinging vines and on every other S3K object-controlled pose, using
- * his own Sonic 1 ROM tiles.
+ * Checks borrowed Sonic on S3K object-controlled poses and Sonic 2's scripted grips.
  */
 @Isolated
-@RequiresRom(SonicGame.SONIC_3K)
 class TestS1DonorPosesInS3k {
     private static final String OUT_DIR_PROP = "openggf.test.s1.donor.poses.outDir";
 
     @Test
+    @RequiresRom(SonicGame.SONIC_3K)
     void borrowedS1SonicIsVisibleOnAizVineAndAllS3kObjectPoses() throws Exception {
         Path s3kRom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
         Path s1Rom = RomTestUtils.ensureSonic1RomAvailable().toPath();
@@ -244,19 +257,73 @@ class TestS1DonorPosesInS3k {
         assertEquals(sideways.minX(), hanging.minY(), pose + " keeps the grip at the same reach");
     }
 
-    @Test
-    void otherHostsKeepTheDonorSheetAndItsOwnGrip() throws Exception {
-        Path s2Rom = RomTestUtils.ensureSonic2RomAvailable().toPath();
-        Path s1Rom = RomTestUtils.ensureSonic1RomAvailable().toPath();
-        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "s1",
-                s1Rom, null, null, null, false, false);
+    @ParameterizedTest
+    @RequiresRom(SonicGame.SONIC_2)
+    @ValueSource(strings = {"s1", "scd"})
+    void sonic2VinesUseTheUprightGripButPolesKeepTheSidewaysScript(String donor) throws Exception {
+        Path source = donor.equals("s1") ? RomTestUtils.ensureSonic1RomAvailable().toPath() : CdTestMedia.usaCue();
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", donor, source, null, null);
         try (var session = new GameplayCaptureSession(settings)) {
-            session.boot(s2Rom, 0, 0, settings);
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
             var player = session.player();
-            player.setMappingFrame(0x41);
-            assertEquals(0x41, com.openggf.sprites.playable.PlayableSpriteInternalAccess.drawnMappingFrame(player));
-            assertEquals(0x58, com.openggf.sprites.render.PlayerResidentBanks
-                    .presentationArt(player.getSpriteRenderer()).mappingFrames().size());
+            var frames = PlayerResidentBanks.presentationArt(player.getSpriteRenderer()).mappingFrames();
+            for (var direction : new Direction[]{Direction.LEFT, Direction.RIGHT}) {
+                player.setDirection(direction);
+                player.setAnimationId(Sonic2AnimationIds.HANG2);
+                var grip = player.getAnimationSet().getScript(player.getAnimationId()).frames();
+                for (int phase = 0; phase < grip.size(); phase++) {
+                    int raw = grip.get(phase);
+                    player.setAnimationId(Sonic2AnimationIds.HANG2);
+                    player.setMappingFrame(raw);
+                    int drawn = PlayableSpriteInternalAccess.drawnMappingFrame(player);
+                    assertEquals(UprightHangArt.hanging(frames, phase), drawn);
+                    var bounds = SpritePieceRenderer.computeFrameBounds(frames.get(drawn).pieces(),
+                            direction == Direction.LEFT, false);
+                    assertTrue(bounds.height() > bounds.width() && bounds.minY() <= -20, bounds.toString());
+                    assertEquals(raw, GhostFrameSampler.sample(player, false).mappingFrame());
+                    player.setAnimationId(Sonic2AnimationIds.HANG);
+                    assertEquals(raw, PlayableSpriteInternalAccess.drawnMappingFrame(player));
+                }
+            }
+            if (donor.equals("s1")) assertEquals("s1", player.getSpriteRenderer().headProfileId());
+        }
+    }
+
+    @ParameterizedTest
+    @RequiresRom(SonicGame.SONIC_2)
+    @CsvSource({"s1, 0", "scd, 1"})
+    void hurtOnVineKeepsThePublishedGripForOneTick(String donor, int act) throws Exception {
+        Path source = donor.equals("s1") ? RomTestUtils.ensureSonic1RomAvailable().toPath() : CdTestMedia.usaCue();
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", donor, source, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2LevelEventManager.ZONE_MCZ, act, settings);
+            var player = session.player();
+            var level = GameServices.level();
+            int id = act == 0 ? Sonic2ObjectIds.VINE_SWITCH : Sonic2ObjectIds.MOVING_VINE;
+            var vine = level.getCurrentLevel().getObjects().stream().filter(o -> o.objectId() == id).findFirst().orElseThrow();
+            player.setCentreX((short) vine.x());
+            player.setCentreY((short) (vine.y() + (act == 0 ? 0x2C : 0x90)));
+            player.setAir(true);
+            GameServices.camera().updatePosition(true);
+            var objects = level.getObjectManager();
+            objects.reset(GameServices.camera().getX());
+            for (int i = 0; i < 8; i++) session.step(null);
+            assertTrue(player.isObjectControlled());
+            var grip = player.getAnimationSet().getScript(player.getAnimationId()).frames();
+            player.addRings(10);
+            int x = player.getCentreX(), y = player.getCentreY();
+            var spawn = new ObjectSpawn(x, y, Sonic2ObjectIds.SPIKER_DRILL, 0, 0, false, 0);
+            objects.createDynamicObject(() -> new SpikerDrillObjectInstance(spawn, x, y, false, false));
+            for (int i = 0; i < 4 && !player.isHurt(); i++) session.step(null);
+            assertTrue(player.isHurt());
+            assertFalse(player.isObjectControlled());
+            var frames = PlayerResidentBanks.presentationArt(player.getSpriteRenderer()).mappingFrames();
+            int phase = grip.indexOf(player.getMappingFrame());
+            assertTrue(phase >= 0);
+            assertEquals(UprightHangArt.hanging(frames, phase), PlayableSpriteInternalAccess.drawnMappingFrame(player));
+            session.step(null);
+            assertFalse(grip.contains(player.getMappingFrame()));
+            assertEquals(player.getMappingFrame(), PlayableSpriteInternalAccess.drawnMappingFrame(player));
         }
     }
 

@@ -311,9 +311,10 @@ Time Attack comes with every desktop build, including the native packages. See
   and imports copies of your games. Switch on Time Attack in **Mods** for solo
   races. LAN and online racing need a desktop build.
 - **Operating systems.** OpenGGF needs OpenGL 3.3 core or later on
-  Windows and Linux, and 4.1 core on macOS.
+  Windows and Linux, and 4.1 core on macOS. From 0.9 the Linux game
+  can also use OpenGL ES 3.0 via EGL.
 - **Native packages.** Windows x64 and Linux x64 packages run without
-  Java. On Apple Silicon, check the release for `OpenGGF-macos.zip` or
+  Java. From 0.9, look for `OpenGGF-linux-arm64.zip` on 64-bit ARM Linux. On Apple Silicon, check the release for `OpenGGF-macos.zip` or
   use the universal JAR. Native packages include the Time Attack example and load code mods.
   This support is new, so a mod that relies on unusual Java features may still need
   the `.jar` build.

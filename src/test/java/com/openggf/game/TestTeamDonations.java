@@ -23,6 +23,7 @@ import com.openggf.game.session.HeroesModeRuntime;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.badniks.BuzzerBadnikInstance;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
@@ -214,6 +215,36 @@ class TestTeamDonations {
         NativeDataSelectLaunchFlow.loadAvailableTeams(menu, "sonic,tails");
         assertEquals(new SelectedTeam("tails", List.of("knuckles")), menu.noSaveTeam());
         fixture.stepIdleFrames(12);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"oil", "time over"})
+    @RequiresRom(SonicGame.SONIC_2)
+    void borrowedSonicUsesTheNormalSonic2DeathSound(String cause) {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s3k",
+                Sonic2ZoneConstants.ZONE_OOZ, 0);
+        fixture.stepIdleFrames(10);
+        var player = fixture.sprite();
+        if (cause.equals("oil")) {
+            player.setCentreX((short) 0x200);
+            player.setCentreY((short) 0x700);
+            player.setAir(true);
+            fixture.camera().updatePosition(true);
+        } else {
+            GameServices.level().getLevelGamestate().setTimerFrames(10 * 3600 - 65);
+        }
+        var timeline = GameServices.audio().commandTimeline();
+        int start = timeline.entryCount();
+        for (int i = 0; i < 150 && !player.getDead(); i++) fixture.stepIdleFrames(1);
+        assertTrue(player.getDead());
+        assertEquals(cause.equals("time over"), GameServices.level().getLevelGamestate().isTimeOver());
+        fixture.stepIdleFrames(5);
+        var sounds = new java.util.ArrayList<Integer>();
+        for (int i = start; i < timeline.entryCount(); i++) {
+            if (timeline.entryAt(i).command() instanceof AudioCommand.PlaySfx sfx) sounds.add(sfx.sfxId());
+        }
+        assertTrue(sounds.contains(Sonic2Sfx.HURT.id), sounds::toString);
+        assertFalse(sounds.contains(Sonic2Sfx.DROWN.id), sounds::toString);
     }
 
     @Test
@@ -827,6 +858,72 @@ class TestTeamDonations {
             assertArrayEquals(poweredWater, upload.paletteLine(switchLeader ? row : 0));
             assertArrayEquals(before, upload.paletteLine(switchLeader ? 0 : row));
         }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void borrowedTailsUsesAngelIslandsWaterColoursEvenWhenTheSlotsDiffer() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic", "tails"), "s3k,s2");
+        fixture.stepIdleFrames(60);
+        var tails = fixture.gameplayMode().getHeroesMode().team().getLast();
+        var context = tails.getSpriteRenderer().getRenderContext();
+        var host = GameServices.level().getCurrentLevel().getPalette(0);
+        var water = GameServices.water().getUnderwaterPalette(Sonic3kZoneIds.ZONE_AIZ, 0);
+        var graphics = new GraphicsManager();
+        graphics.initHeadless();
+        var upload = RecordingUnderwaterPaletteUploadOps.install(graphics);
+        graphics.cacheUnderwaterPaletteTexture(water, host);
+
+        // Sonic 2 stores Tails' two oranges at 14-15. Angel Island stores them at 8-9.
+        assertArrayEquals(java.util.Arrays.copyOfRange(upload.paletteLine(0), 8 * 4, 10 * 4),
+                java.util.Arrays.copyOfRange(upload.paletteLine(context.getEffectivePaletteLine(0)), 14 * 4, 16 * 4));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void aquaticRuinKeepsKnucklesRedsAndTailsOrangesWithBorrowedKnucklesLeading() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("knuckles", "tails"), "s3k,s3k",
+                Sonic2ZoneConstants.ZONE_ARZ, 0);
+        var team = fixture.gameplayMode().getHeroesMode().team();
+        var knuckles = team.getFirst().getSpriteRenderer().getRenderContext().getUnderwaterPalette(0);
+        var tails = team.getLast().getSpriteRenderer().getRenderContext().getUnderwaterPalette(0);
+        var stage = GameServices.water().getUnderwaterPalette(Sonic2ZoneConstants.ROM_ZONE_ARZ, 0)[0];
+        assertTrue(Byte.toUnsignedInt(knuckles.red(2)) > Byte.toUnsignedInt(knuckles.blue(2)));
+        assertEquals(stage.red(14), tails.red(8));
+        assertEquals(stage.green(14), tails.green(8));
+        assertEquals(stage.blue(14), tails.blue(8));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void superSonicsCycleLeavesBorrowedTailsWaterColoursAlone() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic", "tails"), "s2,s3k",
+                Sonic2ZoneConstants.ZONE_ARZ, 0);
+        var tails = fixture.gameplayMode().getHeroesMode().team().getLast().getSpriteRenderer().getRenderContext();
+        var host = GameServices.level().getCurrentLevel().getPalette(0);
+        var normal = host.deepCopy();
+        var white = tails.getUnderwaterPalette(0).red(1);
+        fixture.sprite().setRingCount(100);
+        fixture.sprite().getSuperStateController().debugActivate();
+        fixture.stepIdleFrames(50);
+        assertFalse(normal.dataEquals(host));
+        assertEquals(white, tails.getUnderwaterPalette(0).red(1));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void chemicalPlantReplacesLabyrinthColoursAndKeepsTheFourBlueSteps() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s1",
+                Sonic2ZoneConstants.ZONE_CPZ, 1);
+        var stage = GameServices.water().getUnderwaterPalette(Sonic2ZoneConstants.ROM_ZONE_CPZ, 1)[0];
+        var context = fixture.sprite().getSpriteRenderer().getRenderContext();
+        var row = assertInstanceOf(Palette.class, context.getUnderwaterPalette(0));
+        assertNotSame(stage, row);
+        for (int i = 2; i <= 5; i++) {
+            assertEquals(PaletteWriteSupport.segaWordFromColor(stage.getColor(i)),
+                    PaletteWriteSupport.segaWordFromColor(row.getColor(i)));
+        }
+        assertEquals(stage.green(13), row.green(14), "dark shoe, not Tails' fur");
     }
 
     @ParameterizedTest

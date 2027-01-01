@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
@@ -32,8 +33,8 @@ public final class SszEndingIslandMask extends AbstractObjectInstance implements
             }
             // These high tiles may not exist when the level-art sheet is first
             // registered. Rebind its blank placeholders before the GPU refresh.
-            var provider = (com.openggf.game.sonic3k.Sonic3kObjectArtProvider)
-                    services.levelManager().getGameModule().getObjectArtProvider();
+            var provider = Sonic3kObjectArtProvider.of(
+                    services.levelManager().getGameModule().getObjectArtProvider());
             try {
                 var art = new com.openggf.game.sonic3k.Sonic3kObjectArt(level, services.romReader());
                 provider.refreshSheetPatterns(Sonic3kObjectArtKeys.SSZ_ENDING_ISLAND_MASK,

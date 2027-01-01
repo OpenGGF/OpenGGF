@@ -3,10 +3,11 @@ package com.openggf.game.sonic3k;
 import com.openggf.audio.GameMusic;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.CrossGameFeatureInternalAccess;
+import com.openggf.game.LevelEventRewindResolver;
+import com.openggf.game.internal.NativeGameModuleLineage;
 import com.openggf.game.internal.NativeSuperReversionPolicy;
 import com.openggf.game.internal.PoweredSpindashReleaseProfile;
 import com.openggf.game.GameServices;
-import com.openggf.game.internal.NativeGameModuleLineage;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.ShieldType;
 import com.openggf.game.internal.OrdinarySuperControl;
@@ -307,7 +308,10 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         LevelManager level = player.currentLevelManagerIfAvailable();
         var sprites = GameServices.spritesOrNull();
         if (level != null && level.getCurrentLevel() != null
-                && NativeGameModuleLineage.root(level.getGameModule()) instanceof Sonic3kGameModule
+                && level.getGameModule() != null
+                // The player tick must still run the fade if a mod replaces the level events.
+                && LevelEventRewindResolver.resolve(level.getGameModule().getLevelEventProvider(),
+                        level.getCurrentZone()) instanceof Sonic3kLevelEventManager
                 && level.getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animation
                 && sprites != null && sprites.getMainPlayable() == player) {
             return animation;

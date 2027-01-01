@@ -3,6 +3,7 @@ package com.openggf.game.resources;
 import com.openggf.game.GameModule;
 import org.junit.jupiter.api.Test;
 import com.openggf.game.rules.DynamicArtDmaServiceModel;
+import com.openggf.graphics.FadeManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -275,19 +276,22 @@ class TestPlcFrameLifecycleCoordinator {
     }
 
     @Test
-    void replacingARevealReleasesTheQueueWithoutEnteringItsDestination() {
-        var events = new ArrayList<String>();
-        var coordinator = new PlcFrameLifecycleCoordinator(recording(events));
-        var fade = new com.openggf.graphics.FadeManager();
-        var scope = coordinator.beginNativeBlockingFade();
-        fade.startFadeFromBlack(scope.wrapCompletion(() -> events.add("cancelled destination")));
-        fade.startFadeFromBlack(null);
+    void replacedNativeFadeReturnsVBlanksToTheLevelWithoutRunningItsCallback() {
+        List<String> events = new ArrayList<>();
+        PlcFrameLifecycleCoordinator coordinator =
+                new PlcFrameLifecycleCoordinator(recording(events));
+        FadeManager screen = new FadeManager();
+        screen.startFadeFromBlack(coordinator.beginNativeBlockingFade()
+                .wrapCompletion(() -> events.add("callback")));
+
+        screen.startFadeFromBlack(null);
 
         var next = coordinator.latchBeforeFadeUpdate();
         assertTrue(next.claim(PlcLifecyclePhase.ORDINARY_LEVEL));
         next.prepareAfterLoop(PlcLifecyclePhase.ORDINARY_LEVEL);
         next.finish();
-        assertEquals(List.of("service:ORDINARY_LEVEL", "prepare:ORDINARY_LEVEL"), events);
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(
+                "service:ORDINARY_LEVEL", "prepare:ORDINARY_LEVEL"), events);
     }
 
     @Test

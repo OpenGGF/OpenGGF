@@ -257,7 +257,7 @@ public class HudRenderManager {
 
     private boolean timerWarning(LevelState state) {
         return warningPolicy == null ? state.shouldFlashTimer()
-                : warningPolicy.isTimerWarning(state.getElapsedSeconds());
+                : warningPolicy.isTimerWarning(state.getElapsedSeconds(), state.getRings());
     }
 
     private HudProfile profile = HudProfile.stock();

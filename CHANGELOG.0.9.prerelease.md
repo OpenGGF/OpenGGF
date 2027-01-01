@@ -31,6 +31,11 @@ and are part of this branch too. Add entries under the matching area heading; se
   A returning player can rejoin on a teammate’s moving platform.
   If nobody can get back to safe ground within two seconds, the team
   restarts at the checkpoint. A recall alone costs no life.
+- **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.
+  Linux now tries OpenGL ES 3.0 if it can’t open an OpenGL 3.3 core window.
+  Thanks to MILES for asking about the Anbernic RG40XX H. We haven’t tested
+  the handheld itself yet.
+
 - In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and
   Knuckles to the cartridge’s own Special Stages to earn Chaos Emeralds.
 - Both players can bind **X, Y and Z** in **Settings > Controls**. Mods can use
@@ -131,6 +136,10 @@ and are part of this branch too. Add entries under the matching area heading; se
   memory. OpenGGF switches such a mod off at launch, which packaging never showed.
 - Mod API `0.9.0` is the candidate for this branch. Mods built for the published `0.8.0`
   still load.
+
+- Starting a data pack in a chosen act with `ggfmod run --zone … --act …` no longer
+  stays on the title card in Sonic 3 & Knuckles. In Sonic 1, Sonic 2 and Sonic CD
+  the first lost life no longer stops the game, and rewind works.
 
 ## Maintenance and release preparation
 

@@ -91,7 +91,7 @@ things the original developers never had to plan for.
 ### What you need
 
 - A graphics driver with OpenGL 3.3 core or later on Windows and Linux, or
-  OpenGL 4.1 core on macOS.
+  OpenGL 4.1 core on macOS. The 0.9 Linux game also supports OpenGL ES 3.0 through EGL.
 - Your own game files. The [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview)
   needs the USA disc. Use a lossless CHD on Android. Desktop also accepts
   the CUE sheet with its tracks.
@@ -246,7 +246,8 @@ And modern Java is fast enough to run all three games at full speed.
 ### What platforms does it run on?
 
 Windows, macOS and Linux. OpenGGF uses OpenGL 4.1 core on macOS.
-Windows and Linux also try 4.0 and 3.3 if 4.1 is unavailable.
+Windows and Linux also try 4.0 and 3.3 if 4.1 is unavailable. From 0.9, the Linux
+game tries OpenGL ES 3.0 through EGL last.
 The universal JAR runs on all three platforms, including Intel Macs.
 See the [install steps](docs/guide/playing/getting-started.md#install-and-run)
 for native packages and launch commands.

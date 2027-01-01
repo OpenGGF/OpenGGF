@@ -15,6 +15,7 @@ import com.openggf.game.resources.SkippedPresentationPlcLifecycle;
 import com.openggf.game.sonic1.resources.Sonic1PlcService;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
+import com.openggf.level.LevelOrigin;
 
 import java.util.List;
 import java.io.IOException;
@@ -241,7 +242,11 @@ public class Sonic1LevelInitProfile extends AbstractLevelInitProfile
     }
 
     private void primeLevelEntryPresentation(LevelLoadContext ctx) {
-        if (titlelessLoadSelected() || !(ctx.getLevel() instanceof Sonic1Level source)
+        // Decoded patches can wrap a retail act in mutable snapshots. Authored zones
+        // also use Sonic1Level for geometry, but have no retail title sequence.
+        if (titlelessLoadSelected() || ctx.getLevel() == null
+                || GameServices.module().getZoneRegistry().modZoneRuntimeContribution(ctx.getLevelIndex()) != null
+                || !(LevelOrigin.original(ctx.getLevel()) instanceof Sonic1Level source)
                 || !(NativeGameModuleLineage.root(GameServices.module()) instanceof Sonic1GameModule module)
                 || !module.getRetailRomRevision().belongsTo(com.openggf.data.RomIdentity.S1)) {
             return;

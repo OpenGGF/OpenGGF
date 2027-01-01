@@ -3,6 +3,7 @@ package com.openggf.game.resources;
 import com.openggf.game.GameModule;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.DynamicArtDmaServiceModel;
+import com.openggf.graphics.FadeManagerInternalAccess;
 
 import java.util.Objects;
 import java.util.function.Function;
@@ -787,11 +788,10 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
         @Override
         public Runnable wrapCompletion(Runnable completion) {
             Runnable callback = completion != null ? completion : () -> { };
-            // The hub may replace the reveal started by a direct level launch.
-            // Either outcome releases VBlank ownership. Only normal completion
-            // enters the destination, otherwise the title art can wait forever.
-            return new com.openggf.graphics.FadeManagerInternalAccess.ScopedCompletion(
-                    this::close, callback, () -> { });
+            // Another fade may replace this one before it ends, as when a launch straight
+            // into an act is followed by the launcher's own reveal. The VBlanks must go
+            // back to the level either way. Only a fade that ran to its end continues.
+            return new FadeManagerInternalAccess.ScopedCompletion(this::close, callback, () -> { });
         }
 
         @Override

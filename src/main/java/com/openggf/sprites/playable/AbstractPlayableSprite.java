@@ -3356,12 +3356,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
         /**
          * Applies instant death from OOZ oil suffocation.
-         * ROM: JmpTo3_KillCharacter (s2.asm:49694) - standard instant kill, NOT the
-         * water drowning pre-death sequence. Uses DROWN sound.
+         * Obj07_SuffocateCharacter (s2.asm:50205-50211) passes the oil object to
+         * KillCharacter (s2.asm:85671-85688), which selects the ordinary hurt sound.
          */
         @EngineOnly
         public boolean applyOilSuffocateDeath() {
-                return applyDeath(DamageCause.DROWN);
+                return applyDeath(DamageCause.NORMAL);
         }
 
         @EngineOnly
@@ -3435,10 +3435,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         private GameSound resolveDamageSound(DamageCause cause) {
                 return switch (cause) {
                         case SPIKE -> GameSound.HURT_SPIKE;
-                        case DROWN, TIME_OVER -> GameSound.DROWN; // Time over usually uses Drown or specific logic,
-                                                                  // checking s2 asm... usually it's just game over
-                                                                  // music. but for damage sound?
-                        case PIT -> GameSound.HURT;
+                        case DROWN -> GameSound.DROWN;
+                        // Time over calls the ordinary kill routine, e.g. loc_40E84 (s2.asm:87952-87956).
                         default -> GameSound.HURT;
                 };
         }
