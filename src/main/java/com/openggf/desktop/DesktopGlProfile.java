@@ -49,6 +49,13 @@ public enum DesktopGlProfile {
     public int minor() { return minor; }
     public int glslVersion() { return major * 100 + minor * 10; }
 
+    /** Bind the selected API after the host makes the context current, until the host closes it. */
+    public static NativeResource bindCurrent(boolean embedded) {
+        if (embedded) return LwjglGlesDriver.bindCurrent();
+        GL.createCapabilities();
+        return () -> GL.setCapabilities(null);
+    }
+
     /** Creates a current, windowless context using the same core profile order as the desktop window. */
     public static NativeResource createSurfacelessContext(int width, int height, boolean coreProfile, boolean embedded) {
         return DesktopEglContext.create(width, height, coreProfile, embedded);

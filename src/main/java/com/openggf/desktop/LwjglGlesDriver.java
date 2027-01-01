@@ -12,12 +12,12 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
 /** ES 3.0 binding for Linux windows and offscreen rendering. Android supplies its own GLES30 binding. */
-public final class LwjglGlesDriver implements GlDriver {
+final class LwjglGlesDriver implements GlDriver {
     /**
      * The context is already current on this thread. Desktop hosts can also write
      * native state outside the renderer, so do not install Android's GlesState cache.
      */
-    public static NativeResource bindCurrent() {
+    static NativeResource bindCurrent() {
         GlDriver previous = GL.driver();
         LwjglGlesDriver driver = new LwjglGlesDriver();
         driver.initializeContext();

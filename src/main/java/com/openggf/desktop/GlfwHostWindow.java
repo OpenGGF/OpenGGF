@@ -4,7 +4,6 @@ import com.openggf.platform.HostWindow.TextInput;
 import com.openggf.platform.HostWindow;
 import org.lwjgl.glfw.GLFWDropCallback;
 import org.lwjgl.glfw.GLFWErrorCallback;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.system.NativeResource;
 import org.lwjgl.system.Platform;
 
@@ -16,7 +15,7 @@ import static org.lwjgl.glfw.GLFW.*;
 
 final class GlfwHostWindow implements HostWindow {
     private long handle;
-    private NativeResource esBinding;
+    private NativeResource binding;
     private boolean initialized;
     private DisplayWindowController display;
     private GlfwDisplay monitor;
@@ -88,10 +87,8 @@ final class GlfwHostWindow implements HostWindow {
 
     @Override public void show() {
         glfwShowWindow(handle);
-        if (glfwGetWindowAttrib(handle, GLFW_CLIENT_API) == GLFW_OPENGL_ES_API) {
-            if (esBinding == null) esBinding = LwjglGlesDriver.bindCurrent();
-        } else {
-            GL.createCapabilities();
+        if (binding == null) {
+            binding = DesktopGlProfile.bindCurrent(glfwGetWindowAttrib(handle, GLFW_CLIENT_API) == GLFW_OPENGL_ES_API);
         }
     }
 
@@ -171,9 +168,9 @@ final class GlfwHostWindow implements HostWindow {
     }
 
     @Override public void close() {
-        if (esBinding != null) {
-            esBinding.free();
-            esBinding = null;
+        if (binding != null) {
+            binding.free();
+            binding = null;
         }
         if (handle != 0) {
             // The experimental preedit callback is outside GLFW's standard callback list.
