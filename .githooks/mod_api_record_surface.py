@@ -184,8 +184,10 @@ def terminal_source(source, established):
                     i += 1 + len(annotation)
                 else:
                     return
-            elif first is not None:
-                return
+            else:
+                # A public constant pins every preceding ordinal, including any
+                # earlier host fields. Only a new suffix after it can be omitted.
+                first = None
             if i >= end or not re.fullmatch(r'[A-Za-z_$][\w$]*', ts[i]):
                 return
             i += 1

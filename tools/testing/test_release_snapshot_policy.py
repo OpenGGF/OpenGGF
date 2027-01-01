@@ -808,6 +808,29 @@ public record Rules(int value) {
         self.check_api_source_change(before, after, None)
         self.record_change(before, after, None)
 
+    def test_engine_only_suffix_after_a_later_public_preference(self):
+        # SonicConfiguration has host settings on both sides of DISPLAY_INPUT_VISUALISER.
+        before = ('import com.openggf.game.EngineOnly;\n'
+                  '@ModApi public enum Value { ONE, @EngineOnly EARLY, TWO, @EngineOnly LAST; }')
+        after = before.replace('LAST;', 'LAST, @EngineOnly OTHER;')
+        self.check_api_source_change(before, after, None)
+        self.record_change(before, after, None)
+
+    def test_mixed_enum_keeps_public_names_and_ordinals_visible(self):
+        before = ('import com.openggf.game.EngineOnly;\n'
+                  '@ModApi public enum Value { ONE, @EngineOnly EARLY, TWO, @EngineOnly LAST; }')
+        path = 'src/main/java/example/Value.java'
+        self.write(path, before)
+        self.base = self.commit('existing mixed enum')
+        for after in (before.replace('TWO', 'THREE'),
+                      before.replace('TWO', '@EngineOnly INSERTED, TWO'),
+                      before.replace('@EngineOnly EARLY, ', ''),
+                      before.replace('TWO', '@EngineOnly TWO'),
+                      before.replace('LAST;', 'LAST, NEW;')):
+            with self.subTest(after=after):
+                self.write(path, after)
+                self.assert_api_commit_policy('candidate signature pin')
+
     def test_engine_only_enum_tail_does_not_hide_api_changes(self):
         before = ('import com.openggf.game.EngineOnly;\n'
                   '@ModApi public enum Value { ONE, TWO, @EngineOnly INTERNAL; }')
