@@ -1826,10 +1826,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			showStartupRomError("Failed to load ROM during game initialization: " + e.getMessage());
 			return;
 		}
+		var coop = levelMod == null && playingCard == null && !(PlatformRuntime.host() instanceof WorkerHost)
+				&& ModSubsystem.current().developmentBaseGame().isEmpty()
+				? com.openggf.game.coop.CoopLaunch.requested(configService) : null;
 		GameModule module = resolveInitialModuleForLaunch(rootModule);
 		if (module == null) {
 			return;
 		}
+		if (coop != null) module = coop.decorate(module);
 		if (levelMod != null && SharedLevelLauncher.firstZone(module, levelMod).isEmpty()) {
 			showSharedLevelLaunchError(gameCode, levelMod);
 			return;
@@ -1846,7 +1850,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			showTeamUnavailable(unavailable);
 			return;
 		}
-		boolean generationRan = maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
+		boolean generationRan = coop == null && maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
 		if (generationRan) {
 			// Preview capture loaded full levels into the LevelManager and
 			// GraphicsManager, corrupting the pattern atlas, palette textures,
@@ -1861,7 +1865,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			graphicsManager.runPendingRenderThreadTasks();
 		}
 		try {
-			if (levelMod != null) startOwnLevels(levelMod, gameCode);
+			if (coop != null) gameLoop.startLevelDirectly(0, 0);
+			else if (levelMod != null) startOwnLevels(levelMod, gameCode);
 			else enterConfiguredStartupMode();
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
 			showTeamArtCapacityError(rejected);

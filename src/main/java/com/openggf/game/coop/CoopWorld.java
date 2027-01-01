@@ -15,9 +15,12 @@ import java.util.List;
 /** A fresh policy per world. The ordinary campaign still owns the actors, clock and camera. */
 final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<CoopWorld.Snapshot> {
     private final CoopRoster roster;
+    private final CoopHud hud;
+    private GameplayModeContext gameplay;
 
     CoopWorld(CoopLaunch launch) {
         roster = new CoopRoster(launch.team(), launch.camera());
+        hud = new CoopHud(roster);
     }
 
     @Override public <T> T getService(Class<T> type) {
@@ -31,6 +34,7 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
         if (!context.getRunPolicy().equals(GameplayRunPolicy.stock())) {
             throw new IllegalStateException("Co-op requires an ordinary campaign");
         }
+        gameplay = context;
         roster.bindLevel(context.getLevelManager());
         com.openggf.camera.CameraMotionInternalAccess.bindCoop(context.getCamera(), roster.camera());
         context.beginGameplayRun(new GameplayRunPolicy(false, false, GameplayRunPolicy.ActCompletion.CONTINUE,
@@ -59,6 +63,12 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
         SpriteManagerInternalAccess.publishCoopInput(context.spriteManager());
     }
 
+    @Override public void drawOverlay(com.openggf.mods.ui.PixelCanvas canvas) {
+        if (gameplay != null && !gameplay.getLevelManager().isLevelInactiveForTransition()) {
+            hud.draw(canvas, gameplay.getCamera());
+        }
+    }
+
     record Snapshot(List<CoopRoster.Seat> seats, CoopRoster.Controls controls,
                     List<CoopRingBank.State> banks, CoopCamera.State view, CoopReturns.State returns) { }
 
@@ -80,5 +90,6 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
     @Override public void closeScreens() { }
     @Override public void retire() {
         roster.unbind();
+        gameplay = null;
     }
 }

@@ -7,6 +7,8 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- An opt-in shared-screen co-op prototype lets two to four people control
+  their own characters in story play. Each player keeps their own rings.
 - In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and
   Knuckles to the cartridge’s own Special Stages to earn Chaos Emeralds.
 - Both players can bind **X, Y and Z** in **Settings > Controls**. Mods can use
