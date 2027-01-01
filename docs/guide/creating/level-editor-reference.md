@@ -276,6 +276,12 @@ for Sonic 3 & Knuckles, the object family. Changes can be undone.
 - A new level leaves one 320×224 screen free beyond the right and bottom limits.
 - **Music** is `stock:` and a number, such as `stock:129`, or a track of your own as
   `owner:name`. **Level music** picks either one by name.
+- [**Sound effects**](level-editor.md#add-your-own-sounds) in **Projects and files**
+  replaces player, level and Sprite Studio sounds in this act. The editor keeps
+  the files in `audio/effects/` next to the saved project. Keep that folder
+  with it if you move the project. Each file can contain up to 30 seconds
+  and 32 MiB of decoded sound. If you change a sprite's behaviour, **Unused
+  sounds** lets you remove recordings for moments it no longer has.
 - Changing the object family can turn existing object numbers into different objects. Play
   the level again afterwards.
 

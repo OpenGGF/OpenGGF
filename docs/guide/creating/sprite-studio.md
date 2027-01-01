@@ -124,6 +124,10 @@ takes. **More settings** has the rest:
   you take it. **The usual sound** is what the game would play by itself, and **No
   sound** keeps it quiet. Every sound exists in all three games, so a shared sprite
   sounds much the same in each of them.
+  To use a recording instead, open [Sound effects](level-editor.md#add-your-own-sounds)
+  in **Projects and files**. Choose your sprite and the moment to change. All copies
+  of that sprite in the act share the recording. It goes with the level and stays
+  out of the standalone `.ogfsprite` file.
 - **Switches and keys.** There are four switches, each with its own colour and mark. A
   block, platform, enemy or hazard can be there only while a switch is on or off, or
   until the player has enough keys. Any sprite the player collects can count as a key.

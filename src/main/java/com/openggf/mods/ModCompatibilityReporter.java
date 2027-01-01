@@ -134,6 +134,12 @@ public final class ModCompatibilityReporter {
         return List.copyOf(result);
     }
 
+    public List<ModCompatibilityDiagnostic> audioOverrides(ModMusicResolver.OverrideReport report, String gameCode) {
+        var findings = new ArrayList<>(audioOverrides(report.tracks(), gameCode));
+        findings.addAll(soundOverrides(report.effects(), gameCode));
+        return List.copyOf(findings);
+    }
+
     public List<ModCompatibilityDiagnostic> audioOverrides(List<PreparedModMusic.OverrideTarget> report,
                                                           String gameCode) {
         var result = new ArrayList<ModCompatibilityDiagnostic>();
@@ -153,6 +159,23 @@ public final class ModCompatibilityReporter {
             result.add(diagnostic(OBSERVED_OVERLAP, "MOD_AUDIO_OVERLAP", scopedTarget, List.copyOf(participants),
                     target.winner().modId() + " replaces other music for " + scopedTarget + ".", evidence));
             addExclusiveWarning(result, scopedTarget, contribution, List.copyOf(participants));
+        }
+        return List.copyOf(result);
+    }
+
+    /** Only owners with a prepared clip take part in the in-game result. */
+    private List<ModCompatibilityDiagnostic> soundOverrides(List<PreparedModMusic.EffectConflict> conflicts,
+                                                          String gameCode) {
+        var result = new ArrayList<ModCompatibilityDiagnostic>();
+        for (var conflict : conflicts) {
+            if (!gameCode.equals(conflict.game())) continue;
+            var sources = conflict.sources();
+            var winner = sources.getLast();
+            String target = gameCode + "/sfx:" + conflict.cue();
+            var evidence = sources.stream().map(key -> key.modId() + ":" + key.localName()).toList();
+            result.add(diagnostic(OBSERVED_OVERLAP, "MOD_SFX_OVERLAP", target,
+                    sources.stream().map(SfxKey::modId).toList(),
+                    winner.modId() + " supplies the sound for " + target + ".", evidence));
         }
         return List.copyOf(result);
     }

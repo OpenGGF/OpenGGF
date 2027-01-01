@@ -147,6 +147,15 @@ public interface ObjectServices {
     // Audio
     void playSfx(int soundId);
     void playSfx(GameSound sound);
+
+    /**
+     * Replace a named effect when a pack supplies it, keeping the caller's exact
+     * native request otherwise. Older hosts submit the original operand.
+     */
+    default void playStockSfx(GameSound cue, int nativeId) {
+        playSfx(nativeId);
+    }
+
     default boolean playSfx(com.openggf.audio.StreamedMusicPort.SfxRef sound) {
         java.util.Objects.requireNonNull(sound, "sound");
         return audioManager().playNamespacedSfx(sound);

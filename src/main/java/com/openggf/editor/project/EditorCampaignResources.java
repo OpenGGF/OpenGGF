@@ -66,8 +66,8 @@ public final class EditorCampaignResources {
 
     private static byte[] read(Path source, String path) throws IOException { return read(source, path, limit(path), "scene"); }
 
-    /** The bytes of {@code relativePath}, which may not lead through a link or be larger than {@code maxBytes}. */
-    static byte[] read(Path folder, String relativePath, long maxBytes, String label) throws IOException {
+    /** Resolve a project media reference without permitting links anywhere inside the project. */
+    public static Path resolveMedia(Path folder, String relativePath, String label) throws IOException {
         if (folder == null) {
             throw new IOException("Save the project before exporting attached media: " + relativePath);
         }
@@ -87,6 +87,12 @@ public final class EditorCampaignResources {
             throw new IOException("Missing " + label + " file: " + relativePath
                     + ". Place the file inside the project folder or remove the reference.");
         }
+        return resolved;
+    }
+
+    /** Read bounded media for packaging, validation or remix. */
+    public static byte[] read(Path folder, String relativePath, long maxBytes, String label) throws IOException {
+        Path resolved = resolveMedia(folder, relativePath, label);
         long size = Files.size(resolved);
         if (size > maxBytes) {
             throw new IOException(EditorCampaignExportService.formatSizeExceeded(relativePath, size, maxBytes));

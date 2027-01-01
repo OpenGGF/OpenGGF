@@ -3,6 +3,7 @@ package com.openggf.mods;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.io.ModInputLimits;
 import com.openggf.game.ModKeySyntax;
+import com.openggf.game.SfxTarget;
 import com.openggf.catalog.StockGameCatalog;
 
 import java.util.List;
@@ -20,7 +21,7 @@ public record ModManifest(int formatVersion, String id, String name,
                           String baseGame, String entrypoint, List<ModDependency> dependencies,
                           Map<Integer, String> audioOverrides, Map<String, String> artOverrides,
                           String insertAfter, OptionalInt patternWindows, ModCompositionMetadata composition,
-                          String campaign) {
+                          String campaign, Map<SfxTarget, String> sfxOverrides) {
     private static final Pattern ENTRYPOINT = Pattern.compile(
             "[A-Za-z_$][A-Za-z0-9_$]*(?:\\.[A-Za-z_$][A-Za-z0-9_$]*)+");
     private static final Pattern INSERT_AFTER = Pattern.compile("[a-z0-9][a-z0-9-]{0,31}");
@@ -58,6 +59,20 @@ public record ModManifest(int formatVersion, String id, String name,
         }
         audioOverrides = Map.copyOf(Objects.requireNonNull(audioOverrides, "audioOverrides"));
         artOverrides = Map.copyOf(Objects.requireNonNull(artOverrides, "artOverrides"));
+        sfxOverrides = Map.copyOf(sfxOverrides);
+        for (var binding : sfxOverrides.entrySet()) {
+            var target = binding.getKey();
+            if (target.act() > com.openggf.mods.code.ModCampaignDefinition.MAX_LEVELS) {
+                throw new IllegalArgumentException("Invalid sound effect act " + target.act());
+            }
+            if (type != ModType.PATCH || "any".equals(baseGame)
+                    || (campaign != null) != (target.act() > 0)
+                    || (campaign == null && target.cue().startsWith("sprite/"))) {
+                throw new IllegalArgumentException("sfxOverrides require one stock host and act scope only in campaigns: "
+                        + target.key());
+            }
+            ModKeySyntax.requireOwnedKey(id, binding.getValue());
+        }
         audioOverrides.forEach((musicId, localName) -> {
             if (musicId == null || musicId < 0) {
                 throw new IllegalArgumentException("audio override ids must be nonnegative");
@@ -79,6 +94,16 @@ public record ModManifest(int formatVersion, String id, String name,
             throw new IllegalArgumentException(
                     "baseGame any requires a compiled entrypoint without stock overrides, progression or pattern windows");
         }
+    }
+
+    public ModManifest(int formatVersion, String id, String name, SemanticVersion version,
+            List<String> authors, String description, VersionRange engineApiRange, ModType type,
+            String baseGame, String entrypoint, List<ModDependency> dependencies,
+            Map<Integer,String> audioOverrides, Map<String,String> artOverrides,
+            String insertAfter, OptionalInt patternWindows, ModCompositionMetadata composition, String campaign) {
+        this(formatVersion, id, name, version, authors, description, engineApiRange, type,
+                baseGame, entrypoint, dependencies, audioOverrides, artOverrides,
+                insertAfter, patternWindows, composition, campaign, Map.of());
     }
 
     public ModManifest(int formatVersion, String id, String name, SemanticVersion version,

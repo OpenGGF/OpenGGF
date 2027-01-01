@@ -43,7 +43,14 @@ own declared SFX with `SceneAudio.playSfx(String)`; the host supplies ownership 
 launch preparation enforces the same decode/cache bounds. See
 [scene audio](../guides/mod-scenes.md#5-audio-and-storage) and the
 [Eggman's Sky bank](../../../examples/eggmans-sky/README.md#system-voice).
-Base-game SFX override mapping is not part of manifest v1 today.
+In the 0.9 candidate a patch can bind these IDs to [stock sound events](../music-packs.md#replace-a-sound-effect)
+in `META-INF/openggf-mod.yaml`. Both audio manifest versions support the same
+`sfx` list.
+
+For an object with its own behaviour, obtain `var hit = context.soundEffect("hit");`
+during registration. Retain that reference and call `services().playSfx(hit)`
+when the event happens. The context supplies your mod's ID. The call returns
+`false` if playback is suppressed or the clip is unavailable.
 
 ## Version 2 native music
 

@@ -150,6 +150,8 @@ class TestShareMenuRendering {
                             captureMenu(menuRenderer, musicList, fbW, fbH, logicalW, outDir,
                                     "music-list-" + res + "-" + lang.code + ".png");
 
+                            captureEffects(menuRenderer, doc, fbW, fbH, logicalW, outDir, res, lang.code);
+
                             // 4. Custom track options (Loop from, Loop to, Hear the join)
                             EditorProjectMenu trackOpts = new EditorProjectMenu();
                             createFlow(trackOpts, doc).openCustomTrackOptions(
@@ -181,6 +183,15 @@ class TestShareMenuRendering {
                             captureModDetails(modQuadRenderer, modFont, modsDir, fbW, fbH, logicalW, outDir,
                                     "mod-details-" + res + "-" + lang.code + ".png");
                         }
+                        // With pictures enabled, inspect the new sound labels in every shipped language
+                        // at the smallest size. Routine CI keeps the four representative languages.
+                        if (outDir != null && fbW == 320) {
+                            for (var language : UiMessages.languages()) {
+                                if (java.util.Arrays.stream(Lang.values()).anyMatch(l -> l.code.equals(language.tag()))) continue;
+                                UiMessages.selectLanguage(language.tag());
+                                captureEffects(menuRenderer, doc, fbW, fbH, logicalW, outDir, res, language.tag());
+                            }
+                        }
                     } finally {
                         modFont.cleanup();
                         modQuadRenderer.cleanup();
@@ -190,6 +201,25 @@ class TestShareMenuRendering {
         } finally {
             savedLocale.restore();
         }
+    }
+
+    private void captureEffects(EditorProjectMenuRenderer menuRenderer, EditorProjectDocument doc, int fbW, int fbH,
+                                int logicalW, Path outDir, String res, String tag) throws Exception {
+        var effects = new EditorProjectMenu();
+        createFlow(effects, doc).openSoundEffects();
+        captureMenu(menuRenderer, effects, fbW, fbH, logicalW, outDir,
+                "effects-" + res + "-" + tag + ".png");
+        var navigation = new InputHandler();
+        navigation.handleKeyEvent(GLFW.GLFW_KEY_UP, GLFW.GLFW_PRESS);
+        effects.update(navigation);
+        navigation.handleKeyEvent(GLFW.GLFW_KEY_UP, GLFW.GLFW_RELEASE);
+        navigation.update();
+        assertTrue(effects.selectedIndex() >= 10, "the list reaches the sprite recordings");
+        captureMenu(menuRenderer, effects, fbW, fbH, logicalW, outDir,
+                "effect-sprites-" + res + "-" + tag + ".png");
+        effects.runAction(0);
+        captureMenu(menuRenderer, effects, fbW, fbH, logicalW, outDir,
+                "effect-options-" + res + "-" + tag + ".png");
     }
 
     private void captureMenu(EditorProjectMenuRenderer renderer, EditorProjectMenu menu,
@@ -658,7 +688,13 @@ class TestShareMenuRendering {
         var doc = EditorProjectDocument.create(metadata, source);
         doc.setCreations(CreationLibrary.EMPTY
                 .with(CreationDefinition.blank("star", "Star", 16, 16, 0, new CreationBehaviour.Hazard()))
-                .with(CreationDefinition.blank("orb", "Orb", 16, 16, 0, new CreationBehaviour.Hazard())));
+                .with(CreationDefinition.blank("orb", "Orb", 16, 16, 0, new CreationBehaviour.Hazard()))
+                .with(CreationDefinition.blank("bee", "Bee", 16, 16, 0, new CreationBehaviour.Enemy(
+                        CreationBehaviour.Movement.STILL, 0, 0, false, 1,
+                        CreationBehaviour.Actions.NONE.set(CreationBehaviour.Option.ATTACK, 2))))
+                .with(CreationDefinition.blank("king", "King", 16, 16, 0, new CreationBehaviour.Enemy(
+                        CreationBehaviour.Movement.STILL, 0, 0, false, 3,
+                        CreationBehaviour.Actions.NONE.set(CreationBehaviour.Option.BOSS, 1)))));
         var pose = new LookSet.Pose(-8, -8, 16, 16, "a".repeat(64), List.of((0 << 4) | 2, (5 << 4) | 6));
         var pal = new CreationPalette("Rose",
                 new int[]{0, 0x228, 0x44A, 0x66C, 0x88E, 0xAAE, 0xCCE, 0xEEE, 0, 0, 0, 0, 0, 0, 0, 0});
@@ -668,7 +704,9 @@ class TestShareMenuRendering {
         doc.setMedia(new EditorProjectMedia(
                 List.of(new EditorProjectMedia.CustomTrack("coast-theme", "audio/coast.wav", true,
                         22050L, java.util.OptionalLong.empty(), 1.0f, false, null)),
-                Map.of()));
+                Map.of()).withSoundEffect("jump", "audio/coast.wav")
+                        .withSoundEffect("sprite/bee/action", "audio/coast.wav")
+                        .withSoundEffect("sprite/king/hit", "audio/coast.wav"));
         new com.openggf.editor.project.EditorProjectStore().save(projectDir.resolve("emerald-coast.ogfproject"), doc);
         return doc;
     }

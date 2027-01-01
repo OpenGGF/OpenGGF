@@ -343,11 +343,7 @@ public class Sonic3kStarPostObjectInstance extends AbstractObjectInstance
     private void activate(AbstractPlayableSprite player, CheckpointState checkpointState) {
         activated = true;
         // 1. ROM: moveq #signextendB(sfx_Starpost),d0 / jsr (Play_SFX).l
-        try {
-            services().playSfx(Sonic3kSfx.STARPOST.id);
-        } catch (Exception e) {
-            // Don't let audio failure break game logic
-        }
+        services().playStockSfx(com.openggf.audio.GameSound.CHECKPOINT, Sonic3kSfx.STARPOST.id);
 
         // 2. Spawn orbiting star child (routine 6, loc_2D10A/loc_2D12E)
         //    ROM: AllocateObject / move.b #6,routine(a1) / ...

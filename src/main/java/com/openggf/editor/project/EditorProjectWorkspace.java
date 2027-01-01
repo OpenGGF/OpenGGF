@@ -107,6 +107,7 @@ public final class EditorProjectWorkspace {
         default java.util.Optional<com.openggf.editor.share.ShareMenuFlow.AudioTiming> probeAudioTiming(Path audioFile) {
             return java.util.Optional.empty();
         }
+        default void previewSoundEffect(Path audioFile, java.util.function.Consumer<String> onError) { }
         default void stopMusicPreview() { }
     }
 
@@ -193,6 +194,9 @@ public final class EditorProjectWorkspace {
             @Override public java.util.Optional<com.openggf.editor.share.ShareMenuFlow.AudioTiming> probeAudioTiming(Path audioFile) {
                 return host.probeAudioTiming(audioFile);
             }
+            @Override public void previewSoundEffect(Path audioFile, java.util.function.Consumer<String> onError) {
+                host.previewSoundEffect(audioFile, onError);
+            }
             @Override public void stopMusicPreview() { host.stopMusicPreview(); }
             @Override public void saveProjectFirst(Runnable afterSaved) {
                 if (document != null && !hasOwnFile(document)) saveAsThen(afterSaved);
@@ -268,6 +272,7 @@ public final class EditorProjectWorkspace {
      * {@link #announceAutosave}; a copy that fails is reported at once, on every page.
      */
     public void tickWelcome(int editGeneration, boolean showSavedToast) {
+        shareFlow.pollSoundImport();
         if (document != null) {
             safety.maybeAutosave(document, editGeneration, System.currentTimeMillis(), currentObjectPalette());
             if (safety.consumeAutosaveFailureNotice()) {
@@ -552,18 +557,24 @@ public final class EditorProjectWorkspace {
         var toProjects = List.of(new EditorCommandPalette.HostCommand(UiMessages.text("editor.welcome.hub.title"), this::openHub),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.editor_projects_stvulp"), this::openMenu));
         if (document == null) return toProjects;
-        return List.of(toProjects.getFirst(), toProjects.getLast(),
+        var commands = new ArrayList<>(toProjects);
+        commands.addAll(List.of(
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.welcome.check.menu_label"), this::openLevelCheck),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.save_project_as_1nvrvuk"), this::saveAs),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.level_properties_j6i9nz"), this::properties),
-                new EditorCommandPalette.HostCommand(UiMessages.text("share.menu.music_command"), this::levelMusic),
+                new EditorCommandPalette.HostCommand(UiMessages.text("share.menu.music_command"), this::levelMusic)));
+        if (document.nativeSource() == null) {
+            commands.add(new EditorCommandPalette.HostCommand(UiMessages.text("share.effects.title"), shareFlow::openSoundEffects));
+        }
+        commands.addAll(List.of(
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.resize_level_qdn41k"), this::resize),
                 new EditorCommandPalette.HostCommand(UiMessages.text("share.menu.command"), this::shareLevel),
                 new EditorCommandPalette.HostCommand(UiMessages.text("share.menu.bundle_command"), this::shareBundle),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.campaign_levels_jo1x7j"), this::campaign),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.export_playable_campaign_e6xafq"), this::exportCampaign),
                 new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.import_art_1w396dk"), this::importArtForm),
-                new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.close_project_qnwtld"), this::requestClose));
+                new EditorCommandPalette.HostCommand(UiMessages.text("editor.editor_project_workspace.close_project_qnwtld"), this::requestClose)));
+        return List.copyOf(commands);
     }
 
     /** Front page when a creator opens the editor from the title or chooses Project hub. */
@@ -973,6 +984,7 @@ public final class EditorProjectWorkspace {
             if (shareable) {
                 actions.add(action(UiMessages.text("share.menu.command"), UiMessages.text("share.menu.command_note"), this::shareLevel));
                 actions.add(action(UiMessages.text("share.menu.music_command"), UiMessages.text("share.menu.music_note"), this::levelMusic));
+                actions.add(action(UiMessages.text("share.effects.title"), UiMessages.text("share.effects.note"), shareFlow::openSoundEffects));
                 actions.add(action(UiMessages.text("share.menu.bundle_command"), UiMessages.text("share.menu.bundle_note"), this::shareBundle));
             }
             actions.add(action(UiMessages.text("editor.editor_project_workspace.level_properties_j6i9nz"), UiMessages.text("editor.menu.editor_project_workspace.name_start_position_and_camera_limits"), this::properties));

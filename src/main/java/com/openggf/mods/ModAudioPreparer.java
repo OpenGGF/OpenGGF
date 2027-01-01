@@ -472,6 +472,12 @@ public final class ModAudioPreparer {
      */
     public static DecodedAudio decodeAndResample(String assetName, byte[] encoded,
                                                  int outputRate, ModInputLimits limits) throws IOException {
+        return decodeAndResample(assetName, encoded, outputRate, limits, false);
+    }
+
+    /** The editor also needs the shorter one-shot limit before allocating decoded PCM. */
+    public static DecodedAudio decodeAndResample(String assetName, byte[] encoded,
+                                                 int outputRate, ModInputLimits limits, boolean effect) throws IOException {
         Objects.requireNonNull(assetName, "assetName");
         Objects.requireNonNull(encoded, "encoded");
         Objects.requireNonNull(limits, "limits");
@@ -479,7 +485,9 @@ public final class ModAudioPreparer {
             throw new IllegalArgumentException("Output sample rate is outside configured limits");
         }
         String hash = sha256(encoded);
-        PcmData source = new PcmDecoder().decode(assetName, encoded, limits);
+        var decoder = new PcmDecoder();
+        PcmData source = effect ? decoder.decodeSfx(assetName, encoded, limits)
+                : decoder.decode(assetName, encoded, limits);
         int sourceRate = source.sampleRate();
         int sourceFrames = source.frameCount();
         PcmData output = new PcmResampler().resample(source, outputRate, limits);

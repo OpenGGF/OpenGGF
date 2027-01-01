@@ -30,6 +30,35 @@ OpenGGF 0.8 publishes Mod API `0.8.0`. Maintained manifests use
 `>=0.8.0 <0.9.0`. Rebuild any code compiled against the 0.7.0 candidate
 with the 0.8 Creator Kit before declaring that range.
 
+## Sound replacements in 0.9
+
+For the 0.9 candidate use `engineApiRange: "0.9.0"` and the optional
+`sfxOverrides` map. Its keys are [named events](../music-packs.md#replace-a-sound-effect).
+Each value must be an `sfx` ID declared in this mod's
+[audio manifest](audio-manifest.md). Set `type: patch` and a single
+`baseGame`. A standalone game or `baseGame: any` cannot bind these events.
+A sound has no numeric music ID. Keep `audioOverrides: {}` if you replace
+no music.
+
+A data-only campaign must qualify every key with its act's position in
+the campaign, starting at 1. The editor exports these bindings for you.
+
+```yaml
+sfxOverrides:
+  act-1/jump: click
+  act-2/sprite/king/action: launch
+  act-2/sprite/king/hit: clang
+  act-2/sprite/king/defeat: crash
+```
+
+For a Sprite Studio creation use its ID after `sprite/`. The moment can
+be `action` (such as throwing), `hit` (damage it survives) or `defeat`.
+The binding applies to copies of that sprite in that act. A local choice
+takes priority over a game-wide replacement. Other acts, campaigns and
+stock play keep their own choices.
+
+## Playable poses
+
 For a [single playable pose](../quickstarts/playable-skin.md), use
 `playable:<character>:<frame>` under `artOverrides`. For example, a patch
 with `baseGame: s2` can replace frame 1 for the stock character `sonic`.

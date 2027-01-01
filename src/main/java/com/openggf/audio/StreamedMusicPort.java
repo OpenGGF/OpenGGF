@@ -177,6 +177,12 @@ public interface StreamedMusicPort extends AutoCloseable {
         throw new IllegalArgumentException("Unknown namespaced streamed track: "
                 + Objects.requireNonNull(track, "track"));
     }
+    /** The active pack's replacement for a named game effect. Empty keeps the native request. */
+    default Optional<SfxRef> stockSfx(GameSound sound) {
+        Objects.requireNonNull(sound, "sound");
+        return Optional.empty();
+    }
+
     default boolean hasSfx(SfxRef sfx) {
         Objects.requireNonNull(sfx, "sfx");
         return false;

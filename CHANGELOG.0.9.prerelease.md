@@ -58,7 +58,9 @@ and are part of this branch too. Add entries under the matching area heading; se
   - Choose what a sprite does without code: enemies that throw things, bosses,
     blocks, moving platforms, springs, switches, keys, friends who talk and more.
     Enemies walk on your blocks and turn at them. Pick what each sprite sounds like
-    from a list you can listen to.
+    from a list you can listen to. In **Projects and files → Sound effects**,
+    give the player, a badnik or a boss your own sounds. Recordings go with
+    the level when you share it.
   - Give characters, enemies and objects a new look by drawing over them.
   - Draw ground that joins up by itself and looks like its zone, with slopes or
     ledges. Place loops, hills, bridges and other ready-made pieces, or paint the
@@ -115,6 +117,10 @@ and are part of this branch too. Add entries under the matching area heading; se
   A.I.R. mods still can't be played in OpenGGF directly.
 - `ggfmod validate` and `package` warn when a mod's music would need too much
   memory. OpenGGF switches such a mod off at launch, which packaging never showed.
+- [Replace the jump, ring and other sounds](docs/modding/music-packs.md#replace-a-sound-effect)
+  in Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD with a WAV or Ogg Vorbis
+  file. A pack needs no code. Thanks to tomeddsworld453 for the suggestion
+  ([#1946](https://github.com/OpenGGF/OpenGGF/issues/1946)).
 - Mod API `0.9.0` is the candidate for this branch. Mods built for the published `0.8.0`
   still load.
 
