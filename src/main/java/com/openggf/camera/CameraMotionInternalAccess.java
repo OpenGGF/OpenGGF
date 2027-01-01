@@ -9,6 +9,10 @@ public final class CameraMotionInternalAccess {
         camera.coop = tracking;
     }
 
+    public static boolean scriptedScroll(Camera camera) {
+        return camera.getFrozen() || camera.forcedScrollRequested;
+    }
+
     public static boolean controlsLook(Camera camera, com.openggf.sprites.playable.AbstractPlayableSprite actor) {
         return camera.coop == null || !camera.coop.ready() || camera.coop.subject() == actor;
     }

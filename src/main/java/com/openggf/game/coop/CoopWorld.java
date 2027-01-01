@@ -8,6 +8,7 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.WorldSessionPolicyState;
 import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.playable.CoopCarry;
 import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 
 import java.util.List;
@@ -51,6 +52,7 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
     }
 
     @Override public void beforeAssembly(LevelLoadCause cause) {
+        if (cause != LevelLoadCause.PREVIEW && cause != LevelLoadCause.DECODE_ONLY) roster.carries().reset();
         switch (cause) {
             case FULL_LEVEL_ASSEMBLY, FULL_RESTART -> {
                 CoopLeadership.advance(gameplay, roster, true);
@@ -83,13 +85,13 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
 
     record Snapshot(List<CoopRoster.Seat> seats, int departed, CoopRoster.Controls controls,
                     List<Integer> banks, CoopCamera.State view, CoopReturns.State returns,
-                    CoopSpareRings.State gifts) { }
+                    CoopSpareRings.State gifts, CoopCarry.State carries) { }
 
     @Override public RewindSnapshottable<?> rewindAdapter() { return this; }
     @Override public String key() { return "shared-screen"; }
     @Override public Snapshot capture() {
         return new Snapshot(roster.seats(), roster.departed(), roster.controls(), roster.captureRings(),
-                roster.camera().capture(), roster.returns().capture(), roster.giftState());
+                roster.camera().capture(), roster.returns().capture(), roster.giftState(), roster.carries().capture());
     }
     @Override public void restore(Snapshot snapshot) {
         if (!snapshot.seats().equals(roster.seats())) throw new IllegalStateException("Co-op roster changed");
@@ -99,6 +101,7 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
         roster.camera().restore(snapshot.view());
         roster.returns().restore(snapshot.returns());
         roster.restoreGifts(snapshot.gifts());
+        roster.carries().restore(snapshot.carries());
     }
 
     @Override public void failedAssembly(LevelLoadCause cause) { }

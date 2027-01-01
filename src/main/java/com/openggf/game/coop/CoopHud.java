@@ -53,7 +53,20 @@ final class CoopHud {
                 int sx = player.getCentreX() - camera.getXWithShake();
                 int sy = CoopCamera.relativeY(camera, player.getCentreY(), camera.getYWithShake());
                 int x = Math.clamp(sx, 10, width - 11);
-                int y = place(i, x, sy - player.getYRadius() - 12, hud - inset, height);
+                // A passenger's usual marker would cover the flying teammate.
+                var rider = roster.carries().passenger(player);
+                int offset = player.getYRadius() + 12;
+                int preferred = roster.carries().isPassenger(i) ? sy + offset : sy - offset;
+                if (rider != null) {
+                    preferred -= 5; // leave space for the spinning tails
+                    if (preferred < top(x, hud - inset)) {
+                        // Under the counters, put both labels beneath the pair.
+                        int feet = sy + CoopCamera.relativeY(camera, rider.getCentreY(), player.getCentreY())
+                                + rider.getYRadius();
+                        preferred = feet + 12 + 19;
+                    }
+                }
+                int y = place(i, x, preferred, hud - inset, height);
                 boolean edge = sx < 0 || sx >= width || sy < 0 || sy >= height;
                 tag(canvas, i, x + inset, y, roster.camera().runner() == i);
                 if (state.outside() > 0) {
@@ -65,7 +78,7 @@ final class CoopHud {
                     for (int p = 0; p < 4; p++)
                         canvas.fill(inset + x + (7 + p) * dir, y - 3 + p, 1, 7 - 2 * p, COLOURS[i]);
                 } else {
-                    int dy = sy < 0 ? -1 : 1;
+                    int dy = sy < y ? -1 : 1;
                     for (int p = 0; p < 3; p++) canvas.fill(inset + x - 2 + p, y + (6 + p) * dy, 5 - 2 * p, 1, COLOURS[i]);
                 }
             }
@@ -75,8 +88,12 @@ final class CoopHud {
 
     // Camera-local coordinates for both flying and running players. Leave room
     // for the gold frame, arrow and countdown even at the NATIVE margin.
+    private int top(int x, int hud) {
+        return x >= hud && x < hud + 132 ? counterBottom(roster) + 10 : 9;
+    }
+
     int place(int slot, int x, int preferred, int hud, int height) {
-        int top = x >= hud && x < hud + 132 ? counterBottom(roster) + 10 : 9;
+        int top = top(x, hud);
         int bottom = x >= hud && x < hud + 100 ? height - 38 : height - 11;
         int centre = Math.clamp(preferred, top, bottom);
         tagX[slot] = x;

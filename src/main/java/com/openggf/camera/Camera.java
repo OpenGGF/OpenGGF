@@ -184,7 +184,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	// these so the camera position math tracks the supplied forced coordinates
 	// instead of Player_1 for that frame, and the horizontal scroll frame offset
 	// (H_scroll_frame_offset) is zeroed. Frame-scoped; cleared each update.
-	private boolean forcedScrollRequested = false;
+	boolean forcedScrollRequested = false;
     com.openggf.game.coop.CoopCamera coop;
 
     private boolean trackingParty() {

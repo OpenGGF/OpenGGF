@@ -9,6 +9,7 @@ import com.openggf.game.timing.VIntRunCounter;
 import com.openggf.level.LevelManager;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.sprites.playable.CoopCarry;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.sprites.managers.SpriteManager;
@@ -27,6 +28,8 @@ public final class CoopRoster {
 
     private final List<Seat> seats;
     private final CoopCamera camera;
+    private final CoopCarry carries = new CoopCarry(this);
+    public CoopCarry carries() { return carries; }
     private final CoopReturns returns;
     private final CoopSpareRings spare;
     private final PlayerInputState[] inputs;
@@ -45,6 +48,7 @@ public final class CoopRoster {
         // Keep the departing share in the team total without giving anyone
         // else their rings. Only the pilot's balance is implicit.
         if (!banks.isEmpty() && seat == pilot()) banks.get(seat).restore(banks.get(seat).getRings());
+        carries.drop(seat);
         departed |= 1 << seat;
         // Flight owns the outgoing body's control lock until it can transfer it.
         if (!members.isEmpty() && members.get(seat) == leader() && CoopLeadership.inFlight()) return;
@@ -214,6 +218,7 @@ public final class CoopRoster {
     public void sitOutFlight(AbstractPlayableSprite member) {
         int slot = slotOf(member);
         if (slot < 0 || member == leader()) throw new IllegalArgumentException("Expected a co-op wing");
+        carries.drop(slot);
         returns.retire(slot);
     }
 
@@ -233,6 +238,7 @@ public final class CoopRoster {
     }
 
     public void afterObjects(LevelManager level, com.openggf.camera.Camera view) {
+        carries.advance(level, view);
         returns.afterObjects(level, view);
     }
 
