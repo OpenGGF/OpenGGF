@@ -48,7 +48,8 @@ import java.util.Set;
  *
  * <p>{@code program} is run-length {@code frames:hexMask} pairs in {@code AbstractPlayableSprite}
  * input bits (UP 01, DOWN 02, LEFT 04, RIGHT 08, JUMP 10; Start is never part of a rail).
- * {@code engine}/{@code rom}/{@code rom-sha1} name what the program was validated against. The
+ * {@code engine}/{@code rom}/{@code rom-sha1} name what the program was validated against.
+ * Repeat {@code rom-sha1} for each edition verified with the same program. The
  * recording-derived format 1 rails were retired with the forward courses (2026-10-10).
  */
 public record Rail(String game, int zone, int act, String team, int validated, String engine, String rom,
@@ -59,10 +60,15 @@ public record Rail(String game, int zone, int act, String team, int validated, S
 
     /** The forward course's semantics. */
     public record Plan(String policy, String combat, String kind, String launch, int burst, Map<String, String> profile,
-                       String romSha1, int countdownRow, List<Stand> stands, Endpoint endpoint, String waypoints) {
+                       Set<String> romSha1s, int countdownRow, List<Stand> stands, Endpoint endpoint, String waypoints) {
         public Plan {
             profile = Map.copyOf(profile);
+            romSha1s = Set.copyOf(romSha1s);
             stands = List.copyOf(stands);
+        }
+
+        public boolean supportsRom(String sha1) {
+            return sha1 != null && romSha1s.contains(sha1.toUpperCase(java.util.Locale.ROOT));
         }
 
         /** The release row: the first row after the countdown. */
@@ -159,10 +165,11 @@ public record Rail(String game, int zone, int act, String team, int validated, S
 
     public static Rail parse(String text) {
         String game = null, team = "sonic", engine = "", rom = "";
-        String policy = null, combat = null, kind = null, launch = null, romSha1 = null, endpointKind = null, waypoints = null;
+        String policy = null, combat = null, kind = null, launch = null, endpointKind = null, waypoints = null;
         int format = -1, zone = -1, act = -1, validated = -1, countdown = -1, endpointRow = -1, burst = 0;
         Map<String, String> profile = new LinkedHashMap<>();
         List<Integer> frames = new ArrayList<>(), masks = new ArrayList<>();
+        Set<String> romSha1s = new HashSet<>();
         List<Stand> stands = new ArrayList<>();
         for (String raw : text.split("\n")) {
             String line = raw.strip();
@@ -191,7 +198,10 @@ public record Rail(String game, int zone, int act, String team, int validated, S
                 case "validated" -> validated = Integer.parseInt(value);
                 case "engine" -> engine = value;
                 case "rom" -> rom = value;
-                case "rom-sha1" -> romSha1 = value;
+                case "rom-sha1" -> {
+                    if (!value.matches("[0-9a-fA-F]{40}")) throw new IllegalArgumentException("Invalid rom-sha1");
+                    romSha1s.add(value.toUpperCase(java.util.Locale.ROOT));
+                }
                 case "waypoints" -> waypoints = value;
                 case "countdown" -> countdown = Integer.parseInt(value);
                 case "stand" -> {
@@ -233,7 +243,7 @@ public record Rail(String game, int zone, int act, String team, int validated, S
         if (launch.equals("held-run") ? !game.equals("s1") || burst <= 0 || burst > 0x600 : burst != 0) {
             throw new IllegalArgumentException("Invalid launch burst " + burst);
         }
-        if (romSha1 == null || romSha1.length() != 40) throw new IllegalArgumentException("A rail needs rom-sha1");
+        if (romSha1s.isEmpty()) throw new IllegalArgumentException("A rail needs rom-sha1");
         if (endpointKind == null || !Set.of("boss-arena", "act-end", "pre-handover").contains(endpointKind)) {
             throw new IllegalArgumentException("A rail needs a boss-arena, act-end or pre-handover endpoint");
         }
@@ -267,7 +277,7 @@ public record Rail(String game, int zone, int act, String team, int validated, S
             }
             previousEnd = stand.row() + stand.cleanup();
         }
-        Plan plan = new Plan(policy, combat, kind, launch, burst, profile, romSha1, countdown, stands,
+        Plan plan = new Plan(policy, combat, kind, launch, burst, profile, romSha1s, countdown, stands,
                 new Endpoint(endpointKind, endpointRow), waypoints);
         return new Rail(game, zone, act, team, validated, engine, rom, runFrames, runMasks, plan);
     }

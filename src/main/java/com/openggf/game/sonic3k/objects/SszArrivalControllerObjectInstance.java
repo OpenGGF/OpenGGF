@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.rewind.identity.ObjectRefId;
@@ -186,6 +187,7 @@ public final class SszArrivalControllerObjectInstance extends AbstractObjectInst
                     (cameraY + PLAYER_Y_ABOVE_CAMERA) & 0xFFFF);
             // object_control = 3: bits 0-6 without bit 7, and bit 1 suppresses Animate_Sonic,
             // so the cleared anim and mapping_frame survive the ride up.
+            CutsceneControl.takingMovement(sprite);
             ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(sprite);
             ownedPlayer = sprite;
             sprite.setObjectMappingFrameControl(true);
@@ -218,6 +220,7 @@ public final class SszArrivalControllerObjectInstance extends AbstractObjectInst
 
     /** {@code loc_57CD2}'s zero-counter path through {@code loc_57D3C}. */
     private void release(AbstractPlayableSprite sprite) {
+        CutsceneControl.takingMovement(sprite);
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(sprite);
         sprite.setObjectMappingFrameControl(false);
         sprite.setAnimationId(Sonic3kAnimationIds.ROLL);

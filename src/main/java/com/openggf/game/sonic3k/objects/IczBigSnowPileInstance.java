@@ -88,7 +88,7 @@ public final class IczBigSnowPileInstance extends AbstractObjectInstance
 
     @Override
     public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-        if (!(ctx.objectServices().levelEventProvider() instanceof Sonic3kLevelEventManager manager)) {
+        if (!(ctx.levelEventManager() instanceof Sonic3kLevelEventManager manager)) {
             return null;
         }
         Sonic3kICZEvents liveEvents = manager.getIczEvents();

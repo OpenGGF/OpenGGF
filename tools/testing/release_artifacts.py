@@ -83,6 +83,8 @@ def native_program(path):
         with tarfile.open(path, 'r:gz') as archive:
             return archive.extractfile('OpenGGF/OpenGGF').read()
     with zipfile.ZipFile(path) as archive:
+        if path.name == 'OpenGGF-linux-arm64.zip':
+            return archive.read('OpenGGF/OpenGGF')
         return archive.read('OpenGGF/OpenGGF.exe' if 'windows' in path.name else 'OpenGGF.app/Contents/MacOS/OpenGGF.bin')
 
 
@@ -115,7 +117,7 @@ def check_identity(path, version, commit, root):
             check_native_text(path, program, name, accepted)
 
 
-def release_files(root, macos, version, commit):
+def release_files(root, macos, version, commit, *, linux_arm64=False):
     policy = dict(line.split('=', 1) for line in
                   (root / 'mod-api-release-policy.properties').read_text().splitlines()
                   if '=' in line and not line.startswith('#'))
@@ -123,6 +125,8 @@ def release_files(root, macos, version, commit):
         raise ValueError('Unknown Mod API release status')
     artifacts = root / 'artifacts'
     packages = [('windows', 'windows.zip', 'OpenGGF/')]
+    if linux_arm64:
+        packages.append(('linux-arm64', 'linux-arm64.zip', 'OpenGGF/'))
     if macos:
         packages.append(('macos', 'macos.zip', ''))
     packages.extend([('linux', 'linux.tar.gz', 'OpenGGF/'),
@@ -151,7 +155,10 @@ def release_files(root, macos, version, commit):
 if __name__ == '__main__':
     if os.environ['MACOS_OUTCOME'] != 'success':
         print('::warning ::Publishing without a macOS package.', file=sys.stderr)
+    arm = os.environ.get('LINUX_ARM64_OUTCOME') == 'success'
+    if not arm:
+        print('::warning ::Publishing without a Linux ARM64 package.', file=sys.stderr)
     files = release_files(Path('.'), os.environ['MACOS_OUTCOME'] == 'success',
-                          os.environ['VERSION'], os.environ['GITHUB_SHA'])
+                          os.environ['VERSION'], os.environ['GITHUB_SHA'], linux_arm64=arm)
     with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
         print('list<<EOF', *files, 'EOF', sep='\n', file=output)

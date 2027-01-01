@@ -10,6 +10,7 @@
   "title.banner": "PUTT PUTT PARADISE",
   "title.subtitle": "SONIC 2 迷你高爾夫",
   "menu.controls.keyboard": "方向鍵 / 滑鼠  ENTER 選擇  ESC 返回",
+  "menu.controls.touch": "點按選擇",
   "menu.controls.gamepad": "{directions}  {confirm} 選擇  {back} 返回",
   "menu.modes.heading": "完整 EMERALD HILL 第 1 + 2 幕",
   "menu.modes.tagline": "推桿。切桿。滾向終點。",
@@ -1378,6 +1379,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "5d97e4cb39f261f60e27b6e28225701db39422e7795874db00408b55e2f97936",
+      "reviewed": false
+    }
+  },
+  "@menu.controls.touch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b400751812f9dee022fc95354c78b483a40a31067ab38c1f4c757d2683153f83",
       "reviewed": false
     }
   }

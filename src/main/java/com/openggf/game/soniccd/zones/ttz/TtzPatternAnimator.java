@@ -4,10 +4,9 @@ import com.openggf.camera.Camera;
 import com.openggf.game.GameServices;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
-import com.openggf.graphics.GraphicsManager;
+import com.openggf.game.soniccd.zones.CdScriptedTiles;
 import com.openggf.level.Level;
 import com.openggf.level.Pattern;
-import com.openggf.level.animation.AnimatedPatternManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,9 +30,9 @@ import java.util.List;
  *
  * <p>Shipped {@code FixBugs = 0}: timers and steps start at 0, so each script fires on its first call and
  * shows its step 1 first. The native DMA is queued and lands in VRAM the same V-blank; here the pattern
- * changes at the call. Rewind of the timers is not registered yet.
+ * changes at the call.
  */
-final class TtzPatternAnimator implements AnimatedPatternManager {
+final class TtzPatternAnimator extends CdScriptedTiles {
     private static final int LIMIT_X = 0x280;            // cmpi.w #$280,scroll_fg_x (:7)
     private static final int LIMIT_Y = 0x160;            // cmpi.w #$160,scroll_fg_y (:9)
     private static final int FRAME_TILES = 16;           // 128 longs = 512 bytes (:14, :18 length $0100 words)
@@ -41,14 +40,11 @@ final class TtzPatternAnimator implements AnimatedPatternManager {
 
     private record Script(int[] delays, int[] frames, int[] sources, int destinationTile) { }
 
-    private final Level level;
     private final CdStageImage image;
     private final List<Script> scripts = new ArrayList<>();
-    private final byte[] timers = new byte[3];
-    private final byte[] steps = new byte[3];
 
     TtzPatternAnimator(CdStagePayload payload, Level level, CdStageImage image) {
-        this.level = level;
+        super(level, 3);
         this.image = image;
         for (TtzCatalogue.Row row : TtzCatalogue.rows(payload, "anim")) {
             scripts.add(readScript(image, row.a(), row.b() / Pattern.PATTERN_SIZE_IN_ROM));
@@ -56,6 +52,7 @@ final class TtzPatternAnimator implements AnimatedPatternManager {
         int required = 0;
         for (Script script : scripts) required = Math.max(required, script.destinationTile() + FRAME_TILES);
         if (required > 0) level.ensurePatternCapacity(required);
+        for (Script script : scripts) addWindow(script.destinationTile(), FRAME_TILES);
     }
 
     static boolean hasAnimation(CdStagePayload payload) {
@@ -88,7 +85,6 @@ final class TtzPatternAnimator implements AnimatedPatternManager {
         int x = camera == null ? 0 : camera.getX() & 0xFFFF;
         int y = camera == null ? 0 : camera.getY() & 0xFFFF;
         if (x >= LIMIT_X || y >= LIMIT_Y) return;                  // :7-10 bcc.w locret
-        GraphicsManager graphics = GameServices.graphics();
         for (int slot = 0; slot < scripts.size(); slot++) {
             Script script = scripts.get(slot);
             timers[slot]--;                                        // subq.b #1,(a2)
@@ -97,20 +93,13 @@ final class TtzPatternAnimator implements AnimatedPatternManager {
             if (step >= script.delays().length) step = 0;          // cmp.b (a1),d0 ; bcs.s
             steps[slot] = (byte) step;
             timers[slot] = (byte) script.delays()[step];           // move.b 2(a1,d0.w),(a2)
-            copyFrame(graphics, script, script.sources()[script.frames()[step]]);
+            publish(slot);
         }
     }
 
-    private void copyFrame(GraphicsManager graphics, Script script, int source) {
-        byte[] data = image.slice(source, FRAME_BYTES);
-        boolean upload = graphics != null && graphics.isGlInitialized();
-        for (int tile = 0; tile < FRAME_TILES; tile++) {
-            int index = script.destinationTile() + tile;
-            if (index >= level.getPatternCount()) break;
-            Pattern pattern = level.getPattern(index);
-            pattern.fromSegaFormat(java.util.Arrays.copyOfRange(data, tile * Pattern.PATTERN_SIZE_IN_ROM,
-                    (tile + 1) * Pattern.PATTERN_SIZE_IN_ROM));
-            if (upload) graphics.updatePatternTexture(pattern, index);
-        }
+    @Override
+    protected byte[] frameData(int slot, int step) {
+        Script script = scripts.get(slot);
+        return image.slice(script.sources()[script.frames()[step]], FRAME_BYTES);
     }
 }

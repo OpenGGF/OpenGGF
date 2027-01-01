@@ -926,6 +926,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void resetState() {
+                controller.cutsceneControl = 0;
                 controller.clearCarryAndReleaseMain();
                 nativeSpeedWords.forget();
                 this.shield = false;
@@ -3355,12 +3356,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
         /**
          * Applies instant death from OOZ oil suffocation.
-         * ROM: JmpTo3_KillCharacter (s2.asm:49694) - standard instant kill, NOT the
-         * water drowning pre-death sequence. Uses DROWN sound.
+         * Obj07_SuffocateCharacter (s2.asm:50205-50211) passes the oil object to
+         * KillCharacter (s2.asm:85671-85688), which selects the ordinary hurt sound.
          */
         @EngineOnly
         public boolean applyOilSuffocateDeath() {
-                return applyDeath(DamageCause.DROWN);
+                return applyDeath(DamageCause.NORMAL);
         }
 
         @EngineOnly
@@ -3434,10 +3435,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         private GameSound resolveDamageSound(DamageCause cause) {
                 return switch (cause) {
                         case SPIKE -> GameSound.HURT_SPIKE;
-                        case DROWN, TIME_OVER -> GameSound.DROWN; // Time over usually uses Drown or specific logic,
-                                                                  // checking s2 asm... usually it's just game over
-                                                                  // music. but for damage sound?
-                        case PIT -> GameSound.HURT;
+                        case DROWN -> GameSound.DROWN;
+                        // Time over calls the ordinary kill routine, e.g. loc_40E84 (s2.asm:87952-87956).
                         default -> GameSound.HURT;
                 };
         }
@@ -3555,7 +3554,11 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         /** The sprite owns its lock; only {@code copyLocked} freezes the native hardware-to-logical copy. */
-        void writeControlLocked(boolean locked, boolean copyLocked) { controlLocked = locked; controller.restoreControllerCopyLock(copyLocked); }
+        void writeControlLocked(boolean locked, boolean copyLocked) {
+                controlLocked = locked;
+                if (!locked) controller.cutsceneControl &= ~CutsceneControl.INPUT;
+                controller.restoreControllerCopyLock(copyLocked);
+        }
 
         public void setControlLocked(boolean controlLocked) { writeControlLocked(controlLocked, false); }
 
@@ -3654,10 +3657,16 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         this.deferredObjectControlRelease = false;
                         this.objectControlSuppressesMovement = true;
                 } else {
-                        controller.setObjectControlledSolidContactOwner(null);
-                        this.objectControlAllowsCpu = false;
-                        this.objectControlSuppressesMovement = false;
+                        clearObjectControl();
                 }
+        }
+
+        private void clearObjectControl() {
+                objectControlled = false;
+                objectControlAllowsCpu = false;
+                objectControlSuppressesMovement = false;
+                controller.cutsceneControl &= ~CutsceneControl.OBJECT;
+                controller.setObjectControlledSolidContactOwner(null);
         }
 
         /** Identifies the most recent object-control acquisition or replacement. */
@@ -3899,10 +3908,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         @EngineOnly
         public void releaseFromObjectControl(int frameCounter) {
-                this.objectControlled = false;
-                this.objectControlAllowsCpu = false;
-                this.objectControlSuppressesMovement = false;
-                controller.setObjectControlledSolidContactOwner(null);
+                clearObjectControl();
                 this.objectControlReleasedFrame = frameCounter;
         }
 
@@ -4646,10 +4652,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 writeControlLocked(false, false);
                 pinballMode = false;
                 pinballSpeedLock = false;
-                objectControlled = false;
-                objectControlAllowsCpu = false;
-                objectControlSuppressesMovement = false;
-                controller.setObjectControlledSolidContactOwner(null);
+                clearObjectControl();
                 onObject = false;           // Clear "standing on object" flag
                 LatchedSolidContactSupport.bind(this, 0, null);
                 stickToConvex = false;      // Clear slope adhesion flag (set by slope-mode launches)
@@ -5582,10 +5585,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         @EngineOnly
         public void endOfTick() {
                 if (deferredObjectControlRelease) {
-                        objectControlled = false;
-                        objectControlAllowsCpu = false;
-                        objectControlSuppressesMovement = false;
-                        controller.setObjectControlledSolidContactOwner(null);
+                        clearObjectControl();
                         deferredObjectControlRelease = false;
                 }
                 suppressNextGravityStep = false;

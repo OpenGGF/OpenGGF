@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.PhysicsProfile;
@@ -815,6 +816,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         // KiS2 ObjB2_Wait_Leader_position (docs/kis2disasm/s2.asm:82300-82319)
         // locks and clears input on approach, then waits for the player to land.
         if (wfzTornadoUsesKnucklesExit && player.getCentreY() >= KNUCKLES_WFZ_LOCK_Y) {
+            CutsceneControl.takingInput(player);
             applyTeamScriptInput(player, 0, true);
             player.clearLogicalInputState();
         }
@@ -823,6 +825,7 @@ public class TornadoObjectInstance extends AbstractObjectInstance
         }
 
         if (!wfzTornadoUsesKnucklesExit) {
+            CutsceneControl.takingInput(player);
             applyTeamScriptInput(player, 0, true);
         }
         leaderWaitCounter++;

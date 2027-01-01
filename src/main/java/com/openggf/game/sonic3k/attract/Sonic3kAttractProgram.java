@@ -44,7 +44,7 @@ public final class Sonic3kAttractProgram implements TitleAttractDemo {
     public static Sonic3kAttractProgram forCartridge(RomByteReader rom, Sonic3kSpecialStageProvider specialStage) {
         if (rom.size() != 0x200000 && rom.size() != 0x400000) return null;
         RomIdentity id = rom.size() == 0x200000 ? RomIdentity.SK : RomIdentity.S3K;
-        if (RomIdentityTable.verify(id, RomFingerprint.of(rom.slice(0, rom.size()))).isEmpty()) return null;
+        if (RomIdentityTable.verify(id, RomFingerprint.fromReader(rom)).isEmpty()) return null;
         return new Sonic3kAttractProgram(rom, id == RomIdentity.SK, specialStage);
     }
 

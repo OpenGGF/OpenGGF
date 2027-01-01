@@ -38,6 +38,13 @@ final class CdLevelDebugPlacement implements LevelDebugPlacementProvider {
     // loc_209902 (objects/hud_points.asm:210-214) does the same.
     @Override public boolean freezesLevelTimer() { return true; }
 
+    @Override public boolean canArmWithA(LevelDebugPlacement placement) { return false; }
+
+    @Override
+    public boolean allowsPlacement(LevelManager level) {
+        return !scenes.timeAttackMode() && level.getCurrentLevel() instanceof CdLevel cd && cd.demo() == null;
+    }
+
     @Override
     public void onLevelLoad(LevelDebugPlacement placement, PlayerInputState input) {
         if (placement.isCheatUnlocked()) placement.enableCheat();
@@ -47,8 +54,7 @@ final class CdLevelDebugPlacement implements LevelDebugPlacementProvider {
     public boolean canEnter(LevelManager level, AbstractPlayableSprite player,
                             PlayerInputState input, boolean cheatEnabled) {
         // ObjSonic (Level/_Objects/Sonic/Main.asm:56-74) and ObjSonic_Main (Level/_Objects/Sonic/Main.asm:285-299).
-        return cheatEnabled && !scenes.timeAttackMode() && !player.isHurt() && !player.getDead()
-                && level.getCurrentLevel() instanceof CdLevel cd && cd.demo() == null
+        return cheatEnabled && allowsPlacement(level) && !player.isHurt() && !player.getDead()
                 && (input.actionPressedMask() & ACTION_B) != 0;
     }
 

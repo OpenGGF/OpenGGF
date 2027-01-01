@@ -34,6 +34,8 @@ import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -46,6 +48,7 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_RIGHT;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_JUMP;
 import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_DOWN;
+import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -220,11 +223,12 @@ class TestHostedCartridgeHandoff {
         }
     }
 
-    @Test
-    void detachedRunCycleCanAdvanceAndReseedWithoutMovingOrAnimatingTheLivePlayer() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"sonic", "tails"})
+    void detachedRunCycleTracksTheRunnerWithoutChangingTheLivePlayer(String character) throws Exception {
         var rom = RomTestUtils.ensureSonic2RomAvailable();
         assumeTrue(PresentationOffscreenTestContext.requested() && rom != null);
-        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        var settings = new GameplayCaptureSession.Settings(320, character, "", "off", null, null, null);
         try (var session = new GameplayCaptureSession(settings)) {
             session.boot(rom.toPath(), 0, 0, settings);
             var player = session.player();
@@ -246,6 +250,22 @@ class TestHostedCartridgeHandoff {
             assertEquals(initial.mappingFrame(), copy.mappingFrame());
             assertEquals(initial, PlayableSpriteInternalAccess.captureGhostPresentation(player));
             assertArrayEquals(image.pixels(), session.render().pixels(), "live art after detached animation");
+
+            // Stop after seeding a running stride. The copy has no movement routine
+            // to write Duck, Look Up or Spin Dash for it.
+            for (int i = 0; i < 120 && player.getGSpeed() != 0; i++) {
+                step(session, player.getGSpeed() > 0 ? INPUT_LEFT : 0);
+                copy.advanceFrom(player, GameServices.level().getFrameCounter());
+            }
+            assertEquals(0, player.getGSpeed());
+            for (int input : new int[]{0, INPUT_UP, INPUT_DOWN, INPUT_DOWN | INPUT_JUMP}) {
+                for (int i = 0; i < 12; i++) {
+                    step(session, input);
+                    copy.advanceFrom(player, GameServices.level().getFrameCounter());
+                }
+                assertEquals(player.getMappingFrame(), copy.mappingFrame(), "outgoing pose for input " + input);
+            }
+            assertTrue(player.getSpindash());
         }
     }
 

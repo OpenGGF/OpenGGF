@@ -10,6 +10,7 @@
   "title.banner": "PUTT PUTT PARADISE",
   "title.subtitle": "SONIC 2 미니 골프",
   "menu.controls.keyboard": "방향키 / 마우스  ENTER 선택  ESC 뒤로",
+  "menu.controls.touch": "탭하여 선택",
   "menu.controls.gamepad": "{directions}  {confirm} 선택  {back} 뒤로",
   "menu.modes.heading": "EMERALD HILL 액트 1 + 2 전체",
   "menu.modes.tagline": "퍼트. 칩 샷. 골까지 굴려라.",
@@ -1378,6 +1379,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "5d97e4cb39f261f60e27b6e28225701db39422e7795874db00408b55e2f97936",
+      "reviewed": false
+    }
+  },
+  "@menu.controls.touch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b400751812f9dee022fc95354c78b483a40a31067ab38c1f4c757d2683153f83",
       "reviewed": false
     }
   }

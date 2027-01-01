@@ -1,12 +1,15 @@
 package com.openggf.game.playback;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.UiLanguageSettings;
 import com.openggf.graphics.PixelFont;
 import com.openggf.i18n.UiMessages;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.catalog.TraceEntry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,25 +21,29 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestPlaybackLocalizedFacts {
     @AfterEach void restoreLanguage() { UiMessages.selectLanguage("en"); }
 
-    @Test void specialStageSummaryAndDetailsUseMetadataInEveryDirection() throws Exception {
+    @Test void filteredSummaryAndDetailsFollowSavedLanguageChanges(@TempDir Path directory) throws Exception {
         var metadata = new ObjectMapper().readValue("""
                 {"game":"s2","trace_profile":"s2_special_stage","special_stage_index":2}
                 """, TraceMetadata.class);
         var trace = new TraceEntry(Path.of("traces/stage"), "s2", 98, 97, 100, 0, 0,
                 null, Path.of("movie.bk2"), metadata);
         assertEquals("S2 SPECIAL STAGE 3", trace.displayLabel());
+        var config = SonicConfigurationService.createStandalone(directory);
+        var entry = new PlaybackEntry.Trace(trace);
+        var drawn = new ArrayList<String>();
+        var browser = new PlaybackBrowser(new PlaybackLibrary(List.of(entry), List.of()), "s2",
+                PlaybackBrowser.Filter.TRACES, false, capture(drawn),
+                new PlaybackLauncher((ignored, options) -> fail("read-only rendering"),
+                        ignored -> fail("read-only rendering"), () -> false, () -> false));
         for (String language : List.of("fr", "ja", "ar")) {
-            UiMessages.selectLanguage(language);
+            UiLanguageSettings.save(config, language);
             String expected = UiMessages.text("menu.playback.special_stage", Map.of("stage", 3));
             assertNotEquals("Special stage 3", expected, "the test needs a translated stage label");
-            var entry = new PlaybackEntry.Trace(trace);
             assertTrue(entry.details().stream().anyMatch(fact -> fact.value().contains(expected)), language);
-            var drawn = new ArrayList<String>();
-            var browser = new PlaybackBrowser(new PlaybackLibrary(List.of(entry), List.of()), "s2",
-                    PlaybackBrowser.Filter.ALL, false, capture(drawn),
-                    new PlaybackLauncher((ignored, options) -> fail("read-only rendering"),
-                            ignored -> fail("read-only rendering"), () -> false, () -> false));
+            drawn.clear();
             browser.render();
+            assertSame(entry, browser.selectedEntry());
+            assertTrue(drawn.contains(UiMessages.text("menu.playbackbrowser.rom_traces")), language);
             assertTrue(drawn.stream().anyMatch(line -> line.contains(expected)), () -> language + ": " + drawn);
         }
     }

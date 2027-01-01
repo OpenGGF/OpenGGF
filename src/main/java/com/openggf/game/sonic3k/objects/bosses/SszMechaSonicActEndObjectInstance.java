@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -152,6 +153,7 @@ public final class SszMechaSonicActEndObjectInstance extends AbstractObjectInsta
     }
 
     private void setEndingPose(AbstractPlayableSprite sprite) {
+        CutsceneControl.takingMovement(sprite);
         ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(sprite));
         sprite.setAnimationId(Sonic3kAnimationIds.VICTORY);
         sprite.setSpindash(false);

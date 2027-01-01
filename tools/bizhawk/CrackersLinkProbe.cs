@@ -29,7 +29,7 @@ internal static class CrackersLinkProbe
         bool chaotix = route == "chaotix" || island;
         bool basic = route == "techno-tower" || route == "speed-slider" || route == "opposed";
         bool extended = route == "pass" || route == "return" || route == "charge"
-            || route == "solo" || route == "climb" || route == "spikes" || route == "jump"
+            || route == "solo" || route == "climb" || Spikes(route) || route == "jump"
             || Slider(route);
         bool valid = steps ? basic || extended || chaotix : pictures ? chaotix :
             (basic || (chaotix && !island)) &&
@@ -38,7 +38,7 @@ internal static class CrackersLinkProbe
             throw new ArgumentException("Expected techno-tower, opposed, speed-slider or chaotix [new file]. " +
                 "Use chaotix --steps or --sprites with a new file for the five demos, or chaotix-island for the path switch. " +
                 "Use chaotix-island --play <route> <new file> for controller replay through the island. " +
-                "Crackers also accepts <route> --steps <new file>, including pass, return, charge, solo, climb, spikes, jump, speed-jump, speed-cross, speed-steep, speed-return and speed-top. " +
+                "Crackers also accepts <route> --steps <new file>, including pass, return, charge, solo, climb, spikes, spikes-pair, spikes-return, jump, speed-jump, speed-cross, speed-steep, speed-return and speed-top. " +
                 "Use --screens <checks> with the output of CrackersScreens.java.");
         byte[] rom = new BinaryReader(Console.OpenStandardInput()).ReadBytes(chaotix ? 0x300001 : 0x100001);
         string hash = Hash(rom);
@@ -78,6 +78,9 @@ internal static class CrackersLinkProbe
     internal static TextWriter OpenOutput(string path) =>
         path == null ? null : new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write));
 
+    private static bool Spikes(string route) =>
+        route == "spikes" || route == "spikes-pair" || route == "spikes-return";
+
     private static bool Slider(string route) =>
         route == "speed-slider" || route == "speed-jump" || route == "speed-cross"
         || route == "speed-steep" || route == "speed-return" || route == "speed-top";
@@ -90,6 +93,8 @@ internal static class CrackersLinkProbe
         {
             case "return": return 780;
             case "spikes": return 314 + 2070; // Same approach, release both pads after the throws.
+            case "spikes-pair":
+            case "spikes-return": return 314 + 2480; // Let all three bursts expire.
             case "climb": return 314 + 2812; // First summit check.
             case "pass":
             case "charge":
@@ -155,9 +160,18 @@ internal static class CrackersLinkProbe
         if (route != "solo" && input == 81) pad.Set("P1 Down", true); // 2P
         if (input == 88 || input == 245 || input == 246) pad.Set("P1 Start", true);
         if (input < 110) return;
-        if (route == "climb" || route == "spikes")
+        if (route == "climb" || Spikes(route))
         {
-            if (route == "climb" || input < 314 + 1573) Climb(pad, input - 314);
+            int run = input - 314;
+            if (route == "climb" || run < 1573) Climb(pad, run);
+            // Count displays from the start. A burst can take more than one.
+            else if (route == "spikes-pair" && run >= 1643) pad.Set("P2 Right", true);
+            else if (route == "spikes-return" && run >= 1739)
+            {
+                pad.Set("P1 Left", true);
+                pad.Set("P1 A", true);
+                pad.Set("P2 Left", true);
+            }
         }
         else if (route == "pass" && input >= 314)
         {

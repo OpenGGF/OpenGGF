@@ -905,14 +905,18 @@ public class MasterTitleScreen {
             var titles = CartridgeExtra.Title.values();
             if (row < titles.length) {
                 var title = titles[row];
-                cartridge = new CartridgeExtra(title, configService, cartridgeFiles, menuInput, cartridgePaths.get(title));
+                cartridge = new CartridgeExtra(title, configService, cartridgeFiles, menuInput,
+                        cartridgePaths.get(title), viewportWidth);
                 childInputPending = true;
                 return;
             }
             row -= titles.length;
         }
         if (setupGuideSession != null && row == 0) openSetupGuide(true);
-        else { licences = new MenuDetailsScreen(OpenSourceLicences.content()); childInputPending = true; }
+        else {
+            licences = new MenuDetailsScreen(OpenSourceLicences.content(), viewportWidth);
+            childInputPending = true;
+        }
     }
 
     MenuDetailsScreen licencesForTest() { return licences; }

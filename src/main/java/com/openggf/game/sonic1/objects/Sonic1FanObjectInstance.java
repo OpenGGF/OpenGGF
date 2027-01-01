@@ -5,12 +5,12 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.objects.ObjectVisualFacing.Basis;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.PlayableEntity;
 
 import com.openggf.debug.DebugColor;
@@ -128,8 +128,7 @@ public class Sonic1FanObjectInstance extends AbstractObjectInstance implements S
     }
 
     @Override
-    public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
+    public void update(int vIntRunCount, PlayableEntity player) {
         // Fan_Delay: handle cyclic on/off (unless always-on subtype)
         if (!alwaysOn) {
             // subq.w #1,fan_time(a0) — subtract 1 from time delay
@@ -156,9 +155,15 @@ public class Sonic1FanObjectInstance extends AbstractObjectInstance implements S
             return;
         }
 
-        // Fan is ON: apply wind if player is present
+        // Fan_Action runs the timer and animation once, even with several players in range.
         if (player != null) {
             applyWind(player);
+            for (PlayableEntity participant : services().playerQuery().playersFor(
+                    ObjectPlayerParticipationPolicy.MAIN_PLUS_ENGINE_SIDEKICKS_AS_NATIVE_P2_EXTENDED)) {
+                if (participant != player) {
+                    applyWind(participant);
+                }
+            }
         }
 
         // .animate: only runs when fan is ON
@@ -189,7 +194,7 @@ public class Sonic1FanObjectInstance extends AbstractObjectInstance implements S
      * 5. Calculate push strength based on distance (close = stronger)
      * 6. Scale down by >>4 and apply to player X position
      */
-    private void applyWind(AbstractPlayableSprite player) {
+    private void applyWind(PlayableEntity player) {
         int playerX = player.getCentreX();
         int fanX = getX();
 

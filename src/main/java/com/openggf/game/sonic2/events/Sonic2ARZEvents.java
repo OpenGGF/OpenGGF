@@ -15,15 +15,8 @@ import com.openggf.level.objects.ObjectSpawn;
  * Act 2: Boss arena - camera lock and boss spawn
  */
 public class Sonic2ARZEvents extends Sonic2ZoneEvents {
-    private Sonic2ARZBossInstance arzBoss;
 
     public Sonic2ARZEvents() {
-    }
-
-    @Override
-    public void init(int act) {
-        super.init(act);
-        arzBoss = null;
     }
 
     @Override
@@ -103,7 +96,6 @@ public class Sonic2ARZEvents extends Sonic2ZoneEvents {
         // ROM spawns obj89 with no specific coordinates - the object positions itself
         ObjectSpawn bossSpawn = new ObjectSpawn(
                 0x2AE0, 0x388, Sonic2ObjectIds.ARZ_BOSS, 0, 0, false, 0);
-        arzBoss = new Sonic2ARZBossInstance(bossSpawn);
-        spawnObject(arzBoss);
+        spawnObject(new Sonic2ARZBossInstance(bossSpawn));
     }
 }

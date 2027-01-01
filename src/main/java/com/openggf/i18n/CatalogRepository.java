@@ -4,6 +4,7 @@ import com.openggf.platform.HexBytes;
 import com.openggf.serialization.EngineMappers;
 
 import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -181,10 +182,20 @@ final class CatalogRepository {
     }
 
     private static CatalogRepository indexed(String base, InputStream index) throws IOException {
+        var names = decodeUtf8(index.readAllBytes()).lines()
+                .map(item -> item.strip().replace('\\', '/')).toList();
+        return openRawLazy(names, name -> readUrlJson(base, name));
+    }
+
+    @FunctionalInterface
+    private interface DocumentReader {
+        JsonNode read(String name) throws IOException;
+    }
+
+    private static CatalogRepository openRawLazy(List<String> names, DocumentReader reader) throws IOException {
         List<String> sourceNames = new ArrayList<>();
         Map<String, String> localePaths = new LinkedHashMap<>();
-        for (String item : decodeUtf8(index.readAllBytes()).lines().toList()) {
-            String name = item.strip().replace('\\', '/');
+        for (String name : names) {
             if (name.isEmpty()) continue;
             if (!(name.startsWith("source/") || name.startsWith("locales/")) || name.contains(".."))
                 throw new IOException("Invalid catalog index entry: " + name);
@@ -206,7 +217,7 @@ final class CatalogRepository {
         Map<String, Source> source = new LinkedHashMap<>();
         MessageDigest digest = sha256();
         for (String name : sourceNames) {
-            JsonNode document = readUrlJson(base, name);
+            JsonNode document = reader.read(name);
             addSourceDocument(name, document, source, digest);
         }
         if (source.isEmpty()) throw new IllegalArgumentException("No English source messages");
@@ -235,7 +246,7 @@ final class CatalogRepository {
                 if (pack == null) {
                     String path = frozenLocalePaths.get(tag);
                     if (path == null) throw new IllegalArgumentException("Missing fallback locale " + tag);
-                    JsonNode document = readUrlJson(base, path);
+                    JsonNode document = reader.read(path);
                     addPack(path, document, frozenSource, chain, localDigest);
                     pack = chain.get(tag);
                 }
@@ -257,7 +268,7 @@ final class CatalogRepository {
                 Collections.sort(sortedTags);
                 for (String tag : sortedTags) {
                     String path = frozenLocalePaths.get(tag);
-                    JsonNode document = readUrlJson(base, path);
+                    JsonNode document = reader.read(path);
                     options.add(summarizeLocaleDocument(path, document, frozenSource, localDigest));
                 }
                 return List.copyOf(options);
@@ -272,8 +283,27 @@ final class CatalogRepository {
         catch (java.io.FileNotFoundException | java.nio.file.NoSuchFileException missing) {
             throw new IOException("Missing catalog: " + name, missing);
         }
-        try (var reader = new BufferedReader(new InputStreamReader(opened, StandardCharsets.UTF_8.newDecoder()), 16384)) {
-            JsonNode node = JSON.readTree(reader);
+        try (var reader = new BufferedReader(new InputStreamReader(opened, StandardCharsets.UTF_8.newDecoder()), 16384);
+             var parser = JSON.createParser(reader)) {
+            return readObject(name, parser);
+        }
+    }
+
+    private static JsonNode readFileJson(Path root, String name) throws IOException {
+        // Resolve literal filenames here. A '%' or '#' in a source filename isn't URL syntax.
+        try (var reader = Files.newBufferedReader(root.resolve(name));
+             var parser = JSON.createParser(reader)) {
+            JsonNode node = readObject(name, parser);
+            // Jackson stops at the closing brace. Keep the old whole-file UTF-8 check even
+            // when trailing whitespace extends beyond the reader's last decoded buffer.
+            reader.skip(Long.MAX_VALUE);
+            return node;
+        }
+    }
+
+    private static JsonNode readObject(String name, JsonParser parser) throws IOException {
+        try {
+            JsonNode node = JSON.readTree(parser);
             if (node == null || !node.isObject()) {
                 throw new IllegalArgumentException("Catalog must be an object: " + name);
             }
@@ -291,12 +321,22 @@ final class CatalogRepository {
         return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
     }
 
-    /** IDE launches skip Maven's generate-resources step, so read the marked catalog tree directly. */
+    /**
+     * IDE launches skip Maven's index generation. Discover only names under the host marker.
+     * As with the generated index, malformed locale JSON fails on selection or listing.
+     * Selection and full audits also validate patterns and parent chains.
+     */
     private static CatalogRepository unindexedDirectory(java.net.URL marker) throws IOException {
         if (!"file".equals(marker.getProtocol()))
             throw new IOException("Missing generated i18n/" + RAW_INDEX + " or i18n/" + COMPACT_CATALOG + "; run Maven compile");
         try {
-            return directory(Path.of(marker.toURI()).getParent());
+            Path root = Path.of(marker.toURI()).getParent();
+            List<String> names;
+            try (var files = Files.walk(root)) {
+                names = files.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".arb"))
+                        .map(p -> root.relativize(p).toString().replace(java.io.File.separatorChar, '/')).toList();
+            }
+            return openRawLazy(names, name -> readFileJson(root, name));
         } catch (java.net.URISyntaxException e) { throw new IOException(e); }
     }
 

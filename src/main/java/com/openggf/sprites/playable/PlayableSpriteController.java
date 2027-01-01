@@ -32,6 +32,7 @@ public class PlayableSpriteController {
     @RewindDeferred(reason = "active carried solid contact needs stable object identity snapshot")
     private ObjectInstance objectControlledSolidContactOwner;
     private boolean controllerCopyLocked;
+    int cutsceneControl;
     private boolean springHandoffPending;
     private int springHandoffXVelocity;
     private int springHandoffYVelocity;

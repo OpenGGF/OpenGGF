@@ -1,6 +1,8 @@
 # Reviewed native frame-family lassos and neck anchors. Big Head polish, 2026-10-11.
 # MASKED frames enlarge only the selected source pixels; ball/appendage frames retain native art.
 fingerprint=f89886b911fb80fed72635a7a5528c569833ba609678be5aea3504d0b4be75dc
+# Sonic 2 appends upright grips. Only the original frames have reviewed masks.
+fingerprint=a95ef50d71c2da5a20bbea74b41288a1d66a1bb42e079a8303c51dc000d626ef
 00 EMPTY
 01 MASKED -2 -3 0,1 -17,-9;-15,-18;-13,-19;-9,-20;-2,-20;8,-18;9,-12;9,-8;7,-2;6,-1;-10,1;-15,1;-17,-6
 02 MASKED -2 -3 0,1 -15,-9;-13,-16;-11,-18;-9,-19;-1,-19;8,-17;9,-11;9,-3;8,-2;4,-1;-10,1;-13,1;-15,-5

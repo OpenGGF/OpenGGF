@@ -65,14 +65,16 @@ final class CartridgeExtra implements AutoCloseable {
     private CrackersConsole console;
     private Path selected;
     private boolean waitForRelease;
+    private int viewportWidth;
     private int texture;
     private Image display;
 
     CartridgeExtra(Title title, SonicConfigurationService config, PlatformHost.CartridgeFiles files,
-                   InputHandler input, Path previous) {
+                   InputHandler input, Path previous, int viewportWidth) {
         this.title = title;
         controls = input == null ? null : new ThreeButtonControls(input);
         this.config = config;
+        this.viewportWidth = viewportWidth;
         this.files = files;
         selected = previous;
         expansion = DisplayColorExpansion.parse(config.getString(DISPLAY_COLOR_EXPANSION));
@@ -105,7 +107,7 @@ final class CartridgeExtra implements AutoCloseable {
         String how = title == Title.CHAOTIX ? UiMessages.text("menu.chaotix.how") : UiMessages.text("menu.crackers.how");
         return new MenuDetailsScreen(new Content(title.label(), intro, how, Tone.INFO,
                 List.of(new Section(UiMessages.text("menu.crackers.controls"), rows, false)),
-                "", actions, formats()));
+                "", actions, formats()), viewportWidth);
     }
 
     private void control(List<Row> rows, InputHandler input, ButtonPrompts.Button button, String action) {
@@ -205,10 +207,11 @@ final class CartridgeExtra implements AutoCloseable {
         String retry = title == Title.CHAOTIX ? UiMessages.text("menu.chaotix.retry") : UiMessages.text("menu.crackers.retry");
         details = new MenuDetailsScreen(new Content(title.label(), failureTitle, retry, Tone.ERROR,
                 List.of(new Section("", List.of(reason), false)), "",
-                List.of(new Action(UiMessages.text("menu.crackers.choose"), this::browse, true)), ""));
+                List.of(new Action(UiMessages.text("menu.crackers.choose"), this::browse, true)), ""), viewportWidth);
     }
 
     void drawMenu(PixelFont font, int width, InputHandler input) {
+        viewportWidth = width;
         if (loading != null) {
             MenuChrome.page(font, width, title.label(), "",
                     UiMessages.text("menu.rom.checking_rom"));

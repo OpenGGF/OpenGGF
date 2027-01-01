@@ -162,7 +162,7 @@ final class S3kPatternModuleTransfer implements NativeKosModuleTransfer,
         pendingDma.clear(); pendingDma.addAll(state.pendingDma());
         automaticClaims.clear(); automaticClaims.addAll(state.automaticClaims());
     }
-    void clearForNewGame() {
+    void clearForLevelEntry() {
         if (physical != null) physical.clear(); // Also clears the bound transfer.
         else clear();
     }

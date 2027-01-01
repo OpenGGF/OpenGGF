@@ -6,8 +6,7 @@ import com.openggf.game.rewind.RewindTransient;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
-import com.openggf.level.objects.ObjectInstance;
-import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.RewindRecreateObjectLinks;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.ObjectSpawn;
@@ -209,6 +208,12 @@ public final class StarPointerBadnikInstance extends AbstractS3kBadnikInstance i
         private int breakIndex;
         private int breakTimer = BREAK_DELAY;
 
+        // The rewind codec constructs its probe before resolving any parent link.
+        private OrbitingPointInstance(ObjectSpawn spawn) {
+            super(spawn, "StarPointerPoint");
+            this.parent = null;
+        }
+
         OrbitingPointInstance(ObjectSpawn ownerSpawn, StarPointerBadnikInstance parent, int index) {
             super(ownerSpawn, "StarPointerPoint");
             this.parent = parent;
@@ -225,38 +230,13 @@ public final class StarPointerBadnikInstance extends AbstractS3kBadnikInstance i
 
         @Override
         public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-            if (ctx == null || ctx.spawn() == null || ctx.objectServices() == null) {
-                return null;
-            }
-            StarPointerBadnikInstance liveParent =
-                    findNearestLiveParentForRewind(ctx.objectServices().objectManager(), ctx.spawn());
-            if (liveParent == null) {
-                return null;
-            }
-            return new OrbitingPointInstance(ctx.spawn(), liveParent, 0);
-        }
-
-        private static StarPointerBadnikInstance findNearestLiveParentForRewind(
-                ObjectManager objectManager,
-                ObjectSpawn spawn) {
-            if (objectManager == null || spawn == null) {
-                return null;
-            }
-            StarPointerBadnikInstance best = null;
-            long bestDistance = Long.MAX_VALUE;
-            for (ObjectInstance instance : objectManager.getActiveObjects()) {
-                if (!(instance instanceof StarPointerBadnikInstance parent) || parent.isDestroyed()) {
-                    continue;
-                }
-                long dx = parent.getX() - spawn.x();
-                long dy = parent.getY() - spawn.y();
-                long distance = dx * dx + dy * dy;
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    best = parent;
-                }
-            }
-            return best;
+            if (ctx == null || ctx.spawn() == null) return null;
+            // loc_8BF4C (sonic3k.asm:190957-190963) and loc_8BF74 (sonic3k.asm:190972-190975) run independently
+            // after launch or deflection. Restore motion and break timers in phase two.
+            var owner = ctx.hasKnownConstructionFamily() ? ctx.capturedParent(StarPointerBadnikInstance.class)
+                    : RewindRecreateObjectLinks.nearestObject(ctx, StarPointerBadnikInstance.class, true).orElse(null);
+            return owner == null ? new OrbitingPointInstance(ctx.spawn())
+                    : new OrbitingPointInstance(ctx.spawn(), owner, 0);
         }
 
         @Override
@@ -281,6 +261,11 @@ public final class StarPointerBadnikInstance extends AbstractS3kBadnikInstance i
                 return;
             }
 
+            if (parent == null) {
+                touchListPublishedThisFrame = false;
+                com.openggf.level.objects.ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
             if ((vIntRunCount & 1) == 0) {
                 angle = parent.isFacingRight() ? (angle + 1) & 0xFF : (angle - 1) & 0xFF;
                 if (angle == 0 && parent.shouldReleaseChildren()) {

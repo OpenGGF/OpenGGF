@@ -4,18 +4,27 @@ import java.util.Arrays;
 
 /** Pure rasterizer for the engine's prepared tile values and native foreground priority mask. */
 public final class SceneCompositor {
-    private SceneCompositor() { }
+    private byte[] priorities;
+
+    SceneCompositor() { }
 
     public static SceneImage compose(ScenePresentationFrame frame, RomSceneArtCatalog art, int offsetX, int offsetY) {
+        return new SceneImage(frame.width(), frame.height(), new SceneCompositor().render(frame, art, offsetX, offsetY));
+    }
+
+    // Each picture owns its pixels. Only the priority mask is scratch.
+    int[] render(ScenePresentationFrame frame, RomSceneArtCatalog art, int offsetX, int offsetY) {
         if (offsetX < -32_768 || offsetX > 32_768 || offsetY < -32_768 || offsetY > 32_768) {
             throw new IllegalArgumentException("Survey offset exceeds limits");
         }
         // Surveying can bring previously offscreen geometry into view; re-admit
         // its actual clipped work before allocating or resolving any art.
         SceneRasterWork.requireBudget(frame.width(), frame.height(), frame.tiles(), frame.primitives(), offsetX, offsetY);
-        int[] pixels = new int[frame.width() * frame.height()];
+        int size = frame.width() * frame.height();
+        int[] pixels = new int[size];
+        if (priorities == null || priorities.length != size) priorities = new byte[size];
         Arrays.fill(pixels, frame.backdropArgb());
-        int[] priorities = new int[pixels.length]; Arrays.fill(priorities, -1);
+        Arrays.fill(priorities, (byte) -1);
         int[] palette = frame.paletteArgb();
         int primitive = 0;
         for (int index = 0; index <= frame.tiles().size(); index++) {
@@ -32,6 +41,27 @@ public final class SceneCompositor {
             if (startX >= endX || startY >= endY) continue;
             boolean terrain = tile.layer() == ScenePresentationFrame.Layer.BACKGROUND
                     || tile.layer() == ScenePresentationFrame.Layer.FOREGROUND;
+            if (terrain && tile.width() == 8 && tile.height() == 8 && tile.alpha() == 255) {
+                // One packed row per scanline, with no per-pixel rescaling or blending.
+                boolean mark = tile.layer() == ScenePresentationFrame.Layer.FOREGROUND && tile.priority();
+                int step = tile.hFlip() ? -4 : 4;
+                int firstX = startX - (int) left;
+                int first = 4 * (tile.hFlip() ? 7 - firstX : firstX);
+                for (int y = startY; y < endY; y++) {
+                    int py = y - (int) top;
+                    int row = RomSceneArtCatalog.row(pattern, tile.vFlip() ? 7 - py : py);
+                    if (row == 0) continue;
+                    int destination = y * frame.width() + startX;
+                    int shift = first;
+                    for (int x = startX; x < endX; x++, destination++, shift += step) {
+                        int color = (row >>> shift) & 15;
+                        if (color == 0) continue;
+                        pixels[destination] = palette[tile.palette() * 16 + color] | 0xFF000000;
+                        if (mark) priorities[destination] = (byte) (tile.palette() & 3);
+                    }
+                }
+                continue;
+            }
             for (int y = startY; y < endY; y++) {
                 int py = (int)((y - top) * 8 / tile.height()); if (tile.vFlip()) py = 7 - py;
                 for (int x = startX; x < endX; x++) {
@@ -43,12 +73,12 @@ public final class SceneCompositor {
                             && (tile.occlusionMask() & (1 << priorities[destination])) != 0) continue;
                     pixels[destination] = blend(pixels[destination], palette[tile.palette() * 16 + color], tile.alpha());
                     if (tile.layer() == ScenePresentationFrame.Layer.FOREGROUND && tile.priority()) {
-                        priorities[destination] = tile.palette() & 3;
+                        priorities[destination] = (byte) (tile.palette() & 3);
                     }
                 }
             }
         }
-        return new SceneImage(frame.width(), frame.height(), pixels);
+        return pixels;
     }
 
     private static void drawPrimitive(ScenePresentationFrame.Primitive primitive, int width, int height,

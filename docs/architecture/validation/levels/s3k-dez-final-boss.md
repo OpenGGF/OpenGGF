@@ -954,3 +954,33 @@ loc_6310 (sonic3k.asm:7788-7796). The first stage object pass follows
 at loc_6468 (sonic3k.asm:7880-7885).
 The same test covers both Doomsday choices and Hydrocity Act 1.
 It stops before the fight ends and leaves the separate route checks in place.
+
+## Boss explosion art
+
+The fingers, the core and the escape sequence all use the same renderer.
+`TestS3kBossExplosionArt` loads the final arena and checks that the renderer
+tracks the patterns at `$500` when loc_7FEC6 (sonic3k.asm:171146-171151)
+loads them. A separate capture checked visible bursts in normal play and
+Boss Rush at 320 and 400 pixels, including a rewind in normal play.
+
+## Escape ship
+
+`TestDezCoreExplosions` checks the final hit before and after a rewind
+for both Robotnik and Egg Robo. It checks when the ship can take damage,
+when it returns and when it leaves at the end. The width cases cover
+320, 352, 400, 528 and 800 pixels, including a published race at 800.
+See the [widescreen exception](../../../S3K_KNOWN_DISCREPANCIES.md#death-egg-escape-ship-on-widescreen).
+
+## Chest laser
+
+At the chest, loc_80058 (sonic3k.asm:171312-171322) sets the layout base to
+`$6C0` and the robot’s X to camera X minus `$40`. That gives a Plane A origin
+of `$700` at sub_5A76C (sonic3k.asm:120637-120656). The native picture ends
+at `$840`. Setup_TileColumnDraw (sonic3k.asm:102732-102746) wraps the
+destination at `$800` while Get_LevelChunkColumn (sonic3k.asm:102836-102850)
+still reads the next layout column. The four laser patterns therefore
+continue beyond the robot’s 512-pixel window.
+
+`TestDezFinalBeam` checks the tiles from the wrap to the right edge and
+the last dangerous and first safe positions at 320 and 800 pixels. See
+the [widescreen damage rule](../../../S3K_KNOWN_DISCREPANCIES.md#death-egg-chest-laser-on-widescreen).

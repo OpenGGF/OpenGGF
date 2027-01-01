@@ -2,16 +2,14 @@ package com.openggf.graphics;
 
 import static com.openggf.platform.gl.GL.*;
 
-/**
- * GPU pass for three scrolling slot windows. The supplied shader must use the
- * fullscreen gl_VertexID contract. Shader and texture ownership stays with the
- * caller; this pass owns its quad and cached bindings. Optional viewport-origin
- * uniforms preserve each fragment shader's existing coordinate convention.
- */
+/** Draws the three reels as a single window in the current logical picture. */
 public final class SlotWindowGpuPass {
+    public static final String VERTEX_SHADER = "shaders/shader_slot_window.vert";
+    public static final int WIDTH = 3 * 32;
+    public static final int HEIGHT = 32;
+
     private ShaderProgram shader;
     private final QuadRenderer quad = new QuadRenderer();
-    private final int[] viewportScratch = new int[4];
     private int locSlotFaceTexture = -1;
     private int locPalette = -1;
     private int locPortraitAtlas = -1;
@@ -24,17 +22,8 @@ public final class SlotWindowGpuPass {
     private int locSlotOffset0 = -1;
     private int locSlotOffset1 = -1;
     private int locSlotOffset2 = -1;
-    private int locScreenX = -1;
-    private int locScreenY = -1;
-    private int locScreenWidth = -1;
-    private int locScreenHeight = -1;
     private int locPaletteLine = -1;
-    private int locTotalPaletteLines = -1;
-    private int locViewportOffsetX = -1;
-    private int locViewportOffsetY = -1;
-    private int locViewportWidth = -1;
-    private int locViewportHeight = -1;
-
+    private int locWindowRect = -1;
 
     public void setShader(ShaderProgram shader) {
         this.shader = shader;
@@ -51,22 +40,13 @@ public final class SlotWindowGpuPass {
         resetUniformLocations();
     }
 
-    public void draw(int textureId, int paletteTextureId, int screenX, int screenY, float paletteLine,
-                               int face0, int face1, int face2,
-                               int nextFace0, int nextFace1, int nextFace2,
-                               float offset0, float offset1, float offset2) {
-        draw(textureId, paletteTextureId, screenX, screenY, paletteLine,
-                face0, face1, face2, nextFace0, nextFace1, nextFace2, offset0, offset1, offset2, false);
-    }
-
-    /** An explicit atlas flag keeps the existing single-channel native-texture contract. */
-    public void draw(int textureId, int paletteTextureId, int screenX, int screenY, float paletteLine,
+    public void draw(int textureId, int paletteTextureId, int screenX, int screenY,
+            int pictureWidth, int pictureHeight, float paletteLine,
             int face0, int face1, int face2, int nextFace0, int nextFace1, int nextFace2,
             float offset0, float offset1, float offset2, boolean portraitAtlas) {
-        // Get viewport dimensions to handle scaling
-        glGetIntegerv(GL_VIEWPORT, viewportScratch);
-        int viewportWidth = viewportScratch[2];
-        int viewportHeight = viewportScratch[3];
+        if (screenX >= pictureWidth || screenX <= -WIDTH || screenY >= pictureHeight || screenY <= -HEIGHT) {
+            return;
+        }
 
         // Save OpenGL state
         boolean blendWasEnabled = glIsEnabled(GL_BLEND);
@@ -109,23 +89,10 @@ public final class SlotWindowGpuPass {
         glUniform1f(locSlotOffset1, offset1);
         glUniform1f(locSlotOffset2, offset2);
 
-        // Set screen position uniforms
-        glUniform1f(locScreenX, screenX);
-        glUniform1f(locScreenY, screenY);
-        glUniform1f(locScreenWidth, 320.0f);
-        glUniform1f(locScreenHeight, 224.0f);
+        // Top-left game pixels to clip space. The viewport handles scaling and letterboxing.
+        glUniform4f(locWindowRect, 2f * screenX / pictureWidth - 1f, 1f - 2f * screenY / pictureHeight,
+                2f * WIDTH / pictureWidth, -2f * HEIGHT / pictureHeight);
         glUniform1f(locPaletteLine, paletteLine);
-        if (locTotalPaletteLines >= 0) {
-            glUniform1f(locTotalPaletteLines, (float) RenderContext.getTotalPaletteLines());
-        }
-
-        // Fragment coordinates include the letterbox/pillarbox origin.
-        glUniform1f(locViewportOffsetX, viewportScratch[0]);
-        glUniform1f(locViewportOffsetY, viewportScratch[1]);
-
-        // Pass actual viewport dimensions for coordinate conversion
-        glUniform1f(locViewportWidth, viewportWidth);
-        glUniform1f(locViewportHeight, viewportHeight);
 
         quad.draw(-1f, -1f, 1f, 1f);
         glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -163,17 +130,8 @@ public final class SlotWindowGpuPass {
         locSlotOffset0 = glGetUniformLocation(programId, "SlotOffset0");
         locSlotOffset1 = glGetUniformLocation(programId, "SlotOffset1");
         locSlotOffset2 = glGetUniformLocation(programId, "SlotOffset2");
-        locScreenX = glGetUniformLocation(programId, "ScreenX");
-        locScreenY = glGetUniformLocation(programId, "ScreenY");
-        locScreenWidth = glGetUniformLocation(programId, "ScreenWidth");
-        locScreenHeight = glGetUniformLocation(programId, "ScreenHeight");
         locPaletteLine = glGetUniformLocation(programId, "PaletteLine");
-        locTotalPaletteLines = glGetUniformLocation(programId, "TotalPaletteLines");
-        locViewportOffsetX = glGetUniformLocation(programId, "ViewportOffsetX");
-        locViewportOffsetY = glGetUniformLocation(programId, "ViewportOffsetY");
-        locViewportWidth = glGetUniformLocation(programId, "ViewportWidth");
-        locViewportHeight = glGetUniformLocation(programId, "ViewportHeight");
-
+        locWindowRect = glGetUniformLocation(programId, "WindowRect");
     }
 
     /**
@@ -192,16 +150,8 @@ public final class SlotWindowGpuPass {
         locSlotOffset0 = -1;
         locSlotOffset1 = -1;
         locSlotOffset2 = -1;
-        locScreenX = -1;
-        locScreenY = -1;
-        locScreenWidth = -1;
-        locScreenHeight = -1;
         locPaletteLine = -1;
-        locTotalPaletteLines = -1;
-        locViewportOffsetX = -1;
-        locViewportOffsetY = -1;
-        locViewportWidth = -1;
-        locViewportHeight = -1;
+        locWindowRect = -1;
     }
 
 }

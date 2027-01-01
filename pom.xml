@@ -169,10 +169,19 @@
         <profile>
             <id>lwjgl-natives-linux</id>
             <activation>
-                <os><family>unix</family><name>!Mac OS X</name></os>
+                <os><family>unix</family><name>!Mac OS X</name><arch>!aarch64</arch></os>
             </activation>
             <properties>
                 <lwjgl.natives>natives-linux</lwjgl.natives>
+            </properties>
+        </profile>
+        <profile>
+            <id>lwjgl-natives-linux-arm64</id>
+            <activation>
+                <os><name>Linux</name><arch>aarch64</arch></os>
+            </activation>
+            <properties>
+                <lwjgl.natives>natives-linux-arm64</lwjgl.natives>
             </properties>
         </profile>
         <profile>
@@ -915,6 +924,7 @@
                     examples/mica-and-talon,
                     examples/putt-putt-paradise,
                     examples/robotnik-tower-defense,
+                    examples/robotniks-mansion,
                     examples/second-strike,
                     examples/sitar-hero,
                     examples/slay-the-robotnik,
@@ -983,6 +993,12 @@
                 </dependency>
                 <dependency>
                     <groupId>org.lwjgl</groupId>
+                    <artifactId>lwjgl-opengles</artifactId>
+                    <version>${lwjgl.version}</version>
+                    <classifier>natives-linux</classifier>
+                </dependency>
+                <dependency>
+                    <groupId>org.lwjgl</groupId>
                     <artifactId>lwjgl-glfw</artifactId>
                     <version>${lwjgl.version}</version>
                     <classifier>natives-linux</classifier>
@@ -1014,6 +1030,12 @@
                 <dependency>
                     <groupId>org.lwjgl</groupId>
                     <artifactId>lwjgl-opengl</artifactId>
+                    <version>${lwjgl.version}</version>
+                    <classifier>natives-linux-arm32</classifier>
+                </dependency>
+                <dependency>
+                    <groupId>org.lwjgl</groupId>
+                    <artifactId>lwjgl-opengles</artifactId>
                     <version>${lwjgl.version}</version>
                     <classifier>natives-linux-arm32</classifier>
                 </dependency>
@@ -1050,6 +1072,12 @@
                 <dependency>
                     <groupId>org.lwjgl</groupId>
                     <artifactId>lwjgl-opengl</artifactId>
+                    <version>${lwjgl.version}</version>
+                    <classifier>natives-linux-arm64</classifier>
+                </dependency>
+                <dependency>
+                    <groupId>org.lwjgl</groupId>
+                    <artifactId>lwjgl-opengles</artifactId>
                     <version>${lwjgl.version}</version>
                     <classifier>natives-linux-arm64</classifier>
                 </dependency>
@@ -1925,19 +1953,17 @@ To bypass deliberately (not for test runs): -Dopenggf.jdk.check.skip=true
             <classifier>${lwjgl.natives}</classifier>
         </dependency>
 
-        <!-- ES binding for the Linux surfaceless component fixtures only. -->
+        <!-- Linux game windows and surfaceless EGL use the same ES binding. -->
         <dependency>
             <groupId>org.lwjgl</groupId>
             <artifactId>lwjgl-opengles</artifactId>
             <version>${lwjgl.version}</version>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.lwjgl</groupId>
             <artifactId>lwjgl-opengles</artifactId>
             <version>${lwjgl.version}</version>
             <classifier>${lwjgl.natives}</classifier>
-            <scope>test</scope>
         </dependency>
 
         <!-- LWJGL GLFW (windowing) -->

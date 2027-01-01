@@ -52,15 +52,17 @@ public final class StockTitleArtwork {
         data.cacheToGpu();
         int[] map = data.getPlaneBMap();
         int columns = data.getPlaneBWidth();
-        int drift = (int) ((tick / 8) % columns);
+        int scroll = Math.floorMod(tick, columns * 8);
         graphics.beginPatternBatch();
         for (int y = 0; y < 28; y++) {
-            for (int x = 0; x < width / 8; x++) {
-                int sourceX = Math.floorMod(x + (y >= 20 ? drift : 0), columns);
+            // Keep the sky fixed. Start the first scenery tile offscreen by the partial scroll.
+            int rowScroll = y >= 20 ? scroll : 0;
+            for (int left = -(rowScroll % 8), x = rowScroll / 8; left < width; left += 8, x++) {
+                int sourceX = x % columns;
                 int word = map[y * columns + sourceX];
                 if (word == 0) continue;
                 tile.set(word);
-                graphics.renderPatternWithId(backgroundBase + tile.getPatternIndex(), tile, x * 8, y * 8);
+                graphics.renderPatternWithId(backgroundBase + tile.getPatternIndex(), tile, left, y * 8);
             }
         }
         graphics.flushPatternBatch();

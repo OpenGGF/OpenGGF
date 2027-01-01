@@ -95,8 +95,13 @@ final class Course {
 
         /** Its centre at {@code ticks}: one bob every 128 ticks. */
         int y(long ticks) {
+            return baseY + (int) Math.round(bob(ticks));
+        }
+
+        /** Keep the fraction for poses that depend on motion between whole pixels. */
+        double bob(long ticks) {
             double angle = (ticks + phase) * Math.PI * 2 / 128;
-            return baseY + (int) Math.round(Math.sin(angle) * amplitude);
+            return Math.sin(angle) * amplitude;
         }
     }
 
