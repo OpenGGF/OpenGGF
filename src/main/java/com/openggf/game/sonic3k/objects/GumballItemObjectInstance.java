@@ -365,7 +365,16 @@ public class GumballItemObjectInstance extends AbstractObjectInstance
      * dispatches the reward exactly like a standard touch.
      */
     private void pollPlayerInRange(PlayableEntity playerEntity, int vIntRunCount) {
-        if (!ringRewardAllowed() || !(playerEntity instanceof AbstractPlayableSprite sprite)) {
+        if (!ringRewardAllowed()) return;
+        var party = tryServices() == null ? null : com.openggf.game.coop.CoopRoster.from(services().worldSession());
+        if (party != null) {
+            // One prize, first active toucher in seat order. A push affects everyone in range.
+            party.forEachActive(member -> {
+                if (!collected && inProximity(member)) handleGumballReward(member, vIntRunCount, subtype);
+            });
+            return;
+        }
+        if (!(playerEntity instanceof AbstractPlayableSprite sprite)) {
             return;
         }
         // Check_PlayerInRange (sonic3k.asm:180085) tests Player_2 into the high
@@ -693,7 +702,7 @@ public class GumballItemObjectInstance extends AbstractObjectInstance
      */
     private void onCollectFireShield(PlayableEntity player) {
         // ROM: loc_611D6 — lea (Player_1).w,a1 — ALWAYS grants to Player 1
-        grantShieldToPlayer1(com.openggf.game.ShieldType.FIRE);
+        grantShield(player, com.openggf.game.ShieldType.FIRE);
         playSfx(Sonic3kSfx.FIRE_SHIELD);
     }
 
@@ -701,7 +710,7 @@ public class GumballItemObjectInstance extends AbstractObjectInstance
      * ROM: subtype 6 → off_6110E[6] = loc_61200 — grants BubbleShield to Player_1.
      */
     private void onCollectBubbleShield(PlayableEntity player) {
-        grantShieldToPlayer1(com.openggf.game.ShieldType.BUBBLE);
+        grantShield(player, com.openggf.game.ShieldType.BUBBLE);
         playSfx(Sonic3kSfx.BUBBLE_SHIELD);
     }
 
@@ -709,37 +718,22 @@ public class GumballItemObjectInstance extends AbstractObjectInstance
      * ROM: subtype 7 → off_6110E[7] = loc_6122A — grants LightningShield to Player_1.
      */
     private void onCollectLightningShield(PlayableEntity player) {
-        grantShieldToPlayer1(com.openggf.game.ShieldType.LIGHTNING);
+        grantShield(player, com.openggf.game.ShieldType.LIGHTNING);
         playSfx(Sonic3kSfx.LIGHTNING_SHIELD);
     }
 
-    /**
-     * ROM: Shield gumballs always grant to Player_1 (lea (Player_1).w,a1).
-     * Regardless of which player touched the ball, the shield goes to P1.
-     */
-    private void grantShieldToPlayer1(com.openggf.game.ShieldType type) {
-        // Find Player 1 (non-CPU-controlled main character)
-        AbstractPlayableSprite p1 = null;
-        try {
-            var camera = services().camera();
-            if (camera != null && camera.getFocusedSprite() != null) {
-                p1 = camera.getFocusedSprite();
-            }
-        } catch (Exception e) {
-            // ignore
+    /** Stock gumballs address Player_1 directly. Co-op shields belong to the actual collector. */
+    private void grantShield(PlayableEntity collector, com.openggf.game.ShieldType type) {
+        var party = com.openggf.game.coop.CoopRoster.from(services().worldSession());
+        if (party != null) {
+            if (collector instanceof AbstractPlayableSprite member && party.slotOf(member) >= 0
+                    && !member.getDead() && !party.returning(member)) member.giveShield(type);
+            return;
         }
-        if (p1 != null) {
-            try {
-                p1.giveShield(type);
-            } catch (Exception e) {
-                // safe fallback
-            }
+        if (services().playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite primary) {
+            primary.giveShield(type);
         }
-        try {
-            services().setBonusStageShield(type);
-        } catch (Exception e) {
-            // ignore
-        }
+        services().setBonusStageShield(type);
     }
 
     // --- Ring Award Helpers ---
