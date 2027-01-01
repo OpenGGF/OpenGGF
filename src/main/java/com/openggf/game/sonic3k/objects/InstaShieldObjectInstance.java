@@ -4,6 +4,7 @@ import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.CrossGameFeatureProvider;
 import com.openggf.game.InstaShieldHandle;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.ShieldType;
 import com.openggf.game.GameModule;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.level.objects.ShieldObjectInstance;
@@ -32,6 +33,12 @@ public class InstaShieldObjectInstance extends ShieldObjectInstance implements I
 
     private final ShieldAnimationArtLifecycle animationLifecycle =
             new ShieldAnimationArtLifecycle(IDLE_ANIM);
+
+    // This persistent attack can coexist with a collected shield, even while idle.
+    @Override
+    public boolean matchesShieldType(ShieldType type) {
+        return false;
+    }
 
     public InstaShieldObjectInstance(AbstractPlayableSprite player) {
         super(player);

@@ -159,6 +159,28 @@ Start unpauses a stage.
 **Level debug mode** defaults to **ROM placement**. Choose **Engine free-fly**
 to use the existing D or north face button shortcut with **Debug tools** enabled.
 
+### Using touch controls on Android
+
+- **Sonic 1** — Enter the debug code at the title. Hold **A** and tap
+  **Start** with another finger. If Level Select opens, keep holding **A**,
+  highlight an act and tap **Start** again.
+- **Sonic 2** — Enter the debug code on the **Sound Test** row in
+  [Level Select](#level-select). Highlight the act you want, then hold
+  **A**. This starts the act.
+- **Sonic 3 & Knuckles** — After unlocking debug, highlight **1 Player** or
+  **Level Select** on the title screen and tap the tick.
+  - In **Data Select**, highlight a save or **No Save**, then hold **A** to start.
+  - In **Level Select**, highlight an act, hold **A** and tap **Start**
+    with another finger.
+- **Sonic CD** — Enter the Sound Test code above. You can start a stage
+  without holding **A**.
+
+You can let go of **A** when the title card appears. The **A** on the card
+only shows that you’re still holding it.
+
+In the level, tap **B** to enter or leave placement. Use the arrows to move,
+**A** to change the object and **C** to place it.
+
 ## Rewind
 
 Enable live rewind in **Settings → Gameplay** or the selected game’s **Game Setup**.
@@ -308,7 +330,11 @@ These toggle visual debug information drawn over the game scene. They require
 | O | **Object debug** -- Object diagnostic overlay |
 
 `P` toggles the performance overlay even when debug tools are disabled. With
-debug tools enabled, left Ctrl+P copies performance statistics to the clipboard.
+debug tools enabled on desktop, press left Ctrl+P to copy a performance
+report to the clipboard. It starts with the graphics card OpenGGF is using and
+the driver version reported by OpenGL, followed by the OpenGGF version and your
+operating system, version and architecture. If OpenGGF can't identify the card,
+the report says `Graphics: unknown` and still includes the statistics.
 
 F12 on its own saves a screenshot as `screenshot_yyyyMMdd_HHmmss.png` in the
 working directory, with or without debug tools. PNG encoding and disk writing run in the background, with at most

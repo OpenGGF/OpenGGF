@@ -2,6 +2,7 @@ package com.openggf.game.sonic1.objects;
 import com.openggf.game.PlayableEntity;
 
 import com.openggf.debug.DebugRenderContext;
+import com.openggf.game.rewind.RewindCapturedReference;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
@@ -245,6 +246,7 @@ public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
                 // build loop with only the spikes allocated so far.
                 break;
             }
+            child.pole = this;
             spikeChildren[i] = child;
         }
     }
@@ -347,6 +349,7 @@ public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
         }
         for (HelixSpikeChild child : spikeChildren) {
             if (child != null) {
+                child.pole = null;
                 ObjectLifetimeOps.expireDynamic(child);
                 if (objectManager != null) {
                     objectManager.removeDynamicObject(child);
@@ -360,6 +363,7 @@ public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
     @Override
     public void appendDebugRenderCommands(DebugRenderContext ctx) {
         for (int i = 0; i < spikeCount; i++) {
+            if (i != parentIndex && spikeChildren != null && spikeChildren[i] == null) continue;
             float r = spikeHarmful[i] ? 1.0f : 0.0f;
             float g = spikeHarmful[i] ? 0.0f : 1.0f;
             // Draw small cross at each spike position
@@ -392,6 +396,32 @@ public class Sonic1SpikedPoleHelixObjectInstance extends AbstractObjectInstance
         // on the parent's frame. Un-finaled so the generic rewind field capturer
         // can reapply it after a recreate.
         private int pivotBaseX;
+        @RewindCapturedReference(reason = "A restored spike must detach from its own pole when broken")
+        private Sonic1SpikedPoleHelixObjectInstance pole;
+
+        @Override
+        public void setDestroyed(boolean destroyed) {
+            super.setDestroyed(destroyed);
+            if (destroyed) detachFromPole();
+        }
+
+        @Override
+        protected void onRemovedFromObjectManager() {
+            detachFromPole();
+        }
+
+        private void detachFromPole() {
+            // A boost can remove one spike before Hel_ChkDel retires the pole.
+            // Leave a hole so the other spikes keep their positions and phases.
+            if (pole == null) return;
+            for (int i = 0; i < pole.spikeChildren.length; i++) {
+                if (pole.spikeChildren[i] == this) {
+                    pole.spikeChildren[i] = null;
+                    break;
+                }
+            }
+            pole = null;
+        }
 
         HelixSpikeChild(int x, int y, int phase, int pivotBaseX) {
             super(new ObjectSpawn(x, y, Sonic1ObjectIds.SPIKED_POLE_HELIX, 0, 0, false, 0),

@@ -39,10 +39,16 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Optional;
 
+import static com.openggf.platform.gl.GL.GL_BLEND;
+import static com.openggf.platform.gl.GL.GL_ONE_MINUS_SRC_ALPHA;
+import static com.openggf.platform.gl.GL.GL_SRC_ALPHA;
+import static com.openggf.platform.gl.GL.glBlendFunc;
+import static com.openggf.platform.gl.GL.glEnable;
+import static com.openggf.platform.gl.GL.glViewport;
+import static org.lwjgl.glfw.GLFW.GLFW_ANY_PLATFORM;
 import static org.lwjgl.glfw.GLFW.GLFW_CONTEXT_VERSION_MAJOR;
 import static org.lwjgl.glfw.GLFW.GLFW_CONTEXT_VERSION_MINOR;
 import static org.lwjgl.glfw.GLFW.GLFW_FALSE;
-import static org.lwjgl.glfw.GLFW.GLFW_ANY_PLATFORM;
 import static org.lwjgl.glfw.GLFW.GLFW_PLATFORM;
 import static org.lwjgl.glfw.GLFW.GLFW_PLATFORM_NULL;
 import static org.lwjgl.glfw.GLFW.GLFW_RESIZABLE;
@@ -55,17 +61,11 @@ import static org.lwjgl.glfw.GLFW.glfwInitHint;
 import static org.lwjgl.glfw.GLFW.glfwMakeContextCurrent;
 import static org.lwjgl.glfw.GLFW.glfwTerminate;
 import static org.lwjgl.glfw.GLFW.glfwWindowHint;
-import static org.lwjgl.opengl.GL11.GL_BLEND;
 import static org.lwjgl.opengl.GL11.GL_MODELVIEW;
-import static org.lwjgl.opengl.GL11.GL_ONE_MINUS_SRC_ALPHA;
 import static org.lwjgl.opengl.GL11.GL_PROJECTION;
-import static org.lwjgl.opengl.GL11.GL_SRC_ALPHA;
-import static org.lwjgl.opengl.GL11.glBlendFunc;
-import static org.lwjgl.opengl.GL11.glEnable;
 import static org.lwjgl.opengl.GL11.glLoadIdentity;
 import static org.lwjgl.opengl.GL11.glLoadMatrixf;
 import static org.lwjgl.opengl.GL11.glMatrixMode;
-import static org.lwjgl.opengl.GL11.glViewport;
 import static org.lwjgl.system.MemoryUtil.NULL;
 
 /**
@@ -139,6 +139,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
 
     private long window = NULL;
     private SurfacelessEglContext eglContext;
+    private GraphicsManager initializedGraphics;
 
     // Projection matrix, mirroring VisualReferenceGenerator.
     private final float[] matrixBuffer = new float[16];
@@ -392,11 +393,14 @@ public final class HeadlessGameBoot implements AutoCloseable {
         }
 
         if (surfaceless) {
-            eglContext = SurfacelessEglContext.create(width, height, coreProfile);
+            // Explicit renderer comparisons use game profiles. Keep the default legacy
+            // compatibility context for tools that still draw with fixed-function matrices.
+            boolean modern = coreProfile || System.getProperty(SurfacelessEglContext.API_PROPERTY) != null;
+            eglContext = SurfacelessEglContext.openRenderer(width, height, modern);
         } else {
             createHiddenWindowContext();
+            GL.createCapabilities();
         }
-        GL.createCapabilities();
         initGlState();
     }
 
@@ -427,6 +431,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
         graphicsManager.setHeadlessMode(false);
         try {
             graphicsManager.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
+            initializedGraphics = graphicsManager;
             com.openggf.graphics.SpriteSatInternalAccess.allowDefaultStencilReuse(graphicsManager);
         } catch (IOException e) {
             throw new RuntimeException("Failed to initialise GraphicsManager shader", e);
@@ -437,7 +442,8 @@ public final class HeadlessGameBoot implements AutoCloseable {
         graphicsManager.applyResolvedDisplayWidth(logicalWidth);
 
         OrthoMatrix.ortho2D(matrixBuffer, 0, logicalWidth, 0, logicalHeight);
-        if (!coreProfile) {
+        boolean legacyMatrices = !coreProfile && (eglContext == null || !eglContext.modern());
+        if (legacyMatrices) {
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
             glLoadMatrixf(matrixBuffer);
@@ -448,7 +454,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
         // for shader-based rendering.
         graphicsManager.setProjectionMatrixBuffer(matrixBuffer.clone());
 
-        if (!coreProfile) {
+        if (legacyMatrices) {
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
         }
@@ -925,15 +931,27 @@ public final class HeadlessGameBoot implements AutoCloseable {
     }
 
     private void closeNativeGl() {
-        if (eglContext != null) {
-            eglContext.close();
-            eglContext = null;
+        try {
+            // A boot can close before loading a level. Release the shader programs
+            // now, while the owning context and its GL dispatch are still current.
+            if (initializedGraphics != null && initializedGraphics.isGlInitialized()) {
+                initializedGraphics.cleanup();
+            }
+        } finally {
+            initializedGraphics = null;
+            try {
+                if (eglContext != null) {
+                    eglContext.close();
+                    eglContext = null;
+                }
+                if (window != NULL) {
+                    glfwDestroyWindow(window);
+                    window = NULL;
+                }
+            } finally {
+                glfwTerminate();
+            }
         }
-        if (window != NULL) {
-            glfwDestroyWindow(window);
-            window = NULL;
-        }
-        glfwTerminate();
     }
 
     interface NativeGlLifecycle {

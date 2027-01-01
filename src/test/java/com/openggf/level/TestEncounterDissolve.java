@@ -15,6 +15,42 @@ import static org.mockito.Mockito.mock;
 
 class TestEncounterDissolve {
     @Test
+    void retainedTerrainCapturesAndUpdatesFromRgb565OnEsAndRgb8OnDesktop() {
+        try (var context = PresentationOffscreenTestContext.openConfigured(32, 24, ENGINE_CORE)) {
+            var graphics = new GraphicsManager();
+            var pass = new ScenePresentationPass();
+            int fbo = glGenFramebuffers();
+            int colour = glGenRenderbuffers();
+            try {
+                glViewport(0, 0, 32, 24);
+                graphics.setViewport(0, 0, 32, 24);
+                glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+                glBindRenderbuffer(GL_RENDERBUFFER, colour);
+                final int rgb565 = 0x8D62;
+                glRenderbufferStorage(GL_RENDERBUFFER, isEmbedded() ? rgb565 : GL_RGB8, 32, 24);
+                glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, colour);
+                assertEquals(GL_FRAMEBUFFER_COMPLETE, glCheckFramebufferStatus(GL_FRAMEBUFFER));
+                for (int red : new int[]{1, 0}) {
+                    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+                    clear(red, 1 - red, 0);
+                    pass.retainTerrain();
+                    assertEquals(GL_NO_ERROR, glGetError());
+                    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+                    clear(0, 0, 1);
+                    pass.blendRetainedTerrain(graphics, 1f);
+                    assertEquals(red == 1 ? 0xffff0000 : 0xff00ff00,
+                            ScreenshotCapture.captureFramebuffer(32, 24).argb(16, 12));
+                }
+            } finally {
+                glBindFramebuffer(GL_FRAMEBUFFER, 0);
+                glDeleteRenderbuffers(colour);
+                glDeleteFramebuffers(fbo);
+                pass.cleanup();
+            }
+        }
+    }
+
+    @Test
     void retainedTerrainBlendsLinearlyWithTheLiveTerrainBelowTheHud() {
         try (var context = PresentationOffscreenTestContext.openConfigured(32, 24, ENGINE_CORE)) {
             var graphics = new GraphicsManager();

@@ -49,7 +49,7 @@ class Sonic1MZEvents extends Sonic1ZoneEvents {
      * as camera moves right. Advances to routine 2 when camera Y >= 0x340.
      */
     private void updateAct1Routine0() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
         int camY = camera().getY() & 0xFFFF;
 
         // v_limitbtm1 = 0x1D0
@@ -80,7 +80,7 @@ class Sonic1MZEvents extends Sonic1ZoneEvents {
      * boundaries based on X position. Advances to routine 4 when Y >= 0x370.
      */
     private void updateAct1Routine2() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
         int camY = camera().getY() & 0xFFFF;
 
         // Check if camera went back up above 0x340
@@ -123,7 +123,7 @@ class Sonic1MZEvents extends Sonic1ZoneEvents {
      * back above Y 0x370. Advances to routine 6 when Y >= 0x500 and X >= 0xB80.
      */
     private void updateAct1Routine4() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
         int camY = camera().getY() & 0xFFFF;
 
         // Check if camera went back up above 0x370
@@ -156,7 +156,7 @@ class Sonic1MZEvents extends Sonic1ZoneEvents {
      * opens top boundary at X >= 0xE70 and adjusts bottom for end of act.
      */
     private void updateAct1Routine6() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
         int camY = camera().getY() & 0xFFFF;
         int currentMinY = camera().getMinY() & 0xFFFF;
 
@@ -203,7 +203,7 @@ class Sonic1MZEvents extends Sonic1ZoneEvents {
      * Bottom boundary is 0x520 until camera X >= 0x1700, then 0x200.
      */
     private void updateAct2() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
 
         // v_limitbtm1 = 0x520
         camera().setMaxYTarget((short) 0x520);

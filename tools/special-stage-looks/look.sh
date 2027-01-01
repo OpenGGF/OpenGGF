@@ -51,7 +51,7 @@ case "$1" in
     mkdir -p $OUT
     javac -proc:none -nowarn -d $OUT -cp "target/classes:$(cat $CP)" \
       $(find src/main/java/com/openggf/game/{sonic2,sonic3k}/specialstage src/main/java/com/openggf/game/specialstage/look -name '*.java') src/main/java/com/openggf/tools/SpecialStage*.java \
-      src/test/java/com/openggf/desktop/LwjglGlesDriver.java src/test/java/com/openggf/tools/PresentationOffscreenTestContext.java \
+      src/test/java/com/openggf/tools/PresentationOffscreenTestContext.java \
       src/test/java/com/openggf/tools/{StageLookCheck,HalfpipeLookCheck}.java \
       src/test/java/com/openggf/game/sonic3k/specialstage/S3kLookCheck.java 2>&1 | grep -v "^Note:\|^Picked up"
     exit "${PIPESTATUS[0]}" ;;
