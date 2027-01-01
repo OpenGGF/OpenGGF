@@ -58,6 +58,7 @@ public final class LbzLoweringGrappleObjectInstance extends AbstractObjectInstan
     private final boolean startLoweredMode;
     private final boolean[] grabbed = new boolean[PLAYER_SLOT_COUNT];
     private final int[] cooldown = new int[PLAYER_SLOT_COUNT];
+    private final int[] controlGeneration = new int[PLAYER_SLOT_COUNT];
     private PlayableEntity player1Owner;
     private PlayableEntity player2Owner;
     private final Map<PlayableEntity, PlayerState> extensionStates = new IdentityHashMap<>();
@@ -104,10 +105,11 @@ public final class LbzLoweringGrappleObjectInstance extends AbstractObjectInstan
     private void updateExtensionPlayer(AbstractPlayableSprite player, int frameCounter) {
         PlayerState state = extensionStates.computeIfAbsent(player, ignored -> new PlayerState());
         boolean savedGrabbed = grabbed[1]; int savedCooldown = cooldown[1];
-        grabbed[1] = state.grabbed; cooldown[1] = state.cooldown;
+        int savedGeneration = controlGeneration[1];
+        grabbed[1] = state.grabbed; cooldown[1] = state.cooldown; controlGeneration[1] = state.controlGeneration;
         updatePlayerSlot(player, 1, frameCounter);
-        state.grabbed = grabbed[1]; state.cooldown = cooldown[1];
-        grabbed[1] = savedGrabbed; cooldown[1] = savedCooldown;
+        state.grabbed = grabbed[1]; state.cooldown = cooldown[1]; state.controlGeneration = controlGeneration[1];
+        grabbed[1] = savedGrabbed; cooldown[1] = savedCooldown; controlGeneration[1] = savedGeneration;
     }
 
     private List<PlayableEntity> participants(PlayableEntity fallback) {
@@ -130,10 +132,12 @@ public final class LbzLoweringGrappleObjectInstance extends AbstractObjectInstan
     private PlayableEntity bindOwner(PlayableEntity previous, PlayableEntity current, int slot) {
         if (previous == current) return current;
         if (previous == null && current != null && !extensionStates.containsKey(current)) return current;
-        if (previous != null) extensionStates.put(previous, new PlayerState(grabbed[slot], cooldown[slot]));
+        if (previous != null) extensionStates.put(previous, new PlayerState(grabbed[slot], cooldown[slot],
+                controlGeneration[slot]));
         PlayerState restored = current == null ? null : extensionStates.remove(current);
         grabbed[slot] = restored != null && restored.grabbed;
         cooldown[slot] = restored == null ? 0 : restored.cooldown;
+        controlGeneration[slot] = restored == null ? 0 : restored.controlGeneration;
         return current;
     }
 
@@ -142,7 +146,7 @@ public final class LbzLoweringGrappleObjectInstance extends AbstractObjectInstan
             if (players.stream().noneMatch(live -> live == omitted)) {
                 PlayerState state = extensionStates.remove(omitted);
                 if (state.grabbed && omitted instanceof AbstractPlayableSprite player) {
-                    releaseOwnedControl(player, frameCounter);
+                    releaseOwnedControl(player, state.controlGeneration, frameCounter);
                 }
             }
         }
@@ -150,26 +154,28 @@ public final class LbzLoweringGrappleObjectInstance extends AbstractObjectInstan
 
     @Override
     public void onUnload() {
-        releaseOwner(player1Owner, grabbed[0]);
-        releaseOwner(player2Owner, grabbed[1]);
-        extensionStates.forEach((player, state) -> releaseOwner(player, state.grabbed));
+        releaseOwner(player1Owner, grabbed[0], controlGeneration[0]);
+        releaseOwner(player2Owner, grabbed[1], controlGeneration[1]);
+        extensionStates.forEach((player, state) -> releaseOwner(player, state.grabbed, state.controlGeneration));
         extensionStates.clear(); grabbed[0] = grabbed[1] = false;
     }
 
-    private void releaseOwner(PlayableEntity owner, boolean isGrabbed) {
-        if (isGrabbed && owner instanceof AbstractPlayableSprite player) releaseOwnedControl(player, 0);
+    private void releaseOwner(PlayableEntity owner, boolean isGrabbed, int generation) {
+        if (isGrabbed && owner instanceof AbstractPlayableSprite player) releaseOwnedControl(player, generation, 0);
     }
 
-    private void releaseOwnedControl(AbstractPlayableSprite player, int frameCounter) {
-        if (player.isObjectControlled() && player.getAnimationId() == Sonic3kAnimationIds.HANG2.id()) {
+    private void releaseOwnedControl(AbstractPlayableSprite player, int generation, int frameCounter) {
+        if (player.isObjectControlled() && player.getObjectControlGeneration() == generation) {
             player.releaseFromObjectControl(frameCounter);
         }
     }
 
     private static final class PlayerState {
-        boolean grabbed; int cooldown;
+        boolean grabbed; int cooldown; int controlGeneration;
         PlayerState() { }
-        PlayerState(boolean grabbed, int cooldown) { this.grabbed = grabbed; this.cooldown = cooldown; }
+        PlayerState(boolean grabbed, int cooldown, int controlGeneration) {
+            this.grabbed = grabbed; this.cooldown = cooldown; this.controlGeneration = controlGeneration;
+        }
     }
 
     @Override
@@ -276,8 +282,9 @@ public final class LbzLoweringGrappleObjectInstance extends AbstractObjectInstan
         player.setGSpeed((short) 0);
         NativePositionOps.writeXPosPreserveSubpixel(player, anchorX);
         NativePositionOps.writeYPosPreserveSubpixel(player, currentY + PLAYER_Y_OFFSET);
-        player.setAnimationId(Sonic3kAnimationIds.HANG2.id());
+        player.setAnimationId(Sonic3kAnimationIds.HANG2);
         ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
+        controlGeneration[slot] = player.getObjectControlGeneration();
         grabbed[slot] = true;
         services().playSfx(Sonic3kSfx.SWITCH.id);
     }

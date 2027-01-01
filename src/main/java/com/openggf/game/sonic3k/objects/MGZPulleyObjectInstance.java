@@ -1,6 +1,8 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.debug.DebugRenderContext;
+import com.openggf.game.AnimationId;
+import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.GroundMode;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
@@ -76,11 +78,19 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
     private static final int HANDLE_RELEASE_BONUS = 0x08;
 
     private static final int PLAYER_SLOT_COUNT = 2;
-    private static final int PLAYER_HANG_ANIM = Sonic3kAnimationIds.GET_UP.id();
+    /**
+     * sub_349BA writes anim=$0B, a held frame in all three native sheets. Borrowed sheets use $0B for
+     * other things: Sonic 2's SonAni_GetUp ends in $FD,0 and turns into Walk. They wear their own hang pose.
+     */
+    private static final AnimationId PLAYER_HANG_ANIM = new AnimationId() {
+        @Override public int id() { return Sonic3kAnimationIds.GET_UP.id(); }
+        @Override public CanonicalAnimation toCanonical() { return CanonicalAnimation.HANG2; }
+    };
 
     private static final class ExtensionGrabState {
         boolean grabbed;
         int releaseCooldown;
+        int controlGeneration;
     }
 
     private int anchorX;
@@ -91,6 +101,7 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
     private final AbstractPlayableSprite[] grabbedPlayers = new AbstractPlayableSprite[PLAYER_SLOT_COUNT];
     private final boolean[] grabbed = new boolean[PLAYER_SLOT_COUNT];
     private final int[] releaseCooldown = new int[PLAYER_SLOT_COUNT];
+    private final int[] controlGeneration = new int[PLAYER_SLOT_COUNT];
     private AbstractPlayableSprite nativeP2Owner;
     private final Map<PlayableEntity, ExtensionGrabState> extensionGrabStates = new IdentityHashMap<>();
 
@@ -293,6 +304,7 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
             ExtensionGrabState demotedState = new ExtensionGrabState();
             demotedState.grabbed = grabbed[1];
             demotedState.releaseCooldown = releaseCooldown[1];
+            demotedState.controlGeneration = controlGeneration[1];
             clearNativeP2State();
             if (containsIdentity(participants, nativeP2Owner)) {
                 extensionGrabStates.put(nativeP2Owner, demotedState);
@@ -309,6 +321,7 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
         if (promotedState != null) {
             grabbed[1] = promotedState.grabbed;
             releaseCooldown[1] = promotedState.releaseCooldown;
+            controlGeneration[1] = promotedState.controlGeneration;
             grabbedPlayers[1] = promotedState.grabbed ? currentNativeP2 : null;
         }
         nativeP2Owner = currentNativeP2;
@@ -318,6 +331,7 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
         grabbed[1] = false;
         grabbedPlayers[1] = null;
         releaseCooldown[1] = 0;
+        controlGeneration[1] = 0;
     }
 
     private static boolean containsIdentity(List<PlayableEntity> participants, PlayableEntity candidate) {
@@ -343,7 +357,7 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
             return;
         }
         state.grabbed = true;
-        applyCapturedPlayerState(player, handleX, handleY);
+        state.controlGeneration = capturePlayerPose(player);
         launchRecovery = LAUNCH_RECOVERY_FRAMES;
         services().playSfx(Sonic3kSfx.PULLEY_GRAB.id);
     }
@@ -354,7 +368,7 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
         } else if (player.isJumpPressed()) {
             releaseExtensionPlayer(player, state, frameCounter, true);
         } else {
-            applyCapturedPlayerState(player, computeHandleX(), computeHandleY());
+            state.controlGeneration = holdPlayer(player);
         }
     }
 
@@ -362,16 +376,7 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
                                         int frameCounter, boolean launch) {
         state.grabbed = false;
         state.releaseCooldown = REGRAB_COOLDOWN_FRAMES;
-        boolean stillOwned = ownsPulleyControl(player);
-        if (stillOwned) {
-            player.releaseFromObjectControl(frameCounter);
-            player.setOnObject(false);
-            player.setControlLocked(false);
-            clearRidingObject(player);
-        }
-        if (launch && stillOwned) {
-            applyLaunch(player);
-        }
+        releaseOwnedControl(player, state.controlGeneration, frameCounter, launch);
     }
 
     private void tryCapturePlayer(AbstractPlayableSprite player, int slot) {
@@ -401,29 +406,33 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        capturePlayer(player, slot, handleX, handleY);
+        capturePlayer(player, slot);
     }
 
-    private void capturePlayer(AbstractPlayableSprite player, int slot, int handleX, int handleY) {
+    private void capturePlayer(AbstractPlayableSprite player, int slot) {
         grabbed[slot] = true;
         grabbedPlayers[slot] = player;
-
-        applyCapturedPlayerState(player, handleX, handleY);
+        controlGeneration[slot] = capturePlayerPose(player);
 
         launchRecovery = LAUNCH_RECOVERY_FRAMES;
         services().playSfx(Sonic3kSfx.PULLEY_GRAB.id);
     }
 
-    private void applyCapturedPlayerState(AbstractPlayableSprite player, int handleX, int handleY) {
+    private int capturePlayerPose(AbstractPlayableSprite player) {
+        player.setAnimationId(PLAYER_HANG_ANIM);
+        return holdPlayer(player);
+    }
+
+    /** Pins the player to the handle and returns the control generation this pulley now owns. */
+    private int holdPlayer(AbstractPlayableSprite player) {
+        ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
         player.setXSpeed((short) 0);
         player.setYSpeed((short) 0);
         player.setGSpeed((short) 0);
-        NativePositionOps.writeXPosPreserveSubpixel(player, handleX);
-        NativePositionOps.writeYPosPreserveSubpixel(player, handleY);
-        ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
-        player.setAnimationId(PLAYER_HANG_ANIM);
+        NativePositionOps.writeXPosPreserveSubpixel(player, computeHandleX());
+        NativePositionOps.writeYPosPreserveSubpixel(player, computeHandleY());
         player.setDirection(flipped ? Direction.LEFT : Direction.RIGHT);
-
+        return player.getObjectControlGeneration();
     }
 
     private void updateGrabbedPlayer(AbstractPlayableSprite player, int slot, int vIntRunCount) {
@@ -438,13 +447,7 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
             return;
         }
 
-        ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(player);
-        player.setXSpeed((short) 0);
-        player.setYSpeed((short) 0);
-        player.setGSpeed((short) 0);
-        NativePositionOps.writeXPosPreserveSubpixel(player, computeHandleX());
-        NativePositionOps.writeYPosPreserveSubpixel(player, computeHandleY());
-        player.setDirection(flipped ? Direction.LEFT : Direction.RIGHT);
+        controlGeneration[slot] = holdPlayer(player);
     }
 
     private boolean isPlayerOffScreen(AbstractPlayableSprite player) {
@@ -465,29 +468,27 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
         grabbedPlayers[slot] = null;
         releaseCooldown[slot] = REGRAB_COOLDOWN_FRAMES;
 
-        if (player == null) {
-            return;
+        if (player != null) {
+            releaseOwnedControl(player, controlGeneration[slot], frameCounter, launch);
         }
-
-        boolean stillOwned = ownsPulleyControl(player);
-        if (stillOwned) {
-            player.setOnObject(false);
-            player.setControlLocked(false);
-            player.releaseFromObjectControl(frameCounter);
-            clearRidingObject(player);
-        }
-
-        if (!launch || !stillOwned) {
-            return;
-        }
-        applyLaunch(player);
     }
 
-    private boolean ownsPulleyControl(AbstractPlayableSprite player) {
-        return player.isObjectControlled()
-                && player.isObjectControlSuppressesMovement()
-                && (player.getAnimationId() == PLAYER_HANG_ANIM
-                    || player.getDead() || player.isHurt() || player.isDebugMode());
+    /**
+     * sub_349BA's jump path and loc_34A1A clear object_control together with the grab byte and never
+     * read anim (sonic3k.asm:71306-71338). Only a later owner of the player keeps its own control.
+     */
+    private void releaseOwnedControl(AbstractPlayableSprite player, int generation, int frameCounter,
+                                     boolean launch) {
+        if (!player.isObjectControlled() || player.getObjectControlGeneration() != generation) {
+            return;
+        }
+        player.setOnObject(false);
+        player.setControlLocked(false);
+        player.releaseFromObjectControl(frameCounter);
+        clearRidingObject(player);
+        if (launch) {
+            applyLaunch(player);
+        }
     }
 
     private void applyLaunch(AbstractPlayableSprite player) {

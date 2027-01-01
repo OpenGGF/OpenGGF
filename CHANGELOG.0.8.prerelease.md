@@ -8,6 +8,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Marble Garden**, Sonic or Tails from **Sonic 2** no longer gets stuck
+  for good on a pulley. Jump always lets go, and any borrowed Sonic or Tails
+  now hangs from the handle properly. Thanks to SuperSpongy for reporting this!
+- In **Hydrocity**, extra partners using another game's Sonic are no longer
+  left floating after the whirlpool or the ride into Act 2.
 - Holding forward after a **Sonic CD** Peel-Out in **Sonic 1** now keeps
   Sonic's extra speed on the ground. To keep it in the air too, set
   **Game Setup → Team → Gameplay → Keep extra speed** to **Sonic 3 & Knuckles**.

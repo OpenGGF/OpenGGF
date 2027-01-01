@@ -11,6 +11,7 @@ import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
+import com.openggf.game.sonic3k.events.Sonic3kHCZEvents;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.bosses.S3kBossFlickerMove;
@@ -1130,7 +1131,7 @@ public class HczMinibossInstance extends AbstractBossInstance implements SpawnRe
     private void releaseVortexPlayer(PlayableEntity entity) {
         if (entity instanceof AbstractPlayableSprite sprite
                 && sprite.isObjectControlled()
-                && sprite.getForcedAnimationId() == Sonic3kAnimationIds.FLOAT2.id()) {
+                && Sonic3kHCZEvents.wearsFloatPose(sprite)) {
             ObjectControlState.none().applyTo(sprite);
             sprite.setForcedAnimationId(-1);
         }
