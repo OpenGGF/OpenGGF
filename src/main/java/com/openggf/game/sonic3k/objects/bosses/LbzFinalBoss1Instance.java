@@ -325,7 +325,8 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             // initializeOnAllocationBeforeParentRelease performs the native init side effects
             // early so the allocator sees the same child graph. The boss slot is below the
             // allocating ship, so its first actual dispatch is still the following pass's
-            // init entry and must not consume the Obj_Wait counter (sonic3k.asm:152082-152111).
+            // init entry. Only the next routine decrements the wait counter
+            // (sonic3k.asm:152023-152052,178040-178048).
             nativeInitPassPending = false;
             updateDynamicSpawn(getX(), getY());
             return;
@@ -1459,13 +1460,12 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
         }
     }
 
-    /** ROM Obj_RobotnikHead3 (Child1_MakeRoboHead3): Map_RobotnikShip frames 0/1, 2 on flash, 3 on defeat. */
+    /** Obj_RobotnikHead3 stays on the defeated ship as it falls. */
     public static final class RobotnikHeadChild extends BossChild {
 
+        private final S3kBossPilot pilot = new S3kBossPilot();
+
         private RobotnikHeadChild(ObjectSpawn spawn) { super(spawn, "LBZFinalBoss1RobotnikHead"); }
-        private int animTimer;
-        private int rawFrame;
-        private boolean headArtInitialized;
 
         private RobotnikHeadChild(LbzFinalBoss1Instance boss) {
             super(boss, "LBZFinalBoss1RobotnikHead", 0, -0x1C);
@@ -1473,7 +1473,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
         @Override
         protected String renderArtKey() {
-            return Sonic3kObjectArtKeys.ROBOTNIK_SHIP;
+            return pilot.artKey();
         }
 
         @Override
@@ -1482,42 +1482,11 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
-            if (!headArtInitialized) {
-                headArtInitialized = true;
-                // Obj_RobotnikHead3Init -> sub_67B14 submits once, with no
-                // readiness wait (sonic3k.asm:136252-136259, 136125-136132).
-                // Completion belongs to the global queue, beyond this SST's life.
-                var main = boss.services().playerQuery().mainPlayerOrNull();
-                if (main instanceof AbstractPlayableSprite sprite
-                        && com.openggf.game.CharacterKey.KNUCKLES.equals(sprite.characterKey())) {
-                    try {
-                        if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(boss.services(),
-                                Sonic3kConstants.ART_KOSM_EGG_ROBO_HEAD_ADDR,
-                                Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP * 32)) {
-                            throw new IllegalStateException("LBZ EggRobo head module FIFO is full");
-                        }
-                    } catch (IOException failure) {
-                        throw new java.io.UncheckedIOException("Unable to submit LBZ EggRobo head art", failure);
-                    }
-                }
-            }
-            // The head rides the defeated ship down (frame 3), no auto-delete.
             refreshFromBoss();
             hFlip = boss.renderXFlip;
-            if ((boss.statusBits & STATUS_DEFEATED) != 0) {
-                mappingFrame = 3;
-                return;
-            }
-            if ((boss.statusBits & STATUS_HIT_FLASH) != 0) {
-                mappingFrame = 2;
-                return;
-            }
-            // AniRaw_RobotnikHead: frames 0/1 at delay 5.
-            if (--animTimer < 0) {
-                animTimer = 5;
-                rawFrame ^= 1;
-            }
-            mappingFrame = rawFrame;
+            pilot.updateHead3(boss.services(), (boss.statusBits & STATUS_HIT_FLASH) != 0,
+                    (boss.statusBits & STATUS_DEFEATED) != 0);
+            mappingFrame = pilot.frame();
         }
     }
 

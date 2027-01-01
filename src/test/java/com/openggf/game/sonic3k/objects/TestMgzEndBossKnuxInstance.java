@@ -7,7 +7,9 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.StubObjectServices;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +28,8 @@ class TestMgzEndBossKnuxInstance {
     void drillFightReservesThePilotSlotAcrossRewind() {
         var harness = RewindRoundTripHarness.build(GameId.S3K);
         var objects = harness.objectManager();
+        ((StubObjectServices) objects.getObjectServices())
+                .withPlayerQuery(new ObjectPlayerQuery(() -> null, java.util.List::of));
         var boss = ObjectConstructionContext.construct(objects.getObjectServices(), () -> new MgzEndBossInstance(
                 new ObjectSpawn(0x3F40, 0x80, Sonic3kObjectIds.MGZ_END_BOSS, 0, 0, false, 0)));
         objects.addDynamicObject(boss);

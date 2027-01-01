@@ -31,6 +31,16 @@ unqualified.
 | Visual/asset ownership | Existing native RobotnikShip and PLC `$71`; no disassembly-runtime fallback | Reused ROM/event/art owners; invisible CD prelude cannot queue CA draw before init | Offscreen/native pixels and full-route drawing pending |
 | Lifecycle/breadth | Every currently supported aspect resolves/actualCamera.width asserted: 320/352/400/528/800 | Short admission test enumerates `WidescreenAspect`; native/off, Knuckles solo | Donor cross-product, teams/duplicates, death/restart, complete traversal and alternate arrivals inherited gaps |
 
+## Knuckles cockpit
+
+1 January 2027. The first turret ship uses `Obj_RobotnikHead3` and the
+four EggRobo mappings on Knuckles' route (sonic3k.asm:136253-136287).
+When it falls, the defeated head stays with it. The
+[Knuckles movie](s3k-icz-act2.md#knuckles-boss-comparison) checks the
+first fight and Big Arm separately. The latter already had its own
+EggRobo. Keep the two art requests independent. Turret and explosion
+overlap make whole cockpit crops unsuitable as a blanket equality test.
+
 ## Native owner and rejected shortcuts — 2026-10-13
 
 The actual shipped placement block is byte-for-byte present at ROM `$1F065C`;

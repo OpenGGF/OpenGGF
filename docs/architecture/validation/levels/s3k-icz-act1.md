@@ -21,6 +21,20 @@ Supported production presets are 320/352/400/528/800 via `WidescreenAspect` and 
 
 The initial native/default binding covers all three solo mains at 320; the finite product follow-up extends that floor. The 140 finite normal-entry products below now qualify all five production presets, supported main/donor pairs and solo/pair/mixed/duplicate/seven-follower examples. Independent actual death/reload now qualifies the same 140 supported products. Other entry mechanisms, physical posts, mechanic-specific authority and route composition remain separate obligations. Raw 512/640 injection, when used by older local tests, is custom geometry evidence rather than production-preset coverage.
 
+## Signpost animation
+
+1 January 2027. `TestS3kSignpostRetirement` checks the opening picture,
+the first falling update, the two-update hold and the restart on the
+Sonic and Knuckles scripts. `ObjSlot_EndSigns` starts with mapping zero.
+`Animate_RawNoSST` decrements the zero timer and advances the cursor
+before the first read (sonic3k.asm:176538-176544,176568-176571,177432-177453).
+
+In the [Knuckles run](s3k-icz-act2.md#knuckles-boss-comparison), the face,
+camera-relative X and Y, animation cursor and timer matched in all 924
+active updates (8669–9592). The next update installs the delete routine.
+At picture 8799 the corrected 48×32 sign crop matches BizHawk exactly.
+Sparks elsewhere in the spin can still differ.
+
 ## Super Tails at the Act 2 handoff
 
 [`TestS3kFormTransitions`](../../../../src/test/java/com/openggf/tools/TestS3kFormTransitions.java)

@@ -333,8 +333,25 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 36. [Cutscene control](#cutscene-control) — Engine feature
 37. [Death Egg escape ship on widescreen](#death-egg-escape-ship-on-widescreen) — Engine feature
 38. [Death Egg chest laser on widescreen](#death-egg-chest-laser-on-widescreen) — Engine feature
+39. [Act signs and Knuckles’ pilots](#act-signs-and-knuckles-pilots) — Other
 
 ---
+
+## Act signs and Knuckles’ pilots
+
+**Kind:** Other. Corrected 1 January 2027.
+
+The [signpost](architecture/validation/levels/s3k-icz-act1.md#signpost-animation)
+started turning one update late. The [IceCap boss](architecture/validation/levels/s3k-icz-act2.md#knuckles-boss-comparison)
+kept drawing its intact base during the capsule delay. Both passed
+player and camera replay checks. The comparison now covers the actual
+sign, pilot, ship and flying pieces separately.
+
+Marble Garden, IceCap, Launch Base's first fight and Mushroom Hill now
+show EggRobo on Knuckles' route. [Flying Battery](architecture/validation/levels/s3k-fbz-act2.md#knuckles-cockpit)
+still displays Robotnik on the cartridge. Pilot identity does not imply
+pixel equality. In one Hydrocity shot the same outline was black on the
+cartridge and dark grey in the standalone capture.
 
 ## S3K music stream and envelope boundaries
 
@@ -1014,7 +1031,7 @@ acceptance remain unmeasured. Existing freed-parent lifetime limits remain open.
 
 **Kind:** Other
 
-`Obj_Bubbler` compares `Obj_Sonic` at sonic3k.asm:64759. Registration aliases
+The bubble checks the player routine address at sonic3k.asm:64757-64761. Registration aliases
 such as`sonic_p2` are not native character routines. Sonic's rolling branch
 clears Roll and restores9/19 with Y−5; `loc_2FC5A` retains Roll and writes
 literal9/15 with Y−1 for other native characters, including Knuckles whose

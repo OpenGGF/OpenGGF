@@ -34,6 +34,17 @@ Incoming seamless MHZ1 or direct level load; outgoing FBZ1 (`$400`) after the
 boss's grab-wait completion. Status: integrated implementation reviewed
 historically; current campaign act certification pending.
 
+## Knuckles cockpit
+
+1 January 2027. `TestMhzEndBossRobotnikShipFlame` checks both pilots
+through the final dash and escape. The last hit starts the dash. The
+ship reaches $44D0 before the face changes (sonic3k.asm:157133-157144).
+When the defeat bit clears (sonic3k.asm:157247-157257), EggRobo finishes
+his frozen timer, then uses the six-update blink from
+`Obj_RobotnikHead3End` (sonic3k.asm:136290-136295).
+In the [Knuckles movie](s3k-icz-act2.md#knuckles-boss-comparison), the
+32×16 crop at `mhz_6` row 3269 matches with face 1. Row 3351 shows face 3.
+
 ## Claims
 
 | Claim | Evidence / state |
