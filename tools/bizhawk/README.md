@@ -226,7 +226,7 @@ and use `cmp` on the two observation files to check repeatability.
 
 Use the [same shell and firmware](#check-the-32x-link). Choose the
 Japan/USA or Europe image before the loop. Repeat with the other region.
-For a shorter check, run just `check_island_play goal`.
+For a shorter check, use `check_island_play training`.
 
 ```bash
 check_island_play() {
@@ -238,12 +238,17 @@ check_island_play() {
         java -XX:ActiveProcessorCount=2 -Xmx128m -Djava.io.tmpdir="$TASK_DIR" -cp target/classes \
         com.openggf.tools.crackers.CrackersProbe - --check "$observations"
 }
-for route in run brace glide throw charge up jump rail hop post shoes goal; do
+for route in run brace glide throw charge up jump rail hop post shoes goal training; do
     check_island_play "$route" || break
 done
 ```
 
-Each run starts at power-on. The file begins when both players exist.
+Each run starts at power-on. `training` goes through the ordinary title
+menu, picks Training and Isolated Island 1, then accepts Knuckles and
+Mighty. `goal` and the other routes use Level Select. Both ways in
+[reach the same sign](../../docs/architecture/validation/levels/chaotix-isolated-island.md#training-and-the-title).
+
+The file begins when both players exist.
 The opening rows advance the spin and release it. The only inputs after
 that are the physical buttons sampled for each poll. The recorder keeps
 the delayed partner pad and the two players' processed buttons separate
@@ -251,10 +256,26 @@ from that input. The Java game derives them for comparison.
 
 `chaotix-play-v1` checks the cartridge SHA-1, poll order, 21 fields for
 each player, the camera, ring balance, time, goal flag and final totals.
-A gap, changed result or truncated recording fails the check. On the
-goal route PicoDrive keeps running after the sign until the scene ends.
+A gap, changed result or truncated recording fails the check. On
+`goal` and `training` the recorder also checks the team, entry path
+and request for the title after the sign.
 The live practice session stops at the sign. See the [route results](../../docs/architecture/validation/levels/chaotix-isolated-island.md)
 for the difference between this check and the separate picture tests.
+
+### Check the Scenario Quest opening
+
+Use the [same shell and firmware](#check-the-32x-link) with each retail
+image. This prints a short report. It leaves no save or recording.
+
+```bash
+read_image | agent-run --cores 1 --mem 144M --est 10s -- \
+    mono "$TASK_DIR/link.exe" chaotix-intro | grep '^Chaotix'
+```
+
+The script chooses No Save, gets Knuckles to Espio and presses Start
+then A to leave the lesson. It checks the [map sequence](../../docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#scenario-quest),
+the team, rings and time, then holds Right until both players move.
+This check runs on the original game only.
 
 ## Run a diagnostic
 

@@ -1,6 +1,6 @@
 # Knuckles' Chaotix – Isolated Island
 
-[Play the first tutorial](../../research/2027-01-01-sonic-crackers-chaotix.md#play-knuckles-chaotix)
+[Play Isolated Island 1](../../research/2027-01-01-sonic-crackers-chaotix.md#play-knuckles-chaotix)
 from the desktop Extras menu. The route is Knuckles with Mighty on the
 CPU pad. Its [stage slot](../../../../src/main/java/com/openggf/game/chaotix/ChaotixIsland.java)
 is attraction 5, level 1, time 0. These checks cover that route on both
@@ -16,7 +16,7 @@ with the Japan/USA image (CRC32 `D0B0B842`) and the European image
 (`41D63572`). The recorder needs the three 32X BIOS files. The launcher
 and comparison only need the matching cartridge.
 
-The native runs start at power-on and use level select. Java starts at
+The twelve routes below start at power-on and use Level Select. Java starts at
 [the spin](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L29633-L29726).
 Each opening poll advances the spin, including the final poll before
 control. Its last scaled pose sets the hit boxes for the first terrain
@@ -68,6 +68,43 @@ puts a diagonal tie on the side. The [bounce](https://github.com/sonicretro/chao
 needs a steeper approach from above. The [boost](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L16486-L16496)
 doubles forward acceleration for the player who broke the monitor.
 The timer reads 1,200 at the hit, one on update 1,814 and zero on 1,815.
+
+## Training and the title
+
+On both cartridges I also selected **Training → Isolated Island 1**
+from the title and accepted the default player and partner. This is
+the `training` recording. The other twelve routes use Level Select.
+The recorder checks the team, the entry and the return to the title on
+both `training` and `goal`. Here are the display numbers from power-on.
+The sign column gives the first poll with contact. The last column
+marks the change of scene, before the title has finished drawing.
+
+| Cartridge | Entry | First pair | Control | Sign | Title requested |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Japan/USA | Level Select | 2,767 | 3,176 | 5,626 | 5,914 |
+| Japan/USA | Training | 1,946 | 2,356 | 4,807 | 5,095 |
+| Europe | Level Select | 2,763 | 3,150 | 5,784 | 6,071 |
+| Europe | Training | 1,942 | 2,328 | 4,961 | 5,248 |
+
+[Training](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L111853-L111874)
+writes `TA` to the save slot and chose time of day 4 on these runs.
+[Level Select](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L116597-L116608)
+uses `$FFFF` and time of day 0. Subtracting the difference between
+control displays put the first jump a poll early in Japan/USA and a
+poll late in Europe. I moved the button presses in the recording script
+and kept the gameplay clocks unchanged.
+
+After excluding the display and tick numbers, the recorded buttons
+and all the compared fields matched from the spin to the end. That's
+the same 2,593 and 2,776 updates as `goal`. They count once in the
+49,752 above. This checks an ordinary way into the stage. It doesn't
+compare pictures across times of day or run the menus in Java.
+
+[Sign contact](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L14259-L14263)
+starts [the fade](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L14292-L14326).
+The game requests scene 8, [the title](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L4166-L4182).
+Neither entry advances to another stage. [Scenario Quest](../../research/2027-01-01-sonic-crackers-chaotix.md#scenario-quest)
+has a separate introduction and a different partner.
 
 ## Pictures
 
@@ -133,7 +170,7 @@ pointer.
 | --- | --- |
 | Entry, controls and team | `delayLineIsIndependentAndRecallSpendsTenRingsOnlyOnAPress`, `jumpGrabAndRecallRemainDistinctOnTheSharedController`, `palKeepsATapAndReleasesAGrabOnTheNextAdmittedPoll` and the 24 runs above. [ChaotixGame](../../../../src/main/java/com/openggf/game/chaotix/ChaotixGame.java) always starts the fixed pair on one pad. It has no team or movement donor settings. |
 | Objects and terrain | `floorProbesReadSeparateBanksAndHonorTheInclusiveFloorBoundary`, `breakingAMonitorBouncesOnlyAboveTheDiagonalAndAwardsOnePairOfShoes`, `run`, `shoes`, `rail` and `post`. The other monitor and every spring approach haven't been exercised. |
-| Events, camera and route | `simultaneousContactCollectsOneRingAndStartsOneCameraLock`, `wrappingRebasesThePreviousCameraBeforeTheRingsAreDrawn`, `goal`. This tutorial ends at the sign. Its placement list has no boss. |
+| Events, camera and route | `simultaneousContactCollectsOneRingAndStartsOneCameraLock`, `wrappingRebasesThePreviousCameraBeforeTheRingsAreDrawn`, `goal`. The practice run ends at the sign. Its placement list has no boss. |
 | Presentation | The stage stays 320 pixels wide. Japan/USA draws 224 lines and Europe 240. The launcher fits both into its own view. The two launcher layouts at 320 and 426 pixels are menu checks. No widescreen camera, music or effects playback here. |
 | Life, load and rewind | A retry starts a fresh spin. The practice run stops at a ring debt over 99 or ten minutes on the game clock. Original death, checkpoint, next-scene behaviour and rewind are outside this session. |
 | Oracle | `replaysPhysicalPadsAndRejectsAChangedResultMissingPollOrExtraRow` and the two sets of native runs. The inputs prove the routes exercised, including the region-dependent timing. |

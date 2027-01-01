@@ -338,7 +338,7 @@ no discrepancy entry was added or reclassified by the cutover.
 ## Chaotix island practice
 
 **Engine feature.** [The desktop Extra](../architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-knuckles-chaotix)
-plays the first Isolated Island tutorial on one controller. Start
+plays Isolated Island 1 on one controller. Start
 ends the opening spin manually. The session shows a retry prompt after
 the sign, ten minutes on the game clock or a ring debt over 99. It
 omits the original startup, pause screen, scene changes, sound and saves.
@@ -350,7 +350,7 @@ that have been running since before entry in the original. The Extra
 starts them locally. The [picture comparisons](../architecture/validation/levels/chaotix-isolated-island.md#pictures)
 separate the effect of that phase from errors in the terrain and objects.
 Live play never reads a recording. It draws whole pictures and stops
-before the original fade and handover.
+before the original [fade to the title](../architecture/validation/levels/chaotix-isolated-island.md#training-and-the-title).
 
 ## Sonic Crackers preview
 

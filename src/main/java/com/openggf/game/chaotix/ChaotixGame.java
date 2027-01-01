@@ -7,7 +7,7 @@ import com.openggf.game.common.LinkedCartridge;
 import java.io.IOException;
 import java.io.InputStream;
 
-/** A separate, single-controller practice session for the first Isolated Island tutorial. */
+/** A separate, single-controller practice session for Isolated Island 1 in Training. */
 public final class ChaotixGame {
     public enum Phase { READY, PLAYING, PAUSED, CLEAR, RETRY }
 

@@ -25,10 +25,12 @@ published race behaviour. The raft artwork, other player routes and rewind
 across these interactions remain open.
 
 The [Knuckles' Chaotix checks](../architecture/validation/levels/chaotix-isolated-island.md)
-cover Knuckles and Mighty in the first Isolated Island tutorial on both
-retail cartridges. The routes include the sign, a return to the speed
-shoes and timed controller locks at the posts. The opening, exit to the
-next tutorial, other teams, audio and rewind remain open.
+cover Knuckles and Mighty in Isolated Island 1 on both retail cartridges.
+The routes include the sign, a return to the speed shoes and timed
+controller locks at the posts. On the original, [Training and Level
+Select](../architecture/validation/levels/chaotix-isolated-island.md#training-and-the-title)
+both return to the title. The title, Scenario Quest, other teams, audio
+and rewind remain open in OpenGGF.
 
 The [Sonic Crackers checks](../architecture/validation/levels/crackers-side-stages.md)
 cover a two-player Techno Tower summit, a solo crossing to the far end of

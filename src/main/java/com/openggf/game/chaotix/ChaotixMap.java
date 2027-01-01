@@ -39,7 +39,7 @@ final class ChaotixMap {
 
     // InitStageCamera and the two non-default entries in off_887FCA
     // (main.asm:13033-13047, 14251-14256, 14424-14427, 15030-15046).
-    // The tutorial wraps vertically. Both axes wrap in the last two intro slots.
+    // Isolated Island 1 wraps vertically. Both axes wrap in the last two intro slots.
     record View(int x, int y, int wrapWidth, int wrapHeight, int left, int right, int top, int bottom) {
         static View read(RomByteReader rom, int bounds, Stage stage) {
             boolean both = stage.attraction == 6 && stage.level >= 5;

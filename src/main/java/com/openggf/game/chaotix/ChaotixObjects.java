@@ -6,7 +6,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Static objects in the Isolated Island tutorial, in the order of the cartridge's object list. */
+/** Static objects in Isolated Island 1, in the order of the cartridge's object list. */
 final class ChaotixObjects {
     // GetPointDistance and off_89AF62 (main.asm:50734-50752, 49715-49883).
     // Bit number = left | above << 1 | steeper-than-wide << 2.
@@ -197,7 +197,7 @@ final class ChaotixObjects {
         return Math.abs(p.cx() - o.x) < p.width + 12 && Math.abs(p.cy() - o.y) < p.height + 32;
     }
 
-    // Both tutorial monitors are speed shoes. sub_8B1786 and
+    // Both island monitors are speed shoes. sub_8B1786 and
     // CheckObjOnScreen admit the centre in a 640 x 448 window. A return
     // restarts the screen animation but keeps the broken shell.
     private static void monitor(Placement o, ChaotixPlayer a, ChaotixPlayer b, int cameraX, int cameraY) {
@@ -251,7 +251,7 @@ final class ChaotixObjects {
         }
     }
 
-    // Obj_PathSwapperH +$08 and Obj_PathSwapperV, both tutorial variants.
+    // Obj_PathSwapperH +$08 and Obj_PathSwapperV, both Isolated Island variants.
     private static void switchPath(Placement o, ChaotixPlayer p) {
         if (Math.abs(p.cx() - o.x) >= 32 + p.width || Math.abs(p.cy() - o.y) >= 32 + p.height) return;
         p.path(o.kind == 0x74 ? p.cx() >= o.x : o.subtype == 2);

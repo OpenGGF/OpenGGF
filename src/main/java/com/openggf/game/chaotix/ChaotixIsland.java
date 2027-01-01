@@ -5,7 +5,7 @@ import com.openggf.data.RomByteReader;
 import java.io.IOException;
 import java.util.Arrays;
 
-/** A cold entry into the first Isolated Island tutorial. */
+/** A cold entry into Training, Isolated Island 1. Scenario Quest starts in attraction 6. */
 final class ChaotixIsland {
     static final ChaotixMap.Stage STAGE = new ChaotixMap.Stage(5, 1, 0);
 
