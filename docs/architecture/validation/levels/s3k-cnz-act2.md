@@ -15,6 +15,10 @@ Canonical binding: `S3K_CARNIVAL_NIGHT_2`, engine zone 3/act 1, ROM `$0301`, S3K
 Edges: CNZ1 incoming structural/results handoff; ICZ1 outgoing full entry.
 Character routes: Sonic/Tails reach the end boss; Knuckles uses native cutscene/teleporter progression. Do not infer one route from another character code.
 
+`TestCnzShipEscape` also admits the ship directly with Knuckles leading,
+then checks EggRobo's art submission and defeat pose. This covers the
+shared ship routine independently of the normal teleporter route.
+
 Status: in progress. The bounded normal-entry and graph floor below is qualified; the act is not certified.
 Supported production presets are 320/352/400/528/800 via `WidescreenAspect` and `resolveDisplayAspect`. Configured main/donor support is off×{Sonic,Tails,Knuckles}, S1×Sonic and S2×{Sonic,Tails}. `LaunchProfile.sanitizedFor` owns configured fallback; script-created NPCs have their own native registration/art authority. Configured comma rosters are uncapped by `ActiveGameplayTeamResolver.parseConfiguredSidekicks`; pair, mixed, duplicate and declared large-roster examples do not establish a maximum.
 

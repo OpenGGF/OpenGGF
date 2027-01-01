@@ -108,9 +108,8 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     private int animTimer;
 
     /**
-     * ROM-accurate spin animation sequences.
-     * Default (Sonic/Tails): Eggman -> spin -> Tails -> spin -> face -> spin, loop.
-     * Knuckles: Tails -> spin -> Knux -> spin -> face -> spin, loop.
+     * AniRaw_EndSigns1/2 (sonic3k.asm:176568-176571). The first face
+     * of each sequence appears on restart, after the first full turn.
      */
     private static final int[] ANIM_SONIC = {0, 4, 5, 6, 1, 4, 5, 6, 3, 4, 5, 6};
     private static final int[] ANIM_KNUCKLES = {1, 4, 5, 6, 2, 4, 5, 6, 3, 4, 5, 6};
@@ -124,7 +123,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
 
     private static final int GRAVITY = 0x0C;
     private static final int Y_RADIUS = 0x1E;
-    private static final int ANIM_FRAME_DELAY = 2;
+    private static final int ANIM_FRAME_DELAY = 1;
     private static final int SPARKLE_INTERVAL = 4;
     private static final int POST_LAND_TIMER = 0x40;
     private static final int BUMP_COOLDOWN = 0x20;
@@ -307,7 +306,7 @@ public class S3kSignpostInstance extends AbstractObjectInstance
         PlayerCharacter pc = getPlayerCharacter();
         animSequence = (pc == PlayerCharacter.KNUCKLES) ? ANIM_KNUCKLES : ANIM_SONIC;
         animIndex = 0;
-        animFrame = animSequence[0];
+        animFrame = 0; // ObjSlot_EndSigns (sonic3k.asm:176538-176544), even for Knuckles
         animTimer = 0;
 
         try {
@@ -881,9 +880,10 @@ public class S3kSignpostInstance extends AbstractObjectInstance
     // =========================================================================
 
     private void advanceAnimation() {
-        animTimer++;
-        if (animTimer >= ANIM_FRAME_DELAY) {
-            animTimer = 0;
+        // Animate_RawNoSST (sonic3k.asm:177432-177453) decrements from
+        // zero and advances the cursor before fetching the first turn.
+        if (--animTimer < 0) {
+            animTimer = ANIM_FRAME_DELAY;
             animIndex++;
             if (animIndex >= animSequence.length) {
                 animIndex = 0;

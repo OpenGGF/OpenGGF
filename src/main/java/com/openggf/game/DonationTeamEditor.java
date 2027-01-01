@@ -99,7 +99,12 @@ final class DonationTeamEditor {
     private List<GameId> choices(Action action) {
         return switch (action) {
             case SPRITES, MOVES, SOURCE -> sources(member().character());
-            case SOUND, SHIELD, SPEED, STEERING -> games;
+            case SOUND, SHIELD, STEERING -> games;
+            case SPEED -> {
+                var options = new ArrayList<>(games);
+                options.add(options.indexOf(plan.host()) + 1, null); // Automatic, adjacent to the explicit host
+                yield options;
+            }
             case CHARGE -> member().character().equals(CharacterKey.SONIC) ? games
                     : games.stream().filter(game -> game != GameId.SCD).toList();
             case SAVE -> games.stream().filter(id -> id == plan.host() || id == GameId.S3K).toList();
@@ -140,11 +145,12 @@ final class DonationTeamEditor {
             }
             return;
         }
-        GameId game = step(choices(action), value(action), direction);
-        if (game == value(action)) return;
+        GameId previous = action == Action.SPEED ? plan.speedOverride() : value(action);
+        GameId game = step(choices(action), previous, direction);
+        if (game == previous) return;
         switch (action) {
             case SPEED, STEERING, SAVE -> plan = new DonationPlan(plan.host(), plan.members(),
-                    action == Action.SPEED ? game : plan.speed(), action == Action.STEERING ? game : plan.steering(),
+                    action == Action.SPEED ? game : plan.speedOverride(), action == Action.STEERING ? game : plan.steering(),
                     action == Action.SAVE ? game : plan.save());
             case SOURCE -> replace(new Member(key, game));
             default -> replace(new Member(key, current.source(),
@@ -223,7 +229,8 @@ final class DonationTeamEditor {
     }
 
     private boolean canUseNativeTeam() {
-        if (!plan.donors().isEmpty() || plan.members().stream().anyMatch(m -> m.source() != plan.host())) return false;
+        if (plan.speedOverride() != null || !plan.donors().isEmpty()
+                || plan.members().stream().anyMatch(m -> m.source() != plan.host())) return false;
         // On games with no native followers, even a second native Sonic requires a custom team.
         if (plan.members().size() > 1 && !portraits.preview(plan.host()).supportsSidekick()) return false;
         // Native Data Select chooses its own team. A deliberate roster edit must reach a new slot.
@@ -241,7 +248,7 @@ final class DonationTeamEditor {
             case EARLIER, LATER, REMOVE -> editOrder(action);
             case DEFAULT -> {
                 if (page == Page.GAMEPLAY) {
-                    plan = new DonationPlan(plan.host(), plan.members(), plan.host(), plan.host(), plan.host());
+                    plan = new DonationPlan(plan.host(), plan.members(), null, plan.host(), plan.host());
                 } else replace(new Member(member().character(), member().source()));
             }
             case DONE -> returnToTeam();
@@ -395,7 +402,7 @@ final class DonationTeamEditor {
             difference(changes, slot, Action.CHARGE, old.charge(), member.charge());
             difference(changes, slot, Action.SHIELD, old.instaShield(), member.instaShield());
         }
-        difference(changes, "", Action.SPEED, before.speed(), after.speed());
+        difference(changes, "", Action.SPEED, before.speedOverride(), after.speedOverride());
         difference(changes, "", Action.STEERING, before.steering(), after.steering());
         difference(changes, "", Action.SAVE, before.save(), after.save());
     }
@@ -403,7 +410,11 @@ final class DonationTeamEditor {
     private static void difference(List<String> changes, String slot, Action action, GameId before, GameId after) {
         if (before == after) return;
         changes.add(slot + label(action));
-        changes.add(MenuChrome.gameBadgeText(before.code()) + " -> " + MenuChrome.gameBadgeText(after.code()));
+        changes.add(sourceLabel(before) + " -> " + sourceLabel(after));
+    }
+
+    private static String sourceLabel(GameId game) {
+        return game == null ? UiMessages.text("settings.value.automatic") : MenuChrome.gameBadgeText(game.code());
     }
 
     private static String label(Action action) {
@@ -532,6 +543,7 @@ final class DonationTeamEditor {
         String caption = text(label(action), w / 2 - (enabled == null ? 12 : 24), focused);
         MenuChrome.compact(font, caption, x + 7, baseline, focused ? MenuChrome.WHITE : MenuChrome.TEXT);
         String display = source == null ? names.apply(member().character().persisted())
+                : action == Action.SPEED && plan.speedOverride() == null ? UiMessages.text("settings.value.automatic")
                 : LaunchConfigPanel.borrowLabel(source.code());
         String shown = text(display, w / 2 - 38, focused);
         boolean unavailable = source != null && !games.contains(source);
@@ -550,7 +562,6 @@ final class DonationTeamEditor {
 
     private Boolean enabled(Action action, GameId game) {
         return switch (action) {
-            case SPEED -> !portraits.preview(game).rules().playerMovement().inputAlwaysCapsGroundSpeed();
             case STEERING -> portraits.preview(game).rules().playerMovement().air().rollJumpKeepsAirControl();
             case SAVE -> game == GameId.S3K;
             case SHIELD -> portraits.preview(game).rules().playerCapability().instaShieldEnabled();

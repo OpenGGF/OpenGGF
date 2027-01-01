@@ -320,6 +320,8 @@ class TestTeamDonations {
         assertTrue(team.get(2).getGameRules().playerCapability().instaShieldEnabled());
         assertNotNull(team.get(2).getInstaShieldObject());
         assertTrue(team.getLast().getGameRules().playerCapability().timedChargeMoves());
+        assertTrue(team.getFirst().getGameRules().playerMovement().inputAlwaysCapsGroundSpeed());
+        assertFalse(team.getLast().getGameRules().playerMovement().inputAlwaysCapsGroundSpeed());
         assertFalse(team.getLast().getGameRules().playerCapability().spindashEnabled());
         for (int i = 0; i < team.size(); i++) {
             var member = team.get(i);

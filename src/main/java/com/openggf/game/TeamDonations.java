@@ -31,8 +31,8 @@ record TeamDonations(DonationPlan plan, Map<GameId, CrossGameFeatureProvider> so
     GameRules rulesFor(AbstractPlayableSprite player, GameRules host) {
         int slot = PlayableSpriteInternalAccess.launchTeamSlot(player);
         if (slot < 0) return host; // Scripted followers are outside the player's roster.
-        // A native save can supply a different player at this position. Only the two
-        // shared movement rules follow that player, never the configured slot's abilities.
+        // A native save can supply a different player at this position. Only the
+        // shared movement choices follow that player, never the configured slot's abilities.
         return member(player) == null ? sharedRules : rules.get(slot);
     }
 

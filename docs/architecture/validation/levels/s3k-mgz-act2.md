@@ -38,6 +38,16 @@ Supported production presets are 320/352/400/528/800 via `WidescreenAspect` and 
 
 The initial native/default binding covers all three solo mains at 320; the finite product follow-up extends that floor. The 140 finite normal-entry products below now qualify all five production presets, supported main/donor pairs and solo/pair/mixed/duplicate/seven-follower examples. Independent actual death/reload now qualifies the same 140 supported products. Other entry mechanisms, physical posts, mechanic-specific authority and route composition remain separate obligations. Raw 512/640 injection, when used by older local tests, is custom geometry evidence rather than production-preset coverage.
 
+## Knuckles cockpit
+
+1 January 2027. `TestMgzEndBossKnuxInstance` and
+`TestMgzEndBossSlotRetirement` cover admission and the priority of the
+ship. The pilot samples the leader on its own first dispatch. The drill
+keeps its low art priority behind the turf. Only the flying fight raises
+it (sonic3k.asm:142813-142816,143111-143115). In the
+[Knuckles movie](s3k-icz-act2.md#knuckles-boss-comparison), the 32×16
+cockpit crop at `mgz_2` row 27856 matches the cartridge behind the grass.
+
 ## Obligations
 
 | Obligation | Contract / existing binding | Current evidence and shortest remaining action |
