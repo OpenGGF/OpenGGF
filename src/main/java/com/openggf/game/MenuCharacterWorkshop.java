@@ -26,10 +26,10 @@ import static com.openggf.game.MenuChrome.*;
 /** The hub owns one visit. The world receives only the frozen choices confirmed by Play. */
 final class MenuCharacterWorkshop {
     private enum Field {
-        PLAYERS(8, 33, 78), SEAT(90, 33, 74), LIBRARY(222, 33, 90),
+        PLAYERS(8, 33, 78), SEAT(90, 33, 70), LIBRARY(227, 33, 85),
         NAME(10, 59, 104), MOVES(10, 148, 104),
         SWATCH(119, 78, 193), RED(119, 101, 193), GREEN(119, 125, 193), BLUE(119, 149, 193),
-        RESET(244, 56, 68), SAVE(8, 177, 97), PLAY(109, 177, 91), BACK(204, 177, 108), OUTFIT(168, 33, 50);
+        RESET(244, 56, 68), SAVE(8, 177, 97), PLAY(109, 177, 91), BACK(204, 177, 108), OUTFIT(164, 33, 59);
 
         final int x, y, width;
         Field(int x, int y, int width) { this.x = x; this.y = y; this.width = width; }
