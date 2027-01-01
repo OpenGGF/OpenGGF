@@ -34,6 +34,11 @@ under the matching area heading; see the
 - In the first release of **Sonic 1** (REV00), a strip of sky no longer
   appears below the water when the camera is high in **Green Hill**.
   Thanks to Avery for reporting this!
+- Widescreen no longer makes it easier to die in the S-shaped tunnel in
+  **Green Hill Act 1**. You can still outrun the bottom of the level at
+  very high speeds, just as on the cartridge. Thanks to Avery for reporting it!
+  The same fix keeps Sonic in **Angel Island Act 1** and Knuckles in
+  **Act 2** alive on the way down to solid ground.
 
 - **Sonic 1** plays its ending music again. If you finish with fewer than six
   Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
