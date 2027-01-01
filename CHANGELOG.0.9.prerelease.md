@@ -47,7 +47,8 @@ and are part of this branch too. Add entries under the matching area heading; se
 - [Try Knuckles' Chaotix](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-knuckles-chaotix)
   from Extras on desktop with either retail 32X cartridge. Guide
   Knuckles and Mighty to the sign in the first Isolated Island tutorial.
-  This practice run is silent and uses one controller.
+  This practice run is silent and uses one controller. Both games fit
+  beside Setup guide in Extras. The mouse wheel scrolls longer lists.
 
 ## Modding and tools
 

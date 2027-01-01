@@ -116,14 +116,18 @@ neither a cartridge nor firmware.
 
 ```sh
 python3 tools/testing/maven_queue.py -Dmse=off \
-  '-Dtest=TestChaotix*,TestCrackers*,TestCartridgeExtra,TestDesktopCartridgeFiles,TestMenuPathBrowser,TestMenuDetailsScreen,TestMenuFullTextAccess,TestOpenSourceLicences,TestMasterTitleHub,TestMasterTitleSetupGuide,TestMasterTitleHubMessages,TestNativeMenuRaster,TestHubMusicController,TestLiveRewindInputSource,TestOwnedSmpsAudioStream' test
+  '-Dtest=TestChaotix*,TestCrackers*,TestCartridgeExtra,TestDesktopCartridgeFiles,TestMenuPathBrowser,TestMenuDetailsScreen,TestMenuFullTextAccess,TestOpenSourceLicences,TestMasterTitle*,TestNativeMenuRaster,TestHubMusicController,TestLiveRewindInputSource,TestOwnedSmpsAudioStream' test
 ```
 
-All 185 tests passed with no skips. [TestChaotixIsland](../../../../src/test/java/com/openggf/game/chaotix/TestChaotixIsland.java)
+All 323 tests passed with no skips. [TestChaotixIsland](../../../../src/test/java/com/openggf/game/chaotix/TestChaotixIsland.java)
 uses synthetic tables with the production stage and comparison.
 [TestCartridgeExtra](../../../../src/test/java/com/openggf/game/TestCartridgeExtra.java)
 checks both launcher entries, missing bindings, custom controls, failed
 identity checks and the fixed-library restriction.
+[TestMenuFullTextAccess](../../../../src/test/java/com/openggf/game/TestMenuFullTextAccess.java)
+checks that the desktop list still shows Setup guide below the two
+cartridges. With more entries it scrolls and opens the row under the
+pointer.
 
 | Obligation | Evidence and limits |
 | --- | --- |

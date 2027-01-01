@@ -49,8 +49,9 @@ goes back to following about 10 seconds after Player 2's last input.
 ## Cartridge Extras
 
 On desktop, open **Extras** and choose a game, then **Choose file**.
-Select your ROM, ZIP or 7z. The controls shown before launch include
-temporary keys for unbound buttons. With the default keyboard layout,
+If mods add more entries than fit, use Up and Down or the mouse wheel
+to scroll the list. Select your ROM, ZIP or 7z. The game shows temporary
+keys for unbound buttons before launch. With the default keyboard layout,
 use the arrow keys to move and Enter for Start.
 
 | Key | Pad | [Sonic Crackers](../../architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-sonic-crackers) | [Knuckles' Chaotix](../../architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-knuckles-chaotix) |
