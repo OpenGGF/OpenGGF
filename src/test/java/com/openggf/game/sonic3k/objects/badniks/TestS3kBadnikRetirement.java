@@ -17,6 +17,28 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestS3kBadnikRetirement {
     @Test
+    void deflectedStarPointerPointFinishesBreakingWithoutItsParentAfterRewind() {
+        var manager = createManager(new Camera(SonicConfigurationService.createStandalone()));
+        var spawn = new ObjectSpawn(128, 96, Sonic3kObjectIds.STAR_POINTER, 0, 0, false, 0);
+        var body = manager.createDynamicObject(() -> new StarPointerBadnikInstance(spawn));
+        var point = manager.createDynamicObject(() -> new StarPointerBadnikInstance.OrbitingPointInstance(spawn, body, 0));
+        point.update(1, null);
+        assertTrue(point.onShieldDeflect(null));
+        manager.removeDynamicObject(body);
+        point.update(2, null);
+        var rewind = manager.rewindSnapshottable();
+        var snapshot = rewind.capture();
+        manager.removeDynamicObject(point);
+        rewind.restore(snapshot);
+        var restored = manager.getActiveObjects().stream().findFirst().orElseThrow();
+        for (int tick = 3; tick <= 13; tick++) {
+            assertFalse(restored.isDestroyed());
+            restored.update(tick, null);
+        }
+        assertTrue(restored.isDestroyed());
+    }
+
+    @Test
     void mantisHeadUsesParentStatusAcrossChunkEdgeAndRewind() {
         var camera = new Camera(SonicConfigurationService.createStandalone());
         var manager = createManager(camera);

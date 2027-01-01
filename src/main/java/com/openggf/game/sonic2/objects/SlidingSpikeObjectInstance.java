@@ -85,12 +85,19 @@ public class SlidingSpikeObjectInstance extends AbstractObjectInstance
         }
         ensureChildSpawned();
         moveOnePixel();
-        if (child) {
+        if (child && peer != null) {
             reversePairWhenTouching();
         } else {
+            // A boost can break the parent. The surviving spike then owns the range check.
             deletePairWhenRangeLeavesScreen();
         }
         updateDynamicSpawn(currentX, currentY);
+    }
+
+    @Override
+    protected void onRemovedFromObjectManager() {
+        if (peer != null && peer.peer == this) peer.peer = null;
+        peer = null;
     }
 
     private void deletePairWhenRangeLeavesScreen() {
@@ -145,9 +152,6 @@ public class SlidingSpikeObjectInstance extends AbstractObjectInstance
     }
 
     private void reversePairWhenTouching() {
-        if (peer == null) {
-            return;
-        }
         if (peer.currentX + WIDTH_PIXELS == currentX - WIDTH_PIXELS) {
             direction ^= 1;
             peer.direction ^= 1;

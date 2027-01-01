@@ -21,6 +21,8 @@ generated voice cast: a B-movie announcer, Robotnik and Tails.
 - A Java 25 JDK for building. A matching native or Java build of OpenGGF for playing.
 - Any of your **Sonic 1**, **Sonic 2** or **Sonic 3 & Knuckles** ROMs, set up as for the
   stock games. Each game you own adds its chapter; the others stay locked.
+  The forward routes support REV00 and REV01 of Sonic 1 and Sonic 2. Story skips
+  routes that don't support your ROM without counting them as cleared.
 
 ## Build and run
 

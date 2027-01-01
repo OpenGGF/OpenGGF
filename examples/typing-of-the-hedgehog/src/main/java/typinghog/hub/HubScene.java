@@ -328,15 +328,22 @@ public final class HubScene implements ModScene, DebuggableScene {
 
     boolean available(String g) { return games.contains(g); }
 
-    /** True when an act has a forward rail or an authored section course. */
-    boolean railed(String g, int zone, int act) {
-        return assets.playable(g, zone, act);
+    /** Only forward routes depend on the exact edition of the selected game's ROM. */
+    boolean unsupportedRom(String game, int zone, int act) {
+        var rail = assets.rail(game, zone, act);
+        if (rail == null) return false;
+        SceneRomArt rom = art.rom(game);
+        return rom == null || !rail.plan().supportsRom(rom.romSha1());
     }
 
-    boolean railed(StoryBook.Stop stop) { return railed(stop.game(), stop.zone(), stop.act()); }
+    boolean railed(StoryBook.Stop stop) {
+        return assets.playable(stop.game(), stop.zone(), stop.act())
+                && !unsupportedRom(stop.game(), stop.zone(), stop.act());
+    }
 
     boolean supports(LaunchIntent.Mode mode, StoryBook.Stop stop) {
-        return assets.supports(mode, stop.game(), stop.zone(), stop.act());
+        return assets.supports(mode, stop.game(), stop.zone(), stop.act())
+                && !unsupportedRom(stop.game(), stop.zone(), stop.act());
     }
 
     /** Any story act cleared in any game (Arcade, Boss Rush and Endless open with the first). */
@@ -419,6 +426,10 @@ public final class HubScene implements ModScene, DebuggableScene {
         }
         if (!available(g)) {
             refuse(msg("toast.need_rom", java.util.Map.of("game", gameName(g))));
+            return false;
+        }
+        if (unsupportedRom(g, zone, act)) {
+            refuse(msg("common.unsupported_rom"));
             return false;
         }
         if (!assets.supports(mode, g, zone, act)) {

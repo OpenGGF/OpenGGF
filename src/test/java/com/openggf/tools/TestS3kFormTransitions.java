@@ -3,10 +3,12 @@ package com.openggf.tools;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
+import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.Sonic3kSuperStateController;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.objects.HyperSonicStarsObjectInstance;
+import com.openggf.game.sonic3k.objects.SuperStarsObjectInstance;
 import com.openggf.game.sonic3k.objects.SuperTailsFlickyFlockObjectInstance;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
@@ -43,6 +45,30 @@ class TestS3kFormTransitions {
                 assertSame(renderer, player.getSpriteRenderer(), lead);
                 assertSame(scripts, player.getAnimationSet(), lead);
             }
+        }
+    }
+
+    @Test
+    void wrappedActKeepsTheSuperStarsSlotAndAdvancesTheFadeBeforeMovement() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(base -> new DelegatingGameModule(base, "test:wrapped") {});
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 0, 1, settings);
+            for (int i = 0; i < 120; i++) session.step(null);
+
+            var player = session.player();
+            player.addRings(50);
+            var state = player.currentGameState();
+            for (int i = 0; i < state.getChaosEmeraldCount(); i++) state.markEmeraldCollected(i);
+            var form = player.getSuperStateController();
+            assertTrue(form.activateFromAirAbility());
+
+            var stars = GameServices.level().getObjectManager().activeObjectsOfType(SuperStarsObjectInstance.class);
+            int timer = form.captureRewindState().paletteTimer();
+            GameServices.module().getLevelEventProvider().updatePrePhysics();
+            assertAll(
+                    () -> assertTrue(stars.stream().anyMatch(star -> star.getSlotIndex() == 96), "Super stars slot"),
+                    () -> assertEquals(timer - 1, form.captureRewindState().paletteTimer(), "Pre-movement fade"));
         }
     }
 

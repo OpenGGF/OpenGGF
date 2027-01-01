@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sign and publish OpenGGF's own mods, and keep the published list alive.
+"""Sign and publish approved mods, and keep the published list alive.
 
 Every command only says what it would do until you add --go. docs/project/marketplace-runbook.md
 has the order to run them in and how to check each one.
@@ -173,6 +173,7 @@ def verify(files, list_keys, code_keys):
     require(signed(list_keys, files[INDEX], files[SIGNATURE]), "No list key signed this list.")
     index = json.loads(files[INDEX])
     require(index["formatVersion"] == 3 and len(index["official"]) == len(index["releases"]), "Unexpected list format.")
+    require(len(mods(index)) == len(index["releases"]), "A Marketplace ID is listed twice.")
     for release, official in zip(index["releases"], index["official"], strict=True):
         require(release["id"] not in GAME_ONLY, f"{release['id']} only ever comes with the game.")
         require(official["id"] == release["id"] and signed(code_keys, statement(release, official),
@@ -572,11 +573,26 @@ def use_key(market, args):
         market.sign(role, [b"OpenGGF marketplace key test"])
 
 
-def every_file(market):
+def owners(index):
+    """Format 3 puts the public creator credit in whatsNew. Ignore ordinary release notes."""
+    result = {}
+    for mod, details in zip(index["releases"], index["official"], strict=True):
+        news = details["whatsNew"]
+        result[mod["id"]] = (news if news.startswith("Player-made by ") else "", mod["authors"])
+    return result
+
+
+def every_file(market, proposed=None):
     """Each file ever listed: {mod: {version: digest}}."""
     published = {}
     for revision in market.revisions():
-        for name, mod in mods(market.read(revision)[1]).items():
+        index = market.read(revision)[1]
+        if proposed:
+            for name, before in owners(index).items():
+                if name in proposed:
+                    require(before == proposed[name],
+                            f"{name}: owner in revision {revision} was {before!r}, proposed {proposed[name]!r}.")
+        for name, mod in mods(index).items():
             published.setdefault(name, {})[mod["version"]] = mod["sha256"]
     return published
 
@@ -591,7 +607,7 @@ def prepare(market, args):
     settings = dict(re.findall(r"^-Dopenggf\.marketplace\.(\w+)=(.*)$", (args.build / "test-feed.args").read_text(), re.M))
     index = verify(built, settings["listKeys"].split(","), settings["codeKeys"].split(","))
     index["revokedSha256"] = live[1]["revokedSha256"] if live else []
-    published = every_file(market)
+    published = every_file(market, owners(index))
     problems = []
     for name, mod in mods(index).items():
         before = published.get(name, {})
