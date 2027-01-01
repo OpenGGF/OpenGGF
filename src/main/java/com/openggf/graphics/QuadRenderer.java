@@ -36,6 +36,8 @@ public final class QuadRenderer {
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
         glBindVertexArray(0);
+        // The pattern renderer's next draw must bind its own array again.
+        PatternRenderCommand.resetFrameState();
     }
 
     public void cleanup() {

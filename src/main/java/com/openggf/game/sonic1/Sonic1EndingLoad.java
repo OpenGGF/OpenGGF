@@ -43,6 +43,9 @@ final class Sonic1EndingLoad {
         var placement = new ArrayList<InitStep>();
         placement.add(new InitStep("PrepareEndingPlayableArt", "End_LoadSonic native player resources", () ->
                 NativeLevelLoadAccess.initializePlayableArt(GameServices.level())));
+        // End_LoadData (sonic.asm:3609-3612) queues bgm_Ending after
+        // PalLoad_Fade and before End_LoadSonic, for both layouts.
+        placement.add(step.apply("InitAudio"));
         for (String name : List.of("InitPlayerAndCheckpoint", "RestoreCheckpoint", "SpawnPlayer", "ResetPlayerState", "InitCamera", "InitBackgroundScroll", "InitLevelEvents", "InitRings"))
             placement.add(step.apply(name));
         placement.add(new InitStep("InitializeEndingSonic", "End_LoadSonic (sonic.asm:3623-3634)", this::preparePlayer));

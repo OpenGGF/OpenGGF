@@ -8,7 +8,7 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractBadnikInstance;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
-import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.RewindRecreateObjectLinks;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.RewindRecreateContext;
@@ -277,6 +277,12 @@ public class BuzzerBadnikInstance extends AbstractBadnikInstance implements Rewi
         private boolean facingLeft;
         private int animFrame;
 
+        // The rewind codec constructs its probe before resolving any parent link.
+        private BuzzerFlameChild(ObjectSpawn spawn) {
+            super(spawn, "Buzzer Flame");
+            this.parent = null;
+        }
+
         private BuzzerFlameChild(ObjectSpawn spawn, BuzzerBadnikInstance parent) {
             super(spawn, "Buzzer Flame");
             this.parent = parent;
@@ -289,59 +295,18 @@ public class BuzzerBadnikInstance extends AbstractBadnikInstance implements Rewi
 
         @Override
         public AbstractObjectInstance recreateForRewind(RewindRecreateContext ctx) {
-            if (ctx == null || ctx.spawn() == null || ctx.objectServices() == null) {
+            if (ctx == null || ctx.spawn() == null || ctx.state() == null
+                    || !(ctx.state().objectSubclassExtra() instanceof PerObjectRewindSnapshot.BuzzerFlameRewindExtra extra)) {
                 return null;
             }
-            ObjectManager objectManager = ctx.objectServices().objectManager();
-            if (objectManager == null) {
-                return null;
-            }
-            BuzzerBadnikInstance liveParent = null;
-            if (ctx.state() != null
-                    && ctx.state().objectSubclassExtra()
-                    instanceof PerObjectRewindSnapshot.BuzzerFlameRewindExtra extra) {
-                liveParent = findLiveParentBySlotForRewind(objectManager, extra.parentSlotIndex());
-            }
-            if (liveParent == null) {
-                liveParent = findNearestLiveParentForRewind(objectManager, ctx.spawn());
-            }
-            return liveParent == null ? null : new BuzzerFlameChild(ctx.spawn(), liveParent);
-        }
-
-        private static BuzzerBadnikInstance findLiveParentBySlotForRewind(
-                ObjectManager objectManager,
-                int parentSlotIndex) {
-            for (ObjectInstance instance : objectManager.getActiveObjects()) {
-                if (instance instanceof BuzzerBadnikInstance buzzer
-                        && !buzzer.isDestroyed()
-                        && buzzer.getSlotIndex() == parentSlotIndex) {
-                    return buzzer;
-                }
-            }
-            return null;
-        }
-
-        private static BuzzerBadnikInstance findNearestLiveParentForRewind(
-                ObjectManager objectManager,
-                ObjectSpawn spawn) {
-            if (spawn == null) {
-                return null;
-            }
-            BuzzerBadnikInstance best = null;
-            long bestDistance = Long.MAX_VALUE;
-            for (ObjectInstance instance : objectManager.getActiveObjects()) {
-                if (!(instance instanceof BuzzerBadnikInstance buzzer) || buzzer.isDestroyed()) {
-                    continue;
-                }
-                long dx = buzzer.getX() - spawn.x();
-                long dy = buzzer.getY() - spawn.y();
-                long distance = dx * dx + dy * dy;
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    best = buzzer;
-                }
-            }
-            return best;
+            // Obj4B_Flame (s2.asm:60987-61010), fixBugs = 0: an explosion keeps
+            // the slot occupied. Only the fixed branch requires a Buzzer. Phase
+            // two restores the flame's own position, facing, frame and slot link.
+            var owner = ctx.hasKnownConstructionFamily() ? ctx.capturedParent(BuzzerBadnikInstance.class)
+                    : RewindRecreateObjectLinks.nearestObject(ctx, BuzzerBadnikInstance.class, true,
+                            buzzer -> buzzer.getSlotIndex() == extra.parentSlotIndex()).orElse(null);
+            return owner == null ? new BuzzerFlameChild(ctx.spawn())
+                    : new BuzzerFlameChild(ctx.spawn(), owner);
         }
 
         @Override

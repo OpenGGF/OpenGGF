@@ -167,7 +167,8 @@ final class StoryScreen implements Screen {
     private void launch(HubScene hub) {
         StoryBook.Stop stop = stops.get(cursor);
         switch (state(hub, cursor)) {
-            case UNDER_CONSTRUCTION -> hub.refuse(hub.msg("story.refuse.construction",
+            case UNDER_CONSTRUCTION -> hub.refuse(hub.unsupportedRom(stop.game(), stop.zone(), stop.act())
+                    ? hub.msg("common.unsupported_rom") : hub.msg("story.refuse.construction",
                     java.util.Map.of("zone", stop.title().toUpperCase(java.util.Locale.ROOT))));
             case LOCKED -> hub.refuse(hub.msg("story.refuse.locked",
                     java.util.Map.of("zone", stop.title().toUpperCase(java.util.Locale.ROOT))));
@@ -349,12 +350,13 @@ final class StoryScreen implements Screen {
         String act = !stop.game().equals(hub.game) && s != StoryBook.State.UNDER_CONSTRUCTION
                 ? hub.msg("common.act_game_switch", java.util.Map.of("act", stop.act() + 1, "game", HubScene.gameName(stop.game())))
                 : hub.msg("common.act_game", java.util.Map.of("act", stop.act() + 1, "game", HubScene.gameName(stop.game())));
+        boolean unsupported = hub.unsupportedRom(stop.game(), stop.zone(), stop.act());
         String status = switch (s) {
             case CLEARED -> hub.msg(hub.profile.hasEmerald(stop.game(), stop.zone(), stop.act())
                     ? "story.status.cleared_emerald" : "story.status.cleared");
             case OPEN -> hub.msg("story.status.open");
             case LOCKED -> hub.msg("story.status.locked");
-            case UNDER_CONSTRUCTION -> hub.msg("story.status.construction");
+            case UNDER_CONSTRUCTION -> hub.msg(unsupported ? "common.unsupported_rom" : "story.status.construction");
         };
         int statusColour = switch (s) {
             case CLEARED -> Gfx.GOLD;
@@ -363,7 +365,7 @@ final class StoryScreen implements Screen {
             case UNDER_CONSTRUCTION -> 0xFFE0A020;
         };
         Profile.Entry best = hub.profile.bestForAct(stop.game(), stop.zone(), stop.act());
-        String detail = best != null
+        String detail = unsupported ? hub.msg("story.skipped") : best != null
                 ? hub.msg("story.best_run", java.util.Map.of("score", best.score(), "grade", best.grade(),
                         "wpm", Math.round(best.wpm())))
                 : s == StoryBook.State.UNDER_CONSTRUCTION ? hub.msg("story.construction_detail") : "";

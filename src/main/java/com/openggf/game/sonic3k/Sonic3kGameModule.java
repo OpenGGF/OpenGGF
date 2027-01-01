@@ -18,6 +18,7 @@ import com.openggf.data.RomIdentityTable;
 import com.openggf.game.GameOverFlowProvider;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
+import com.openggf.game.AnimationFamilies;
 import com.openggf.game.AnimationVocabulary;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.CrossGameDonorProvider;
@@ -1032,7 +1033,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
 
     @Override
     public DonorCapabilities getDonorCapabilities() {
-        return Sonic3kDonorCapabilities.INSTANCE;
+        return Sonic3kDonorCapabilities.HOST;
     }
 
     @Override
@@ -1043,9 +1044,10 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     /** Lazily-constructed singleton holding S3K donation metadata. */
     private static final class Sonic3kDonorCapabilities implements DonorCapabilities {
 
-        private enum CharacterProfile { SONIC, TAILS, KNUCKLES }
+        private enum CharacterProfile { HOST_SONIC, SONIC, TAILS, KNUCKLES }
 
-        static final Sonic3kDonorCapabilities INSTANCE = new Sonic3kDonorCapabilities(CharacterProfile.SONIC);
+        static final Sonic3kDonorCapabilities HOST = new Sonic3kDonorCapabilities(CharacterProfile.HOST_SONIC);
+        static final Sonic3kDonorCapabilities DONOR = new Sonic3kDonorCapabilities(CharacterProfile.SONIC);
         private static final Sonic3kDonorCapabilities TAILS = new Sonic3kDonorCapabilities(CharacterProfile.TAILS);
         private static final Sonic3kDonorCapabilities KNUCKLES = new Sonic3kDonorCapabilities(CharacterProfile.KNUCKLES);
         private final CharacterProfile profile;
@@ -1053,7 +1055,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         @Override public DonorCapabilities forPlayableCharacter(PlayerCharacter archetype) {
             if (archetype == PlayerCharacter.TAILS_ALONE) return TAILS;
             if (archetype == PlayerCharacter.KNUCKLES) return KNUCKLES;
-            return INSTANCE;
+            return this == HOST ? HOST : DONOR;
         }
         private static final java.util.Map<Integer, com.openggf.game.AnimationFamilies.Binding> TAILS_FAMILIES =
                 com.openggf.game.AnimationFamilies.load("/animation-families/s3k-tails.json");
@@ -1115,16 +1117,32 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
         private static final java.util.Map<Integer, com.openggf.game.AnimationFamilies.Binding> FAMILIES =
                 com.openggf.game.AnimationFamilies.load("/animation-families/s3k.json");
 
+        // Creator sheets can author their own pictures in the two legacy slots.
+        // Keep those host bindings without exporting the cartridge's unused scripts.
+        private static final java.util.Map<Integer, AnimationFamilies.Binding> HOST_FAMILIES = hostFamilies();
+
+        private static java.util.Map<Integer, AnimationFamilies.Binding> hostFamilies() {
+            var bindings = new java.util.HashMap<>(FAMILIES);
+            for (var slot : java.util.List.of(Sonic3kAnimationIds.BALANCE3, Sonic3kAnimationIds.BALANCE4)) {
+                var pose = slot.toCanonical();
+                bindings.put(slot.id(), new AnimationFamilies.Binding(pose, pose, FAMILIES.get(slot.id()).phases()));
+            }
+            return java.util.Map.copyOf(bindings);
+        }
+
         @Override public java.util.Map<Integer, com.openggf.game.AnimationFamilies.Binding> getAnimationFamilies() {
             return switch (profile) {
                 case TAILS -> TAILS_FAMILIES;
                 case KNUCKLES -> KNUCKLES_FAMILIES;
+                case HOST_SONIC -> HOST_FAMILIES;
                 case SONIC -> FAMILIES;
             };
         }
 
         private static final java.util.Map<CanonicalAnimation, CanonicalAnimation> SONIC_COMPATIBILITY =
                 buildSonicFallbacks();
+        private static final AnimationVocabulary HOST_VOCABULARY =
+                new AnimationVocabulary(HOST_FAMILIES, SONIC_COMPATIBILITY);
         private static final AnimationVocabulary SONIC_VOCABULARY =
                 new AnimationVocabulary(FAMILIES, SONIC_COMPATIBILITY);
         private static final AnimationVocabulary TAILS_VOCABULARY =
@@ -1153,6 +1171,10 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
                     java.util.Map.entry(CanonicalAnimation.SHRINK,      CanonicalAnimation.DEATH),
                     java.util.Map.entry(CanonicalAnimation.WATER_SLIDE, CanonicalAnimation.HURT_FALL),
                     java.util.Map.entry(CanonicalAnimation.NULL_ANIM,   CanonicalAnimation.BLANK),
+                    // Sonic_Balance (sonic3k.asm:22566-22627) turns toward the drop.
+                    // AniSonic1D/1E retain S2 frame numbers, not backwards balance art.
+                    java.util.Map.entry(CanonicalAnimation.BALANCE3,    CanonicalAnimation.BALANCE),
+                    java.util.Map.entry(CanonicalAnimation.BALANCE4,    CanonicalAnimation.BALANCE2),
                     // S2-specific animations not in S3K -> nearest S3K Sonic native fallback
                     java.util.Map.entry(CanonicalAnimation.SLIDE,       CanonicalAnimation.HURT_FALL),
                     java.util.Map.entry(CanonicalAnimation.HURT2,       CanonicalAnimation.HURT),
@@ -1264,6 +1286,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             return switch (profile) {
                 case TAILS -> TAILS_VOCABULARY;
                 case KNUCKLES -> KNUCKLES_VOCABULARY;
+                case HOST_SONIC -> HOST_VOCABULARY;
                 case SONIC -> SONIC_VOCABULARY;
             };
         }
@@ -1347,12 +1370,12 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
 
         @Override
         public DonorCapabilities getDonorCapabilities() {
-            return Sonic3kDonorCapabilities.INSTANCE;
+            return Sonic3kDonorCapabilities.DONOR;
         }
 
         @Override
         public com.openggf.sprites.art.PlayerSpriteArtProvider createPlayerArtProvider(RomByteReader reader) {
-            return Sonic3kDonorCapabilities.INSTANCE.getPlayerArtProvider(reader);
+            return Sonic3kDonorCapabilities.DONOR.getPlayerArtProvider(reader);
         }
 
         @Override
