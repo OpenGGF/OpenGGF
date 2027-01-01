@@ -47,7 +47,8 @@ under the matching area heading; see the
   visible after you rewind. Thanks to SuperSpongy for spotting this!
 
 - Rewind in **Sonic CD** and the background colours now cycle in time
-  with the action again, including in Palmtree Panic.
+  with the action again, including in Palmtree Panic. Animated tiles in
+  Tidal Tempest and Metallic Madness also return to the right frame.
 
 ## Mods
 
