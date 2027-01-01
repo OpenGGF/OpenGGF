@@ -109,9 +109,13 @@ still fails the check, but the comparison continues to the end so the
 first bad picture and both totals are available. Updates start at zero.
 Run again with new paths to check determinism. Keep the observations local.
 
-For the separate [spike hit](../../docs/architecture/validation/levels/crackers-side-stages.md#spike-hit),
-use `spikes` in the same loop with `techno-tower --two-player`. Expect a
-non-zero exit for different pictures during the ring scatter.
+Run the [spike checks](../../docs/architecture/validation/levels/crackers-side-stages.md#spike-hit)
+separately with `techno-tower --two-player`. Use `spikes` for one hit,
+`spikes-pair` to hit both players or `spikes-return` to bring the first player
+back onto the spikes twice. Each run should match every gameplay update
+and exit with a picture difference. A long scatter can take more than
+one display per update. The recorder rejects two updates in a single
+display because it cannot give each one its own picture.
 
 ### Check the whole Crackers cartridge
 
