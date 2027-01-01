@@ -25,13 +25,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestCoopSession {
     @Test void soloUsesTheOrdinaryModuleAndCannotStartACoopCampaign() throws Exception {
         var seat = new CoopSession.Seat("sonic", null);
-        var solo = CoopSession.solo(GameId.S2, seat);
-        var json = new ObjectMapper();
-        assertEquals(solo, json.readValue(json.writeValueAsBytes(solo), CoopSession.class));
+        var solo = new com.openggf.game.workshop.WorkshopSolo(GameId.S2, seat);
         var module = new com.openggf.game.sonic2.Sonic2GameModule();
         assertSame(module, solo.decorate(module));
-        assertEquals(com.openggf.game.session.GameplayRunPolicy.stock(), solo.rules());
-        assertTrue(solo.team().sidekicks().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> new CoopSession(1, GameId.S2,
+                CoopSession.Start.BEGINNING, List.of(seat), CoopLaunch.CameraRule.P1, false,
+                CoopSession.WorldSettings.STOCK));
         assertThrows(IllegalArgumentException.class, () ->
                 CoopSession.campaign(GameId.S2, List.of(seat), CoopLaunch.CameraRule.P1, false));
         assertThrows(IllegalArgumentException.class, () ->

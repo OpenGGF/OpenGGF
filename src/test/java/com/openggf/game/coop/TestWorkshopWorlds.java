@@ -186,12 +186,18 @@ class TestWorkshopWorlds {
         var sha = MessageDigest.getInstance("SHA-256");
         if (folder != null) Files.createDirectories(folder);
         try (var session = new GameplayCaptureSession(settings)) {
-            if (enabled || party) {
+            if (party) {
                 var agreement = launch.selection(enabled);
                 var json = new com.fasterxml.jackson.databind.ObjectMapper();
                 var copy = json.readValue(json.writeValueAsBytes(agreement), CoopSession.class);
                 assertEquals(agreement, copy);
                 session.decorateModule(m -> com.openggf.game.workshop.WorkshopLaunch.present(copy, copy.decorate(m)));
+            } else if (enabled) {
+                var solo = launch.solo(true);
+                var json = new com.fasterxml.jackson.databind.ObjectMapper();
+                var copy = json.readValue(json.writeValueAsBytes(solo), com.openggf.game.workshop.WorkshopSolo.class);
+                assertEquals(solo, copy);
+                session.decorateModule(copy::decorate);
             }
             boot(session, id, settings);
             var roster = CoopRoster.from(GameServices.level().getWorldSession());

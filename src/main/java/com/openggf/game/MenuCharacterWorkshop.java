@@ -4,7 +4,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
 import com.openggf.game.WorkshopChoices.Action;
 import com.openggf.game.WorkshopChoices.Choice;
-import com.openggf.game.coop.CoopSession;
+import com.openggf.game.workshop.WorkshopSolo;
 import com.openggf.game.workshop.CharacterFile;
 import com.openggf.game.workshop.CharacterLibrary;
 import com.openggf.game.workshop.CharacterLibrary.Entry;
@@ -62,7 +62,7 @@ final class MenuCharacterWorkshop {
     private MenuPathBrowser browser;
     private Entry exporting;
     private String status;
-    private CoopSession launch;
+    private WorkshopSolo launch;
     private boolean closed;
 
     MenuCharacterWorkshop(WorkshopPreview preview, CharacterLibrary library) {
@@ -84,7 +84,7 @@ final class MenuCharacterWorkshop {
         return new Draft(CharacterRecipe.create(name, Moves.SONIC), null, false);
     }
 
-    CoopSession launch() { return launch; }
+    WorkshopSolo launch() { return launch; }
     boolean closed() { return closed; }
     CharacterRecipe design() { return draft.recipe(); }
     void close() {
@@ -206,7 +206,7 @@ final class MenuCharacterWorkshop {
     }
 
     private void leave(boolean play) throws IOException {
-        var selection = play ? CoopSession.solo(preview.game, WorkshopLaunch.seat(design())) : null;
+        var selection = play ? new WorkshopSolo(preview.game, WorkshopLaunch.seat(design())) : null;
         Runnable finish = () -> {
             launch = selection;
             close();

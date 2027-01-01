@@ -199,8 +199,7 @@ public final class WorkshopVisits {
         tap(158, 187);
         assertTrue(screen.closed());
         assertNotNull(screen.launch());
-        assertTrue(screen.launch().solo());
-        return new WorkshopParty(List.of(WorkshopLaunch.read(screen.launch().seats().getFirst()).orElseThrow()));
+        return new WorkshopParty(List.of(WorkshopLaunch.read(screen.launch().player()).orElseThrow()));
     }
 
     void tap(int x, int y) {

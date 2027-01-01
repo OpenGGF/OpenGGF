@@ -49,12 +49,20 @@ public record WorkshopLaunch(GameId game, List<Optional<CharacterRecipe>> looks)
     }
 
     public static GameModule present(CoopSession session, GameModule module) {
-        if (session.seats().stream().noneMatch(seat -> seat.look() != null)) return module;
+        return present(session.game(), session.seats(), module);
+    }
+
+    public static GameModule present(WorkshopSolo draft, GameModule module) {
+        return present(draft.game(), List.of(draft.player()), module);
+    }
+
+    private static GameModule present(GameId game, List<CoopSession.Seat> seats, GameModule module) {
+        if (seats.stream().noneMatch(seat -> seat.look() != null)) return module;
         var supported = module.getStockRunCharacters();
-        var looks = session.seats().stream().map(seat -> supported.contains(seat.character())
+        var looks = seats.stream().map(seat -> supported.contains(seat.character())
                 ? read(seat) : Optional.<CharacterRecipe>empty()).toList();
         if (looks.stream().allMatch(Optional::isEmpty)) return module;
-        return new CharacterPresentationModule(module, new WorkshopLaunch(session.game(), looks));
+        return new CharacterPresentationModule(module, new WorkshopLaunch(game, looks));
     }
 
     @FunctionalInterface public interface BodyArt {

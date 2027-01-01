@@ -1792,29 +1792,35 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local) {
+		initializeGame(levelMod, local, null);
+	}
+
+	private void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local,
+			com.openggf.game.workshop.WorkshopSolo solo) {
 		boolean previousLaunch = gameplayLaunchInProgress;
 		gameplayLaunchInProgress = true;
 		try {
 			restoreGameplayProjectionWidth();
-			initializeGameBody(levelMod, local);
+			initializeGameBody(levelMod, local, solo);
 		} finally {
 			gameplayLaunchInProgress = previousLaunch;
 		}
 	}
 
-	private void initializeGameBody(String levelMod, com.openggf.game.coop.CoopSession local) {
+	private void initializeGameBody(String levelMod, com.openggf.game.coop.CoopSession local,
+			com.openggf.game.workshop.WorkshopSolo solo) {
 		GameModule rootModule;
 		GameDataSource dataSource;
 		String gameCode = configService.getString(SonicConfiguration.DEFAULT_ROM);
 		var hostedGame = com.openggf.game.launch.HostedMediaLaunch.hostedGame(gameCode);
-		boolean readTeam = local == null && levelMod == null && playingCard == null
+		boolean readTeam = local == null && solo == null && levelMod == null && playingCard == null
 				&& !(PlatformRuntime.host() instanceof WorkerHost) && ModSubsystem.current().developmentBaseGame().isEmpty();
 		var coop = local;
 		if (hostedGame.isPresent()) {
 			// Opening the durable host can initialize a slot before campaign policy is installed.
 			if (readTeam) coop = com.openggf.game.coop.CoopLaunch.requested(hostedGame.get(), configService);
 			try (var check = mediaCheckPresentation()) {
-				var opened = coop == null || coop.solo()
+				var opened = coop == null
 						? hostedMediaLaunch.open(hostedGame.get(), configService, com.openggf.game.save.SavePaths.root(), check)
 						: hostedMediaLaunch.openSession(hostedGame.get(), configService, check);
 				rootModule = opened.module();
@@ -1846,6 +1852,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			return;
 		}
 		if (coop != null) module = com.openggf.game.workshop.WorkshopLaunch.present(coop, coop.decorate(module));
+		else if (solo != null) module = solo.decorate(module);
 		if (levelMod != null && SharedLevelLauncher.firstZone(module, levelMod).isEmpty()) {
 			showSharedLevelLaunchError(gameCode, levelMod);
 			return;
@@ -1862,7 +1869,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			showTeamUnavailable(unavailable);
 			return;
 		}
-		boolean generationRan = coop == null && maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
+		boolean generationRan = coop == null && solo == null && maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
 		if (generationRan) {
 			// Preview capture loaded full levels into the LevelManager and
 			// GraphicsManager, corrupting the pattern atlas, palette textures,
@@ -1878,6 +1885,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 		try {
 			if (coop != null) gameLoop.startLevelDirectly(coop.start().zone(), coop.start().act());
+			else if (solo != null) gameLoop.startLevelDirectly(0, 0);
 			else if (levelMod != null) startOwnLevels(levelMod, gameCode);
 			else enterConfiguredStartupMode();
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
@@ -2236,9 +2244,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameId);
 
 		var local = masterTitleScreen == null ? null : masterTitleScreen.selectedCoop();
-		var controls = local == null || local.solo() ? null : masterTitleScreen.localControls();
+		var solo = masterTitleScreen == null ? null : masterTitleScreen.selectedWorkshopSolo();
+		var controls = local == null ? null : masterTitleScreen.localControls();
 		retireMasterTitleForLaunch();
-		initializeGame(null, local);
+		initializeGame(null, local, solo);
 		if (controls != null && gameLoop != null) controls.accept(gameLoop.getInputHandler());
 	}
 

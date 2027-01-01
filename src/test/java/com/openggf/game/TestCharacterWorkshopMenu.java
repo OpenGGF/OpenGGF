@@ -61,7 +61,7 @@ class TestCharacterWorkshopMenu {
         assertEquals(draft, screen.design());
         assertEquals(List.of(entry), library.list().entries());
         var base = GameModuleRegistry.createStockModule(GameId.S2);
-        var unsupported = new WorkshopParty(List.of(design)).selection(true);
+        var unsupported = new WorkshopParty(List.of(design)).solo(true);
         assertSame(base, WorkshopLaunch.present(unsupported, base), "An unavailable look must leave the module intact");
     }
 
@@ -93,8 +93,7 @@ class TestCharacterWorkshopMenu {
         coop.apply(config);
         assertEquals(CharacterKey.TAILS, coop.team().main());
         assertEquals("tails,sonic,sonic", config.getString(SIDEKICK_CHARACTER_CODE));
-        var single = new WorkshopParty(List.of(coat)).selection(true);
-        assertTrue(single.solo());
+        var single = new WorkshopParty(List.of(coat)).solo(true);
         single.apply(config);
         assertEquals("tails", config.getString(MAIN_CHARACTER_CODE));
         assertEquals("", config.getString(SIDEKICK_CHARACTER_CODE));

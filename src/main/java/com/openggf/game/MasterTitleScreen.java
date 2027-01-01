@@ -360,6 +360,7 @@ public class MasterTitleScreen {
     private boolean gameSelected = false;
     private com.openggf.game.coop.CoopLobby coopLobby;
     private com.openggf.game.coop.CoopSession coopSetup;
+    private com.openggf.game.workshop.WorkshopSolo soloSetup;
     private boolean coopNotice;
     private List<Integer> coopDevices = List.of();
 
@@ -368,6 +369,7 @@ public class MasterTitleScreen {
         return handler -> com.openggf.control.CoopLocalInput.assign(handler, devices);
     }
 
+    public com.openggf.game.workshop.WorkshopSolo selectedWorkshopSolo() { return soloSetup; }
     public com.openggf.game.coop.CoopSession selectedCoop() { return coopSetup; }
 
     private MasterTitleEntry.Launch selectedLaunch;
@@ -964,7 +966,7 @@ public class MasterTitleScreen {
         childInputPending = true;
         if (selection != null && workshopAvailable()) {
             selectEntry(GameEntry.fromGameId(selection.game().code()));
-            coopSetup = selection;
+            soloSetup = selection;
         }
     }
 
@@ -1877,6 +1879,7 @@ public class MasterTitleScreen {
         if (!programmatic) rememberPlayed(launch.entry());
         else hubProgress.flush();
         coopSetup = null;
+        soloSetup = null;
         selectedLaunch = launch;
         state = State.CONFIRMING;
         if (!programmatic) playConfirmSound();

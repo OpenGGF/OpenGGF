@@ -4,6 +4,7 @@ import com.openggf.game.coop.CoopLaunch;
 import com.openggf.game.coop.CoopSession;
 import com.openggf.game.workshop.CharacterRecipe;
 import com.openggf.game.workshop.WorkshopLaunch;
+import com.openggf.game.workshop.WorkshopSolo;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -13,8 +14,8 @@ import java.util.List;
 public record WorkshopParty(GameId game, List<CharacterRecipe> seats) {
     public WorkshopParty(List<CharacterRecipe> seats) { this(GameId.S2, seats); }
 
-    public CoopSession selection(boolean dressed) {
-        var cast = seats.stream().map(recipe -> {
+    private List<CoopSession.Seat> cast(boolean dressed) {
+        return seats.stream().map(recipe -> {
             try {
                 return dressed ? WorkshopLaunch.seat(recipe)
                         : new CoopSession.Seat(recipe.moves().character().persisted(), null);
@@ -22,13 +23,21 @@ public record WorkshopParty(GameId game, List<CharacterRecipe> seats) {
                 throw new UncheckedIOException(invalid);
             }
         }).toList();
-        return cast.size() == 1 ? CoopSession.solo(game, cast.getFirst())
-                : CoopSession.campaign(game, cast, CoopLaunch.CameraRule.PACE, false);
+    }
+
+    public WorkshopSolo solo(boolean dressed) {
+        if (seats.size() != 1) throw new IllegalStateException("Expected a solo draft");
+        return new WorkshopSolo(game, cast(dressed).getFirst());
+    }
+
+    public CoopSession selection(boolean dressed) {
+        return CoopSession.campaign(game, cast(dressed), CoopLaunch.CameraRule.PACE, false);
     }
 
     public GameModule decorate(GameModule base) { return decorate(base, true); }
 
     public GameModule decorate(GameModule base, boolean dressed) {
+        if (seats.size() == 1) return solo(dressed).decorate(base);
         var session = selection(dressed);
         return WorkshopLaunch.present(session, session.decorate(base));
     }
