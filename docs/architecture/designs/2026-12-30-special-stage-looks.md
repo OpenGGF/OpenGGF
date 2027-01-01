@@ -394,6 +394,64 @@ Super Emerald stands on a point, so its contact shadow is smaller.
 The pale shade comes from the stage's own four colours in
 `Pal_SStage_Emeralds` (sonic3k.asm:12723-12725).
 
+## Sonic CD on a wide screen
+
+The CD has 256 columns in its special stages. At 4:3 those sit between
+two borders. On a wider screen the floor and scenery already filled the
+sides, but a UFO could disappear a long way from the edge.
+
+`DrawObject` (scddisasm/src/Special Stage/Sub.asm:849-1155) drops a piece
+if its left edge is at or before −32, or at or beyond 320. Even before
+that, the UFO inherits its shadow's old visibility flag
+(`ObjUFO_ChkOnScreen`, scddisasm/src/Special Stage/Objects/UFO/Main.asm:356-373).
+`ObjUFOShadow_Main` (scddisasm/src/Special Stage/Objects/Shadow/Main.asm:82-97)
+passes on the last check after the UFO has drawn. By the next draw the
+flag is two updates old. Keep signed positions before clipping and use
+depth on the sides, where that flag can hide a UFO or briefly show one
+that has flown behind us.
+
+A tight turn in stage 2 takes one UFO from x = −47 to 21 to 71. Keeping
+all 256 columns untouched made it blink out in the middle. On a wide
+screen it now crosses the edge whole. Over 24,756 pictures from the
+two recordings and the eight visits, those three frames of one update
+were the only change inside the original columns with the usual HUD.
+At 4:3 even those frames stay as they were.
+
+The extra pieces follow the same draw order and copy as the others
+without taking any of their slots. The title keeps travelling 32 dots
+at a time even before the first sprite copy and after the text object
+has gone.
+
+### Which picture are we looking at?
+
+The stage runs one update every three frames. `CdLookMeasurements`
+compares each produced picture with the buffers that actually reach the
+screen in both recordings. The sprites and Sonic's art appear four
+frames after the update. The floor appears six frames after it and used
+the pose from the preceding update, making the pose nine frames old.
+See `CopySprites` and `ShowStageBuf1` (scddisasm/src/Special Stage/Main.asm:1013-1062).
+
+`GenGfxTraceTbl` (scddisasm/src/Special Stage/Sub.asm:2399-2557) puts
+the eye 64 map dots behind Sonic at one eighth of his Z. The horizon
+is line 128. The two ends of a line are 255 dots apart, divided into
+256 steps. `CdSpecialStageCamera` projects in both directions. Over
+317,865 samples of the win, mapping the floor points back to the screen
+missed by 0.09 dots RMS, at most 0.54. This excludes the three blank
+rows, points off the map and 198 lines where the signed step overflowed
+near the horizon during jumps.
+
+`Set3DSpritePos` (scddisasm/src/Special Stage/Sub.asm:2348-2393) uses
+Sonic's new position with the yaw from the start of the update. A shadow
+uses the new height. The UFO still has the old height less 40 map dots
+because `ObjUFO` (scddisasm/src/Special Stage/Objects/UFO/Main.asm:148-163)
+writes Z after projecting. Using those poses, the camera missed the
+UFOs by 1.23 dots RMS and by less than two dots on all six hits. Using
+the latest pose instead missed by up to 24 dots, and using the pose of
+the floor on screen at the first sprite copy missed by up to 28. The
+difference is larger on a tight turn in the pilot's run of stage 2.
+Using the floor on screen misses by up to 102 dots there. Following
+the program's order of reads keeps the largest miss below 4.5 dots.
+
 ## Try it
 
 Choose **S2 Special Stage display** or **S3K Special Stage display** under
@@ -414,6 +472,22 @@ tools/special-stage-looks/look.sh build
 tools/special-stage-looks/look.sh film \
   --recording src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/ss \
   --rows 165-644 --size 800x448 --out target/look-spheres
+```
+
+For Sonic CD use the player's disc and a recorded win or loss in the
+first stage. Or give a stage number from 1 to 8. The disc plays its demos
+of 1 and 6. Elsewhere a pilot steers towards the nearest UFO and jumps.
+The left picture is the original 256 columns and the right one includes
+the sides. `check scd` measures both recordings and all eight stages
+on desktop GL and OpenGL ES and compares gameplay at 320 and 800 columns.
+
+```bash
+tools/special-stage-looks/look.sh film \
+  --recording src/test/resources/traces/scd/runs/special-won-full/001-special \
+  --size 1280x720 --out target/look-cd-win
+tools/special-stage-looks/look.sh film --scd-stage 8 --rows 1160-1699 \
+  --hud-edge --draw-mode native --size 1600x448 --out target/look-cd-secret
+tools/special-stage-looks/look.sh check scd
 ```
 
 ## The prototypes

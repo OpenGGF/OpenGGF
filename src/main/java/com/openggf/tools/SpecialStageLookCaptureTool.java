@@ -13,6 +13,9 @@ import com.openggf.game.SpecialStageEntryPresentationController;
 import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.internal.SpecialStageDisplays;
+import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.media.CdHostedMedia;
+import com.openggf.game.soniccd.special.CdSpecialStageProvider;
 import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.OrthoMatrix;
@@ -53,14 +56,14 @@ import static org.lwjgl.opengl.GL33.GL_TIME_ELAPSED;
 import static org.lwjgl.opengl.GL33.glGetQueryObjecti64;
 
 /**
- * Films a Sonic 2 or Sonic 3 &amp; Knuckles special stage from one recording. The left picture
- * shows the original. A Blue Spheres film of Original alone compares the native 320 columns
- * with the wider picture. With a 3D display the left picture is the wide Original.
+ * Films a special stage from one run. For Blue Spheres and Sonic CD, Original alone compares
+ * the console's picture with the wider one. With a 3D display the left picture is the wide Original.
  *
  * <pre>
- * --recording DIR   a trace folder with metadata.json (required)
+ * --recording DIR   an S2, S3K or Sonic CD special stage recording with metadata.json
+ * --scd-stage N     instead of a recording, film CD stage 1-8 (disc demos on 1 and 6, pilot elsewhere)
  * --out DIR         where to write (required)
- * --display NAME    display name. Defaults to 3D_HIGH in Sonic 2, ORIGINAL in Blue Spheres. Repeat for --swap
+ * --display NAME    display name. Defaults to 3D_HIGH in Sonic 2, ORIGINAL elsewhere. Repeat for --swap
  * --view VIEW       both (default), display, or difference
  * --size WxH        each picture; default 1280x720
  * --rows A-B        film these rows only; default the whole stage. 60 rows are one second
@@ -103,7 +106,8 @@ public final class SpecialStageLookCaptureTool {
     private GraphicsManager graphics;
     private SpecialStageProvider stage;
     private int logicalWidth;
-    private boolean spheres, loading;
+    private boolean spheres, cd, loading;
+    private Integer cdStage;
     private String drawMode = "EDGE";
     private final List<Long> processor = new ArrayList<>(), graphicsTime = new ArrayList<>(), switches = new ArrayList<>();
     private String shown;
@@ -117,6 +121,7 @@ public final class SpecialStageLookCaptureTool {
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--recording" -> recording = Path.of(args[++i]);
+                case "--scd-stage" -> cdStage = Integer.valueOf(args[++i]);
                 case "--out" -> out = Path.of(args[++i]);
                 case "--display" -> displays.add(args[++i]);
                 case "--view" -> view = args[++i];
@@ -148,13 +153,23 @@ public final class SpecialStageLookCaptureTool {
                 default -> throw new IllegalArgumentException("Unknown option " + args[i]);
             }
         }
-        if (recording == null || out == null) throw new IllegalArgumentException("--recording and --out are required");
-        String game = TraceMetadata.load(recording.resolve("metadata.json")).game();
+        if ((recording == null) == (cdStage == null) || out == null) {
+            throw new IllegalArgumentException("Use --out and either --recording or --scd-stage");
+        }
+        if (cdStage != null && (cdStage < 1 || cdStage > 8)) throw new IllegalArgumentException("Use --scd-stage 1 to 8");
+        String game = cdStage == null ? TraceMetadata.load(recording.resolve("metadata.json")).game() : "scd";
         spheres = "s3k".equals(game);
-        if (!spheres && !"s2".equals(game)) throw new IllegalArgumentException("Expected an S2 or S3K recording");
+        cd = "scd".equals(game);
+        if (!spheres && !cd && !"s2".equals(game)) throw new IllegalArgumentException("Expected an S2, S3K or CD recording");
+        if (cd && (team != null || japanese || mod != null)) {
+            throw new IllegalArgumentException("CD uses the character and graphics on the disc");
+        }
+        if (!Set.of("both", "display", "difference").contains(view)) {
+            throw new IllegalArgumentException("Use --view both, display or difference");
+        }
         if (!Set.of("EDGE", "NATIVE").contains(drawMode)) throw new IllegalArgumentException("Use --draw-mode edge or native");
-        if (displays.isEmpty()) displays.add(spheres ? ORIGINAL : "3D_HIGH");
-        List<String> choices = ConfigCatalog.meta(spheres ? SonicConfiguration.S3K_SPECIAL_STAGE_DISPLAY
+        if (displays.isEmpty()) displays.add(spheres || cd ? ORIGINAL : "3D_HIGH");
+        List<String> choices = cd ? List.of(ORIGINAL) : ConfigCatalog.meta(spheres ? SonicConfiguration.S3K_SPECIAL_STAGE_DISPLAY
                 : SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY).choices();
         if (!choices.containsAll(displays)) throw new IllegalArgumentException("The displays are " + choices);
         if (displays.size() > 1 && swap == 0) throw new IllegalArgumentException("Several displays need --swap");
@@ -165,20 +180,23 @@ public final class SpecialStageLookCaptureTool {
         WidescreenAspect aspect = Arrays.stream(WidescreenAspect.values())
                 .min((a, b) -> Double.compare(Math.abs(a.pixelWidth() - shape), Math.abs(b.pixelWidth() - shape))).orElseThrow();
         logicalWidth = aspect.pixelWidth();
-        List<String> players = team == null ? SpecialStageRecording.team(recording)
+        List<String> players = cd ? List.of("sonic", "") : team == null ? SpecialStageRecording.team(recording)
                 : List.of(team.split(",")[0], team.contains(",") ? team.substring(team.indexOf(',') + 1) : "");
-        try (HeadlessGameBoot boot = new HeadlessGameBoot(width, height, aspect.pixelWidth(), 224)) {
+        try (var disc = cd ? new CdHostedMedia().openConfiguredMedia(GameServices.configuration()) : null;
+             HeadlessGameBoot boot = new HeadlessGameBoot(width, height, aspect.pixelWidth(), 224)) {
             configure(aspect, players);
             if (mod != null) {
                 var loaded = DevelopmentPatchLoader.openJar(mod);
                 boot.setLaunchModuleDecorator((module, request) -> new GameplayCaptureSession.DevelopmentResolverScope().decorate(loaded, module, request));
             }
-            Path rom = TraceToolRomLocations.resolve(game, GameServices.configuration(), Path.of(""));
-            loop = boot.boot(rom, 0, 0);
+            loop = cd ? boot.boot(disc, new SonicCdGameModule(), 0, 0)
+                    : boot.boot(TraceToolRomLocations.resolve(game, GameServices.configuration(), Path.of("")), 0, 0);
             graphics = GameServices.graphics();
             graphics.setViewport(0, 0, width, height);
-            stage = GameServices.module().getSpecialStageProvider();
-            try (var run = new SpecialStageRecording(recording, stage)) {
+            // A standalone CD visit has no enclosing campaign to receive its exit.
+            stage = cd ? new CdSpecialStageProvider(() -> disc) : GameServices.module().getSpecialStageProvider();
+            try (var run = cdStage == null ? new SpecialStageRecording(recording, stage)
+                    : new SpecialStageRecording(cdStage, (CdSpecialStageProvider) stage)) {
                 film(run);
             } finally {
                 stage.reset();
@@ -218,7 +236,7 @@ public final class SpecialStageLookCaptureTool {
             selectable.displayClock(() -> (row[0] * slow + part[0]) * 1_000_000_000L / (FPS * slow));
         }
         List<String> turns = displays.size() > 1 ? displays : List.of(displays.getFirst(), ORIGINAL);
-        int last = Math.min(to, run.finishRow() + (spheres ? 0 : EXIT_FADE));
+        int last = Math.min(to, run.finishRow() + (spheres || cd ? 0 : EXIT_FADE));
         FadeManager fade = graphics.getFadeManager();
         var entry = new SpecialStageEntryPresentationController();
         long updates = 0, filmed = 0, began = System.nanoTime();
@@ -240,7 +258,7 @@ public final class SpecialStageLookCaptureTool {
                     if (sums != null) sums.write(r + "," + Long.toHexString(run.state()) + "\n");
                     loading = run.loading();
                     if (!loading) entry.update(stage, fade, music);
-                    if (spheres && stage.isFinished()) last = r;
+                    if ((spheres || cd) && stage.isFinished()) last = r;
                 } else if (r == run.finishRow() + 1) {
                     fade.startFadeToWhite(null, Integer.MAX_VALUE);
                 }
@@ -260,7 +278,7 @@ public final class SpecialStageLookCaptureTool {
                     if (r >= from - WARM_UP) {
                         // Warm Blue Spheres at the film rate. Changing from 60 Hz on the first
                         // filmed row can repeat a picture. Keep Sonic 2's capture sequence.
-                        int pictures = spheres ? slow : 1;
+                        int pictures = spheres || cd ? slow : 1;
                         for (part[0] = 0; part[0] < pictures; part[0]++) picture(chosen);
                         part[0] = 0;
                     } else if (!stage.isEntryPresentationReady()) {
@@ -272,8 +290,7 @@ public final class SpecialStageLookCaptureTool {
                 if (encoder == null && !timings && !states && !nearStill(r) && stage.isEntryPresentationReady()) continue;
                 for (part[0] = 0; part[0] < slow; part[0]++) {
                     if (pair || view.equals("difference")) {
-                        // For a film of the wide original itself compare against the console's 320 columns.
-                        picture(ORIGINAL, spheres && displays.size() == 1 && ORIGINAL.equals(displays.getFirst()));
+                        picture(ORIGINAL, (spheres || cd) && displays.size() == 1 && ORIGINAL.equals(displays.getFirst()));
                         grabber.grabInto(other);
                         if (pair) place(other, film, 0);
                     }
@@ -288,10 +305,15 @@ public final class SpecialStageLookCaptureTool {
                 if (stills.contains(r)) still(film, filmWidth, out.resolve(String.format(Locale.ROOT, "%05d.png", r)));
             }
             if (encoder != null) {
+                if (filmed == 0) throw new IOException("No stage pictures in the requested rows");
                 encoder.getOutputStream().close();
                 if (encoder.waitFor() != 0) throw new IOException("ffmpeg failed; see its messages above");
                 if (sounds != null) sounds.close();
                 finish(silent, sound == null ? null : pcm, sampleRate);
+            }
+        } finally {
+            if (encoder != null && encoder.isAlive()) {
+                encoder.destroyForcibly().waitFor();
             }
         }
         System.out.printf(Locale.ROOT, "%s: %d rows, %d updates, %d pictures in %.1f s; stage %s; %s%n",
@@ -330,7 +352,8 @@ public final class SpecialStageLookCaptureTool {
         GameServices.camera().setY((short) 0);
         // A second draw of the same tick, with the console viewport. Shift the projection
         // by whole logical dots so even a fractional window scale keeps both samples aligned.
-        int side = (logicalWidth - SpecialStageViewport.NATIVE_WIDTH) / 2;
+        // CD's plane renderer already centres its H32 region in the projection and owns its scissors.
+        int side = cd ? 0 : (logicalWidth - SpecialStageViewport.NATIVE_WIDTH) / 2;
         if (nativeReference && side > 0) {
             int border = Math.round((float) side * width / logicalWidth);
             glEnable(GL_SCISSOR_TEST);

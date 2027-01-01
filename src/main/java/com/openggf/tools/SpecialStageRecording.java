@@ -14,12 +14,16 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageIntro;
 import com.openggf.game.sonic3k.specialstage.S3kSpecialStageTraceData;
 import com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageProvider;
+import com.openggf.game.soniccd.special.CdSpecialStageEntry;
+import com.openggf.game.soniccd.special.CdSpecialStageProvider;
+import com.openggf.game.soniccd.special.CdSpecialStageSession;
 import com.openggf.trace.SpecialStageRunObjectsPassBinder;
 import com.openggf.trace.SpecialStageRunObjectsPassBinder.CompletedPass;
 import com.openggf.trace.SpecialStageTraceData;
 import com.openggf.trace.TraceMetadata;
 import com.openggf.trace.TraceRunManifest;
 import com.openggf.trace.replay.TraceSegmentCarriedStateImport;
+import com.openggf.trace.replay.runs.CdRunReplaySession;
 import com.openggf.trace.replay.runs.SpecialStageRecordedPassPacing;
 import com.openggf.trace.timing.HardwareTimingReplayPort;
 import com.openggf.trace.timing.HardwareTimingStreamLoader;
@@ -33,6 +37,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntConsumer;
 import java.util.function.IntUnaryOperator;
 import java.util.zip.CRC32;
 
@@ -53,6 +58,15 @@ final class SpecialStageRecording implements AutoCloseable {
         this.provider = provider;
         var metadata = TraceMetadata.load(directory.resolve("metadata.json"));
         offset = metadata.bk2FrameOffset();
+        if (provider instanceof CdSpecialStageProvider cd) {
+            if (!"scd_special_stage".equals(metadata.traceProfile())) throw new IOException("Expected a CD special stage");
+            movie = null;
+            revealRow = 0;
+            finishRow = metadata.traceFrameCount() - 1 + CdSpecialStageSession.FRAMES_PER_UPDATE - 1;
+            cd.begin(CdSpecialStageEntry.normal(metadata.specialStageIndex(), 0));
+            advance = cdFrames(cd, CdRunReplaySession.specialStageRows(directory, cd.session(), this::pad));
+            return;
+        }
         Path bk2 = directory.resolve(metadata.sourceBk2());
         if (!Files.exists(bk2)) bk2 = directory.toAbsolutePath().getParent().resolve(metadata.sourceBk2());
         movie = new Bk2MovieLoader().load(bk2);
@@ -69,6 +83,30 @@ final class SpecialStageRecording implements AutoCloseable {
             finishRow = trace.stageFinishedObservedFrame().orElse(trace.frameCount() - 1);
             advance = halfpipe(trace);
         }
+    }
+
+    /** The disc plays its demos of stages 1 and 6. A pilot supplies just the pad in the others. */
+    SpecialStageRecording(int number, CdSpecialStageProvider cd) throws IOException {
+        provider = cd;
+        movie = null;
+        offset = revealRow = 0;
+        finishRow = Integer.MAX_VALUE;
+        cd.begin(SpecialStagePilot.entry(number));
+        advance = cdFrames(cd, row -> pad(SpecialStagePilot.pad(cd.session().stage())));
+    }
+
+    private static IntUnaryOperator cdFrames(CdSpecialStageProvider cd, IntConsumer frame) {
+        var stage = cd.session().stage();
+        return row -> {
+            int before = stage.updates();
+            frame.accept(row);
+            return stage.updates() - before;
+        };
+    }
+
+    private void pad(int held) {
+        provider.handleInput(held, 0); // ReadController finds the press when it latches the pad.
+        provider.update();
     }
 
     private IntUnaryOperator spheres(Path directory, S3kSpecialStageTraceData trace,
@@ -193,16 +231,19 @@ final class SpecialStageRecording implements AutoCloseable {
         });
     }
 
-    /** A checksum of everything a rewind would restore, except the diagnostics' wall clock. */
+    /** The rewind state, except the diagnostics' wall clock and pictures outside CD's native screen. */
     long state() {
         CRC32 sum = new CRC32();
         add(sum, provider.rewindAdapter().orElseThrow().capture());
         return sum.getValue();
     }
 
-    private static void add(CRC32 sum, Object value) {
+    private void add(CRC32 sum, Object value) {
         switch (value) {
             case null -> sum.update(0);
+            case CdSpecialStageSession ignored -> { } // live owner token, followed by its immutable snapshot
+            // CD includes three full floor buffers in each snapshot. Keep the cartridge checksums stable.
+            case byte[] bytes when provider instanceof CdSpecialStageProvider -> sum.update(bytes);
             case Number number -> number(sum, value instanceof Double d ? Double.doubleToLongBits(d)
                     : value instanceof Float f ? Float.floatToIntBits(f) : number.longValue());
             case Boolean flag -> sum.update(flag ? 1 : 2);
@@ -219,13 +260,14 @@ final class SpecialStageRecording implements AutoCloseable {
         }
     }
 
-    private static void fields(CRC32 sum, Object value) {
+    private void fields(CRC32 sum, Object value) {
         if (!value.getClass().getName().startsWith("com.openggf.")) {
             throw new IllegalStateException("Cannot checksum " + value.getClass());
         }
         for (Class<?> type = value.getClass(); type != Object.class; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers()) || field.getName().startsWith("diagnosticWall")) continue;
+                if (type.getEnclosingClass() == CdSpecialStageSession.class && field.getName().equals("sides")) continue;
                 try {
                     field.setAccessible(true);
                     add(sum, field.get(value));

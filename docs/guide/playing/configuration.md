@@ -601,6 +601,11 @@ both sides of the original picture. The sphere and ring counters stay where
 they were on a 4:3 screen. Set `display.hudAnchor` to `"LEFT_EDGE"` to put
 them in the top corners instead. This works in both widescreen draw modes.
 
+In **Sonic CD**’s special stages you can see the UFOs and their shadows
+coming from either side. The same HUD setting puts the UFO count in the
+top left and the rings in the top right. The clock stays in the middle,
+including in Time Attack.
+
 ### Same game at every width
 
 Wide screens normally wake objects up across the whole screen, so a 16:9 game plays a

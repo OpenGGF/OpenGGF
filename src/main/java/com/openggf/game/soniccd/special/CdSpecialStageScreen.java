@@ -519,9 +519,13 @@ public final class CdSpecialStageScreen {
 
     /** The frame for {@link CdProgramScreenRenderer}. */
     public CdProgramScreenRenderer.Frame frame() {
+        return frame(List.copyOf(sprites));
+    }
+
+    CdProgramScreenRenderer.Frame frame(List<CdProgramScreenRenderer.Sprite> picture) {
         int[] a = scrollA.clone(), b = scrollB.clone();
         return new CdProgramScreenRenderer.Frame(tiles, dirty, planeA, planeB, cram,
-                line -> a[line], line -> b[line], List.copyOf(sprites), WIDTH, display);
+                line -> a[line], line -> b[line], picture, WIDTH, display);
     }
 
     // COPYIMG stages 256 then 128 tiles, unlike the row-major session buffer halves.

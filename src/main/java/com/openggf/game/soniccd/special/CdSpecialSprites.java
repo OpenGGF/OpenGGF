@@ -1,6 +1,9 @@
 package com.openggf.game.soniccd.special;
 
+import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
+
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 
 import static com.openggf.game.soniccd.special.CdSpecialMath.divs;
@@ -60,6 +63,46 @@ final class CdSpecialSprites {
     private final byte[] program;
     final List<Entry> entries = new ArrayList<>();
     private final List<List<Sprite>> zBuffer = new ArrayList<>();
+    // Present only while producing an update for a wide screen. It never takes a native slot.
+    private Sides sides;
+
+    static final class Sides {
+        private final List<CdProgramScreenRenderer.Sprite> pieces = new ArrayList<>();
+        private final IdentityHashMap<Sprite, Boolean> inFront = new IdentityHashMap<>(14);
+        private final int margin;
+        private final boolean playing;
+
+        Sides(int width, boolean playing) {
+            margin = (width - CdSpecialStageScreen.WIDTH) / 2;
+            this.playing = playing;
+        }
+
+        List<CdProgramScreenRenderer.Sprite> picture() {
+            return List.copyOf(pieces);
+        }
+
+        void piece(Sprite source, int x, int y, int size, int tile, boolean nativePiece) {
+            int right = x + ((size >> 2 & 3) + 1) * 8;
+            if (right <= -margin || x >= CdSpecialStageScreen.WIDTH + margin) return;
+            // Keep every native piece touching H32. In a tight turn a UFO can cross the
+            // old edge before its shadow has cleared NO_DRAW. Carry it in whole, but
+            // leave the original first appearance alone while the title is up.
+            boolean outside = right <= 0 || x >= CdSpecialStageScreen.WIDTH;
+            if (outside ? inFront.getOrDefault(source, true)
+                        : nativePiece || playing && inFront.getOrDefault(source, false)) {
+                pieces.add(new CdProgramScreenRenderer.Sprite(x, y, size, tile));
+            }
+        }
+    }
+
+    void collectSides(Sides sides) {
+        this.sides = sides;
+    }
+
+    /** The old shadow flag can hide a UFO at the sides or show one that has passed behind us. */
+    void projected(Sprite s, int depth, boolean delayed) {
+        if (sides != null) sides.inFront.put(s, depth > 0 && !delayed);
+    }
 
     CdSpecialSprites(byte[] program) {
         this.program = program;
@@ -89,16 +132,27 @@ final class CdSpecialSprites {
     void draw(Sprite s) {
         CdSpecialAnimationScripts.Script script = s.scripts.script(s.anim.anim);
         if ((s.flags & NO_ANIMATE) == 0) s.anim.step(script);
-        if ((s.flags & NO_DRAW) != 0) return;
+        boolean visible = (s.flags & NO_DRAW) == 0;
+        if (!visible && (sides == null || !sides.inFront.getOrDefault(s, false))) return;
+        pieces(s, script, s.x, visible, sides);
+    }
+
+    /** Read an existing mapping without stepping its animation or touching the object's flag. */
+    void title(Sides output, Sprite text, int x) {
+        pieces(text, text.scripts.script(text.anim.anim), x + 128, false, output);
+    }
+
+    private void pieces(Sprite s, CdSpecialAnimationScripts.Script script, int origin,
+                        boolean visible, Sides output) {
         int pointer = script.frames()[s.anim.frame];
         int flip = (pointer >>> 24) & 0xFF;
         int at = (pointer & 0xFFFFFF) - ORIGIN;
         int count = program[at];
         if (count < 0) return;
-        s.spriteFlag = program[at + 1] & 0xFF;
+        if (visible) s.spriteFlag = program[at + 1] & 0xFF;
         at += 5;
         for (int i = 0; i <= count; i++, at += 5) {
-            if (entries.size() >= 0x50) return;
+            if (entries.size() >= 0x50 && output == null) return;
             int yOff = program[at];
             int size = program[at + 1] & 0xFF;
             int tile = ((((program[at + 2] & 0xFF) << 8) | (program[at + 3] & 0xFF)) + s.tile) & 0xFFFF;
@@ -125,8 +179,10 @@ final class CdSpecialSprites {
             }
             y = (short) (y + s.y);
             if (y <= -32 + 128 || y >= 256 + 128) continue;
-            x = (short) (x + s.x);
-            if (x <= -32 + 128 || x >= 320 + 128) continue;
+            x = (short) (x + origin);
+            boolean nativePiece = visible && entries.size() < 0x50 && x > -32 + 128 && x < 320 + 128;
+            if (output != null) output.piece(s, x - 128, y - 128, size, tile, nativePiece);
+            if (!nativePiece) continue;
             x &= 0x1FF;
             if (x == 0) x = 1;
             entries.add(new Entry(y & 0xFFFF, size, entries.size() + 1, tile, x));
@@ -137,16 +193,18 @@ final class CdSpecialSprites {
      * {@code Set3DSpritePos} (scddisasm/src/Special Stage/Sub.asm:2348-2393): project an object relative to Sonic with the
      * view's yaw sines and FOV ({@code Init3DSpritePos}, scddisasm/src/Special Stage/Sub.asm:2327-2339).
      */
-    static void project(Sprite s, CdSpecialStageView view, int sonicX, int sonicY, int x, int y, int z) {
+    static int project(Sprite s, CdSpecialStageView view, int sonicX, int sonicY, int x, int y, int z) {
         int dx = (short) (sonicX - x), dy = (short) (sonicY - y);
         int ycFov = (short) (muls(view.fov(), view.yawCos()) >> 8);
         int ysFov = (short) (muls(view.fov(), view.yawSin()) >> 8);
         int d2 = (view.fov() + view.center()) & 0xFFFF;
         d2 -= muls(view.yawSin(), dx) >> 8;
         d2 += muls(view.yawCos(), dy) >> 8;
+        int depth = d2;
         if (d2 == 0) d2 = 1;
         s.x = (short) (divs(muls(ycFov, dx) + muls(ysFov, dy), d2) + 256);
         s.y = (short) (divs(muls(view.fov(), z) >> 3, d2) + 256);
+        return depth;
     }
 
     /** {@code GetAngle} then {@code GetDistance} (scddisasm/src/Special Stage/Sub.asm:1807-1966) as {@code ObjUFO_Draw} calls them. */

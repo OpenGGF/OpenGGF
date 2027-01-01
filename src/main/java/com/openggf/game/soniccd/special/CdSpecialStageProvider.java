@@ -165,12 +165,13 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
     @Override
     public void draw() {
         if (session == null) return;
-        var frame = session.screen().frame();
         if (viewport.logicalWidth() > SpecialStageViewport.NATIVE_WIDTH) {
+            var picture = session.wideSprites(viewport.logicalWidth());
+            var frame = picture.isEmpty() ? session.screen().frame() : session.screen().frame(picture);
             renderer.drawWideSpecialStage(frame, session.screen().fixedScenery(), () -> floorSidesRenderer.draw(
                     GameServices.graphics(), viewport.innerH32OriginX(), session.displayedFloorSides()));
         } else {
-            renderer.draw(frame);
+            renderer.draw(session.screen().frame());
         }
     }
 

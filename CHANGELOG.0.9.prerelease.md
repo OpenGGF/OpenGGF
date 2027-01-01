@@ -7,6 +7,10 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- In **Sonic CD**’s special stages you can follow a UFO and its shadow
+  past the edges of the old picture on a wide screen. The title card
+  slides all the way out, too. If you put the HUD at the edge, the UFO
+  and ring counters move to the corners and the clock stays in the middle.
 - The special stages in **Sonic 3 & Knuckles**, **Sonic & Knuckles** and
   the **Blue Spheres** game now fill a wide screen. You can see the chequered
   ball curving away beneath the stars, with more spheres and rings on either
