@@ -33,6 +33,10 @@ under the matching area heading; see the
   Knuckles also gets the same underwater colours as a partner on ordinary
   and custom teams. His borrowed lives icon in **Sonic 2** no longer
   uses Sonic’s blues in Aquatic Ruin.
+- In **Hill Top**, the engine builds the cave background faster when the ground
+  starts shaking. It prepares the tiles for each repeated block just once.
+  This also speeds up background loading on restarts in **Sonic CD**, including
+  stages with repeating strips such as **Collision Chaos**.
 
 - **Sonic 1** now warns you when you’re out of rings: RINGS flashes red, just
   like on the original cartridge. TIME flashes too once you pass nine minutes

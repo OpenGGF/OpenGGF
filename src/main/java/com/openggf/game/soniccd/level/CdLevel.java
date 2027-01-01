@@ -51,7 +51,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         com.openggf.game.internal.CollisionLayoutColumnWindow, ObjectTerrainProbeLayout,
         com.openggf.game.internal.CollisionChunkOriginReadsBlank,
         com.openggf.game.internal.VerticalScrollWrapAtTop,
-        com.openggf.game.internal.BackgroundRowLayout,
+        com.openggf.game.internal.BackgroundRowLayout.Repeating,
         com.openggf.game.internal.NativeProjectLevel {
     private static final int SONIC_PALETTE_ID = 3;   // LevelStart: moveq #3,d0; bsr LoadPalette (scddisasm/src/Level/Main.asm:240-243)
     private static final int CHUNK_BYTES = 0x200;     // GetBlockData: subq.b #1; ror.w #7 (Block Draw.asm:217-219)
@@ -107,7 +107,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
     private int fgMapWidth;
     private int fgMapHeight;
     private int bgMapWidth;
-    private final com.openggf.game.internal.BackgroundRowLayout backgroundRows;
+    private final java.util.function.IntUnaryOperator backgroundRows;
 
     CdLevel(CdStagePayload payload, CdStageImage image, CdStageCatalogue.Entry entry, int zoneIndex,
             boolean publishGraphics, String mediaIdentity, CdStageImage objectImage, CdStageDemo demo)
@@ -141,8 +141,7 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         // LevelStart (scddisasm/src/Level/Main.asm:156-165),
         // BGCameraSectIDs (scddisasm/src/Level/Palmtree Panic/Scroll (Act 1 Present).asm:1123-1156).
         if (payload.stage().zone() == com.openggf.game.soniccd.CdZone.PALMTREE_PANIC) {
-            var rows = com.openggf.game.soniccd.zones.ppz.PpzBackgroundRows.read(objectImage);
-            backgroundRows = (x, y, width) -> rows.layoutX(x, y);
+            backgroundRows = com.openggf.game.soniccd.zones.ppz.PpzBackgroundRows.read(objectImage)::rowPeriod;
         } else if (payload.stage().zone() == com.openggf.game.soniccd.CdZone.COLLISION_CHAOS) {
             // loc_2033AC (r3/stage_draw_1b.asm:542-553) skips the offscreen selector.
             // sub_203418 (r3/stage_draw_1b.asm:617-638) streams moving rows from their layer X.
@@ -225,11 +224,11 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
     }
 
     @Override
-    public int backgroundLayoutX(int sourceX, int sourceY, int windowWidth) {
-        return backgroundRows == null ? sourceX : backgroundRows.backgroundLayoutX(sourceX, sourceY, windowWidth);
+    public int backgroundRowPeriod(int sourceY, int windowWidth) {
+        return backgroundRows == null ? 0 : backgroundRows.applyAsInt(sourceY);
     }
 
-    private static com.openggf.game.internal.BackgroundRowLayout readWwzBackgroundRows(
+    private static java.util.function.IntUnaryOperator readWwzBackgroundRows(
             CdStagePayload payload, CdStageImage image) {
         // DrawLevelBG1 (Level/Wacky Workbench/Scroll (Act 1 Present).asm:731-772) and
         // R6StageDrawUpdateBackgroundRow (r6/stage_draw_3d.asm:93-111) select static or streamed rows.
@@ -240,12 +239,11 @@ public final class CdLevel extends AbstractLevel implements com.openggf.game.int
         return staticBackgroundRows(image.slice(table.fileOffset(), table.length()));
     }
 
-    private static com.openggf.game.internal.BackgroundRowLayout staticBackgroundRows(byte[] selectors) {
+    private static java.util.function.IntUnaryOperator staticBackgroundRows(byte[] selectors) {
         // Selector zero fills the whole 32-block row from layout X=0.
-        return (sourceX, sourceY, windowWidth) -> {
+        return sourceY -> {
             int row = Math.floorDiv(sourceY, 16) + 1;
-            return row > 0 && row < selectors.length && selectors[row] == 0
-                    ? Math.floorMod(sourceX, 512) : sourceX;
+            return row > 0 && row < selectors.length && selectors[row] == 0 ? 512 : 0;
         };
     }
 
