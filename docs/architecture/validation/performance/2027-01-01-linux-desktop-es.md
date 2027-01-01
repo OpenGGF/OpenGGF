@@ -22,7 +22,8 @@ and a separate JVM per API and route. The local probe used Java 25.0.5.1,
 no audio device and an empty working directory. It compared desktop core
 GLSL 4.10 against ES GLSL 3.00 with the ES version capped as above. The
 first comparison used the capture code in `90bf6c5ac6`. Repeating it on
-`6da494ae6b` after consolidating context ownership produced the same PNGs.
+`6da494ae6b` after consolidating context ownership and again after fixing
+headless cleanup produced the same PNGs.
 
 - The hub, Display and Controls used a 640 × 480 pbuffer, with a 320 × 224
   menu at 2× and 16 black pixels above and below. The headings, selected rows,
@@ -43,17 +44,29 @@ first comparison used the capture code in `90bf6c5ac6`. Repeating it on
 
 Linux `/proc/self/status` reports the process high-water mark in `VmHWM`.
 The probe sampled it after graphics boot, after menu readback and through
-step 240 in each fresh level process. Values below are the higher of the two readings per checkpoint, rounded to MiB.
+step 240 in each fresh level process. The table gives the highest reading across
+three runs at each checkpoint, rounded to MiB.
 
 | Checkpoint | GL core | ES 3.0 |
 |---|---:|---:|
-| Headless game boot with graphics | 202 | 229 |
+| Headless game boot with graphics | 204 | 229 |
 | Hub, Display and Controls | 336 | 342 |
 | Green Hill | 334 | 331 |
-| Emerald Hill | 346 | 335 |
+| Emerald Hill | 346 | 340 |
 | Angel Island | 375 | 377 |
-| Palmtree Panic | 363 | 343 |
+| Palmtree Panic | 363 | 360 |
 
 These short runs include the JVM and software renderer. The largest sample
 used about 37% of 1 GiB. Native ARM allocation, graphics memory, the OS,
 audio, rewind history, game transitions and mods can all change the budget.
+
+## Closing a boot before a level loads
+
+On `7e59ff9804` the ROM-free CI job twice exited with code 134 at
+`TestMmzBossMusic`. Running that sequence locally without the disc showed
+`GraphicsManager.resetState` calling `glDeleteProgram` after the headless
+context had closed. The test constructs the boot before borrowing the disc,
+so the missing disc takes the early exit. The boot now cleans up its graphics
+while the context is current. The same sequence completed with the expected
+three media skips and all five Sonic CD cases passed with local media.
+`TestSurfacelessEglContext` covers early close and reset on both APIs.

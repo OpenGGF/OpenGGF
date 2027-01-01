@@ -139,6 +139,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
 
     private long window = NULL;
     private SurfacelessEglContext eglContext;
+    private GraphicsManager initializedGraphics;
 
     // Projection matrix, mirroring VisualReferenceGenerator.
     private final float[] matrixBuffer = new float[16];
@@ -424,6 +425,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
         graphicsManager.setHeadlessMode(false);
         try {
             graphicsManager.init(Engine.RESOURCES_SHADERS_PIXEL_SHADER_GLSL);
+            initializedGraphics = graphicsManager;
             com.openggf.graphics.SpriteSatInternalAccess.allowDefaultStencilReuse(graphicsManager);
         } catch (IOException e) {
             throw new RuntimeException("Failed to initialise GraphicsManager shader", e);
@@ -919,15 +921,27 @@ public final class HeadlessGameBoot implements AutoCloseable {
     }
 
     private void closeNativeGl() {
-        if (eglContext != null) {
-            eglContext.close();
-            eglContext = null;
+        try {
+            // A boot can close before loading a level. Release the shader programs
+            // now, while the owning context and its GL dispatch are still current.
+            if (initializedGraphics != null && initializedGraphics.isGlInitialized()) {
+                initializedGraphics.cleanup();
+            }
+        } finally {
+            initializedGraphics = null;
+            try {
+                if (eglContext != null) {
+                    eglContext.close();
+                    eglContext = null;
+                }
+                if (window != NULL) {
+                    glfwDestroyWindow(window);
+                    window = NULL;
+                }
+            } finally {
+                glfwTerminate();
+            }
         }
-        if (window != NULL) {
-            glfwDestroyWindow(window);
-            window = NULL;
-        }
-        glfwTerminate();
     }
 
     interface NativeGlLifecycle {

@@ -74,6 +74,17 @@ class TestSurfacelessEglContext {
     }
 
     @Test
+    void closingBeforeLoadingALevelReleasesGraphicsBeforeTheNextReset() {
+        assumeTrue(SurfacelessEglContext.requested());
+        var services = EngineContext.fromLegacySingletonsForBootstrap();
+        try (var boot = new HeadlessGameBoot(320, 224, services)) {
+            assertTrue(services.graphics().isGlInitialized());
+        }
+        assertFalse(services.graphics().isGlInitialized());
+        services.graphics().resetState();
+    }
+
+    @Test
     void pbufferBackBufferReadsBackWithoutADisplayConnection() {
         var previous = GL.driver();
         SurfacelessEglContext context;
