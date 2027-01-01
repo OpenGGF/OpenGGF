@@ -10,6 +10,8 @@ under the matching area heading; see the
 
 - With **Soundtrack** set to **Sonic 3**, Knuckles’ theme and the mini-boss
   music now use the original Sonic 3 handclaps. Thanks to Wafi for spotting this!
+- In **Sonic 3 & Knuckles**, music changes are less likely to hitch when
+  console output is slow.
 - In **Boss Rush**, stop before the bar between games and your character
   now stands still, looks up, ducks or charges a Spin Dash in the previous
   game’s style. Thanks to Enixoy for reporting this!

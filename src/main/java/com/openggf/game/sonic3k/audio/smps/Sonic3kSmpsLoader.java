@@ -170,12 +170,16 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
             int dataSize = calculateMusicDataSize(index, romAddr, bankAddr);
             byte[] raw = rom.readBytes(romAddr, dataSize);
 
-            LOGGER.info("Loaded S3K music ID 0x" + Integer.toHexString(musicId)
-                    + " at ROM 0x" + Integer.toHexString(romAddr)
-                    + " (bank 0x" + Integer.toHexString(bankAddr)
-                    + ", z80Ptr=0x" + Integer.toHexString(z80Ptr)
-                    + ", " + raw.length + " bytes)");
-            LOGGER.info("  First 8 bytes: " + hexDump(raw, 0, 8));
+            // Music can change on the game thread. Keep formatting and synchronous
+            // console writes off that path unless loader diagnostics are enabled.
+            if (LOGGER.isLoggable(Level.FINE)) {
+                LOGGER.fine("Loaded S3K music ID 0x" + Integer.toHexString(musicId)
+                        + " at ROM 0x" + Integer.toHexString(romAddr)
+                        + " (bank 0x" + Integer.toHexString(bankAddr)
+                        + ", z80Ptr=0x" + Integer.toHexString(z80Ptr)
+                        + ", " + raw.length + " bytes)");
+                LOGGER.fine("  First 8 bytes: " + hexDump(raw, 0, 8));
+            }
 
             Sonic3kSmpsData data = new Sonic3kSmpsData(raw, z80Ptr);
             data.setModEnvelopes(modEnvelopes);
@@ -548,11 +552,13 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
             int dataSize = calculateS3MusicDataSize(index, romAddr, bankAddr);
             byte[] raw = rom.readBytes(romAddr, dataSize);
 
-            LOGGER.info("Loaded S3 music ID 0x" + Integer.toHexString(musicId)
-                    + " at ROM 0x" + Integer.toHexString(romAddr)
-                    + " (bank 0x" + Integer.toHexString(bankAddr)
-                    + ", z80Ptr=0x" + Integer.toHexString(z80Ptr)
-                    + ", " + raw.length + " bytes)");
+            if (LOGGER.isLoggable(Level.FINE)) {
+                LOGGER.fine("Loaded S3 music ID 0x" + Integer.toHexString(musicId)
+                        + " at ROM 0x" + Integer.toHexString(romAddr)
+                        + " (bank 0x" + Integer.toHexString(bankAddr)
+                        + ", z80Ptr=0x" + Integer.toHexString(z80Ptr)
+                        + ", " + raw.length + " bytes)");
+            }
 
             // Use the driver that supplied this program, including explicit S3 requests.
             Sonic3kSmpsData data = resources == Sonic3kAudioResourceProfile.LOCKED_ON
