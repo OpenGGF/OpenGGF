@@ -71,11 +71,25 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
         Objects.requireNonNull(camera);
         Objects.requireNonNull(settings);
         seats = List.copyOf(seats);
-        if (seats.size() < 2 || seats.size() > 4) throw new IllegalArgumentException("Expected two to four seats");
+        if (seats.isEmpty() || seats.size() > 4) throw new IllegalArgumentException("Expected one to four seats");
+        if (seats.size() == 1 && (camera != CoopLaunch.CameraRule.P1 || spareRing))
+            throw new IllegalArgumentException("A solo game cannot use co-op options");
     }
 
     public static CoopSession campaign(GameId game, List<Seat> seats, CoopLaunch.CameraRule camera, boolean spareRing) {
-        return new CoopSession(VERSION, game, Start.BEGINNING, seats, camera, spareRing, WorldSettings.STOCK);
+        var session = new CoopSession(VERSION, game, Start.BEGINNING, seats, camera, spareRing, WorldSettings.STOCK);
+        if (session.solo()) throw new IllegalArgumentException("Co-op needs at least two players");
+        return session;
+    }
+
+    /** A solo selection carries the same optional appearance but installs no co-op policy. */
+    public static CoopSession solo(GameId game, Seat player) {
+        return new CoopSession(VERSION, game, Start.BEGINNING, List.of(player),
+                CoopLaunch.CameraRule.P1, false, WorldSettings.STOCK);
+    }
+
+    public boolean solo() {
+        return seats.size() == 1;
     }
 
     public GameplayLaunchTeam team() {
@@ -85,6 +99,7 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
     public boolean allowsLocalControl() { return true; }
 
     public GameplayRunPolicy rules() {
+        if (solo()) return GameplayRunPolicy.stock();
         return new GameplayRunPolicy(false, false, GameplayRunPolicy.ActCompletion.CONTINUE,
                 allowsLocalControl(), false, GameplayRunPolicy.DeathRestart.STOCK, true, false);
     }
@@ -105,6 +120,7 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
     public GameModule decorate(GameModule module) {
         if (module.getGameId() != game) throw new IllegalArgumentException("Wrong host game");
         GameplayTeamBootstrap.requireExactTeam(module.getPlayableCharacterRegistry(), team());
+        if (solo()) return module;
         var base = module.getGameService(WorldSessionPolicyProvider.class);
         var policies = WorldSessionPolicyProvider.compose(base, world -> new CoopWorld(this));
         return new DelegatingGameModule(module, "engine:shared-screen") {
