@@ -1013,7 +1013,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (context == TouchControlContext.SCENE) {
 			touchPointer.touchScene(inputHandler, pointer, action, x, y);
 		} else if (context == TouchControlContext.ENGINE || context == TouchControlContext.TITLE
-				|| context.titleControls() || context == TouchControlContext.DEBUG_SELECT
+				|| context.titleControls() || context.levelSelectControls()
 				|| context == TouchControlContext.MENU || context == TouchControlContext.SOUND_TEST) {
 			touchPointer.touch(inputHandler, pointer, action, x, y,
 					size.height() * layout.scale() / windowHeight,

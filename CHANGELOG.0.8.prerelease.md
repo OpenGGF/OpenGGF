@@ -152,6 +152,10 @@ under the matching area heading; see the
 
 ## Android
 
+- On the **Sonic 3 & Knuckles** level select, tap **C** or the character
+  number to change who you play as. You can also use **A**, **B** and **C**
+  on the Sound Test row. Thanks to Ralsei peluche for reporting the missing
+  buttons!
 - You can now use the original games’ debug mode by touch. The
   [controls guide](docs/guide/playing/controls.md#using-touch-controls-on-android)
   has the steps for each game. **B** switches between playing and placing
