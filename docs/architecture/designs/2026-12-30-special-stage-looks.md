@@ -77,9 +77,17 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
   gives back the shape, the camera and the turn and hill rates.
 - **`HalfpipeMotion`** spreads the uneven updates into steady movement for any
   refresh rate. The updates come in bursts, so following each one as it arrives
-  makes the picture pulse. Instead it rolls on at their average rate, about 30 ms
-  behind the newest. The game also starts on some pictures later than on others, so
-  the scene keeps the screen's own even beat, not the time of each start.
+  makes the picture pulse. Instead it rolls on at their average rate. The game also
+  starts on some pictures later than on others, so the scene keeps the screen's own
+  even beat, not the time of each start.
+- **Nothing shows later than in the original.** The smoothing used to stay 30 ms behind
+  the newest update, and a jump showed two or three pictures late. Now it keeps up with
+  the newest and carries the movement on from there until the next one comes. The track's
+  path is known, and a runner goes where the next update would put them if the same
+  buttons stay held. What the stage decides is never guessed: a jump, a landing, a touch,
+  a runner's picture and the counters show in the first picture after the stage knows of
+  them. Only the letters and the sky follow one update later, because they move in jumps
+  that nothing foretells.
 - **Lag stays part of the game.** In play the stage skips about a third of its updates,
   as the console did. A skipped update has no number of its own. With one, the smoothing
   would take every skip for a rewind and start again.
@@ -116,6 +124,7 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
 | A display can start at any moment | Every tested frame is drawn by a look that has been running and by one just opened; the pictures must match (`TestHalfpipeLook`, `look.sh check`) |
 | Switching moves nothing | The counters are compared dot by dot between the displays, in both places the player can put them. Modern writes in letters of its own, which have to lie within a dot of the original's |
 | Low-end graphics | `look.sh check` repeats the test on an OpenGL ES 3.2 context, using ES 3.0 features only |
+| Nothing shows late | On screens of 60 to 144 Hz every jump, landing, touch and count has to be in the first picture after its update, and the scene within one update of the stage (`TestHalfpipeLook`) |
 | Movement is even | The smoothing gets pictures that begin up to 3 ms late, miss a turn or move to another screen (`TestHalfpipeLook`). The frame loop runs against screens of 120 to 240 Hz (`TestLiveFrameLoadShedding`). Skipped updates must leave no gap in the numbers (`Sonic2SpecialStageBootstrapCadenceTest`) |
 | Slow phones keep up | Made-up phones of three speeds play the displays, on GL and ES. The quick one must never be slowed down by a measurement (`TestLookHost`, `TestLookPace`) |
 | Everything lines up | Films place the original and another display side by side from one run. The shared layer was also measured against the ROM's sprite positions over all seven recorded stages (below) |

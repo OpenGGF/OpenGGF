@@ -1,5 +1,6 @@
 package com.openggf.tools;
 
+import com.openggf.game.sonic2.specialstage.Sonic2SpecialStageLagModel;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeMotion;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTick;
@@ -8,6 +9,8 @@ import com.openggf.game.specialstage.look.LookSprite.Role;
 import com.openggf.game.specialstage.look.LookSprite;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -22,6 +25,65 @@ class TestHalfpipeLook {
                 PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
             new HalfpipeLookCheck().run(null);
         }
+    }
+
+    /** At live play's own uneven pace: no later than the original, and still even. */
+    @ParameterizedTest
+    @ValueSource(ints = {60, 90, 120, 144})
+    void whatTheStageKnowsShowsAtOnce(int refresh) {
+        HalfpipeLookCheck stage = new HalfpipeLookCheck();
+        HalfpipeMotion motion = new HalfpipeMotion();
+        double even = 5299 - 1971, last = 0, ahead = 0, off = 0;
+        even *= 60.0 / 5299 / refresh;
+        int update = 0, seen = 0;
+        for (int picture = 0, tick = 0; update < 740; picture++) {
+            double now = (double) picture / refresh;
+            for (; tick / 60.0 <= now; tick++) {
+                if (!Sonic2SpecialStageLagModel.shouldSkipLiveUpdate(tick, -1, -1)) motion.add(stage.tick(update++), now);
+            }
+            if (update == 0) continue;
+            HalfpipeFrame frame = motion.show(now);
+            HalfpipeTick newest = motion.newest();
+            String at = "picture " + picture + " at " + refresh + " a second, update " + newest.update();
+            HalfpipeFrame.Player sonic = frame.players.getLast();
+            assertEquals(newest.players().getLast().jumping(), sonic.jumping, at);
+            assertEquals(newest.sonicRings(), frame.sonicRings, at);
+            for (HalfpipeTick.Item item : newest.items()) {
+                for (HalfpipeFrame.Item drawn : frame.items) if (drawn.id == item.id()) assertEquals(item.touched(), drawn.touched, at);
+            }
+            double shown = frame.s * 5;
+            if (picture > refresh) {
+                assertEquals(1, (shown - last) / even, 0.1, at);
+                ahead += shown - newest.update();
+                seen++;
+                // The made-up runner swings round the pipe along this line.
+                double swing = Math.toDegrees(Math.sin(shown * 0.03) * 1.3);
+                off = Math.max(off, Math.abs(swing - sonic.degrees));
+                if (newest.update() > 645) assertEquals(2.5, frame.items.stream().filter(i -> i.id == 9).findFirst().orElseThrow().ahead, 0.01, at);
+            }
+            last = shown;
+        }
+        assertTrue(ahead / seen > 0 && ahead / seen < 0.5, "ahead of the original by " + ahead / seen + " updates");
+        assertTrue(off < 1, "the runner strays by " + off + " degrees");
+    }
+
+    @Test
+    void aPauseHoldsThePictureAndAStepShowsItsOwnUpdate() {
+        HalfpipeLookCheck stage = new HalfpipeLookCheck();
+        HalfpipeMotion motion = new HalfpipeMotion();
+        for (int update = 0; update < 40; update++) {
+            motion.add(stage.tick(update), update / 38.0);
+            motion.show(update / 38.0);
+        }
+        double held = motion.show(39.6 / 38).s;
+        motion.paused(true);
+        assertEquals(held, motion.show(39.9 / 38).s);
+        assertEquals(held, motion.show(3).s);
+        motion.add(stage.tick(40), 4);
+        assertEquals(8, motion.show(4.1).s, 1e-9);
+        motion.paused(false);
+        motion.add(stage.tick(41), 5);
+        assertEquals(41, motion.show(5).s * 5, 0.5);
     }
 
     /** The first 3D display in the middle of a stage has nothing to go by yet, and still moves on with every picture. */
@@ -82,7 +144,7 @@ class TestHalfpipeLook {
             if (frame < 60 || frame >= 180) shown = motion.show(now).s;
             if (frame == 180) {
                 double behind = (motion.newest().s() - shown) / (motion.newest().s() - motion.previous().s());
-                assertTrue(behind < 3, "it comes back " + behind + " updates behind the stage");
+                assertTrue(behind < 1, "it comes back " + behind + " updates behind the stage");
             }
         }
     }
@@ -102,7 +164,7 @@ class TestHalfpipeLook {
                     here ? List.of(new LookSprite(2, Role.LETTER, picture, 250 + (update - last) * 8, 80, 0, 'G', 2),
                             new LookSprite(3, Role.HAND, picture, 128, 72 - update % 4, 0, '\0', 3),
                             new LookSprite(4, Role.NUMBER, picture, 128, 4 + (last - update) * 8, 0, '4', 4)) : List.of(),
-                    t.shadows(), t.sonicRings(), t.tailsRings(), t.rings(), t.ringsToGo(), t.ringsToGoShown(),
+                    List.of(), t.sonicRings(), t.tailsRings(), t.rings(), t.ringsToGo(), t.ringsToGoShown(),
                     t.skyScrollX(), t.skyScrollY()), update / 39.0);
         }
         HalfpipeFrame frame = motion.show((last + 10) / 39.0);
@@ -110,6 +172,8 @@ class TestHalfpipeLook {
         double updates = (frame.overlay.getFirst().x - 250) / 8;
         assertTrue(updates > 5 && updates < 10, "the letter has flown on for " + updates + " updates");
         LookSprite ring = frame.spilledRings.getFirst();
+        // What is written follows an update behind.
+        updates++;
         assertEquals(254 + updates * 3, ring.x, 0.01, "the ring keeps its pace");
         assertTrue(ring.y > 100 + updates * updates / 4, "the ring falls faster and faster, now at " + ring.y);
     }

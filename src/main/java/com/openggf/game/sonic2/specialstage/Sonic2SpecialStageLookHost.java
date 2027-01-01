@@ -78,6 +78,10 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
         else if (wideScreen()) flights.follow(stage.getNativeRenderStates(), stage.lookUpdate());
     }
 
+    void paused(boolean paused) {
+        motion.paused(paused);
+    }
+
     private boolean wideScreen() {
         return stage.getSpecialStageViewport().logicalWidth() > SpecialStageViewport.NATIVE_WIDTH;
     }
@@ -140,7 +144,7 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
         Map<Handle, List<Sonic2SpecialStageSpriteAssembly.Group>> drawn = assemble(states, false);
         Map<Handle, List<Sonic2SpecialStageSpriteAssembly.Group>> bodies = assemble(states, true);
 
-        List<LookSprite> overlay = new ArrayList<>(), shadows = new ArrayList<>(), spilled = new ArrayList<>();
+        List<LookSprite> overlay = new ArrayList<>(), counters = new ArrayList<>(), spilled = new ArrayList<>();
         Map<Handle, LookSprite> objects = new HashMap<>(), objectShadows = new HashMap<>();
         Map<Kind, LookSprite> playerShadows = new HashMap<>();
         Map<Kind, RenderState> players = new HashMap<>();
@@ -152,18 +156,18 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
                 case SONIC, TAILS, TAILS_TAIL -> { }
                 case SONIC_SHADOW, TAILS_SHADOW, OBJECT_SHADOW -> {
                     LookSprite shadow = sprite(state, LookSprite.Role.SHADOW, entry.getValue(), 0, order++);
-                    shadows.add(shadow);
                     if (kind == Kind.OBJECT_SHADOW) objectShadows.put(state.identity().parent(), shadow);
                     else playerShadows.put(kind, shadow);
                 }
                 case RING, BOMB, EMERALD -> objects.put(entry.getKey(),
                         sprite(state, objectRole(state), entry.getValue(), 0, order++));
                 case SPILLED_RING -> spilled.add(sprite(state, LookSprite.Role.RING, entry.getValue(), 0, order++));
-                case HUD -> order = columns(state, entry.getValue(), order, overlay);
+                case HUD -> order = columns(state, entry.getValue(), order, counters);
                 case PLAYER_COUNTER, TOTAL_COUNTER, VS_SCORE, RINGS_TO_GO_NUMBER, MESSAGE_DIGIT -> {
                     int part = 0;
+                    boolean message = kind == Kind.MESSAGE_DIGIT || kind == Kind.RINGS_TO_GO_NUMBER;
                     for (var digit : entry.getValue()) {
-                        overlay.add(sprite(state, LookSprite.Role.NUMBER, List.of(digit), part++, order++));
+                        (message ? overlay : counters).add(sprite(state, LookSprite.Role.NUMBER, List.of(digit), part++, order++));
                     }
                 }
                 default -> overlay.add(sprite(state, messageRole(kind), entry.getValue(), 0, order++));
@@ -172,7 +176,7 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
         for (RenderState state : states) players.put(state.identity().kind(), state);
         // The table is front first; a painter wants the back first.
         Collections.reverse(overlay);
-        Collections.reverse(shadows);
+        Collections.reverse(counters);
         Collections.reverse(spilled);
 
         List<HalfpipeTick.Player> playerList = new ArrayList<>(2);
@@ -186,7 +190,7 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
         var objectManager = stage.getObjectManager();
         int need = Math.max(0, stage.lookRingRequirement() - rings.totalRings());
         motion.add(new HalfpipeTick(update, time(update, last), stage.getCurrentStage(), track, s, playerList,
-                items(objectManager, objects, objectShadows, s, last), spilled, overlay, shadows,
+                items(objectManager, objects, objectShadows, s, last), spilled, overlay, counters,
                 rings.sonicRings(), rings.tailsRings(), rings.totalRings(), need, objectManager.isRingsToGoEnabled(),
                 stage.lookSkyX(), stage.lookSkyY()), now());
     }
@@ -254,20 +258,25 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
                         LookSprite.Role role, Map<Handle, List<Sonic2SpecialStageSpriteAssembly.Group>> sprites,
                         LookSprite shadow) {
         if (player == null || body == null || player.getRoutine() == Sonic2SpecialStagePlayer.RoutineState.INIT) return;
-        double x, y, z = player.getSSZPos();
+        double x, y, nextX, nextY, z = player.getSSZPos();
         if (player.getRoutine() == Sonic2SpecialStagePlayer.RoutineState.NORMAL) {
             // ss_x and ss_y are whole pixels here, too coarse to move smoothly. The angle is what they come from.
             double angle = Math.toRadians(HalfpipeTrack.degrees(player.getAngle()));
             x = Math.sin(angle) * z;
             y = Math.cos(angle) * z;
+            double next = Math.toRadians(HalfpipeTrack.degrees(player.expectedAngle()));
+            nextX = Math.sin(next) * z;
+            nextY = Math.cos(next) * z;
         } else {
             x = player.getSSXPos() + player.getSSXSub() / 65536.0;
             y = player.getSSYPos() + player.getSSYSub() / 65536.0;
+            nextX = x + player.getXVel() / 256.0;
+            nextY = y + player.getYVel() / 256.0;
         }
         boolean tailsShown = tails != null && player.getAnim() < 3;
         out.add(new HalfpipeTick.Player(role, body.visible(), image(sprites.get(body.identity().handle()), 0, 0),
                 tailsShown ? image(sprites.get(tails.identity().handle()), 0, 0) : null,
-                body.mappingFrame(), player.getXPos(), player.getYPos(), x, y, z,
+                body.mappingFrame(), player.getXPos(), player.getYPos(), x, y, z, nextX, nextY,
                 player.getRoutine() != Sonic2SpecialStagePlayer.RoutineState.NORMAL, player.isHurt(),
                 player.isInvulnerable(), body.identity().priorityBucket() * 128 + body.identity().slot(), shadow));
     }

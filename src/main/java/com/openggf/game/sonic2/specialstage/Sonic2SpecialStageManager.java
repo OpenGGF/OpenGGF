@@ -3306,6 +3306,10 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         lookHost.setClock(nanoseconds);
     }
 
+    public void displayPaused(boolean paused) {
+        lookHost.paused(paused);
+    }
+
     /** Whether the player's choice of display has something new to show between two updates. */
     public boolean smoothDisplay() {
         return lookHost.smooth();

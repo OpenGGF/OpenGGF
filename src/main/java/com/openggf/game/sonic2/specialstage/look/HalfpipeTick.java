@@ -17,8 +17,10 @@ public record HalfpipeTick(
         List<Player> players,
         List<Item> items,
         List<LookSprite> spilledRings,
+        /** Messages, the banner and the checkpoint's rainbow and hand, furthest back first. */
         List<LookSprite> overlay,
-        List<LookSprite> shadows,
+        /** The ring counts and the plates over them, which the ROM draws in front of all that. */
+        List<LookSprite> counters,
         int sonicRings, int tailsRings, int rings, int ringsToGo, boolean ringsToGoShown,
         int skyScrollX, int skyScrollY) {
 
@@ -26,6 +28,8 @@ public record HalfpipeTick(
                          int bodyPicture, int nativeX, int nativeY,
                          /** ss_x, ss_y (down) and ss_z, unrounded. */
                          double x, double y, double z,
+                         /** Their ss_x and ss_y after the next update, if nothing makes them change their way. */
+                         double nextX, double nextY,
                          boolean jumping, boolean hurt, boolean invulnerable, int priority,
                          /** The ROM's shadow under the runner, or null. */
                          LookSprite shadow) { }

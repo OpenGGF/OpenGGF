@@ -25,6 +25,9 @@ and are part of this branch too. Add entries under the matching area heading; se
   in Blue Spheres. If a phone still can't keep up, the scene loses a little
   sharpness, and on the slowest ones it shows 30 pictures a second. The
   counters stay sharp, and a phone that keeps up always shows everything.
+- Jumps, pick-ups and hits in Sonic 2's **3D** and **Modern** special stage now
+  show at the same moment as in **Original**. They used to be two or three
+  pictures late.
 - The **performance panel** (press P) now covers special stages in all three
   games. It names the display, shows the size it's drawn at and times the
   graphics chip.

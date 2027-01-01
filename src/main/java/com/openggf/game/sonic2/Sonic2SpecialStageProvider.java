@@ -55,6 +55,7 @@ public class Sonic2SpecialStageProvider implements SpecialStageProvider, TouchSt
     @Override public boolean smooth() { return manager.smoothDisplay(); }
     @Override public Shown shown() { return manager.shownDisplay(); }
     @Override public void displayClock(java.util.function.LongSupplier nanoseconds) { manager.setDisplayClock(nanoseconds); }
+    @Override public void displayPaused(boolean paused) { manager.displayPaused(paused); }
 
     private final Sonic2SpecialStageManager manager;
     private SpecialStageViewport viewport = SpecialStageViewport.nativeViewport();
