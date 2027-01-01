@@ -1,6 +1,8 @@
 package com.openggf.game.sonic1;
 
 import com.openggf.game.AbstractZoneRegistry;
+import com.openggf.game.GameId;
+import com.openggf.game.coop.CoopStartChoice;
 import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.level.LevelData;
 import com.openggf.level.LevelDescriptor;
@@ -11,7 +13,7 @@ import java.util.List;
  * Zone registry for Sonic the Hedgehog 1.
  * Defines all main gameplay zones, Final Zone, and the ending sequence variants.
  */
-public class Sonic1ZoneRegistry extends AbstractZoneRegistry {
+public class Sonic1ZoneRegistry extends AbstractZoneRegistry implements CoopStartChoice.Catalogue {
 
     private static final String[] ZONE_NAMES = {
             "GREEN HILL",
@@ -68,5 +70,17 @@ public class Sonic1ZoneRegistry extends AbstractZoneRegistry {
             return -1;
         }
         return ZONE_MUSIC[zoneIndex];
+    }
+
+    @Override
+    public List<CoopStartChoice> campaignStarts(GameId game) {
+        var rows = new java.util.ArrayList<CoopStartChoice>();
+        var select = com.openggf.game.sonic1.levelselect.Sonic1LevelSelectConstants.LEVEL_ORDER;
+        for (int word : select) {
+            if (word == com.openggf.game.sonic1.levelselect.Sonic1LevelSelectConstants.SPECIAL_STAGE_VALUE
+                    || word == com.openggf.game.sonic1.levelselect.Sonic1LevelSelectConstants.SOUND_TEST_VALUE) continue;
+            rows.add(CoopStartChoice.ordinary(game, this, word >>> 8, word & 255));
+        }
+        return List.copyOf(rows);
     }
 }

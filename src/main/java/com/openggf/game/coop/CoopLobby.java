@@ -58,6 +58,27 @@ public final class CoopLobby {
     private boolean followFirst;
     private boolean closed;
     private CoopSession result;
+    private final List<CoopStartChoice> starts;
+    private int startIndex;
+    private String refusal;
+
+    public void addStarts(List<CoopStartChoice> choices) {
+        if (choices.stream().anyMatch(choice -> choice.game() != game || choice.contentDigest() == null))
+            throw new IllegalArgumentException("Expected player-made levels for the selected game");
+        starts.addAll(choices);
+    }
+
+    public void refuseStart(String reason) {
+        result = null;
+        closed = false;
+        refusal = java.util.Objects.requireNonNull(reason);
+    }
+
+    void changeStart(int direction) {
+        int next = Math.floorMod(startIndex + direction, starts.size());
+        if (next != startIndex) refusal = null;
+        startIndex = next;
+    }
 
     public CoopLobby(String game, String title) {
         this(GameId.fromCode(game), title, stockChoices(game));
@@ -76,6 +97,7 @@ public final class CoopLobby {
     /** The character library can supply its own admitted keys and display names here. */
     public CoopLobby(GameId game, String title, List<Choice> characters) {
         this.game = game;
+        starts = new ArrayList<>(CoopStartChoice.stock(game));
         this.title = title;
         this.characters = List.copyOf(characters);
         if (characters.isEmpty()) throw new IllegalArgumentException("Empty co-op cast");
@@ -120,7 +142,7 @@ public final class CoopLobby {
                 if (launchable && canStart() && seat == 0 && (edge & START) != 0) {
                     var cast = new ArrayList<CoopSession.Seat>();
                     for (int i = 0; i < owners.size(); i++) cast.add(characters.get(selection[i]).seat());
-                    result = CoopSession.campaign(game, cast,
+                    result = CoopSession.campaign(game, starts.get(startIndex).start(), cast,
                             followFirst ? CoopLaunch.CameraRule.P1 : CoopLaunch.CameraRule.PACE, false);
                     closed = true;
                     return;
@@ -209,8 +231,8 @@ public final class CoopLobby {
         String play = canStart() ? "P1   " + UiMessages.text("coop.press") + " " + input.start(owners.getFirst()) + " " + UiMessages.text("coop.play")
                 : waiting > 0 ? waiting + " " + UiMessages.text("coop.choosing") : UiMessages.text("coop.wait");
         button(font, x, 167, w, 20, play, canStart(), canStart(), frame);
-        String note = UiMessages.text("coop.note");
-        compact(font, note, (width - compactWidth(note)) / 2, 193, MUTED);
+        String note = refusal == null ? UiMessages.text("coop.note") : refusal;
+        centred(font, note, width / 2, 193, w, refusal == null ? MUTED : AMBER);
         var hints = new ArrayList<com.openggf.game.MenuChrome.Hint>();
         hints.add(leftRight(UiMessages.text("coop.character")));
         if (width >= 390 || input.confirm().length() < 6) hints.add(hint(ARROWS_UD, "P1 " + UiMessages.text("coop.camera")));
