@@ -48,7 +48,7 @@ public final class CdTimeWarp {
      */
     public static void run(CdTimeTravel tt, AbstractPlayableSprite player, boolean stopsHere,
                            IntFunction<AbstractObjectInstance> stars) {
-        if (tt == null || player == null) return;
+        if (tt == null || player == null || tt.driver(player) != player) return;
         if (stopsHere) {                                               // bcs.w .StopTimeWarp
             tt.stopTimeWarp();
             return;
@@ -128,6 +128,8 @@ public final class CdTimeWarp {
 
     /** {@code SaveTimeWarpData} (scddisasm/src/Level/_Objects/Sonic/Main.asm:532-567). */
     static CdWarpCarry save(AbstractPlayableSprite player, Camera camera, LevelState state) {
+        var level = player.currentLevelManagerIfAvailable();
+        var party = level == null ? null : com.openggf.game.coop.CoopRoster.from(level.getWorldSession());
         int flags = com.openggf.trace.TraceCharacterState.statusByteFromSprite(player);
         return new CdWarpCarry(player.getCentreX() & 0xFFFF, player.getCentreY() & 0xFFFF, flags,
                 player.getGSpeed(), player.getXSpeed(), player.getYSpeed(),
@@ -136,7 +138,8 @@ public final class CdTimeWarp {
                 state != null ? state.getTimerFrames() : 0,
                 0, camera != null ? camera.getMaxY() & 0xFFFF : 0,
                 camera != null ? camera.getX() & 0xFFFF : 0, camera != null ? camera.getY() & 0xFFFF : 0,
-                0, false, miniPlayer(player));
+                0, false, miniPlayer(player), party == null ? java.util.List.of()
+                        : party.members().stream().map(AbstractPlayableSprite::getRingCount).toList());
     }
 
     /**
@@ -146,6 +149,28 @@ public final class CdTimeWarp {
      * {@code cameraY} from the position as {@code .SetupCamera} does.
      */
     public static void arrive(AbstractPlayableSprite player, CdWarpCarry carry, LevelState state) {
+        if (carry.partyRings().isEmpty()) {
+            arriveBody(player, carry);
+            player.setRingCount(carry.rings());
+        } else {
+            var party = com.openggf.game.coop.CoopRoster.from(player.currentLevelManagerIfAvailable().getWorldSession());
+            if (party == null || party.members().size() != carry.partyRings().size()) {
+                throw new IllegalStateException("Warp changed the party");
+            }
+            // Arrive together at the driver's saved location in the new period.
+            for (var member : party.members()) {
+                int seat = party.slotOf(member);
+                if (!party.vacant(seat)) arriveBody(member, carry);
+                member.setRingCount(carry.partyRings().get(seat));
+            }
+        }
+        if (state != null) {
+            state.setRingExtraLifeFlags(carry.livesFlags());
+            state.setTimerFrames(carry.timeFrames());
+        }
+    }
+
+    private static void arriveBody(AbstractPlayableSprite player, CdWarpCarry carry) {
         com.openggf.sprites.NativePositionOps.writeXPosResetSubpixel(player, carry.centreX());
         com.openggf.sprites.NativePositionOps.writeYPosResetSubpixel(player, carry.centreY());
         player.setDirection(carry.facingLeft() ? Direction.LEFT : Direction.RIGHT);   // oFlags
@@ -162,14 +187,9 @@ public final class CdTimeWarp {
         player.setGSpeed(carry.groundSpeed());
         player.setXSpeed(carry.xSpeed());
         player.setYSpeed(carry.ySpeed());
-        player.setRingCount(carry.rings());                              // move.w warpRings,rings
         player.setInvulnerableFrames(ARRIVAL_INVULNERABLE_FRAMES);
         var stage = com.openggf.game.soniccd.player.CdPlayerStage.of(player);
         if (stage != null) stage.restoreMiniPlayer(player, carry.miniPlayer());   // move.b warp_shrunk,shrunk_player
-        if (state != null) {
-            state.setRingExtraLifeFlags(carry.livesFlags());             // warpLivesFlags
-            state.setTimerFrames(carry.timeFrames());                    // move.l warpTime,time
-        }
     }
 
     /**

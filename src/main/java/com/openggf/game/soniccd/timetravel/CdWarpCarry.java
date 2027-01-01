@@ -16,13 +16,14 @@ package com.openggf.game.soniccd.timetravel;
 public record CdWarpCarry(int centreX, int centreY, int playerFlags, short groundSpeed, short xSpeed,
                           short ySpeed, int rings, int livesFlags, long timeFrames, int waterRoutine,
                           int bottomBound, int cameraX, int cameraY, int waterHeight, boolean waterFullscreen,
-                          boolean miniPlayer) {
+                          boolean miniPlayer, java.util.List<Integer> partyRings) {
     /** {@code cmpi.l #(5<<16)|(0<<8)|0,d0; bcs .CapTime} (Sonic/Main.asm:558-561). */
     public static final long TIME_CAP_FRAMES = 5L * 60 * 60;
     /** {@code bclr #3} and {@code bclr #6} of {@code warpPlayerFlags} (Sonic/Main.asm:540-541). */
     public static final int SAVED_FLAG_MASK = ~((1 << 3) | (1 << 6)) & 0xFF;
 
     public CdWarpCarry {
+        partyRings = java.util.List.copyOf(partyRings);
         playerFlags &= SAVED_FLAG_MASK;
         timeFrames = Math.min(timeFrames, TIME_CAP_FRAMES);
     }
