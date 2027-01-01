@@ -12,6 +12,24 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestCoopRoster {
     @Test
+    void flyingAndRunningMarkersShareSpaceBelowTheHudEvenAtNativeMargins() {
+        var sonic = CharacterKey.SONIC;
+        var roster = new CoopRoster(new GameplayLaunchTeam(sonic, List.of(sonic, sonic, sonic)));
+        var hud = new CoopHud(roster);
+        int[] rows = new int[4];
+        for (int origin : new int[] {-240, 0, 40, 240}) {
+            for (int y : new int[] {-20, 34, 72, 100, 160, 225}) {
+                for (int i = 0; i < rows.length; i++) {
+                    rows[i] = hud.place(i, Math.max(10, origin + 24) + i, y, origin, 224);
+                    assertTrue(rows[i] >= (origin < 0 ? 9 : CoopHud.counterBottom(roster) + 10));
+                    assertTrue(rows[i] <= (origin < 0 ? 213 : 186));
+                    for (int j = 0; j < i; j++) assertTrue(Math.abs(rows[i] - rows[j]) >= 19);
+                }
+            }
+        }
+    }
+
+    @Test
     void identicalCharactersHaveIndependentSixButtonEdgesAcrossARewind() {
         var sonic = CharacterKey.SONIC;
         var roster = new CoopRoster(new GameplayLaunchTeam(sonic, List.of(sonic, sonic, sonic)));
