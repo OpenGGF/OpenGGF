@@ -53,7 +53,7 @@ final class MenuCharacterWorkshop {
     private final Draft[] slots = new Draft[4];
     private int players = 1;
     private int seat;
-    private int ink = 3;
+    private int ink;
     private int ticks;
     private Field focus = Field.SWATCH;
     private InputHandler input;
@@ -130,7 +130,7 @@ final class MenuCharacterWorkshop {
 
     private void click(Field field, int x) throws IOException {
         if (field == Field.SWATCH) {
-            ink = 1 + Math.clamp((x - 7) / 12, 0, 14);
+            ink = Math.clamp((x - 8) / 11, 0, 15);
         } else if (field.channel()) {
             setChannel(Math.clamp((x - 52) / 15, 0, 7));
         } else if (field.adjustable()) adjust(x < field.width / 2 ? -1 : 1);
@@ -146,18 +146,22 @@ final class MenuCharacterWorkshop {
             }
             case SEAT -> seat = Math.floorMod(seat + delta, players);
             case MOVES -> edit(design().movingLike(design().moves() == Moves.SONIC ? Moves.TAILS : Moves.SONIC));
-            case SWATCH -> ink = 1 + Math.floorMod(ink - 1 + delta, 15);
+            case SWATCH -> ink = Math.floorMod(ink + delta, 16);
             case RED, GREEN, BLUE -> setChannel(Math.floorMod(channel(focus) + delta, 8));
             default -> { return; }
         }
         MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
     }
 
-    private int channel(Field field) { return (preview.swatch(design(), ink) >> field.shift()) & 7; }
+    private int selectedColour() {
+        return preview.swatch(design(), WorkshopColours.source(design().moves(), ink));
+    }
+
+    private int channel(Field field) { return (selectedColour() >> field.shift()) & 7; }
 
     private void setChannel(int value) {
         int shift = focus.shift();
-        edit(design().painted(ink, (preview.swatch(design(), ink) & ~(7 << shift)) | (value << shift)));
+        edit(WorkshopColours.paint(design(), ink, (selectedColour() & ~(7 << shift)) | (value << shift)));
     }
 
     private void edit(CharacterRecipe next) {
@@ -171,7 +175,7 @@ final class MenuCharacterWorkshop {
         MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
         switch (focus) {
             case NAME -> askName(design(), name -> edit(design().renamed(name)));
-            case RESET -> edit(design().painted(ink, CharacterRecipe.BASE));
+            case RESET -> edit(WorkshopColours.paint(design(), ink, CharacterRecipe.BASE));
             case LIBRARY -> openLibrary();
             case SAVE -> {
                 var previous = slots[seat].entry();
@@ -361,7 +365,8 @@ final class MenuCharacterWorkshop {
     private void drawDesign(PixelFont font, int width) {
         int left = (width - 320) / 2;
         header(font, width, UiMessages.text("workshop.title"), UiMessages.text("settings.value.s2"));
-        drawButton(font, left, Field.PLAYERS, UiMessages.text("workshop.players", Map.of("count", players)));
+        drawButton(font, left, Field.PLAYERS, players == 1 ? UiMessages.text("workshop.one_player")
+                : UiMessages.text("workshop.players", Map.of("count", players)));
         drawButton(font, left, Field.SEAT, UiMessages.text("workshop.seat", Map.of("number", seat + 1)));
         drawButton(font, left, Field.LIBRARY, UiMessages.text("workshop.library"));
         preview.show(design());
@@ -374,7 +379,7 @@ final class MenuCharacterWorkshop {
         String like = MenuStyle.pageText(UiMessages.text("workshop.moves"), 96, MenuStyle.COMPACT, ticks);
         compact(font, like, left + 62 - compactWidth(like) / 2, 136, CYAN);
         drawButton(font, left, Field.MOVES, moves(design()));
-        String colour = UiMessages.text("workshop.colour", Map.of("number", ink));
+        String colour = WorkshopColours.label(design().moves(), ink);
         compact(font, MenuStyle.pageText(colour, 111, MenuStyle.COMPACT, ticks), left + 125, 62, TEXT);
         drawButton(font, left, Field.RESET, UiMessages.text("workshop.reset"));
         drawSwatches(font, left + Field.SWATCH.x);
@@ -401,11 +406,16 @@ final class MenuCharacterWorkshop {
         int y = Field.SWATCH.y;
         if (focus == Field.SWATCH) focus(font, x, y, Field.SWATCH.width, HEIGHT, ticks);
         else panel(font, x, y, Field.SWATCH.width, HEIGHT);
-        for (int i = 1; i <= 15; i++) {
-            int at = x + 7 + (i - 1) * 12;
-            preview.chip(font, i, at, y + 4, 11, 12);
-            if (i == ink) outline(font, at - 1, y + 3, 13, 14, GOLD, 1, 1);
-            if (design().colors().get(i - 1) != CharacterRecipe.BASE) fill(font, at + 3, y + 17, 5, 1, GOLD);
+        for (int i = 0; i <= 15; i++) {
+            int at = x + 8 + i * 11;
+            if (i == 0) {
+                boolean tails = design().moves() == Moves.TAILS;
+                preview.chip(font, tails ? 14 : 5, at, y + 4, 10, 4);
+                preview.chip(font, tails ? 15 : 3, at, y + 8, 10, 4);
+                preview.chip(font, tails ? 11 : 2, at, y + 12, 10, 4);
+            } else preview.chip(font, i, at, y + 4, 10, 12);
+            if (i == ink) outline(font, at - 1, y + 3, 12, 14, GOLD, 1, 1);
+            if (i > 0 && design().colors().get(i - 1) != CharacterRecipe.BASE) fill(font, at + 3, y + 17, 5, 1, GOLD);
         }
     }
 
@@ -414,7 +424,7 @@ final class MenuCharacterWorkshop {
         if (focus == field) focus(font, x, y, field.width, HEIGHT, ticks);
         else panel(font, x, y, field.width, HEIGHT);
         compact(font, MenuStyle.pageText(label, 43, MenuStyle.COMPACT, ticks), x + 6, y + 6, TEXT);
-        int color = preview.swatch(design(), ink) & ~(7 << field.shift());
+        int color = selectedColour() & ~(7 << field.shift());
         for (int i = 0; i < 8; i++) {
             int rgb = color | (i << field.shift());
             int at = x + 52 + 15 * i;

@@ -751,7 +751,9 @@ Start the JVM with `-Dopenggf.characterWorkshop=true` to show **Extras >
 Character Workshop** when Sonic 2 is available. The preview is off by default
 and hidden in test mode. Choose one to four players and select a seat. Set
 **Moves like** to Sonic or Tails, choose a colour and adjust its three channels.
-Select the name to edit it. **Reset** restores the selected colour. **Save**
+The striped swatch changes all fur shades together. The next fifteen swatches
+edit individual colours. Select the name to edit it. **Reset** restores the
+selected swatch or the whole fur group when the striped swatch is active. **Save**
 writes this seat's design on the current device. **Play** starts Sonic 2 with
 the selected team for this game only. A single seat starts solo play.
 

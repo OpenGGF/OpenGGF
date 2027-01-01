@@ -70,6 +70,7 @@ class WorkshopInGame {
                 WorkshopVisits.openExtras(live);
                 up(live, 3);
                 choose(live, 3);
+                for (int i = 0; i < 3; i++) live.tap(GLFW_KEY_RIGHT); // individual fur swatch
                 down(live, 1);
                 live.tap(GLFW_KEY_RIGHT);
                 down(live, 4);

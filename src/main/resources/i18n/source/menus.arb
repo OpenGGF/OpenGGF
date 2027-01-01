@@ -7001,7 +7001,7 @@
       }
     }
   },
-  "workshop.players": "Players {count}",
+  "workshop.players": "{count} players",
   "@workshop.players": {
     "description": "Character Workshop. Number of local human players, from 1 to 4. Keep this label short.",
     "placeholders": {
@@ -7010,7 +7010,7 @@
       }
     }
   },
-  "workshop.seat": "Seat {number}",
+  "workshop.seat": "Player {number}",
   "@workshop.seat": {
     "description": "Character Workshop. The player whose design is being edited. Numbered from 1 to 4.",
     "placeholders": {
@@ -7030,15 +7030,6 @@
   "workshop.moves": "Moves like",
   "@workshop.moves": {
     "description": "Character Workshop. Caption above the choice of the complete move set."
-  },
-  "workshop.colour": "Colour {number}",
-  "@workshop.colour": {
-    "description": "Character Workshop. One of the fifteen editable colours.",
-    "placeholders": {
-      "number": {
-        "type": "int"
-      }
-    }
   },
   "workshop.reset": "Reset",
   "@workshop.reset": {
@@ -7184,5 +7175,89 @@
   "workshop.parts": "Extra parts unavailable. Using colours only.",
   "@workshop.parts": {
     "description": "Character Workshop. The file includes additional visual parts or ink mappings."
+  },
+  "workshop.one_player": "1 player",
+  "@workshop.one_player": {
+    "description": "Character Workshop. Short label for one player."
+  },
+  "workshop.fur_group": "Fur · all shades",
+  "@workshop.fur_group": {
+    "description": "Character Workshop. Short label for fur group."
+  },
+  "workshop.eyes": "Eyes & outline",
+  "@workshop.eyes": {
+    "description": "Character Workshop. Short label for eyes."
+  },
+  "workshop.fur_dark": "Fur shadow",
+  "@workshop.fur_dark": {
+    "description": "Character Workshop. Short label for fur dark."
+  },
+  "workshop.fur": "Fur",
+  "@workshop.fur": {
+    "description": "Character Workshop. Short label for fur."
+  },
+  "workshop.fur_light": "Fur light",
+  "@workshop.fur_light": {
+    "description": "Character Workshop. Short label for fur light."
+  },
+  "workshop.fur_shine": "Fur highlight",
+  "@workshop.fur_shine": {
+    "description": "Character Workshop. Short label for fur shine."
+  },
+  "workshop.white": "Gloves & eyes",
+  "@workshop.white": {
+    "description": "Character Workshop. Short label for white."
+  },
+  "workshop.glove_light": "Gloves light",
+  "@workshop.glove_light": {
+    "description": "Character Workshop. Short label for glove light."
+  },
+  "workshop.glove_mid": "Gloves",
+  "@workshop.glove_mid": {
+    "description": "Character Workshop. Short label for glove mid."
+  },
+  "workshop.glove_dark": "Gloves dark",
+  "@workshop.glove_dark": {
+    "description": "Character Workshop. Short label for glove dark."
+  },
+  "workshop.skin": "Skin",
+  "@workshop.skin": {
+    "description": "Character Workshop. Short label for skin."
+  },
+  "workshop.skin_dark": "Skin shadow",
+  "@workshop.skin_dark": {
+    "description": "Character Workshop. Short label for skin dark."
+  },
+  "workshop.shoe": "Shoes",
+  "@workshop.shoe": {
+    "description": "Character Workshop. Short label for shoe."
+  },
+  "workshop.shoe_dark": "Shoes & shadow",
+  "@workshop.shoe_dark": {
+    "description": "Character Workshop. Short label for shoe dark."
+  },
+  "workshop.buckle": "Buckles light",
+  "@workshop.buckle": {
+    "description": "Character Workshop. Short label for buckle."
+  },
+  "workshop.buckle_dark": "Buckles",
+  "@workshop.buckle_dark": {
+    "description": "Character Workshop. Short label for buckle dark."
+  },
+  "workshop.roll": "Roll highlight",
+  "@workshop.roll": {
+    "description": "Character Workshop. Short label for roll."
+  },
+  "workshop.tail_white": "Gloves & tips",
+  "@workshop.tail_white": {
+    "description": "Character Workshop. Short label for tail white."
+  },
+  "workshop.unused": "Unused",
+  "@workshop.unused": {
+    "description": "Character Workshop. Short label for unused."
+  },
+  "workshop.fur_trim": "Fur & trim",
+  "@workshop.fur_trim": {
+    "description": "Character Workshop. Short label for fur trim."
   }
 }

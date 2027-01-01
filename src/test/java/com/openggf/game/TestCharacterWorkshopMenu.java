@@ -78,7 +78,8 @@ class TestCharacterWorkshopMenu {
         driver.key(GLFW_KEY_DOWN);
         driver.key(GLFW_KEY_DOWN);
         driver.press(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
-        assertNotEquals(before.colors(), screen.design().colors());
+        assertEquals(4, screen.design().colors().stream().filter(c -> c != CharacterRecipe.BASE).count());
+        assertEquals(CharacterRecipe.BASE, screen.design().colors().get(12), "Keep the shoe shadow");
         driver.tap(292, 64);
         assertEquals(before.colors(), screen.design().colors());
         driver.tap(56, 68);

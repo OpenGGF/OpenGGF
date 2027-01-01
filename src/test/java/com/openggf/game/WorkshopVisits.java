@@ -110,7 +110,7 @@ public final class WorkshopVisits {
     private void change(MenuPixelFont font, Path pictures, int[] inks) throws IOException {
         int frame = record(font, pictures, 0, 24);
         for (int i = 0; i < inks.length; i++) {
-            tap(144 + i * 12, 86);
+            tap(154 + i * 11, 86);
             for (int channel = 0; channel < 3; channel++) {
                 int value = (inks[i] >> (6 - channel * 3)) & 7;
                 tap(177 + 15 * value, 109 + channel * 24);
