@@ -197,21 +197,8 @@ public class PlayerSpriteRenderer {
             return null;
         }
         if (!residentBankExternal && !residentBankQueued && frameIndex != lastFrame) {
-            // ROM behavior: Only update lastFrame when tiles were actually loaded.
-            // Empty DPLCs mean "reuse previously loaded tiles", so we shouldn't
-            // update lastFrame in that case - otherwise a subsequent frame with
-            // a real DPLC would not reload its tiles.
-            boolean loaded = applyDplc(frameIndex);
-            if (loaded) {
-                lastFrame = frameIndex;
-            } else if (lastFrame == -1) {
-                // First draw and DPLC was empty - try to find the first non-empty DPLC
-                // to initialize the pattern bank (ROM initializes with frame 0 tiles
-                // before the main loop, but we need to do it here)
-                loaded = forceInitialDplc();
-                if (loaded) {
-                    lastFrame = frameIndex;
-                }
+            if (!applyDplc(frameIndex) && lastFrame == -1) {
+                forceInitialDplc();
             }
         }
 
@@ -319,12 +306,14 @@ public class PlayerSpriteRenderer {
         if (residentBankExternal || residentBankQueued || update == null || !update.mappingChanged()) {
             return;
         }
-        if (update.submitted()) {
+        // A staged or primed pose already has its cues, even before the transfer
+        // is published. Seed an empty presentation bank from those cues.
+        if (!update.tileRequests().isEmpty() && (update.submitted() || lastFrame == -1)) {
             if (shared == null) patternBank.consumeRuntimeArtState(update.tileRequests(), artSet.artTiles());
             else loadTiles(update.tileRequests());
             lastFrame = mappingFrame;
-        } else if (lastFrame == -1 && forceInitialDplc()) {
-            lastFrame = mappingFrame;
+        } else if (lastFrame == -1) {
+            forceInitialDplc();
         }
     }
 
@@ -341,9 +330,7 @@ public class PlayerSpriteRenderer {
             return;
         }
         ensureCached(graphicsManager);
-        if (applyDplc(frameIndex)) {
-            lastFrame = frameIndex;
-        }
+        applyDplc(frameIndex);
     }
 
     // Engine-internal resident-bank access, reached through PlayerResidentBanks.
@@ -396,32 +383,19 @@ public class PlayerSpriteRenderer {
      * @return true if tiles were loaded, false if DPLC was empty (tiles unchanged)
      */
     private boolean applyDplc(int frameIndex) {
-        if (frameIndex < 0 || frameIndex >= artSet.dplcFrames().size()) {
+        SpriteDplcFrame cues = dplcFrame(frameIndex);
+        if (cues == null || cues.requests().isEmpty()) {
             return false;
         }
-        SpriteDplcFrame dplcFrame = artSet.dplcFrames().get(frameIndex);
-        if (dplcFrame == null || dplcFrame.requests().isEmpty()) {
-            // ROM behavior: empty DPLC means "reuse previously loaded tiles"
-            return false;
-        }
-        loadTiles(dplcFrame.requests());
+        loadTiles(cues.requests());
+        lastFrame = frameIndex;
         return true;
     }
 
-    /**
-     * Force-load the first non-empty DPLC to initialize the pattern bank.
-     * This handles the case where frame 0 has an empty DPLC expecting tiles
-     * to already be loaded (as the ROM does during initialization).
-     */
-    private boolean forceInitialDplc() {
-        // Search for the first non-empty DPLC
+    /** An empty first pose reuses the first available tiles. Remember which pose supplied them. */
+    private void forceInitialDplc() {
         for (int i = 0; i < artSet.dplcFrames().size(); i++) {
-            SpriteDplcFrame dplcFrame = artSet.dplcFrames().get(i);
-            if (dplcFrame != null && !dplcFrame.requests().isEmpty()) {
-                loadTiles(dplcFrame.requests());
-                return true;
-            }
+            if (applyDplc(i)) return;
         }
-        return false;
     }
 }

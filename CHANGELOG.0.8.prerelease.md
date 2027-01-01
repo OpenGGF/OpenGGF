@@ -13,6 +13,10 @@ under the matching area heading; see the
   onto a spinning disc or launcher from a distance either. Thanks to Jayden
   for reporting this!
 
+- In **Sonic 1**, Sonic borrowed from **Sonic 3 & Knuckles** no longer
+  looks scrambled after a quick restart or when you skip the title card.
+  Thanks to Raiscan for spotting this!
+
 - The SEGA logo in **Sonic 3 & Knuckles** no longer flashes before it fades in,
   and its white background now darkens smoothly. Thanks to Raiscan for
   reporting this!
