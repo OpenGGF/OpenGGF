@@ -16,6 +16,10 @@ under the matching area heading; see the
   and custom teams. His borrowed lives icon in **Sonic 2** no longer
   uses Sonic’s blues in Aquatic Ruin.
 
+- **Sonic 1** now warns you when you’re out of rings: RINGS flashes red, just
+  like on the original cartridge. TIME flashes too once you pass nine minutes
+  without any rings. Thanks to Avery for spotting this!
+
 - **Sonic 1** plays its ending music again. If you finish with fewer than six
   Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
   hands. Thanks to Jayden for reporting both bugs!

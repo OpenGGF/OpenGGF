@@ -206,7 +206,7 @@ class TestHudPresentationRuntime {
     @Test void retainedWarningLabelsAndFreshVblankValuesUseOnePose() {
         HudProfileAccess.installWarningPolicy(hud, new com.openggf.game.internal.HudWarningPolicyProvider() {
             public boolean isFlashFrame(int frame) { return frame==0; }
-            public boolean isTimerWarning(int seconds) { return false; }
+            public boolean isTimerWarning(int seconds, int rings) { return false; }
         }, () -> 0);
         for (int width : new int[]{320,400,640}) {
             graphics.setProjectionWidth(width); hud.setViewportWidth(width);
