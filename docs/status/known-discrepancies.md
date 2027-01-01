@@ -313,12 +313,14 @@ The [screen checks](../architecture/validation/levels/crackers-side-stages.md#th
 also find partial updates while changing a selection, sliding a pause
 window and drawing or clearing a card. OpenGGF draws whole pictures.
 
-**Other.** The game stops if a character leaves the decoded level completely.
-Near an edge, a sensor or ring can still look up a block in the next row
-when [the calculated index](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L2731-L2749)
-falls inside the layout. Beyond its end the sensor returns no contact.
-Start retries the stage after this stop. Only the summit and the time limit
-start the result music and lead to the other field.
+**Other.** Speed Slider lets both players leave the drawn map and keep
+playing. The [edge checks](../architecture/validation/levels/crackers-side-stages.md#outside-the-picture)
+cover the left, top and bottom. The collision lookup can use
+a different layout row, a foreground block descriptor above the map or
+a background pattern word below it. A missing block gives no contact.
+If a whole player leaves the picture and their centre no longer selects
+a supported table, OpenGGF stops and offers a retry with Start. Only
+the summit and the time limit lead to results and the other field.
 
 Level Select marks empty prototype slots and allows B to return to the title.
 The game skips cartridge load delays and keeps responding on menu paths

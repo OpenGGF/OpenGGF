@@ -31,17 +31,15 @@ public final class CrackersScreens {
         }
         var run = new CrackersScreens(CrackersGame.open(System.in), transitions);
         switch (args[0]) {
-            case "circuit" -> run.circuit();
+            case "circuit", "pair" -> run.circuit(args[0]);
             case "option" -> run.option();
             case "rainbow" -> run.field(false);
             case "electric" -> run.field(true);
-            case "pause" -> run.side(false, true);
-            case "tower-time" -> run.side(false, false);
-            case "slider-time" -> run.side(true, false);
+            case "pause", "tower-time", "slider-time" -> run.side(args[0]);
             case "tower-1", "tower-2", "tower-3", "tower-4", "tower-5" ->
                     run.attraction(Integer.parseInt(args[0].substring(6)));
             default -> throw new IllegalArgumentException(
-                    "Expected circuit, option, rainbow, electric, pause, tower-time, slider-time or tower-1 through tower-5");
+                    "Expected circuit, pair, option, rainbow, electric, pause, tower-time, slider-time or tower-1 through tower-5");
         }
         try (var out = Files.newBufferedWriter(Path.of(args[1]), StandardOpenOption.CREATE_NEW)) {
             out.write("buttons scene rgb\n");
@@ -67,7 +65,7 @@ public final class CrackersScreens {
     }
 
     private void tick(int input) throws Exception {
-        game.step(pad[input], 0);
+        game.step(pad[input] & 0xFF, pad[input] >>> 8);
     }
 
     // Zero-based display indices from power-on on BizHawk 2.11. The native
@@ -212,10 +210,13 @@ public final class CrackersScreens {
     // Stay in one cartridge session across the four playable maps.
     // A timed-out Tower sends the pair into Rainbow Field. After
     // Slider's timer, Electric Field leads to the next Tower palette.
-    private void circuit() throws Exception {
-        side(false, false);
+    private void circuit(String route) throws Exception {
+        side(route);
         leaveField(12648, 12650, 12660);
         pad[12930] = START;
+        // The two-player game enters Speed Slider via Rainbow Field.
+        // Both players can run under the last drawn foreground row.
+        if (route.equals("pair")) hold(12700, 16839, BUTTON_RIGHT | (BUTTON_RIGHT << 8));
         stageCard(12766, 12930);
         for (int i = 12999; i < 17608; i++) {
             tick(i);
@@ -246,9 +247,11 @@ public final class CrackersScreens {
         expect(Mode.CARD);
     }
 
-    private void side(boolean slider, boolean pause) throws Exception {
+    private void side(String route) throws Exception {
+        boolean slider = route.equals("slider-time");
+        boolean pause = route.equals("pause");
         if (slider) select(BUTTON_UP);
-        else menu(0);
+        else menu(route.equals("pair") ? 1 : 0);
         expect(Mode.CARD);
         int opening = slider ? 195 : 168;
         int start = slider ? 275 : 245;

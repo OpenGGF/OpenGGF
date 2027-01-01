@@ -47,7 +47,7 @@ final class CrackersSession {
         background = stage.view(rom, true);
         int firstRow = background.y() >> 4;
         for (int row = firstRow; row < firstRow + backRows.length; row++) backRows[row & 15] = row;
-        var terrain = new CrackersTerrain(layers.foreground(), image.profiles());
+        var terrain = new CrackersTerrain(layers, image.profiles());
         var motion = new CrackersMotion(image.sine());
         link = new CrackersLink(image, motion);
         objects = new CrackersObjects(rom, stage, terrain, motion);
@@ -62,6 +62,7 @@ final class CrackersSession {
             backY = background.y();
             openingColumns = true;
         }
+        first.markVisibleArea(cameraX, cameraY);
         second.markVisibleArea(cameraX, cameraY);
     }
 
@@ -212,10 +213,10 @@ final class CrackersSession {
         displayTick = display;
         scroll();
         objects.update(this);
+        first.markVisibleArea(cameraX, cameraY);
         second.markVisibleArea(cameraX, cameraY);
-        // Sensors can still see an adjacent row near the edge. Stop when
-        // a whole player leaves the stage instead of following it into
-        // unrelated data beyond the decoded foreground.
+        // Keep the pair moving through blank blocks and off-screen
+        // jumps while the centre still addresses a decoded map table.
         if (outsideMap(first) || outsideMap(second)) {
             result = Result.OUTSIDE_MAP;
             return;
@@ -233,8 +234,9 @@ final class CrackersSession {
 
     private boolean outsideMap(CrackersPlayer p) {
         var map = layers.foreground();
-        return p.centreX() + CrackersPlayer.HALF_WIDTH < 0
-                || p.centreX() - CrackersPlayer.HALF_WIDTH >= map.stride() * 128
-                || p.centreY() + p.radiusY < 0 || p.centreY() - p.radiusY >= map.rows() * 128;
+        int x = p.centreX(), y = p.centreY();
+        boolean outside = x + CrackersPlayer.HALF_WIDTH < 0 || x - CrackersPlayer.HALF_WIDTH >= map.stride() * 128
+                || y + p.radiusY < 0 || y - p.radiusY >= map.rows() * 128;
+        return outside && !layers.coversTerrain(x, y);
     }
 }

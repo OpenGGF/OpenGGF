@@ -84,6 +84,38 @@ class TestCrackersSession {
     }
 
     @Test
+    void aSteepTetherUsesTheLowWordOfTheRiseWhenTheSlopeOverflows() throws IOException {
+        var rom = example();
+        for (int i = 0; i < 64; i++) rom.putShort(0x4220 + i * 2, (short) (i * 64));
+        var link = stage(rom, false).link;
+        assertEquals(63, link.angle(1, 255));
+        assertEquals(1, link.angle(1, 256));
+        // The low word of 527 << 8 is 15 << 8. That equals entry 60
+        // in this table. Truncating the quotient instead would choose 31.
+        assertEquals(61, link.angle(2, 527));
+        assertEquals(0x80 - 61, link.angle(-2, 527));
+        assertEquals(0x100 - 61, link.angle(2, -527));
+    }
+
+    @Test
+    void aNegativeColumnCanStillSelectSolidGroundInALaterRow() {
+        var cells = new byte[4 * 128];
+        cells[511] = 1;
+        var solid = new Block();
+        solid.fromSegaFormat(new byte[LevelConstants.BLOCK_SIZE_IN_ROM]);
+        solid.setChunkDesc(7, 2, new ChunkDesc(0xF000));
+        var chunk = new Chunk();
+        var map = new CrackersStage.Layer(128, 4, cells, 0, new byte[32],
+                new Chunk[] {chunk}, new Block[] {new Block(), solid});
+        var shapes = new byte[0x2100];
+        shapes[0x1000 + 14] = 6;
+        var profiles = RomByteReader.fromBytes(shapes);
+        var terrain = new CrackersTerrain(new CrackersStage.Layers(map, map, profiles), profiles);
+        assertEquals(1, terrain.sense(-2, 38, false, Side.FLOOR, true).correction());
+        assertEquals(Side.FLOOR.miss, terrain.sense(-2, 166, false, Side.FLOOR, true).correction());
+    }
+
+    @Test
     void slopeSensorsSelectTheBankAndInvertTheProfileIndependentlyOfArt() {
         var chunk = new Chunk();
         chunk.setSolidTileAltIndex(0xF0);
@@ -92,14 +124,15 @@ class TestCrackersSession {
         block.fromSegaFormat(new byte[LevelConstants.BLOCK_SIZE_IN_ROM]);
         // One top-only profile, one fully solid profile.
         block.setChunkDesc(2, 2, new ChunkDesc(0x7000));
-        var layer = new CrackersStage.Layer(1, new byte[] {0}, 0, new byte[32],
+        var layer = new CrackersStage.Layer(1, 1, new byte[] {0}, 0, new byte[32],
                 new Chunk[] {chunk}, new Block[] {block});
         var profiles = new byte[0x2100];
         profiles[0x1F00 + 14] = 5;
         profiles[0x20F0] = 0x20;
         profiles[0x1030 + 1] = 7;
         profiles[0x30 + 6] = 4;
-        var terrain = new CrackersTerrain(layer, RomByteReader.fromBytes(profiles));
+        var data = RomByteReader.fromBytes(profiles);
+        var terrain = new CrackersTerrain(new CrackersStage.Layers(layer, layer, data), data);
         assertEquals(new CrackersTerrain.Contact(2, 0xE0), terrain.sense(33, 38, false, Side.FLOOR, true));
         assertEquals(0, terrain.sense(33, 38, true, Side.FLOOR, true).correction());
         assertEquals(Side.RIGHT.miss, terrain.sense(33, 38, false, Side.RIGHT, false).correction());
@@ -331,9 +364,42 @@ class TestCrackersSession {
     }
 
     @Test
+    void jumpingAboveRowZeroUsesTheLastBlockDescriptorsInAFullWidthMap() {
+        var first = new Block();
+        var last = new Block();
+        last.fromSegaFormat(new byte[LevelConstants.BLOCK_SIZE_IN_ROM]);
+        last.setChunkDesc(0, 0, new ChunkDesc(0x0100));
+        var map = new CrackersStage.Layer(128, 1, new byte[128], 0, new byte[32],
+                new Chunk[] {new Chunk()}, new Block[] {first, last});
+        var layers = new CrackersStage.Layers(map, map, RomByteReader.fromBytes(new byte[0x800]));
+        assertSame(last, layers.terrainBlock(32, -16));
+        assertSame(first, layers.terrainBlock(160, -16));
+        assertFalse(layers.coversTerrain(32, -257));
+        assertNull(layers.terrainBlock(32, -257));
+    }
+
+    @Test
+    void theStoredLayoutCanEndBeforeTheLastPlayableRow() throws IOException {
+        var session = stage(example(), false);
+        var layers = session.layers;
+        // This layout has one stored row of two blocks and capacity for
+        // two rows. The next two indices come from one background word.
+        layers.background().chunks()[0].setPatternDesc(0, 0, new PatternDesc(0x0100));
+        assertSame(layers.foreground().blocks()[1], layers.terrainBlock(40, 144));
+        assertSame(layers.foreground().blocks()[0], layers.terrainBlock(184, 144));
+        session.first.y = session.second.y = 144 << 16;
+        session.step(RIGHT, RIGHT);
+        assertFalse(session.finished());
+        assertEquals(1, session.ticks);
+        assertNull(layers.terrainBlock(184, 256));
+        layers.background().chunks()[0].setPatternDesc(0, 0, new PatternDesc(0x01FF));
+        assertNull(layers.terrainBlock(184, 144));
+    }
+
+    @Test
     void leavingTheDecodedMapStopsThePreviewBeforeCoordinatesCanWrap() throws IOException {
         var session = stage(example(), false);
-        session.first.y = session.second.y = 144 << 16;
+        session.first.y = session.second.y = 272 << 16;
         session.step(0, 0);
         assertEquals(CrackersSession.Result.OUTSIDE_MAP, session.result);
         int y = session.first.y;
@@ -377,6 +443,32 @@ class TestCrackersSession {
         assertEquals(initial[dot], flipped[dot + 7]);
         assertEquals(initial[dot + 7], flipped[dot]);
         assertEquals(initial[dot - 48], flipped[dot - 48]);
+    }
+
+    @Test
+    void theBodyAndTailHideOneUpdateBeforeTheArmAtTheLeftMargin() throws IOException {
+        var session = stage(dotImage(), false);
+        var sprites = new CrackersSprites(session.image.rom(), new Pattern[2048]);
+        var pieces = new ArrayList<SpriteSatEntry>();
+        // Both centres are far enough left that their dots would wrap
+        // onto the right of the picture if the bodies were submitted.
+        session.cameraX = 384;
+        session.first.markVisibleArea(session.cameraX, 0);
+        session.second.markVisibleArea(session.cameraX, 0);
+        session.advance(1);
+        sprites.append(session, pieces);
+        assertEquals(10, pieces.size()); // Two previous arms and eight stars.
+        var copy = new CrackersSession(session);
+        copy.advance(2);
+        pieces.clear();
+        sprites.append(copy, pieces);
+        assertEquals(8, pieces.size());
+        copy.first.markVisibleArea(0, 0);
+        copy.second.markVisibleArea(0, 0);
+        copy.advance(3);
+        pieces.clear();
+        sprites.append(copy, pieces);
+        assertEquals(11, pieces.size()); // Two returning bodies, the tail and eight stars.
     }
 
     @Test

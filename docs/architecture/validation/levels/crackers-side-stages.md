@@ -21,7 +21,7 @@ supplies controller presses and expected RGB checksums. The core never
 supplies state to Java. The input numbers in the runner include native
 load times. The game itself advances from one poll to the next.
 
-All 42,553 completed pictures across the 12 runs matched. Some runs
+All 60,480 completed pictures across the 13 runs matched. Some runs
 share the same opening. These counts include those repeated pictures.
 They cover the game at 320 × 224 before the launcher's prompt overlays.
 
@@ -35,10 +35,11 @@ They cover the game at 320 × 224 before the launcher's prompt overlays.
 | `tower-time` | 12,386 | All 11,520 timed updates, the result wait and the next field. |
 | `tower-1` through `tower-5` | 2,614 | Play all five menu rows. Row 4 uses the initial palette and row 5 repeats row 1. |
 | `circuit` | 17,927 | Play both timers in the same session. Visit Rainbow then Electric and return to Tower with the next palette. |
+| `pair` | 17,927 | Repeat the circuit with two players. Hold Right on both pads in Speed Slider and land below the drawn map. |
 
-**Partial displays.** With `--with-transitions`, 44,059 of 44,353
+**Partial displays.** With `--with-transitions`, 62,329 of 62,694
 pictures matched. The mismatches were one change of selector column,
-248 card pictures and 45 pictures during pause window changes. For
+309 card pictures and 55 pictures during pause window changes. For
 example, one display has new labels below the old column. A horizontal
 strip of the card can change halfway across the screen. The renderer
 draws a complete picture in one pass. The extended check reports the
@@ -75,7 +76,7 @@ picture. The last column below gives the final picture checksum in hex.
 A hash match checks the composed view at that update. It cannot certify
 unvisited paths or exclude hash collisions.
 
-All eleven runs below passed, 20,957 gameplay updates and as many picture
+All fourteen runs below passed, 32,480 gameplay updates and as many picture
 checksums, with no skips. The update numbers start at zero. They exclude
 the menus and title, unlike the input numbers in the
 [power-on check](../../research/2027-01-01-sonic-crackers-chaotix.md#native-check).
@@ -93,6 +94,46 @@ the menus and title, unlike the input numbers in the
 | `speed-slider` | Speed Slider | 1 | 3,841 | P2 changes path at 455, P1 at 462. Warning and timeout. | `39A92C93` |
 | `speed-jump` | Speed Slider | 1 | 3,841 | Jump at 93. P1 changes path at 458, P2 at 465. Wall exit and timeout. | `4B4B63F5` |
 | `speed-cross` | Speed Slider | 1 | 3,841 | Jump at entry and use the partner to cross the map. Both players reach the far end. | `6B229D27` |
+| `speed-steep` | Speed Slider | 1 | 3,841 | Reverse at 77. Stretch almost vertically. | `9555566B` |
+| `speed-return` | Speed Slider | 1 | 3,841 | Reverse at 400. Go off screen and return to the stage. | `4F58D9D1` |
+| `speed-top` | Speed Slider | 1 | 3,841 | Both players leave the map at the top and come back down. | `779CCCC9` |
+
+### Outside the picture
+
+I tried going left at the start of Speed Slider. The [earlier game](https://github.com/OpenGGF/OpenGGF/commit/f9c357cf95ee3a20eb241c9a7752d1964806db0a)
+stopped at X = −18. On the cartridge I could come back. In `speed-return`
+the first player gets to X = −188 and crosses back into positive X at
+update 706. The camera stays at the left while the pair is off screen.
+
+- [The block lookup](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L2731-L2749)
+  adds an unsigned column to the row start. At X = −18 that column is
+  511. The sum still identifies a block in the 128-column layout.
+  [The sprite check](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L2449-L2479)
+  marks a player outside the margin. [The body](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L13060-L13081)
+  and tail hide on the next update, [the arm](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L10744-L10755)
+  one later. Without this check the first player's body appeared at
+  the right edge in 59 of the first 550 pictures in `speed-return`.
+- Turning back earlier in `speed-steep` puts the centres one pixel
+  apart horizontally and 271 vertically at the start of update 238.
+  The slope exceeds 65,535. [The tangent search](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L3235-L3285)
+  uses the low word of the scaled rise in that case. The angle is
+  194. Using the full quotient gave 193 and shifted the player six pixels.
+- Above the map, the same lookup uses a signed 16-bit offset into
+  [the preceding foreground block descriptors](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L8299-L8324).
+  In `speed-top` the players reached Y = −121 and −137. They dropped
+  back through the top row and played to the time limit.
+- The two-player `pair` circuit takes both players below Y = 1,535.
+  The header allows 16 rows. Only 12 are drawn. [The next table](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L7594-L7610)
+  contains the background pattern words. Each byte can select a foreground
+  block. The centres reached Y = 1,602 and 1,617. In a separate local
+  check all 3,841 gameplay updates matched here and another 3,841 matched
+  with the second pad idle. The direct start skips the menu and card
+  clocks. In that check 3,333 and 3,166 pictures matched respectively.
+  The `pair` screen check runs from power-on and keeps those clocks.
+
+OpenGGF uses the decoded descriptors and treats an unknown block ID as
+empty. The [retry limit](../../../status/known-discrepancies.md#sonic-crackers-preview)
+still applies past the supported tables.
 
 ### Running off a wall
 
@@ -114,7 +155,7 @@ velocity of −15 pixels per update. Player two threw player one upwards
 at 1,178 and 1,410. At 2,811 the centres were (443, 393) and (378, 135).
 The [summit test](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L17123-L17151)
 accepts either Y below 143. On Speed Slider the straight run left
-the players pulling against an obstruction. All three runs reached one
+the players pulling against an obstruction. All six Speed Slider runs reached one
 minute (3,840 updates) and the next update ended play.
 
 `speed-cross` reached X = 16,202 and 16,207 with the two players.
@@ -173,10 +214,10 @@ python3 tools/testing/maven_queue.py --no-roms -Dmse=off \
   '-Dtest=TestCrackers*,TestDesktopCartridgeFiles,TestMenuPathBrowser,TestNativeMenuRaster,TestLiveRewindInputSource,TestOwnedSmpsAudioStream' test
 ```
 
-The focused run passed all 87 tests without a skip. The eight
+The focused run passed all 92 tests without a skip. The eight
 [inspector tests](../../../../src/test/java/com/openggf/game/crackers/TestCrackersProbe.java)
 cover identity, compressed stream bounds, path and shape selection,
-signed motion and both pull calculations. The twenty
+signed motion and both pull calculations. The 25
 [session tests](../../../../src/test/java/com/openggf/game/crackers/TestCrackersSession.java)
 use small synthetic ROM tables and the same session as the launcher.
 
@@ -184,6 +225,7 @@ use small synthetic ROM tables and the same session as the launcher.
 | --- | --- | --- |
 | Controls and link | `aSecondControllerOverridesTheDelayOnlyInTwoPlayerMode`, `theLinkDistinguishesResistanceFromBeingPulledAlongTheFloorOrIntoTheAir` | Pass |
 | Terrain and paths | `slopeSensorsSelectTheBankAndInvertTheProfileIndependentlyOfArt`, `onlyUpwardOverflowKeepsTheGroundSpeedOnLeavingAWall`, `theTwoPlayersCanCrossAPathSwitchInOppositeDirections`, `slowReversalReplacesTheFirstPlayersPathButOnlyFlipsTheSecondPlayer`, `sliderKeepsUnreplacedBackgroundRowsAndClampsAtTheTop` | Pass |
+| Map edges | `aSteepTetherUsesTheLowWordOfTheRiseWhenTheSlopeOverflows`, `aNegativeColumnCanStillSelectSolidGroundInALaterRow`, `jumpingAboveRowZeroUsesTheLastBlockDescriptorsInAFullWidthMap`, `theStoredLayoutCanEndBeforeTheLastPlayableRow`, `theBodyAndTailHideOneUpdateBeforeTheArmAtTheLeftMargin` | Pass |
 | Springs and spikes | `onlyTheFrontOfTheSpringLaunchesAndPenetrationKeepsSubpixels`, `aNewSpringCanResumeTheAnimationDelayOfARetiredOne`, `spikeHitScattersMirroredRingsImmediatelyAndRetiresThemOnExpiry` | Pass |
 | Pick up, throw and dash | `aNearbyPartnerIsCarriedThenMovesInTheSameStepAsTheThrow`, `releasingDownLaunchesAChargeAndConsumesOneReleaseUpdate`, `aPickupConsumesTheBrakeBeforeTheDelayedPartnerMoves` | Pass |
 | Stops and comparison | `timerFreezesThePairUntilANewSessionStarts`, `leavingTheDecodedMapStopsThePreviewBeforeCoordinatesCanWrap`, `incorrectObservationsFailInsteadOfMovingThePlayers` | Pass |
@@ -213,13 +255,12 @@ pause, resume, restart, stage and player changes and quit. Losing focus
 paused the game. Two samples while paused matched and the picture
 changed after resuming with movement and a jump.
 
-A separate local stress check used six input patterns in both modes on
-both stages. These included holding Right together, pushing in opposite
-directions, jumping at different intervals, changing direction with a
-fixed random seed, charging and waiting. The check ran 127,515 updates
-and drew 21,347 pictures, including
-the last one in each run. Sixteen runs reached the time limit. Eight
-stopped with a character completely outside the map. These checks cover
-safe termination and skipped draws. They have no native oracle. Further
-work includes repeated damage, other spring approaches and the
-prototype's behaviour beyond the map.
+I repeated the local stress check with 336 runs. Each stage had six
+input patterns in both modes (run together, pull apart, jump, change
+direction, charge and wait), 12 held inputs in solo play and 144 pairs
+of held inputs in two-player mode. The [previous version](https://github.com/OpenGGF/OpenGGF/commit/f9c357cf95ee3a20eb241c9a7752d1964806db0a)
+stopped 101 of those runs at a map edge. All 336 now reach the timer,
+a total of 2,580,816 updates and 38,388 pictures including the last
+one in each run. This checks safe termination and skipped draws.
+There is no native comparison for this set. Repeated damage, other
+spring approaches and movement beyond the decoded tables remain open.
