@@ -33,6 +33,10 @@ class TestCharacterFile {
         var design = parse(SKY);
         assertEquals(Moves.TAILS, design.moves());
         assertTrue(design.hasUnavailableParts());
+        assertNull(WorkshopLaunch.seat(design).look());
+        var untrusted = new com.openggf.game.coop.CoopSession.Seat("tails",
+                new String(CharacterFile.encodeLook(design), StandardCharsets.UTF_8));
+        assertTrue(WorkshopLaunch.read(untrusted).isEmpty());
         assertEquals(436, SKY.length());
         assertArrayEquals(SKY.getBytes(StandardCharsets.UTF_8), CharacterFile.encode(design));
         assertThrows(UnsupportedOperationException.class, () -> design.inks().clear());

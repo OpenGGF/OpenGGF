@@ -771,6 +771,19 @@ confirmed choice until you quit OpenGGF.
 Two to four players can join. Choosing the same move set or design more than
 once is fine.
 
+With the Workshop preview enabled, **My levels** lists this game's saved
+editor projects. Select the row above the first zone, then choose a level
+with left or right. A project plays as a single act. Finishing it or ending
+the run returns to Co-op. Open the editor again to make changes.
+
+Use a stock copy or a new level in the cartridge games. Sonic CD offers
+stock copies only. Leave clear space over solid ground for the team behind
+the start, with 24 pixels per additional player. Remove fixed teams, external
+media and Stageplay triggers. Resolve blocking Level Check findings. If the
+project changes while the lobby is open, reopen Co-op to see the new version.
+Only a digest of the project goes in the session. The local project stays
+on this device.
+
 Select **Parts** to try Comet shoes, a Lynx or Rook helmet, a jacket and
 a scarf. Use left and right on a row to change one piece or return it to
 **Original**. The walking and running previews show each change. Select

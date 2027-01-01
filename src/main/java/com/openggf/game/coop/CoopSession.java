@@ -94,7 +94,8 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
     public boolean allowsLocalControl() { return true; }
 
     public GameplayRunPolicy rules() {
-        return new GameplayRunPolicy(false, false, GameplayRunPolicy.ActCompletion.CONTINUE,
+        return new GameplayRunPolicy(false, false, start.contentDigest() == null
+                ? GameplayRunPolicy.ActCompletion.CONTINUE : GameplayRunPolicy.ActCompletion.RETURN_TO_HOST,
                 allowsLocalControl(), false, GameplayRunPolicy.DeathRestart.STOCK, true, !settings.skipIntros());
     }
 

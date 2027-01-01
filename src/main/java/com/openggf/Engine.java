@@ -42,6 +42,7 @@ import com.openggf.configuration.KeyChord;
 import com.openggf.configuration.SettingTiming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameId;
+import com.openggf.game.coop.LocalParty;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.configuration.SonicConfigurationService;
@@ -1792,23 +1793,23 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local) {
-		initializeGame(levelMod, local, null, List.of());
+		initializeGame(levelMod, local, null, LocalParty.EMPTY);
 	}
 
 	private void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local,
-			com.openggf.game.workshop.WorkshopSolo solo, List<String> names) {
+			com.openggf.game.workshop.WorkshopSolo solo, LocalParty party) {
 		boolean previousLaunch = gameplayLaunchInProgress;
 		gameplayLaunchInProgress = true;
 		try {
 			restoreGameplayProjectionWidth();
-			initializeGameBody(levelMod, local, solo, names);
+			initializeGameBody(levelMod, local, solo, party);
 		} finally {
 			gameplayLaunchInProgress = previousLaunch;
 		}
 	}
 
 	private void initializeGameBody(String levelMod, com.openggf.game.coop.CoopSession local,
-			com.openggf.game.workshop.WorkshopSolo solo, List<String> names) {
+			com.openggf.game.workshop.WorkshopSolo solo, LocalParty party) {
 		GameModule rootModule;
 		GameDataSource dataSource;
 		String gameCode = configService.getString(SonicConfiguration.DEFAULT_ROM);
@@ -1851,7 +1852,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (module == null) {
 			return;
 		}
-		if (coop != null) module = com.openggf.game.workshop.WorkshopLaunch.present(coop, coop.decorate(module), names);
+		EditorProjectRuntimeModule project = null;
+		if (coop != null && coop.start().contentDigest() != null) {
+			project = preparePartyLevel(party, coop, module, dataSource);
+			if (project == null) return;
+			module = project;
+		}
+		if (coop != null) module = com.openggf.game.workshop.WorkshopLaunch.present(coop, coop.decorate(module), party.names());
 		else if (solo != null) module = solo.decorate(module);
 		if (levelMod != null && SharedLevelLauncher.firstZone(module, levelMod).isEmpty()) {
 			showSharedLevelLaunchError(gameCode, levelMod);
@@ -1884,12 +1891,27 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			graphicsManager.runPendingRenderThreadTasks();
 		}
 		try {
-			if (coop != null) gameLoop.startLevelDirectly(coop.start().zone(), coop.start().act());
+			if (project != null) CoopProjectRun.start(gameLoop, gameplayMode, project, coop);
+			else if (coop != null) gameLoop.startLevelDirectly(coop.start().zone(), coop.start().act());
 			else if (solo != null) gameLoop.startLevelDirectly(0, 0);
 			else if (levelMod != null) startOwnLevels(levelMod, gameCode);
 			else enterConfiguredStartupMode();
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
 			showTeamArtCapacityError(rejected);
+		}
+	}
+
+	private EditorProjectRuntimeModule preparePartyLevel(LocalParty party, com.openggf.game.coop.CoopSession coop,
+			GameModule module, GameDataSource source) {
+		try {
+			// Native project validation needs the verified media before the first level load.
+			if (com.openggf.game.internal.HostedGameMedia.of(module) != null) module.createGame(source);
+			return party.prepare(coop, module);
+		} catch (IOException | IllegalArgumentException | com.openggf.game.modzone.ModZoneRegistrationException invalid) {
+			LOGGER.log(java.util.logging.Level.WARNING, "Cannot open the selected project", invalid);
+			gameLoop.returnToMasterTitle();
+			masterTitleScreen.returnToCoop(coop.game(), com.openggf.i18n.UiMessages.text("coop.project.load"));
+			return null;
 		}
 	}
 
@@ -2246,9 +2268,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var local = masterTitleScreen == null ? null : masterTitleScreen.selectedCoop();
 		var solo = masterTitleScreen == null ? null : masterTitleScreen.selectedWorkshopSolo();
 		var controls = local == null ? null : masterTitleScreen.localControls();
-		var names = local == null ? List.<String>of() : masterTitleScreen.localNames();
+		var party = local == null ? LocalParty.EMPTY : masterTitleScreen.localParty();
 		retireMasterTitleForLaunch();
-		initializeGame(null, local, solo, names);
+		initializeGame(null, local, solo, party);
 		if (controls != null && gameLoop != null) controls.accept(gameLoop.getInputHandler());
 	}
 
@@ -2515,6 +2537,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * the next frame.
 	 */
 	void returnToMasterTitleScreen() {
+		var fromProject = CoopProjectRun.returnGame(gameplayMode);
 		if (ownLevelsOnly) ((WorkerHost) PlatformRuntime.host()).levelsOver();
 		clearEditorPlaytestMusic();
 		editorProjectMusic.clearCache();
@@ -2541,6 +2564,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen.initialize();
 		}
 		showPendingModFault(null);
+		if (fromProject != null) masterTitleScreen.returnToCoop(fromProject, null);
 		gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
 		// Counter the teardown's fade-to-black. Without this the screen
 		// stays fully black and the new master title never becomes

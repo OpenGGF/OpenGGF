@@ -365,8 +365,9 @@ public class MasterTitleScreen {
     private com.openggf.game.coop.CoopSession coopSetup;
     private com.openggf.game.workshop.WorkshopSolo soloSetup;
     private boolean coopNotice;
-    private List<String> coopNames = List.of();
-    public List<String> localNames() { return coopNames; }
+    private final com.openggf.editor.project.CoopProjects projects = new com.openggf.editor.project.CoopProjects();
+    private com.openggf.game.coop.LocalParty localParty = com.openggf.game.coop.LocalParty.EMPTY;
+    public com.openggf.game.coop.LocalParty localParty() { return localParty; }
     private List<Integer> coopDevices = List.of();
 
     public java.util.function.Consumer<InputHandler> localControls() {
@@ -544,7 +545,12 @@ public class MasterTitleScreen {
             if (coopLobby.closed()) {
                 var setup = coopLobby.result();
                 var devices = coopLobby.devices();
-                var names = coopLobby.names();
+                var project = setup != null && setup.start().contentDigest() != null ? projects.resolve(setup) : null;
+                if (project != null && project.reason() != null) {
+                    coopLobby.refuseStart(project.reason());
+                    return;
+                }
+                var party = new com.openggf.game.coop.LocalParty(coopLobby.names(), project);
                 coopLobby = null;
                 childInputPending = true;
                 if (setup != null) {
@@ -553,7 +559,7 @@ public class MasterTitleScreen {
                         confirmLaunch(new MasterTitleEntry.Launch(entry, MasterTitleEntry.Action.NEW_GAME), false);
                         coopSetup = setup;
                         coopDevices = devices;
-                        coopNames = names;
+                        localParty = party;
                     };
                     if (!askToEndSuspended(UiMessages.text("hub.starting_ends_game",
                             java.util.Map.of("game", localizedMenuLabel(entry))), start)) start.run();
@@ -1779,8 +1785,21 @@ public class MasterTitleScreen {
         coopLobby = workshopAvailable()
                 ? WorkshopCast.open(game, localizedMenuLabel(stock), new CharacterLibrary(PlatformRuntime.storage()))
                 : new com.openggf.game.coop.CoopLobby(stock.gameId(), localizedMenuLabel(stock));
+        if (workshopAvailable()) coopLobby.addStarts(projects.list(game, PlatformRuntime.storage()));
         coopLobby.rememberStarts(coopStarts);
         if (romCatalogue != null) coopLobby.loadPortraits(preview.sprites(), configService, romCatalogue);
+    }
+
+    /** A one-act editor run ends at the same game's join screen. */
+    public void returnToCoop(GameId game, String problem) {
+        for (int i = 0; i < entries.size(); i++) {
+            if (!game.code().equals(entries.get(i).gameId()) || !(entries.get(i) instanceof MasterTitleEntry.Stock stock)) continue;
+            setSelectedIndex(i);
+            state = State.ACTIVE;
+            openCoop(stock);
+            if (problem != null) coopLobby.refuseStart(problem);
+            return;
+        }
     }
 
     private void updateSupportNotice(InputHandler input) {
@@ -1887,7 +1906,7 @@ public class MasterTitleScreen {
         if (!programmatic) rememberPlayed(launch.entry());
         else hubProgress.flush();
         coopSetup = null;
-        coopNames = List.of();
+        localParty = com.openggf.game.coop.LocalParty.EMPTY;
         soloSetup = null;
         selectedLaunch = launch;
         state = State.CONFIRMING;

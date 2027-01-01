@@ -7318,6 +7318,38 @@
   "@coop.join": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
+  "coop.project.changed": "Level changed. Reopen Co-op.",
+  "@coop.project.changed": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.unreadable": "Open and save this level in the editor.",
+  "@coop.project.unreadable": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.team": "Remove the fixed team in the editor.",
+  "@coop.project.team": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.media": "Choose a level without external media.",
+  "@coop.project.media": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.scene": "Stageplay scenes need solo play.",
+  "@coop.project.scene": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.room": "Make more space behind the start.",
+  "@coop.project.room": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.ground": "Add ground under the whole team.",
+  "@coop.project.ground": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.load": "Check the level and its game files.",
+  "@coop.project.load": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
   "coop.ready": "READY",
   "@coop.ready": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
