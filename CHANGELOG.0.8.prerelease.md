@@ -24,6 +24,9 @@ under the matching area heading; see the
   until the explosion clears. Star Pointer’s spikes in **Sonic 3 & Knuckles**
   can also finish flying or breaking apart after you rewind.
 
+- Rewind past your first Insta-Shield attack in **Sonic 3 & Knuckles**
+  and its animation now waits until you use it again.
+
 ## Mods
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.
