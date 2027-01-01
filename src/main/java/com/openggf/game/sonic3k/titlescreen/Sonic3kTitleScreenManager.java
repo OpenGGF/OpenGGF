@@ -758,8 +758,11 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     private void updateSegaFadeToBlack() {
         phaseTimer++;
         if (phaseTimer >= PAL_FADE_ITERATIONS) {
-            // Pal_FadeFromBlack: Pal_FillBlack, then the logo palette as target.
+            // Pal_FadeFromBlack: Pal_FillBlack, then the logo palette as target. Pal_FadeToBlack
+            // has already left CRAM black (sonic3k.asm:4935-4938, 5074-5084), and this frame draws
+            // the logo, so line 0 must lose the finished colours initialize() cached there.
             java.util.Arrays.fill(segaNormalPalette, 0);
+            uploadSegaCram();
             byte[] logo = dataLoader.getAnimPaletteData(1);
             for (int colour = 0; colour < SEGA_LOGO_COLOURS; colour++) {
                 segaTargetPalette[colour] = logo != null && logo.length >= 2 * (colour + 1)
@@ -812,9 +815,10 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     }
 
     /**
-     * The VBlank's CRAM upload of {@code Normal_palette} line 0, every VSync:
-     * line 0 still holds frame 1's palette from {@link #initialize()} until the
-     * first upload replaces it with {@code Pal_FillBlack}'s black.
+     * The VBlank's CRAM upload of {@code Normal_palette} line 0, every VSync.
+     * Line 0 holds frame 1's finished palette from {@link #initialize()} until
+     * {@link #updateSegaFadeToBlack()} replaces it with {@code Pal_FillBlack}'s
+     * black, before the logo is first drawn.
      */
     private void uploadSegaCram() {
         System.arraycopy(segaNormalPalette, 0, segaCram, 0, SEGA_LOGO_COLOURS);

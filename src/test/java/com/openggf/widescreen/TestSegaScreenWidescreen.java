@@ -219,6 +219,31 @@ class TestSegaScreenWidescreen {
         assertTrue(failures.isEmpty(), String.join("\n", failures));
     }
 
+    /**
+     * Pal_FadeToBlack and the first Pal_FadeFromBlack VSync show black (sonic3k.asm:4935-4946, 5074-5084);
+     * the logo only becomes visible with the first colour step after that.
+     */
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void sonic3kSegaLogoStaysBlackUntilItsFirstFadeStep() throws Exception {
+        Path rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off",
+                null, null, null, null, false, false);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(rom, 0, 0, settings);
+            for (int step = 1; step <= 24; step++) {
+                session.step(null);
+                RgbaImage frame = session.render();
+                boolean black = true;
+                for (int y = 0; y < 224 && black; y++) {
+                    for (int x = 0; x < 320 && black; x++) black = rgb(frame, x, y) == 0;
+                }
+                assertEquals(step < 24, black, "S3K SEGA screen black at step " + step);
+            }
+        }
+    }
+
     private static int countSonicPixelsInBand(RgbaImage img, int x0, int x1, int y0, int y1, int bgRgb) {
         int count = 0;
         for (int y = y0; y < y1; y++) {
