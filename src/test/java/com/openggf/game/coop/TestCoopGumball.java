@@ -25,7 +25,7 @@ class TestCoopGumball {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
         try (var game = new GameplayCaptureSession(settings)) {
             game.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 3, 0, settings);
-            TestCoopSharedScreen.step(game, CoopInputFrame.NEUTRAL);
+            game.loop().step();
             var friend = GameServices.sprites().getRegisteredSidekicks().getFirst();
             GameServices.camera().setFocusedSprite(friend);
             var spawn = new ObjectSpawn(friend.getCentreX(), friend.getCentreY(), 0, 6, 0, false, 0);
