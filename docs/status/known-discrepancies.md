@@ -296,8 +296,26 @@ no discrepancy entry was added or reclassified by the cutover.
 61. [Heroes mode team switching (2026-12-06)](#heroes-mode-team-switching-2026-12-06) — Engine feature
 62. [Hosted S3K Sky Sanctuary GHZ-room runway lock (2026-12-15)](#hosted-s3k-sky-sanctuary-ghz-room-runway-lock-2026-12-15) — Engine feature
 63. [Sonic 1 Japanese level select](#sonic-1-japanese-level-select) — Engine feature
+64. [Sonic Crackers preview](#sonic-crackers-preview) — Hardware limit / Other
 
 ---
+
+## Sonic Crackers preview
+
+**Hardware limit.** The prototype reads its display clock to place the
+[tether stars](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L13833-L13901)
+and turn the [scattered rings](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L16012-L16068).
+The standalone preview advances these animations on gameplay updates. Waiting
+on the title card or a slow update after a spike hit can change their phase
+on hardware. The [spike comparison](../architecture/validation/levels/crackers-side-stages.md#spike-hit)
+checks the ring trajectories separately and still reports a picture mismatch.
+
+**Other.** The preview stops if a character leaves the decoded level completely.
+Near an edge, a sensor or ring can still look up a block in the next row
+when [the calculated index](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L2731-L2749)
+falls inside the layout. Beyond its end the preview returns no contact.
+It also stops at the summit or time limit, before the prototype waits and
+changes stage.
 
 ## Sonic 1 Japanese level select
 
