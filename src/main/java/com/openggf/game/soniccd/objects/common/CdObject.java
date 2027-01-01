@@ -372,7 +372,9 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
             return;
         }
         for (var player : coop.members()) {
-            if (!player.getDead()) visitor.accept(player, verticalContact(batch.perPlayer().get(player)));
+            if (!player.getDead() && !coop.returning(player)) {
+                visitor.accept(player, verticalContact(batch.perPlayer().get(player)));
+            }
         }
     }
 

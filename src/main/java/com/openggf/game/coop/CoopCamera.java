@@ -8,9 +8,9 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * Screen locks, scripted scroll and the native scroll caps are still Camera's job.
  */
 public final class CoopCamera {
-    private static final int PASS_DISTANCE = 32;
+    private static final int PASS_DISTANCE = 16;
     private static final int PASS_TICKS = 12;
-    private static final int EDGE_RESERVE = 36;
+    private static final int EDGE_TICKS = 8;
     private final CoopRoster roster;
     private final CoopLaunch.CameraRule rule;
     private State state = State.START;
@@ -33,20 +33,28 @@ public final class CoopCamera {
     public int y() { return state.y(); }
     public AbstractPlayableSprite subject() { return roster.members().get(runner()); }
 
+    /** A survivor already in flight may need the view to come back to their last good floor. */
+    void reacquire(int x, int y) {
+        state = new State(runner(), -1, 0, state.direction(), x, y, true);
+    }
+
     /** Called once, after the last actor and object slot, before the ordinary camera pass. */
     void advance(Camera camera) {
         if (roster.members().isEmpty() || camera.getFrozen()) return;
-        int incumbent = roster.canLead(runner()) ? runner() : nearestLive(subject());
+        int incumbent = rule == CoopLaunch.CameraRule.P1 && roster.canLead(0) ? 0
+                : roster.canLead(runner()) ? runner() : nearestLive(subject());
         if (incumbent < 0) return;
         var leader = roster.members().get(incumbent);
         int direction = direction(incumbent, state.direction());
-        int candidate = leadingChallenger(incumbent, direction, leader);
-        int age = candidate < 0 ? 0 : candidate == state.challenger() ? state.aheadTicks() + 1 : 1;
+        int candidate = rule == CoopLaunch.CameraRule.P1 || incumbent != runner() ? -1
+                : leadingChallenger(incumbent, direction, leader, camera);
+        int age = candidate < 0 ? 0 : candidate == state.challenger() && direction == state.direction()
+                ? state.aheadTicks() + 1 : 1;
         if (candidate >= 0) {
             var ahead = roster.members().get(candidate);
             int x = ahead.getCentreX() - camera.getX();
-            int space = direction > 0 ? camera.getWidth() - x : x;
-            if (age >= PASS_TICKS || space < EDGE_RESERVE) {
+            int space = (direction > 0 ? camera.getWidth() - x : x) - ahead.getXRadius();
+            if (age >= PASS_TICKS || (space << 8) <= EDGE_TICKS * direction * ahead.getXSpeed()) {
                 incumbent = candidate;
                 candidate = -1;
                 age = 0;
@@ -78,19 +86,31 @@ public final class CoopCamera {
         return buttons == 8 ? 1 : buttons == 4 ? -1 : fallback;
     }
 
-    private int leadingChallenger(int incumbent, int direction, AbstractPlayableSprite leader) {
+    private int leadingChallenger(int incumbent, int direction, AbstractPlayableSprite leader, Camera camera) {
+        if (onTurn(leader)) return -1;
         int best = -1, farthest = PASS_DISTANCE - 1;
         for (int seat = 0; seat < roster.members().size(); seat++) {
             if (seat == incumbent || !roster.canLead(seat) || direction(seat, direction) != direction) continue;
             var player = roster.members().get(seat);
+            // Different collision paths, loop crests and distinct floors at a fork
+            // are ambiguous. Keep the current runner until the paths converge.
+            if (onTurn(player) || player.getTopSolidBit() != leader.getTopSolidBit()
+                    || player.isLoopLowPlane() != leader.isLoopLowPlane()) continue;
+            int height = Math.abs(relativeY(camera, player.getCentreY(), leader.getCentreY()));
+            if (height > (player.getAir() || leader.getAir() ? 96 : 48)) continue;
             int gap = (player.getCentreX() - leader.getCentreX()) * direction;
-            // Running around a loop backwards for a few frames is not a change of intent.
             if (gap > farthest && player.getXSpeed() * direction > 0) {
                 best = seat;
                 farthest = gap;
             }
         }
         return best;
+    }
+
+    private static boolean onTurn(AbstractPlayableSprite player) {
+        return player.getGroundMode() != com.openggf.game.GroundMode.GROUND
+                || !player.getAir() && Math.abs(player.getAngle()) >= 32
+                || player.isObjectControlled() || player.isControlLocked() || player.isHurt();
     }
 
     private int nearestLive(AbstractPlayableSprite previous) {

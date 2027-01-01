@@ -106,7 +106,8 @@ final class CoopHud {
         for (int tail = 3; tail >= 0; tail--) {
             int tick = Math.clamp(t - tail * 2, 0, duration), remain = duration - tick;
             int x = goalX + (state.originX() - goalX) * remain * remain / (duration * duration);
-            int y = goalY + (state.originY() - goalY) * remain / duration - tick * remain / 5;
+            int y = goalY + (state.originY() - goalY) * remain / duration
+                    - 144 * tick * remain / (duration * duration);
             if (t >= duration) y += Math.abs((t + slot * 4) % 20 - 10) / 2;
             y = Math.clamp(y, 12, height - 12);
             if (tail > 0) {

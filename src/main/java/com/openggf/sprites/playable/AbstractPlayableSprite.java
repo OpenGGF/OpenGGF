@@ -3269,7 +3269,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
         public boolean applyHurtOrDeath(int sourceX, DamageCause cause, boolean hadRings) {
                 // TimeOver / TimeOver2 (s2.asm:88117-88131) call KillCharacter directly, bypassing Touch_ChkHurt.
-                if (nativeSecondaryInvincibility() != null && cause == DamageCause.TIME_OVER) {
+                if (cause == DamageCause.TIME_OVER && (nativeSecondaryInvincibility() != null || com.openggf.game.coop.CoopRoster.isHuman(this))) {
                         return !debugMode && applyDeath(cause);
                 }
                 return applyHurtOrDeath(sourceX, cause, hadRings, false);
@@ -3340,7 +3340,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 setPushing(false);
                 drownPreDeathTimer = 120;
                 // Lock camera - prevent following the sinking player
-                if (!cpuControlled && !sharesDeathHandling()) {
+                if (!cpuControlled && !com.openggf.game.coop.CoopRoster.isHuman(this)) {
                         currentCamera().setFrozen(true);
                 }
                 // ROM order: resume zone music first, then play drown SFX.
@@ -3378,12 +3378,6 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return applyDeath(DamageCause.CRUSH);
         }
 
-        private boolean sharesDeathHandling() {
-                var level = currentLevelManagerIfAvailable();
-                var coop = level == null ? null : com.openggf.game.coop.CoopRoster.from(level.getWorldSession());
-                return coop != null && coop.slotOf(this) >= 0;
-        }
-
         private boolean applyDeath(DamageCause cause) {
                 if (dead || com.openggf.game.LevelDebugPlacement.isActiveFor(this)) {
                         return false;
@@ -3394,7 +3388,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // dispatch states, so hurt gravity must not survive the kill.
                 setHurt(false);
                 // Some player routines lock scrolling only when dispatching the corpse.
-                if (!cpuControlled && !sharesDeathHandling() && !PlayerStageHooks.locksCameraOnDeadPlayerDispatch(this)) {
+                if (!cpuControlled && !com.openggf.game.coop.CoopRoster.isHuman(this) && !PlayerStageHooks.locksCameraOnDeadPlayerDispatch(this)) {
                         currentCamera().setFrozen(true);
                 }
                 // The kill routine preserves the post-hit invulnerability timer;

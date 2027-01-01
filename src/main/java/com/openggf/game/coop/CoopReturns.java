@@ -15,16 +15,18 @@ import java.util.List;
 /** A returning human never acquires a follower controller or spends a life separately. */
 final class CoopReturns implements NativePlayerDeathPass {
     static final int OUTSIDE_TICKS = 15;
-    static final int FLIGHT_TICKS = 28;
-    static final int DEATH_DELAY = 48;
+    static final int FLIGHT_TICKS = 45;
+    static final int DEATH_DELAY = 120 - FLIGHT_TICKS;
 
     enum Phase { PLAYING, CATCH_UP, LOST }
-    record Return(Phase phase, int outside, int age, int originX, int originY) {
-        static final Return PLAYING = new Return(Phase.PLAYING, 0, 0, 0, 0);
+    record Return(Phase phase, int outside, int age, int originX, int originY, CoopBossProgress boss) {
+        static final Return PLAYING = new Return(Phase.PLAYING, 0, 0, 0, 0, CoopBossProgress.OPEN);
         boolean away() { return phase != Phase.PLAYING; }
         int flightTick() { return age - (phase == Phase.LOST ? DEATH_DELAY : 0); }
     }
-    record State(List<Return> players, boolean wipe) { }
+    record State(List<Return> players, boolean wipe, List<CoopLanding.Support> trail) { }
+
+    private final CoopLanding landing = new CoopLanding();
 
     private final CoopRoster roster;
     private final Return[] players;
@@ -39,12 +41,14 @@ final class CoopReturns implements NativePlayerDeathPass {
     void reset() {
         Arrays.fill(players, Return.PLAYING);
         wipe = false;
+        landing.restore(List.of());
     }
 
-    State capture() { return new State(List.of(players), wipe); }
+    State capture() { return new State(List.of(players), wipe, landing.capture()); }
     void restore(State state) {
         state.players().toArray(players);
         wipe = state.wipe();
+        landing.restore(state.trail());
     }
     Return at(int slot) { return players[slot]; }
     boolean wipe() { return wipe; }
@@ -68,8 +72,12 @@ final class CoopReturns implements NativePlayerDeathPass {
     void afterObjects(LevelManager level, Camera camera) {
         if (wipe || roster.members().isEmpty() || level.isLevelInactiveForTransition()) return;
         boolean survivor = false;
+        boolean timeOver = level.getLevelGamestate().isTimeOver();
         for (int i = 0; i < players.length; i++) {
             var actor = roster.members().get(i);
+            if (timeOver && !actor.getDead()) {
+                actor.applyHurtOrDeath(0, com.openggf.game.DamageCause.TIME_OVER, false);
+            }
             if (actor.getDead() && players[i].phase() != Phase.LOST) {
                 actor.currentLevelState().resetRingsForLoss();
                 begin(i, level, camera, actor, Phase.LOST);
@@ -77,6 +85,20 @@ final class CoopReturns implements NativePlayerDeathPass {
             survivor |= !players[i].away();
         }
         if (!survivor) {
+            // A separated, living player still counts. The last runner's verified
+            // trail remains the target if they fall before a friend rejoins.
+            boolean stranded = false;
+            for (int i = 0; i < players.length; i++) {
+                if (players[i].phase() == Phase.CATCH_UP) {
+                    advance(i, level, camera, roster.camera().subject(), roster.members().get(i), true);
+                    stranded = true;
+                }
+            }
+            if (stranded) {
+                var support = landing.recoveryTarget(camera);
+                if (support != null) roster.camera().reacquire(support.x(), support.feet() - 16);
+                return;
+            }
             wipe = true;
             var primary = roster.members().getFirst();
             if (!primary.getDead()) primary.applyPitDeath();
@@ -89,18 +111,20 @@ final class CoopReturns implements NativePlayerDeathPass {
         roster.camera().advance(camera);
         var runner = roster.camera().subject();
         if (camera.getFrozen() || runner.getDead() || runner.isDrowningPreDeath()) return;
+        landing.observe(runner);
+        if (level.getLevelGamestate().isTimerPaused()) return;
         for (int i = 0; i < players.length; i++) {
             var actor = roster.members().get(i);
             if (actor == runner) {
                 players[i] = Return.PLAYING;
             } else if (players[i].away()) {
-                advance(i, level, camera, runner, actor);
+                advance(i, level, camera, runner, actor, false);
             } else if (!canRecall(actor) || !outside(actor, camera)) {
                 players[i] = Return.PLAYING;
             } else if (players[i].outside() + 1 >= OUTSIDE_TICKS) {
                 begin(i, level, camera, actor, Phase.CATCH_UP);
             } else {
-                players[i] = new Return(Phase.PLAYING, players[i].outside() + 1, 0, 0, 0);
+                players[i] = new Return(Phase.PLAYING, players[i].outside() + 1, 0, 0, 0, CoopBossProgress.OPEN);
             }
         }
     }
@@ -108,6 +132,9 @@ final class CoopReturns implements NativePlayerDeathPass {
     private boolean outside(AbstractPlayableSprite actor, Camera camera) {
         int x = actor.getCentreX() - camera.getX();
         int y = CoopCamera.relativeY(camera, actor.getCentreY(), camera.getY());
+        // Do not rescue a fall through the bottom kill plane. Let the normal
+        // movement pass settle a landing, water entry or death first.
+        if (actor.getAir() && actor.getYSpeed() > 0 && y > camera.getHeight() - actor.getYRadius()) return false;
         return x + actor.getXRadius() < 0 || x - actor.getXRadius() >= camera.getWidth()
                 || y + actor.getYRadius() < 0 || y - actor.getYRadius() >= camera.getHeight();
     }
@@ -116,14 +143,16 @@ final class CoopReturns implements NativePlayerDeathPass {
         // Never pluck someone from a ride, a grab, a protected traversal or a committed hit.
         return !actor.getDead() && !actor.isDrowningPreDeath() && !actor.isHidden()
                 && !actor.isHurt() && !actor.isControlLocked() && !actor.isObjectControlled()
-                && !actor.isOnObject() && !actor.getPinballMode() && !actor.isInWater()
+                && !actor.isOnObject() && !actor.getPinballMode() && !actor.isInWater() && !actor.getSpringing()
+                && actor.getGroundMode() == GroundMode.GROUND && (!actor.getAir() || actor.getYSpeed() >= 0)
                 && !actor.getTailsCarryController().isCarryingMainCharacter();
     }
 
     private void begin(int slot, LevelManager level, Camera camera, AbstractPlayableSprite actor, Phase phase) {
         int sx = Math.clamp(actor.getCentreX() - camera.getX(), 10, camera.getWidth() - 10);
         int sy = Math.clamp(CoopCamera.relativeY(camera, actor.getCentreY(), camera.getY()), 12, camera.getHeight() - 12);
-        players[slot] = new Return(phase, 0, 0, sx, sy);
+        var gate = phase == Phase.LOST ? CoopBossProgress.atLoss(level, actor.currentGameState()) : CoopBossProgress.OPEN;
+        players[slot] = new Return(phase, 0, 0, sx, sy, gate);
         var objects = level.getObjectManager();
         if (objects != null) objects.clearRidingObject(actor);
         actor.getTailsCarryController().releaseAfterCarrierHurt();
@@ -134,12 +163,12 @@ final class CoopReturns implements NativePlayerDeathPass {
     }
 
     private void advance(int slot, LevelManager level, Camera camera, AbstractPlayableSprite runner,
-                         AbstractPlayableSprite actor) {
+                         AbstractPlayableSprite actor, boolean stranded) {
         var old = players[slot];
-        var current = new Return(old.phase(), 0, old.age() + 1, old.originX(), old.originY());
+        var current = new Return(old.phase(), 0, old.age() + 1, old.originX(), old.originY(), old.boss());
         players[slot] = current;
-        if (current.flightTick() < FLIGHT_TICKS) return;
-        var spot = CoopLanding.find(level, camera, runner, actor);
+        if (current.flightTick() < FLIGHT_TICKS || !current.boss().canReturn(level, actor.currentGameState())) return;
+        var spot = landing.find(level, camera, runner, actor, stranded);
         if (spot == null) return;
         if (current.phase() == Phase.LOST) {
             actor.resetState();
@@ -158,15 +187,16 @@ final class CoopReturns implements NativePlayerDeathPass {
         actor.setGroundMode(GroundMode.GROUND);
         actor.setAngle(spot.angle());
         actor.setDirection(runner.getDirection());
-        actor.setTopSolidBit(runner.getTopSolidBit());
-        actor.setLrbSolidBit(runner.getLrbSolidBit());
-        actor.setLoopLowPlane(runner.isLoopLowPlane());
-        actor.setHighPriority(runner.isHighPriority());
-        NativePositionOps.writeXPosResetSubpixel(actor, spot.x());
+        actor.setTopSolidBit(spot.support().top());
+        actor.setLrbSolidBit(spot.support().side());
+        actor.setLoopLowPlane(spot.support().low());
+        actor.setHighPriority(spot.support().high());
+        NativePositionOps.writeXPosResetSubpixel(actor, spot.support().x());
         NativePositionOps.writeYPosResetSubpixel(actor, spot.y());
-        actor.setXSpeed(runner.getXSpeed());
+        short speed = stranded ? 0 : (short) Math.clamp((int) runner.getXSpeed(), -0xc00, 0xc00);
+        actor.setXSpeed(speed);
         actor.setYSpeed((short) 0);
-        actor.setGSpeed(runner.getGSpeed());
+        actor.setGSpeed(speed);
         actor.resetPositionAndStatTableHistory();
         players[slot] = Return.PLAYING;
     }

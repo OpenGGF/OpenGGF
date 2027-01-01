@@ -4,6 +4,8 @@ import com.openggf.control.CoopLocalInput;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
+import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
+import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -56,19 +58,23 @@ class TestCoopSharedScreen {
             assertSame(primary, GameServices.camera().getFocusedSprite());
             assertEquals(1, roster.camera().runner(), "the view has passed to P2");
             assertTrue(roster.returning(primary), "even P1 can fall behind");
+            var contacts = ObjectPlayerQuery.from(GameServices.sprites(), primary);
+            assertEquals(List.of(p2), contacts.playersFor(ObjectPlayerParticipationPolicy.NATIVE_P1_P2));
+            assertEquals(List.of(primary, p2, p3, p4), roster.members());
 
             // Cross the release and play back from a non-keyframe. The rewind key
             // overrides these opposed seats, whose latest device values must not leak in.
             var resume = roster.controls();
-            for (int i = 0; i < 44; i++) step(session, new CoopInputFrame(0, 8, 0, 0));
+            for (int i = 0; i < 59; i++) step(session, new CoopInputFrame(0, 8, 0, 0));
             var expected = positions(roster);
             assertFalse(roster.returning(primary));
+            assertTrue(contacts.playersFor(ObjectPlayerParticipationPolicy.MAIN_ONLY_NATIVE).contains(primary));
             session.holdLiveRewind(true);
-            for (int i = 0; i < 44; i++) step(session, new CoopInputFrame(4, 4, 8, 8));
+            for (int i = 0; i < 59; i++) step(session, new CoopInputFrame(4, 4, 8, 8));
             session.holdLiveRewind(false);
             assertEquals(resume, roster.controls());
             assertTrue(roster.returning(primary));
-            for (int i = 0; i < 44; i++) step(session, new CoopInputFrame(0, 8, 0, 0));
+            for (int i = 0; i < 59; i++) step(session, new CoopInputFrame(0, 8, 0, 0));
             assertEquals(expected, positions(roster));
 
             for (int i = 0; i < 205 && !p2.isHurt(); i++) step(session, new CoopInputFrame(0, 8, 0, 0));
@@ -123,6 +129,33 @@ class TestCoopSharedScreen {
             assertEquals(lives - 1, GameServices.gameState().getLives());
             assertFalse(roster.wipe());
             assertTrue(roster.members().stream().noneMatch(p -> p.getDead() || p.isHidden()));
+        }
+    }
+
+    @Test
+    void optInSpareRedirectsOneFieldRingPerFriendUntilAnotherCheckpoint() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "sonic,sonic,sonic", "off", null, null, null);
+        var sonic = CharacterKey.SONIC;
+        var team = new GameplayLaunchTeam(sonic, List.of(sonic, sonic, sonic));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.P1, true)::decorate);
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            for (int i = 0; i < 10; i++) step(session, CoopInputFrame.NEUTRAL);
+            var level = GameServices.level();
+            var roster = CoopRoster.from(level.getWorldSession());
+            var rings = level.getCurrentLevel().getRings();
+            for (int i = 0; i < 4; i++) {
+                assertTrue(level.getRingManager().collectPlacedRing(rings.get(i), session.player(), i));
+            }
+            assertEquals(List.of(1, 1, 1, 1), roster.members().stream().map(p -> p.getRingCount()).toList());
+            roster.members().get(1).setRingCount(0);
+            assertTrue(level.getRingManager().collectPlacedRing(rings.get(4), session.player(), 4));
+            assertEquals(0, roster.members().get(1).getRingCount());
+            assertEquals(2, session.player().getRingCount());
+            level.getCheckpointState().restoreStarPostActivationMark(1);
+            assertTrue(level.getRingManager().collectPlacedRing(rings.get(5), session.player(), 5));
+            assertEquals(1, roster.members().get(1).getRingCount());
+            assertEquals(2, session.player().getRingCount());
         }
     }
 
