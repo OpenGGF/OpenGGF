@@ -161,6 +161,7 @@ class WorkshopInGame {
                     assertEquals(expected.moves().character(), party.members().get(i).characterKey());
                 }
                 returnToHub(live);
+                assertEquals("s2", GameServices.configuration().getString(DEFAULT_ROM));
             }
         });
     }
@@ -201,6 +202,7 @@ class WorkshopInGame {
             LiveEngineScript.play(home, wide ? 800 : 640, 448, config -> {
                 config.setConfigValue(DISPLAY_ASPECT, wide ? "WIDE_16_9" : "NATIVE_4_3");
                 config.setConfigValue(CONTROLLER_ENABLED, true);
+                config.setConfigValue(DEFAULT_ROM, "s2");
                 config.setConfigValue(SONIC_1_ROM, RomTestUtils.ensureSonic1RomAvailable().getAbsolutePath());
                 config.setConfigValue(SONIC_2_ROM, RomTestUtils.ensureSonic2RomAvailable().getAbsolutePath());
                 config.setConfigValue(SONIC_3K_ROM, RomTestUtils.ensureSonic3kRomAvailable().getAbsolutePath());

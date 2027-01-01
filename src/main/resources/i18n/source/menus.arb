@@ -7466,6 +7466,14 @@
   "@coop.end": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
+  "coop.drop.any": "Any player can confirm",
+  "@coop.drop.any": {
+    "description": "Local co-op. A disconnected player can be dropped by any teammate. Up to 28 characters."
+  },
+  "coop.drop.only": "must confirm",
+  "@coop.drop.only": {
+    "description": "Local co-op. Follows the player number of the person who must confirm leaving. Up to 24 characters."
+  },
   "coop.drop": "Drop player",
   "@coop.drop": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."

@@ -27,6 +27,7 @@ import java.util.List;
  */
 public final class ObjBubble extends TtzObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
     private boolean forPlayer;
+    private int ownerSeat;
     private int startAngle;
     private int routine;
     private int baseX;
@@ -61,7 +62,12 @@ public final class ObjBubble extends TtzObject implements ObjectVisualFacing.Non
 
     /** A player bubble with {@code obj.var_38} = {@code numberTimer} (a countdown number when nonzero). */
     public ObjBubble(ObjectSpawn spawn, boolean forPlayer, int startAngle, int numberTimer) {
+        this(spawn, forPlayer, startAngle, numberTimer, 0);
+    }
+
+    public ObjBubble(ObjectSpawn spawn, boolean forPlayer, int startAngle, int numberTimer, int seat) {
         super(spawn, forPlayer ? "PlayerBubble" : "Bubble");
+        this.ownerSeat = seat;
         this.forPlayer = forPlayer;
         this.startAngle = startAngle;
         this.numberTimer = numberTimer;
@@ -121,6 +127,26 @@ public final class ObjBubble extends TtzObject implements ObjectVisualFacing.Non
         if (!forPlayer && mapFrame == 6) grown = true;       // cmpi.b #6,obj.sprite_frame; move.b #1,obj.var_2e
     }
 
+    private com.openggf.game.soniccd.player.CdPlayerWater ownerWater() {
+        var party = com.openggf.game.coop.CoopRoster.from(services().worldSession());
+        if (party != null && forPlayer) {
+            var owner = party.members().get(ownerSeat);
+            if (party.returning(owner)) return null;
+            return com.openggf.game.soniccd.player.CdPlayerStage.of(owner).water(owner);
+        }
+        return services().gameService(com.openggf.game.soniccd.player.CdPlayerWater.class);
+    }
+
+    private boolean takeBreath() {
+        var party = com.openggf.game.coop.CoopRoster.from(services().worldSession());
+        if (party == null) return com.openggf.game.soniccd.player.CdPlayerWater.breatheAtBubble(mainPlayer(), x, y);
+        for (var member : party.members()) {
+            if (member.isInWater() && !member.getDead() && !party.returning(member)
+                    && com.openggf.game.soniccd.player.CdPlayerWater.breatheAtBubble(member, x, y)) return true;
+        }
+        return false;
+    }
+
     /** BubbleSpawnerObject_0_Routine4 (objects/r4/bubble_spawner.asm:54-111). */
     private void rise() {
         if (waterY() >= y) {                                  // cmp.w obj.y(a0),d0; bcs.s: at or above the surface
@@ -130,7 +156,7 @@ public final class ObjBubble extends TtzObject implements ObjectVisualFacing.Non
             pop();
             return;
         }
-        var water = services().gameService(com.openggf.game.soniccd.player.CdPlayerWater.class);
+        var water = ownerWater();
         if (forPlayer && water != null && water.currentActive()) {
             baseX += 4;                                       // addq.w #4,obj.var_30 (loc_20613C, player_bubbles.asm:63-66)
         }
@@ -139,7 +165,7 @@ public final class ObjBubble extends TtzObject implements ObjectVisualFacing.Non
         x = (baseX + wobble) & 0xFFFF;
         if (forPlayer) {
             pinNumber();                                      // bsr.s sub_2061D4 (player_bubbles.asm:77)
-        } else if (grown && com.openggf.game.soniccd.player.CdPlayerWater.breatheAtBubble(mainPlayer(), x, y)) {
+        } else if (grown && takeBreath()) {
             routine = 6;                                      // loc_20A600: breathed, then loc_20A5F2 (bubble_spawner.asm:59-96)
             anim += 3;
             if (animator != null) animator.anim = anim;
@@ -183,7 +209,7 @@ public final class ObjBubble extends TtzObject implements ObjectVisualFacing.Non
      * once the player has air again ({@code drown_timer} above $C); after $F passes it pops in place.
      */
     private void showNumber() {
-        var water = services().gameService(com.openggf.game.soniccd.player.CdPlayerWater.class);
+        var water = ownerWater();
         if (water == null || water.drownTimer() > 0x0C) {
             setDestroyed(true);
             return;

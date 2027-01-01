@@ -18,7 +18,7 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * waterline sits at the water level with no offset. Water itself comes from the zone fragments; the
  * player's water-current and air-countdown passes run through {@link CdPlayerStage}.
  */
-public final class CdZoneFeatures implements ZoneFeatureProvider,
+public final class CdZoneFeatures implements ZoneFeatureProvider, com.openggf.game.internal.PlayerWaterCurrent,
         com.openggf.game.internal.ForegroundDescriptorOverride {
     private static final AdvancedRenderMode CCZ_FOREGROUND_SCROLL = new AdvancedRenderMode() {
         @Override public String id() { return "scd-ccz-foreground-scroll"; }
@@ -60,6 +60,10 @@ public final class CdZoneFeatures implements ZoneFeatureProvider,
      * {@code water_current_flag}: the player's main routine puts {@code prev_anim} back over a
      * Walk byte before animating (src/objects/player.asm:320-324).
      */
+    @Override public boolean holdsPose(AbstractPlayableSprite player) {
+        return playerStage.water(player).currentActive();
+    }
+
     @Override public boolean isWaterTunnelActive() {
         return playerStage.waterCurrentActive();
     }

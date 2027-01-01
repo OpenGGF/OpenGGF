@@ -171,7 +171,16 @@ final class CdLevelEventProvider implements LevelEventProvider,
         var tt = timeTravel.get();
         var camera = com.openggf.game.GameServices.cameraOrNull();
         var player = camera == null ? null : camera.getFocusedSprite();
-        if (tt != null) tt.vIntTick(player != null && com.openggf.game.soniccd.timetravel.CdTimeWarp.charging(player));
+        if (tt == null || tt.warpTimer() == 0) return;
+        var driver = tt.driver(player);
+        var levels = com.openggf.game.GameServices.levelOrNull();
+        var party = levels == null ? null : com.openggf.game.coop.CoopRoster.from(levels.getWorldSession());
+        if (party != null && party.returning(driver)) {
+            if (!tt.warping()) tt.stopTimeWarp();
+            driver = null;
+        }
+        tt.vIntTick(driver != null && com.openggf.game.soniccd.timetravel.CdTimeWarp.charging(driver));
+        if (party != null && tt.warping()) tt.finishPartyWarp();
     }
     void resetState() { }
 }

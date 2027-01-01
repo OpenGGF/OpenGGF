@@ -29,6 +29,7 @@ public final class CoopLocalInput {
     private CoopInputFrame current = CoopInputFrame.NEUTRAL;
     private boolean assigned;
     private final CoopDevices buttons = new CoopDevices();
+    private final java.util.Map<Integer, Integer> menuHeld = new java.util.HashMap<>();
     private final com.openggf.game.coop.CoopPause pause;
 
     public static boolean local(InputHandler handler) {
@@ -64,6 +65,8 @@ public final class CoopLocalInput {
 
     private void pollMenu(InputHandler handler, boolean continueScreen) {
         var edges = buttons.sample(handler);
+        // Capture by physical device before a reconnect can transfer a seat.
+        if (pause.paused()) buttons.blockHeldButtons(menuHeld);
         int missing = -1, seat = -1, edge = 0;
         for (int i = 0; i < owners.length; i++) {
             if (roster.vacant(i)) continue;
@@ -83,7 +86,12 @@ public final class CoopLocalInput {
             for (var entry : edges.entrySet()) {
                 if (!claimed(entry.getKey())
                         && (entry.getValue() & (CoopDevices.ACCEPT | CoopDevices.START)) != 0) {
+                    // A departure can be rewound. Physical ownership cannot.
+                    for (int i = 0; i < owners.length; i++) {
+                        if (owners[i] == entry.getKey()) release(i);
+                    }
                     owners[missing] = entry.getKey();
+                    pads[missing] = PlayerInputState.neutral();
                     return;
                 }
             }
@@ -163,6 +171,11 @@ public final class CoopLocalInput {
         return null;
     }
 
+    private void release(int slot) {
+        owners[slot] = UNASSIGNED;
+        pads[slot] = PlayerInputState.neutral();
+    }
+
     private boolean claimed(int id) {
         for (int i = 0; i < owners.length; i++) if (!roster.vacant(i) && owners[i] == id) return true;
         return false;
@@ -201,7 +214,12 @@ public final class CoopLocalInput {
                     default -> OptionalInt.empty();
                 };
                 var pad = muted ? PlayerInputState.neutral() : admission == null ? pads[slot] : admission.player(slot);
-                return OptionalInt.of(CoopInputFrame.encode(pad.merge(keyboard(slot))));
+                int raw = CoopInputFrame.encode(pad.merge(keyboard(slot)));
+                int device = owners[slot];
+                int blocked = raw & menuHeld.getOrDefault(device, 0);
+                if (blocked == 0) menuHeld.remove(device);
+                else menuHeld.put(device, blocked);
+                return OptionalInt.of(raw & ~blocked);
             }).orElse(null);
         }
         return candidate == null ? LogicalInputSnapshot.neutral() : project(candidate);
@@ -254,6 +272,14 @@ public final class CoopLocalInput {
 
     void afterRewind() {
         resume = roster.controls().held();
+        if (!assigned) return;
+        // The next menu poll holds play for any restored seat without a unique device.
+        for (int i = 0; i < owners.length; i++) {
+            if (owners[i] == UNASSIGNED || roster.vacant(i)) continue;
+            for (int j = i + 1; j < owners.length; j++) {
+                if (owners[i] == owners[j]) release(j);
+            }
+        }
     }
 
     /** A recording already contains a complete row. The native pass borrows its logical projection. */

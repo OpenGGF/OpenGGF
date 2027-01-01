@@ -111,7 +111,10 @@ public final class CoopPause {
         canvas.fill(x, top, 296, 2, MenuTheme.GOLD);
         String who = "P" + (hold.seat() + 1);
         line(canvas, top + 10, who + "   " + (missing() >= 0 ? UiMessages.text("coop.lost") : UiMessages.text("coop.paused")), MenuTheme.CYAN);
-        line(canvas, top + 28, (missing() >= 0 ? UiMessages.text("coop.connect") : UiMessages.text("coop.controls")), MenuTheme.TEXT);
+        String hint = missing() >= 0 ? UiMessages.text("coop.connect") : UiMessages.text("coop.controls");
+        if (option == 1) hint = missing() >= 0 ? UiMessages.text("coop.drop.any")
+                : who + " " + UiMessages.text("coop.drop.only");
+        line(canvas, top + 28, hint, MenuTheme.TEXT);
         for (int i = 0; i < 3; i++) {
             if (i == 1 && roster.activeCount() == 1) continue;
             String action = switch (i) {

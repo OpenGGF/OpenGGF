@@ -148,7 +148,7 @@ public final class MmzPlayerProfile implements CdZonePlayerProfile {
     @Override
     public void whileObjectControlled(AbstractPlayableSprite player) {
         var tt = com.openggf.game.soniccd.timetravel.CdTimeTravel.of(player.currentGameModule());
-        if (tt != null) tt.clearTimerAndStars();
+        if (tt != null && tt.driver(player) == player) tt.clearTimerAndStars();
     }
 
     /**
