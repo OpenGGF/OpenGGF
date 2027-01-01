@@ -8,6 +8,9 @@ public enum TouchControlContext {
     TITLE_CHOICES(true, Action.ABC, Action.BACK, false),
     TITLE_SELECT(true, Action.OK, Action.BACK, false),
     SOUND_TEST(true, Action.ABC, Action.BACK, false),
+    DEBUG_SELECT(true, Action.A, Action.BACK, false),
+    DEBUG_ENTRY(false, Action.A, Action.NONE, false),
+    DEBUG_GAMEPLAY(true, Action.ABC, Action.PAUSE, true),
     TRANSITION(false, Action.NONE, Action.NONE, false),
     CINEMATIC(false, Action.NONE, Action.PAUSE, false),
     MENU(true, Action.OK, Action.BACK, false),
@@ -21,7 +24,7 @@ public enum TouchControlContext {
     BONUS(true, Action.JUMP, Action.PAUSE, true),
     SKIP(false, Action.NONE, Action.SKIP, false);
 
-    public enum Action { NONE, JUMP, ABC, OK, PAUSE, BACK, SKIP }
+    public enum Action { NONE, JUMP, A, ABC, OK, PAUSE, BACK, SKIP }
 
     public final boolean pad;
     public final Action primary;
@@ -40,16 +43,16 @@ public enum TouchControlContext {
     }
 
     public boolean compactPad() {
-        return titleControls() || this == SOUND_TEST;
+        return titleControls() || this == SOUND_TEST || this == DEBUG_SELECT;
     }
 
     public boolean floating() {
         return primary == Action.JUMP;
     }
 
-    /** A small Start disc beside pause, for menus that a mod runs inside a level. */
+    /** A separate Start disc beside Pause or Back. */
     public boolean startButton() {
-        return this == MOD_GAMEPLAY;
+        return this == MOD_GAMEPLAY || this == DEBUG_SELECT;
     }
 
     public boolean visible() {

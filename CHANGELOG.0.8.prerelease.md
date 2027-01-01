@@ -57,6 +57,12 @@ under the matching area heading; see the
 
 ## Android
 
+- You can now use the original games’ debug mode by touch. After entering
+  the code, hold **A** as the level loads. **B** switches between playing
+  and placing objects, **A** changes the object and **C** places it.
+  **Sonic CD** skips the held **A** step. Thanks to Ralsei peluche for
+  reporting this!
+
 ## Multiplayer
 
 ## Playback

@@ -70,6 +70,7 @@ public final class TouchControls implements GamepadStateSource {
             int top = (int) Math.ceil(safe.top() / scale) + margin;
             int bottom = (int) Math.floor((framebufferHeight - safe.bottom()) / scale) - margin;
             boolean scene = context.primary == ABC;
+            boolean debug = context == TouchControlContext.DEBUG_GAMEPLAY;
             boolean clearCenter = framebufferWidth * 9L >= framebufferHeight * 20L;
             // Inside the picture, keep A and the pad clear of the standard scene key hints.
             if (context == TouchControlContext.SCENE && !clearCenter) {
@@ -81,7 +82,7 @@ public final class TouchControls implements GamepadStateSource {
             double size = preferences.size() / 100.0;
             double center = (viewportX + viewportWidth / 2.0) / scale;
             // On narrow displays the lower-left controls share space with the lives counter.
-            int leftBottom = !clearCenter && context.floating()
+            int leftBottom = debug || (!clearCenter && context.floating())
                     ? Math.min(bottom, (int) ((height - 224) / 2 + 196)) : bottom;
             boolean compact = context.compactPad();
             int westEdge = clearCenter ? (int) Math.floor(center - 160) : (int) (width * .36);
@@ -105,7 +106,7 @@ public final class TouchControls implements GamepadStateSource {
             Side history = preferences.onRight(Control.REWIND) ? east : west;
             int padding = Math.max(2, (int) Math.round(2 * mm));
             if (scene) padding = Math.min(padding, (bottom - top) / 48);
-            if (compact) padding = Math.min(padding, 3);
+            if (compact || debug) padding = Math.min(padding, 3);
             int gap = 2 * padding + 2;
             int heightLimit = (bottom - top) / 4;
 
@@ -115,17 +116,26 @@ public final class TouchControls implements GamepadStateSource {
             boolean paired = showPause && showRewind && secondary == history;
             int smallLimit = paired ? (secondary.width() - gap) / 4 : secondary.width() / 2;
             if (scene) smallLimit = Math.min(smallLimit, 16);
-            int smallRadius = radius(4.5 * mm * size, smallLimit, heightLimit / 2);
-            int rewindRadius = paired ? smallRadius : radius(4.5 * mm * size, history.width() / 2, heightLimit / 2);
-            Disc pause = new Disc(secondary.x(smallRadius, 0), top + smallRadius, showPause ? smallRadius : 0);
+            double iconRadius = debug ? Math.clamp(4.5 * mm * size, 6, 16) : 4.5 * mm * size;
+            int smallRadius = radius(iconRadius, smallLimit, heightLimit / 2);
+            int rewindRadius = paired ? smallRadius : radius(iconRadius, history.width() / 2, heightLimit / 2);
+            // Keep the left column below the score and above the lives counter.
+            int westTop = debug ? Math.max(top, (int) ((height - 224) / 2 + 56)) : top;
+            int pauseTop = secondary == west ? westTop : top;
+            int rewindTop = history == west ? westTop : top;
+            Disc pause = new Disc(secondary.x(smallRadius, 0), pauseTop + smallRadius, showPause ? smallRadius : 0);
             Disc rewind = new Disc(history.x(rewindRadius, paired ? 2 * smallRadius + gap : 0),
-                    top + rewindRadius, showRewind ? rewindRadius : 0);
+                    rewindTop + rewindRadius, showRewind ? rewindRadius : 0);
 
             int padTop = top;
             if (showPause && secondary == movement) padTop = pause.y() + pause.radius() + 2;
             if (showRewind && history == movement) padTop = rewind.y() + rewind.radius() + 2;
+            if (debug) {
+                padTop = Math.max(westTop, pause.y() + pause.radius() + gap);
+                if (showRewind) padTop = Math.max(padTop, rewind.y() + rewind.radius() + gap);
+            }
             int lift = compact ? 0 : Math.max(margin, (int) Math.round(3 * mm));
-            int padHeightLimit = Math.max(0, movement.bottom - padTop) / 2;
+            int padHeightLimit = Math.max(0, movement.bottom - padTop - (debug ? lift : 0)) / 2;
             int padRadius = context.pad
                     ? radius(13.5 * mm * size, movement.width() / 2, Math.min(heightLimit, padHeightLimit)) : 0;
             int jumpRadius = context.primary != NONE ? radius(9.5 * mm * size, action.width() / 2, heightLimit) : 0;
@@ -141,7 +151,7 @@ public final class TouchControls implements GamepadStateSource {
                 Side startSide = secondary == west ? east : west;
                 int r = radius(5.5 * mm * size, startSide.width() / 2, Math.min(18, heightLimit / 2));
                 Disc start = new Disc(startSide.x(r, 0), top + r, r);
-                padTop = top + 2 * Math.max(r, smallRadius) + gap;
+                if (!debug) padTop = top + 2 * Math.max(r, smallRadius) + gap;
                 if (movement == action) {
                     padRadius = Math.min(padRadius, Math.max(0, (jumpBottom - padTop - 3 * gap) / 5));
                     jumpBottom -= 2 * padRadius + gap;
@@ -168,6 +178,11 @@ public final class TouchControls implements GamepadStateSource {
             Disc pad = new Disc(movement.x(padRadius, compact ? 0 : margin),
                     Math.max(padTop + padRadius, movement.bottom - lift - padRadius), padRadius);
             Disc jump = new Disc(action.x(jumpRadius, compact ? 0 : margin), jumpBottom - jumpRadius, jumpRadius);
+            if (debug) {
+                buttons = new SceneButtons(buttons.b(), buttons.c(),
+                        startDisc(new Side((int) center, right, bottom, true), top, smallRadius, gap,
+                                List.of(pause, rewind, jump, pad, buttons.b(), buttons.c())));
+            }
             if (context.startButton()) {
                 buttons = new SceneButtons(new Disc(0, 0, 0), new Disc(0, 0, 0),
                         startDisc(secondary, top, smallRadius, gap, List.of(pause, rewind, jump, pad)));
@@ -274,7 +289,16 @@ public final class TouchControls implements GamepadStateSource {
     }
 
     public void context(TouchControlContext next) {
-        if (context != next) cancel();
+        if (next == TouchControlContext.DEBUG_ENTRY && context != next
+                && (context.titleControls() || context == TouchControlContext.DEBUG_SELECT)) {
+            // Carry only a live A finger through the fade. Never carry a tap, Start or a direction.
+            contacts.values().removeIf(contact -> contact.buttons != JUMP);
+            held = contacts.isEmpty() ? 0 : JUMP;
+            latched = 0;
+            secondaryPressed = false;
+        } else if (context != next) {
+            cancel();
+        }
         if (!context.floating() && next.floating()) lastTouch = clock.getAsLong();
         context = next;
         enabled(next == TouchControlContext.TITLE || next == TouchControlContext.SKIP || next.primary != NONE || next.pad);
@@ -290,6 +314,8 @@ public final class TouchControls implements GamepadStateSource {
         if (this.enabled && !enabled) cancel();
         this.enabled = enabled;
     }
+
+    public boolean ownsContact(int pointer) { return contacts.containsKey(pointer); }
 
     public boolean visible() { return !physicalActive; }
 
@@ -321,7 +347,10 @@ public final class TouchControls implements GamepadStateSource {
             }
             case MOVE -> {
                 Contact contact = contacts.get(pointer);
-                if (contact != null) contact.buttons = buttons(pointer, layout, x, y, floating);
+                // The A disc can move when the title disappears. Its finger still owns A until lift.
+                if (contact != null && context != TouchControlContext.DEBUG_ENTRY) {
+                    contact.buttons = buttons(pointer, layout, x, y, floating);
+                }
             }
             case UP -> {
                 contacts.remove(pointer);

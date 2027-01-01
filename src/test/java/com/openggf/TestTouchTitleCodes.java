@@ -77,6 +77,74 @@ class TestTouchTitleCodes {
     }
 
     @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void heldTitleFingerArmsPlacementAndLevelButtonsOperateIt() throws Exception {
+        TestEnvironment.resetAll();
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 0, settings);
+            connect(session, TITLE_PAD);
+            tap("CCUDLR");
+            var a = layout.jump();
+            finger(2, DOWN, a, 0, 0);
+            tap("S");
+            awaitMode(GameMode.TITLE_CARD);
+            assertTrue(layout.jump().radius() > 0, "A must be visible while loading");
+            controls.touch(2, MOVE, layout, a.x(), a.y(), false);
+            awaitMode(GameMode.LEVEL);
+            finger(2, UP, layout.jump(), 0, 0);
+            for (int i = 0; i < 120; i++) step();
+            var placement = LevelDebugPlacement.of(GameServices.gameState());
+            assertTrue(placement.capture().cheatEnabled());
+            tap("B");
+            assertTrue(placement.isActive());
+            var player = GameServices.sprites().getMainPlayable();
+            int x = player.getCentreX();
+            tap("RA");
+            assertTrue(player.getCentreX() > x);
+            assertEquals(1, placement.capture().selected());
+            var objects = GameServices.level().getObjectManager();
+            int count = objects.getActiveObjectSlotCount();
+            tap("C");
+            assertTrue(objects.getActiveObjectSlotCount() > count);
+            tap("B");
+            assertFalse(placement.isActive());
+            assertTrue(placement.capture().cheatEnabled());
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void levelSelectOffersAAfterTheDebugSoundSequence() throws Exception {
+        TestEnvironment.resetAll();
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            connect(session, TITLE_CHOICES);
+            loop.initializeLevelSelectMode();
+            await(MENU);
+            for (int i = 0; i < 60; i++) step();
+            tap("U");
+            await(SOUND_TEST);
+            tap("RCRRRRRRRRCC"); // 01, 09, 09
+            tap("LLLLLLLCLCCRCRRC"); // 02, 01, 01, 02, 04
+            tap("D");
+            awaitMode(GameMode.LEVEL_SELECT);
+            assertNotNull(layout.scene(), "A and Start must be separate");
+            finger(2, DOWN, layout.jump(), 0, 0);
+            tap("S");
+            awaitMode(GameMode.LEVEL);
+            assertTrue(LevelDebugPlacement.of(GameServices.gameState()).capture().cheatEnabled());
+        }
+    }
+
+    private void awaitMode(GameMode mode) {
+        for (int i = 0; i < 1500 && loop.getCurrentGameMode() != mode; i++) step();
+        assertEquals(mode, loop.getCurrentGameMode());
+        await(loop.touchMenus.touchControlContext(false));
+    }
+
+    @Test
     @RequiresRom(SonicGame.SONIC_2)
     void playOptionsSoundsReturnAndHoldAWithStartOnOnePlayer() throws Exception {
         TestEnvironment.resetAll();

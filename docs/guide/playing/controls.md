@@ -148,6 +148,12 @@ and C places the current item. The cursor accelerates from the first held
 direction frame. The debug controller also reads Start to cycle back when
 Start unpauses a stage.
 
+On **Android**, once you’ve unlocked placement, hold **A** with one finger
+and tap **Start** with another. Keep holding **A** through the title card.
+**Sonic CD** only needs the Sound Test code. In the level, tap **B** to
+enter or leave placement. Use the arrows to move, **A** to change the
+object and **C** to place it.
+
 **Level debug mode** defaults to **ROM placement**. Choose **Engine free-fly**
 to use the existing D or north face button shortcut with **Debug tools** enabled.
 
