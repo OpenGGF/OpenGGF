@@ -11,6 +11,11 @@ under the matching area heading; see the
 - In **Boss Rush**, stop before the bar between games and your character
   now stands still, looks up, ducks or charges a Spin Dash in the previous
   game’s style. Thanks to Enixoy for reporting this!
+- Sinking in **Oil Ocean** or running out of time now plays the normal death
+  sound. Thanks to SuperSpongy for reporting this!
+
+- Fixed a rewind crash in **Oil Ocean** when there was no room for the
+  second sliding spike.
 
 - Borrowed characters now take the level’s underwater colours when they
   don’t bring their own. The colours stay consistent when Knuckles leads
@@ -55,6 +60,13 @@ under the matching area heading; see the
   Tidal Tempest and Metallic Madness also return to the right frame.
 
 ## Mods
+
+- Mods that add zones no longer break the original levels. The fire starts
+  in Angel Island, Sonic stays on the oil in Oil Ocean, and Wing Fortress
+  and Death Egg no longer crash at the Tornado or after Mecha Sonic.
+  Knuckles can finish Sky Sanctuary with a mod that adds object art.
+  Mods that add objects also keep the water effects in Hydrocity and
+  the energy trap in the Glowing Spheres bonus stage.
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.
   We build each one from source and check the approved file before packaging it.

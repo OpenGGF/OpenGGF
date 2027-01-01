@@ -7,6 +7,7 @@ import com.openggf.game.InitStep;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadRuntimeAccess;
 import com.openggf.game.GameServices;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.internal.NativeFreshLevelLoadProfile;
 import com.openggf.game.internal.NativeLevelLoadPlan;
@@ -491,7 +492,8 @@ public class Sonic2LevelInitProfile extends AbstractLevelInitProfile implements
             operations.add(Sonic2PlcService.appendOperation(Sonic2Constants.PLC_STD2));
             lifePlc.ifPresent(id -> operations.add(Sonic2PlcService.appendOperation(id)));
             Sonic2PlcService.Operation[] transaction = operations.toArray(Sonic2PlcService.Operation[]::new);
-            if (GameServices.module().getObjectArtProvider() instanceof Sonic2ObjectArtProvider artProvider
+            if (ObjectArtOverlayProvider.owner(GameServices.module().getObjectArtProvider())
+                    instanceof Sonic2ObjectArtProvider artProvider
                     && GameServices.levelOrNull() != null
                     && GameServices.levelOrNull().getObjectRenderManager() != null) {
                 Sonic2RuntimePlcPublisher.transact(artProvider, plcService,

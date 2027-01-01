@@ -44,6 +44,7 @@ import java.util.Objects;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -272,6 +273,11 @@ public final class ModManagerScreen {
         shelf.manifests(manifests);
         actionFocus = false;
         rebuildRows(null);
+    }
+
+    /** Tests with temporary storage can wait for the reader after closing the view. */
+    public Future<?> pendingInstalledReadForTest() {
+        return shelf == null ? null : shelf.pendingRead();
     }
 
     private InstalledShelf installed;
