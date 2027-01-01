@@ -100,6 +100,7 @@ class TestLevelLoadPreparer {
         var owner = new Object();
         var started = new CountDownLatch(1);
         var release = new CountDownLatch(1);
+        var returnBuild = new CountDownLatch(1);
         try (var caller = Executors.newSingleThreadExecutor()) {
             preparer.prepare(owner, LevelLoadPreparer.Purpose.RELOAD, 1, null, () -> {
                 started.countDown();
@@ -112,8 +113,23 @@ class TestLevelLoadPreparer {
                     assertNull(preparer.take(owner, LevelLoadPreparer.Purpose.RELOAD, 1, null, build -> true));
                     preparer.finishFullLoad();
                     assertNull(preparer.pendingPurpose());
+
+                    // A short bonus visit can end with its entry decode still late.
+                    // The return must neither wait for it nor queue another build.
+                    preparer.prepare(owner, LevelLoadPreparer.Purpose.RELOAD, 2, null, () -> {
+                        returnBuild.countDown();
+                        return mock(PreparedLevelBuild.class);
+                    }, true);
+                    assertNull(preparer.pendingPurpose());
+                    assertNull(preparer.take(owner, LevelLoadPreparer.Purpose.RELOAD, 2, null, build -> true));
+                    preparer.finishFullLoad();
                 }).get(2, TimeUnit.SECONDS);
                 assertEquals(0, preparer.installedFromPreparedCount());
+                var closing = caller.submit(preparer::discard);
+                assertThrows(java.util.concurrent.TimeoutException.class, () -> closing.get(100, TimeUnit.MILLISECONDS));
+                release.countDown();
+                closing.get(2, TimeUnit.SECONDS);
+                assertEquals(1, returnBuild.getCount(), "no redundant return build after the synchronous load");
             } finally {
                 release.countDown();
                 preparer.discard();

@@ -3,6 +3,7 @@ package com.openggf;
 import com.openggf.audio.AudioManager;
 import com.openggf.camera.Camera;
 import com.openggf.game.*;
+import com.openggf.game.internal.FixedBonusStageDestinations;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.graphics.FadeManager;
@@ -123,6 +124,7 @@ final class GameLoopBonusStageSession {
         // acquire the VBlank that completed the fade.
         GameLoopPlcLifecycle.startToBlack(host.resolvedGameplayContext(), host.fade(),
                 () -> doEnterBonusStage(provider, type, savedState));
+        FixedBonusStageDestinations.prepareEntry(host.level(), provider, type);
 
         LOGGER.info("Starting fade-to-black for Bonus Stage " + type);
     }
@@ -309,6 +311,7 @@ final class GameLoopBonusStageSession {
             // on each (sonic3k.asm:7928, 7536-7556, 5074-5083): the death-restart fade.
             GameLoopPlcLifecycle.startToBlack(host.resolvedGameplayContext(), host.fade(),
                     () -> doExitBonusStage(provider, savedState));
+            FixedBonusStageDestinations.prepareReturn(host.level(), provider, savedState);
             LOGGER.info("Starting fade-to-black to exit Bonus Stage");
         } else {
             doExitBonusStage(provider, savedState);

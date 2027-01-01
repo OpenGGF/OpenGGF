@@ -9,6 +9,7 @@ import com.openggf.game.BonusStageShieldEntryPolicy;
 import com.openggf.game.BonusStageDebugControls;
 import com.openggf.game.BonusStageType;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.FixedBonusStageDestinations;
 import com.openggf.game.sonic3k.bonusstage.slots.S3kSlotBonusStageRuntime;
 import com.openggf.game.sonic3k.objects.PachinkoEnergyTrapObjectInstance;
 import com.openggf.game.sonic3k.objects.GumballMachineObjectInstance;
@@ -18,7 +19,8 @@ import com.openggf.game.sonic3k.objects.GumballMachineObjectInstance;
  * Provides zone ID and music ID mapping for Gumball, Pachinko, and Slots.
  */
 public class Sonic3kBonusStageCoordinator extends AbstractBonusStageCoordinator
-        implements BonusStageShieldEntryPolicy, TouchStageControls, BonusStagePlayerPriorityPolicy, BonusStageDebugControls {
+        implements BonusStageShieldEntryPolicy, TouchStageControls, BonusStagePlayerPriorityPolicy,
+        BonusStageDebugControls, FixedBonusStageDestinations {
 
     @Override public Directions touchDirections() { return getActiveType() == BonusStageType.SLOT_MACHINE ? Directions.HORIZONTAL : Directions.ALL; }
 

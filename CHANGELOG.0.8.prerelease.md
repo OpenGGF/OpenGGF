@@ -40,6 +40,8 @@ under the matching area heading; see the
 - In **Sonic 2**, rewinding to before the Death Egg Robot stomps or explodes
   now stops the screen shaking. Rewind partway through and the shake lasts
   just as long as it did the first time. Thanks to MILES for reporting this!
+- In **Sonic 3 & Knuckles**, the game can now start loading a **Bonus
+  Stage** as the screen fades to black. It does the same on the way back.
 - In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
   The conveyor belts in **Scrap Brain Act 2** carry them as well.
   Thanks to Wafi for reporting the fans!
