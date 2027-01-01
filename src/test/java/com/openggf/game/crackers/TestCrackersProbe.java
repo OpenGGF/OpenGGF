@@ -1,4 +1,4 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomFingerprint;
@@ -33,10 +33,10 @@ class TestCrackersProbe {
         byte[] fake = new byte[0x100000];
         ByteBuffer.wrap(fake).position(0x120).put("SONIC STUDIUM".getBytes(StandardCharsets.US_ASCII));
         IOException error = assertThrows(IOException.class,
-                () -> CrackersProbe.inspect(new ByteArrayInputStream(fake), null));
+                () -> CrackersInspector.inspect(new ByteArrayInputStream(fake), null));
         assertTrue(error.getMessage().contains("Unrecognised ROM"));
         assertThrows(IOException.class,
-                () -> CrackersProbe.inspect(new ByteArrayInputStream(new byte[0x300001]), null));
+                () -> CrackersInspector.inspect(new ByteArrayInputStream(new byte[0x300001]), null));
     }
 
     @Test
@@ -57,12 +57,12 @@ class TestCrackersProbe {
         assertEquals(0x91, fg.chunks()[desc.getChunkIndex()].getSolidTileAltIndex());
         assertEquals(CollisionMode.NO_COLLISION, desc.getPrimaryCollisionMode());
         assertEquals(0x21, fg.chunks()[desc.getChunkIndex()].getSolidTileIndex());
-        assertEquals(new CrackersProbe.Paths(1, 1, 128, 0), CrackersProbe.paths(fg));
+        assertEquals(new CrackersInspector.Paths(1, 1, 128, 0), CrackersInspector.paths(fg));
         var bg = layers.background();
         assertEquals(0x2041, bg.chunks()[0].getPatternDesc(0, 0).get());
-        assertEquals(new CrackersProbe.Paths(1, 0, 0, 0), CrackersProbe.paths(bg));
+        assertEquals(new CrackersInspector.Paths(1, 0, 0, 0), CrackersInspector.paths(bg));
         // 2048 bank bytes, then each plane's 4 pattern words, 128 chunk words and two layout IDs.
-        assertEquals("6C322C872DEA3F3B4ABFE0ED198CE65922EB22D7", CrackersProbe.mapSha1(layers));
+        assertEquals("6C322C872DEA3F3B4ABFE0ED198CE65922EB22D7", CrackersInspector.mapSha1(layers));
     }
 
     @Test
@@ -75,7 +75,7 @@ class TestCrackersProbe {
         assertEquals(0xC00, CrackersStage.collisionFlips(desc, 0xEF));
         assertEquals(0x800, CrackersStage.collisionFlips(desc, 0xF0));
         assertEquals(0x400, CrackersStage.collisionFlips(desc, 0xFF));
-        assertEquals(new CrackersProbe.Paths(1, 1, 128, 128), CrackersProbe.paths(fg));
+        assertEquals(new CrackersInspector.Paths(1, 1, 128, 128), CrackersInspector.paths(fg));
         assertTrue(desc.getHFlip() && desc.getVFlip());
     }
 
@@ -135,12 +135,12 @@ class TestCrackersProbe {
         for (int i = 0; i < 320; i++) {
             table.putShort((short) (TrigLookupTable.sinHex(i) << 6));
         }
-        assertEquals(new CrackersProbe.Projection(0, 0),
-                CrackersProbe.compare(RomByteReader.fromBytes(table.array())));
+        assertEquals(new CrackersInspector.Projection(0, 0),
+                CrackersInspector.compare(RomByteReader.fromBytes(table.array())));
         // Change only X at angle 255. A wrapping cosine read would miss it.
         table.putShort(319 * 2, (short) (table.getShort(319 * 2) - 1));
-        assertEquals(new CrackersProbe.Projection(1, 24),
-                CrackersProbe.compare(RomByteReader.fromBytes(table.array())));
+        assertEquals(new CrackersInspector.Projection(1, 24),
+                CrackersInspector.compare(RomByteReader.fromBytes(table.array())));
     }
 
     @Test

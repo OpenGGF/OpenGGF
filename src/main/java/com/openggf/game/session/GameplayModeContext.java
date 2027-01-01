@@ -3,6 +3,7 @@ package com.openggf.game.session;
 import com.openggf.camera.Camera;
 import com.openggf.audio.AudioManager;
 import com.openggf.debug.PerformanceProfiler;
+import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.AbstractBonusStageCoordinator;
 import com.openggf.game.BonusStageProvider;
 import com.openggf.game.GameServices;
@@ -30,6 +31,7 @@ import com.openggf.game.resources.QueueDiagnosticSnapshot;
 import com.openggf.game.rewind.EngineStepper;
 import com.openggf.game.rewind.InMemoryKeyframeStore;
 import com.openggf.game.rewind.InputSource;
+import com.openggf.game.rewind.LiveRewindInputSource;
 import com.openggf.game.rewind.PlaybackController;
 import com.openggf.game.rewind.RewindBoundary;
 import com.openggf.game.rewind.RewindBoundaryReporter;
@@ -1268,6 +1270,52 @@ public final class GameplayModeContext implements ModeContext {
     private void deregisterPlcArtAdapters() {
         for (String key : PLC_ART_REWIND_KEYS) {
             rewindRegistry.deregister(key);
+        }
+    }
+
+    /**
+     * Live history for a self-contained playable with its own input clock
+     * and optional private sound stream. One owner per run. Its frame zero
+     * and restores cannot touch a suspended world's registry, mixer or
+     * controller, and no caller receives the mutable registry.
+     */
+    public static final class IsolatedHistory {
+        private final LiveRewindInputSource inputs = new LiveRewindInputSource();
+        private final RewindController controller;
+        private final int interval;
+        private final int retention;
+
+        public IsolatedHistory(RewindSnapshottable<?> gameplay, RewindSnapshottable<?> sound,
+                               EngineStepper replay, int interval, int retainFrames) {
+            if (retainFrames < 1) throw new IllegalArgumentException("An enabled history must retain frames");
+            this.interval = interval;
+            this.retention = retainFrames;
+            var registry = new RewindRegistry();
+            registry.register(gameplay);
+            if (sound != null) registry.register(sound);
+            controller = new RewindController(registry, new InMemoryKeyframeStore(), inputs, replay, interval);
+        }
+
+        /** Publish the input only after the live update completed successfully. */
+        public void record(Bk2FrameInput input) {
+            if (controller.currentFrame() < inputs.frameCount() - 1) {
+                inputs.discardAfter(controller.currentFrame());
+                controller.invalidateCourseFuture();
+            }
+            inputs.appendFrame(input);
+            controller.recordExternalStep();
+            if (controller.currentFrame() % interval == 0) {
+                inputs.discardBefore(controller.pruneHistoryToRetainFrames(retention));
+            }
+        }
+
+        public void reset() {
+            inputs.resetToFrameZero();
+            controller.resetToFrameZero();
+        }
+
+        public boolean rewind() {
+            return controller.stepBackward();
         }
     }
 

@@ -80,6 +80,8 @@ Shay Green's LGPL blip_buf remain credited separately above.
 | **ICU4J** 78.3 <br/> https://icu.unicode.org | Unicode-3.0 | Host interface message grammar, CLDR plural rules and locale negotiation |
 | **QR Code generator library** 1.8.0 (Project Nayuki) <br/> https://www.nayuki.io/page/qr-code-generator-library | MIT | The crash page's QR code of the issue form |
 | **Jackson** (`jackson-databind`, `jackson-dataformat-yaml`) <br/> https://github.com/FasterXML/jackson | Apache License 2.0 | `config.yaml`, trace metadata, and manifest parsing |
+| **Apache Commons Compress, IO and Codec** <br/> https://commons.apache.org/ | Apache License 2.0 | Read desktop cartridge archives in memory |
+| **XZ for Java** <br/> https://github.com/tukaani-project/xz-java | 0BSD | LZMA decoding for 7z cartridges |
 | **Apache Commons Lang** (`commons-lang3`) <br/> https://commons.apache.org/proper/commons-lang/ | Apache License 2.0 | General utilities |
 
 ### Test-time dependencies

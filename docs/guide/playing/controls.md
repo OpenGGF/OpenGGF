@@ -46,6 +46,21 @@ With **Sonic 3 & Knuckles**' Tails as your partner, Player 2 can fly him: jump,
 then press jump again in the air. Player 1 jumps up to Tails to hold on. Tails
 goes back to following about 10 seconds after Player 2's last input.
 
+## Cartridge Extras
+
+On desktop, open **Extras → Sonic Crackers → Choose file** and select
+the April prototype ROM, ZIP or 7z. The game uses the configured pads
+and supplies temporary keys for unbound actions.
+
+With the default keyboard layout, move with the arrows and use Enter
+for Start. Press it at the title and again on the stage card. Use
+Space, X or C to jump. Hold a jump button near your partner, aim and
+release to throw. In Level Select, X returns to the title. On a field,
+pause and press a jump button to enter the attraction.
+
+Hold Space, X and C and press Enter to reset the prototype. Esc returns
+to Extras. See [the full controls](../../architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-sonic-crackers).
+
 ## Continue screens
 
 After Game Over, a remaining continue opens the game's countdown screen. Press

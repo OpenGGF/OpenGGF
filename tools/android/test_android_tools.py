@@ -135,7 +135,9 @@ class PackagingTest(unittest.TestCase):
             another = work / "another.jar"
             with ZipFile(another, "w") as archive:
                 archive.writestr("META-INF/services/example.Plugin", "# comment\nexample.Second\nexample.First\n")
-            classpath = os.pathsep.join(map(str, [library, work / "lwjgl-1.jar", work / "netty-all.jar", another]))
+            desktop = ["lwjgl-1.jar", "netty-all.jar", "commons-compress-1.jar", "commons-codec-1.jar",
+                       "commons-io-2.jar", "xz-1.jar"]
+            classpath = os.pathsep.join(map(str, [library, *(work / name for name in desktop), another]))
             merge(classes, runtime_jars(classpath), work / "merged.jar")
             with ZipFile(work / "merged.jar") as archive:
                 self.assertTrue(all(entry.compress_type == ZIP_STORED for entry in archive.infolist()))

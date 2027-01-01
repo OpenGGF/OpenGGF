@@ -1,6 +1,6 @@
 // Compare map loads, linked movement and both side stages from power-on (#1866).
 // Input: verified raw ROM on stdin and a route. The chaotix route uses the 32X probe (#1741).
-// Record one arithmetic call at a time or use --steps to compare the complete pair from spawn.
+// Record an arithmetic call, use --steps for the pair from spawn or --screens for full cartridge runs.
 // Controller inputs only. This diagnostic neither writes RAM nor publishes a trace.
 using System;
 using System.IO;
@@ -20,17 +20,20 @@ internal static class CrackersLinkProbe
 
     private static void Main(string[] args)
     {
+        bool screens = args.Length == 2 && args[0] == "--screens";
         bool steps = args.Length == 3 && args[1] == "--steps";
         string route = args.Length == 0 ? "" : args[0];
         bool chaotix = route == "chaotix";
         bool basic = route == "techno-tower" || route == "speed-slider" || route == "opposed";
         bool extended = route == "pass" || route == "return" || route == "charge"
-            || route == "solo" || route == "climb" || route == "spikes" || route == "jump" || route == "speed-jump";
+            || route == "solo" || route == "climb" || Spikes(route) || route == "jump"
+            || Slider(route);
         bool valid = steps ? basic || extended :
             (basic || chaotix) && (args.Length == 1 || (args.Length == 2 && args[1] != "--steps"));
-        if (!valid)
+        if (!valid && !screens)
             throw new ArgumentException("Expected techno-tower, opposed, speed-slider or chaotix [new file]. " +
-                "Crackers also accepts <route> --steps <new file>, including pass, return, charge, solo, climb, spikes, jump and speed-jump.");
+                "Crackers also accepts <route> --steps <new file>, including pass, return, charge, solo, climb, spikes, spikes-pair, spikes-return, jump, speed-jump, speed-cross, speed-steep, speed-return and speed-top. " +
+                "Use --screens <checks> with the output of CrackersScreens.java.");
         byte[] rom = new BinaryReader(Console.OpenStandardInput()).ReadBytes(chaotix ? 0x300001 : 0x100001);
         string hash = Hash(rom);
         string path = args.Length == 1 ? null : args[args.Length - 1];
@@ -59,29 +62,57 @@ internal static class CrackersLinkProbe
             DeterministicEmulationRequested = true
         };
         using (var core = new GPGX(load))
-        using (var output = OpenOutput(path))
-            Observe(core, args[0], output, steps);
+        using (var output = screens ? null : OpenOutput(path))
+        {
+            if (screens) Screens(core, path);
+            else Observe(core, args[0], output, steps);
+        }
     }
 
     internal static TextWriter OpenOutput(string path) =>
         path == null ? null : new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write));
 
-    private static bool Slider(string route) => route == "speed-slider" || route == "speed-jump";
+    private static bool Spikes(string route) =>
+        route == "spikes" || route == "spikes-pair" || route == "spikes-return";
+
+    private static bool Slider(string route) =>
+        route == "speed-slider" || route == "speed-jump" || route == "speed-cross"
+        || route == "speed-steep" || route == "speed-return" || route == "speed-top";
 
     private static int EndInput(string route)
     {
+        // First update after the 64-tick clock reaches one minute.
+        if (Slider(route)) return 344 + 3841;
         switch (route)
         {
-            case "speed-slider":
-            case "speed-jump": return 344 + 3841; // First update after the 64-tick clock reaches one minute.
             case "return": return 780;
             case "spikes": return 314 + 2070; // Same approach, release both pads after the throws.
+            case "spikes-pair":
+            case "spikes-return": return 314 + 2480; // Let all three bursts expire.
             case "climb": return 314 + 2812; // First summit check.
             case "pass":
             case "charge":
             case "solo": return 1100;
             default: return 1580;
         }
+    }
+
+    // Sweep the layout in 1P. Each symbol holds one pad for 14 gameplay
+    // polls. Jump at entry to expose the unrefreshed top of the background,
+    // then use the partner to cross the wall that stops the straight run.
+    private static void CrossSlider(MutableController pad, int input)
+    {
+        const string ride = "JRRRJJRR.RJJJJJJURJJJJJRJJJAJ.A.JRJJJJAJJJRR"
+                          + "J.JJ.LRAAA.R.AAARJRJJRJRRRRJJRJJJJJAJJJRR";
+        // The first controller sample precedes the wait on the card.
+        if (input < 200) return;
+        int slot = Math.Max(0, input - 344) / 14;
+        if (slot >= ride.Length) return;
+        char key = ride[slot];
+        if (key == 'R' || key == 'J' || key == 'U') pad.Set("P1 Right", true);
+        if (key == 'L') pad.Set("P1 Left", true);
+        if (key == 'U') pad.Set("P1 Up", true);
+        if (key == 'J' || key == 'A') pad.Set("P1 A", true);
     }
 
     private static void Apply(MutableController pad, int input, string route)
@@ -95,7 +126,27 @@ internal static class CrackersLinkProbe
             if (input == 79 || input == 81 || input == 83) pad.Set("P1 Down", true);
             if (input == 92 || input == 93) pad.Set("P1 Up", true);
             if (input == 95 || input == 96 || input == 275 || input == 276) pad.Set("P1 Start", true);
-            if (input >= 115) pad.Set("P1 Right", true);
+            if (route == "speed-cross")
+            {
+                CrossSlider(pad, input);
+                return;
+            }
+            if (input < 115) return;
+            if (route == "speed-top")
+            {
+                // Both players go above the stored layout and drop back
+                // through the first row before setting off to the right.
+                int part = Math.Max(0, input - 344) / 22;
+                if (part == 0 || part == 4) pad.Set("P1 Left", true);
+                if (part <= 1) pad.Set("P1 Up", true);
+                if (part == 4) pad.Set("P1 Down", true);
+                if (part == 1 || part == 3 || part >= 5) pad.Set("P1 Right", true);
+                return;
+            }
+            // Reverse just after the left edge or stay off screen until
+            // the pair stretches far enough for a piece to wrap around.
+            int left = route == "speed-steep" ? 77 : route == "speed-return" ? 400 : 0;
+            pad.Set(left > 0 && input < 344 + left ? "P1 Left" : "P1 Right", true);
             if (route == "speed-jump" && input >= 437 && input < 481) pad.Set("P1 A", true);
             return;
         }
@@ -103,9 +154,18 @@ internal static class CrackersLinkProbe
         if (route != "solo" && input == 81) pad.Set("P1 Down", true); // 2P
         if (input == 88 || input == 245 || input == 246) pad.Set("P1 Start", true);
         if (input < 110) return;
-        if (route == "climb" || route == "spikes")
+        if (route == "climb" || Spikes(route))
         {
-            if (route == "climb" || input < 314 + 1573) Climb(pad, input - 314);
+            int run = input - 314;
+            if (route == "climb" || run < 1573) Climb(pad, run);
+            // Count displays from the start. A burst can take more than one.
+            else if (route == "spikes-pair" && run >= 1643) pad.Set("P2 Right", true);
+            else if (route == "spikes-return" && run >= 1739)
+            {
+                pad.Set("P1 Left", true);
+                pad.Set("P1 A", true);
+                pad.Set("P2 Left", true);
+            }
         }
         else if (route == "pass" && input >= 314)
         {
@@ -180,6 +240,48 @@ internal static class CrackersLinkProbe
         int hash = 1;
         foreach (int rgb in buffer) hash = unchecked(hash * 31 + (rgb & 0xFFFFFF));
         return hash;
+    }
+
+    // Compare output checksums from the independent Java runner. The only
+    // values that reach the core are the pad states, including during loads.
+    private static void Screens(GPGX core, string path)
+    {
+        var pad = new MutableController(core.ControllerDefinition);
+        var video = core.ServiceProvider.GetService<IVideoProvider>();
+        string[] names = { "Up", "Down", "Left", "Right", "B", "C", "A", "Start" };
+        var counts = new System.Collections.Generic.Dictionary<string, int[]>();
+        int frame = 0;
+        using (var input = File.OpenText(path))
+        {
+            if (input.ReadLine() != "buttons scene rgb") throw new InvalidDataException("Expected CrackersScreens output");
+            for (string line; (line = input.ReadLine()) != null; frame++)
+            {
+                string[] fields = line.Split(' ');
+                if (fields.Length != 3) throw new InvalidDataException("Malformed screen sample at " + frame);
+                int bits = UInt16.Parse(fields[0]);
+                pad.Clear();
+                for (int button = 0; button < names.Length; button++)
+                {
+                    if ((bits & (1 << button)) != 0) pad.Set("P1 " + names[button], true);
+                    if ((bits & (0x100 << button)) != 0) pad.Set("P2 " + names[button], true);
+                }
+                core.FrameAdvance(pad, true, false);
+                string scene = fields[1];
+                if (scene == "-") continue;
+                if (!counts.TryGetValue(scene, out var count)) counts[scene] = count = new int[3];
+                count[1]++;
+                if (Int32.Parse(fields[2]) == FrameHash(video)) count[0]++;
+                else if (count[2] == 0) count[2] = frame;
+            }
+        }
+        if (counts.Count == 0) throw new InvalidDataException("No screen comparisons");
+        foreach (var entry in counts)
+        {
+            int[] c = entry.Value;
+            Console.WriteLine("Crackers {0} {1}/{2}{3}", entry.Key, c[0], c[1],
+                c[0] == c[1] ? "" : " first difference at " + c[2]);
+            if (c[0] != c[1]) Environment.ExitCode = 1;
+        }
     }
 
     private static void Observe(GPGX core, string route, TextWriter output, bool steps)

@@ -1,10 +1,10 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.level.ChunkDesc;
 
 /** April prototype sensor queries. A positive floor result removes whole pixels from Y. */
-record CrackersTerrain(CrackersStage.Layer map, RomByteReader profiles) {
+record CrackersTerrain(CrackersStage.Layers layers, RomByteReader profiles) {
     enum Side {
         FLOOR(0, 1), LEFT(-1, 0), CEILING(0, -1), RIGHT(1, 0);
 
@@ -31,13 +31,9 @@ record CrackersTerrain(CrackersStage.Layer map, RomByteReader profiles) {
 
     private record Sample(int depth, int angle, boolean inverted) {}
 
-    // sub_1BF6 adds the unsigned block column to the row base. A
-    // coordinate past the right edge can still resolve within the next
-    // row. Stop only when the resulting index leaves the decoded layout.
     private ChunkDesc cell(int x, int y) {
-        int index = ((y & 0xFFFF) >> 7) * map.stride() + ((x & 0xFFFF) >> 7);
-        if (index >= map.layout().length) return null;
-        var block = map.blocks()[Byte.toUnsignedInt(map.layout()[index])];
+        var block = layers.terrainBlock(x, y);
+        if (block == null) return null;
         return block.getChunkDesc((x >> 4) & 7, (y >> 4) & 7);
     }
 
@@ -52,7 +48,7 @@ record CrackersTerrain(CrackersStage.Layer map, RomByteReader profiles) {
         if (mode.getValue() != 3 && !(allowTop && mode.getValue() == 1)) {
             return null;
         }
-        var chunk = map.chunks()[desc.getChunkIndex()];
+        var chunk = layers.foreground().chunks()[desc.getChunkIndex()];
         int shape = secondBank ? chunk.getSolidTileIndex() : chunk.getSolidTileAltIndex();
         int flips = CrackersStage.collisionFlips(desc, shape);
         boolean flipX = (flips & 0x400) != 0, flipY = (flips & 0x800) != 0;
@@ -71,7 +67,7 @@ record CrackersTerrain(CrackersStage.Layer map, RomByteReader profiles) {
     boolean ringFloor(int x, int y) {
         var desc = cell(x, y);
         if (desc == null || desc.getSecondaryCollisionMode().getValue() == 0) return false;
-        int shape = map.chunks()[desc.getChunkIndex()].getSolidTileAltIndex();
+        int shape = layers.foreground().chunks()[desc.getChunkIndex()].getSolidTileAltIndex();
         int column = (x & 15) ^ (desc.getHFlip() ? 15 : 0);
         return profiles.readU8(0x1000 + shape * 16 + column) != 16;
     }

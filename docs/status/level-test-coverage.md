@@ -24,10 +24,11 @@ flies Tails through the waiting miniboss. Each check also exercises the
 published race behaviour. The raft artwork, other player routes and rewind
 across these interactions remain open.
 
-The [Sonic Crackers preview](../architecture/validation/levels/crackers-side-stages.md)
-covers a two-player Techno Tower climb to the summit and Speed Slider
-through its timeout. A spike hit matches the pair and ring trajectories
-but changes some pictures. The far end of Speed Slider remains open.
+The [Sonic Crackers checks](../architecture/validation/levels/crackers-side-stages.md)
+cover a two-player Techno Tower summit, a solo crossing to the far end of
+Speed Slider, three edges of its map, repeated spike hits and a full circuit
+in both modes. Remaining gaps include movement beyond the decoded tables
+and some pictures during scene changes and ring scatter.
 
 `TestSonic1Gargoyle` checks both directions of fireball travel and the
 sprite flip before and after rewind reconstruction. It covers the object

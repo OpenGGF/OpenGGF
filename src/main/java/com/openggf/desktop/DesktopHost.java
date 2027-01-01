@@ -74,6 +74,7 @@ public final class DesktopHost implements PlayerPlatform {
         return new GlfwHostWindow(unusualAccess(role) ? "[UNSANDBOXED SDK] " + title : title,
                 width, height, events, mouseTouch);
     }
+    @Override public CartridgeFiles localCartridges() { return DesktopCartridgeFiles::open; }
     @Override public StorageLocations storage() { return storage; }
     @Override public HostCapabilities capabilities() {
         return mouseTouch ? new HostCapabilities(true, true, true, true, true, true, true) : HostCapabilities.DESKTOP;

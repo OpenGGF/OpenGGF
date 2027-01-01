@@ -2,6 +2,8 @@ package com.openggf.game;
 
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.i18n.UiMessages;
+import com.openggf.platform.PlatformHost;
+import com.openggf.platform.PlatformRuntime;
 import com.openggf.game.preview.TitlePreviewProvider.Image;
 import com.openggf.game.preview.TitlePreviewProvider.Sequence;
 
@@ -315,6 +317,9 @@ public class MasterTitleScreen {
     /** Engine-owned for the whole run; null for hubs built by tools and tests, which never open the guide. */
     private SetupGuideSession setupGuideSession;
     private boolean fixedLibrary;
+    private PlatformHost.CartridgeFiles cartridgeFiles;
+    private CrackersExtra cartridge;
+    private Path cartridgePath;
     private MenuSetupGuide setupGuide;
     /** Open-source licences page opened from Extras; null when closed. */
     private MenuDetailsScreen licences;
@@ -480,6 +485,7 @@ public class MasterTitleScreen {
             loadRomPreviews();
             resetRomPreviewTextureFrames();
             hubMusic = new HubMusicController(configService);
+            if (PlatformRuntime.host() != null) setCartridgeFiles(PlatformRuntime.host().localCartridges());
             openStartupChild();
 
             state = State.FADE_IN;
@@ -502,7 +508,8 @@ public class MasterTitleScreen {
 
     private void updateMenu(InputHandler inputHandler) {
         menuInput = inputHandler;
-        if (hubMusic != null) hubMusic.update(getSelectedGameId(), settingsScreen != null || helpOpen || toolsOpen
+        if (hubMusic != null) hubMusic.update(cartridge != null && cartridge.playing() ? null : getSelectedGameId(),
+                cartridge != null || settingsScreen != null || helpOpen || toolsOpen
                 || romLocator != null || onboarding != null || speedPage != null || setupGuide != null || licences != null || quitPrompt || endPrompt || supportNotice != null
                 || state != State.ACTIVE);
         finishHostedPreviews();
@@ -605,6 +612,15 @@ public class MasterTitleScreen {
             if (MenuInput.accept(inputHandler) || MenuInput.back(inputHandler) || MenuInput.up(inputHandler)
                     || MenuInput.down(inputHandler) || MenuInput.left(inputHandler) || MenuInput.right(inputHandler)) return;
             childInputPending = false;
+        }
+        if (cartridge != null) {
+            if (cartridge.update(inputHandler, pointer)) {
+                cartridgePath = cartridge.selected();
+                cartridge.close();
+                cartridge = null;
+                extrasOpen = childInputPending = true;
+            }
+            return;
         }
         if (catalogLoad != null) { updateCatalogLoad(); return; }
         if (speedPage != null) { updateSpeedPage(); return; }
@@ -863,13 +879,16 @@ public class MasterTitleScreen {
         navigation.setExtrasVisible(!extrasRows().isEmpty());
     }
 
-    /**
-     * Extras rows: the engine's and mods' entries, then the setup guide when this hub has a session, then
-     * the open-source licences when the package carries their index.
-     */
+    void setCartridgeFiles(PlatformHost.CartridgeFiles files) {
+        cartridgeFiles = fixedLibrary ? null : files;
+        navigation.setExtrasVisible(!extrasRows().isEmpty());
+    }
+
+    /** Keep the host cartridge after registered entries so their indices remain stable. */
     private List<String> extrasRows() {
-        if (setupGuideSession == null && !OpenSourceLicences.available()) return titleEntries;
+        if (cartridgeFiles == null && setupGuideSession == null && !OpenSourceLicences.available()) return titleEntries;
         List<String> rows = new ArrayList<>(titleEntries);
+        if (cartridgeFiles != null) rows.add(UiMessages.text("menu.crackers.title"));
         if (setupGuideSession != null) rows.add(UiMessages.text("menu.setup.extras.entry"));
         if (OpenSourceLicences.available()) rows.add(UiMessages.text("menu.licences.entry"));
         return rows;
@@ -878,7 +897,16 @@ public class MasterTitleScreen {
     private void openExtrasRow(int index) {
         if (index < titleEntries.size()) { openTitleEntry(index); return; }
         playConfirmSound();
-        if (setupGuideSession != null && index == titleEntries.size()) openSetupGuide(true);
+        int row = index - titleEntries.size();
+        if (cartridgeFiles != null) {
+            if (row == 0) {
+                cartridge = new CrackersExtra(configService, cartridgeFiles, menuInput, cartridgePath, viewportWidth);
+                childInputPending = true;
+                return;
+            }
+            row--;
+        }
+        if (setupGuideSession != null && row == 0) openSetupGuide(true);
         else {
             licences = new MenuDetailsScreen(OpenSourceLicences.content(), viewportWidth);
             childInputPending = true;
@@ -900,6 +928,7 @@ public class MasterTitleScreen {
     /** A disposable game can use the granted cartridges and standalone entries only. */
     public void useFixedLibrary() {
         fixedLibrary = true;
+        setCartridgeFiles(null);
     }
 
     /**
@@ -1864,6 +1893,11 @@ public class MasterTitleScreen {
     }
 
     private void drawContent() {
+        if (cartridge != null) {
+            if (cartridge.playing()) drawNativePage(() -> cartridge.drawGame(renderer, font, menuInput));
+            else cartridge.drawMenu(font, viewportWidth, menuInput);
+            return;
+        }
         if (showingScreensaver()) {
             branding.drawScreensaver(renderer, viewportWidth, idle.seconds());
             return;
@@ -2312,7 +2346,7 @@ public class MasterTitleScreen {
             return;
         }
         if (extrasOpen) {
-            drawChooser(UiMessages.text("hub.ui.extras_caps"), UiMessages.text(extrasIncludeBuiltIns || setupGuideSession != null
+            drawChooser(UiMessages.text("hub.ui.extras_caps"), UiMessages.text(extrasIncludeBuiltIns || setupGuideSession != null || cartridgeFiles != null
                     ? "hub.ui.extra_modes" : "hub.ui.modes_added_by_your_mods"), extrasRows().stream()
                     .toList(), extrasIndex, UiMessages.text("hub.ui.open_caps"));
             return;
@@ -2953,7 +2987,7 @@ public class MasterTitleScreen {
                 case SETTINGS -> restartPending() ? UiMessages.text("hub.ui.restart_openggf_to_finish_applying_saved_settings")
                         : suspended != null ? UiMessages.text("hub.ui.for_all_games_some_reach_your_paused_game")
                         : UiMessages.text("hub.ui.display_sound_controls_and_more_for_all_games");
-                case EXTRAS -> UiMessages.text(extrasIncludeBuiltIns || setupGuideSession != null
+                case EXTRAS -> UiMessages.text(extrasIncludeBuiltIns || setupGuideSession != null || cartridgeFiles != null
                         ? "hub.ui.extra_modes" : "hub.ui.extra_modes_added_by_your_mods");
                 case ADVANCED -> UiMessages.text("hub.ui.playback_browser_advanced_settings_and_tools");
                 case QUIT -> UiMessages.text("hub.ui.close_openggf");
@@ -4056,6 +4090,8 @@ public class MasterTitleScreen {
 
     /** Cleans up all GL resources. */
     public void cleanup() {
+        if (cartridge != null) cartridge.close();
+        cartridge = null;
         if (settingsScreen != null) settingsScreen.close();
         hubProgress.flush();
         cancelCatalogLoad();
@@ -4116,7 +4152,7 @@ public class MasterTitleScreen {
     }
 
     private boolean childOwnsInput() {
-        return state != State.ACTIVE || quitPrompt || childInputPending || supportNotice != null
+        return state != State.ACTIVE || quitPrompt || childInputPending || supportNotice != null || cartridge != null
                 || settingsScreen != null || launchConfigPanel != null || modManagerScreen != null
                 || playbackBrowser != null || standaloneActionOpen || extrasOpen || toolsOpen || helpOpen
                 || romLocator != null || onboarding != null || speedPage != null || setupGuide != null
@@ -4129,7 +4165,7 @@ public class MasterTitleScreen {
     }
 
     boolean acceptsContentDrop() {
-        return state == State.ACTIVE && !quitPrompt && supportNotice == null && !childInputPending
+        return state == State.ACTIVE && !quitPrompt && supportNotice == null && !childInputPending && cartridge == null
                 && romLocator == null && onboarding == null && speedPage == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null
                 && (modManagerScreen == null || modManagerScreen.acceptsDrop())
                 && playbackBrowser == null && catalogLoad == null;

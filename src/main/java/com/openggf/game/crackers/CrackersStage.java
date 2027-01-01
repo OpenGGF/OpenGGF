@@ -1,4 +1,4 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomChannel;
@@ -56,9 +56,59 @@ enum CrackersStage {
                 rom.readS16BE(offset + 16), rom.readS16BE(offset + 14));
     }
 
-    record Layers(Layer foreground, Layer background, RomByteReader collisionBanks) {}
+    record Layers(Layer foreground, Layer background, RomByteReader collisionBanks) {
+        // sub_1BF6 adds an unsigned column to the row start. A player
+        // left of X = 0 can still have a valid block several rows down.
+        private int terrainIndex(int x, int y) {
+            int column = (x & 0xFFFF) >> 7;
+            int row = (y & 0xFFFF) >> 7;
+            return (short) (row * foreground.stride + column);
+        }
 
-    record Layer(int stride, byte[] layout, int patternBase, byte[] art, Chunk[] chunks, Block[] blocks) {
+        boolean coversTerrain(int x, int y) {
+            return coversIndex(terrainIndex(x, y));
+        }
+
+        private boolean coversIndex(int index) {
+            return index >= -foreground.blocks.length * LevelConstants.BLOCK_SIZE_IN_ROM
+                    && index < foreground.stride * foreground.capacity
+                    && index < foreground.layout.length + background.chunks.length * Chunk.CHUNK_SIZE_IN_ROM;
+        }
+
+        Block terrainBlock(int x, int y) {
+            int index = terrainIndex(x, y);
+            if (index >= 0 && index < foreground.layout.length) {
+                return foreground.blocks[Byte.toUnsignedInt(foreground.layout[index])];
+            }
+            if (!coversIndex(index)) return null;
+            if (index < 0) {
+                // The layout follows the 128x128 blocks. Above the top
+                // row a signed offset can land in their descriptor words.
+                int offset = foreground.blocks.length * LevelConstants.BLOCK_SIZE_IN_ROM + index;
+                var block = foreground.blocks[offset / LevelConstants.BLOCK_SIZE_IN_ROM];
+                int cell = (offset % LevelConstants.BLOCK_SIZE_IN_ROM) / 2;
+                int side = block.getGridSide();
+                int word = block.getChunkDesc(cell % side, cell / side).get();
+                return blockFromByte(offset, word);
+            }
+            // loc_967C places the background's 16x16 pattern words directly
+            // after the foreground layout (DecEniMapLocs). Speed Slider's
+            // header allows four more rows. Sensors there pick a foreground
+            // block with one byte of the adjacent word, high byte first.
+            int offset = index - foreground.layout.length;
+            int chunkIndex = offset / Chunk.CHUNK_SIZE_IN_ROM;
+            var chunk = background.chunks[chunkIndex];
+            int word = chunk.getPatternDesc((offset >> 1) & 1, (offset >> 2) & 1).get();
+            return blockFromByte(offset, word);
+        }
+
+        private Block blockFromByte(int offset, int word) {
+            int id = (offset & 1) == 0 ? word >>> 8 : word & 0xFF;
+            return id < foreground.blocks.length ? foreground.blocks[id] : null;
+        }
+    }
+
+    record Layer(int stride, int capacity, byte[] layout, int patternBase, byte[] art, Chunk[] chunks, Block[] blocks) {
         int patternCount() {
             return art.length / Pattern.PATTERN_SIZE_IN_ROM;
         }
@@ -143,7 +193,7 @@ enum CrackersStage {
                 throw new IOException("Layout references missing block " + Byte.toUnsignedInt(cell));
             }
         }
-        return new Layer(stride, layout, patternBase, tiles, chunks, blocks);
+        return new Layer(stride, capacity, layout, patternBase, tiles, chunks, blocks);
     }
 
     private static Chunk[] decodeChunks(byte[] chunkData, RomByteReader banks, int patternBase, int patternCount)

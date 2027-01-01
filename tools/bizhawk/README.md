@@ -71,7 +71,7 @@ the action button. It records the completed update after the sprite list
 at `$8A38` or at `loc_EC20` if the stage ends. A slow update can span
 more than one display frame.
 
-The [Java comparison](../../src/main/java/com/openggf/tools/crackers/CrackersComparison.java)
+The [Java comparison](../../src/main/java/com/openggf/game/crackers/CrackersComparison.java)
 starts from the stage header. Only the controllers drive it. In solo
 mode it derives the second pad from the first and checks the delay.
 The other columns compare both centres and velocities including their
@@ -88,7 +88,7 @@ over row-major RGB. Java draws the session with the limited channel range
 for this comparison. No pictures go in the file.
 
 ```bash
-for route in techno-tower opposed jump pass return charge solo climb speed-slider speed-jump; do
+for route in techno-tower opposed jump pass return charge solo climb speed-slider speed-jump speed-cross speed-steep speed-return speed-top; do
     observations="$TASK_DIR/$route.steps"
     read_image | agent-run --cores 2 --mem 256M --est 10s -- \
         mono "$TASK_DIR/link.exe" "$route" --steps "$observations"
@@ -108,9 +108,59 @@ still fails the check, but the comparison continues to the end so the
 first bad picture and both totals are available. Updates start at zero.
 Run again with new paths to check determinism. Keep the observations local.
 
-For the separate [spike hit](../../docs/architecture/validation/levels/crackers-side-stages.md#spike-hit),
-use `spikes` in the same loop with `techno-tower --two-player`. Expect a
-non-zero exit for different pictures during the ring scatter.
+Run the [spike checks](../../docs/architecture/validation/levels/crackers-side-stages.md#spike-hit)
+separately with `techno-tower --two-player`. Use `spikes` for one hit,
+`spikes-pair` to hit both players or `spikes-return` to bring the first player
+back onto the spikes twice. Each run should match every gameplay update
+and exit with a picture difference. A long scatter can take more than
+one display per update. The recorder rejects two updates in a single
+display because it cannot give each one its own picture.
+
+### Check the whole Crackers cartridge
+
+Compile the same probe and use the same `read_image` function. The
+[Java runner](CrackersScreens.java) drives the game from power-on and
+writes just pad states, scene labels and picture checksums to a new file.
+The C# probe gives the core only the pad states. Each side loads the
+verified image independently. The schedule skips unpolled loading time
+in Java. It never reads the native core's state or adjusts the game
+according to the result.
+
+```bash
+agent-run --cores 2 --mem 160M --est 2s -- javac -proc:none \
+    -J-Djava.io.tmpdir="$TASK_DIR" -cp target/classes -d "$TASK_DIR" tools/bizhawk/CrackersScreens.java
+check_crackers_screens() {
+    local route=$1 file=$2
+    shift 2
+    read_image | agent-run --cores 2 --mem 256M --est 20s -- \
+        java -XX:ActiveProcessorCount=2 -Xmx170m -Djava.io.tmpdir="$TASK_DIR" \
+        -cp "$TASK_DIR:target/classes" CrackersScreens "$route" "$file" "$@"
+    read_image | agent-run --cores 1 --mem 256M --est 12s -- \
+        mono "$TASK_DIR/link.exe" --screens "$file"
+}
+for route in option rainbow electric pause slider-time tower-time tower-{1..5} circuit pair; do
+    check_crackers_screens "$route" "$TASK_DIR/$route.screens"
+done
+```
+
+Start with `circuit` to visit all four maps and return to the Tower.
+The `pair` run follows the same path with two players. Both pads hold
+Right in Speed Slider. The low byte in the buttons column gives the
+first pad and the high byte gives the second.
+The numbered Tower routes select each attraction from the menu.
+`option` checks the sound test display and return. The output reports
+each group of samples and the first differing display from power-on.
+A mismatch exits with an error after printing all groups.
+
+The default runs compare completed pictures, including the wait on a
+card, paused play and both result countdowns. To include partial changes
+to the card, pause window or column too, use a fresh file. The
+[extended checks](../../docs/architecture/validation/levels/crackers-side-stages.md#the-whole-cartridge)
+currently report differences on those changes.
+
+```bash
+check_crackers_screens circuit "$TASK_DIR/circuit.transitions" --with-transitions
+```
 
 ### Check the 32X link
 

@@ -111,16 +111,40 @@ public final class NativeMenuRaster {
         return compose(a,b,patterns,nativeSat,shadowHighlight,backdropColorIndex,java.util.Map.of(),java.util.Map.of());
     }
 
+    /** The fixed strip on the right and bottom replaces the foreground before sprite priority is applied. */
+    public record Window(Plane plane, int left, int top) {
+        public Window {
+            Objects.requireNonNull(plane, "window plane");
+            if (left < 0 || top < 0 || left > WIDTH || top > HEIGHT) {
+                throw new IllegalArgumentException("Window outside native menu view");
+            }
+        }
+    }
+
+    public static Picture compose(Plane a, Plane b, Pattern[] patterns, List<SpriteSatEntry> nativeSat,
+                                  boolean shadowHighlight, int backdropColorIndex, Window window) {
+        return compose(a, b, patterns, nativeSat, shadowHighlight, backdropColorIndex,
+                java.util.Map.of(), java.util.Map.of(), window);
+    }
+
     /** Pattern-local presentation colours retain the ordinary SAT and plane priority path. */
     public static Picture compose(Plane a, Plane b, Pattern[] patterns, List<SpriteSatEntry> nativeSat,
             boolean shadowHighlight, int backdropColorIndex, java.util.Map<Integer,Integer> patternBanks,
             java.util.Map<Integer,int[]> portraitPalettes) {
+        return compose(a, b, patterns, nativeSat, shadowHighlight, backdropColorIndex,
+                patternBanks, portraitPalettes, null);
+    }
+
+    private static Picture compose(Plane a, Plane b, Pattern[] patterns, List<SpriteSatEntry> nativeSat,
+            boolean shadowHighlight, int backdropColorIndex, java.util.Map<Integer,Integer> patternBanks,
+            java.util.Map<Integer,int[]> portraitPalettes, Window window) {
         Objects.requireNonNull(a, "plane A"); Objects.requireNonNull(b, "plane B");
         if (backdropColorIndex < 0 || backdropColorIndex >= 64) throw new IllegalArgumentException("Backdrop CRAM index");
         int[] sprites = spritePixels(patterns, nativeSat, patternBanks);
         int[] pixels = new int[WIDTH * HEIGHT];
         for (int y = 0; y < HEIGHT; y++) for (int x = 0; x < WIDTH; x++) {
-            int planeA = planePixel(a, patterns, x, y), planeB = planePixel(b, patterns, x, y);
+            Plane front = window != null && (x >= window.left || y >= window.top) ? window.plane : a;
+            int planeA = planePixel(front, patterns, x, y), planeB = planePixel(b, patterns, x, y);
             boolean aOpaque = (planeA & 15) != 0, bOpaque = (planeB & 15) != 0;
             boolean aHigh = (planeA & 0x80) != 0, bHigh = (planeB & 0x80) != 0;
             int background = aOpaque && (aHigh || !bHigh || !bOpaque) ? planeA

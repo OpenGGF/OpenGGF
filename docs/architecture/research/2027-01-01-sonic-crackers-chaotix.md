@@ -8,13 +8,50 @@ Both games need finer motion precision than our main games use, and
 Chaotix adds a segmented link. The evidence supports investigating them
 together. It doesn't establish a common source history with Sonic 1–3 or CD.
 
-## Play the side stages
+## Play Sonic Crackers
+
+Open **Extras → Sonic Crackers → Choose file** in the desktop launcher.
+Pick the April prototype as a raw image, ZIP or 7z. A single image and
+a small readme can share an archive. The reader checks the cartridge
+in memory. It never extracts files to the ROM directory. The launcher
+remembers the last choice until you leave the hub. Neither BizHawk nor
+32X firmware is required.
+
+**Start** skips the logo and confirms the highlighted title option.
+The first two options start Techno Tower with one or two controllers.
+When the animated card covers the screen, press Start again. In solo
+play the second character follows the first pad after 16 updates.
+
+- **Level select** starts on Rainbow Field. Right selects Electric Field.
+  Up selects a side stage in the same column, Speed Slider or Techno
+  Tower respectively. Different attraction numbers reuse the stage.
+  Some change the palette and music. B returns to the title.
+- **In a field**, press Start, then a jump button to enter the attraction.
+  While paused, the directional pad moves the pair together. Start resumes.
+- **On a side stage**, get closer than 24 pixels, hold a jump button,
+  aim and release to throw your partner. A throw upwards from below a
+  ledge can lift both characters. To charge a dash, stand still, hold
+  Down, press a jump button and release Down.
+- **Sound test** starts at $0080. Left and Right change the number by
+  one and Up and Down by sixteen. A jump button plays the selected
+  program. Try $0081 through $0086. Start returns to the title.
+
+The clock counts 64 updates per displayed second. Reaching the top with
+either character or running out of time holds the last view while the
+result music plays. The game then opens the other field. See the
+[route checks](../validation/levels/crackers-side-stages.md) and
+[remaining differences](../../status/known-discrepancies.md#sonic-crackers-preview).
+The desktop hub uses your player bindings, music volume, display colours
+and live rewind settings. Escape or the controller's Back button returns
+to Extras. Hold A, B and C when pressing Start to reset the prototype.
+
+### Play the side stages
 
 [CrackersPlay](../../../src/main/java/com/openggf/tools/crackers/CrackersPlay.java)
-opens Techno Tower with one controller. You can also start with
-`speed-slider`, add `--two-player` or use the keys below to switch during play.
-The preview and inspector accept the same April prototype image. Neither
-needs BizHawk or 32X firmware.
+also runs the game in a separate window. With no stage argument it
+starts at the logo. Supply `speed-slider` or `techno-tower` to start
+directly in the stage, optionally with `--two-player`. Add `--silent`
+to run without opening a speaker.
 
 Build once with Java 25 from the root of the checkout. These examples
 use a Unix classpath.
@@ -26,62 +63,63 @@ play_crackers() {
   java --enable-native-access=ALL-UNNAMED -cp "target/classes:$(cat target/crackers.cp)" \
     com.openggf.tools.crackers.CrackersPlay "$@"
 }
-play_crackers "/path/to/Crackers.gen"
+play_crackers "/path/to/Crackers.7z"
+play_crackers "/path/to/Crackers.gen" speed-slider --two-player
 ```
 
-You can also pipe the April prototype straight out of the archive.
-
-```sh
-7z x -so -- "/path/to/Crackers.7z" "Sonic and Crackers (Beta).gen" |
-  play_crackers - speed-slider --two-player
-```
-
-On macOS, add `-XstartOnFirstThread` after `java`.
-The preview opens its own window.
-It leaves the main launcher, saves and game selection alone.
+On macOS, add `-XstartOnFirstThread` after `java`. The window has its
+own fixed bindings and leaves the launcher and saves alone.
 
 | Key | Action |
 | --- | --- |
-| Arrows and Z | Move and jump with player one |
-| WASD and Space | Move and jump with player two in two-player mode |
-| P | Pause or resume. Changing windows also pauses play. |
+| Arrows and Z, X, C | Move and use A, B, C with player one |
+| WASD and Space, F, G | Move and use A, B, C with player two |
+| Enter | Start, including on the stage card |
+| Backspace | Hold to rewind up to a minute |
+| P | Freeze or resume the window. Changing windows also freezes play. |
 | R | Restart the stage |
 | Tab | Switch between Techno Tower and Speed Slider |
 | T | Restart with one or two controllers |
+| Home | Reset to the logo |
 | Escape | Quit |
 
-**Throw your partner.** Get closer than 24 pixels and hold the action
-button (Z or Space). Aim and release. On the way up Techno Tower, try
-throwing straight up from below a ledge. The link can lift the thrower too.
+### Sound and cartridge data
 
-**Charge a dash.** Stand still, hold Down, press the action button and
-release Down. In solo play the second character follows the first pad
-after 16 updates. Holding the first player's action button also affects
-the partner's ground speed straight away.
+The loader reads one image in memory. A ZIP or 7z can be up to 8 MiB
+with at most 128 members and 8 MiB of declared contents. The picker
+doesn't import anything into the stock games library. Raw images or a
+single member piped to the tools also work.
 
-This is a silent preview of the two side stages at 320 × 224. It skips
-the title, stage cards, overhead fields and results. The clock advances
-one displayed second every 64 updates. The preview stops when either
-player reaches the top of Techno Tower, the clock runs out, or a player
-leaves the map completely. The window title gives the reason. Press R
-to try again. The [route checks](../validation/levels/crackers-side-stages.md)
-cover a climb to the summit, both orders through the Speed Slider path
-switch and the time limit. Ring and tether animation can differ after a
-spike hit. Chaotix support is limited to inspection and comparison.
+[OptionSoundTest](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L7267-L7369) passes a command byte
+to [PlayMusic](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L4103-L4111). The active program table in the
+driver at `$51EC` has six slots, starting at command `$81`.
+[Fields](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L5547-L5576) and [Speed Slider](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L6606-L6622)
+use the first. Techno Tower uses the next four and
+[the result](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L17151-L17171) uses the last. The
+[reader](../../../src/main/java/com/openggf/game/crackers/CrackersSoundBank.java)
+uses the cartridge's program pointers, envelopes and samples.
+The sequencer uses the existing S3-family branch and tempo rules on
+its own stream. No other game ROM is needed.
+
+The disassembly also names [unused sounds](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L19023-L19058)
+at `$18000`. The driver's effect lookup at offset `$063A` points to
+`$1C000`, which has no usable table here. The game leaves those slots
+silent. The sound checks cover playback, stopping and rewind. We haven't
+compared the audio waveform against the original hardware.
 
 ## Run the check
 
 [CrackersProbe](../../../src/main/java/com/openggf/tools/crackers/CrackersProbe.java)
-accepts one raw image by path or on standard input. It reports counts and
-fingerprints, leaves the image untouched and doesn't register a playable game.
+accepts a raw image on standard input or a file by path, including
+ZIP and 7z. It reports counts and fingerprints for the April
+prototype and both Chaotix regions. Use the classpath built above.
 
 ```sh
-python3 tools/testing/maven_queue.py -Dmse=off compile
-java -cp target/classes com.openggf.tools.crackers.CrackersProbe "/path/to/Crackers.gen"
-java -cp target/classes com.openggf.tools.crackers.CrackersProbe "/path/to/Chaotix.32x"
+java -cp "target/classes:$(cat target/crackers.cp)" com.openggf.tools.crackers.CrackersProbe "/path/to/Crackers.7z"
+java -cp "target/classes:$(cat target/crackers.cp)" com.openggf.tools.crackers.CrackersProbe "/path/to/Chaotix.32x"
 ```
 
-For an archive, name the entry explicitly so only one image goes down the pipe.
+For a multi-image archive, pipe just the member you want.
 
 ```sh
 7z x -so -- "/path/to/Crackers.7z" "Sonic and Crackers (Beta).gen" |
@@ -289,7 +327,7 @@ callbacks preserved the sampled end-of-input player fields.
 
 ### Movement arithmetic
 
-The optional [Java comparison](../../../src/main/java/com/openggf/tools/crackers/CrackersMotion.java)
+The optional [Java comparison](../../../src/main/java/com/openggf/game/crackers/CrackersMotion.java)
 takes each player's arguments at `$CBC0` and checks the change in X and Y
 at `$CC5A`, before any subsequent collision adjustment. The
 [ground routine](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L13500-L13565)
@@ -328,7 +366,7 @@ This checks end-of-input state only.
 | Europe (PAL) | 1,032 | 2,701 | 0 | 19 |
 
 Both first stretches measured 105 pixels. The marker was 21 and the
-first player's pull was 168. The [Java check](../../../src/main/java/com/openggf/tools/crackers/ChaotixLink.java)
+first player's pull was 168. The [Java check](../../../src/main/java/com/openggf/game/crackers/ChaotixLink.java)
 matched the stored distance and marker for all 1,544 samples. Two
 differences from the prototype matter for a future implementation.
 
@@ -401,7 +439,7 @@ every priority case.
 
 ## What the playable check adds
 
-[CrackersSession](../../../src/main/java/com/openggf/tools/crackers/CrackersSession.java)
+[CrackersSession](../../../src/main/java/com/openggf/game/crackers/CrackersSession.java)
 starts from the two stage headers. In [`loc_89E0`](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L6685-L6706)
 the link measures the distance and sets the camera target before either
 player moves. Player one updates first. A throw can therefore move player
@@ -409,22 +447,33 @@ two again in the same update. The camera follows the earlier midpoint.
 Our usual ground physics would also lose part of the movement before
 the next collision check.
 
-The preview reuses the decoded levels, palettes, patterns and
+The game reuses the decoded levels, palettes, patterns and
 [`NativeMenuRaster`](../../../src/main/java/com/openggf/game/competition/NativeMenuRaster.java)
 for drawing. The sensors, motion, partner delay, linked player states,
-placement responses and sprite lists stay in the Crackers tool.
+placement responses and sprite lists stay in the Crackers package.
 On the straight Speed Slider run the second character changed path seven updates
 before the first. A jump reversed their order and took them up the wall at X = 8,531.
-Both runs matched the native state and picture checksums. The
-[route matrix](../validation/levels/crackers-side-stages.md) lists the
+Both runs matched the native state and picture checksums. A third run used
+the partner to get past the wall. Both centres reached X = 16,200.
+The [route matrix](../validation/levels/crackers-side-stages.md) lists the
 cases, comparison commands and known gaps.
 
 In Techno Tower the pair climbed to the [summit test](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L17123-L17151).
 Two throws and the springs took them through the tower in 2,812 updates.
 The second player reached Y = 135. Either centre with Y less than 143
 ends the run before the clock advances or the final sprite list is built.
-The preview holds those last sprite positions while applying the new
-scroll. This also matters when the window skips a draw.
+OpenGGF holds those last sprite positions while applying the new
+scroll. [The result wait](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L17151-L17171) leads to Rainbow
+Field. Finishing Speed Slider leads to Electric Field.
+
+[The field loop](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L5596-L5613) uses the same link, with
+[overhead movement](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L5870-L5971) and [separate camera and colour updates](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L5980-L6102).
+Start opens the pause window. An action button in that window
+[loads the attraction](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L5741-L5806). In Electric Field
+that also advances the Tower palette and music. The level selector
+[derives the variant from the attraction number](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L7175-L7196).
+The two side stages are the only decoded attractions. Other columns
+can reuse Electric Field, and the final column points to an empty mode.
 
 Crackers is a useful test for a separate linked-player implementation.
 The shared model already handles the map and graphics. We need the
@@ -462,12 +511,12 @@ the code. They don't measure how much of an engine we can reuse.
 
 ## What to try next
 
-Try to get both players past X = 9,603 in Speed Slider. Check new
-routes against the [map and display limits](../../status/known-discrepancies.md#sonic-crackers-preview),
-particularly where a player can leave the decoded foreground.
+The April prototype now covers the full circuit. The remaining
+[map and display limits](../../status/known-discrepancies.md#sonic-crackers-preview)
+matter most at the edge of a stage and when a spike scatters all 32 rings.
 
 For [#1741](https://github.com/OpenGGF/OpenGGF/issues/1741), check a
 second bend and a path change. Follow the [32X sprite layer](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/README.md)
 from a game object to its pixels at one of the reference frames.
 PWM and special stages need separate work.
-Neither game has a launcher entry.
+The Chaotix inspector and movement comparisons run independently of the launcher.

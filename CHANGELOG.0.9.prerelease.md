@@ -38,14 +38,18 @@ and are part of this branch too. Add entries under the matching area heading; se
   move with the player on every draw path. The picture shows whole frames while the
   Angel Island Act 2 battleship or the fire curtain is on screen, so the ship,
   its propellers and its bombs stay together.
+- [Play Sonic Crackers](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-sonic-crackers)
+  from Extras on desktop. Open your April prototype ROM, ZIP or 7z.
+  Explore both fields, climb Techno Tower and try Speed Slider solo or
+  with a second player. You can run off the left of Speed Slider or
+  jump above the map and come back. X leaves Level Select on the default
+  keyboard. Music and rewind work in the launcher and the standalone window.
 
 ## Modding and tools
 
-- [Play the two Sonic Crackers side stages](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-the-side-stages)
-  from your own April prototype ROM. Climb Techno Tower or try Speed Slider
-  with a second player or a partner who follows your controls. The standalone
-  preview is silent. You can also inspect both Knuckles' Chaotix regions
-  and compare linked movement in all three ROMs with BizHawk.
+- [Inspect](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#run-the-check)
+  Sonic Crackers and both Knuckles' Chaotix regions. Compare linked
+  movement in all three ROMs with BizHawk.
 
 - Paint several poses for a playable skin with the [Creator Kit](docs/modding/quickstarts/playable-skin.md).
   Give `ggfmod skin template` a list such as `--frame 1,2`, then use `ggfmod skin pack`

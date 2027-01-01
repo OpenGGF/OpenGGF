@@ -37,7 +37,7 @@ LICENCE_INDEX = LICENCE_ROOT + "licences.index"
 DESKTOP_ONLY_LICENCES = {LICENCE_ROOT + "LICENSES/" + name for name in (
     "FreeType-FTL.txt", "HarfBuzz-MIT.txt", "GLFW.txt", "Khronos.txt", "LWJGL-BSD-3-Clause.txt",
     "LGPL-2.0.txt", "OpenAL-Soft-ThirdParty.txt", "libffi-MIT.txt", "liburing-MIT.txt", "libpng.txt",
-    "stb.txt", "zlib.txt")}
+    "stb.txt", "zlib.txt", "Apache-Commons-Archives-NOTICE.txt")}
 # The licence of each third-party group the Android package keeps. A new dependency stops
 # packaging until its licence is reviewed here and its notices are confirmed in NOTICE.md.
 LIBRARY_LICENCES = {
@@ -74,7 +74,9 @@ def require_jackson_record_accessor_version(libraries):
 def runtime_jars(classpath):
     # LWJGL belongs to the desktop host. The standalone racing server owns
     # Netty, Bouncy Castle and SQLite. Maven supplies only runtime dependencies.
-    desktop_only = ("lwjgl-", "lwjgl.", "netty-", "bcpkix-", "bcprov-", "bcutil-", "sqlite-jdbc-")
+    # Only the desktop host offers the local cartridge archive picker.
+    desktop_only = ("lwjgl-", "lwjgl.", "netty-", "bcpkix-", "bcprov-", "bcutil-", "sqlite-jdbc-",
+                    "commons-compress-", "commons-codec-", "commons-io-", "xz-")
     for jar in sorted(map(Path, classpath.strip().split(os.pathsep))):
         if jar.suffix == ".jar" and not jar.name.startswith(desktop_only):
             yield jar

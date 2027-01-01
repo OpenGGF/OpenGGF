@@ -58,6 +58,11 @@ public final class LiveRewindInputSource implements InputSource {
                 "live");
     }
 
+    /** Record both pads for a scene that owns its input independently of the main game loop. */
+    public void appendFrame(Bk2FrameInput captured) {
+        appendFrame(captured, null);
+    }
+
     void appendFrame(Bk2FrameInput captured, LiveRewindPacingFrame pacing) {
         int frameIndex = baseFrame + size;
         append(new Bk2FrameInput(frameIndex,

@@ -1,4 +1,4 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 
@@ -14,7 +14,12 @@ record CrackersLink(CrackersMotion motion, RomByteReader tangents, LinkedCartrid
         if (dx == 0) return dy < 0 ? 0xC0 : 0x40;
         int base = dx < 0 ? 0x80 : 0;
         if (dy == 0) return base;
-        int slope = (Math.abs(dy) << 8) / Math.abs(dx);
+        // When the slope does not fit a word the tangent search sees the
+        // original numerator's low word (sub_41AA, loc_41C2). This matters
+        // when a stretched pair passes within one pixel of vertical.
+        int rise = Math.abs(dy) << 8;
+        int slope = rise / Math.abs(dx);
+        if (slope > 0xFFFF) slope = rise & 0xFFFF;
         int low = 0, high = 63;
         while (low + 1 < high) {
             int middle = (low + high) >>> 1;

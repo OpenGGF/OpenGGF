@@ -24,6 +24,21 @@ class TestNativeMenuRaster {
         assertTrue(window.shadow(0, 0));
     }
 
+    @Test void pauseStripsReplaceOnlyTheForegroundAndRespectSpritePriority() {
+        var back = new NativeMenuRaster.Plane(1, 1, new int[]{1}, 0, 0);
+        var front = new NativeMenuRaster.Plane(1, 1, new int[]{0}, 0, 0);
+        var strip = new NativeMenuRaster.Plane(1, 1, new int[]{0x8002}, 0, 0);
+        var window = new NativeMenuRaster.Window(strip, 6, 4);
+        var frame = NativeMenuRaster.compose(front, back, patterns(), List.of(sprite(3, 0, false)),
+                false, 0, window);
+        assertEquals(13, frame.colorIndex(5, 3));
+        assertEquals(14, frame.colorIndex(6, 3));
+        assertEquals(14, frame.colorIndex(5, 4));
+        var above = NativeMenuRaster.compose(front, back, patterns(), List.of(sprite(3, 0, true)),
+                false, 0, window);
+        assertEquals(13, above.colorIndex(6, 4));
+    }
+
     @Test void lowSpriteColorEOnTheFirstThreePalettesForcesNormalButColorDDoesNot() {
         for (int palette = 0; palette < 3; palette++) {
             var normal = picture(0, 1, patterns(), List.of(sprite(2, palette, false)), true);

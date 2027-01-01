@@ -10,6 +10,14 @@ import java.util.function.Consumer;
 
 /** Live process services installed before creating the engine's runtime services. */
 public interface PlatformHost {
+    /** Read a local cartridge or archive without importing it into the stock library. */
+    @FunctionalInterface
+    interface CartridgeFiles {
+        java.io.InputStream open(Path file) throws java.io.IOException;
+    }
+
+    default CartridgeFiles localCartridges() { return null; }
+
     /** Null uses the in-game browser. A native picker completes with null when dismissed. */
     default CompletableFuture<PickedModPackage> pickModPackage() { return null; }
 

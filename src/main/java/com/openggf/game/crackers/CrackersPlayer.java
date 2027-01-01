@@ -1,9 +1,9 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
-import com.openggf.tools.crackers.CrackersTerrain.Side;
+import com.openggf.game.crackers.CrackersTerrain.Side;
 
-import static com.openggf.tools.crackers.CrackersPad.*;
+import static com.openggf.game.crackers.CrackersPad.*;
 
 /**
  * One member of the April prototype pair. Keep 16.16 position and free motion
@@ -37,6 +37,7 @@ final class CrackersPlayer {
     State state = State.WALK;
     int animation, phase, frame, flips, tailPhase;
     private boolean outsideView;
+    boolean armVisible = true, bodyVisible = true;
 
     // The arm is updated just before its owner, after the current tug.
     record Arm(int x, int y, int animation, int index, int flips, int pull, int angle) {}
@@ -59,6 +60,36 @@ final class CrackersPlayer {
         if (second) tail = new TailOrigin(startX, startY, 0, 0);
     }
 
+    CrackersPlayer(CrackersPlayer source) {
+        this(source.second, 0, 0, source.motion, source.terrain, source.rom);
+        x = source.x;
+        y = source.y;
+        vx = source.vx;
+        vy = source.vy;
+        angle = source.angle;
+        speed = source.speed;
+        linkAngle = source.linkAngle;
+        pull = source.pull;
+        left = source.left;
+        grounded = source.grounded;
+        secondBank = source.secondBank;
+        highPriority = source.highPriority;
+        consumedAction = source.consumedAction;
+        health = source.health;
+        recovery = source.recovery;
+        state = source.state;
+        animation = source.animation;
+        phase = source.phase;
+        frame = source.frame;
+        flips = source.flips;
+        tailPhase = source.tailPhase;
+        outsideView = source.outsideView;
+        armVisible = source.armVisible;
+        bodyVisible = source.bodyVisible;
+        arm = source.arm;
+        tail = source.tail;
+    }
+
     int centreX() { return x >> 16; }
     int centreY() { return y >> 16; }
     int travelAngle() { return left ? angle ^ 0x80 : angle; }
@@ -68,6 +99,10 @@ final class CrackersPlayer {
     }
 
     void update(CrackersPad pad, CrackersPlayer partner, int distance) {
+        // loc_B422 / loc_B81A read the previous body flag before
+        // loc_C746 replaces it. loc_BC30 sees the new flag for the tail.
+        armVisible = bodyVisible;
+        bodyVisible = !outsideView;
         arm = armPose();
         consumedAction = false;
         switch (state) {
@@ -130,7 +165,7 @@ final class CrackersPlayer {
             // loc_BC30 runs after the body but before sub_D20A can push
             // it out of a spring and replace its velocity in the same step.
             tail = new TailOrigin(centreX(), centreY(), vx, vy);
-            if (!outsideView && (animation == 0 || animation >= 0x14 && animation <= 0x18 || animation == 0x1C)) {
+            if (bodyVisible && (animation == 0 || animation >= 0x14 && animation <= 0x18 || animation == 0x1C)) {
                 tailPhase = (tailPhase + 1) % 40;
             }
         }

@@ -303,6 +303,14 @@ These libraries use the Apache License 2.0 (`LICENSES/Apache-2.0.txt`).
 - [SnakeYAML](https://bitbucket.org/snakeyaml/snakeyaml) 2.5, copyright (c)
   2008, SnakeYAML, includes escaping utilities copyright (c) 2008 Google Inc.
 
+## Desktop cartridge archives
+
+The desktop file picker uses Apache Commons Compress 1.28.0, Commons IO
+2.20.0 and Commons Codec 1.19.0, all under the Apache License 2.0
+(`LICENSES/Apache-2.0.txt`). Their notices are collected in
+`LICENSES/Apache-Commons-Archives-NOTICE.txt`. The LZMA codecs come from
+[XZ for Java](https://github.com/tukaani-project/xz-java) 1.12 (0BSD).
+
 ## Android data packs
 
 Android builds with **Online mods** use [Bouncy Castle](https://www.bouncycastle.org/)
