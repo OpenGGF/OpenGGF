@@ -1,5 +1,10 @@
 # Level test coverage backlog
 
+The [Sonic Crackers preview](../architecture/validation/levels/crackers-side-stages.md)
+covers a two-player Techno Tower climb to the summit and Speed Slider
+through its timeout. A spike hit matches the pair and ring trajectories
+but changes some pictures. The far end of Speed Slider remains open.
+
 `TestSonic1Gargoyle` checks both directions of fireball travel and the
 sprite flip before and after rewind reconstruction. It covers the object
 shared by Labyrinth and Scrap Brain Act 3. Full routes, donor characters
