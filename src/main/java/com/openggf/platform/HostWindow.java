@@ -8,9 +8,16 @@ import java.util.function.Supplier;
 /** Window operations and events are confined to the engine thread. */
 public interface HostWindow extends AutoCloseable {
     record Size(int width, int height) { }
-    /** Insets in physical framebuffer pixels. */
-    record Insets(int left, int top, int right, int bottom) {
+    /** Non-drawable display edges in framebuffer pixels, independent of system gestures. */
+    record DisplayEdges(int left, int top, int right, int bottom) { }
+
+    /** Automatic controls and menus also leave room for navigation gestures. */
+    record Insets(int left, int top, int right, int bottom, DisplayEdges display) {
         public static final Insets NONE = new Insets(0, 0, 0, 0);
+
+        public Insets(int left, int top, int right, int bottom) {
+            this(left, top, right, bottom, new DisplayEdges(left, top, right, bottom));
+        }
     }
     /**
      * A refresh of zero is unknown. The presentation ceiling only caps Auto rendering:

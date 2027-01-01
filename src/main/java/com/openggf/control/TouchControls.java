@@ -174,6 +174,12 @@ public final class TouchControls implements GamepadStateSource {
             boolean pairStart = cornerStart && showRewind && history == startSide;
             int startLimit = pairStart ? (startSide.width() - gap) / 4 : startSide.width() / 2;
             int startRadius = cornerStart ? radius(5.5 * mm * size, startLimit, Math.min(18, heightLimit / 2)) : 0;
+            // The custom minimum can exceed the automatic gutter limit. Space the pair
+            // at its final size so editing an unrelated button cannot overlap Start and Rewind.
+            boolean customPair = play && six && pairStart && !profile.equals(TouchProfile.AUTO);
+            if (customPair) {
+                startRadius = Math.max(startRadius, TouchLayout.Screen.minimumRadius(mm));
+            }
             int rewindRadius = paired ? smallRadius : pairStart ? startRadius
                     : radius(iconRadius, history.width() / 2, heightLimit / 2);
             // Keep the left column below the score and above the lives counter.
@@ -181,8 +187,10 @@ public final class TouchControls implements GamepadStateSource {
             int pauseTop = secondary == west ? westTop : top;
             int rewindTop = history == west ? westTop : top;
             Disc pause = new Disc(secondary.x(smallRadius, 0), pauseTop + smallRadius, showPause ? smallRadius : 0);
-            Disc rewind = new Disc(history.x(rewindRadius, paired || pairStart ? 2 * rewindRadius + gap : 0),
-                    rewindTop + rewindRadius, showRewind ? rewindRadius : 0);
+            int offset = paired || pairStart ? 2 * rewindRadius + gap : 0;
+            int rewindX = customPair ? history.x(rewindRadius, 0) + (history.rightHand ? -offset : offset)
+                    : history.x(rewindRadius, offset);
+            Disc rewind = new Disc(rewindX, rewindTop + rewindRadius, showRewind ? rewindRadius : 0);
 
             int padTop = top;
             if (showPause && secondary == movement) padTop = pause.y() + pause.radius() + 2;

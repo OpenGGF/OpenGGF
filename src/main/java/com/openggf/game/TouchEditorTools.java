@@ -9,142 +9,134 @@ import com.openggf.graphics.PixelFont;
 import com.openggf.i18n.UiMessages;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.platform.TouchProfile.Button;
+import com.openggf.platform.TouchProfile.Preset;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 
 import static com.openggf.game.MenuChrome.*;
 import static com.openggf.game.TouchSettingsPanel.Action.*;
 
 /** Shared measured targets for taps, directional focus and drawing. */
 final class TouchEditorTools {
-    enum Visibility { AUTO, OPEN, CLOSED }
+    enum Visibility { AUTO, OPEN }
 
     private static final Button[] CONTROLS = Button.values();
-    private static final int MIN_WIDTH = 184;
-
-    private record Key(Action action, int x, int y, int width, int height, int row) {
+    private static final int HEIGHT = 68;
+    private static final int FULL_WIDTH = 304;
+    private static final int PITCH = 32;
+    private static final int EXIT_WIDTH = 72;
+    private record Key(Action action, int x, int y, int width, int row) {
         int center() { return x + width / 2; }
     }
 
     private final ArrayList<Key> keys = new ArrayList<>();
-    private Screen screen;
-    private Layout layout;
-    private int left, top, width, pitch;
-    private int sizeCenter;
+    private final EnumMap<Action, Layout> pictures = new EnumMap<>(Action.class);
     private Layout standard;
-    private boolean trying, hidden, buttons;
+    private int left, top, width;
+    private boolean trying, hidden;
+    private Action preset;
 
     boolean hidden() { return hidden; }
 
-    void arrange(Screen screen, Layout layout, Action tab, boolean trying, Visibility visibility,
-                 TouchControlContext mode) {
-        this.screen = screen;
-        this.layout = layout;
+    void arrange(Screen screen, Layout layout, TouchPreferences draft, Action tab, boolean trying,
+                 Visibility visibility, TouchControlContext mode) {
         this.trying = trying;
-        buttons = tab == BUTTONS;
-        width = Math.min(218, screen.right() - screen.left());
-        left = (screen.right() + screen.left() - width) / 2;
-        pitch = Math.min(30, (screen.bottom() - screen.top() - 24) / 5);
-        top = screen.top() + Math.max(0, (screen.bottom() - screen.top() - height()) / 4);
         keys.clear();
-        // An explicit Tools tap can always open the tray, even over a crowded custom layout.
-        hidden = !trying && (visibility == Visibility.CLOSED || !findSpace() && visibility == Visibility.AUTO);
+        // Keep the toolbar clear of gesture strips even when the player uses them for the pad.
+        int west = Math.max(screen.left(), (int) Math.ceil(screen.safe().left() / screen.scale()) + 2);
+        int east = Math.min(screen.right(), (int) Math.floor((screen.width() - screen.safe().right()) / screen.scale()) - 2);
+        int north = Math.max(screen.top(), (int) Math.ceil(screen.safe().top() / screen.scale()));
+        int south = Math.min(screen.bottom(), (int) Math.floor((screen.height() - screen.safe().bottom()) / screen.scale()) - 2);
+        width = Math.min(330, east - west);
+        left = (west + east - width) / 2;
+        top = north;
+        hidden = !trying && !findSpace(layout, west, east, north, south) && visibility == Visibility.AUTO;
         if (trying || hidden) {
-            // Keep an exit even with all controls moved into the middle of the screen.
-            for (int y = screen.top(); y + pitch <= screen.bottom(); y += pitch) {
-                for (int x = screen.left(); x + 72 <= screen.right(); x += 24) {
-                    if (!clear(x, y)) continue;
-                    keys.add(new Key(trying ? TRY : HIDE, x, y, 72, pitch, 0));
-                    return;
-                }
-            }
-            keys.add(new Key(trying ? TRY : HIDE, left, screen.top(), 72, pitch, 0));
+            exitKey(layout, west, east, north, south);
             return;
         }
-        row(0, null, null, HIDE, TRY);
-        row(1, MOVE, STYLE, PRESETS, BUTTONS);
+
+        row(0, MOVE, STYLE, PRESETS, BUTTONS, TRY, UNDO, CANCEL, DONE);
+        preset = null;
         if (tab == MOVE) {
             standard = screen.fit(mode, true, TouchPreferences.DEFAULT);
-            int x = left + 4, y = top + 4 + 2 * pitch;
-            int step = (width - 6) / 7;
-            keys.add(new Key(NEXT, x, y, step * 4 - 2, pitch - 2, 2));
-            keys.add(new Key(SMALLER, x + step * 4, y, step - 2, pitch - 2, 2));
-            int plus = left + width - 4 - step;
-            sizeCenter = (x + step * 5 + plus) / 2;
-            keys.add(new Key(BIGGER, plus, y, step, pitch - 2, 2));
-            y += pitch;
-            for (Action direction : new Action[]{LEFT, UP, DOWN, RIGHT}) {
-                keys.add(new Key(direction, x, y, step - 2, pitch - 2, 3));
-                x += step;
-            }
-            int split = x + step + step / 4;
-            keys.add(new Key(RESET, x, y, split - x - 2, pitch - 2, 3));
-            keys.add(new Key(RESET_ALL, split, y, left + width - split - 4, pitch - 2, 3));
+            if (width >= FULL_WIDTH) row(1, NEXT, LEFT, UP, DOWN, RIGHT, SMALLER, null, BIGGER, RESET, RESET_ALL);
+            else row(1, NEXT, LEFT, UP, DOWN, RIGHT, SMALLER, BIGGER, RESET, RESET_ALL);
         } else if (tab == STYLE) {
-            row(2, PAD, LOOK);
-            row(3, OPACITY, VIBRATION);
+            row(1, PAD, LOOK, OPACITY, VIBRATION);
         } else if (tab == BUTTONS) {
-            row(3, SINGLE, SIX, DEBUG);
+            row(1, SINGLE, SIX, DEBUG);
         } else {
-            row(2, ORIGINAL, MIRROR);
-            row(3, MOBILE, LARGE);
+            row(1, ORIGINAL, MIRROR, MOBILE, LARGE);
+            for (var option : Preset.values()) {
+                Action key = Action.valueOf(option.name());
+                var preferences = draft.preset(option);
+                pictures.put(key, screen.fit(TouchControlContext.GAMEPLAY, true, preferences));
+                if (preferences.equals(draft)) preset = key;
+            }
         }
-        row(4, UNDO, CANCEL, DONE);
     }
 
-    // A scene can have six face buttons as well as Start. Fit between all visible
-    // targets, including their tap margins, and move below the top row if needed.
-    private boolean findSpace() {
-        int fullPitch = pitch;
-        for (; pitch >= 24; pitch -= 2) {
-            for (int y = screen.top(); y + height() <= screen.bottom(); y += 3) {
-                int west = screen.left(), east = screen.right();
-                for (Button button : CONTROLS) {
-                    var d = layout.button(button);
-                    if (d == null || d.radius() == 0) continue;
-                    int reach = d.radius() + layout.hitPadding() + 3;
-                    if (d.y() + reach <= y || d.y() - reach >= y + height()) continue;
-                    if (d.x() < left + width / 2) west = Math.max(west, d.x() + reach);
-                    else east = Math.min(east, d.x() - reach);
-                }
-                if (east - west < MIN_WIDTH) continue;
-                width = Math.min(width, east - west);
-                left = Math.clamp((screen.left() + screen.right() - width) / 2, west, east - width);
-                top = y;
-                return true;
+    // Try the top first. A centre Start or a moved control may leave more room below it.
+    private boolean findSpace(Layout layout, int west, int east, int north, int south) {
+        for (int y = north; y + HEIGHT + 16 <= south; y += 2) {
+            int low = west, high = east;
+            for (Button button : CONTROLS) {
+                var d = layout.button(button);
+                if (d == null || d.radius() == 0) continue;
+                int dy = d.y() - Math.clamp(d.y(), y, y + HEIGHT);
+                int radius = d.radius() + layout.hitPadding() + 2;
+                if (Math.abs(dy) >= radius) continue;
+                int reach = (int) Math.ceil(Math.sqrt(radius * radius - dy * dy));
+                if (d.x() < (west + east) / 2) low = Math.max(low, d.x() + reach);
+                else high = Math.min(high, d.x() - reach);
             }
+            if (high - low < 274) continue;
+            width = Math.min(width, high - low);
+            left = Math.clamp((west + east - width) / 2, low, high - width);
+            top = y;
+            return true;
         }
-        pitch = fullPitch;
         return false;
     }
 
-    private boolean clear(int x, int y) {
+    private void exitKey(Layout layout, int west, int east, int north, int south) {
+        Action action = trying ? TRY : TOOLS;
+        for (int y = north; y + PITCH <= south; y += PITCH) {
+            for (int x = west; x + EXIT_WIDTH <= east; x += 12) {
+                if (!clear(layout, x, y)) continue;
+                keys.add(new Key(action, x, y, EXIT_WIDTH, 0));
+                return;
+            }
+        }
+        keys.add(new Key(action, left, top, EXIT_WIDTH, 0));
+    }
+
+    private boolean clear(Layout layout, int x, int y) {
         for (Button b : CONTROLS) {
             var d = layout.button(b);
-            if (d != null && d.radius() > 0 && Math.hypot(d.x() - Math.clamp(d.x(), x, x + 72),
-                    d.y() - Math.clamp(d.y(), y, y + pitch)) <= d.radius() + layout.hitPadding()) return false;
+            if (d != null && d.radius() > 0 && Math.hypot(d.x() - Math.clamp(d.x(), x, x + EXIT_WIDTH),
+                    d.y() - Math.clamp(d.y(), y, y + PITCH)) <= d.radius() + layout.hitPadding()) return false;
         }
         return true;
     }
 
-    private int height() { return pitch * 5 + 24; }
-
     private void row(int row, Action... actions) {
         for (int i = 0; i < actions.length; i++) {
-            int x = left + 4 + i * (width - 6) / actions.length;
-            int end = left + 4 + (i + 1) * (width - 6) / actions.length;
-            keys.add(new Key(actions[i], x, top + 4 + row * pitch + (row == 4 ? 3 : 0),
-                    end - x - 2, pitch - 2, buttons && row > 2 ? row - 1 : row));
+            int x = left + 2 + i * (width - 4) / actions.length;
+            int end = left + 2 + (i + 1) * (width - 4) / actions.length;
+            keys.add(new Key(actions[i], x, top + 2 + row * PITCH, end - x, row));
         }
     }
 
     boolean inside(double x, double y) {
-        return x >= left && x < left + width && y >= top && y < top + height();
+        return x >= left && x < left + width && y >= top && y < top + HEIGHT;
     }
 
     Action hit(double x, double y) {
         for (Key key : keys) {
-            if (x >= key.x && x < key.x + key.width && y >= key.y && y < key.y + key.height) return key.action;
+            if (x >= key.x && x < key.x + key.width && y >= key.y && y < key.y + PITCH) return key.action;
         }
         return null;
     }
@@ -168,83 +160,69 @@ final class TouchEditorTools {
     }
 
     void draw(PixelFont font, Disc target, TouchPreferences draft, TouchControlContext mode, Button selected,
-              Action tab, Action focus, boolean dragging, boolean canUndo, boolean overlap, boolean error) {
+              Action tab, Action focus, Action pressed, boolean dragging, boolean canUndo, boolean overlap, boolean error) {
         font.beginMegaBatch();
         try {
             if (!trying) {
                 disc(font, target.x(), target.y(), target.radius(), GOLD, 1, GOLD, .12f);
+                disc(font, target.x(), target.y(), target.radius() + 2, GOLD, 1, INK, 0);
             }
-            if (dragging || hidden) {
-                if (overlap) tag(font, left, screen.bottom() - 15, text("overlap"), AMBER);
-                if (dragging) return;
+            if (!dragging && !hidden && !trying) {
+                fill(font, left, top + 2, width, HEIGHT, INK, .6f);
+                fill(font, left, top, width, HEIGHT, NAVY);
+                outline(font, left, top, width, HEIGHT, EDGE, 1, 1);
             }
-            if (!hidden && !trying) {
-                fill(font, left + 2, top + 3, width, height(), INK, .65f);
-                fill(font, left, top, width, height(), NAVY);
-                outline(font, left, top, width, height(), EDGE, 1, 1);
-                fill(font, left + 1, top + 1, width - 2, pitch + 4, HEAD);
-                String title = UiMessages.text("settings.touch.title");
-                if (labelWidth(title) <= width / 2 - 8) {
-                    MenuChrome.label(font, title, left + width / 4 - labelWidth(title) / 2,
-                            top + 3 + (pitch - labelLineHeight()) / 2, WHITE);
-                } else centered(font, title, left + width / 4, top + 3 + pitch / 2, WHITE);
-                if (tab == MOVE) {
-                    int y = top + 3 + pitch * 2 + pitch / 2;
-                    int radius = standard.button(selected).radius();
-                    centered(font, percent(Math.round(100f * target.radius() / Math.max(1, radius))), sizeCenter, y, CYAN);
-                } else if (tab == BUTTONS) {
-                    centered(font, fitCompact(text("shown"), width - 8), left + width / 2, top + 3 + pitch * 2 + pitch / 2, WHITE);
+            String size = null;
+            if (!dragging && !hidden && !trying && tab == MOVE) {
+                int radius = standard.button(selected).radius();
+                size = percent(Math.round(100f * target.radius() / Math.max(1, radius)));
+            }
+            if (!dragging) {
+                for (Key key : keys) {
+                    Action action = key.action;
+                    if (action == null) {
+                        compact(font, size, key.center() - compactWidth(size) / 2,
+                                key.y + (PITCH - compactLineHeight()) / 2 + compactMetrics().above(), CYAN);
+                        continue;
+                    }
+                    boolean active = action == tab || action == preset
+                            || action == SINGLE && mode == TouchControlContext.GAMEPLAY
+                            || action == SIX && mode == TouchControlContext.SIX_BUTTON_GAMEPLAY
+                            || action == DEBUG && mode == TouchControlContext.DEBUG_GAMEPLAY;
+                    boolean disabled = action == UNDO && !canUndo;
+                    drawKey(font, key, draft, active, disabled, focus == action, pressed == action);
                 }
-                String hint = error ? UiMessages.text("settings.touch.save_error") : overlap ? text("overlap")
-                        : text(tab == MOVE ? "drag" : tab == STYLE ? "cycle" : tab == BUTTONS ? "preview" : "choose");
-                centered(font, fitCompact(hint, width - 8), left + width / 2, top + height() - 9,
-                        error || overlap ? AMBER : TEXT);
             }
-            for (Key key : keys) {
-                Action action = key.action;
-                if (action == null) continue;
-                boolean active = action == tab || action == DONE || action == TRY && trying
-                        || action == SINGLE && mode == TouchControlContext.GAMEPLAY
-                        || action == SIX && mode == TouchControlContext.SIX_BUTTON_GAMEPLAY
-                        || action == DEBUG && mode == TouchControlContext.DEBUG_GAMEPLAY;
-                boolean focused = action == focus;
-                int y = key.y + key.height / 2;
-                if (active) fill(font, key.x, key.y, key.width, key.height, action == tab ? CYAN : GOLD);
-                else if (focused) focus(font, key.x, key.y, key.width, key.height, 0);
-                else panel(font, key.x, key.y, key.width, key.height);
-                if (active && focused) outline(font, key.x + 1, key.y + 1, key.width - 2, key.height - 2, INK, 1, 1);
-                var colour = active ? GOLD_INK : action == UNDO && !canUndo ? DIM : WHITE;
-                Icon icon = switch (action) {
-                    case LEFT -> Icon.LEFT;
-                    case RIGHT -> Icon.RIGHT;
-                    case UP -> Icon.UP;
-                    case DOWN -> Icon.DOWN;
-                    default -> null;
-                };
-                if (icon != null) icon(font, icon, key.center() - 3, y - 3, colour);
-                else if (action == NEXT) {
-                    centered(font, text("control"), key.center(), y - 5, CYAN);
-                    centered(font, fitCompact(name(selected), key.width - 4), key.center(), y + 5, colour);
-                } else centered(font, fitCompact(label(action, draft), key.width - 3), key.center(), y, colour);
+            Action current = pressed != null ? pressed : focus;
+            String caption = current != null && !dragging && (pressed != null || !trying && !hidden)
+                    ? label(current, draft) : null;
+            if (overlap) caption = caption == null ? text("overlap") : text("overlap") + "  •  " + caption;
+            if (error) caption = UiMessages.text("settings.touch.save_error");
+            if (caption == null && width < FULL_WIDTH) caption = size;
+            if (caption != null) {
+                String value = fitCompact(caption, width - 8);
+                tag(font, left + (width - tagWidth(value)) / 2, top + HEIGHT + 3, value, error || overlap ? AMBER : WHITE);
             }
         } finally {
             font.endMegaBatch();
         }
     }
 
-    private static void centered(PixelFont font, String value, int center, int y, float[] colour) {
-        compact(font, value, center - compactWidth(value) / 2, y - compactLineHeight() / 2 + compactMetrics().above(), colour);
-    }
-
-    private static String name(Button control) {
-        return switch (control) {
-            case MOVEMENT -> text("move_pad");
-            case JUMP -> text("jump");
-            case PAUSE -> text("pause");
-            case REWIND -> UiMessages.text("settings.touch.rewind");
-            case START -> UiMessages.text("menu.text.start_caps");
-            default -> control.name();
-        };
+    private void drawKey(PixelFont font, Key key, TouchPreferences draft, boolean active, boolean disabled,
+                         boolean focused, boolean pressed) {
+        Action action = key.action;
+        int x = key.x + 1, y = key.y + 1, w = key.width - 2, h = PITCH - 2;
+        float[] ink = disabled ? DIM : active || action == DONE || pressed ? GOLD_INK : WHITE;
+        if (disabled) {
+            fill(font, x, y, w, h, INK);
+            icon(font, Icon.LOCK, x + w - 9, y + h - 9, DIM);
+        } else if (pressed || action == DONE || active) fill(font, x, y, w, h, active && !pressed ? CYAN : GOLD);
+        else panel(font, x, y, w, h);
+        if (active) fill(font, x + 3, y + h - 2, w - 6, 2, ink);
+        if (focused || pressed) outline(font, x + 1, y + 1, w - 2, h - 2,
+                ink == GOLD_INK ? INK : GOLD, 1, pressed ? 2 : 1);
+        TouchEditorIcons.draw(font, action, key.center(), y + h / 2 + (pressed ? 2 : 0), ink,
+                draft, pictures.get(action), trying);
     }
 
     private static String text(String key) { return UiMessages.text("settings.touch.editor." + key); }
@@ -255,7 +233,7 @@ final class TouchEditorTools {
     private String label(Action action, TouchPreferences draft) {
         return switch (action) {
             case SINGLE -> text("jump");
-            case HIDE -> text(hidden ? "show" : "hide");
+            case TOOLS -> text("show");
             case TRY -> text(trying ? "edit" : "try");
             case PAD -> text(draft.profile().fixed() ? "fixed" : "stick");
             case LOOK -> text(switch (draft.profile().look()) {
@@ -266,8 +244,6 @@ final class TouchEditorTools {
             case OPACITY -> UiMessages.text("settings.touch.editor.opacity", java.util.Map.of("value", percent(draft.opacity())));
             case VIBRATION -> text(draft.vibration() ? "vibrate" : "silent");
             case CANCEL -> UiMessages.text("settings.touch.cancel");
-            case SMALLER -> "-";
-            case BIGGER -> "+";
             default -> text(action.name().toLowerCase(java.util.Locale.ROOT));
         };
     }

@@ -6,7 +6,9 @@ import com.openggf.control.MenuInput;
 import com.openggf.control.TouchControlContext;
 import com.openggf.control.TouchControls;
 import com.openggf.control.TouchLayout.Screen;
+import com.openggf.platform.HostWindow.DisplayEdges;
 import com.openggf.platform.HostWindow.Insets;
+import com.openggf.platform.HostWindow.TouchAction;
 import com.openggf.platform.PlatformHost;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.platform.TouchProfile;
@@ -21,7 +23,6 @@ import java.util.Set;
 
 import static com.openggf.control.TouchControlContext.*;
 import static com.openggf.game.TouchSettingsPanel.Action.*;
-import com.openggf.platform.HostWindow.TouchAction;
 import static com.openggf.platform.TouchPreferences.DEFAULT;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -62,6 +63,37 @@ class TestTouchSettingsPanel {
                 assertTrue(disc.radius() >= screen.mm() * 4);
             }
         }
+    }
+
+    @Test
+    void draggingToTheBottomCornersUsesGlassBoundsOnlyForCustomPositions() {
+        var safe = new Insets(212, 90, 112, 120, new DisplayEdges(100, 0, 0, 0));
+        var screen = new Screen(3200, 1440, 314, 2571, 1440, safe, 600 / 25.4);
+        var automatic = screen.fit(GAMEPLAY, true, DEFAULT);
+        assertEquals(new Screen(3200, 1440, 314, 2571, 1440,
+                new Insets(212, 90, 112, 120), 600 / 25.4).fit(GAMEPLAY, true, DEFAULT), automatic);
+        var host = mock(PlatformHost.class);
+        when(host.touchPreferences()).thenReturn(DEFAULT);
+        var panel = new TouchSettingsPanel(host);
+        panel.surface(screen);
+        for (var button : new Button[]{Button.MOVEMENT, Button.JUMP}) {
+            var disc = automatic.button(button);
+            panel.touch(0, TouchAction.DOWN, disc.x(), disc.y());
+            panel.touch(0, TouchAction.UP, button == Button.MOVEMENT ? 0 : automatic.width(), automatic.height());
+        }
+        panel.activate(DONE);
+        var saved = ArgumentCaptor.forClass(TouchPreferences.class);
+        verify(host).saveTouchPreferences(saved.capture());
+        var layout = screen.fit(GAMEPLAY, true, saved.getValue());
+        assertEquals(screen.left(), layout.pad().x() - layout.pad().radius());
+        assertEquals(screen.right(), layout.jump().x() + layout.jump().radius());
+        assertEquals(screen.bottom(), layout.pad().y() + layout.pad().radius());
+        assertEquals(screen.bottom(), layout.jump().y() + layout.jump().radius());
+        assertTrue(screen.left() * screen.scale() > 100 && screen.left() * screen.scale() < 212);
+        assertTrue(screen.right() * screen.scale() > 3200 - 112);
+        assertTrue(screen.bottom() * screen.scale() > 1440 - 120);
+        assertFalse(screen.fit(SIX_BUTTON_GAMEPLAY, true, saved.getValue()).overlaps());
+        assertEquals(automatic.pause(), layout.pause());
     }
 
     @Test

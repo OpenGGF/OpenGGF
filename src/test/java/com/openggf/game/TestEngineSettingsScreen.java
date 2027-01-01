@@ -1197,9 +1197,10 @@ class TestEngineSettingsScreen {
             f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
             f.padPress(GLFW_GAMEPAD_BUTTON_A); // Presets
             f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
-            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
             f.padPress(GLFW_GAMEPAD_BUTTON_A); // Large controls
-            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_UP);
             f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
             f.padPress(GLFW_GAMEPAD_BUTTON_A); // Done
             verify(host).saveTouchPreferences(TouchPreferences.DEFAULT.preset(TouchProfile.Preset.LARGE));

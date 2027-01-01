@@ -1,27 +1,36 @@
-# Android touch layout editor, first review
+# Android touch layout editor
 
 The aim of [#1938](https://github.com/OpenGGF/OpenGGF/issues/1938) is to put
 every control within reach of one finger. From Settings, open **Touch
 controls**. Tap a control, drag it or use the arrows, then adjust its diameter
-with **−** and **+**. The tools move between the controls and disappear
-during a drag. If there is too little space when the finger lifts, tap
-**Tools** to reopen the panel. **Try** sends presses to a separate virtual
-pad, so even Pause and Rewind are safe to test.
-**Edit** returns to the draft. **Undo** reverses a whole drag or a preset.
-**Done** writes the draft once. Back or **Cancel** discards it.
+with **−** and **+**. The toolbar disappears during a drag. If it no longer
+fits when the finger lifts, the pencil reopens it. Tap the background to
+fold it away again. Play tests the controls on a separate virtual pad,
+so even Pause and Rewind are safe. The pencil returns to the draft.
+Undo reverses a whole drag or a preset. The tick saves once. Back from
+the editor or the cross discards the draft.
 
-**Buttons** selects a preview of Jump, ABC + XYZ or Debug. It is a separate
-tab because most players only need Jump. The other layouts are available
-before unlocking debug mode or installing a mod. The game still decides
-which buttons to use. Jump has its own position. A, B, C and Start share positions between
+The button cluster selects a preview of Jump, ABC + XYZ or Debug. Most
+players only need Jump. The other layouts are available before unlocking
+debug mode or installing a mod. The game still decides which buttons to
+use. Jump has its own position. A, B, C and Start share positions between
 six-button play and debug placement. X, Y and Z appear only with six buttons.
-On a controller, go up from the Settings tabs to Touch controls, then use the
-directions and confirm. Tap **Control** or confirm there to cycle
-through the controls, even if two targets coincide. The arrows only move
-the selected control.
+
+On a controller, go up from the Settings tabs to Touch controls, then use
+directions and confirm. The disc with an arrow cycles through controls,
+even if two targets coincide. The four arrows move the selected control.
+Pressing or focusing a symbol reveals its caption. Only the size percentage
+and any overlap or save warning stay visible.
 
 ## Choices and trade-offs
 
+- The first panel covered X and A on the tablet. Moving it aside fixed
+  that, but five rows of labels still dominated the picture on the phone.
+  Two rows of icons keep the narrowest targets at least 30 logical pixels
+  wide on the review screens. Placing **−** and **+** beside a moving
+  control would crowd its neighbours, particularly against an edge.
+  Keep them together on the toolbar. The preset icons scale the actual
+  gameplay layouts, including the chosen pad and look.
 - Keep the old automatic calculation for existing players. Read both generations
   of handedness settings and keep the original size, opacity and vibration.
   Store overrides by name in the same Android preference transaction.
@@ -48,6 +57,25 @@ the selected control.
   uses the existing wider Down sector. Pinching or holding to enter edit mode
   would exclude some of the players this is for.
 
+## Android edges
+
+Automatic controls and menus still respect system gesture insets. For
+custom positions Android reports the physical cut-out separately. The
+rectangle inside the rounded corners starts at the 45° point of the largest
+corner. Add about 1 mm for the control rim. The toolbar stays outside
+the gesture strips. In the six-button layout, allow the automatic Start
+and Rewind pair to extend into the picture if their minimum custom sizes
+would otherwise make them overlap.
+
+Android [guarantees ordinary taps outside the system windows](https://developer.android.com/reference/android/view/WindowInsets.Type#systemGestures())
+even inside the gesture strips. OpenGGF uses sticky immersive mode on
+Android 10 and [transient bars by swipe](https://developer.android.com/reference/android/view/WindowInsetsController#BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE)
+on newer devices. [An edge swipe can reveal navigation](https://developer.android.com/develop/ui/views/touch-and-input/gestures/gesturenav).
+No gesture exclusions yet. They could protect a narrow side drag from Back
+if device testing shows a conflict. They cannot override mandatory bottom
+gestures. Test taps, held steering and inward or upward drags from the
+outer rims on the phone, both with the bars hidden and after revealing them.
+
 ## Review evidence and open questions
 
 The first review set covers 2400 × 1080 at 420 dpi with 92/0/44/48 px safe
@@ -57,7 +85,10 @@ For each device the set pairs the four editors with Emerald Hill in play.
 The second set adds the Buttons tab, six buttons and debug on each preset,
 and a drag that leaves X in the middle of the picture. The Try view shows
 a simultaneous Right and Z press. These renders use headless EGL with
-simulated screen metrics.
+simulated screen metrics. The third set compares the toolbar with the
+previous panel, including a 3200 × 1440 phone at 600 dpi, system insets
+212/90/112/120 px and a 100 px left cut-out. No corner radii were supplied
+for that render.
 
 - Does the CD mobile preset put the fixed pad and Jump far enough in from the edges?
-- Can players comfortably reach Tools after moving a button into the middle?
+- Can players comfortably reach the pencil after moving a button into the middle?

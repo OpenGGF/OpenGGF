@@ -19,11 +19,12 @@ public final class TouchLayout {
                          HostWindow.Insets safe, double density) {
         public double scale() { return viewportHeight / 224.0; }
         public double mm() { return (density > 0 ? density : 160 / 25.4) / scale(); }
-        private int margin() { return Math.max(3, (int) Math.round(2 * mm())); }
-        public int left() { return (int) Math.ceil(safe.left() / scale()) + margin(); }
-        public int top() { return (int) Math.ceil(safe.top() / scale()) + margin(); }
-        public int right() { return (int) Math.floor((width - safe.right()) / scale()) - margin(); }
-        public int bottom() { return (int) Math.floor((height - safe.bottom()) / scale()) - margin(); }
+        // Only custom anchors may enter the gesture strips. Leave 1 mm at the glass.
+        private int margin() { return Math.max(2, (int) Math.ceil(mm())); }
+        public int left() { return (int) Math.ceil(safe.display().left() / scale()) + margin(); }
+        public int top() { return (int) Math.ceil(safe.display().top() / scale()) + margin(); }
+        public int right() { return (int) Math.floor((width - safe.display().right()) / scale()) - margin(); }
+        public int bottom() { return (int) Math.floor((height - safe.display().bottom()) / scale()) - margin(); }
 
         public Layout fit(TouchControlContext context, boolean rewind, TouchPreferences preferences) {
             return Layout.fit(width, height, viewportX, viewportWidth, viewportHeight,
@@ -34,9 +35,11 @@ public final class TouchLayout {
             return (int) Math.round(100 * disc.radius() / (button.radiusMm * mm()));
         }
 
+        // At least 8 mm across, twice that for the two opposing directions on the pad.
+        static int minimumRadius(double mm) { return Math.max(7, (int) Math.ceil(4 * mm)); }
+
         private int radius(Button button, int size) {
-            // At least 8 mm across, twice that for the two opposing directions on the pad.
-            int min = Math.max(7, (int) Math.ceil(4 * mm())) * (button == MOVEMENT ? 2 : 1);
+            int min = minimumRadius(mm()) * (button == MOVEMENT ? 2 : 1);
             int limit = Math.min(right() - left(), bottom() - top()) * 2 / 5;
             return Math.clamp(Math.round(button.radiusMm * mm() * size / 100), Math.min(limit, min), limit);
         }
@@ -79,7 +82,7 @@ public final class TouchLayout {
             boolean moved = profile.positions().containsKey(MOVEMENT);
             return new Layout(base.scale(), base.width(), base.height(), pad, jump, pause, history, scene,
                     moved ? left() : base.left(), moved ? right() : base.padRight(),
-                    moved ? top() : base.padTop(), bottom(), moved ? bottom() : base.padBottom(),
+                    moved ? top() : base.padTop(), moved ? bottom() : base.bottom(), moved ? bottom() : base.padBottom(),
                     Math.min(3, base.hitPadding()), profile.look(), profile.fixed(), moved, true);
         }
     }
