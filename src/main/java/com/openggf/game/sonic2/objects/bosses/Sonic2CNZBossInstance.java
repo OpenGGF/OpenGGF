@@ -205,8 +205,7 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     public Sonic2CNZBossInstance recreateForRewind(RewindRecreateContext context) {
         // The event handler owns the captured wall positions. Reuse it without
         // replaying arena entry, which would also reset the camera and music.
-        var services = context.objectServices();
-        var events = services != null && services.levelEventProvider() instanceof Sonic2LevelEventManager manager
+        var events = context.levelEventManager() instanceof Sonic2LevelEventManager manager
                 ? manager.getCnzEvents() : null;
         return new Sonic2CNZBossInstance(context.spawn(), events);
     }
