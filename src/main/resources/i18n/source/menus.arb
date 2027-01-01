@@ -1,77 +1,5 @@
 {
   "@@locale": "en",
-  "menu.crackers.title": "Sonic Crackers",
-  "@menu.crackers.title": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the original name."
-  },
-  "menu.crackers.intro": "April prototype",
-  "@menu.crackers.intro": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.choose": "Choose file",
-  "@menu.crackers.choose": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.formats": "Choose the April ROM, ZIP or 7z archive.",
-  "@menu.crackers.formats": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.play": "Play again",
-  "@menu.crackers.play": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.start": "Start and pause",
-  "@menu.crackers.start": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.action": "Jump or grab",
-  "@menu.crackers.action": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.rewind": "Hold to rewind",
-  "@menu.crackers.rewind": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.exit": "Return to Extras",
-  "@menu.crackers.exit": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.exitKeys": "Esc or gamepad View",
-  "@menu.crackers.exitKeys": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.controls": "Controls",
-  "@menu.crackers.controls": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.how": "Press Start on the stage card. Level Select opens both fields. To leave a field, pause and press a jump button.",
-  "@menu.crackers.how": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.back": "Leave level select",
-  "@menu.crackers.back": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.outside": "Outside map. Start to retry.",
-  "@menu.crackers.outside": {
-    "description": "Shown if a player leaves the decoded stage. Start is the controller button."
-  },
-  "menu.crackers.unsupported": "Empty slot",
-  "@menu.crackers.unsupported": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.failure": "Couldn’t start the prototype",
-  "@menu.crackers.failure": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.retry": "Choose a verified April cartridge image. Archives must contain a single image.",
-  "@menu.crackers.retry": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
-  "menu.crackers.error": "Error",
-  "@menu.crackers.error": {
-    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
-  },
   "menu.isolated.mods": "Mods",
   "@menu.isolated.mods": {
     "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."
@@ -1415,6 +1343,78 @@
   "menu.setup.games.unreadable": "Can't be read",
   "@menu.setup.games.unreadable": {
     "description": "First-run setup guide: status of a Sonic CD image that could not be read or uses an unsupported container (for example an older CHD)."
+  },
+  "menu.crackers.title": "Sonic Crackers",
+  "@menu.crackers.title": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the original name."
+  },
+  "menu.crackers.intro": "April prototype",
+  "@menu.crackers.intro": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.choose": "Choose file",
+  "@menu.crackers.choose": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.formats": "Choose the April ROM, ZIP or 7z archive.",
+  "@menu.crackers.formats": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.play": "Play again",
+  "@menu.crackers.play": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.start": "Start and pause",
+  "@menu.crackers.start": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.action": "Jump or grab",
+  "@menu.crackers.action": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.rewind": "Hold to rewind",
+  "@menu.crackers.rewind": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.exit": "Return to Extras",
+  "@menu.crackers.exit": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.exitKeys": "Esc or gamepad View",
+  "@menu.crackers.exitKeys": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.controls": "Controls",
+  "@menu.crackers.controls": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.how": "Press Start on the stage card. Level Select opens both fields. To leave a field, pause and press a jump button.",
+  "@menu.crackers.how": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.back": "Leave level select",
+  "@menu.crackers.back": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.outside": "Outside map. Start to retry.",
+  "@menu.crackers.outside": {
+    "description": "Shown if a player leaves the decoded stage. Start is the controller button."
+  },
+  "menu.crackers.unsupported": "Empty slot",
+  "@menu.crackers.unsupported": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.failure": "Couldn’t start the prototype",
+  "@menu.crackers.failure": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.retry": "Choose a verified April cartridge image. Archives must contain a single image.",
+  "@menu.crackers.retry": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.crackers.error": "Error",
+  "@menu.crackers.error": {
+    "description": "Sonic Crackers cartridge in Extras. Keep the text short for the 320-pixel launcher."
   },
   "menu.rom.locate_game": "LOCATE {game}",
   "@menu.rom.locate_game": {

@@ -8,8 +8,9 @@ updates. No save, emulator state or recording starts a route.
 
 The initial [side stage comparison](https://github.com/OpenGGF/OpenGGF/commit/873f3121fc9f933f0f0751bbfef7e51132efff7c)
 for [#1866](https://github.com/OpenGGF/OpenGGF/issues/1866) started at
-the stage headers. On 2027-01-01 I ran those checks again, added a
-Speed Slider crossing and compared the full cartridge from the logo.
+the stage headers. On 2027-01-01 I ran those checks again on the
+[cartridge implementation](https://github.com/OpenGGF/OpenGGF/commit/6409580bc21aa8c734b22cf99f71507224f2b310),
+added a Speed Slider crossing and compared the full cartridge from the logo.
 Both entry points still use the same level update.
 
 ## The whole cartridge
