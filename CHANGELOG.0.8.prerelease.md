@@ -16,6 +16,10 @@ under the matching area heading; see the
   and he now wobbles at a ledge instead of tumbling on the spot when he’s
   facing away from the drop. Thanks to SuperSpongy for spotting this!
 
+- Borrow Sonic from **Sonic 1** or **Sonic CD** in **Sonic 2** and he now
+  hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
+  Thanks to Ralsei peluche for spotting this!
+
 ## Mods
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.
