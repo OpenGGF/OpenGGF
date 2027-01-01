@@ -44,13 +44,9 @@ public abstract class LookHost<F extends LookFrame> {
         displays.put("3D_LOW", new Display(shared, lines));
         displays.put("3D_MEDIUM", new Display(shared, lines * 2));
         displays.put("3D_HIGH", new Display(shared, 0));
-        if (makeModern == null) {
-            modern = null;
-        } else {
-            modern = new Display(new Painter(() -> makeModern.apply(pace)), 0);
-            painters.add(modern.painter);
-            displays.put("MODERN", modern);
-        }
+        modern = new Display(new Painter(() -> makeModern.apply(pace)), 0);
+        painters.add(modern.painter);
+        displays.put("MODERN", modern);
     }
 
     private final class Display {

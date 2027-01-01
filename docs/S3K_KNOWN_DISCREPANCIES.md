@@ -1670,6 +1670,11 @@ curvature of the floor as it changes direction. Their centres can differ
 from the table positions near the horizon. The game always uses the
 same grid to decide what the player touches.
 
+[Modern](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-in-modern)
+uses the same camera as 3D. It draws its own tiles, spheres, jewellery and
+lettering, smooths the runners and adds reflections. The game still supplies
+the palettes, poses, counters and the moment each cell changes.
+
 ## Blue Sphere player projection and shadows (local correction, 2026-10-17)
 
 **Kind:** Other

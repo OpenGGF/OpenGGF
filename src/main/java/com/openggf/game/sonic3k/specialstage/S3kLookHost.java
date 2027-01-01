@@ -21,9 +21,10 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
     private final LookImages images = new LookImages();
     private final LookImage[] pictures = new LookImage[16 * 16 * 3];
     private Sonic3kSpecialStageRenderer renderer;
+    private Sonic3kSpecialStagePalette exitColours;
 
     S3kLookHost(Sonic3kSpecialStageManager stage) {
-        super(1, SCREEN_HEIGHT, S3kPlainLook::new, null);
+        super(1, SCREEN_HEIGHT, S3kPlainLook::new, S3kModernLook::new);
         this.stage = stage;
     }
 
@@ -50,12 +51,14 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
     }
 
     void rewind() {
+        exitColours = null;
         motion.reset();
     }
 
     @Override public void close(GraphicsManager graphics) {
         super.close(graphics);
         renderer = null;
+        exitColours = null;
         images.clear();
         Arrays.fill(pictures, null);
         motion.reset();
@@ -85,13 +88,22 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
         if (motion.newest() == null || motion.newest().update() != stage.pacingOwner().captureSamples()) sample();
         images.use(graphics);
         var frame = new S3kLookFrame(motion.show(now()), stage.lookPalette().firstCheckerColour());
+        frame.time = (motion.newest().update() + motion.fraction()) / 60;
+        frame.ringTurn = stage.ringTurn(motion.fraction());
+        frame.whiteSteps = stage.whiteSteps();
         cells(frame);
         renderer.peopleAndSigns(stage, images, frame);
         return frame;
     }
 
     @Override protected void colours(GraphicsManager graphics, S3kLookFrame frame) {
-        images.colours(graphics, frame, stage.lookPalette().getPalettes());
+        if (frame.whiteSteps > 0 && exitColours == null) exitColours = stage.exitColours();
+        var paint = frame.whiteSteps > 0 ? exitColours : stage.lookPalette();
+        images.colours(graphics, frame, paint.getPalettes());
+        if (frame.whiteSteps > 0 && frame.fade == S3kLookFrame.Fade.NONE) {
+            frame.fade = S3kLookFrame.Fade.TO_WHITE;
+            frame.fadeProgress = frame.whiteSteps / 21f;
+        }
     }
 
     private void cells(S3kLookFrame frame) {
@@ -117,8 +129,13 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
             LookImage image = pictures[key];
             if (image == null) pictures[key] = image = renderer.cellPicture(images, type, size, ring);
             if (image == null) continue;
+            float sparkle = 0;
+            if (type >= CELL_RING_ANIM_1 && type <= CELL_RING_ANIM_4) {
+                double age = stage.sparkleAge(index) + motion.fraction();
+                sparkle = (float) Math.clamp(age / (4 * (RING_ANIM_TIMER + 1)), 0, 1);
+            }
             frame.cells.add(new S3kLookFrame.Cell(index, type, (float) sx, (float) sy,
-                    scale(type, p.depth(), size), p.facing(), image));
+                    scale(type, p.depth(), size), p.facing(), image, (float) radius(p.depth()), sparkle));
         }
         frame.cells.sort(Comparator.comparingDouble(S3kLookFrame.Cell::facing));
     }
@@ -128,10 +145,13 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
         if (type != CELL_BLUE && type != CELL_TOUCHED && type != CELL_RED && type != CELL_BUMPER && type != CELL_SPRING) {
             return 1;
         }
+        return (float) (radius(depth) / S3kSpecialStageSides.radius(size));
+    }
+
+    static double radius(double depth) {
         // A frame lasts four depth words. Centre each drawing in its range.
         // The six smallest slots form pairs, so lose a pixel every two slots there.
         double level = Math.clamp(depth / 64 - 6.5, -1, 14.5);
-        double radius = level <= 9.5 ? 16 - level : 6.5 - (level - 9.5) * .5;
-        return (float) (radius / S3kSpecialStageSides.radius(size));
+        return level <= 9.5 ? 16 - level : 6.5 - (level - 9.5) * .5;
     }
 }

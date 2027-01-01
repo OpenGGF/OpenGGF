@@ -1,6 +1,7 @@
 // Everything that sparkles, burns or shines: 0 a star, 1 a soft glow, 2 fire, 3 rays, 4 a halo.
-#include "modern/scene.glsl"
+#include "modern/light.glsl"
 uniform sampler2D uNoise;
+uniform float uTime;
 in vec2 vDisc;
 flat in vec4 vColour;
 flat in vec3 vKind;

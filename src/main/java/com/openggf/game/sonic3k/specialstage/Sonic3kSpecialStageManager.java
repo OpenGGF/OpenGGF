@@ -497,6 +497,33 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         return superEmeraldMode || currentStage >= 8 || Sonic3kCartridgePolicy.isStandaloneSk(cartridge);
     }
 
+    private void loadPalette(Sonic3kSpecialStagePalette target, boolean skBank) throws IOException {
+        // loc_86A2 (sonic3k.asm:10938-10942) applies the same bank decision to the palette.
+        boolean skPalettes = skBank;
+        int paletteIndex = currentStage & 7;
+        if (blueSpheresStage != null) {
+            // loc_8798: Blue_spheres_current_stage+2 bits 0-2 pick the palette
+            // and bit 3 the +$130 S&K copy.
+            skPalettes = blueSpheresStage.skPalette();
+            paletteIndex = blueSpheresStage.paletteIndex();
+        }
+        target.initialize(dataLoader, paletteIndex,
+                playerCharacter == PlayerCharacter.KNUCKLES, skPalettes);
+    }
+
+    /** The exit loop whitens the live palette in place. Modern needs the colours before that fade,
+     * even if the display was first opened or a rewind restored in the middle of it. */
+    Sonic3kSpecialStagePalette exitColours() {
+        var source = new Sonic3kSpecialStagePalette();
+        try {
+            loadPalette(source, usesSkLayoutBank(GameServices.rom().getRom()));
+            if (emeraldCollected) source.applyEmeraldPalette(dataLoader.getEmeraldPalette(), emeraldColour());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return source;
+    }
+
     /**
      * Load all ROM data: layouts, art, palettes, perspective maps.
      * Caches decompressed patterns into the graphics atlas.
@@ -754,17 +781,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         // Scalars are used by the 3D projection system
 
         // Load and apply palettes to the graphics manager
-        // loc_86A2 (sonic3k.asm:10938-10942) applies the same bank decision to the palette.
-        boolean skPalettes = skBank;
-        int paletteIndex = currentStage & 7;
-        if (blueSpheresStage != null) {
-            // loc_8798: Blue_spheres_current_stage+2 bits 0-2 pick the palette
-            // and bit 3 the +$130 S&K copy.
-            skPalettes = blueSpheresStage.skPalette();
-            paletteIndex = blueSpheresStage.paletteIndex();
-        }
-        palette.initialize(dataLoader, paletteIndex,
-                playerCharacter == PlayerCharacter.KNUCKLES, skPalettes);
+        loadPalette(palette, skBank);
         // The palette reaches the shared lines only once the entry
         // Pal_FadeToWhite has elapsed: the ROM loads it inside the masked-
         // interrupt boot (sub_9D5E, sonic3k.asm:12730), after the fade over
@@ -1388,13 +1405,16 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
      * {@code Current_special_stage}, or by {@code Blue_spheres_current_stage+2}
      * when {@code Blue_spheres_stage_flag} is set.
      */
+    private int emeraldColour() {
+        return blueSpheresStage != null ? blueSpheresStage.emeraldPaletteIndex() : currentStage;
+    }
+
     private void applyEmeraldPalette() {
         if (palette == null || dataLoader == null) {
             return;
         }
-        int index = blueSpheresStage != null ? blueSpheresStage.emeraldPaletteIndex() : currentStage;
         try {
-            palette.applyEmeraldPalette(dataLoader.getEmeraldPalette(), index);
+            palette.applyEmeraldPalette(dataLoader.getEmeraldPalette(), emeraldColour());
         } catch (IOException e) {
             throw new IllegalStateException("Unable to read the special-stage emerald palette", e);
         }
@@ -1836,6 +1856,21 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
 
     public int getFrameCounter() {
         return frameCounter;
+    }
+
+    /** loc_852E (sonic3k.asm:10804-10829) calls Pal_ToWhite on passes 1, 4, 7 and so on. */
+    int whiteSteps() {
+        return exitSpinStarted ? (60 - exitWaitFramesRemaining + 2) / 3 : 0;
+    }
+
+    /** Animate_SSRings (sonic3k.asm:12759-12767) holds each of three poses for eight updates.
+     * Put the exact pose in the middle of that exposure. */
+    double ringTurn(double fraction) {
+        return (ringAnimFrame + (3.5 - ringAnimTimer + fraction) / 8) * Math.PI / 3;
+    }
+
+    int sparkleAge(int cell) {
+        return collisionQueue.sparkleAge(cell);
     }
 
     public int getRingAnimFrame() {

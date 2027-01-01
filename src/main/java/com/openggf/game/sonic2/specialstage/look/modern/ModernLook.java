@@ -9,8 +9,13 @@ import com.openggf.game.specialstage.look.LookPace;
 import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.game.specialstage.look.StageLook;
+import com.openggf.game.specialstage.look.modern.Actors;
+import com.openggf.game.specialstage.look.modern.Copies;
+import com.openggf.game.specialstage.look.modern.Emerald;
+import com.openggf.game.specialstage.look.modern.Floats;
+import com.openggf.game.specialstage.look.modern.Glow;
+import com.openggf.game.specialstage.look.modern.Jewels;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Queue;
 
@@ -28,7 +33,7 @@ import static com.openggf.platform.gl.GL.*;
  * then makes the glow around it.</p>
  */
 public final class ModernLook implements StageLook<HalfpipeFrame> {
-    private static final double RING = 0.085, WIRE = 0.22, BOMB = 0.098, GEM = 0.088;
+    private static final double RING = 0.085, BOMB = 0.098, GEM = 0.088;
     /** How fast a ring turns, in radians a second, how far each one is ahead of the last, and how far it is tipped. */
     private static final double SPIN = 3.8, APART = 0.65, TIPPED = 0.12;
     /**
@@ -38,7 +43,7 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
     private static final double RINGED = 9.68, BEZEL = 0.205;
     /** How far the camera leans into a full bend, in radians. */
     private static final double LEAN = Math.toRadians(1.8);
-    private static final double[] NIGHT = {0, 0, 0}, WHITE = {1, 1, 1};
+    private static final double[] NIGHT = {0, 0, 0};
     /** The most a runner's lowest pixel is ever above the pipe, in 224-high pixels. */
     private static final double STEP = 6;
 
@@ -46,11 +51,9 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
     private Track track;
     private Sky sky;
     private Brush mark, ring, bomb, gem, streak, glint;
-    private LookKit.Program glow, spread, finish;
+    private Glow glow;
     private LookKit.Mesh gemMesh;
     private Copies marks, rings, bombs, streaks, glints;
-    private LookKit.Canvas canvas;
-    private final LookKit.Canvas[] small = new LookKit.Canvas[4];
     private Actors actors;
     private Signs signs;
 
@@ -59,7 +62,7 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
     private final HalfpipeTrack.Pose pose = new HalfpipeTrack.Pose();
     private final double[] point = new double[3], scratch = new double[3];
     /** The emerald's colours in this stage, dark to light, as light. */
-    private final double[][] stone = new double[4][3];
+    private final Emerald stone = new Emerald();
     private HalfpipeFrame frame;
     /** The screen, and the scene's own picture, which a slower device draws smaller. */
     private LookTarget whole, target;
@@ -96,42 +99,32 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
         gem = scene.brush("gem", "gem");
         streak = scene.brush("streak", "streak");
         glint = scene.brush("glint", "glint");
-        scene.program("common/fullscreen.vert", "modern/glow.frag", made -> glow = made);
-        scene.program("common/fullscreen.vert", "modern/spread.frag", made -> spread = made);
-        scene.program("common/fullscreen.vert", "modern/finish.frag", made -> finish = made);
+        glow = new Glow(scene, detail.samples);
         // Each has room for about twice as many as the seven stages ever show at once.
         scene.making.add(() -> {
-            gemMesh = new LookKit.Mesh(3, 3, 3).vertices(Shapes.gem());
+            gemMesh = Jewels.emerald();
             marks = new Copies(new int[] {2}, Shapes.patch(12, 4), new int[] {4, 4, 2}, 80);
             streaks = new Copies(new int[0], new float[0], new int[] {4, 1}, 40);
             glints = new Copies(new int[0], new float[0], new int[] {4, 4, 4, 1}, 80);
         });
-        scene.making.add(() -> rings = new Copies(new int[] {3, 3}, Shapes.ring(36, 12, WIRE), new int[] {4, 3}, 48));
+        scene.making.add(() -> rings = Jewels.rings(48));
         scene.making.add(() -> bombs = new Copies(new int[] {4, 3}, Shapes.bomb(24, 14), new int[] {4, 4}, 48));
-        canvas = new LookKit.Canvas(detail.samples);
-        for (int i = 0; i < small.length; i++) small[i] = new LookKit.Canvas(1);
         scene.rehearse(true, ring, () -> rings.rehearse(GL_TRIANGLE_STRIP));
         scene.rehearse(true, bomb, () -> bombs.rehearse(GL_TRIANGLES));
         scene.rehearse(true, gem, () -> gemMesh.draw(GL_TRIANGLES));
         scene.rehearse(false, mark, () -> marks.rehearse(GL_TRIANGLE_STRIP));
         scene.rehearse(false, streak, () -> streaks.rehearse(GL_TRIANGLE_STRIP));
         scene.rehearse(false, glint, () -> glints.rehearse(GL_TRIANGLE_STRIP));
-        scene.rehearse(true, () -> {
-            for (LookKit.Program each : List.of(glow, spread, finish)) {
-                each.use();
-                scene.screen.draw();
-            }
-        });
     }
 
     @Override public void draw(HalfpipeFrame newFrame, LookTarget newTarget) {
         frame = newFrame;
         whole = newTarget;
-        target = scaled(whole);
+        target = pace.scaled(whole);
         double[] right = frame.camera.right.clone(), up = frame.camera.up.clone();
         try {
             leanIntoTheBend(right, up);
-            if (pace.timing()) drawTimed();
+            if (pace.timing()) scene.time(pace, target, this::draw);
             else draw();
         } finally {
             System.arraycopy(right, 0, frame.camera.right, 0, 3);
@@ -139,21 +132,6 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
             frame = null;
             whole = target = null;
         }
-    }
-
-    /** The scene has fewer lines on a device that is too slow for all of them. Counters and messages keep the screen's own. */
-    private LookTarget scaled(LookTarget to) {
-        int lines = pace.lines(to.width, to.height);
-        if (lines == to.height) return to;
-        return new LookTarget(to.framebuffer, 0, 0, Math.round((float) to.width * lines / to.height), lines, to.logicalWidth, to.trackLines, to.pixelAspect);
-    }
-
-    private void drawTimed() {
-        glFinish();
-        long begun = System.nanoTime();
-        draw();
-        glFinish();
-        pace.took((System.nanoTime() - begun) / 1e9, (double) target.width * target.height);
     }
 
     /** Only the camera rolls, and only for this look: the frame gets its own back afterwards. */
@@ -177,9 +155,7 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
         paintActors();
         sky.prepare(lean);
 
-        canvas.begin(target.width, target.height);
-        glClearColor(0, 0, 0, 0);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glow.begin(target);
         glEnable(GL_DEPTH_TEST);
         glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
         scene.solid();
@@ -200,11 +176,7 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
         drawItems(false);
         drawAir();
         drawOverlay();
-        int picture = canvas.finish();
-        int halo = detail.glow ? bloom(picture) : 0;
-        LookKit.begin(whole);
-        finish.use().texture("uPicture", 0, picture).texture("uBloom", 1, halo).fade(frame);
-        scene.screen.draw();
+        glow.finish(frame, target, whole, detail.glow);
         signs.draw(frame, whole, scene.widen);
     }
 
@@ -281,7 +253,7 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
         if (round) {
             ringTheLamps(behindPlayers);
             drawRings();
-        } else if (list.count > 0) {
+        } else if (!list.empty()) {
             scene.use(bomb);
             bombs.of(list).draw(GL_TRIANGLES);
         }
@@ -303,31 +275,13 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
     }
 
     private void drawRings() {
-        if (list.count == 0) return;
+        if (list.empty()) return;
         scene.use(ring);
         rings.of(list).draw(GL_TRIANGLE_STRIP);
     }
 
-    /** The emerald is whatever colour the ROM paints it in this stage. Returns the one that stands for it. */
     private double[] colourOf(HalfpipeFrame.Item item) {
-        for (int i = 0; i < 4; i++) Arrays.fill(stone[i], 0.05 + i * 0.3);
-        if (item.sprite == null) return stone[1];
-        int[] entries = actors.entries(item.sprite.image);
-        double[][] tones = new double[entries.length][];
-        for (int n = 0; n < entries.length; n++) {
-            int entry = entries[n], to = n;
-            float[] from = entry < 64 ? frame.plainPalette : frame.palette;
-            double r = from[entry * 3], g = from[entry * 3 + 1], b = from[entry * 3 + 2];
-            double[] tone = {r * r, g * g, b * b};
-            for (; to > 0 && bright(tones[to - 1]) > bright(tone); to--) tones[to] = tones[to - 1];
-            tones[to] = tone;
-        }
-        for (int i = 0; i < 4 && tones.length > 0; i++) System.arraycopy(tones[i * (tones.length - 1) / 3], 0, stone[i], 0, 3);
-        return stone[1];
-    }
-
-    private static double bright(double[] c) {
-        return c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+        return stone.colour(frame, item.sprite == null ? null : actors.entries(item.sprite.image));
     }
 
     /** Puts the emerald's middle, from the eye, into {@link #point} and returns its radius. */
@@ -350,31 +304,15 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
             double[] pale = {0.4 + 0.6 * colour[0], 0.4 + 0.6 * colour[1], 0.4 + 0.6 * colour[2]};
             effects.glint(Effects.RAYS, point, 0, 0, reach, reach, 0, 0, pale, 0.55 * won * room, 0);
         }
-        for (int i = 0; i < 4; i++) {
-            // Each facet flares in its own slow time.
-            double beat = frame.time * (0.55 + 0.1 * i) + i * 0.37, life = beat - Math.floor(beat), a = Effects.random((long) Math.floor(beat), i) * 2 * Math.PI;
-            double shine = Math.sin(life * Math.PI), out = size * (0.45 + 0.5 * Effects.random((long) Math.floor(beat), i + 9)) * (1 + 1.6 * won * life);
-            effects.glint(Effects.STAR, point, Math.cos(a) * out, Math.sin(a) * out, size * 0.42 * shine * shine, size * 0.52 * shine * shine, 0, 0, WHITE, 1, 0);
-        }
+        effects.facets(frame.time, point, size, won);
     }
 
     private void drawGem(HalfpipeFrame.Item item) {
         HalfpipeCamera c = frame.camera;
-        double yaw = 0.42 * Math.sin(frame.time * 1.7), tip = 0.16 + 0.10 * Math.sin(frame.time * 1.1);
-        double[] r = new double[3], u = new double[3], f = new double[3];
-        for (int i = 0; i < 3; i++) {
-            double front = -c.forward[i] * Math.cos(yaw) + c.right[i] * Math.sin(yaw);
-            r[i] = c.right[i] * Math.cos(yaw) + c.forward[i] * Math.sin(yaw);
-            f[i] = front * Math.cos(tip) + c.up[i] * Math.sin(tip);
-            u[i] = c.up[i] * Math.cos(tip) - front * Math.sin(tip);
-        }
         colourOf(item);
         double size = placeGem(item);
         LookKit.Program program = scene.use(gem);
-        for (int i = 0; i < 4; i++) program.set("uTone" + i, (float) stone[i][0], (float) stone[i][1], (float) stone[i][2]);
-        program.set("uGemPlace", (float) point[0], (float) point[1], (float) point[2], (float) size)
-                .set("uGemRight", (float) r[0], (float) r[1], (float) r[2]).set("uGemUp", (float) u[0], (float) u[1], (float) u[2])
-                .set("uGemFront", (float) f[0], (float) f[1], (float) f[2]);
+        stone.place(program, frame.time, point, size, c.right, c.up, c.forward);
         gemMesh.draw(GL_TRIANGLES);
     }
 
@@ -393,7 +331,7 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
     }
 
     private void paintActors() {
-        actors.begin(frame, target, whole.height);
+        actors.begin(frame, target, whole.height, PIPE[0]);
         for (HalfpipeFrame.Player p : frame.players) {
             actors.want(p.body, Actors.Manner.FIGURE);
             actors.want(p.tails, Actors.Manner.FIGURE);
@@ -450,7 +388,7 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
     }
 
     private void drawGlints(Floats some) {
-        if (some.count == 0) return;
+        if (some.empty()) return;
         scene.clear();
         scene.use(glint);
         glints.of(some).draw(GL_TRIANGLE_STRIP);
@@ -487,44 +425,13 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
         list.add(point[0] * away, point[1] * away, point[2] * away, RING, turn, TIPPED, 0.05);
     }
 
-    // The glow
-
-    private int bloom(int picture) {
-        int w = target.width, h = target.height, from = picture;
-        int[] textures = new int[small.length];
-        glow.use();
-        for (int i = 0; i < small.length; i++) {
-            int nw = Math.max(1, i == 0 ? w / 4 : w / 2), nh = Math.max(1, i == 0 ? h / 4 : h / 2);
-            small[i].begin(nw, nh);
-            glow.texture("uPicture", 0, from).set("uStep", 1f / w, 1f / h, i == 0 ? 1 : 0, 1);
-            scene.screen.draw();
-            from = textures[i] = small[i].finish();
-            w = nw;
-            h = nh;
-        }
-        glEnable(GL_BLEND);
-        glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ONE);
-        spread.use();
-        for (int i = small.length - 2; i >= 0; i--) {
-            spread.texture("uPicture", 0, textures[i + 1]).set("uStep", 0.5f / w, 0.5f / h, 0, 0.8f);
-            w = Math.max(1, target.width / 4 >> i);
-            h = Math.max(1, target.height / 4 >> i);
-            small[i].begin(w, h);
-            scene.screen.draw();
-        }
-        glDisable(GL_BLEND);
-        return textures[0];
-    }
-
     @Override public void close() {
         scene.close();
         track.close();
         sky.close();
-        for (LookKit.Program each : List.of(glow, spread, finish)) each.close();
+        glow.close();
         gemMesh.close();
         for (Copies each : List.of(marks, rings, bombs, streaks, glints)) each.close();
-        for (LookKit.Canvas each : small) each.close();
-        canvas.close();
         actors.close();
         signs.close();
     }

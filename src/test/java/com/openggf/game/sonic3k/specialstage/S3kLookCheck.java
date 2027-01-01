@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.specialstage;
 
 import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookPace;
 import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.tools.PresentationOffscreenTestContext;
@@ -46,7 +47,7 @@ final class S3kLookCheck {
                             frame.people.add(new LookSprite(1, LookSprite.Role.SONIC, tile, 160, 160, row, '\0', 0));
                             var dot = new LookImage(2 + row, 16, 16, 8, 8, stripes);
                             frame.cells.add(new S3kLookFrame.Cell(0, 2, row * 5 + .35f, 40,
-                                    .73f + .007f * row, row > 24 ? 0 : S3kSpecialStageBall.DOWN, dot));
+                                    .73f + .007f * row, row > 24 ? 0 : S3kSpecialStageBall.DOWN, dot, 8, 0));
                         }
                         String what = width + " columns, " + lines + " lines, picture " + row;
                         byte[] seen = check.draw(what, frame, target, row % 7 == 0);
@@ -57,15 +58,73 @@ final class S3kLookCheck {
                 }
             }
         }
+        modern(stars, tile);
+    }
+
+    /** A blue sphere outside the original picture turns red on the very next picture. */
+    private static void modern(LookImage stars, LookImage tile) throws Exception {
+        var pace = new LookPace();
+        // Like the larger planet, this mark occupies the corners of four tiles.
+        for (int y = 26; y < 38; y++) Arrays.fill(stars.pixels, y * stars.width + 130, y * stars.width + 142, (byte) 41);
+        try (var check = new StageLookCheck<>("Modern", () -> new S3kModernLook(pace), stars, true)) {
+            for (int width : new int[]{400, 800}) {
+                var target = new LookTarget(0, 0, 0, width, 224, width, 0, 1);
+                var view = new S3kLookMotion.View(100, 0, 0, 36, 17, 145, 165, 0, 0);
+                var frame = new S3kLookFrame(view, 56);
+                frame.plainPalette[56 * 3 + 1] = frame.plainPalette[60 * 3] = 1;
+                Arrays.fill(frame.plainPalette, 41 * 3, 43 * 3, 1);
+                frame.palette[65 * 3 + 1] = 1;
+                frame.people.add(new LookSprite(1, LookSprite.Role.SONIC, tile, 160, 145, 0, '\0', 0));
+                frame.overlay.add(new LookSprite(2, LookSprite.Role.BANNER, tile, 160, 104, 0, '\0', 0));
+                frame.overlay.add(new LookSprite(3, LookSprite.Role.HUD, tile, 72, 8, 0, '\0', 0));
+                frame.overlay.add(new LookSprite(4, LookSprite.Role.NUMBER, tile, 16, 8, 123, '\0', 0));
+                for (int type : new int[]{2, 1}) {
+                    frame.cells.clear();
+                    float x = 160 - width / 2f + 26;
+                    for (int kind : new int[]{type, 3, 4, 5, 6, 13}) {
+                        frame.cells.add(new S3kLookFrame.Cell(kind, kind, x, 132, 1, 2380, tile, 14, 0.2f));
+                        x += 48;
+                    }
+                    byte[] seen = check.draw("Modern " + width + " cell " + type, frame, target, true);
+                    // Centre at (136,32), scrolled 4 * 36 columns right and 17 lines up.
+                    int planet = 4 * ((223 - 14) * width + width / 2 + 119);
+                    if ((seen[planet] & 255) < 90) throw new AssertionError("Planet split at a tile boundary");
+                    int at = 4 * ((223 - 132) * width + 26);
+                    int red = seen[at] & 255, blue = seen[at + 2] & 255;
+                    if ((type == 2 ? blue - red : red - blue) < 80) {
+                        throw new AssertionError("Wrong sphere at left edge, cell " + type + ", red " + red + " blue " + blue);
+                    }
+                    if (width == 800 && type == 1) checkCounter(check, pace, frame, target, seen);
+                }
+            }
+        }
+    }
+
+    /** Give the scene half the pixels. The digits and icon inside the opaque panel should be unchanged. */
+    private static void checkCounter(StageLookCheck<S3kLookFrame> check, LookPace pace, S3kLookFrame frame,
+                                     LookTarget target, byte[] full) throws Exception {
+        for (int i = 1; i <= 8; i++) pace.picture(i / 30.0);
+        while (pace.timing()) {
+            var size = pace.scaled(target);
+            pace.took(size.height == target.height ? 0.020 : 0.011, size.width * size.height);
+        }
+        byte[] reduced = check.draw("Modern on a slow device", frame, target, true);
+        if (Arrays.equals(full, reduced)) throw new AssertionError("Scene did not shrink");
+        for (int y = 13; y <= 27; y++) {
+            int at = 4 * ((223 - y) * target.width + 266);
+            if (!Arrays.equals(full, at, at + 64 * 4, reduced, at, at + 64 * 4)) {
+                throw new AssertionError("The counter went through the resize filter");
+            }
+        }
     }
 
     /** The bottom of a sprite must not appear all at once as its centre crosses the horizon. */
     private static void checkCrest(StageLookCheck<S3kLookFrame> check, S3kLookFrame frame,
                                    LookImage tile, LookTarget target) throws Exception {
         double crest = S3kSpecialStageBall.RADIUS;
-        frame.cells.add(new S3kLookFrame.Cell(0, 2, 160, 26, 1, crest - .001, tile));
+        frame.cells.add(new S3kLookFrame.Cell(0, 2, 160, 26, 1, crest - .001, tile, 8, 0));
         byte[] far = check.draw("Just behind the horizon", frame, target, true);
-        frame.cells.set(0, new S3kLookFrame.Cell(0, 2, 160, 26, 1, crest + .001, tile));
+        frame.cells.set(0, new S3kLookFrame.Cell(0, 2, 160, 26, 1, crest + .001, tile, 8, 0));
         byte[] near = check.draw("Just over the horizon", frame, target, true);
         if (!Arrays.equals(far, near)) throw new AssertionError("A sprite popped up at the horizon");
     }

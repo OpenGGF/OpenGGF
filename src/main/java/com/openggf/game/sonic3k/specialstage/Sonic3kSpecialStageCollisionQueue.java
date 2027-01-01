@@ -135,6 +135,16 @@ public class Sonic3kSpecialStageCollisionQueue {
         }
     }
 
+    /** Touch_SSSprites_Ring (sonic3k.asm:12820-12829) has already written the current drawing. */
+    int sparkleAge(int cell) {
+        for (int i = 0; i < types.length; i++) {
+            if (types[i] == RESPONSE_RING && gridIndices[i] == cell) {
+                return (frames[i] - 1) * (RING_ANIM_TIMER + 1) + RING_ANIM_TIMER - timers[i];
+            }
+        }
+        return 0;
+    }
+
     /**
      * Update a ring collection animation entry.
      * ROM: Touch_SSSprites_Ring (sonic3k.asm:12820)

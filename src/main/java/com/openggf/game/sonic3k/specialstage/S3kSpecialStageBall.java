@@ -21,6 +21,9 @@ final class S3kSpecialStageBall {
     static final double PITCH = Math.sqrt(0.5);
     static final double TANGENT_SQUARED = DOWN * DOWN + AHEAD * AHEAD - RADIUS * RADIUS;
 
+    // Change in the normal's projection half a cell either side of the horizon.
+    static final double HALF_CELL = Math.sqrt(TANGENT_SQUARED) * Math.sin(CELL / 2);
+
     private final double cos, sin, roll;
     private final boolean turning, mirror;
 
@@ -70,7 +73,7 @@ final class S3kSpecialStageBall {
      * The ROM measures latitude across the screen, so north and south use a different
      * pole from east and west. Blend the two unit vectors' squared components while
      * turning. Their squares still add to one, and there is no seam at a quarter turn.
-     * The fragment shader in spheres/ball.frag solves these equations in reverse.
+     * The shared functions in spheres/surface.glsl solve these equations in reverse.
      */
     Projection cell(double east, double north) {
         double u = east * CELL, v = north * CELL;

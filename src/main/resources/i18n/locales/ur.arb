@@ -27919,10 +27919,10 @@
       "reviewed": false
     }
   },
-  "settings.key.s3k_special_stage_display.help": "’اصل‘ گیم کی اپنی تصویریں استعمال کرتا ہے۔ 3D میں گیند روانی سے لڑھکتی ہے۔ L اصل جتنا ہی پکسل دار، M زیادہ باریک اور H بالکل صاف ہے۔",
+  "settings.key.s3k_special_stage_display.help": "’اصل‘ گیم کی اپنی تصویریں استعمال کرتا ہے۔ 3D میں گیند روانی سے لڑھکتی ہے۔ L اصل جتنا ہی پکسل دار، M زیادہ باریک اور H بالکل صاف ہے۔ ’جدید‘ ایک بالکل نیا انداز ہے۔",
   "@settings.key.s3k_special_stage_display.help": {
     "x-openggf": {
-      "sourceHash": "9833966e7390b9d56b252cdd875ea635bcc5e719e6558f05c38c5acc6950859c",
+      "sourceHash": "93d903ca331e9e19b0110a9d6ba02c8cc07b9b1396a5d97cfced352a11610151",
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }

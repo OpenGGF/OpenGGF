@@ -49,6 +49,13 @@ public final class LookPace {
         return (int) (height * (timing > 0 && timing <= TIMED ? share * SMALLER : share));
     }
 
+    /** The scene has fewer lines on a device that is too slow for all of them. Counters and messages keep the screen's own. */
+    public LookTarget scaled(LookTarget to) {
+        int lines = lines(to.width, to.height);
+        if (lines == to.height) return to;
+        return new LookTarget(to.framebuffer, 0, 0, Math.round((float) to.width * lines / to.height), lines, to.logicalWidth, to.trackLines, to.pixelAspect);
+    }
+
     /** Whether to time the next picture, from an idle graphics chip to an idle one, and tell {@link #took}. */
     public boolean timing() {
         return timing > 0;

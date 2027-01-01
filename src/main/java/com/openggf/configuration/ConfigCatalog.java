@@ -87,8 +87,9 @@ public final class ConfigCatalog {
         put(S3K_SPECIAL_STAGE_DISPLAY, ofEnum("display", "s3kSpecialStage",
                 "How Sonic 3 & Knuckles and Blue Spheres draw the ball. ORIGINAL uses the game's pictures. "
                 + "3D_LOW draws it smoothly at 224 lines, 3D_MEDIUM at 448 and 3D_HIGH at the window's resolution. "
+                + "MODERN adds enamel tiles, glass spheres and a redrawn score display. "
                 + "Changing the display during a stage leaves play unchanged",
-                List.of("ORIGINAL", "3D_LOW", "3D_MEDIUM", "3D_HIGH")));
+                List.of("ORIGINAL", "3D_LOW", "3D_MEDIUM", "3D_HIGH", "MODERN")));
         put(SPECIAL_STAGE_DISPLAY_TOGGLE_KEY, of("display", "specialStageToggleKey", KEY,
                 "Runtime key to change how a special stage is drawn while it is on the screen"));
         put(DISPLAY_WINDOW_AUTOSIZE, of("display", "windowAutosize", BOOL,

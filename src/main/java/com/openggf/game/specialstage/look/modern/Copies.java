@@ -1,4 +1,4 @@
-package com.openggf.game.sonic2.specialstage.look.modern;
+package com.openggf.game.specialstage.look.modern;
 
 import com.openggf.game.specialstage.look.LookKit;
 
@@ -13,7 +13,7 @@ import static com.openggf.platform.gl.GL.*;
  * <p>The same amount goes to the graphics card every time, however few copies there are. A driver that is
  * asked for more than ever before may have to stop and find the memory, and that can cost a picture.</p>
  */
-final class Copies implements AutoCloseable {
+public final class Copies implements AutoCloseable {
     private final int array = glGenVertexArrays(), shape, numbers, vertices, each;
     private FloatBuffer upload;
     private int count;
@@ -23,7 +23,7 @@ final class Copies implements AutoCloseable {
      * how many for a whole copy. A shape without points is four that the shader places itself. More copies than
      * there is {@code room} for are drawn as well; only the first such picture takes longer.
      */
-    Copies(int[] sizes, float[] points, int[] eachSizes, int room) {
+    public Copies(int[] sizes, float[] points, int[] eachSizes, int room) {
         int floats = Arrays.stream(sizes).sum();
         vertices = floats == 0 ? 4 : points.length / floats;
         each = Arrays.stream(eachSizes).sum();
@@ -50,7 +50,7 @@ final class Copies implements AutoCloseable {
     }
 
     /** The numbers of all the copies there are now, one copy after the other. */
-    Copies of(Floats list) {
+    public Copies of(Floats list) {
         count = list.count / each;
         if (count == 0) return this;
         if (list.count > upload.capacity()) upload = LookKit.floats(Math.max(list.count, upload.capacity() * 2));
@@ -61,14 +61,14 @@ final class Copies implements AutoCloseable {
         return this;
     }
 
-    void draw(int mode) {
+    public void draw(int mode) {
         if (count == 0) return;
         glBindVertexArray(array);
         glDrawArraysInstanced(mode, 0, vertices, count);
     }
 
     /** Draw a single one whose numbers are all 0. */
-    void rehearse(int mode) {
+    public void rehearse(int mode) {
         of(new Floats().add(new double[each])).draw(mode);
     }
 

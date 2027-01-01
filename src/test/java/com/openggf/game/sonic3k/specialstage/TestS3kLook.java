@@ -52,11 +52,14 @@ class TestS3kLook {
         motion.accept(view(253), 0);
         motion.accept(view(254), 1.0 / 60);
         var held = motion.show(.022);
+        double phase = motion.fraction();
         motion.paused(true);
         assertEquals(held, motion.show(.042));
         assertEquals(held, motion.show(1));
+        assertEquals(phase, motion.fraction());
         motion.accept(view(255), 2);
         assertEquals(view(255), motion.show(2));
+        assertEquals(0, motion.fraction());
         motion.paused(false);
         motion.accept(view(5), 3);
         assertEquals(view(5), motion.show(3));

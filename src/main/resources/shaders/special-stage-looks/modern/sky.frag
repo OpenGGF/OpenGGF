@@ -14,6 +14,8 @@ out vec4 outColour;
 
 const float LINE = SKY / 8.0;   // from one row of its diamonds to the next
 
+#include "modern/star.glsl"
+
 vec3 stars(vec2 at, float size, float amount)
 {
     vec2 cell = floor(at / size), in_ = at / size - cell;
@@ -21,10 +23,7 @@ vec3 stars(vec2 at, float size, float amount)
     if (r > amount) return vec3(0.0);
     vec2 off = (in_ - vec2(0.2 + 0.6 * q, 0.2 + 0.6 * k)) * size;
     float power = 0.3 + 0.7 * hash(cell + 5.1);
-    float twinkle = 0.75 + 0.25 * sin(uTime * (1.0 + 2.0 * q) + r * 60.0);
-    float core = exp(-dot(off, off) * 1.6);
-    float cross_ = (exp(-abs(off.x) * 3.5) * exp(-abs(off.y) * 0.75) + exp(-abs(off.y) * 3.5) * exp(-abs(off.x) * 0.75)) * step(0.55, power);
-    return mix(vec3(0.75, 0.88, 1.0), vec3(1.0, 0.95, 0.85), k) * (core + 0.55 * cross_) * power * twinkle;
+    return starLight(off, power, uTime, r, q, k);
 }
 
 // A slowly turning eight-sided stone. at is in half-sizes from its middle, y down.

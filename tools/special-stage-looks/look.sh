@@ -92,7 +92,7 @@ case "$1" in
       s3k)
         work=target/look-check-s3k; recording=src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/ss_13
         checker=com.openggf.game.sonic3k.specialstage.S3kLookCheck
-        displays=(ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH) ;;
+        displays=(ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH MODERN) ;;
       *) echo "Use look.sh check s2 or look.sh check s3k"; exit 1 ;;
     esac
     mkdir -p "$work"; bad=0

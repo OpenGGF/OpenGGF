@@ -160,7 +160,19 @@ class TestEngineSettingsScreen {
         f.assertTextBounds(320);
         f.assertTextBounds(400);
         f.press(GLFW_KEY_RIGHT);
-        assertEquals("ORIGINAL", f.config.getString(S3K_SPECIAL_STAGE_DISPLAY));
+        assertTrue(f.texts().contains("Modern"));
+        f.assertTextBounds(320);
+        f.assertTextBounds(400);
+        f.press(GLFW_KEY_RIGHT);
+        assertFalse(f.texts().contains("Modern"));
+        f.press(GLFW_KEY_LEFT);
+        assertEquals("ORIGINAL", f.config.getString(S3K_SPECIAL_STAGE_DISPLAY), "only the draft has changed");
+        f.press(GLFW_KEY_ESCAPE);
+        f.press(GLFW_KEY_ENTER);
+        assertTrue(f.screen.consumeApplied());
+        var saved = SonicConfigurationService.createStandalone(directory);
+        assertEquals("MODERN", saved.getString(S3K_SPECIAL_STAGE_DISPLAY));
+        assertEquals("ORIGINAL", saved.getString(S2_SPECIAL_STAGE_DISPLAY));
     }
 
     @Test

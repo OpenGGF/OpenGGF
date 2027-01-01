@@ -1,5 +1,7 @@
 package com.openggf.game.sonic2.specialstage.look.modern;
 
+import com.openggf.game.specialstage.look.modern.Floats;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -7,6 +9,8 @@ import static com.openggf.game.sonic2.specialstage.look.HalfpipeTrack.RIM;
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeTrack.RIM_BAND;
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeTrack.STRIPE_INNER;
 import static com.openggf.game.sonic2.specialstage.look.HalfpipeTrack.STRIPE_OUTER;
+import static com.openggf.game.specialstage.look.modern.Jewels.loft;
+import static com.openggf.game.specialstage.look.modern.Jewels.solid;
 
 /** The solid shapes of the stage, as plain vertex lists. */
 final class Shapes {
@@ -24,16 +28,6 @@ final class Shapes {
     private static final double FINE = 3.2;
 
     private Shapes() { }
-
-    /** Strips between neighbouring cross-sections; every vertex of {@code sections[i]} meets its fellow in the next. */
-    private static void loft(Floats v, double[][][] sections) {
-        for (int i = 0; i + 1 < sections.length; i++) {
-            double[][] near = sections[i], far = sections[i + 1];
-            v.add(near[0]);
-            for (int j = 0; j < near.length; j++) v.add(near[j]).add(far[j]);
-            v.add(far[far.length - 1]);
-        }
-    }
 
     /** Places from corner to corner, no further apart than looks round. Each corner is degrees and height. */
     private static List<double[]> round(double[][] corners) {
@@ -122,12 +116,6 @@ final class Shapes {
         return v.trimmed();
     }
 
-    /** A point of a surface: where it is, then its normal. */
-    private static double[] solid(double x, double y, double z, double nx, double ny, double nz) {
-        double n = Math.sqrt(nx * nx + ny * ny + nz * nz);
-        return new double[] {x, y, z, nx / n, ny / n, nz / n};
-    }
-
     /**
      * What holds a rail: a small plate on the rim's band, a slim arm that bends up from it, and a clip round the tube.
      * Out to the side, up and along the track in pipe radii, then the normal.
@@ -193,22 +181,6 @@ final class Shapes {
         return v.trimmed();
     }
 
-    /** A ring standing up, facing z: position, then its normal. Its wire is a little flatter than round. */
-    static float[] ring(int around, int through, double wire) {
-        double flat = 0.84;
-        double[][][] sections = new double[around + 1][through + 1][];
-        for (int i = 0; i <= around; i++) {
-            double a = 2 * Math.PI * i / around, x = Math.cos(a), y = Math.sin(a);
-            for (int j = 0; j <= through; j++) {
-                double b = 2 * Math.PI * j / through, c = Math.cos(b), d = Math.sin(b), r = 1 - wire + wire * c;
-                sections[i][j] = solid(x * r, y * r, wire * d * flat, x * c, y * c, d / flat);
-            }
-        }
-        Floats v = new Floats();
-        loft(v, sections);
-        return v.trimmed();
-    }
-
     /** A shell a little wider than it is high, facing z, with a spike on every side: position, 1 on a spike, normal. */
     static float[] bomb(int around, int down) {
         double wide = 0.86, high = 0.72;
@@ -239,48 +211,6 @@ final class Shapes {
             }
         }
         return v.trimmed();
-    }
-
-    /** A six-sided cut stone that faces +z: a flat table, a crown of facets, and a point behind. */
-    static float[] gem() {
-        double[][] table = new double[6][], girdle = new double[12][], under = new double[12][];
-        for (int i = 0; i < 12; i++) {
-            double a = Math.PI / 2 + i * Math.PI / 6, r = i % 2 == 0 ? 1 : 0.89;
-            girdle[i] = new double[] {Math.cos(a) * r, Math.sin(a) * r, 0.04};
-            under[i] = new double[] {Math.cos(a) * r, Math.sin(a) * r, -0.04};
-            if (i % 2 == 0) table[i / 2] = new double[] {Math.cos(a) * 0.58, Math.sin(a) * 0.58, 0.34};
-        }
-        Floats v = new Floats();
-        for (int i = 0; i < 6; i++) {
-            double[] here = table[i], next = table[(i + 1) % 6];
-            facet(v, new double[] {0, 0, 0.34}, here, next, 1);
-            facet(v, here, girdle[(i * 2 + 11) % 12], girdle[i * 2], 7);
-            facet(v, here, girdle[i * 2], girdle[i * 2 + 1], 7);
-            facet(v, here, girdle[i * 2 + 1], next, 7);
-        }
-        for (int i = 0; i < 12; i++) {
-            int j = (i + 1) % 12;
-            facet(v, girdle[i], under[i], girdle[j], 0);
-            facet(v, girdle[j], under[i], under[j], 0);
-            facet(v, under[i], new double[] {0, 0, -0.62}, under[j], 7);
-        }
-        return v.trimmed();
-    }
-
-    /**
-     * One flat triangle: position, its normal pointing away from the middle, and how far each vertex
-     * is from the edges that were really cut. Bit i of {@code cut} is the edge opposite vertex i.
-     */
-    private static void facet(Floats v, double[] a, double[] b, double[] c, int cut) {
-        double[] n = {(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]),
-                (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])};
-        double size = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
-        if (n[0] * a[0] + n[1] * a[1] + n[2] * a[2] < 0) size = -size;
-        double[][] corners = {a, b, c};
-        for (int i = 0; i < 3; i++) {
-            v.add(corners[i]).add(n[0] / size, n[1] / size, n[2] / size);
-            for (int j = 0; j < 3; j++) v.add((cut >> j & 1) == 0 || i == j ? 1 : 0);
-        }
     }
 
     /** A round flat shape of radius 1 as one strip. */

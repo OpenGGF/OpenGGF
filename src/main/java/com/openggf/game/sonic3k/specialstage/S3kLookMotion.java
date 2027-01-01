@@ -78,11 +78,20 @@ final class S3kLookMotion extends LookMotion<S3kLookMotion.View> {
     void accept(View view, double now) {
         if (newest() != null && view.update != newest().update + 1) reset();
         remember(view, now);
-        if (paused) last = view;
+        if (paused) {
+            // A manual step shows the accepted pose and ring phase together.
+            last = view;
+            shown = newest;
+        }
     }
 
     void paused(boolean paused) {
         this.paused = paused;
+    }
+
+    /** The displayed instant relative to the latest gameplay update, in ticks. */
+    double fraction() {
+        return previous() == null ? 0 : shown - newest;
     }
 
     View show(double now) {

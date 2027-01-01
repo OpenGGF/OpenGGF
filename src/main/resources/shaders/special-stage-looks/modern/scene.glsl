@@ -1,6 +1,6 @@
 // What every part of the scene agrees on: units, colours, light, the metal and the sky.
 #include "modern/track.glsl"
-const float PI = 3.14159265, DEG = PI / 180.0;
+#include "modern/light.glsl"
 const float UNITS = 1.462;                                   // a usual picture, in pipe radii
 const float ARCH_WIDE = 0.95, ARCH_HIGH = 0.88, BALL = 0.135;
 
@@ -10,27 +10,6 @@ uniform sampler2D uSkyRamp;  // the ROM's sky from top to bottom, without its st
 uniform float uNow, uEnd;    // the camera's place and the end of the track
 uniform float uLast;         // 1 while the last stretch of the track is drawn, over the sky
 uniform vec2 uWave;          // the checkpoint's light: its place, its strength
-
-// Light is reckoned with squares and shown by its root, so that it adds up as light does.
-vec3 lin(vec3 c) { return c * c; }
-float sq(float x) { return x * x; }
-
-// Bright light rolls off towards white instead of clipping.
-vec3 shown(vec3 c)
-{
-    vec3 over = max(c - 0.85, 0.0);
-    return sqrt(min(c, 0.85) + 0.15 * (1.0 - exp(-over / 0.15)));
-}
-
-float hash(vec2 p)
-{
-    vec3 q = fract(vec3(p.xyx) * 0.1031);
-    q += dot(q, q.yzx + 33.33);
-    return fract((q.x + q.y) * q.z);
-}
-
-// Coverage of a shape from its signed distance and the size of a pixel, both in the same units.
-float cover(float inside, float pixel) { return clamp(inside / pixel + 0.5, 0.0, 1.0); }
 
 // Lamplight falling on the pipe: brightest under an arch, never dark between two. away: from either, in pipe radii.
 float lamplightAt(vec2 away)

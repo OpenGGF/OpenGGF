@@ -12,9 +12,6 @@ import static com.openggf.platform.gl.GL.*;
 
 /** A ray through each floor pixel, with the ROM's own flat colours, stars and sprites. */
 final class S3kPlainLook implements StageLook<S3kLookFrame> {
-    // Change in the normal's projection half a cell either side of the horizon.
-    private static final double HALF_CELL = Math.sqrt(TANGENT_SQUARED) * Math.sin(CELL / 2);
-
     private LookKit.Screen screen;
     private LookKit.Program sky, ball, layer;
     private LookKit.Sprites sprites;
@@ -50,13 +47,8 @@ final class S3kPlainLook implements StageLook<S3kLookFrame> {
             glClearColor(0, 0, 0, 0);
             glClear(GL_COLOR_BUFFER_BIT);
         }
-        double a = view.angle() * Math.PI / 128;
-        ball.use().texture("uPalette", 0, sprites.palette()).set("uFirst", frame.firstColour)
-                .set("uWidth", target.logicalWidth).set("uFine", coarse ? 0 : 1)
-                .set("uEye", (float) DOWN, (float) AHEAD, (float) FOCAL)
-                .set("uRadius", (float) RADIUS, (float) TANGENT_SQUARED)
-                .set("uCell", (float) CELL).set("uHeading", (float) Math.cos(a), (float) Math.sin(a))
-                .set("uPosition", (float) (view.x() % 2), (float) (view.y() % 2));
+        frame.surface(ball.use(), target).texture("uPalette", 0, sprites.palette()).set("uFirst", frame.firstColour)
+                .set("uFine", coarse ? 0 : 1);
         screen.draw();
         if (coarse) {
             int floor = dots.finish();

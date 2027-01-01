@@ -1,5 +1,5 @@
 // The Chaos Emerald as a cut stone. Light goes in, meets the facets at the back and comes out again.
-#include "modern/scene.glsl"
+#include "modern/light.glsl"
 uniform vec3 uTone0, uTone1, uTone2, uTone3;   // the ROM's own colours for it, dark to light
 uniform vec3 uGemRight, uGemUp, uGemFront;
 in vec3 vPoint;

@@ -1,9 +1,8 @@
 # Special stage displays
 
-Issue [#1718](https://github.com/OpenGGF/OpenGGF/issues/1718). Status on
-31 December 2026: Sonic 2's special stage has a setting with five displays.
-The [original Blue Spheres stage](#blue-spheres-on-a-wide-screen) now fills
-a wide screen too.
+Issue [#1718](https://github.com/OpenGGF/OpenGGF/issues/1718). Sonic 2 and
+[Blue Spheres](#blue-spheres-on-a-wide-screen) each have a choice of five
+displays. Here is what they do in Sonic 2.
 
 | Setting | What it shows |
 | --- | --- |
@@ -292,7 +291,7 @@ blends the two choices through the turn. For east and north distances
 `u` and `v` in radians and a heading `h`, the squared east component is
 `sin²(u) (1 − sin²(h) sin²(v))`. The squared north component is
 `sin²(v) (1 − cos²(h) sin²(u))`. The height remains `cos(u) cos(v)`,
-so the point stays on the unit sphere. `spheres/ball.frag` solves the
+so the point stays on the unit sphere. `spheres/surface.glsl` solves the
 same equations backwards to put the chequers beneath those spheres.
 
 `S3kPlainLook` draws the stars and far side first. The floor hides the
@@ -306,6 +305,27 @@ output pixel in High. The people and the counters keep their own pixels
 at all three resolutions. The same renderer reads the DPLCs, private
 palettes and any character pictures supplied by a mod for every display.
 
+## Blue Spheres in Modern
+
+`S3kModernLook` draws the same grid and places the same centres as
+`S3kPlainLook`. Both use `spheres/surface.glsl`. Here the distance to the
+nearest edge of a square sets the width of its bevel. The change in grid
+coordinates across one output pixel tells the shader when to lose the
+engraving and then the bevel. The distance to the horizon determines how
+much of a far sphere or ring can show. Only the near ones cast shadows.
+
+The grid still decides a sphere's colour. The ring timer sets its angle
+and the collision queue tells us how far a sparkle has got. Neither needs
+a second clock. The two halves of a message travel with their own wings.
+The counters and letters go straight to the output after the scene, even
+when `LookPace` asks for fewer lines.
+
+The runners, lettering, rings, emeralds, sparks and glow live in
+`game/specialstage/look/modern`. Each game supplies its own camera and
+layout. In Blue Spheres the frame already holds projected coordinates,
+so the rings and emerald use an orthographic projection with depth
+measured from the crest of the ball.
+
 ## Try it
 
 Choose **S2 Special Stage display** or **S3K Special Stage display** under
@@ -318,7 +338,8 @@ same ticks twice, with the original 320 columns on the left and the wider
 view on the right. Use `--size 1056x448` for 21:9 or `1600x448` for 32:9.
 Add `--hud-edge` to move the counters out to the corners. With
 `--display 3D_HIGH` the left picture is the wide Original and the
-right picture shows the rolling ball at full resolution.
+right picture shows the rolling ball at full resolution. Use
+`--display MODERN` to compare it with the enamel ball instead.
 
 ```bash
 tools/special-stage-looks/look.sh build
