@@ -709,6 +709,19 @@ class TestTeamDonations {
     }
 
     @Test
+    void cdSonicUsesLabyrinthWaterAsAPartner() throws Exception {
+        CdTestMedia.usaCue();
+        var fixture = boot(SONIC_1, List.of("sonic", "sonic"), "s1,scd",
+                com.openggf.game.sonic1.scroll.Sonic1ZoneConstants.ZONE_LZ, 0);
+        var partner = fixture.gameplayMode().getHeroesMode().team().getLast();
+        var level = GameServices.level();
+        var water = GameServices.water().getUnderwaterPalette(level.getFeatureZoneId(), level.getFeatureActId())[0];
+        var row = partner.getSpriteRenderer().getRenderContext().getUnderwaterPalette(0);
+        assertTrue(water.dataEquals(assertInstanceOf(Palette.class, row)));
+        assertNotSame(water, row, "Super colours must not change the stage palette");
+    }
+
+    @Test
     void rewindRestoresTheScrapBrainAct3WaterPalette() {
         var fixture = boot(SONIC_1, List.of("sonic"), "s1+moves=s2",
                 com.openggf.game.sonic1.scroll.Sonic1ZoneConstants.ZONE_SBZ, 2);
