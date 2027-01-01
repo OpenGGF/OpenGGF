@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.GameModule;
 import com.openggf.game.ObjectArtProvider;
@@ -138,7 +139,7 @@ public final class Lbz1GroundLaunchIntroInstance extends AbstractObjectInstance
         holdInputLocked();
         for (PlayableEntity player : players()) {
             if (player instanceof AbstractPlayableSprite sprite) {
-                visualControlOwners.acquire(sprite).setControlLocked(true);
+                CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
                 sprite.clearForcedInputMask();
                 ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(visualControlOwners.acquire(sprite));
                 primeHeldCpuMappingFromCurrentAnimation(sprite);
@@ -162,7 +163,7 @@ public final class Lbz1GroundLaunchIntroInstance extends AbstractObjectInstance
                 // object-owned, but the ordinary animator resumes on the next
                 // player-slot dispatch. sonic3k.asm:77316-77322.
                 sprite.setObjectMappingFrameControl(false);
-                visualControlOwners.acquire(sprite).setControlLocked(true);
+                CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
                 sprite.clearForcedInputMask();
                 ObjectControlState.nativeBits0To6CpuAllowedMovementSuppressed().applyTo(visualControlOwners.acquire(sprite));
             }
@@ -200,7 +201,7 @@ public final class Lbz1GroundLaunchIntroInstance extends AbstractObjectInstance
     private void holdInputLocked() {
         for (PlayableEntity player : players()) {
             if (player instanceof AbstractPlayableSprite sprite) {
-                visualControlOwners.acquire(sprite).setControlLocked(true);
+                CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
                 sprite.clearForcedInputMask();
             }
         }

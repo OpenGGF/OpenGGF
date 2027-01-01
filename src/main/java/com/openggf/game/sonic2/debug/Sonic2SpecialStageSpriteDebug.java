@@ -21,7 +21,7 @@ import com.openggf.level.PatternDesc;
  * <p>
  * Controls (only active during Special Stage):
  * <ul>
- * <li>F12: Toggle sprite frame viewer on/off</li>
+ * <li>Left Shift+F12 by default: Toggle sprite frame viewer on/off</li>
  * <li>Up/Down arrows: Change graphics set</li>
  * <li>Left/Right arrows: Change page within current set</li>
  * </ul>

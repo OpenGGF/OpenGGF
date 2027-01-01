@@ -22,6 +22,8 @@ import com.openggf.game.solid.SolidExecutionRegistry;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic1.constants.Sonic1AnimationIds;
 import com.openggf.game.sonic1.objects.Sonic1BreakableWallObjectInstance;
+import com.openggf.game.sonic1.objects.Sonic1ConveyorBeltObjectInstance;
+import com.openggf.game.sonic1.objects.Sonic1FanObjectInstance;
 import com.openggf.game.sonic1.objects.Sonic1SpinPlatformObjectInstance;
 import com.openggf.game.sonic1.objects.Sonic1TeleporterObjectInstance;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance;
@@ -215,10 +217,45 @@ public class TestSolidObjectManager {
         assertEquals(100, player.getCentreX());
     }
 
-    private ObjectManager s1ContactManager(ObjectInstance object) {
+    @ParameterizedTest
+    @CsvSource({"0x5D, 0x02, -6", "0x68, 0xD0, -3"})
+    void s1PushesEachEligiblePlayerOnce(int id, int subtype, int push) {
+        var spawn = new ObjectSpawn(164, 100, id, subtype, 0, false, 0);
+        var object = id == 0x5D ? new Sonic1FanObjectInstance(spawn)
+                : new Sonic1ConveyorBeltObjectInstance(spawn);
+        var lead = s1ContactPlayer(100, 81);
+        var first = s1ContactPlayer(100, 81);
+        var second = s1ContactPlayer(100, 81);
+        var excluded = s1ContactPlayer(100, 81);
+        var partners = List.of(first, second, excluded);
+        partners.forEach(p -> p.setCpuControlled(true));
+        var manager = s1ContactManager(object, first, second, excluded);
+        manager.getObjectServices().camera().setFocusedSprite(lead);
+        if (id == 0x5D) {
+            // Re-seat across the fan boundary in both directions after the pass starts.
+            lead.setCentreY((short) 115);
+            excluded.setCentreY((short) 116);
+            manager.solidContacts().captureExecStartPlayerCentreY(lead, partners);
+            lead.setCentreY((short) 116);
+            excluded.setCentreY((short) 115);
+        } else {
+            excluded.setAir(true);
+        }
+        var eligible = List.of(lead, first, second);
+        eligible.forEach(p -> p.setSubpixelRaw(0x2800, 0));
+        object.update(0, lead);
+        for (var player : eligible) {
+            assertEquals(100 + push, player.getCentreX());
+            assertEquals(0x2800, player.getXSubpixelRaw());
+        }
+        assertEquals(100, excluded.getCentreX());
+    }
+
+    private ObjectManager s1ContactManager(ObjectInstance object, TestPlayableSprite... partners) {
         var module = new Sonic1GameModule();
         GameModuleRegistry.setCurrent(module);
         var services = new TestObjectServices().withGameModule(module)
+                .withSidekicks(List.of(partners))
                 .withCamera(new Camera(SonicConfigurationService.createStandalone()))
                 .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry());
         var manager = buildManager(object, services);

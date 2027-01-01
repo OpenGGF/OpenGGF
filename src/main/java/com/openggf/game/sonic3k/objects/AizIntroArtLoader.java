@@ -7,6 +7,7 @@ import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.SpritePresentation;
 import com.openggf.graphics.PatternAtlasRange;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
@@ -17,6 +18,7 @@ import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteDplcFrame;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
+import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.level.render.TileLoadRequest;
 import com.openggf.data.compression.KosinskiReader;
 import com.openggf.data.compression.NemesisReader;
@@ -24,7 +26,9 @@ import com.openggf.data.compression.NemesisReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -97,6 +101,23 @@ public class AizIntroArtLoader {
     private static PatternSpriteRenderer knucklesRenderer;
     private static PatternSpriteRenderer corkFloorRenderer;
     private static boolean renderersCached;
+
+    /**
+     * Knuckles' already uploaded walk poses. The intro cache is freed when his slot
+     * retires, so the level's AIZ events keep these for the rest of the run-off.
+     */
+    public record WalkArt(PatternSpriteRenderer renderer, int[] frames, int ticksPerPose,
+                          Map<Integer, SpritePresentation.PatternVersion> tiles) {
+        /** Never reload or upload over another owner after the native slot is gone. */
+        public void draw(GraphicsManager graphics, int x, int y, int phase) {
+            if (!renderer.isReady()) return;
+            // Check the whole cycle so a reclaimed pose cannot make the runner blink.
+            for (var tile : tiles.entrySet()) {
+                if (!tile.getValue().equals(SpritePresentation.patternSample(graphics, tile.getKey()))) return;
+            }
+            renderer.drawFrameIndex(frames[(phase / ticksPerPose) % frames.length], x, y, false, false);
+        }
+    }
 
     private AizIntroArtLoader() {}
 
@@ -822,6 +843,19 @@ public class AizIntroArtLoader {
     public static PatternSpriteRenderer getIntroSpritesRenderer(ObjectServices services) {
         ensureRenderersCached(services);
         return introSpritesRenderer;
+    }
+
+    /** @return the uploaded walk poses, or null when they were never drawn. */
+    static WalkArt walkArt(int[] frames, int ticksPerPose) {
+        if (knucklesRenderer == null || !knucklesRenderer.isReady() || knucklesSheet == null
+                || frames == null || frames.length == 0) return null;
+        var tiles = new HashMap<Integer, SpritePresentation.PatternVersion>();
+        for (int frame : frames) {
+            if (frame >= knucklesSheet.getFrameCount()) return null;
+            tiles.putAll(SpritePresentationRenderer.patternVersions(knucklesRenderer.getPatternBase(),
+                    knucklesSheet.getPatterns(), knucklesSheet.getFrame(frame)));
+        }
+        return new WalkArt(knucklesRenderer, frames.clone(), ticksPerPose, Map.copyOf(tiles));
     }
 
     /** Returns the Knuckles renderer, lazily caching if needed. */

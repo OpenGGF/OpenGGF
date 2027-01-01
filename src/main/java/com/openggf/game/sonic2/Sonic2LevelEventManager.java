@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2;
 
 import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.sonic2.events.*;
 import java.nio.ByteBuffer;
 import com.openggf.game.sonic2.runtime.CnzRuntimeStateView;
@@ -337,7 +338,8 @@ public class Sonic2LevelEventManager extends AbstractLevelEventManager {
         }
         Sonic2PlcService plcService = GameServices.module().getGameService(Sonic2PlcService.class);
         if (plcService == null
-                || !(GameServices.module().getObjectArtProvider() instanceof Sonic2ObjectArtProvider artProvider)) {
+                || !(ObjectArtOverlayProvider.owner(GameServices.module().getObjectArtProvider())
+                        instanceof Sonic2ObjectArtProvider artProvider)) {
             return;
         }
         try {
@@ -414,8 +416,8 @@ public class Sonic2LevelEventManager extends AbstractLevelEventManager {
         return cpzEvents;
     }
 
-    /** Returns the CNZ event handler (test/diagnostic access). */
-    public Sonic2CNZEvents getCnzEventsForTest() {
+    /** Arena owner for the restored Casino Night boss. */
+    public Sonic2CNZEvents getCnzEvents() {
         return cnzEvents;
     }
 

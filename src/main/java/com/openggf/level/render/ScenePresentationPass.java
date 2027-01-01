@@ -307,7 +307,9 @@ public final class ScenePresentationPass {
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-                glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, viewport[0], viewport[1],
+                // ES can supply a 16-bit RGB565 colour buffer. An unsized RGB copy
+                // lets ES match the source precision instead of requiring RGB8.
+                glCopyTexImage2D(GL_TEXTURE_2D, 0, isEmbedded() ? GL_RGB : GL_RGB8, viewport[0], viewport[1],
                         retainedWidth, retainedHeight, 0);
             } else {
                 glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, viewport[0], viewport[1],

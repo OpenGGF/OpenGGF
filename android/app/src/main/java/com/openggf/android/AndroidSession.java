@@ -37,6 +37,7 @@ final class AndroidSession {
 
     final Handler ui = new Handler(Looper.getMainLooper());
     final AndroidHost host;
+    private final AndroidAudioRoutes routes;
     final AndroidGamepads gamepads;
     private final ArrayDeque<Consumer<HostWindow.Events>> events = new ArrayDeque<>();
 
@@ -66,6 +67,7 @@ final class AndroidSession {
         // AudioTrackDevice locks every call, so sound may run beside the drawing.
         System.setProperty(Engine.AUDIO_THREAD_PROPERTY, "true");
         gamepads = new AndroidGamepads(application, ui);
+        routes = new AndroidAudioRoutes(application, ui, host.audioFocus);
     }
 
     private synchronized void bindActivity(MainActivity next) {
@@ -187,6 +189,7 @@ final class AndroidSession {
                 Log.e("OpenGGF", "Could not save crash report", reportingFailure);
             }
         } finally {
+            ui.post(routes::close);
             EngineServices.releaseProfilerOwnerThread();
             MainActivity target;
             synchronized (AndroidSession.class) {

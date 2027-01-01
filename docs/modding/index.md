@@ -60,7 +60,7 @@ engine's test suite, see the [nine maintained samples](samples/index.md).
 - **Something went wrong.** [Find the symptom and try a fix](troubleshooting.md).
 - **How do I add switches, choices and sliders?** [Give players mod settings](settings.md).
 - **How do I check a catalogue?** [Build and verify a signed catalogue](formats/catalogue.md).
-- **Ready to share?** [Test the mod](testing.md) and [check the package and credits](getting-started.md#verify-and-share).
+- **Ready to share?** [Test the mod](testing.md), then [send it to the Marketplace](guides/share-your-mod.md).
 
 ## Native builds vs. the JVM jar
 

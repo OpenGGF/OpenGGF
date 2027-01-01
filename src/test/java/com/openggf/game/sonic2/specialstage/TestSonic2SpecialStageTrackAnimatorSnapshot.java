@@ -48,8 +48,12 @@ class TestSonic2SpecialStageTrackAnimatorSnapshot {
         set(animator, "speedFactor", 9);
         set(animator, "speedChangePending", true);
         set(animator, "stageComplete", true);
-        set(animator, "orientationFlipped", true);
-        set(animator, "lastOrientationFrame", 12);
+        set(animator, "nativeOrientationFlipped", true);
+        set(animator, "nativeSegmentType", 2);
+        set(animator, "nativeFrameInSegment", 6);
+        set(animator, "shownMappingFrame", 0x27);
+        set(animator, "shownOrientationFlipped", true);
+        set(animator, "perspectiveMappingFrame", 0x28);
 
         Sonic2SpecialStageSnapshot.TrackAnimatorSnapshot snapshot =
                 animator.captureRewindSnapshot();
@@ -63,8 +67,12 @@ class TestSonic2SpecialStageTrackAnimatorSnapshot {
         set(animator, "speedFactor", 1);
         set(animator, "speedChangePending", false);
         set(animator, "stageComplete", false);
-        set(animator, "orientationFlipped", false);
-        set(animator, "lastOrientationFrame", -1);
+        set(animator, "nativeOrientationFlipped", false);
+        set(animator, "nativeSegmentType", 99);
+        set(animator, "nativeFrameInSegment", 99);
+        set(animator, "shownMappingFrame", 99);
+        set(animator, "shownOrientationFlipped", false);
+        set(animator, "perspectiveMappingFrame", 99);
 
         animator.restoreRewindSnapshot(snapshot);
 
@@ -77,8 +85,12 @@ class TestSonic2SpecialStageTrackAnimatorSnapshot {
         assertEquals(9, get(animator, "speedFactor"));
         assertEquals(true, get(animator, "speedChangePending"));
         assertEquals(true, get(animator, "stageComplete"));
-        assertEquals(true, get(animator, "orientationFlipped"));
-        assertEquals(12, get(animator, "lastOrientationFrame"));
+        assertEquals(true, get(animator, "nativeOrientationFlipped"));
+        assertEquals(2, get(animator, "nativeSegmentType"));
+        assertEquals(6, get(animator, "nativeFrameInSegment"));
+        assertEquals(0x27, get(animator, "shownMappingFrame"));
+        assertEquals(true, get(animator, "shownOrientationFlipped"));
+        assertEquals(0x28, get(animator, "perspectiveMappingFrame"));
 
         byte[] liveLayout = (byte[]) get(animator, "stageLayout");
         assertArrayEquals(snapshot.stageLayout(), liveLayout);

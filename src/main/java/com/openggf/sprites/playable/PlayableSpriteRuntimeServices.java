@@ -17,6 +17,8 @@ import com.openggf.game.session.WorldSession;
 import com.openggf.level.LevelManager;
 import com.openggf.level.WaterSystem;
 import com.openggf.physics.CollisionSystem;
+import com.openggf.sprites.art.UprightHangArt;
+import com.openggf.sprites.render.PlayerResidentBanks;
 import com.openggf.timer.TimerManager;
 import com.openggf.sprites.managers.SpriteManager;
 
@@ -183,7 +185,7 @@ final class PlayableSpriteRuntimeServices {
                 var renderer = sprite.getSpriteRenderer();
                 boolean missingOrEmpty = isFrameEmpty(renderer, requestedFrame);
                 if (!sprite.objectMappingFrameControl && !missingOrEmpty) {
-                        return requestedFrame;
+                        return scriptedGripFrame(sprite, donation, requestedFrame);
                 }
                 var pose = hostNativeFramePose(sprite, requestedFrame);
                 if (pose != null) {
@@ -222,6 +224,36 @@ final class PlayableSpriteRuntimeServices {
                 }
                 int frame = pickScriptFrame(sprite, sprite.getSpriteRenderer(), pose.fallback(), parsePoseStep(pose.key()));
                 return frame > 0 ? frame : hostFrame;
+        }
+
+        /**
+         * The pole uses the rebuilt HANG family. HANG2 falls back to the donor's original
+         * script with the same pictures. Keep both animation numbers and the raw mapping
+         * (also sampled by ghosts), and leave object-owned poses such as Tails carry alone.
+         */
+        private static int scriptedGripFrame(AbstractPlayableSprite sprite, CrossGameFeatureProvider donation,
+                        int requestedFrame) {
+                var renderer = sprite.getSpriteRenderer();
+                if (renderer == null || sprite.isObjectMappingFrameControl()
+                                || !com.openggf.game.CharacterKey.SONIC.equals(sprite.characterKey())) {
+                        return requestedFrame;
+                }
+                var frames = PlayerResidentBanks.presentationArt(renderer).mappingFrames();
+                if (!UprightHangArt.hasScriptedGrip(frames)) return requestedFrame;
+                // TouchResponse changes the animation and the vine releases the player
+                // in the same tick. The last script still owns the mapping until the next tick.
+                int animation = sprite.getAnimationId();
+                if (sprite.isHurt() && sprite.getAnimationManager() != null) {
+                        animation = sprite.getAnimationManager().captureRewindState().lastAnimationId();
+                }
+                if (animation != donation.resolveDonatedAnimation(CanonicalAnimation.HANG2)
+                                || animation == donation.resolveDonatedAnimation(CanonicalAnimation.HANG)) {
+                        return requestedFrame;
+                }
+                var scripts = sprite.getAnimationSet();
+                var script = scripts == null ? null : scripts.getScript(animation);
+                int phase = script == null ? -1 : script.frames().indexOf(requestedFrame);
+                return phase < 0 ? requestedFrame : UprightHangArt.hanging(frames, phase);
         }
 
         /** Poses held from above or below. A vertical pole keeps the donor's sideways grip. */

@@ -27,6 +27,8 @@
   "common.act_game": "第{act}幕  {game}",
   "common.act_game_switch": "第{act}幕  {game}  (切换游戏)",
   "common.act_diff_game": "第{act}幕   {difficulty}   {game}",
+  "common.unsupported_rom": "不支持此 ROM",
+  "story.skipped": "故事模式会跳过此关",
   "common.zone_fallback": "区域 {zone}",
   "card.demo": "演示",
   "card.now_entering": "即将进入",
@@ -513,6 +515,20 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "4e5fadf9d218f22e7c7479940d84c2789336d6e494035b516bcd32875d0f8938",
+      "reviewed": false
+    }
+  },
+  "@common.unsupported_rom": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9893f97dd342268312f88be9a92fbdd2f93d5a875f2ac813473138cf1c571e56",
+      "reviewed": false
+    }
+  },
+  "@story.skipped": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "007753a605868055da8d9120cdf427192a66ae982fd4b18efe54338719e39b57",
       "reviewed": false
     }
   },

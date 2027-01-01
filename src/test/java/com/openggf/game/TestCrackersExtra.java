@@ -58,7 +58,7 @@ class TestCrackersExtra {
         try (var extra = new CrackersExtra(SonicConfigurationService.createStandalone(dir), path -> {
             opened.countDown();
             return new ByteArrayInputStream(new byte[10]);
-        }, new InputHandler(), null)) {
+        }, new InputHandler(), null, 400)) {
             var input = new InputHandler();
             extra.load(dir.resolve("blank.bin"));
             assertTrue(opened.await(5, TimeUnit.SECONDS));

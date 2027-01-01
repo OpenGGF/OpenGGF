@@ -180,6 +180,8 @@ jobs:
         run: |
           python3 -m unittest discover -s tools/testing -p 'test_maven_queue.py'
           python3 -m unittest discover -s tools/testing -p 'test_report_compute.py'
+          python3 -m unittest discover -s tools/performance -p 'test_level_suite.py'
+          python3 -m unittest discover -s tools/android -p 'test_surface_timing.py'
           python3 -m unittest discover -s tools/testing -p 'test_*release*.py'
           python3 -m unittest discover -s tools/testing -p 'test_check_route_obligations.py'
           python3 -m unittest discover -s tools/modding -p 'test_prepare_catalogue.py'
@@ -258,7 +260,7 @@ jobs:
         if: steps.pr_state.outputs.skip != 'true'
         shell: bash
         env:
-          GLES_TESTS: TestSceneRenderer,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay
+          GLES_TESTS: TestSceneRenderer,TestEncounterDissolve,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay
         run: |
           env -u DISPLAY -u WAYLAND_DISPLAY mvn -Dmse=off -B surefire:test \
             -Dopenggf.headless.gl=surfaceless-egl -Dopenggf.headless.egl.api=es \

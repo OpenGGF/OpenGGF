@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.constants.Sonic1AnimationIds;
@@ -189,6 +190,7 @@ public class Sonic1RingFlashObjectInstance extends AbstractObjectInstance implem
         // slot by suppressing movement and touch processing from this point.
         if (player != null) {
             player.setNativeSlotPresent(false);
+            CutsceneControl.takingMovement(player);
             ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(player));
         }
 

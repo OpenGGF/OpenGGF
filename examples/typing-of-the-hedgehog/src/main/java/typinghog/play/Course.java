@@ -861,6 +861,9 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
      */
     private boolean forwardEntry(CourseControl course) {
         if (cursor.row() == 0 && phaseRows == 1) {
+            if (!rail.plan().supportsRom(course.romSha1())) {
+                return fault("this rail was made for another ROM", "common.unsupported_rom");
+            }
             String launchFault = launchFault(course);
             if (launchFault != null) return fault(launchFault);
         }
@@ -876,8 +879,6 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
 
     /** The rail's launch profile against the running session; a description of the mismatch, or null. */
     private String launchFault(CourseControl course) {
-        String sha1 = course.romSha1();
-        if (sha1 != null && !sha1.equalsIgnoreCase(rail.plan().romSha1())) return "this rail was made for another ROM";
         String intros = rail.plan().profile().get("intros");
         if (intros != null && intent.game().equals("s3k")) {
             boolean skip = course.skipsActIntros();
@@ -991,11 +992,15 @@ public final class Course implements GameplayFrameController, RewindSnapshottabl
 
     /** Stops the rail: shows the fault, then hands back to the hub. */
     private boolean fault(String reason) {
+        return fault(reason, section == null ? "hud.banner.rail_fault" : "hud.banner.section_fault");
+    }
+
+    private boolean fault(String reason, String banner) {
         if (fault == null) fault = reason;
         homing.release();
         releaseSection();
         enter(Phase.FAULT);
-        hud.banner(msg(section == null ? "hud.banner.rail_fault" : "hud.banner.section_fault"), 0xFFFF4040);
+        hud.banner(msg(banner), 0xFFFF4040);
         return false;
     }
 

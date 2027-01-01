@@ -136,15 +136,12 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
     private static final int HTZ2_BOSS_FLOOR_Y = 0x478;
     private static final int HTZ2_CAPSULE_CLIMB_X = 0x30E0;
 
-    private Sonic2HTZBossInstance htzBoss;
-
     public Sonic2HTZEvents() {
     }
 
     @Override
     public void init(int act) {
         super.init(act);
-        htzBoss = null;
         cameraBgYOffset = 0;
         htzTerrainSinking = false;
         htzTerrainDelay = 0;
@@ -615,7 +612,6 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
         // HTZ boss initial position from Obj52_Init
         ObjectSpawn bossSpawn = new ObjectSpawn(
                 0x3040, 0x0580, Sonic2ObjectIds.HTZ_BOSS, 0, 0, false, 0);
-        htzBoss = new Sonic2HTZBossInstance(bossSpawn);
-        spawnObject(htzBoss);
+        spawnObject(new Sonic2HTZBossInstance(bossSpawn));
     }
 }

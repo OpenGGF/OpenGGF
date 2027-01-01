@@ -10,6 +10,7 @@
   "title.banner": "PUTT PUTT PARADISE",
   "title.subtitle": "SONIC 2 মিনি গল্ফ",
   "menu.controls.keyboard": "তীর / মাউস  ENTER বাছাই  ESC ফিরে যান",
+  "menu.controls.touch": "বেছে নিতে ট্যাপ করুন",
   "menu.controls.gamepad": "{directions}  {confirm} বাছাই  {back} ফিরে যান",
   "menu.modes.heading": "সম্পূর্ণ EMERALD HILL অ্যাক্ট ১ + ২",
   "menu.modes.tagline": "পাট। চিপ। লক্ষ্যে গড়িয়ে যান।",
@@ -1378,6 +1379,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "5d97e4cb39f261f60e27b6e28225701db39422e7795874db00408b55e2f97936",
+      "reviewed": false
+    }
+  },
+  "@menu.controls.touch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b400751812f9dee022fc95354c78b483a40a31067ab38c1f4c757d2683153f83",
       "reviewed": false
     }
   }

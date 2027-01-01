@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.credits;
 
+import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
 
@@ -24,6 +25,28 @@ import java.util.List;
 public final class Sonic2CreditsMappings {
 
     private Sonic2CreditsMappings() {}
+
+    // ShowCreditsScreen (s2.asm:14386-14416) and EndgameCredits (s2.asm:13237-13245)
+    // write tile rows to Plane A. A whole page or the 16x6 logo can exceed the
+    // sprite renderer's 80-piece limit. Keep each row together with its own flags.
+    static final class Plane {
+        private final List<List<SpriteMappingPiece>> rows = new ArrayList<>();
+
+        Plane(SpriteMappingFrame frame) {
+            var tiles = frame.pieces();
+            for (int start = 0; start < tiles.size();) {
+                int y = tiles.get(start).yOffset();
+                int end = start + 1;
+                while (end < tiles.size() && tiles.get(end).yOffset() == y) end++;
+                rows.add(tiles.subList(start, end));
+                start = end;
+            }
+        }
+
+        void draw(PatternSpriteRenderer renderer, int x, int y) {
+            for (var row : rows) renderer.drawPieces(row, x, y, false, false);
+        }
+    }
 
     /** Screen center X used as origin for drawFrameIndex. */
     private static final int CENTER_X = 160;

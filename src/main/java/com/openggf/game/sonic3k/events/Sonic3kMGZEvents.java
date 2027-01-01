@@ -1296,6 +1296,8 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
             return;
         }
         if (screenEventRoutine == SCREEN_EVENT_NORMAL && screenShakeActive) {
+            // Do_ShakeSound (sonic3k.asm:106407-106422) tests Player_1 independently of shake setup.
+            if (stockDeathHoldsLevelEvent()) return;
             audioManager.playSfx(Sonic3kSfx.RUMBLE_2.id);
         }
     }

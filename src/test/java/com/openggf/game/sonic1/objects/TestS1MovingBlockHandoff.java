@@ -5,8 +5,10 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
 import com.openggf.game.rules.GameRules;
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.solid.DefaultSolidExecutionRegistry;
+import com.openggf.game.sonic1.Sonic1SwitchManager;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -31,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TestS1MovingBlockHandoff {
     private TestablePlayableSprite sonic;
     private ObjectManager objects;
+    private TestObjectServices services;
 
     @BeforeEach
     void openSession() {
@@ -39,7 +43,12 @@ class TestS1MovingBlockHandoff {
         sonic.setGameRulesForTest(GameRules.SONIC_1);
         var camera = new Camera(SonicConfigurationService.createStandalone());
         camera.setFocusedSprite(sonic);
-        var services = new TestObjectServices().withCamera(camera).withGameModule(GameModuleRegistry.getCurrent())
+        services = new TestObjectServices() {
+            @Override
+            public <T> T gameService(Class<T> type) {
+                return gameModule().getGameService(type);
+            }
+        }.withCamera(camera).withGameModule(GameModuleRegistry.getCurrent())
                 .withGameState(GameServices.gameState()).withSolidExecutionRegistry(new DefaultSolidExecutionRegistry());
         objects = new ObjectManager(List.of(), new Sonic1ObjectRegistry(), 0, null, null, null, camera, services);
         services.withDirectObjectManager(objects);
@@ -54,6 +63,29 @@ class TestS1MovingBlockHandoff {
         AbstractObjectInstance.resetCameraBoundsForTests();
         SessionManager.clear();
         GameModuleRegistry.reset();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void labyrinthRaftAcceptsARiderOnlyAfterTheSwitchTurn(boolean racing) {
+        if (racing) services.withRunPolicy(GameplayRunPolicy.isolatedAct().withFastRestarts());
+        var raft = objects.createDynamicObjectAtSlot(() -> new Sonic1MovingBlockObjectInstance(
+                new ObjectSpawn(128, 112, Sonic1ObjectIds.MOVING_BLOCK, 7, 0, false, 112)), 49);
+        raft.refreshPostCameraRenderState();
+        sonic.setCentreY((short) (112 - 8 - sonic.getYRadius()));
+        sonic.setYSpeed((short) 0x100);
+        sonic.setAir(true);
+        step(1, 128);
+        if (racing) {
+            assertSame(raft, objects.getRidingObject(sonic), "published races land before the switch");
+            return;
+        }
+        assertNull(objects.getRidingObject(sonic), "hidden raft");
+        GameServices.module().getGameService(Sonic1SwitchManager.class).setBit(2, 0);
+        step(2, 128);
+        assertNull(objects.getRidingObject(sonic), "switch changes the type but skips PlatformObject");
+        step(3, 128);
+        assertSame(raft, objects.getRidingObject(sonic));
     }
 
     @ParameterizedTest

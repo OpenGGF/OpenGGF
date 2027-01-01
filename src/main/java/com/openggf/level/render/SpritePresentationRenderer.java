@@ -356,13 +356,17 @@ public final class SpritePresentationRenderer {
                         ? transform.quad(left, top, width, height, rowStart, rowEnd, cameraX, cameraY) : null;
                 var motion = applyMotion ? SpriteMotionInternalAccess.offset(graphics, frame, index)
                         : SpriteMotionProjection.Offset.ZERO;
-                if (quad != null && (motion.x() != 0 || motion.y() != 0)) {
+                // Move only the admitted artwork. Its native position still owns SAT
+                // limits and occlusion, and ghosts keep their recorded positions.
+                var offset = body == null || frame.ghost(index) ? SpriteMotionProjection.Offset.ZERO : body.offset();
+                int dx = motion.x() + offset.x(), dy = motion.y() + offset.y();
+                if (quad != null && (dx != 0 || dy != 0)) {
                     for (int vertex = 0; vertex < quad.length; vertex += 2) {
-                        quad[vertex] += motion.x();
-                        quad[vertex + 1] += motion.y();
+                        quad[vertex] += dx;
+                        quad[vertex + 1] += dy;
                     }
                 }
-                float x = left + cameraX + motion.x(), y = top + cameraY + motion.y();
+                float x = left + cameraX + dx, y = top + cameraY + dy;
                 if (viewport != null) {
                     boolean outside;
                     if (quad != null) outside = viewport.outside(quad, cameraX + rasterOffsetX, cameraY + cameraMotion.y());
@@ -372,8 +376,8 @@ public final class SpritePresentationRenderer {
                         float rowTop = (int) y - cameraY - cameraMotion.y();
                         outside = viewport.outside(rowLeft, rowTop + rowStart, rowLeft + 8, rowTop + rowEnd);
                     } else {
-                        float rasterLeft = left + motion.x() - rasterOffsetX;
-                        float rasterTop = top + motion.y() - cameraMotion.y();
+                        float rasterLeft = left + dx - rasterOffsetX;
+                        float rasterTop = top + dy - cameraMotion.y();
                         outside = viewport.outside(rasterLeft, rasterTop, rasterLeft + width, rasterTop + height);
                     }
                     if (outside) continue;

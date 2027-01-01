@@ -35,8 +35,8 @@ public final class CatalogueShelf implements ModShelf {
     private final CatalogueClient data;
     private final Predicate<String> ownsGame;
     private final ModStateStore preferences;
-    /** The lists which answered the last refresh. */
-    private volatile Set<CatalogueClient> online = Set.of();
+    /** Publish both feeds together, only after the transfer commits. */
+    private Map<CatalogueClient, Check> checks = Map.of();
 
     /**
      * @param official         null when this build has no official feed
@@ -50,20 +50,21 @@ public final class CatalogueShelf implements ModShelf {
         preferences = new ModStateStore(mods);
     }
 
-    @Override public Snapshot current() throws ShelfException {
+    @Override public synchronized Snapshot current() throws ShelfException {
         return run(() -> {
             var entries = new LinkedHashMap<String, Entry>();
             var feeds = new java.util.EnumMap<Source, Feed>(Source.class);
             boolean listed = false, expired = true;
             for (var client : clients()) {
-                var shelf = client.shelf(!online.contains(client));
+                var check = checks.getOrDefault(client, Check.UNCHECKED);
+                var shelf = client.shelf(check != Check.ONLINE);
                 feeds.put(client == official ? Source.OPENGGF : Source.REVIEWED_DATA,
-                        new Feed(shelf.offline(), shelf.index() != null && shelf.expired()));
+                        new Feed(check, shelf.index() != null && shelf.expired()));
                 listed |= shelf.index() != null;
                 expired &= shelf.expired();
                 for (Entry entry : entries(client, shelf)) entries.putIfAbsent(entry.id(), entry);
             }
-            return new Snapshot(List.copyOf(entries.values()), online.isEmpty(), listed && expired, missing(entries), feeds);
+            return new Snapshot(List.copyOf(entries.values()), !checks.containsValue(Check.ONLINE), listed && expired, missing(entries), feeds);
         });
     }
 
@@ -152,7 +153,8 @@ public final class CatalogueShelf implements ModShelf {
     }
 
     @Override public Snapshot refresh(Transfer transfer) throws ShelfException {
-        run(() -> {
+        return run(() -> {
+            var results = new LinkedHashMap<CatalogueClient, Check>();
             var lists = new LinkedHashMap<CatalogueClient, CatalogueClient.Fetched>();
             for (var client : clients()) {
                 transfer.advance(0, 0);
@@ -160,23 +162,35 @@ public final class CatalogueShelf implements ModShelf {
                     lists.put(client, client.fetch());
                 } catch (IOException failure) {
                     if (cancelled(failure)) throw failure;
+                    results.put(client, failure instanceof SocketTimeoutException ? Check.TIMEOUT
+                            : failure instanceof javax.net.ssl.SSLException ? Check.TLS : Check.CONNECTION);
                     LOG.log(Level.FINE, "Catalogue refresh failed, keeping the signed copy", failure);
                 }
             }
-            transfer.commit();
-            var accepted = new HashSet<CatalogueClient>();
-            for (var list : lists.entrySet()) {
-                try {
-                    list.getKey().accept(list.getValue());
-                    accepted.add(list.getKey());
-                } catch (IOException refused) {
-                    LOG.log(Level.WARNING, "Refused a downloaded catalogue, keeping the signed copy", refused);
+            // Download outside the lock. A local reader must see the same check and saved list.
+            synchronized (this) {
+                transfer.commit();
+                for (var list : lists.entrySet()) {
+                    try {
+                        list.getKey().accept(list.getValue());
+                        results.put(list.getKey(), Check.ONLINE);
+                    } catch (IOException refused) {
+                        results.put(list.getKey(), refusal(refused));
+                        LOG.log(Level.WARNING, "Refused a downloaded catalogue, keeping the signed copy", refused);
+                    }
                 }
+                checks = Map.copyOf(results);
+                return current();
             }
-            online = Set.copyOf(accepted);
-            return null;
         });
-        return current();
+    }
+
+    private static Check refusal(IOException failure) {
+        if (failure instanceof ShelfException known) {
+            if (known.failure() == Failure.LIST_EXPIRED) return Check.EXPIRED;
+            if (known.failure() == Failure.BUSY) return Check.BUSY;
+        }
+        return failure instanceof java.nio.file.FileSystemException ? Check.STORAGE : Check.REFUSED;
     }
 
     @Override public Snapshot install(Entry shown, Transfer transfer) throws ShelfException {

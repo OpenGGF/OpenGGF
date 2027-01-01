@@ -5,6 +5,7 @@ import com.openggf.game.CharacterPresentation.Host;
 import com.openggf.game.CharacterPresentation.TitlePart;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.TouchControlContext;
 import com.openggf.control.PlayerInputState;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -63,6 +64,10 @@ import static com.openggf.control.InputHandlerInternalAccess.nativeMenuKeyPresse
 public class TitleScreenManager implements TitleScreenProvider, com.openggf.control.NativeTouchMenu,
         com.openggf.game.internal.TitleAttractDemo.TitleClock {
     @Override public boolean showsChoices() { return state == State.ACTIVE && introComplete; }
+
+    @Override public TouchControlContext touchContext() {
+        return showsChoices() ? TouchControlContext.TITLE_CHOICES : TouchControlContext.TITLE;
+    }
 
     private TitleCharacterPresentation titleLead;
     private TitleCharacterPresentation titleSidekick;

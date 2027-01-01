@@ -82,16 +82,19 @@ class TestGameDataSourceSharedFetches {
 
     @Test
     void stockCompositionRootPinsExactRomWithStableDiagnosticIdentity() throws Exception {
-        Rom rom = mock(Rom.class);
-        when(rom.readAllBytes()).thenReturn(new byte[] { 1, 2, 3 });
         GameModule module = mock(GameModule.class);
         when(module.getIdentifier()).thenReturn("s2");
 
-        RomDataSource source = StockGameDataSources.pinned(rom, module);
-
-        assertSame(rom, source.rom().orElseThrow());
-        assertEquals("rom:s2:sha256:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
-                source.identity());
+        var reader = RomByteReader.concat(RomByteReader.fromBytes(new byte[] { 1 }),
+                RomByteReader.fromBytes(new byte[] { 2, 3 }));
+        Rom rom = Rom.fromReader(reader, "stock");
+        try (rom) {
+            RomDataSource source = StockGameDataSources.pinned(rom, module);
+            assertSame(rom, source.rom().orElseThrow());
+            assertEquals("rom:s2:sha256:039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+                    source.identity());
+        }
+        assertThrows(IOException.class, () -> StockGameDataSources.pinned(rom, module));
     }
 
     @Test

@@ -108,6 +108,7 @@ public class Sonic2LogoFlashManager {
 
     // Rendering
     private PatternSpriteRenderer renderer;
+    private Sonic2CreditsMappings.Plane logo;
     private Pattern[] logoPatterns;
     private boolean initialized;
     private int viewportWidth = 320;
@@ -178,6 +179,7 @@ public class Sonic2LogoFlashManager {
                     1
             );
             renderer = new PatternSpriteRenderer(sheet);
+            logo = new Sonic2CreditsMappings.Plane(frames.getFirst());
 
             // Cache to GPU
             cacheToGpu();
@@ -196,9 +198,8 @@ public class Sonic2LogoFlashManager {
             LOGGER.info("Logo flash manager initialized: " + logoPatterns.length + " patterns, "
                     + LOGO_TILE_WIDTH + "x" + LOGO_TILE_HEIGHT + " tile mapping");
 
-        } catch (Exception e) {
-            LOGGER.warning("Failed to initialize logo flash: " + e.getMessage());
-            state = State.DONE;
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot load ending logo presentation", e);
         }
     }
 
@@ -293,7 +294,7 @@ public class Sonic2LogoFlashManager {
         GraphicsManager gm = GameServices.graphics();
         gm.beginPatternBatch();
         // Draw at screen center; piece offsets are relative to center
-        renderer.drawFrameIndex(0, centerXForWidth(viewportWidth), SCREEN_CENTER_Y);
+        logo.draw(renderer, centerXForWidth(viewportWidth), SCREEN_CENTER_Y);
         if (presentation != null) {
             gm.cachePaletteTexture(presentation.bannerPalette(), 3);
             renderer.drawFrameIndex(1, centerXForWidth(viewportWidth), 68);
@@ -375,7 +376,7 @@ public class Sonic2LogoFlashManager {
      * Builds a SpriteMappingFrame from the decoded Enigma tile map.
      * <p>
      * Each tile becomes a 1x1 SpriteMappingPiece. Offsets are relative to
-     * screen center so that drawFrameIndex(0, 160, 112) places the logo
+     * screen center so that a (160, 112) origin places the logo
      * at screen position (96, 88).
      */
     private SpriteMappingFrame buildMappingFrame(int[] map) {

@@ -5,6 +5,7 @@ import com.openggf.platform.memory.MemoryUtil;
 import java.nio.FloatBuffer;
 import java.util.ArrayDeque;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -60,6 +61,7 @@ public final class PatternRenderCommand implements GLCommandable {
     private boolean presentationPriorityShader;
     private boolean nativeShadow15;
     private Shadow15Backdrop shadowBackdrop;
+    private PatternRenderCommand nextWaterTile;
 
     // Static state tracking for batch optimization
     private static int lastAtlasTextureId = -1;
@@ -257,6 +259,16 @@ public final class PatternRenderCommand implements GLCommandable {
      * Return this command to the pool for reuse.
      */
     public void recycle() {
+        PatternRenderCommand tile = this;
+        while (tile != null) {
+            PatternRenderCommand next = tile.nextWaterTile;
+            tile.nextWaterTile = null;
+            tile.recycleSingle();
+            tile = next;
+        }
+    }
+
+    private void recycleSingle() {
         if (!leased) {
             return;
         }
@@ -326,13 +338,21 @@ public final class PatternRenderCommand implements GLCommandable {
     @Override
     public void execute(int cameraX, int cameraY, int cameraWidth, int cameraHeight) {
         try {
-            executeLeased(cameraX, cameraY, cameraWidth, cameraHeight);
+            // The level selects the shader in queued commands. Keep the original
+            // individual draws if this run executes outside the water pass.
+            if (nextWaterTile != null && !(graphicsManager.getShaderProgram() instanceof WaterShaderProgram)) {
+                for (var tile = this; tile != null; tile = tile.nextWaterTile) {
+                    tile.executeLeased(cameraX, cameraY, false);
+                }
+            } else {
+                executeLeased(cameraX, cameraY, nextWaterTile != null);
+            }
         } finally {
             recycle();
         }
     }
 
-    private void executeLeased(int cameraX, int cameraY, int cameraWidth, int cameraHeight) {
+    private void executeLeased(int cameraX, int cameraY, boolean waterRun) {
         GraphicsManager graphicsManager = this.graphicsManager;
         if (nativeShadow15 && shadowBackdrop == null)
             throw new IllegalStateException("SHADOW_15 execution requires a live native shadow backdrop");
@@ -513,36 +533,14 @@ public final class PatternRenderCommand implements GLCommandable {
             lastGhostAlpha = ghostAlpha;
         }
 
-        // Compute transformed vertices directly (avoids push/pop/translate/scale)
-        // Note: camera offset is now handled via uniform, so vertices are in world space
-        float screenX = x;
-        float screenY = y;
-
-        // Bottom-left, bottom-right, top-right, top-left
-        float x0 = screenX;
-        float x1 = screenX + width;
-        float y0 = screenY;
-        float y1 = screenY + height;
-
-        // Apply horizontal flip by swapping left/right
-        if (!textureCoordinatesResolved && hFlip) {
-            float temp = x0;
-            x0 = x1;
-            x1 = temp;
-        }
-
-        // Apply vertical flip by swapping top/bottom
-        // Note: VFlip=false means apply flip (original VDP behavior)
-        if (!textureCoordinatesResolved && !vFlip) {
-            float temp = y0;
-            y0 = y1;
-            y1 = temp;
-        }
-
         vertexBuffer.clear();
         texCoordBuffer.clear();
         paletteBuffer.clear();
-        if (presentationCount > 1) {
+        if (waterRun) {
+            for (var tile = this; tile != null; tile = tile.nextWaterTile) {
+                tile.writeWaterTile();
+            }
+        } else if (presentationCount > 1) {
             // Native rows already use GL coordinates. Only projected quads need a Y flip.
             int displayHeight = presentationQuad == null ? 0 : resolveDisplayHeight(graphicsManager);
             for (int tile = 0; tile < presentationCount; tile++) {
@@ -563,11 +561,12 @@ public final class PatternRenderCommand implements GLCommandable {
                 for (int vertex = 3; vertex >= 0; vertex--)
                     vertexBuffer.put(presentationQuad[vertex * 2]).put(displayHeight - presentationQuad[vertex * 2 + 1]);
             } else {
-                vertexBuffer.put(x0).put(y0).put(x1).put(y0).put(x1).put(y1).put(x0).put(y1);
+                vertexBuffer.put(x0()).put(y0()).put(x1()).put(y0()).put(x1()).put(y1()).put(x0()).put(y1());
             }
             texCoordBuffer.put(u0).put(v0).put(u1).put(v0).put(u1).put(v1).put(u0).put(v1);
             paletteBuffer.put(effectivePalette).put(effectivePalette).put(effectivePalette).put(effectivePalette);
         }
+        int vertexCount = paletteBuffer.position();
         vertexBuffer.flip();
         texCoordBuffer.flip();
         paletteBuffer.flip();
@@ -590,11 +589,50 @@ public final class PatternRenderCommand implements GLCommandable {
 
         shaderProgram.setPresentationColor(presentationHue,presentationOpacity,presentationTint);
         try {
-            glDrawArrays(presentationCount > 1 ? GL_TRIANGLES : GL_TRIANGLE_FAN, 0,
-                    presentationCount > 1 ? presentationCount * 6 : 4);
+            glDrawArrays(vertexCount == 4 ? GL_TRIANGLE_FAN : GL_TRIANGLES, 0, vertexCount);
         }
         finally { shaderProgram.setPresentationColor(0,1); }
 
+    }
+
+    // Preserve the immediate fan's two triangles (012, 023), including its
+    // diagonal and the world-space Y captured against the original projection.
+    private void writeWaterTile() {
+        float x0 = hFlip ? x + width : x, x1 = hFlip ? x : x + width;
+        float y0 = vFlip ? y : y + height, y1 = vFlip ? y + height : y;
+        vertexBuffer.put(x0).put(y0).put(x1).put(y0).put(x1).put(y1);
+        vertexBuffer.put(x0).put(y0).put(x1).put(y1).put(x0).put(y1);
+        texCoordBuffer.put(u0).put(v0).put(u1).put(v0).put(u1).put(v1);
+        texCoordBuffer.put(u0).put(v0).put(u1).put(v1).put(u0).put(v1);
+        for (int i = 0; i < 6; i++) paletteBuffer.put(paletteIndex);
+    }
+
+    /** Compact only the newly queued span. Each head owns its linked leases until execution or discard. */
+    static void groupWaterSurface(GraphicsManager graphics, List<GLCommandable> queue, int start) {
+        PatternRenderCommand tail = null;
+        int write = start, count = 0;
+        for (int i = start, end = queue.size(); i < end; i++) {
+            var command = queue.get(i);
+            var tile = command instanceof PatternRenderCommand p && p.plainWaterTile(graphics) ? p : null;
+            if (tile != null && tail != null && count < MAX_PRESENTATION_PATTERNS && tail.sameDrawState(tile)) {
+                tail.nextWaterTile = tile;
+                count++;
+            } else {
+                if (write != i) queue.set(write, command);
+                write++;
+                count = 1;
+            }
+            tail = tile;
+        }
+        while (queue.size() > write) queue.removeLast();
+    }
+
+    private boolean plainWaterTile(GraphicsManager graphics) {
+        // A scaled tile may already hold a batch of its own. Only a lone native tile can join a run.
+        return leased && graphicsManager == graphics && nextWaterTile == null && presentationCount == 0
+                && width == 8 && height == 8
+                && !textureCoordinatesResolved && presentationQuad == null && !ghostEffectActive
+                && !nativeShadow15 && shadowBackdrop == null && paletteReplay == null && paletteIndex >= 0;
     }
 
     void presentation(float[] quad,float hue,float opacity) {
@@ -609,22 +647,37 @@ public final class PatternRenderCommand implements GLCommandable {
         presentationPriorityShader=graphicsManager.isUseSpritePriorityShader();
     }
 
+    // Keep the standalone fan's vertex order, including the VDP top-down Y flip.
+    // Cropped rows already have their flips baked into the texture coordinates.
+    private float x0() { return !textureCoordinatesResolved && hFlip ? x + width : x; }
+    private float x1() { return !textureCoordinatesResolved && hFlip ? x : x + width; }
+    private float y0() { return !textureCoordinatesResolved && !vFlip ? y + height : y; }
+    private float y1() { return !textureCoordinatesResolved && !vFlip ? y : y + height; }
+
+    void batchScaledPattern() {
+        presentationCount = 1;
+        presentationPriorityShader = graphicsManager.isUseSpritePriorityShader();
+    }
+
+    private boolean sameDrawState(PatternRenderCommand next) {
+        return graphicsManager == next.graphicsManager && paletteTextureId == next.paletteTextureId
+                && atlasIndex == next.atlasIndex && paletteIndex == next.paletteIndex
+                // Deferred resolvers may change rows/residency per invocation. Keep their original call boundary.
+                && paletteReplay == null && next.paletteReplay == null
+                && paletteReplayUnderwater == next.paletteReplayUnderwater
+                && piecePriority == next.piecePriority && capturedTileOcclusionPaletteMask == next.capturedTileOcclusionPaletteMask
+                && ghostEffectActive == next.ghostEffectActive && ghostColour == next.ghostColour
+                && ghostAlpha == next.ghostAlpha
+                && nativeShadow15 == next.nativeShadow15 && shadowBackdrop == next.shadowBackdrop
+                && presentationHue == next.presentationHue && presentationOpacity == next.presentationOpacity
+                && presentationTint == next.presentationTint;
+    }
+
     /** Only adjacent commands with identical draw state may share a submission. */
     boolean appendPresentation(PatternRenderCommand next) {
         if (presentationCount == 0 || next.presentationCount != 1 || presentationCount >= MAX_PRESENTATION_PATTERNS
-                || graphicsManager != next.graphicsManager || paletteTextureId != next.paletteTextureId
-                || atlasIndex != next.atlasIndex || paletteIndex != next.paletteIndex
-                // Deferred resolvers may change rows/residency per invocation. Keep their original call boundary.
-                || paletteReplay != null || next.paletteReplay != null
-                || paletteReplayUnderwater != next.paletteReplayUnderwater
-                || piecePriority != next.piecePriority || capturedTileOcclusionPaletteMask != next.capturedTileOcclusionPaletteMask
-                || ghostEffectActive != next.ghostEffectActive || ghostColour != next.ghostColour
-                || ghostAlpha != next.ghostAlpha
                 || (presentationQuad == null) != (next.presentationQuad == null)
-                || nativeShadow15 != next.nativeShadow15 || shadowBackdrop != next.shadowBackdrop
-                || presentationPriorityShader != next.presentationPriorityShader
-                || presentationHue != next.presentationHue || presentationOpacity != next.presentationOpacity
-                || presentationTint != next.presentationTint) return false;
+                || presentationPriorityShader != next.presentationPriorityShader || !sameDrawState(next)) return false;
         int required = (presentationCount + 1) * 12;
         if (presentationBatchData == null || presentationBatchData.length < required) {
             int capacity = Math.min(MAX_PRESENTATION_PATTERNS * 12,
@@ -640,18 +693,15 @@ public final class PatternRenderCommand implements GLCommandable {
 
     private void writePresentationData(PatternRenderCommand source, int offset) {
         if (source.presentationQuad == null) {
-            // Native SHADOW_15 rows already resolved their crop, flips and display height
-            // at obtain. Store corners in the same order as a presentation quad.
-            float right = source.x + source.width;
-            float top = source.y + source.height;
-            presentationBatchData[offset] = source.x;
-            presentationBatchData[offset + 1] = top;
-            presentationBatchData[offset + 2] = right;
-            presentationBatchData[offset + 3] = top;
-            presentationBatchData[offset + 4] = right;
-            presentationBatchData[offset + 5] = source.y;
-            presentationBatchData[offset + 6] = source.x;
-            presentationBatchData[offset + 7] = source.y;
+            // The batch reads corners 3, 2, 1, 0 to reproduce the standalone fan.
+            presentationBatchData[offset] = source.x0();
+            presentationBatchData[offset + 1] = source.y1();
+            presentationBatchData[offset + 2] = source.x1();
+            presentationBatchData[offset + 3] = source.y1();
+            presentationBatchData[offset + 4] = source.x1();
+            presentationBatchData[offset + 5] = source.y0();
+            presentationBatchData[offset + 6] = source.x0();
+            presentationBatchData[offset + 7] = source.y0();
         } else {
             System.arraycopy(source.presentationQuad, 0, presentationBatchData, offset, 8);
         }
@@ -669,6 +719,9 @@ public final class PatternRenderCommand implements GLCommandable {
      */
     public static void cleanupFrameState(GraphicsManager graphicsManager) {
         if (stateInitialized) {
+            // Another renderer may have unbound this array since. Attribute switches belong to the bound
+            // array, and OpenGL 4.2 and later raise INVALID_OPERATION when there is none.
+            glBindVertexArray(vaoId);
             glDisableVertexAttribArray(ATTRIB_POSITION);
             glDisableVertexAttribArray(ATTRIB_TEXCOORD);
             glDisableVertexAttribArray(ATTRIB_PALETTE);

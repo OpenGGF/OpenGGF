@@ -1,6 +1,6 @@
 # Marketplace runbook
 
-How to put OpenGGF's own mods online, update them, take a bad one away and go back. Farrell or the
+How to put approved mods online, update them, take a bad one away and go back. Farrell or the
 release lead runs these steps, on the computer that holds the keys. Each command only says what it
 would do until you add `--go`: run it once without, read it, then repeat it with `--go`.
 
@@ -59,9 +59,9 @@ to another host later without a new build. A `pages.dev` address can't.
    marketplace to players**, with the next release. From then on the Release workflow also attaches
    `OpenGGF-mods.zip`, made by [`offline.py`](../../tools/modding/marketplace/offline.py) from the live list,
    and the release check refuses a release without it. It checks our signatures, every file, and that all mods
-   in `mods.json` which aren't held back are there, and no other, in the version of that checkout or a newer
-   one. So whenever a release is built, the marketplace must be up, its list must not have expired, and **new
-   and changed mods must already be in it**.
+   in `mods.json` which aren't held back are there. Only [approved creator mods](#which-lists-can-go-with-a-release)
+   can join them. At release time the marketplace must be up, the list must be current
+   and **our new and changed mods must already be in it**.
    To look before a release:
 
        python3 tools/modding/marketplace/offline.py --output /path/to/OpenGGF-mods.zip
@@ -75,6 +75,109 @@ to another host later without a new build. A `pages.dev` address can't.
    Check: `systemctl --user start openggf-market && journalctl --user -u openggf-market -n 4` says there is
    nothing to renew.
 
+## Publish a player-made Java mod
+
+1. **Build host.** Use the approved source export and our sandbox build. Check
+   the build report against the owner's approval, including the SHA-256 of **our** `built.jar`.
+   Never run the submitted build or use its JAR. Keep source, reports and accounts off the
+   signing host. Stop if the export says the mod is hidden or withdrawn.
+2. **Build host.** Put only our JAR and the approved cover in a private folder outside Git. Use the exact
+   manifest ID for the folder name. The cover is a 104 × 60 opaque, non-interlaced RGB PNG
+   (8 bits per channel, at most 24 KiB). Mark it **PLAYER MOD**. Released Discover screens
+   show the picture and the manifest authors. They don't show the signed credit in
+   `whatsNew`, and changing the author list in the feed would make installation fail.
+
+       mkdir -p /private/approved/cloud-jump
+       cp /private/export/cloud-jump/build/built.jar /private/approved/cloud-jump/built.jar
+       cp /private/art/cloud-jump.png /private/approved/cloud-jump/cover.png
+       sha256sum /private/approved/cloud-jump/{built.jar,cover.png}
+
+3. **Development checkout.** Open a PR for [creators.json](../../tools/modding/marketplace/creators.json).
+   On first approval, also append the ID and public credit (e.g. `"cloud-jump": "Sky"`) to
+   [owners.json](../../tools/modding/marketplace/owners.json). This record is permanent.
+   Never remove or reassign an ID, even after a withdrawal. Reserve our new mods here as
+   `OpenGGF` too. Check the same person submitted any update, even if the public names match.
+   The credit must match a manifest author. No creator mod can credit OpenGGF.
+   Replace the example values and choose a category
+   from `mods.json`. Omit `unavailable` if it runs everywhere and `minimumEngine` if the
+   shared minimum works. Give a reason for each excluded platform. Java must work for
+   the installation check. Keep all private review information out of this file.
+
+   ```json
+   {
+     "id": "cloud-jump",
+     "version": "1.0.0",
+     "sha256": "<approved built.jar SHA-256>",
+     "coverSha256": "<approved cover.png SHA-256>",
+     "credit": "Sky",
+     "kind": "CHALLENGE",
+     "unavailable": {"android": "Requires a keyboard."},
+     "minimumEngine": "0.8.20261230"
+   }
+   ```
+
+4. **Release lead.** Finish any release in progress first.
+   - For a new or returning ID, land the listing on every branch cutting releases **before**
+     publishing. An absent creator is fine. An unknown ID stops the release.
+   - For an update, review the higher version and fresh hashes in the PR. **Publish from
+     the reviewed PR commit first**, then land the updated listing once the new version
+     is live. Landing it early would require a version the site doesn't yet offer.
+     If supported platforms change, pause releases through both steps. Check that every
+     planned release meets the new minimum engine before publishing.
+5. **Signing computer.** Transfer just the approved `ID/built.jar` and `ID/cover.png` pairs
+   into `/private/approved` here. Use the clean checkout from step 4, Linux with Bubblewrap
+   and a dedicated directory for test keys. Reinstall `openggf-market` from this checkout
+   (step 1 of [First time](#first-time)) so `prepare` checks the credit and authors against
+   every archived revision. Supply every listed creator on each build.
+
+       python3 tools/modding/marketplace/build.py --creators /private/approved --output /private/review
+
+   The builder checks both hashes before conversion. With creators listed, Bubblewrap
+   isolates creator Android conversion, package inspection and installation (including
+   `--verify`) from the network and signing keys. A sandbox failure stops the command.
+   Before accepting the result the host checks every package and cover against the inputs.
+   Only use reviewed builds. The tools read classes, manifests, pictures and other assets,
+   including Ogg through native code. The sandbox does not establish that a mod is safe.
+6. **Signing computer.** Read `review.md` as plain text. Check the authors against the
+   approved credit, version, requirements, conflicts, platform exclusions and cover.
+   Follow steps 2–5 of [Publish](#publish), including the printed `--verify` command
+   before upload. Check its report too.
+
+### Withdraw or hide a creator mod
+
+A portal visibility change alone leaves the signed list untouched. Act on the export's
+`withdrawn.json` and check the current list. Pause other publishes until both agree.
+Run publication commands on the signing computer. Remove only the listing from
+`creators.json` in the development PR. Always leave the entry in `owners.json`.
+
+- **Withdraw** unsafe or recalled packages immediately. Run `openggf-market withdraw cloud-jump`
+  to find the **published** SHA-256 values. Android conversion can change the hash. Follow
+  [Take a bad mod away](#take-a-bad-mod-away), including upload, then remove the entry by PR.
+- **Hide** without disabling installed copies by removing the entry in a clean publishing
+  checkout and rebuilding with the remaining inputs. Use
+  `openggf-market prepare /private/review --drop cloud-jump` in step 2, verify and upload
+  as usual. Land the removal once the list no longer offers it. A hidden package can return
+  on rollback, so check the proposed list before rolling back.
+- Include dependent creator mods in the same removal. OpenGGF mods cannot require creator mods.
+  Back up the revision and run `openggf-market check`. Never republish from a stale checkout.
+
+### Which lists can go with a release?
+
+The release takes the entire signed list. It cannot edit out one package. All our active IDs
+are required. Creator IDs are optional so withdrawal or hiding never waits for an engine
+change. For a listed ID the release accepts the checked-in version or a newer signed one
+with the same supported platforms and a minimum engine the release meets. The approval
+hash pins the input to the publisher. The code signature covers the final package.
+
+An unknown ID still stops a release. A checkout predating an approval, including a tag with
+the old exact-list check, cannot rebuild against that live list. Use its verified archived
+release file for inspection or cut a release from an updated checkout. This doesn't change
+what installed games can read. They still read format 3.
+
+Older tags default to running the smallest available code mod, which could be a creator's.
+Do not rerun those release workflows without explicitly using
+`--check-marketplace hello-scene` on both attempts. New builds default to Hello Scene.
+
 ## Publish
 
 Raise the version of every mod that changed. To tell players what is new, add a line to
@@ -87,7 +190,7 @@ from an all-mods download are told so, once. To list it, delete that line, then 
 
 1. **Build and check the mods**, from a clean checkout of the released code.
 
-       python3 tools/modding/marketplace/build.py --output /path/to/new-folder
+       python3 tools/modding/marketplace/build.py --creators /private/approved --output /path/to/new-folder
 
    Check: read `review.md` in that folder. This list is signed with test keys only.
 
@@ -138,8 +241,8 @@ Then `openggf-market upload`. Check: `openggf-market check` counts them as withd
 - That file stops loading for everyone the next time their game reads the list, and **can never be listed
   again**. Saves are kept. Players who are offline keep it until then.
 - **To repair it, publish a higher version.** Players who had the bad one are then offered the update.
-- The next release waits until the marketplace has every mod again: publish the repair, hold the mod back, or
-  take it out of `mods.json` and out of the `all-builtin-mods` list in `pom.xml`.
+- For our own mods the next release waits until the marketplace has every required mod again.
+  Publish the repair, hold the mod back, or take it out of `mods.json` and out of the `all-builtin-mods` list in `pom.xml`.
 - The copy built into the game is not affected, and takes over again for those players.
 - A mod which another one needs can only be withdrawn together with it.
 

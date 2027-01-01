@@ -1,0 +1,664 @@
+{
+  "schemaVersion": 4,
+  "profile": "portable",
+  "driver": "s3k",
+  "package": {
+    "id": "mainspring-17",
+    "name": "Hands off the Clock!",
+    "version": "1.1.0",
+    "authors": [
+      "OpenGGF contributors"
+    ],
+    "license": "MIT",
+    "rights": {
+      "composition": null,
+      "notes": null
+    }
+  },
+  "generator": {
+    "tool": "OpenSMPSDeck",
+    "version": "0.1.0-SNAPSHOT",
+    "openggfAudio": "f3175b2225ad3b15be40d9075a7bb6a4dbeae4ca"
+  },
+  "provenance": {
+    "containsRomDerivedData": false,
+    "containsRetailSongData": false,
+    "derivedFromRetailSong": null,
+    "warnings": []
+  },
+  "requires": {
+    "stockAssets": true,
+    "games": [
+      "s3k"
+    ]
+  },
+  "driverOptions": {},
+  "bank": {
+    "form": "embedded",
+    "path": "track.bin",
+    "sha256": "25bb7022c4e6193783f30e1c5953cc3757f9a36cc38fea2f5ad228372580ebcc",
+    "assembledSha256": "f7368e8326f623d6ac7f01ecc13e2fc7a7a05c6cc489ba74864fee76d47d41f0",
+    "base": 0,
+    "headerOffset": 0,
+    "localVoiceCount": 7,
+    "previewFrames": 2460,
+    "relocations": [
+      0,
+      6,
+      10,
+      14,
+      18,
+      22,
+      26,
+      30,
+      36,
+      49,
+      58,
+      79,
+      88,
+      103,
+      118,
+      121,
+      154,
+      171,
+      174,
+      181,
+      214,
+      217,
+      226,
+      245,
+      268,
+      281,
+      284,
+      327,
+      390,
+      494,
+      527,
+      530,
+      537,
+      554,
+      575,
+      594,
+      599,
+      606,
+      675,
+      678,
+      709,
+      743,
+      754,
+      757,
+      768,
+      785,
+      804,
+      821,
+      860,
+      936,
+      957,
+      1022,
+      1496,
+      1533,
+      1564,
+      1595,
+      1602,
+      1619,
+      1640,
+      1689,
+      1702,
+      1709,
+      1820,
+      1875,
+      1916,
+      2029,
+      2036,
+      2283,
+      2444,
+      2481,
+      2514,
+      2545,
+      2603,
+      2638,
+      2643,
+      2646,
+      2715,
+      2788,
+      3061,
+      3200,
+      3203,
+      3206,
+      3226,
+      3231,
+      3246,
+      3249,
+      3254,
+      3257,
+      3268,
+      3279,
+      3282,
+      3287,
+      3367,
+      4132,
+      4150,
+      4157,
+      4186,
+      4215,
+      4275,
+      4282,
+      4311,
+      4316,
+      4366,
+      4381,
+      4384,
+      4417,
+      4428,
+      4458,
+      4463,
+      4466,
+      4495,
+      4696,
+      4747,
+      4995,
+      5008,
+      5025,
+      5038,
+      5045,
+      5119
+    ],
+    "relocationsComplete": true,
+    "fills": [
+      {
+        "offset": 5152,
+        "length": 25,
+        "asset": "fm/0"
+      },
+      {
+        "offset": 5177,
+        "length": 25,
+        "asset": "fm/1"
+      },
+      {
+        "offset": 5202,
+        "length": 25,
+        "asset": "fm/2"
+      },
+      {
+        "offset": 5227,
+        "length": 25,
+        "asset": "fm/3"
+      },
+      {
+        "offset": 5252,
+        "length": 25,
+        "asset": "fm/4"
+      },
+      {
+        "offset": 5277,
+        "length": 25,
+        "asset": "fm/5"
+      },
+      {
+        "offset": 5302,
+        "length": 25,
+        "asset": "fm/6"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "key": "fm/0",
+      "kind": "FM_VOICE",
+      "id": "bass2",
+      "name": "Bass2",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 0,
+        "sha256": "dc556dd7ae23d66977c918a2ae0bb9adae8d9527074c919375144937a50528a1"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/1",
+      "kind": "FM_VOICE",
+      "id": "trumpet",
+      "name": "Trumpet",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 1,
+        "sha256": "4a31e141a6dee0effe51dadd2b2084170cd2f34401be92af4fe8de99da742b81"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/2",
+      "kind": "FM_VOICE",
+      "id": "brass2",
+      "name": "Brass2",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 17,
+        "sha256": "922d9c9975667b34c45680e769505106093f4cf463aaa948b508abb6b1609ce6"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/3",
+      "kind": "FM_VOICE",
+      "id": "celesta",
+      "name": "Celesta",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 18,
+        "sha256": "35908553a647d302b3e1786df105ddb6fab226b4d350b018c9bebfa0ec34c990"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/4",
+      "kind": "FM_VOICE",
+      "id": "organ",
+      "name": "Organ",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 24,
+        "sha256": "d0c0786ce1534f3ab0fcf22224c9d31dfc9e1acb2c07642fecdec02e349ef039"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/5",
+      "kind": "FM_VOICE",
+      "id": "toll",
+      "name": "Church bell",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 16,
+        "sha256": "735c15fc1593ef139991974c7c44a7df51567f1c724e63dd6ff659f0481e5bc8"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/6",
+      "kind": "FM_VOICE",
+      "id": "pipe",
+      "name": "Rock organ",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 33,
+        "sha256": "e2d36077c96b7ed4a6b751d2f83f6503679fee4077ea52a139d2748fec95d220"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/0",
+      "kind": "DAC_SAMPLE",
+      "id": "b",
+      "name": "PowerKick",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 157,
+        "sha256": "fc65dcbccc75d122c0ceb6988c05f181a684b62bab0ee0e07aa82441e9d569c2"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/1",
+      "kind": "DAC_SAMPLE",
+      "id": "c",
+      "name": "Click",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 156,
+        "sha256": "9c9ceb8a9bd41aad4906e8fede194a3e27aecdaa25c7be4cf7b24724fc5df810"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/2",
+      "kind": "DAC_SAMPLE",
+      "id": "e",
+      "name": "ElectricFloorTom",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 147,
+        "sha256": "b0b5b069ba46fb0755242eac9c822a85ee4bee0a2f7844a897b39880de6ae497"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/3",
+      "kind": "DAC_SAMPLE",
+      "id": "f",
+      "name": "FloorTomS3",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 133,
+        "sha256": "36ba4d06e230036234e6b377d2ba01cdefe8f9f4c92348fc80e45564a396e388"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/4",
+      "kind": "DAC_SAMPLE",
+      "id": "g",
+      "name": "MetalCrashHit",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 177,
+        "sha256": "85ac14fed63aaa3d3a13f488b77901cba178951bcf73ef81c0a76af83f979b5f"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/5",
+      "kind": "DAC_SAMPLE",
+      "id": "h",
+      "name": "HighTom",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 130,
+        "sha256": "36ba4d06e230036234e6b377d2ba01cdefe8f9f4c92348fc80e45564a396e388"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/6",
+      "kind": "DAC_SAMPLE",
+      "id": "k",
+      "name": "KickS3",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 134,
+        "sha256": "0565c02299dba433faeb87d72c0814c002f792d28314a44684abb91287122160"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/7",
+      "kind": "DAC_SAMPLE",
+      "id": "l",
+      "name": "LowTomS3",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 132,
+        "sha256": "36ba4d06e230036234e6b377d2ba01cdefe8f9f4c92348fc80e45564a396e388"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/8",
+      "kind": "DAC_SAMPLE",
+      "id": "m",
+      "name": "MidTimpaniS3",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 154,
+        "sha256": "9c25777acbc323cc09706afcbc3b123db94d18f79660d732d2df0a7d08aa7782"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/9",
+      "kind": "DAC_SAMPLE",
+      "id": "p",
+      "name": "HiTimpaniS3",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 152,
+        "sha256": "9c25777acbc323cc09706afcbc3b123db94d18f79660d732d2df0a7d08aa7782"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/10",
+      "kind": "DAC_SAMPLE",
+      "id": "q",
+      "name": "LowTimpaniS3",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 153,
+        "sha256": "9c25777acbc323cc09706afcbc3b123db94d18f79660d732d2df0a7d08aa7782"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/11",
+      "kind": "DAC_SAMPLE",
+      "id": "r",
+      "name": "SnareS3",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 129,
+        "sha256": "96f132151e41e921ac2fc79b8d80cdb81e1eab69c1e83671a409f2cd206bb702"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/12",
+      "kind": "DAC_SAMPLE",
+      "id": "t",
+      "name": "TightSnare",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 148,
+        "sha256": "ff4bd2cdc7a33063cfce59f7fa1ee27feb86c9037eb4792f1eb60d96e183c440"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/13",
+      "kind": "DAC_SAMPLE",
+      "id": "u",
+      "name": "KickExtraBass",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 164,
+        "sha256": "b6ef8e148507d20631402298f2cfd66b463ed2d48152c168d5311b6a5c10856c"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/14",
+      "kind": "DAC_SAMPLE",
+      "id": "w",
+      "name": "ReverseFadingWind",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 186,
+        "sha256": "6a233d87d8318006d42591c0e183dbec25f4351e1357b326c876a9d4d8224a14"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/15",
+      "kind": "DAC_SAMPLE",
+      "id": "x",
+      "name": "CrashCymbal",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 136,
+        "sha256": "f3560fc3fe22fefe6ba4c4a30b2992e7b92cab18d53937f0657d59300103e73e"
+      },
+      "transforms": []
+    }
+  ],
+  "envelopeBindings": [],
+  "dacBindings": [
+    {
+      "note": 129,
+      "asset": "dac/0",
+      "rate": 24
+    },
+    {
+      "note": 130,
+      "asset": "dac/1",
+      "rate": 10
+    },
+    {
+      "note": 131,
+      "asset": "dac/2",
+      "rate": 14
+    },
+    {
+      "note": 132,
+      "asset": "dac/3",
+      "rate": 32
+    },
+    {
+      "note": 133,
+      "asset": "dac/4",
+      "rate": 24
+    },
+    {
+      "note": 134,
+      "asset": "dac/5",
+      "rate": 14
+    },
+    {
+      "note": 135,
+      "asset": "dac/6",
+      "rate": 4
+    },
+    {
+      "note": 136,
+      "asset": "dac/7",
+      "rate": 26
+    },
+    {
+      "note": 137,
+      "asset": "dac/8",
+      "rate": 22
+    },
+    {
+      "note": 138,
+      "asset": "dac/9",
+      "rate": 11
+    },
+    {
+      "note": 139,
+      "asset": "dac/10",
+      "rate": 19
+    },
+    {
+      "note": 140,
+      "asset": "dac/11",
+      "rate": 4
+    },
+    {
+      "note": 141,
+      "asset": "dac/12",
+      "rate": 6
+    },
+    {
+      "note": 142,
+      "asset": "dac/13",
+      "rate": 24
+    },
+    {
+      "note": 143,
+      "asset": "dac/14",
+      "rate": 24
+    },
+    {
+      "note": 144,
+      "asset": "dac/15",
+      "rate": 6
+    }
+  ],
+  "globalVoices": null,
+  "source": {
+    "path": "source.smps.json",
+    "sha256": "26ee8005519007ae8fb3d4c7794d5c533c6398d78c144fd237a8a2ee679744c8",
+    "redacted": true
+  }
+}

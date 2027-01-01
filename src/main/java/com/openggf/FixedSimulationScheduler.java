@@ -12,7 +12,7 @@ final class FixedSimulationScheduler {
     private static final long SECOND = 1_000_000_000L;
 
     private final int simulationHz;
-    private final int renderHz;
+    private int renderHz;
     private final int maxTicksPerBatch;
     private final long maxDebtUnits;
     private final boolean fullPictureRate;
@@ -30,9 +30,7 @@ final class FixedSimulationScheduler {
         if (simulationHz != 50 && simulationHz != 60) {
             throw new IllegalArgumentException("simulationHz must be PAL50 or NTSC60");
         }
-        if (renderHz <= 0 || renderHz > SECOND) {
-            throw new IllegalArgumentException("renderHz must be between 1 and 1000000000");
-        }
+        resetPresentationRate(renderHz);
         if (maxTicksPerBatch <= 0) {
             throw new IllegalArgumentException("maxTicksPerBatch must be positive");
         }
@@ -41,10 +39,18 @@ final class FixedSimulationScheduler {
             throw new IllegalArgumentException("maxDebtNanos must fit at least one tick and not overflow");
         }
         this.simulationHz = simulationHz;
-        this.renderHz = renderHz;
         this.maxTicksPerBatch = maxTicksPerBatch;
         this.maxDebtUnits = maxDebtNanos * simulationHz;
         this.fullPictureRate = fullPictureRate;
+    }
+
+    /** A new picture deadline on the same service clock. The caller keeps the same rate class. */
+    void resetPresentationRate(int renderHz) {
+        if (renderHz <= 0 || renderHz > SECOND) {
+            throw new IllegalArgumentException("renderHz must be between 1 and 1000000000");
+        }
+        this.renderHz = renderHz;
+        renderUnits = 0;
     }
 
     Batch advance(long elapsedNanos) {
@@ -126,7 +132,7 @@ final class FixedSimulationScheduler {
     /**
      * Discards scheduling debt/phases only. The caller excludes paused time and
      * resets its elapsed-time anchor and presentation history on pause/resume,
-     * restore, session change or clock discontinuity. Region/rate changes recreate
+     * restore, session change or clock discontinuity. Region and rate-class changes recreate
      * the scheduler. A paused single-step and its forced picture stay caller-owned.
      */
     void reset() {
