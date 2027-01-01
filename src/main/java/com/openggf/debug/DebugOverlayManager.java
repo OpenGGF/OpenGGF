@@ -1,5 +1,6 @@
 package com.openggf.debug;
 
+import com.openggf.DisplayDriverDiagnostics;
 import com.openggf.configuration.KeyChord;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -135,7 +136,7 @@ public class DebugOverlayManager {
      */
     private static boolean togglePressed(InputHandler handler, int keyCode, KeyChord captureToggle,
             boolean debugShortcutsEnabled) {
-        if (!handler.isKeyPressed(keyCode)) {
+        if (!ScreenshotKey.overlayTogglePressed(handler, keyCode)) {
             return false;
         }
         if (debugShortcutsEnabled && keyCode == PERFORMANCE_STATS_COPY.keyCode()
@@ -162,10 +163,14 @@ public class DebugOverlayManager {
                 && modifiersMatch(handler, PERFORMANCE_STATS_COPY);
     }
 
-    /** True when {@code chord} is a modified chord on {@code keyCode} and is satisfied now. */
-    private static boolean claims(InputHandler handler, KeyChord chord, int keyCode) {
+    /**
+     * True when {@code chord} is a modified chord on {@code keyCode} and is satisfied now.
+     * Recording reads the keyboard itself, also during a replay, so this does too.
+     */
+    static boolean claims(InputHandler handler, KeyChord chord, int keyCode) {
         return chord != null && chord.isBound() && chord.keyCode() == keyCode
-                && !chord.modifiers().isEmpty() && modifiersMatch(handler, chord);
+                && !chord.modifiers().isEmpty() && chord.matchesModifiers(handler.isPhysicalShiftDown(),
+                        handler.isPhysicalControlDown(), handler.isPhysicalAltDown(), handler.isPhysicalSuperDown());
     }
 
     private static boolean modifiersMatch(InputHandler handler, KeyChord chord) {
@@ -175,6 +180,13 @@ public class DebugOverlayManager {
 
     private void copyPerformanceStatsToClipboard() {
         StringBuilder sb = new StringBuilder();
+
+        String card = DisplayDriverDiagnostics.card();
+        sb.append("Graphics: ").append(card.isBlank() ? "unknown" : card).append('\n');
+        sb.append(com.openggf.Engine.buildWindowTitle()).append('\n');
+        sb.append("OS: ").append(System.getProperty("os.name", "unknown")).append(' ')
+                .append(System.getProperty("os.version", "unknown")).append(" (")
+                .append(System.getProperty("os.arch", "unknown")).append(")\n\n");
 
         // Performance profiler stats
         ProfileSnapshot snapshot = GameServices.profiler().getSnapshot();

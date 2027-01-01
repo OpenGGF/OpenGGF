@@ -32,42 +32,24 @@ final class SceneFocusPresentation {
         try (var stack = MemoryStack.stackPush()) {
             var mask = stack.malloc(4);
             glGetBooleanv(GL_COLOR_WRITEMASK, mask);
+            float[] clear = new float[4];
+            glGetFloatv(GL_COLOR_CLEAR_VALUE, clear);
+            // The window keeps its own draw buffer. glDrawBuffers cannot restore the default
+            // GL_BACK before OpenGL 4.5, so a plain clear is the call every driver accepts.
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-            int drawBuffer = glGetInteger(GL_DRAW_BUFFER0);
             try {
-                int presentationBuffer = presentationBuffer();
-                if (presentationBuffer != drawBuffer) glDrawBuffers(presentationBuffer);
                 glDisable(GL_SCISSOR_TEST);
                 glColorMask(true, true, true, true);
-                glClearBufferfv(GL_COLOR, 0, stack.floats(0, 0, 0, 1));
+                glClearColor(0, 0, 0, 1);
+                glClear(GL_COLOR_BUFFER_BIT);
                 swap.run();
                 scenePresented = false;
             } finally {
-                if (glGetInteger(GL_DRAW_BUFFER0) != drawBuffer) glDrawBuffers(drawBuffer);
+                glClearColor(clear[0], clear[1], clear[2], clear[3]);
                 glColorMask(mask.get(0) != 0, mask.get(1) != 0, mask.get(2) != 0, mask.get(3) != 0);
                 if (scissor) glEnable(GL_SCISSOR_TEST);
                 glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
             }
-        }
-    }
-
-    private static int presentationBuffer() {
-        if (isEmbedded()) return GL_BACK;
-        // The desktop aggregate GL_BACK is not a single clear-buffer image on all drivers.
-        if (glGetBoolean(GL_DOUBLEBUFFER)) return GL_BACK_LEFT;
-
-        // Desktop EGL pbuffers can report single buffering yet expose GL_BACK.
-        int readFramebuffer = glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
-        try {
-            int readBuffer = glGetInteger(GL_READ_BUFFER);
-            return switch (readBuffer) {
-                case GL_BACK -> GL_BACK_LEFT;
-                case GL_FRONT, GL_NONE -> GL_FRONT_LEFT;
-                default -> readBuffer;
-            };
-        } finally {
-            glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer);
         }
     }
 }
