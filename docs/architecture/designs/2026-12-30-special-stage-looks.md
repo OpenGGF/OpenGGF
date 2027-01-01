@@ -333,7 +333,8 @@ sky. The lamp casts a shadow on the tiles with a spot of light in
 the sphere's colour. The white bumpers let less light through. Their
 red stars travel down as they approach, following the position of
 the paint in the sixteen ROM drawings. The ROM leaves the yellow
-spheres plain. Modern gives them a spring to show what they do.
+spheres plain. In Modern the spring from the levels stands out of their
+glass in the same yellow, to show what they do.
 
 The two small planets show the sky through their night side. The
 runners keep their shadows on the ground during a jump. Both ovals
