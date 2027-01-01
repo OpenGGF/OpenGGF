@@ -108,7 +108,14 @@ If you play **01, 01, 02, 04** for 15 continues first, Oil Ocean keeps
 playing until reset, just as on the cartridge. You can still unlock
 level select, but you won't hear the ring.
 
-In **Sonic 3 & Knuckles**, the **MICA and TALON** example includes the
+On the **Sonic 3 & Knuckles** level select, highlight an act and press
+**C** to cycle through **00** (Sonic and Tails), **01** (Sonic), **02**
+(Tails) and **03** (Knuckles). On a touchscreen you can also tap the
+number below Angel Island. Press **Start** to play the selected act.
+On **Sound Test**, **A** adds 10 in hexadecimal, **B** silences the
+sound and **C** plays the selected number.
+
+The **MICA and TALON** example for **Sonic 3 & Knuckles** includes the
 full version of *Run Into the Sunshine*. Enable the mod, set MICA or TALON
 as your default leader and open Level Select. With debug tools enabled,
 press **F9** (the default Level select key) during a level. Press **Up** from the first row to reach

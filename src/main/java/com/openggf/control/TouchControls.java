@@ -91,7 +91,11 @@ public final class TouchControls implements GamepadStateSource {
             if (compact && (!clearCenter || right - center < 184 || center - left < 184)) {
                 // Leave the banner wings clear. The copyright extends almost to the
                 // right edge of the 320-wide picture, below the outside of the logo.
-                int halfSpan = context == TouchControlContext.TITLE_SELECT ? 130 : 118;
+                int halfSpan = switch (context) {
+                    case LEVEL_SELECT_ABC -> 144; // The act numbers end two tiles from the right edge.
+                    case TITLE_SELECT -> 130;
+                    default -> 118;
+                };
                 westEdge = Math.max(left + 24, (int) Math.floor(center - halfSpan));
                 eastEdge = Math.min(right - 24, (int) Math.ceil(center + halfSpan));
                 if (context.titleControls()) {
@@ -365,7 +369,7 @@ public final class TouchControls implements GamepadStateSource {
                 Contact contact = contacts.get(pointer);
                 // A carried finger can be over a different button after a layout change.
                 if (contact == null || contact.carriedA) return false;
-                if (context == TouchControlContext.DEBUG_SELECT && contact.buttons == JUMP) return false;
+                if (context.levelSelectControls() && contact.buttons == JUMP) return false;
                 if (context == TouchControlContext.DEBUG_GAMEPLAY
                         && !java.util.Objects.equals(padPointer, pointer)) return false;
                 contact.buttons = buttons(pointer, layout, x, y, floating);
