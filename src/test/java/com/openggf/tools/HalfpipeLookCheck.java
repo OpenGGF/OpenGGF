@@ -8,7 +8,6 @@ import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.sonic2.specialstage.look.PlainLook;
 import com.openggf.game.sonic2.specialstage.look.modern.ModernLook;
 import com.openggf.game.specialstage.look.LookImage;
-import com.openggf.game.specialstage.look.LookPace;
 import com.openggf.game.specialstage.look.LookSprite.Role;
 import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
@@ -52,31 +51,26 @@ final class HalfpipeLookCheck {
     }
 
     void run(Path pictures) throws Exception {
-        run("Plain", PlainLook::new, pictures, 112, 224, 0);
-        run("Modern", () -> new ModernLook(new LookPace()), pictures, 0);
-        LookPace slow = new LookPace();
-        for (int i = 0; i < 20; i++) {
-            slow.picture(i);
-            double pixels = 400.0 * slow.lines(400, 896);
-            if (slow.timing()) slow.took(pixels, pixels);
-        }
-        run("Modern on a slow device", () -> new ModernLook(slow), pictures, 0);
+        run("Plain", PlainLook::new, pictures, 224, 112, 224, 0);
+        run("Modern", ModernLook::new, pictures, 224, 0);
+        run("Plain on a slow device", PlainLook::new, pictures, 150, 0);
+        run("Modern on a slow device", ModernLook::new, pictures, 150, 0);
     }
 
-    private void run(String name, Supplier<StageLook<HalfpipeFrame>> maker, Path pictures, int... resolutions) throws Exception {
+    private void run(String name, Supplier<StageLook<HalfpipeFrame>> maker, Path pictures, int lines, int... resolutions) throws Exception {
         try (var check = new StageLookCheck<>(name, maker, sky, true)) {
             for (int trackLines : resolutions) {
                 for (int width : new int[] {320, 400, 528, 800}) {
-                    play(name + ", " + width + " wide, " + trackLines + " track lines", check, width, trackLines,
+                    play(name + ", " + width + " wide, " + trackLines + " track lines", check, width, lines, trackLines,
                             pictures == null || width != 400 ? null : pictures.resolve(name + ".png"));
                 }
             }
         }
     }
 
-    private void play(String name, StageLookCheck<HalfpipeFrame> check, int width, int trackLines, Path picture) throws Exception {
+    private void play(String name, StageLookCheck<HalfpipeFrame> check, int width, int lines, int trackLines, Path picture) throws Exception {
         HalfpipeMotion motion = new HalfpipeMotion();
-        LookTarget target = new LookTarget(0, 0, 0, width, 224, width, trackLines, LookTarget.H32_PIXEL_ASPECT);
+        LookTarget target = new LookTarget(0, 0, 0, width, 224, width, trackLines, LookTarget.H32_PIXEL_ASPECT, lines);
         for (int update = 0; update < UPDATES; update++) {
             double now = update / 39.0;
             motion.add(tick(update), now);

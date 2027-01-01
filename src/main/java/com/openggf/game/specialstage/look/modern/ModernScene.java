@@ -1,8 +1,6 @@
 package com.openggf.game.specialstage.look.modern;
 
 import com.openggf.game.specialstage.look.LookKit;
-import com.openggf.game.specialstage.look.LookPace;
-import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.game.specialstage.look.StageLook;
 
 import java.util.ArrayList;
@@ -18,11 +16,10 @@ public class ModernScene implements AutoCloseable {
     /** The steps that make every part of the look, and those of {@link #rehearse}, which come after all of them. */
     public final Queue<StageLook.Step> making;
     public final List<StageLook.Step> rehearsing = new ArrayList<>();
-    private final LookKit.Canvas aside;
+    private final LookKit.Canvas aside = new LookKit.Canvas(true);
 
-    public ModernScene(Queue<StageLook.Step> making, int samples) {
+    public ModernScene(Queue<StageLook.Step> making) {
         this.making = making;
-        aside = new LookKit.Canvas(samples);
     }
 
     /** A program that keeps to itself. Whoever takes it closes it. */
@@ -36,20 +33,12 @@ public class ModernScene implements AutoCloseable {
      */
     public void rehearse(boolean solid, Runnable draw) {
         rehearsing.add(() -> {
-            aside.begin(16, 16);
+            aside.begin(16, 16, LookKit.samples(false));
             glEnable(GL_DEPTH_TEST);
             if (solid) solid();
             else clear();
             draw.run();
         });
-    }
-
-    public void time(LookPace pace, LookTarget target, Runnable draw) {
-        glFinish();
-        long begun = System.nanoTime();
-        draw.run();
-        glFinish();
-        pace.took((System.nanoTime() - begun) / 1e9, (double) target.width * target.height);
     }
 
     public void solid() {

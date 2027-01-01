@@ -1,0 +1,195 @@
+package com.openggf.game.specialstage.look;
+
+import com.openggf.game.internal.SpecialStageDisplays.Shown;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.tools.PresentationOffscreenTestContext;
+import org.junit.jupiter.api.Test;
+
+import java.nio.ByteBuffer;
+import java.util.List;
+import java.util.Queue;
+import java.util.function.LongSupplier;
+
+import static com.openggf.platform.gl.GL.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** What the displays do on phones of every speed. The phones are made up: each has a clock of its own, and a chip that takes its time. */
+class TestLookHost {
+    private static final int WIDTH = 1280, HEIGHT = 720;
+    private static final double TURN = 1 / 60.0;
+
+    @Test
+    void aQuickPhoneDrawsEverythingEveryTime() throws Exception {
+        on(0.012, (phone, host) -> {
+            assertEquals(new Shown("ORIGINAL", 0, 0, 1, false), host.shown());
+            phone.play(host, 900);
+            assertEquals(new Shown("MODERN", WIDTH, HEIGHT, 1, false), host.shown());
+            assertEquals(900, phone.drawn, "new pictures");
+            assertEquals(HEIGHT, phone.fewest, "lines");
+            assertEquals(0, phone.waits, "pictures held up to time them");
+        });
+    }
+
+    @Test
+    void aSlowerPhoneDrawsFewerLinesAndThenKeepsUp() throws Exception {
+        on(0.030, (phone, host) -> {
+            phone.play(host, 200);
+            int lines = phone.lines, waits = phone.waits;
+            assertTrue(lines > HEIGHT / 2 && lines < HEIGHT, lines + " lines");
+            assertEquals(new Shown("MODERN", Math.round((float) WIDTH * lines / HEIGHT), lines, 1, false), host.shown());
+            keepsUp(phone, host, 1);
+            host.close(host.graphics);
+            keepsUp(phone, host, 1);
+            assertEquals(lines, phone.lines, "the next stage starts all over");
+            assertEquals(waits, phone.waits, "pictures held up to time them");
+        });
+    }
+
+    @Test
+    void theSlowestPhoneShowsEveryPictureTwice() throws Exception {
+        on(0.090, (phone, host) -> {
+            phone.play(host, 200);
+            assertTrue(phone.lines > HEIGHT / 3 && phone.lines < HEIGHT, phone.lines + " lines");
+            keepsUp(phone, host, 2);
+            assertEquals(2, host.shown().turns());
+            // The other heavy display finds out for itself. Neither waits for the second turn of the other.
+            host.choice = "3D_HIGH";
+            phone.play(host, 200);
+            keepsUp(phone, host, 2);
+            for (String next : List.of("MODERN", "3D_HIGH", "3D_LOW", "MODERN")) {
+                int drawn = phone.drawn;
+                host.choice = next;
+                phone.play(host, 1);
+                assertEquals(drawn + 1, phone.drawn, next + ": the display before is still up");
+            }
+        });
+    }
+
+    /** The coarse ones are quick everywhere, and would look different with fewer lines. */
+    @Test
+    void aCoarseDisplayStaysAsItIs() throws Exception {
+        on(0.090, (phone, host) -> {
+            host.choice = "3D_MEDIUM";
+            phone.play(host, 200);
+            assertEquals(new Shown("3D_MEDIUM", 796, 448, 1, false), host.shown());
+            assertEquals(200, phone.drawn, "new pictures");
+            assertEquals(HEIGHT, phone.fewest, "lines");
+            assertEquals(0, phone.waits, "pictures held up to time them");
+        });
+    }
+
+    /** From now on there is a new picture every so many turns of the screen, always with as many lines. */
+    private static void keepsUp(Phone phone, Host host, int turns) {
+        int drawn = phone.drawn;
+        double began = phone.time;
+        phone.fewest = HEIGHT;
+        phone.play(host, 120);
+        assertEquals(120 / turns, phone.drawn - drawn, "new pictures");
+        assertEquals(120 * TURN, phone.time - began, TURN / 2, "seconds");
+        assertEquals(phone.lines, phone.fewest, "lines");
+    }
+
+    private interface Use {
+        void of(Phone phone, Host host) throws Exception;
+    }
+
+    /** @param wholeScene seconds that the chip takes for a scene of the screen's own size */
+    private static void on(double wholeScene, Use use) throws Exception {
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            Phone phone = new Phone(wholeScene);
+            Host host = new Host(phone);
+            use.of(phone, host);
+            host.close(host.graphics);
+            assertEquals(GL_NO_ERROR, glGetError());
+        }
+    }
+
+    /** A game can be one picture ahead of the chip: it goes on as soon as the last but one is on the screen. */
+    private static final class Phone implements LongSupplier {
+        private final double wholeScene;
+        double time;
+        private double work, free, shown;
+        private boolean asked;
+        int drawn, lines, fewest = HEIGHT, waits;
+
+        Phone(double wholeScene) {
+            this.wholeScene = wholeScene;
+        }
+
+        /** Whoever asks twice with work on the chip has waited for it in between. */
+        @Override public long getAsLong() {
+            if (work > 0 && asked) {
+                waits++;
+                time = free = Math.max(free, time) + work;
+                work = 0;
+            }
+            asked = work > 0;
+            return Math.round(time * 1e9);
+        }
+
+        void play(Host host, int pictures) {
+            for (int i = 0; i < pictures; i++) {
+                glViewport(0, 0, WIDTH, HEIGHT);
+                glClearColor(0, 1, 1, 1);
+                glClear(GL_COLOR_BUFFER_BIT);
+                assertTrue(host.draw(host.graphics, true, 400));
+                host.graphics.flushWithCamera((short) 0, (short) 0, (short) 400, (short) 224);
+                assertEquals(shade(drawn), glReadPixelRed(WIDTH - 1, HEIGHT - 1), "the latest picture is on the screen");
+                free = Math.max(free, time) + work;
+                work = 0;
+                asked = false;
+                double turn = Math.ceil(Math.max(free, shown + TURN) / TURN - 1e-6) * TURN;
+                time = Math.max(time, shown);
+                shown = turn;
+            }
+        }
+
+        StageLook<LookFrame> look() {
+            return new StageLook<>() {
+                @Override public void open(LookArt art, Queue<Step> steps) { }
+
+                @Override public void draw(LookFrame frame, LookTarget target) {
+                    drawn++;
+                    lines = target.sceneLines;
+                    fewest = Math.min(fewest, lines);
+                    work += wholeScene * lines * lines / HEIGHT / HEIGHT;
+                    asked = false;
+                    LookKit.begin(target);
+                    glClearColor(shade(drawn) / 255f, 0, 0, 1);
+                    glClear(GL_COLOR_BUFFER_BIT);
+                }
+
+                @Override public void close() { }
+            };
+        }
+    }
+
+    /** Every picture has a colour that the ones around it don't have. */
+    private static int shade(int picture) {
+        return picture % 5 * 51;
+    }
+
+    private static int glReadPixelRed(int x, int y) {
+        ByteBuffer pixel = ByteBuffer.allocateDirect(4);
+        glReadPixels(x, y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+        return pixel.get(0) & 255;
+    }
+
+    private static final class Host extends LookHost<LookFrame> {
+        final GraphicsManager graphics = new GraphicsManager();
+        String choice = "MODERN";
+
+        Host(Phone phone) {
+            super(1, 224, phone::look, phone::look);
+            setClock(phone);
+            graphics.setHeadlessMode(false);
+            graphics.setGlInitialized(true);
+        }
+
+        @Override protected String choice() { return choice; }
+        @Override protected LookImage sky(GraphicsManager graphics) { return null; }
+        @Override protected LookFrame frame(GraphicsManager graphics) { return new LookFrame() { }; }
+        @Override protected void colours(GraphicsManager graphics, LookFrame frame) { }
+    }
+}

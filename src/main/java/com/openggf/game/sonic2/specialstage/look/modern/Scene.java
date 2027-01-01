@@ -43,17 +43,13 @@ final class Scene extends ModernScene {
     private final List<Brush> brushes = new ArrayList<>();
     private final int[] shared = new int[3];
 
-    private final String[] without;
-
-    /** @param without what the shaders are to leave out, for tests of speed */
-    Scene(Queue<StageLook.Step> making, int samples, String... without) {
-        super(making, samples);
-        this.without = without;
+    Scene(Queue<StageLook.Step> making) {
+        super(making);
     }
 
     /** A program of the scene, closed with it. */
     Brush brush(String vertex, String fragment) {
-        Brush brush = new Brush(vertex, fragment, without);
+        Brush brush = new Brush(vertex, fragment);
         brushes.add(brush);
         making.addAll(brush.steps());
         return brush;

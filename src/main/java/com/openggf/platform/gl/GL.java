@@ -525,6 +525,10 @@ public final class GL {
         return driver().glGetUniformi(program, location);
     }
 
+    public static void glInvalidateFramebuffer(int target, int[] attachments) {
+        driver().glInvalidateFramebuffer(target, attachments);
+    }
+
     public static boolean glIsEnabled(int cap) {
         return driver().glIsEnabled(cap);
     }

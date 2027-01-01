@@ -382,6 +382,10 @@ final class AndroidGlDriver implements GlDriver {
         return integers[0];
     }
 
+    @Override public void glInvalidateFramebuffer(int target, int[] attachments) {
+        GLES30.glInvalidateFramebuffer(target, attachments.length, attachments, 0);
+    }
+
     @Override public boolean glIsEnabled(int cap) {
         return GLES30.glIsEnabled(cap);
     }

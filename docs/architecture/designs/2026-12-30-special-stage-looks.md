@@ -117,6 +117,7 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
 | Switching moves nothing | The counters are compared dot by dot between the displays, in both places the player can put them. Modern writes in letters of its own, which have to lie within a dot of the original's |
 | Low-end graphics | `look.sh check` repeats the test on an OpenGL ES 3.2 context, using ES 3.0 features only |
 | Movement is even | The smoothing gets pictures that begin up to 3 ms late, miss a turn or move to another screen (`TestHalfpipeLook`). The frame loop runs against screens of 120 to 240 Hz (`TestLiveFrameLoadShedding`). Skipped updates must leave no gap in the numbers (`Sonic2SpecialStageBootstrapCadenceTest`) |
+| Slow phones keep up | Made-up phones of three speeds play the displays, on GL and ES. The quick one must never be slowed down by a measurement (`TestLookHost`, `TestLookPace`) |
 | Everything lines up | Films place the original and another display side by side from one run. The shared layer was also measured against the ROM's sprite positions over all seven recorded stages (below) |
 | The wide original only adds | The ROM's own columns are compared pixel by pixel at 16:9 and 32:9, and each picture's joins against the ROM's edges (`TestHalfpipeSidePictures`) |
 
@@ -185,6 +186,36 @@ updates on the beat of the screen. Each game supplies its own rate and tells
 the clock about resets. The half-pipe's camera, track and `TrackSpace` stay
 with the half-pipe.
 
+## On slow devices
+
+A phone's screen can have more pixels than its graphics chip can fill in time. So 3D (H)
+and Modern look after themselves in both games. `LookPace` decides and `LookHost` does it.
+
+- **A device that keeps up is left alone.** Nothing is timed there, and it draws every
+  pixel. Films never adapt either, because they tell the time by their own pictures.
+- **Late pictures are counted.** So is every turn of the screen that a display misses, and
+  pictures in time slowly make up for that. One hitch or a pause isn't enough. After about
+  fifteen missed turns the host times the next pictures, from an idle chip to an idle one.
+- **The scene gives up pixels only if they are to blame.** If the chip is done in 11 of the
+  16.7 ms, something else is slow and the scene keeps its size. Otherwise it gets fewer
+  lines. Two sizes tell what a pixel costs and what costs the same at any size, so the
+  next one is usually right. Counters and messages always have the screen's full
+  resolution, and so do the characters in 3D.
+- **The slowest devices show each picture of the scene twice.** When fewer than 640x360
+  pixels would be left, 30 pictures a second with more pixels look better. The stage
+  still runs at 60.
+- **A display remembers what it found out** until the game closes, so this happens once.
+- **The performance panel shows it.** Press P to see the display on the screen, the size of
+  its scene and the chip's time for one picture (`SpecialStageMeter`).
+
+A phone keeps an off-screen picture in the same memory as everything else, and moving it
+there and back takes time. So each `LookKit.Canvas` says when its depth, or the picture
+before, is no longer needed. The 3D displays draw their sky, track and characters straight
+onto the screen, one after the other. Smooth edges need four times the memory, and on a
+phone only Sonic 2 gets them, on screens of fewer than 900 lines. Without them the thin
+hoops and the wires of the lamps break up into dashes there. On a screen of 1357 lines you
+can't tell, and Blue Spheres has nothing that thin.
+
 ## Modern
 
 Modern gets the same facts for each picture as the 3D displays do, and draws them with
@@ -210,15 +241,6 @@ its own geometry, shaders and lettering in `look/modern`.
 - **The sky** (`Sky`) moves as the ROM's does: sideways with the bends, and up or down only
   on a hill, where it rolls round twice. Each bend takes it on by exactly two of the ROM's
   pictures, so on a straight one of its great diamonds is always right ahead.
-- **Slow devices.** When pictures fall behind, Modern times the next four and, if they
-  take long, four more that are a little smaller (`LookPace`). If those are quicker, the
-  scene from then on gets only as many pixels as the device can draw in 6 ms, though never
-  fewer than the game's own picture has. If they aren't, fewer pixels wouldn't help, and it
-  keeps them all. Counters and messages always have the screen's full resolution. The host
-  remembers the answer from one stage to the next, so a slow device finds out once. A device
-  that keeps up is never timed, and neither are films, which tell the time by their own
-  pictures. `ModernLook.Detail` can also do with less smoothing or without the glow, if a
-  phone turns out to need that.
 
 ## Blue Spheres on a wide screen
 
@@ -339,7 +361,7 @@ Each kind of sphere is made of something else:
   it is out there and how close the line came to the light in the middle, so
   every facet shows its own piece of the glow. The crystal stands still on
   the ground, so its facets change as you run past. Two samples in a pixel
-  keep their edges smooth. The polish of the glass reflects the same grid
+  keep their edges smooth. A phone makes do with one. The polish of the glass reflects the same grid
   as the floor.
   A blue sphere turns red from the inside out. It brightens while the runner
   is on it, also through a turn. When the runner steps off, the red runs from

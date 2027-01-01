@@ -190,6 +190,12 @@ public interface GlDriver {
 
     int glGetUniformi(int program, int location);
 
+    /**
+     * Says that nobody needs what these attachments of the bound framebuffer hold. A phone's chip draws in tiles, and then
+     * neither fetches them from memory nor stores them there. It is only a hint, so a host without it does nothing.
+     */
+    default void glInvalidateFramebuffer(int target, int[] attachments) {}
+
     boolean glIsEnabled(int cap);
 
     boolean glIsTexture(int texture);

@@ -17,7 +17,6 @@ final class Brush implements AutoCloseable {
             "uWave", "uFlash", "uPipe0", "uPipe1", "uPipe2", "uStripe0", "uStripe1", "uStripe2", "uYellow"};
 
     private final String vertex, fragment;
-    private final String[] defined;
     LookKit.Program program;
     String[] asks;
     boolean asksLast;
@@ -25,14 +24,13 @@ final class Brush implements AutoCloseable {
     boolean told;
 
     /** Names of files in {@code modern/}. */
-    Brush(String vertex, String fragment, String... defined) {
+    Brush(String vertex, String fragment) {
         this.vertex = vertex;
         this.fragment = fragment;
-        this.defined = defined;
     }
 
     List<StageLook.Step> steps() {
-        return LookKit.Program.inSteps("modern/" + vertex + ".vert", "modern/" + fragment + ".frag", this::take, defined);
+        return LookKit.Program.inSteps("modern/" + vertex + ".vert", "modern/" + fragment + ".frag", this::take);
     }
 
     private void take(LookKit.Program made) {

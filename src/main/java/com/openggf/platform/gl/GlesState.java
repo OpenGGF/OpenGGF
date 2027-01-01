@@ -349,6 +349,8 @@ public final class GlesState implements GlDriver {
         gl.glBlitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
     }
 
+    @Override public void glInvalidateFramebuffer(int target, int[] attachments) { gl.glInvalidateFramebuffer(target, attachments); }
+
     @Override public void glBufferData(int target, FloatBuffer data, int usage) {
         bindBuffer();
         gl.glBufferData(target, data, usage);

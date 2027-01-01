@@ -21,13 +21,16 @@ and are part of this branch too. Add entries under the matching area heading; se
   approach, and the yellow spheres are rubber with a spring moulded into
   them. The round Chaos Emerald and wider Super Emerald each have their own cut.
   **Original** is still the default. All five play the same.
+- **3D (H)** and **Modern** are quicker on phones in Sonic 2's special stage and
+  in Blue Spheres. If a phone still can't keep up, the scene loses a little
+  sharpness, and on the slowest ones it shows 30 pictures a second. The
+  counters stay sharp, and a phone that keeps up always shows everything.
 - **Sonic 2**’s special stage can now move smoothly. Pick **S2 Special Stage
   display** in Settings → Display, or press H during a stage to switch at any
   time. **3D (L)** is as blocky as the original, **3D (M)** is finer and
   **3D (H)** is sharp. **Modern** gives the whole stage a new look, with a
-  shiny glass track, glowing lamps and solid rings and bombs, and lowers its
-  resolution by itself on a device that can’t keep up. All of them can use the
-  full speed of a 120 or 144 Hz screen. It plays exactly the same whichever you
+  shiny glass track, glowing lamps and solid rings and bombs. All of them can
+  use the full speed of a 120 or 144 Hz screen. It plays exactly the same whichever you
   choose. **Original** is still the default, and now fills the whole screen in
   widescreen. Thanks to moomeow96 for asking!
 - **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.

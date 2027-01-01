@@ -26,8 +26,17 @@ void main()
     way = normalize(way);
     vec2 grid = gridAt(n.xz), per = max(fwidth(grid), vec2(0.00001));
     float inside = insideBall((vScreen - 0.5) * vec2(uWidth, -224.0)), pixel = max(0.0001, fwidth(inside));
-    vec3 sky = lin(uSky) * mix(1.0, 0.60, smoothstep(0.0, 90.0, -inside)) + vec3(0.003, 0.006, 0.020);
-    sky += (lin(uDawn) * 0.13 + vec3(0.015, 0.023, 0.046)) * exp(-abs(inside) / 14.0);
+    float rim = exp(-abs(inside) * 0.84), there = cover(inside, pixel);
+    vec3 sky = vec3(0.0), crest = (0.23 + 0.26 * lin(uDawn)) * rim;
+    if (there < 1.0) {
+        sky = lin(uSky) * mix(1.0, 0.60, smoothstep(0.0, 90.0, -inside)) + vec3(0.003, 0.006, 0.020);
+        sky += (lin(uDawn) * 0.13 + vec3(0.015, 0.023, 0.046)) * exp(-abs(inside) / 14.0);
+        // Over the crest there is nothing else.
+        if (there <= 0.0) {
+            outColour = vec4(shown(sky + crest), 0.70 * rim);
+            return;
+        }
+    }
 
     // The grid's own axes here: east, south and up. The lamp and the line of sight in them.
     vec3 east = vec3(uHeading.x, 0.0, -uHeading.y), south = -vec3(uHeading.y, 0.0, uHeading.x);
@@ -48,8 +57,8 @@ void main()
     // Light gathers in the globe on the side away from the lamp, and fades towards the crest.
     vec3 leaves = vec3(look.xy + 0.20 * cut.xy, 0.0);
     leaves.z = sqrt(max(0.03, 1.0 - dot(leaves, leaves)));
-    float seen = dot(normalize(leaves), lamp), away = smoothstep(0.02, 0.17, 1.0 - n.y);
-    float glow = 0.46 + 0.34 * smoothstep(-0.1, 1.0, seen) + 0.34 * pow(max(seen, 0.0), 6.0);
+    float seen = dot(normalize(leaves), lamp), away = smoothstep(0.02, 0.17, 1.0 - n.y), gathers = sq(max(seen, 0.0));
+    float glow = 0.46 + 0.34 * smoothstep(-0.1, 1.0, seen) + 0.34 * gathers * gathers * gathers;
     glow *= (1.0 - 0.30 * dot(local, lamp.xy)) * mix(1.02, 0.66, away) * (1.0 + shows * (0.10 * cut.z + 0.06 * inlay));
     vec3 deep = paint * paint * 0.66 + paint * 0.10 + lin(uSky) * 0.012;
     vec3 colour = mix(deep, paint, smoothstep(0.25, 1.0, glow)) * (0.42 + 0.62 * glow);
@@ -71,21 +80,21 @@ void main()
 
     // The lattice: round bars, and at every crossing a small plate with four sloping sides.
     vec2 frame = clamp((BAR - edge) / per + 0.5, 0.0, 1.0), across = -side * edge / BAR;
-    vec2 tilt = 1.5 * (frame.x > frame.y ? vec2(across.x, 0.0) : vec2(0.0, across.y));
-    float plate = PLATE - edge.x - edge.y, foot = length(tilt) / 1.5, shoulder = 0.85;
-    if (plate > 0.0) {
-        float top = cover(plate - 0.020, per.x + per.y);
-        tilt = -0.42 * side * (1.0 - top);
-        foot = mix(0.9 - plate * 25.0, 0.25, top);
-        shoulder = 0.40;
+    float plate = PLATE - edge.x - edge.y, lattice = max(max(frame.x, frame.y), cover(plate, per.x + per.y));
+    if (lattice > 0.0) {
+        vec2 tilt = 1.5 * (frame.x > frame.y ? vec2(across.x, 0.0) : vec2(0.0, across.y));
+        float foot = length(tilt) / 1.5, shoulder = 0.85;
+        if (plate > 0.0) {
+            float top = cover(plate - 0.020, per.x + per.y);
+            tilt = -0.42 * side * (1.0 - top);
+            foot = mix(0.9 - plate * 25.0, 0.25, top);
+            shoulder = 0.40;
+        }
+        float lit = 0.5 + 0.5 * dot(normalize(n + own * vec3(tilt, 0.0) * fine), KEY);
+        vec3 brass = BRASS * (0.06 + 0.56 * lit * lit * lit) + (BRASS * 0.75 + 0.22) * exp(-sq((lit - 0.97) / 0.035)) * shoulder;
+        brass *= 1.0 - 0.62 * smoothstep(0.55, 1.0, mix(0.35, foot, fine));
+        brass += BRASS * 0.35 * exp(-sq((plate - 0.020) / (0.003 + size))) * fine * step(0.0, plate);
+        colour = mix(colour, brass * mix(1.05, 0.62, away), lattice);
     }
-    float lit = 0.5 + 0.5 * dot(normalize(n + own * vec3(tilt, 0.0) * fine), KEY);
-    vec3 brass = BRASS * (0.06 + 0.56 * lit * lit * lit) + (BRASS * 0.75 + 0.22) * exp(-sq((lit - 0.97) / 0.035)) * shoulder;
-    brass *= 1.0 - 0.62 * smoothstep(0.55, 1.0, mix(0.35, foot, fine));
-    brass += BRASS * 0.35 * exp(-sq((plate - 0.020) / (0.003 + size))) * fine * step(0.0, plate);
-    colour = mix(colour, brass * mix(1.05, 0.62, away), max(max(frame.x, frame.y), cover(plate, per.x + per.y)));
-
-    float rim = exp(-abs(inside) * 0.84);
-    colour = mix(sky, colour, cover(inside, pixel)) + (0.23 + 0.26 * lin(uDawn)) * rim;
-    outColour = vec4(shown(colour), 0.70 * rim);
+    outColour = vec4(shown(mix(sky, colour, there) + crest), 0.70 * rim);
 }

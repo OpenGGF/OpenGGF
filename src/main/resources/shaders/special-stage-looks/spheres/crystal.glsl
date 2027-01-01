@@ -1,6 +1,12 @@
 // A glass ball with a glowing crystal grown inside it. Ten pairs of faces, none quite where a perfect crystal has them.
 const int PAIRS = 10;
 const float SIZE = 0.74, DENSE = 1.5, GLASS = 1.5;
+// Its faces end sharply, so look at two points in each pixel, unless the pixels are too small to tell.
+#ifdef PHONE
+const float LOOKS = 1.0;
+#else
+const float LOOKS = 2.0;
+#endif
 const vec3 FACES[PAIRS] = vec3[PAIRS](
     vec3(0.640, 0.560, 0.526), vec3(-0.500, 0.690, 0.523), vec3(0.560, -0.470, 0.682), vec3(0.650, 0.500, -0.572),
     vec3(0.100, 0.400, 0.911), vec3(-0.120, -0.300, 0.946), vec3(0.960, -0.080, 0.268), vec3(0.880, 0.140, -0.454),
@@ -11,15 +17,16 @@ const mat3 TIPPED = mat3(0.866, 0.354, -0.354, -0.470, 0.833, -0.317, 0.171, 0.4
 // the next face.
 vec3 leave(inout vec3 at, vec3 way, out float near)
 {
-    float first = 9.0, next = 9.0;
+    // The way to each face is a quotient. Which one is less can be told without dividing, and that is much quicker.
+    vec2 first = vec2(9.0, 1.0), next = first;
     vec3 n = vec3(0.0);
     for (int i = 0; i < PAIRS; i++) {
         float along = dot(FACES[i], way), s = along < 0.0 ? -1.0 : 1.0;
-        float t = (SIZE - s * dot(FACES[i], at)) / max(abs(along), 0.0001);
-        if (t < first) { next = first; first = t; n = s * FACES[i]; } else next = min(next, t);
+        vec2 t = vec2(SIZE - s * dot(FACES[i], at), max(abs(along), 0.0001));
+        if (t.x * first.y < first.x * t.y) { next = first; first = t; n = s * FACES[i]; } else if (t.x * next.y < next.x * t.y) next = t;
     }
-    at += way * first;
-    near = next - first;
+    at += way * (first.x / first.y);
+    near = next.x / next.y - first.x / first.y;
     return n;
 }
 
@@ -59,20 +66,22 @@ vec2 glitter(vec3 from, vec3 way, Lights l)
 
 vec3 crystal(Ball b, vec3 m, vec3 n, float type, float w)
 {
-    // It keeps its place on the ground. Its faces end sharply, so look at two points in each pixel.
-    mat3 own = axes(b) * TIPPED;
-    vec3 right = b.right * own, top = b.top * own, back = b.back * own;
-    Lights l = Lights(b.up * own, LAMP * own, vec3(0.72, 0.30, -0.626) * own);
+    // It keeps its place on the ground. A small one shows the average of what is in it, and turns red all at once.
+    float small = smoothstep(0.045, 0.10, w);
     vec2 found = vec2(0.0);
-    for (float side = -1.0; side < 2.0; side += 2.0) {
-        vec2 p = m.xy + side * w * vec2(0.125, 0.375);
-        p *= min(1.0, 0.995 / length(p));
-        vec3 from = right * p.x + top * p.y + back * sqrt(1.0 - dot(p, p));
-        found += 0.5 * glitter(from, refract(-back, from, 1.0 / GLASS), l);
+    if (small < 1.0) {
+        mat3 own = axes(b) * TIPPED;
+        vec3 right = b.right * own, top = b.top * own, back = b.back * own;
+        Lights l = Lights(b.up * own, LAMP * own, vec3(0.72, 0.30, -0.626) * own);
+        for (float i = 0.5; i < LOOKS; i++) {
+            vec2 p = m.xy + (2.0 * i - LOOKS) * w * vec2(0.125, 0.375);
+            p *= min(1.0, 0.995 / length(p));
+            vec3 from = right * p.x + top * p.y + back * sqrt(1.0 - dot(p, p));
+            found += glitter(from, refract(-back, from, 1.0 / GLASS), l) / LOOKS;
+        }
     }
-    // Light, glow and heat. A small ball shows the average of each, and turns red all at once. The glass enlarges the
-    // crystal, so at its rim we look past the heart at two thirds of the radius.
-    float small = smoothstep(0.045, 0.10, w), deep = 1.5 * sqrt(-log(clamp(found.y, 0.001, 1.0)) / 12.0);
+    // Light, glow and heat. The glass enlarges the crystal, so at its rim we look past the heart at two thirds of the radius.
+    float deep = 1.5 * sqrt(-log(clamp(found.y, 0.001, 1.0)) / 12.0);
     Turning t = turning(type, mix(deep, 0.6, small));
     float glow = pow(found.y, 1.0 - 0.6 * t.flare) * (0.55 + 0.45 * found.x);
     vec3 inside = mix(vec3(found.x, glow, glow * glow * glow), vec3(0.42, 0.10, 0.18), small);

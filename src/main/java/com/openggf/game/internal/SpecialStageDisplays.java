@@ -21,6 +21,19 @@ public interface SpecialStageDisplays {
      */
     void displayClock(LongSupplier nanoseconds);
 
+    /**
+     * The display on the screen, for the performance panel. After a change that is still the one before, until the next is ready.
+     */
+    Shown shown();
+
+    /**
+     * @param display  one of the setting's values
+     * @param width    pixels of the scene, or 0 when the stage draws its own pictures
+     * @param turns    how many pictures in a row show the same scene
+     * @param settling it is busy finding out how many pixels this device can draw
+     */
+    record Shown(String display, int width, int height, int turns, boolean settling) { }
+
     /** Holds a picture still through redraws and display changes while play is paused. */
     default void displayPaused(boolean paused) {}
 }

@@ -5,7 +5,6 @@ import com.openggf.game.sonic2.specialstage.look.HalfpipeFrame;
 import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.specialstage.look.LookArt;
 import com.openggf.game.specialstage.look.LookKit;
-import com.openggf.game.specialstage.look.LookPace;
 import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.game.specialstage.look.StageLook;
@@ -68,25 +67,8 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
     private LookTarget whole, target;
     private double lean;
 
-    /** What a slower device may do without: samples to a pixel, the glow, and what its shaders leave out. */
-    public record Detail(int samples, boolean glow, String... without) {
-        static final Detail FULL = new Detail(4, true);
-    }
-
-    private final Detail detail;
-    private final LookPace pace;
-
-    public ModernLook(LookPace pace) {
-        this(Detail.FULL, pace);
-    }
-
-    public ModernLook(Detail detail, LookPace pace) {
-        this.detail = detail;
-        this.pace = pace;
-    }
-
     @Override public void open(LookArt art, Queue<Step> steps) {
-        scene = new Scene(steps, detail.samples, detail.without);
+        scene = new Scene(steps);
         // Each part adds its own steps when its turn comes. All of them together would take too long the first time.
         steps.addAll(List.of(() -> track = new Track(scene), () -> sky = new Sky(scene, art), this::openItems,
                 () -> actors = new Actors(scene), () -> signs = new Signs(scene), () -> steps.addAll(scene.rehearsing)));
@@ -99,7 +81,7 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
         gem = scene.brush("gem", "gem");
         streak = scene.brush("streak", "streak");
         glint = scene.brush("glint", "glint");
-        glow = new Glow(scene, detail.samples);
+        glow = new Glow(scene);
         // Each has room for about twice as many as the seven stages ever show at once.
         scene.making.add(() -> {
             gemMesh = Jewels.emerald();
@@ -120,12 +102,11 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
     @Override public void draw(HalfpipeFrame newFrame, LookTarget newTarget) {
         frame = newFrame;
         whole = newTarget;
-        target = pace.scaled(whole);
+        target = whole.scene();
         double[] right = frame.camera.right.clone(), up = frame.camera.up.clone();
         try {
             leanIntoTheBend(right, up);
-            if (pace.timing()) scene.time(pace, target, this::draw);
-            else draw();
+            draw();
         } finally {
             System.arraycopy(right, 0, frame.camera.right, 0, 3);
             System.arraycopy(up, 0, frame.camera.up, 0, 3);
@@ -155,7 +136,7 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
         paintActors();
         sky.prepare(lean);
 
-        glow.begin(target);
+        glow.begin(target, LookKit.samples(whole.height < LookKit.FINE));
         glEnable(GL_DEPTH_TEST);
         glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
         scene.solid();
@@ -176,7 +157,7 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
         drawItems(false);
         drawAir();
         drawOverlay();
-        glow.finish(frame, target, whole, detail.glow);
+        glow.finish(frame, target, whole);
         signs.draw(frame, whole, scene.widen);
     }
 

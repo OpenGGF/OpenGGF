@@ -23,14 +23,26 @@ import static com.openggf.platform.gl.GL.*;
  * meshes, an anti-aliased canvas and the ROM's sprites in one draw call.
  *
  * <p>Shader files live under {@code resources/shaders/special-stage-looks/}. They have no
- * {@code #version} line, and {@code #include "common/track.glsl"} pastes another file in.</p>
+ * {@code #version} line, and {@code #include "common/track.glsl"} pastes another file in. On a phone they
+ * find {@code PHONE} defined.</p>
  */
 public final class LookKit {
     private static final String ROOT = "shaders/special-stage-looks/";
     public static final double NEAR = 0.05, FAR = 120;
-    private static final int GL_MAX_SAMPLES = 0x8D57, GL_STREAM_DRAW = 0x88E0;
+    private static final int GL_MAX_SAMPLES = 0x8D57, GL_STREAM_DRAW = 0x88E0, GL_DEPTH_COMPONENT24 = 0x81A6;
+    /** From this many lines on, a phone's pixels are too small for anyone to tell a rough edge from a smooth one. */
+    public static final int FINE = 900;
 
     private LookKit() { }
+
+    /**
+     * How many samples to a pixel smooth the edges of solid shapes. Every GPU this must run on has 4. A phone keeps them in
+     * its ordinary memory, and taking them there and back costs about a quarter of a picture's time. That time is better
+     * spent on more lines, unless thin shapes would fall to pieces.
+     */
+    public static int samples(boolean thin) {
+        return isEmbedded() && !thin ? 1 : 4;
+    }
 
     /** A linked vertex and fragment shader. */
     public static final class Program implements AutoCloseable {
@@ -65,7 +77,7 @@ public final class LookKit {
         }
 
         private static int compile(String path, int type, String... defined) throws IOException {
-            StringBuilder defines = new StringBuilder();
+            StringBuilder defines = new StringBuilder(isEmbedded() ? "#define PHONE\n" : "");
             for (String each : defined) defines.append("#define ").append(each).append('\n');
             int shader = glCreateShader(type);
             glShaderSource(shader, ShaderLoader.versionHeader() + defines + source(path, new HashSet<>()));
@@ -269,23 +281,30 @@ public final class LookKit {
         }
     }
 
-    /** An off-screen picture with a depth buffer and smooth edges. */
+    /** An off-screen picture. It can have smooth edges, and a depth buffer. */
     public static final class Canvas implements AutoCloseable {
-        private final int samples;
-        private int width, height;
+        private static final int[] COLOUR = {GL_COLOR_ATTACHMENT0}, DEPTH = {GL_DEPTH_ATTACHMENT}, ALL = {GL_COLOR_ATTACHMENT0, GL_DEPTH_ATTACHMENT};
+        private final boolean solid;
+        private int width, height, samples;
         private int drawBuffer, colourBuffer, depthBuffer, pictureBuffer, picture;
 
-        /** 4 samples suit every GPU this must run on; 1 turns smoothing off. */
-        public Canvas(int samples) {
-            this.samples = Math.min(samples, Math.max(1, glGetInteger(GL_MAX_SAMPLES)));
+        /** @param solid whether what is drawn here hides what is behind it */
+        public Canvas(boolean solid) {
+            this.solid = solid;
         }
 
         /** Draw here from now on. The contents are undefined until you clear or cover them. */
         public Canvas begin(int newWidth, int newHeight) {
-            if (newWidth != width || newHeight != height) {
+            return begin(newWidth, newHeight, 1);
+        }
+
+        /** @param newSamples for every pixel, or as many as there can be. {@link LookKit#samples} knows a good number */
+        public Canvas begin(int newWidth, int newHeight, int newSamples) {
+            if (newWidth != width || newHeight != height || newSamples != samples) {
                 close();
                 width = newWidth;
                 height = newHeight;
+                samples = newSamples;
                 picture = glGenTextures();
                 glActiveTexture(GL_TEXTURE0);
                 glBindTexture(GL_TEXTURE_2D, picture);
@@ -301,30 +320,51 @@ public final class LookKit {
                     colourBuffer = storage(GL_RGBA8);
                     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, colourBuffer);
                 }
-                depthBuffer = storage(GL_DEPTH24_STENCIL8);
-                glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, depthBuffer);
+                if (solid) {
+                    depthBuffer = storage(GL_DEPTH_COMPONENT24);
+                    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthBuffer);
+                }
                 int status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
                 if (status != GL_FRAMEBUFFER_COMPLETE) throw new IllegalStateException("Canvas status " + status);
             }
+            resume();
+            glInvalidateFramebuffer(GL_FRAMEBUFFER, solid ? ALL : COLOUR);
+            return this;
+        }
+
+        /** Draw over what is in it. */
+        public void resume() {
             glBindFramebuffer(GL_FRAMEBUFFER, drawBuffer);
             glViewport(0, 0, width, height);
-            return this;
         }
 
         private int storage(int format) {
             int buffer = glGenRenderbuffers();
             glBindRenderbuffer(GL_RENDERBUFFER, buffer);
-            if (samples > 1) glRenderbufferStorageMultisample(GL_RENDERBUFFER, samples, format, width, height);
+            if (samples > 1) glRenderbufferStorageMultisample(GL_RENDERBUFFER, Math.min(samples, glGetInteger(GL_MAX_SAMPLES)), format, width, height);
             else glRenderbufferStorage(GL_RENDERBUFFER, format, width, height);
             return buffer;
         }
 
+        public boolean is(int thisWide, int thisHigh) {
+            return width == thisWide && height == thisHigh;
+        }
+
+        /** Put the finished picture on the screen, which has as many pixels. */
+        public void show(LookTarget target) {
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, pictureBuffer);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target.framebuffer);
+            glBlitFramebuffer(0, 0, width, height, target.x, target.y, target.x + width, target.y + height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        }
+
         /** Smooth the edges and return the finished picture as a texture. */
         public int finish() {
+            glBindFramebuffer(GL_FRAMEBUFFER, drawBuffer);
+            if (solid) glInvalidateFramebuffer(GL_FRAMEBUFFER, DEPTH);
             if (samples > 1) {
-                glBindFramebuffer(GL_READ_FRAMEBUFFER, drawBuffer);
                 glBindFramebuffer(GL_DRAW_FRAMEBUFFER, pictureBuffer);
                 glBlitFramebuffer(0, 0, width, height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+                glInvalidateFramebuffer(GL_READ_FRAMEBUFFER, COLOUR);
             }
             return picture;
         }
@@ -335,10 +375,9 @@ public final class LookKit {
             glDeleteFramebuffers(pictureBuffer);
             glDeleteTextures(picture);
             if (colourBuffer != 0) glDeleteRenderbuffers(colourBuffer);
-            glDeleteRenderbuffers(depthBuffer);
-            picture = 0;
-            width = 0;
-            height = 0;
+            if (depthBuffer != 0) glDeleteRenderbuffers(depthBuffer);
+            picture = colourBuffer = depthBuffer = 0;
+            width = height = samples = 0;
         }
     }
 
@@ -368,6 +407,7 @@ public final class LookKit {
      */
     public static final class Sprites implements AutoCloseable {
         private static final int ATLAS = 1024, FLOATS = 20;
+        private final boolean raw;
         private final Program program;
         private final Mesh quads = new Mesh(new int[0], new int[] {4, 4, 4, 4, 4});
         private final int atlas = glGenTextures(), palette = glGenTextures();
@@ -377,15 +417,16 @@ public final class LookKit {
         private int shelfX, shelfY, shelfHeight;
         private float[] queue = new float[64 * FLOATS];
         private int queued;
+        private LookFrame frame;
         private LookTarget target;
 
-        public Sprites() throws IOException {
-            this(true);
-        }
-
-        /** The half-pipe uses the ROM's special highlight and shadow entries. */
-        public Sprites(boolean operators) throws IOException {
-            program = new Program("common/sprite.vert", "common/sprite.frag", operators ? new String[0] : new String[]{"RAW_COLOURS"});
+        /**
+         * @param halfpipe the half-pipe has the ROM's special highlight and shadow entries, and fades its picture as one.
+         *                 Other stages use the colours that are on the screen now
+         */
+        public Sprites(boolean halfpipe) throws IOException {
+            raw = !halfpipe;
+            program = new Program("common/sprite.vert", "common/sprite.frag", raw ? new String[] {"RAW_COLOURS"} : new String[0]);
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, palette);
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, LookFrame.PALETTE_COLOURS, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE,
@@ -399,13 +440,14 @@ public final class LookKit {
         /** The same 256 colours for a background or the floor, after begin. */
         public int palette() { return palette; }
 
-        /** Start a batch. {@code faded} uses the colours on screen now, otherwise the unfaded ones. */
-        public Sprites begin(LookFrame frame, LookTarget newTarget, boolean faded) {
+        /** Start a batch. */
+        public void begin(LookFrame newFrame, LookTarget newTarget) {
+            frame = newFrame;
             target = newTarget;
             queued = 0;
             colours.clear();
             for (int i = 0; i < LookFrame.PALETTE_COLOURS; i++) {
-                float[] from = faded || i >= 64 ? frame.palette : frame.plainPalette;
+                float[] from = raw || i >= 64 ? frame.palette : frame.plainPalette;
                 for (int c = 0; c < 3; c++) colours.put((byte) Math.round(from[i * 3 + c] * 255));
                 colours.put((byte) 255);
             }
@@ -413,7 +455,6 @@ public final class LookKit {
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, palette);
             glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, LookFrame.PALETTE_COLOURS, 1, GL_RGBA, GL_UNSIGNED_BYTE, colours);
-            return this;
         }
 
         /** Exactly where the ROM puts it, as wide as a TV showed it. */
@@ -475,6 +516,7 @@ public final class LookKit {
             glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
             glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
             program.use().texture("uAtlas", 0, atlas).texture("uPalette", 1, palette);
+            if (!raw) program.fade(frame);
             quads.instances(queue, queued).drawInstances(GL_TRIANGLE_STRIP, 4);
             queued = 0;
         }
