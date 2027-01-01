@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.objects.boss.qqz;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.coop.CoopRoster;
 import com.openggf.game.soniccd.objects.boss.CdBossPart;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.NativePositionOps;
@@ -46,8 +47,11 @@ public final class QqzBossBelt extends QqzBossPiece {
     /** var_3e: the belt colour step (0, 6, $C). */
     private int colourStep;
     /** var_36 / var_38: the player's X and Y speed on its last grounded frame. */
-    private int groundXSpeed;
-    private int groundYSpeed;
+    // The generic object snapshot copies these primitive arrays. Each jumper
+    // must subtract only their own last grounded velocity, once per takeoff.
+    private final int[] groundXSpeed = new int[4];
+    private final int[] groundYSpeed = new int[4];
+    private final boolean[] airborne = new boolean[4];
 
     QqzBossBelt(QqzBossBooth booth) {
         super(0x22, 0, 0, "QqzBossBelt");
@@ -91,15 +95,30 @@ public final class QqzBossBelt extends QqzBossPiece {
     /** BossBeltObject_0_Routine4 (objects/r5/boss.asm:1169-1185); sub_20C41C always returns equal. */
     private void pushToLimit(AbstractPlayableSprite player) {
         colourCycle();
-        if (player == null) return;
+        var party = CoopRoster.from(services().worldSession());
+        if (party == null) {
+            if (player == null || pushBack(player)) return;
+        } else {
+            boolean waiting = false, present = false;
+            for (var member : party.members()) {
+                if (member.getDead() || party.returning(member)) continue;
+                present = true;
+                waiting |= pushBack(member);
+            }
+            if (!present || waiting) return;
+        }
+        speed = MIN_SPEED;
+        routine = 6;
+    }
+
+    private boolean pushBack(AbstractPlayableSprite player) {
         if ((short) player.getCentreX() > PLAYER_LIMIT_X) {
             // loc_20BEE2: subq.w #3,obj.x(a1); a non-negative X speed is cleared.
             NativePositionOps.addXPosPreserveSubpixel(player, -3);
             if (player.getXSpeed() >= 0) player.setXSpeed((short) 0);
-            return;
+            return true;
         }
-        speed = MIN_SPEED;                                          // loc_20BEFE
-        routine = 6;
+        return false;
     }
 
     /** BossBeltObject_0_Routine6 (objects/r5/boss.asm:1215-1234). */
@@ -111,7 +130,19 @@ public final class QqzBossBelt extends QqzBossPiece {
                 return;
             }
         }
-        if (player != null) carry(player);                        // loc_20BF3C (once: sub_20C41C is always equal)
+        var party = CoopRoster.from(services().worldSession());
+        boolean beaten = booth != null && booth.has(BEATEN);
+        if (party == null) {
+            if (player != null) {
+                if (!beaten) adjustSpeed(player, playerState(player));
+                carry(player, 0, beaten);
+            }
+        } else {
+            var driver = driver(party);
+            if (driver == null && !beaten) return;
+            if (!beaten) adjustSpeed(driver, playerState(driver));
+            party.forEachActive(member -> carry(member, party.slotOf(member), beaten));
+        }
         travel = (short) (travel + speed);                         // loc_20BFA8
         if (travel >= MAX_SPEED) {
             if (booth != null) booth.wear = (short) (booth.wear - 1);
@@ -120,21 +151,46 @@ public final class QqzBossBelt extends QqzBossPiece {
         colourCycle();
     }
 
+    // Co-op has one conveyor. The fastest grounded runner drives it, with
+    // airborne decay when nobody has traction. Never multiply wear by seats.
+    private AbstractPlayableSprite driver(CoopRoster party) {
+        AbstractPlayableSprite best = null;
+        for (int slot = 0; slot < party.members().size(); slot++) {
+            var member = party.members().get(slot);
+            if (member.getDead() || party.returning(member)) {
+                if (slot == 0) clear(AIRBORNE);
+                airborne[slot] = false;
+                groundXSpeed[slot] = groundYSpeed[slot] = 0;
+                continue;
+            }
+            if (best == null || traction(member) > traction(best)) best = member;
+        }
+        return best;
+    }
+
+    private static int traction(AbstractPlayableSprite player) {
+        return switch (playerState(player)) {
+            case 0 -> player.getXSpeed();
+            case 1 -> Short.MIN_VALUE - 1;
+            default -> Short.MIN_VALUE - 2;
+        };
+    }
+
     /** loc_20BF3C (objects/r5/boss.asm:1238-1247). */
-    private void carry(AbstractPlayableSprite player) {
+    private void carry(AbstractPlayableSprite player, int slot, boolean beaten) {
         int state = playerState(player);
-        boolean beaten = booth != null && booth.has(BEATEN);
-        if (!beaten) adjustSpeed(player, state);
         if (state == 1) {
-            // loc_20C01A: the first airborne frame takes the last grounded speeds off the player's.
-            if (!testAndSet(AIRBORNE)) {
-                player.setXSpeed((short) (player.getXSpeed() - groundXSpeed));
-                player.setYSpeed((short) (player.getYSpeed() - groundYSpeed));
+            // loc_20C01A: subtract the last grounded speeds on the first airborne frame.
+            if (slot == 0 ? !testAndSet(AIRBORNE) : !airborne[slot]) {
+                airborne[slot] = true;
+                player.setXSpeed((short) (player.getXSpeed() - groundXSpeed[slot]));
+                player.setYSpeed((short) (player.getYSpeed() - groundYSpeed[slot]));
             }
         } else {
-            clear(AIRBORNE);
-            groundXSpeed = player.getXSpeed();
-            groundYSpeed = player.getYSpeed();
+            if (slot == 0) clear(AIRBORNE);
+            airborne[slot] = false;
+            groundXSpeed[slot] = player.getXSpeed();
+            groundYSpeed[slot] = player.getYSpeed();
             if (state == 0) {
                 // loc_20BFF2: moveq #0,d0; move.w obj.var_32(a0),d0; the slip cap is a signed word sum, ext.l.
                 long d0 = speed & 0xFFFF;
