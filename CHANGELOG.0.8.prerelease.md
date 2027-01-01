@@ -39,7 +39,8 @@ under the matching area heading; see the
   without any rings. Thanks to Avery for spotting this!
 - The top row of clouds is back on **Sonic 1**’s title screen. The whole
   background was sitting too high. It now also waits a moment before it
-  starts to move, like the original. Thanks to Wafi for spotting this!
+  starts to move, and the water below moves line by line instead of in
+  blocks, like the original. Thanks to Wafi for spotting the clouds!
 - In the first release of **Sonic 1** (REV00), a strip of sky no longer
   appears below the water when the camera is high in **Green Hill**.
   Thanks to Avery for reporting this!
