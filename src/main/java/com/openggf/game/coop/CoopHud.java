@@ -31,30 +31,30 @@ final class CoopHud {
                 canvas.fill(inset + width - 1, y, 1, 4, MenuTheme.MUTED);
             }
         }
-        for (int i = 0; i < roster.members().size(); i++) {
-            var player = roster.members().get(i);
-            var state = roster.returns().at(i);
-            int sx = player.getCentreX() - camera.getXWithShake();
-            int sy = CoopCamera.relativeY(camera, player.getCentreY(), camera.getYWithShake());
-            tagX[i] = -100;
-            if (roster.returns().wipe()) continue;
-            if (state.away()) {
-                streak(canvas, camera, i, inset, state);
-            } else if (!player.isHidden()) {
-                int x = Math.clamp(sx, 10, width - 11);
-                int y = Math.clamp(sy - player.getYRadius() - 12, 9, height - 11);
-                boolean edge = sx < 0 || sx >= width || sy < 0 || sy >= height;
-                if (x + inset < hud + 122 && y < 72 && x + inset > hud + 4) y = 72;
-                // Co-located friends keep separate readable numbers. Stack by stable seat.
-                int step = y > 65 ? -15 : 15;
-                for (int j = 0; j < i; j++) {
-                    if (Math.abs(tagX[j] - x) < 20 && Math.abs(tagY[j] - y) < 14) {
-                        y += step;
-                        j = -1;
-                    }
+        // Paint every trail first so it can never strike through another seat's number.
+        if (!roster.returns().wipe()) {
+            for (int i = 0; i < roster.members().size(); i++) {
+                var state = roster.returns().at(i);
+                if (state.away()) streak(canvas, camera, i, inset, state);
+            }
+            for (int i = 0; i < roster.members().size(); i++) {
+                var player = roster.members().get(i);
+                var state = roster.returns().at(i);
+                tagX[i] = -100;
+                if (state.away()) {
+                    if (!CoopStreak.visible(state)) continue;
+                    var point = CoopStreak.at(camera, roster, i, state);
+                    if (point.y() >= height + 16 || point.y() < -16) continue;
+                    int y = place(i, point.x(), point.y() - 24, hud - inset, height);
+                    tag(canvas, i, point.x() + inset, y, false);
+                    continue;
                 }
-                tagX[i] = x;
-                tagY[i] = y;
+                if (player.isHidden()) continue;
+                int sx = player.getCentreX() - camera.getXWithShake();
+                int sy = CoopCamera.relativeY(camera, player.getCentreY(), camera.getYWithShake());
+                int x = Math.clamp(sx, 10, width - 11);
+                int y = place(i, x, sy - player.getYRadius() - 12, hud - inset, height);
+                boolean edge = sx < 0 || sx >= width || sy < 0 || sy >= height;
                 tag(canvas, i, x + inset, y, roster.camera().runner() == i);
                 if (state.outside() > 0) {
                     int ticks = CoopReturns.OUTSIDE_TICKS - state.outside();
@@ -71,6 +71,32 @@ final class CoopHud {
             }
         }
         counters(canvas, hud + 16, COUNTER_TOP);
+    }
+
+    // Camera-local coordinates for both flying and running players. Leave room
+    // for the gold frame, arrow and countdown even at the NATIVE margin.
+    int place(int slot, int x, int preferred, int hud, int height) {
+        int top = x >= hud && x < hud + 132 ? counterBottom(roster) + 10 : 9;
+        int bottom = x >= hud && x < hud + 100 ? height - 38 : height - 11;
+        int centre = Math.clamp(preferred, top, bottom);
+        tagX[slot] = x;
+        // Prefer stacking above the body. A one-pixel bob must not flip the
+        // label from one side to the other. Three earlier seats can exclude
+        // at most 3 * 37 rows out of the 112 between counters and lives.
+        for (int y = centre; y >= top; y--) {
+            if (free(slot, x, y)) return tagY[slot] = y;
+        }
+        for (int y = centre + 1; y <= bottom; y++) {
+            if (free(slot, x, y)) return tagY[slot] = y;
+        }
+        throw new IllegalStateException("No room for co-op player marker");
+    }
+
+    private boolean free(int slot, int x, int y) {
+        for (int j = 0; j < slot; j++) {
+            if (Math.abs(tagX[j] - x) < 22 && Math.abs(tagY[j] - y) < 19) return false;
+        }
+        return true;
     }
 
     static int counterBottom(CoopRoster roster) {
@@ -117,20 +143,17 @@ final class CoopHud {
     }
 
     private void streak(PixelCanvas canvas, Camera camera, int slot, int inset, CoopReturns.Return state) {
-        if (!CoopStreak.visible(state)) return;
+        if (state.flightTick() < 0 || state.flightTick() >= CoopReturns.FLIGHT_TICKS) return;
         var point = CoopStreak.at(camera, roster, slot, state);
         int x = point.x() + inset, y = point.y();
         int direction = x >= state.originX() + inset ? 1 : -1;
-        if (state.flightTick() >= 0 && state.flightTick() < CoopReturns.FLIGHT_TICKS) {
-            for (int i = 0; i < 3; i++) {
-                int length = 4 + (i == 1 ? 24 : 15)
-                        * (CoopReturns.FLIGHT_TICKS - state.flightTick()) / CoopReturns.FLIGHT_TICKS;
-                int left = x + (direction > 0 ? -length - 13 : 13);
-                canvas.fill(left - 1, y + i * 5 - 6, length + 2, 4, MenuTheme.INK);
-                canvas.fill(left, y + i * 5 - 5, length, 2, i == 1 ? MenuTheme.TEXT : COLOURS[slot]);
-            }
+        for (int i = 0; i < 3; i++) {
+            int length = 4 + (i == 1 ? 24 : 15)
+                    * (CoopReturns.FLIGHT_TICKS - state.flightTick()) / CoopReturns.FLIGHT_TICKS;
+            int left = x + (direction > 0 ? -length - 13 : 13);
+            canvas.fill(left - 1, y + i * 5 - 6, length + 2, 4, MenuTheme.INK);
+            canvas.fill(left, y + i * 5 - 5, length, 2, i == 1 ? MenuTheme.TEXT : COLOURS[slot]);
         }
-        tag(canvas, slot, x, y - 24, false);
     }
 
     private static void tag(PixelCanvas canvas, int seat, int x, int y, boolean runner) {
