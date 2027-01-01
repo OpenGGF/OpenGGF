@@ -107,6 +107,10 @@ under the matching area heading; see the
   Palmtree Panic, losing your first life no longer closes OpenGGF.
   Rewind works there too. Before, holding the button did nothing.
 
+- In **Sonic 3 & Knuckles**, the engine sends less sprite data to the graphics
+  chip when a few tiles change on widely separated rows. This helps in
+  Angel Island and Sandopolis.
+
 ## Mods
 
 - Mods that add zones no longer break the original levels. The fire starts
