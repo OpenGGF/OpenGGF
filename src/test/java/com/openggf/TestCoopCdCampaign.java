@@ -102,4 +102,51 @@ class TestCoopCdCampaign {
             assertEquals(8, CoopInputFrame.encode(party.input(count - 1)));
         }
     }
+
+    @ParameterizedTest @ValueSource(ints = {0, 3})
+    void fourSeatsKeepSeparateAirBubblesAndSinkThroughRewind(int swimmer) throws Exception {
+        try (var game = new GameplayCaptureSession(settings(4))) {
+            game.enableLiveRewind();
+            var party = start(game, 4);
+            var first = party.members().get(swimmer);
+            var other = party.members().get(3 - swimmer);
+            var stage = com.openggf.game.soniccd.player.CdPlayerStage.of(first);
+            first.setInWater(true);
+            stage.onWaterEntry(first);
+            for (int i = 0; i < 241; i++) stage.afterPlayerSlot(first);
+            assertEquals(25, stage.water(first).drownTimer());
+            other.setInWater(true);
+            stage.onWaterEntry(other);
+            assertEquals(25, stage.water(first).drownTimer());
+            for (int i = 0; i < 60; i++) {
+                stage.afterPlayerSlot(first);
+                stage.afterPlayerSlot(other);
+            }
+            assertEquals(24, stage.water(first).drownTimer());
+            assertEquals(29, stage.water(other).drownTimer());
+            assertTrue(com.openggf.game.soniccd.player.CdPlayerWater.breatheAtBubble(
+                    other, other.getCentreX(), other.getCentreY() - 4));
+            assertEquals(24, stage.water(first).drownTimer());
+            assertEquals(30, stage.water(other).drownTimer());
+            other.setInWater(false);
+            for (int i = 0; i < 1600 && !stage.water(first).sinking(); i++) stage.afterPlayerSlot(first);
+            assertTrue(first.isDrowningPreDeath());
+            var registry = com.openggf.game.session.SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var before = registry.capture();
+            for (int attempt = 0; attempt < 2; attempt++) {
+                if (attempt > 0) registry.restore(before);
+                assertEquals(120, stage.water(first).capture().sink());
+                for (int i = 1; i <= 120; i++) {
+                    step(game, CoopInputFrame.NEUTRAL);
+                    assertEquals(120 - i, stage.water(first).capture().sink());
+                    for (var dry : party.members()) {
+                        if (dry == first) continue;
+                        assertFalse(dry.getDead() || dry.isDrowningPreDeath() || party.returning(dry));
+                    }
+                }
+                assertTrue(first.getDead());
+                assertFalse(party.wipe());
+            }
+        }
+    }
 }

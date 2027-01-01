@@ -37,6 +37,7 @@ public final class CdPlayerStage implements PlayerStageRoutines {
 
     private final Supplier<SonicCdGame> game;
     private final CdPlayerWater water = new CdPlayerWater();
+    private final java.util.List<CdPlayerWater> partnerWater = new java.util.ArrayList<>();
     private final CdBoredom boredom = new CdBoredom();
     private CdLevel profiledLevel;
     private CdZonePlayerProfile profile = CdZonePlayerProfile.STANDARD;
@@ -117,7 +118,7 @@ public final class CdPlayerStage implements PlayerStageRoutines {
     public boolean holdsFallingAirAnimation(AbstractPlayableSprite player) {
         CdLevel level = level(player);
         return level != null && (profile(level).holdsFallingAirAnimation(player)
-                || profile(level).hasWater() && water.currentActive());
+                || profile(level).hasWater() && water(player).currentActive());
     }
 
     @Override
@@ -273,7 +274,7 @@ public final class CdPlayerStage implements PlayerStageRoutines {
     @Override
     public void onWaterEntry(AbstractPlayableSprite player) {
         CdLevel level = level(player);
-        if (level != null && profile(level).hasWater()) water.onWaterEntry(player);
+        if (level != null && profile(level).hasWater()) water(player).onWaterEntry(player);
     }
 
     @Override
@@ -294,8 +295,8 @@ public final class CdPlayerStage implements PlayerStageRoutines {
         if (level == null || !profile(level).hasWater()) return;
         CdPlayerWater.BubbleFactory bubbles = profile(level).airBubbles();
         LevelManager levels = player.currentLevelManagerIfAvailable();
-        water.runCountdown(player, levels == null ? 0 : levels.getFrameCounter(),
-                bubbles != null ? bubbles : (l, spawn, angle, number) -> false);
+        water(player).runCountdown(player, levels == null ? 0 : levels.getFrameCounter(),
+                bubbles != null ? bubbles : (l, spawn, angle, number, seat) -> false);
     }
 
     /** The level loop after the scroll ({@code StageMainLoopDraw}, src/r4/main.asm:401-402): {@code CheckWaterCurrents}. */
@@ -308,7 +309,11 @@ public final class CdPlayerStage implements PlayerStageRoutines {
         if (!profile(level).hasWater()) return;
         var flags = player.currentGameModule()
                 .getGameService(com.openggf.game.soniccd.objects.shared.SharedSwitchFlags.class);
-        water.checkCurrents(player, profile(level).waterCurrents(), i -> flags == null ? 0 : flags.get(i));
+        var party = com.openggf.game.coop.CoopRoster.from(player.currentLevelManagerIfAvailable().getWorldSession());
+        var currents = profile(level).waterCurrents();
+        java.util.function.IntUnaryOperator read = i -> flags == null ? 0 : flags.get(i);
+        if (party == null) water.checkCurrents(player, currents, read);
+        else party.forEachActive(actor -> water(actor).checkCurrents(actor, currents, read));
     }
 
     /** The player this stage holds under {@code ctrlLocked}. */
@@ -362,7 +367,17 @@ public final class CdPlayerStage implements PlayerStageRoutines {
         return water.currentActive();
     }
 
-    /** The stage-wide water state (rewind adapter, the zone's bubble objects). */
+    /** The original bubbles slot stays bound to seat zero, even after a leadership change. */
+    public CdPlayerWater water(AbstractPlayableSprite player) {
+        var levels = player.currentLevelManagerIfAvailable();
+        var party = levels == null ? null : com.openggf.game.coop.CoopRoster.from(levels.getWorldSession());
+        int seat = party == null ? 0 : party.slotOf(player);
+        if (seat <= 0) return water;
+        while (partnerWater.size() < seat) partnerWater.add(new CdPlayerWater());
+        return partnerWater.get(seat - 1);
+    }
+
+    /** The original slot has its own rewind adapter. Extra slots travel with the stage signals. */
     public CdPlayerWater water() {
         return water;
     }
@@ -379,6 +394,7 @@ public final class CdPlayerStage implements PlayerStageRoutines {
      */
     public void resetForLevel() {
         water.resetForLevel();
+        partnerWater.clear();
         boredom.reset();
         if (com.openggf.game.GameServices.sprites().getMainPlayable() instanceof AbstractPlayableSprite player
                 && player.getMovementManager() instanceof PlayableSpriteMovement movement) {
@@ -450,7 +466,8 @@ public final class CdPlayerStage implements PlayerStageRoutines {
      * Save the stage's ownership separately so the next update releases only its own lock.
      */
     public record SignalsSnapshot(CdLevel level, Object signals, boolean savedMiniPlayer, int boredTimer,
-                                  CdLevelFlags.StageState flags, boolean holdsPlayer) { }
+                                  CdLevelFlags.StageState flags, boolean holdsPlayer,
+                                  java.util.List<CdPlayerWater.Snapshot> partners) { }
 
     private static AbstractPlayableSprite mainPlayer() {
         var sprites = GameServices.spritesOrNull();
@@ -474,7 +491,8 @@ public final class CdPlayerStage implements PlayerStageRoutines {
                 CdLevel level = current == null ? null : current.currentLevel();
                 return new SignalsSnapshot(level, level == null ? null : profile(level).captureSignals(level),
                         savedMiniPlayer, boredom.timer(), level == null ? null : level.flags().captureStageState(),
-                        lockedPlayer != null && lockedPlayer == mainPlayer());
+                        lockedPlayer != null && lockedPlayer == mainPlayer(),
+                        partnerWater.stream().map(CdPlayerWater::capture).toList());
             }
 
             @Override
@@ -484,6 +502,12 @@ public final class CdPlayerStage implements PlayerStageRoutines {
                 savedMiniPlayer = snapshot.savedMiniPlayer();
                 boredom.restore(snapshot.boredTimer());
                 if (level == null || level != snapshot.level()) return;
+                partnerWater.clear();
+                for (var saved : snapshot.partners()) {
+                    var slot = new CdPlayerWater();
+                    slot.restore(saved);
+                    partnerWater.add(slot);
+                }
                 level.flags().restoreStageState(snapshot.flags());
                 lockedPlayer = snapshot.holdsPlayer() ? mainPlayer() : null;
                 if (snapshot.signals() != null) {
@@ -491,7 +515,7 @@ public final class CdPlayerStage implements PlayerStageRoutines {
                 }
             }
 
-            @Override public void resetForMissingSnapshot() { }
+            @Override public void resetForMissingSnapshot() { partnerWater.clear(); }
         };
 
     /** The loaded stage's zone profile, or the standard one outside a Sonic CD stage. */
