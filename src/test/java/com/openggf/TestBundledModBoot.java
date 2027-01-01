@@ -471,7 +471,10 @@ class TestBundledModBoot {
         try {
             assertFalse(cachedOpen.isLoading(), "cached result must open immediately on next visit");
         } finally {
+            var reading = cachedOpen.screen().pendingInstalledReadForTest();
             cachedOpen.close();
+            // The view releases the result immediately. Its reader can still create catalogue directories.
+            if (reading != null) reading.get(10, java.util.concurrent.TimeUnit.SECONDS);
         }
 
         // Closing the subsystem while a worker is still in flight must not close snapshots under it.

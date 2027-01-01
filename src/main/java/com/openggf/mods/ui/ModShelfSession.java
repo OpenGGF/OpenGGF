@@ -1,6 +1,7 @@
 package com.openggf.mods.ui;
 
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import com.openggf.platform.EngineThreads;
 import com.openggf.mods.ModManifest;
@@ -43,25 +44,20 @@ final class ModShelfSession implements AutoCloseable {
     void cards(Set<String> ids) { cards = Set.copyOf(ids); }
     PixelFont font() { return font; }
 
-    ModShelf.Snapshot local() {
-        if (reading != null && reading.isDone()) finishLocalRead();
-        return local;
-    }
+    Future<?> pendingRead() { return reading; }
 
-    private void finishLocalRead() {
-        boolean interrupted = false;
-        while (reading != null) {
+    ModShelf.Snapshot local() {
+        if (reading != null && reading.isDone()) {
             try {
                 local = reading.get();
-            } catch (InterruptedException retry) {
-                interrupted = true;
-                continue;
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
             } catch (ExecutionException unavailable) {
                 // Manual mods remain usable. Discover can retry the read.
             }
             reading = null;
         }
-        if (interrupted) Thread.currentThread().interrupt();
+        return local;
     }
 
     void details(ModShelfScreen.Item item, Set<String> enabled, int count) {
@@ -145,9 +141,9 @@ final class ModShelfSession implements AutoCloseable {
     }
 
     @Override public void close() {
-        // current() can still create catalogue directories. Finish the local read
-        // before releasing its storage or replacing it with a newer page snapshot.
-        finishLocalRead();
+        // Only local() publishes this task's result. Detach it so Back never
+        // waits on catalogue locks and a late result cannot replace the snapshot.
+        reading = null;
         installedCover.close();
         if (page != null) {
             if (!page.busy()) {
