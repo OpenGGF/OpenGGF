@@ -59,14 +59,27 @@ public final class SonicCdGame extends Game implements PlayerSpriteArtProvider, 
     public Level loadLevel(int levelIdx) throws IOException {
         projectStart = null;
         CdStagePayload payload = CdStagePayload.values()[levelIdx];
-        currentImage = loader.readStage(payload);
+        CdStageImage image;
+        if (current != null && current.payload() == payload) {
+            // entry checks the live data track, including a changed or closed disc.
+            // CdObjectArtProvider uses image identity to retire mutable stage art.
+            disc.assets().entry(payload.file());
+            image = currentImage.freshView();
+        } else {
+            image = loader.readStage(payload);
+        }
         CdStageDemo demo = demoSelection.get();
-        currentDemo = demo != null && demo.payload() == payload ? demo : null;
-        demoImage = currentDemo == null ? null : loader.readDemo(currentDemo);
-        demoEntryInputReads = demoImage == null ? 0 : currentDemo.entryInputReads(demoImage);
+        if (demo != null && demo.payload() != payload) demo = null;
+        CdStageImage demoProgram = demo == null ? null : loader.readDemo(demo);
+        int inputReads = demo == null ? 0 : demo.entryInputReads(demoProgram);
         int zone = SonicCdZoneRegistry.zoneIndex(payload);
-        current = currentDemo == null ? loader.load(payload, currentImage, zone, true)
-                : loader.loadDemo(currentDemo, demoImage, currentImage, zone);
+        // Publish the payload and its source together only after a successful load.
+        current = demo == null ? loader.load(payload, image, zone, true)
+                : loader.loadDemo(demo, demoProgram, image, zone);
+        currentImage = image;
+        currentDemo = demo;
+        demoImage = demoProgram;
+        demoEntryInputReads = inputReads;
         return current;
     }
 

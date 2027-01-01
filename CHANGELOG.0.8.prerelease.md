@@ -56,6 +56,8 @@ under the matching area heading; see the
 - Borrow Sonic from **Sonic 3 & Knuckles** in **Sonic 2** or **Sonic CD**
   and he now wobbles at a ledge instead of tumbling on the spot when he’s
   facing away from the drop. Thanks to SuperSpongy for spotting this!
+- Restarting an act in **Sonic CD** takes less time. The game reuses the
+  stage file and its decoded art when you restart in the same time period.
 
 - Borrow Sonic from **Sonic 1** or **Sonic CD** in **Sonic 2** and he now
   hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
