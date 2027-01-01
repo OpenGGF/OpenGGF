@@ -37,7 +37,10 @@ public final class WorkshopParts {
 
     public Picture picture(int frame) {
         var head = profile.frame(frame);
-        if (head.kind() != PlayerHeadProfile.Kind.MASKED) return null;
+        // The fox's tumble exposes the face in one of the frames classified as a ball
+        // by the scale effect. Other rolled, detached tail and blank mappings stay native.
+        var fit = WorkshopFit.at(recipe.moves(), frame);
+        if (fit == null) return null;
         var source = LookArt.source(sheet, frame);
         var raster = source.raster();
         int[] pixels = raster.argb().clone();
@@ -51,6 +54,7 @@ public final class WorkshopParts {
             if (shoes && (ink == 12 || ink == 13) && !onHead(head, x, y)) {
                 paint = comet(raster, x, y, ink);
             }
+            paint = WorkshopGear.pixel(recipe, fit, x, y, paint);
             pixels[i] = paint;
             changed |= paint != ink;
         }

@@ -95,8 +95,9 @@ public record CharacterRecipe(String name, Moves moves, List<Pack> packs, Map<Sl
             } else if (part.source().equals(BUILTIN)) {
                 require(switch (slot) {
                     case SHOES -> part.id().equals("comet");
+                    case HEAD -> part.id().equals("lynx") || part.id().equals("rook");
                     case NECK -> part.id().equals("none") || part.id().equals("scarf");
-                    default -> false;
+                    case BODY -> part.id().equals("jacket");
                 });
             } else {
                 require(slot != Slot.NECK && part.source().equals(SHEET) && (part.id().equals("sonic") || part.id().equals("tails")));
@@ -143,7 +144,7 @@ public record CharacterRecipe(String name, Moves moves, List<Pack> packs, Map<Sl
 
     public String equipped(Slot slot) {
         Part part = parts.get(slot);
-        if (!part.source().equals(BUILTIN) || part.id().equals("none") || part.id().equals("scarf")) return null;
+        if (!part.source().equals(BUILTIN) || part.id().equals("none")) return null;
         return part.id();
     }
 
@@ -162,6 +163,8 @@ public record CharacterRecipe(String name, Moves moves, List<Pack> packs, Map<Sl
 
     public CharacterRecipe movingLike(Moves choice) {
         var changed = new java.util.EnumMap<>(parts);
+        // An imported outfit can mix source sheets. Preserve those references verbatim.
+        if (hasUnavailableParts()) return new CharacterRecipe(name, choice, packs, parts, colors, inks);
         var previous = baseParts(moves);
         baseParts(choice).forEach((slot, part) -> changed.replace(slot, previous.get(slot), part));
         return new CharacterRecipe(name, choice, packs, changed, colors, inks);
