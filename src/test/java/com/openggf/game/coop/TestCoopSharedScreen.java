@@ -482,6 +482,59 @@ class TestCoopSharedScreen {
         }
     }
 
+    @Test
+    void rewindingADropCannotGiveOnePadTwoPlayers() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.enableLiveRewind();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var loop = session.loop();
+            var devices = new java.util.ArrayList<com.openggf.control.GamepadStateSource.DeviceState>();
+            var input = new com.openggf.control.InputHandler(com.openggf.InputBindingFactory.standaloneSupplier(),
+                    () -> List.copyOf(devices));
+            loop.setInputHandler(input);
+            CoopLocalInput.assign(input, List.of(2, 4));
+            var roster = CoopRoster.from(GameServices.level().getWorldSession());
+            java.util.function.BiConsumer<Integer, Integer> frame = (first, second) -> {
+                devices.clear();
+                if (first != null) devices.add(pad(2, first));
+                devices.add(pad(4, second));
+                loop.step();
+            };
+            for (int i = 0; i < 40; i++) frame.accept(-1, -1);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_START);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_A);
+            frame.accept(-1, -1);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_A);
+            assertEquals(1, roster.activeCount());
+            for (int i = 0; i < 12; i++) frame.accept(-1, -1);
+            frame.accept(null, -1);
+            assertEquals(0, CoopLocalInput.pause(input).missing());
+            frame.accept(null, GLFW_GAMEPAD_BUTTON_A);
+            frame.accept(null, -1);
+            frame.accept(null, GLFW_GAMEPAD_BUTTON_START);
+            assertFalse(loop.isUserPaused());
+            for (int i = 0; i < 5; i++) frame.accept(null, -1);
+            session.holdLiveRewind(true);
+            for (int i = 0; i < 23; i++) frame.accept(null, -1);
+            session.holdLiveRewind(false);
+            frame.accept(null, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+            assertEquals(2, roster.activeCount());
+            assertEquals(1, CoopLocalInput.pause(input).missing(), () -> CoopLocalInput.read(input).toString());
+            assertTrue(loop.isUserPaused());
+            frame.accept(-1, -1);
+            frame.accept(GLFW_GAMEPAD_BUTTON_A, -1);
+            frame.accept(-1, -1);
+            frame.accept(GLFW_GAMEPAD_BUTTON_START, -1);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+            assertFalse(loop.isUserPaused());
+            assertEquals(new CoopInputFrame(8, 0, 0, 0), CoopLocalInput.read(input));
+        }
+    }
+
     private static com.openggf.control.GamepadStateSource.DeviceState pad(int id, int button) {
         var keys = new boolean[15];
         if (button >= 0) keys[button] = true;

@@ -86,7 +86,12 @@ public final class CoopLocalInput {
             for (var entry : edges.entrySet()) {
                 if (!claimed(entry.getKey())
                         && (entry.getValue() & (CoopDevices.ACCEPT | CoopDevices.START)) != 0) {
+                    // A departure can be rewound. Physical ownership cannot.
+                    for (int i = 0; i < owners.length; i++) {
+                        if (owners[i] == entry.getKey()) release(i);
+                    }
                     owners[missing] = entry.getKey();
+                    pads[missing] = PlayerInputState.neutral();
                     return;
                 }
             }
@@ -164,6 +169,11 @@ public final class CoopLocalInput {
             }
         }
         return null;
+    }
+
+    private void release(int slot) {
+        owners[slot] = UNASSIGNED;
+        pads[slot] = PlayerInputState.neutral();
     }
 
     private boolean claimed(int id) {
@@ -262,6 +272,14 @@ public final class CoopLocalInput {
 
     void afterRewind() {
         resume = roster.controls().held();
+        if (!assigned) return;
+        // The next menu poll holds play for any restored seat without a unique device.
+        for (int i = 0; i < owners.length; i++) {
+            if (owners[i] == UNASSIGNED || roster.vacant(i)) continue;
+            for (int j = i + 1; j < owners.length; j++) {
+                if (owners[i] == owners[j]) release(j);
+            }
+        }
     }
 
     /** A recording already contains a complete row. The native pass borrows its logical projection. */
