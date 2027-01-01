@@ -143,10 +143,17 @@ class TestWorkshopGameplay {
 
     private static void changedOnlyBodies(Picture before, Picture after) {
         int[] changes = new int[before.centres.size()];
+        int face = 0;
         for (int y = 0; y < before.pixels.height(); y++) {
             for (int x = 0; x < before.pixels.width(); x++) {
                 if (before.pixels.argb(x, y) == after.pixels.argb(x, y)) continue;
                 int rgb = after.pixels.argb(x, y) & 0xffffff;
+                if (x >= 16 && x < 32 && y >= 200 && y < 216) {
+                    assertTrue(after.colours.getFirst().contains(rgb), "The life icon uses player one's palette");
+                    face++;
+                    continue;
+                }
+                if (x >= 32 && x < 64 && y >= 200 && y < 208) continue; // name only, never digits
                 int nearest = -1, distance = Integer.MAX_VALUE;
                 for (int i = 0; i < before.centres.size(); i++) {
                     if (!after.colours.get(i).contains(rgb)) continue;
@@ -158,6 +165,7 @@ class TestWorkshopGameplay {
                 changes[nearest]++;
             }
         }
+        assertTrue(face > 20, "Missing life icon recolour: " + face);
         for (int i = 0; i < changes.length; i++) assertTrue(changes[i] > 20, "No visible recolour on seat " + i);
     }
 

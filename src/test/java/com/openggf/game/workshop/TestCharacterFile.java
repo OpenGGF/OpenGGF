@@ -103,6 +103,21 @@ class TestCharacterFile {
         assertThrows(IOException.class, () -> parse(SKY.replace("skyloom-scarves", "openggf")));
     }
 
+    @Test void lifeCounterKeepsTheStockLabelUnlessTheWholeNameFits() {
+        var tiles = new com.openggf.level.Pattern[12];
+        java.util.Arrays.setAll(tiles, i -> new com.openggf.level.Pattern());
+        var stock = com.openggf.game.sonic2.Sonic2HudStaticArtFactory.create(null, tiles, false);
+        assertSame(stock, WorkshopLife.named(stock, "Longer"));
+        assertSame(stock, WorkshopLife.named(stock, "春"));
+        var named = WorkshopLife.named(stock, "Sky");
+        assertSame(stock.livesFrame(), named.livesFrame());
+        for (int i = 0; i < 12; i++) {
+            if (i < 4 || i % 2 == 1) assertSame(tiles[i], named.patterns()[i]);
+        }
+        assertEquals(12, named.patterns()[4].getPixel(1, 0));
+        assertEquals(0, stock.patterns()[4].getPixel(1, 0));
+    }
+
     @Test void strictUtf8AndExactFileBoundary() throws IOException {
         assertEquals(parse(SKY), parse(SKY + " ".repeat(CharacterFile.MAX_BYTES - SKY.length())));
         assertThrows(IOException.class, () -> parse(SKY + " ".repeat(CharacterFile.MAX_BYTES + 1 - SKY.length())));

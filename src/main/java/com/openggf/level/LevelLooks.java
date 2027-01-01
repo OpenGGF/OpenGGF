@@ -26,6 +26,13 @@ final class LevelLooks {
     private final Map<Object, AppearancePalettes.Block> blocks = new IdentityHashMap<>();
     private final List<AppearancePalettes.Block> costumes = new ArrayList<>(4);
 
+    private AppearancePalettes.Block face;
+
+    int workshopFaceLine(int line) {
+        var context = face == null ? null : face.context();
+        return context == null ? line : context.getEffectivePaletteLine(0);
+    }
+
     void release() {
         releaseCostumes();
         blocks.values().forEach(AppearancePalettes.Block::release);
@@ -35,6 +42,7 @@ final class LevelLooks {
     private void releaseCostumes() {
         costumes.forEach(AppearancePalettes.Block::release);
         costumes.clear();
+        face = null;
     }
 
     /** Art refreshes can replace both renderers, including on a rewind reconstruction. */
@@ -46,11 +54,11 @@ final class LevelLooks {
         if (launch == null || !(manager.getCurrentLevel() instanceof AbstractLevel level)) return;
         var resources = level.lookResources();
         resources.releaseCostumes();
-        launch.forEachBody(world, sprites, main, (actor, recipe) -> resources.dress(level, graphics, actor, recipe));
+        launch.forEachBody(world, sprites, main, (actor, recipe) -> resources.dress(level, graphics, actor, recipe, actor == main));
     }
 
     private void dress(AbstractLevel level, GraphicsManager graphics, AbstractPlayableSprite actor,
-                       CharacterRecipe recipe) {
+                       CharacterRecipe recipe, boolean main) {
         PlayerSpriteRenderer renderer = actor.getSpriteRenderer();
         if (renderer == null) return;
         var replacement = new Palette();
@@ -63,6 +71,7 @@ final class LevelLooks {
         var block = AppearancePalettes.acquire(graphics, original, line, stock, true, replacement, mask);
         if (block == null) return;
         costumes.add(block);
+        if (main) face = block;
         PlayerResidentBanks.bindWorkshopPalette(renderer, block);
         var tail = actor.getTailsTailsController();
         if (tail != null && tail.getRenderer() != null) PlayerResidentBanks.bindWorkshopPalette(tail.getRenderer(), block);

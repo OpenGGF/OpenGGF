@@ -27,7 +27,7 @@ final class LevelHudArtPatterns {
     }
 
     static void cache(ObjectArtProvider provider, GraphicsManager graphicsManager, HudRenderManager hudRenderManager,
-                      int hudBaseIndex, com.openggf.level.Level level) {
+                      int hudBaseIndex, com.openggf.level.Level level, com.openggf.game.GameModule module) {
         Pattern[] hudDigits = provider.getHudDigitPatterns();
         if (hudDigits != null) {
             LOGGER.info("Cached " + hudDigits.length + " HUD Digit patterns at index " + hudBaseIndex);
@@ -45,6 +45,10 @@ final class LevelHudArtPatterns {
                     ? nativeHud.getHudSatLayout() : null;
             HudProfileAccess.installSatLayout(hudRenderManager, layout);
             HudStaticArt staticHudArt = provider.getHudStaticArt();
+            var workshop = module.getGameService(com.openggf.game.workshop.WorkshopLaunch.class);
+            if (workshop != null) {
+                staticHudArt = com.openggf.game.workshop.WorkshopLife.named(staticHudArt, workshop.seats().getFirst().name());
+            }
             if (staticHudArt != null && staticHudArt.patterns() != null) {
                 LOGGER.info("Cached " + staticHudArt.patterns().length
                         + " HUD Static patterns at index " + nextHudIndex);
@@ -52,6 +56,10 @@ final class LevelHudArtPatterns {
                     graphicsManager.cachePatternTexture(staticHudArt.patterns()[i], nextHudIndex + i);
                 }
                 hudRenderManager.setStaticHudArt(nextHudIndex, staticHudArt);
+                if (workshop != null && level instanceof AbstractLevel base) {
+                    com.openggf.level.objects.HudPaletteBridgeAccess.setFaceLine(hudRenderManager,
+                            base.lookResources()::workshopFaceLine);
+                }
                 hudRenderManager.setLivesPaletteOverrideSupplier(provider::getHudLivesPaletteOverride);
                 com.openggf.level.objects.HudPaletteBridgeAccess.setLevelLookLine(hudRenderManager, LevelLooks::mainCharacterLine);
                 nextHudIndex += staticHudArt.patterns().length;
