@@ -78,6 +78,8 @@ under the matching area heading; see the
 - Rewinding just after destroying a Buzzer in **Sonic 2** keeps its flame
   until the explosion clears. Star Pointer’s spikes in **Sonic 3 & Knuckles**
   can also finish flying or breaking apart after you rewind.
+- The game now creates less temporary data when it swaps out the graphics
+  for one act and loads the next.
 
 - Rewind past your first Insta-Shield attack in **Sonic 3 & Knuckles**
   and its animation now waits until you use it again.
