@@ -164,6 +164,7 @@ final class CoopReturns implements NativePlayerDeathPass {
         actor.setHidden(true);
         actor.clearQueuedControlState();
         ObjectControlState.nativeBit7FullControl().applyTo(actor);
+        if (phase == Phase.CATCH_UP) CoopStreak.prepare(actor, roster.camera().subject(), players[slot]);
     }
 
     private void advance(int slot, LevelManager level, Camera camera, AbstractPlayableSprite runner,

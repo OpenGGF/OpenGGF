@@ -1,7 +1,9 @@
 package com.openggf.game.coop;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.game.CanonicalAnimation;
+import com.openggf.level.objects.HudProfileAccess;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 import com.openggf.sprites.managers.PlayableAnimationInternalAccess;
@@ -14,7 +16,18 @@ public final class CoopStreak {
 
     private CoopStreak() { }
 
-    static Point at(Camera camera, AbstractPlayableSprite runner, int slot, CoopReturns.Return state) {
+    static boolean visible(CoopReturns.Return state) {
+        // Death first sends the body out of view. Once the flight is due,
+        // hold the final pose and show a lock until the floor is ready.
+        return state.age() < 42 || state.flightTick() >= 0;
+    }
+
+    static Point at(Camera camera, CoopRoster roster, int slot, CoopReturns.Return state) {
+        if (state.flightTick() < 0) {
+            int age = state.age();
+            return new Point(state.originX(), state.originY() - age * (24 - age) / 3);
+        }
+        var runner = roster.camera().subject();
         int duration = CoopReturns.FLIGHT_TICKS;
         int elapsed = Math.clamp(state.flightTick(), 0, duration);
         int remain = duration - elapsed;
@@ -24,9 +37,14 @@ public final class CoopStreak {
         int x = targetX + (state.originX() - targetX) * remain * remain / (duration * duration);
         int y = targetY + (state.originY() - targetY) * remain / duration
                 - 160 * elapsed * remain / (duration * duration);
-        if (remain == 0) y += Math.abs((state.flightTick() + slot * 4) % 20 - 10) / 2;
-        return new Point(Math.clamp(x, 17, camera.getWidth() - 18),
-                Math.clamp(y, 34, camera.getHeight() - 17));
+        x = Math.clamp(x, 17, camera.getWidth() - 18);
+        // The counter and the actor use different render passes. Bend the
+        // flight below the actual HUD anchor so neither obscures the number.
+        int origin = HudProfileAccess.nativeOriginX(com.openggf.game.GameServices.graphics(),
+                CameraPresentationAccess.width(camera)) - CameraPresentationAccess.inset(camera, camera.getXCopy());
+        int clearance = Math.max(0, Math.max(origin - x, x - origin - 130));
+        int top = Math.max(34, CoopHud.counterBottom(roster) + 34 - clearance);
+        return new Point(x, Math.clamp(y, top, camera.getHeight() - 17));
     }
 
     // Request the same tiles we will draw, through the normal queued art owner.
@@ -34,7 +52,7 @@ public final class CoopStreak {
     // show its last walking pose for the whole flight.
     static void prepare(AbstractPlayableSprite actor, AbstractPlayableSprite runner, CoopReturns.Return state) {
         var animation = actor.getAnimationManager();
-        if (state.flightTick() >= 0 && animation != null) {
+        if (visible(state) && animation != null) {
             PlayableAnimationInternalAccess.observePresentationPose(animation, pose(actor, runner, state));
         }
     }
@@ -43,13 +61,16 @@ public final class CoopStreak {
         var animations = actor.getAnimationSet();
         int frame = actor.getMappingFrame();
         if (animations != null) {
-            var roll = animations.getScript(actor.resolveAnimationId(CanonicalAnimation.ROLL));
-            if (actor.getAnimationProfile() instanceof ScriptedVelocityAnimationProfile profile) {
+            boolean lost = state.flightTick() < 0;
+            var script = animations.getScript(actor.resolveAnimationId(lost ? CanonicalAnimation.DEATH : CanonicalAnimation.ROLL));
+            if (!lost && actor.getAnimationProfile() instanceof ScriptedVelocityAnimationProfile profile) {
                 var fast = animations.getScript(profile.getRoll2AnimId());
-                if (fast != null && !fast.frames().isEmpty()) roll = fast;
+                if (fast != null && !fast.frames().isEmpty()) script = fast;
             }
-            if (roll != null && !roll.frames().isEmpty()) {
-                frame = roll.frames().get((state.flightTick() / 3) % roll.frames().size());
+            if (script != null && !script.frames().isEmpty()) {
+                int elapsed = Math.min(state.flightTick(), CoopReturns.FLIGHT_TICKS);
+                int index = lost ? 0 : (elapsed / 3) % script.frames().size();
+                frame = script.frames().get(index);
             }
         }
         return new Pose(frame, runner.getDirection() == Direction.LEFT, false);
@@ -63,9 +84,9 @@ public final class CoopStreak {
         if (!state.away()) return false;
         var camera = actor.currentCamera();
         var renderer = actor.getSpriteRenderer();
-        if (state.flightTick() < 0 || renderer == null || camera == null) return true;
+        if (!visible(state) || renderer == null || camera == null) return true;
         var runner = roster.camera().subject();
-        var point = at(camera, runner, slot, state);
+        var point = at(camera, roster, slot, state);
         var pose = pose(actor, runner, state);
         renderer.drawFrame(pose.frame(), camera.getXWithShake() + point.x(), camera.getYWithShake() + point.y(),
                 pose.hFlip(), pose.vFlip());
