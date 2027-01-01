@@ -5238,5 +5238,37 @@
       "sourceHash": "c96662798b164b18a4787cc46fa0a6d14a8030d7b7707e580663887b475c100b",
       "reviewed": false
     }
+  },
+  "share.effects.spring": "Rebotar en un resorte",
+  "@share.effects.spring": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "35acbe59b0ebbebbec417ae89b2f2d8abbea21cfff0011f9c8f3dd3fa3ceac45",
+      "reviewed": false
+    }
+  },
+  "share.effects.spike": "Tocar púas",
+  "@share.effects.spike": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3920198ecb1ae653749045b2690040f3c57beb26e9dfcc245695086858e6e856",
+      "reviewed": false
+    }
+  },
+  "share.effects.save": "Guarda el proyecto antes de agregar un sonido.",
+  "@share.effects.save": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "173351fd14dd3a39bb395ea0e2306be209e27a1129b28f22d767093d281c3308",
+      "reviewed": false
+    }
+  },
+  "share.effects.playtest_fallback": "No se pudieron reproducir algunos archivos. Oirás la música y los sonidos habituales del nivel.",
+  "@share.effects.playtest_fallback": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "945ba621a381d374a166aa356b7e581aa551550cf13e8c2024ad9886d93d7a72",
+      "reviewed": false
+    }
   }
 }
