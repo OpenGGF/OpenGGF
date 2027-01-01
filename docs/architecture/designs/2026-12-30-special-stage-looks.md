@@ -205,16 +205,22 @@ with the half-pipe.
 A phone's screen can have more pixels than its graphics chip can fill in time. So 3D (H)
 and Modern look after themselves in all three games. `LookPace` decides and `LookHost` does it.
 
-- **A device that keeps up is left alone.** Nothing is timed there, and it draws every
-  pixel. Films never adapt either, because they tell the time by their own pictures.
+- **A phone draws Modern's scene with 720 lines at most.** On a screen of 1440 we could
+  hardly tell it from the full size, and it takes the chip half the time or less. That is
+  worth it even on a phone that is quick enough for more. At full size a Galaxy S21 Ultra
+  got warm after seven minutes, cut its chip to less than half its speed, and fell to 30
+  pictures a second.
+- **A device that keeps up is left alone.** Nothing is timed there, and apart from that
+  limit it draws every pixel. Films never adapt either, because they tell the time by their
+  own pictures.
 - **Late pictures are counted.** So is every turn of the screen that a display misses, and
   pictures in time slowly make up for that. One hitch or a pause isn't enough. After about
-  fifteen missed turns the host times the next pictures, from an idle chip to an idle one.
+  fifteen missed turns the host times the next pictures. A phone's chip slows down when it
+  has little to do, so a single picture would tell how quick it is just then. To see how
+  quick it can be, the host draws each of these pictures over and over for 35 ms.
 - **The scene gives up pixels only if they are to blame.** If the chip is done in 11 of the
-  16.7 ms, something else is slow and the scene keeps its size. Otherwise it gets fewer
-  lines. Two sizes tell what a pixel costs and what costs the same at any size, so the
-  next one is usually right. A phone's chip changes its own speed all the time, so every
-  size is compared with the first and largest one, never with one that is nearly the same.
+  16.7 ms, something else is slow and the scene keeps its size. Otherwise it gets as many
+  pixels as there should be time for. If pictures still come late, it goes on from there.
   Counters and messages always have the screen's full resolution, and so do the
   characters in 3D.
 - **The slowest devices show each picture of the scene twice.** When fewer than 640x360
@@ -222,8 +228,9 @@ and Modern look after themselves in all three games. `LookPace` decides and `Loo
   still runs at 60.
 - **A display remembers what it found out**, so this happens once. Each new stage loads
   behind a white screen, and there a display that lost lines is timed again from full
-  size. A phone that was only hot or busy gets its sharpness back, and nobody sees it
-  being measured.
+  size. Nobody sees it, so it can try several sizes in a row, and two of them tell what a
+  pixel costs and what costs the same at any size. A phone that was only hot or busy gets
+  its sharpness back.
 - **The performance panel shows it.** Press P to see the display on the screen, the size of
   its scene and the chip's time for one picture (`SpecialStageMeter`).
 
@@ -231,9 +238,9 @@ A phone keeps an off-screen picture in the same memory as everything else, and m
 there and back takes time. So each `LookKit.Canvas` says when its depth, or the picture
 before, is no longer needed. The 3D displays draw their sky, track and characters straight
 onto the screen, one after the other. Smooth edges need four times the memory, and on a
-phone only Sonic 2 gets them, on screens of fewer than 900 lines. Without them the thin
-hoops and the wires of the lamps break up into dashes there. On a screen of 1357 lines you
-can't tell, and Blue Spheres has nothing that thin.
+phone only Sonic 2 gets them, where its scene has fewer than 900 lines. Without them the
+thin hoops and the rods of the arches break up into dashes there. In 3D (H) at 1357 lines
+you can't tell, and Blue Spheres has nothing that thin.
 
 ## Modern
 
@@ -651,8 +658,10 @@ display from the best parts of all six:
   its own. Test a new look with the compiler's `StressIGVN` and `RepeatCompilation`
   options.
 - Every display holds 60 pictures a second on a Galaxy S21 Ultra at its full 3200x1440.
-  Of the 16.7 ms that allows, Modern's blue spheres take 11 on the graphics chip, Modern's
-  half-pipe takes 9, and everything else takes less than 4. Slower phones have only been
-  tried by giving this one more work.
+  Of the 16.7 ms that allows, none takes more than 5 on the graphics chip. About one picture
+  in a thousand stays for a second turn because Android lets the game wait for a processor
+  (see the [results from that phone](../validation/performance/2026-12-26-android-performance.md#results-from-a-galaxy-s21-ultra)).
+  Slower phones have only been tried by giving this one more work on its four small cores. With
+  six times as much for each pixel, Modern's blue spheres went down to 566 lines and held 60.
 - Competition's special stage has a renderer of its own for its split screen, and always
   shows the original pictures. Sonic 1's maze still has only the original display.
