@@ -8,6 +8,24 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- With **Soundtrack** set to **Sonic 3**, Knuckles’ theme and the mini-boss
+  music now use the original Sonic 3 handclaps. Thanks to Wafi for spotting this!
+- In **Boss Rush**, stop before the bar between games and your character
+  now stands still, looks up, ducks or charges a Spin Dash in the previous
+  game’s style. Thanks to Enixoy for reporting this!
+- Sinking in **Oil Ocean** or running out of time now plays the normal death
+  sound. Thanks to SuperSpongy for reporting this!
+
+- Fixed a rewind crash in **Oil Ocean** when there was no room for the
+  second sliding spike.
+- **Flying Battery 2** no longer crashes when you lose a life after the last
+  star post, just before the boss. The title card now appears as usual and
+  you pick up from that post.
+
+- In **Sonic 1**’s **Labyrinth Zone**, Sonic from **Sonic CD** now turns
+  dark teal underwater, whether he leads or follows. Thanks to Wafi for
+  reporting this!
+
 - Borrowed characters now take the level’s underwater colours when they
   don’t bring their own. The colours stay consistent when Knuckles leads
   or Sonic turns Super. In **Chemical Plant**, even Sonic from **Sonic 1**
@@ -16,6 +34,21 @@ under the matching area heading; see the
   and custom teams. His borrowed lives icon in **Sonic 2** no longer
   uses Sonic’s blues in Aquatic Ruin.
 
+- **Sonic 1** now warns you when you’re out of rings: RINGS flashes red, just
+  like on the original cartridge. TIME flashes too once you pass nine minutes
+  without any rings. Thanks to Avery for spotting this!
+- The top row of clouds is back on **Sonic 1**’s title screen. The whole
+  background was sitting too high. It now also waits a moment before it
+  starts to move, like the original. Thanks to Wafi for spotting this!
+- In the first release of **Sonic 1** (REV00), a strip of sky no longer
+  appears below the water when the camera is high in **Green Hill**.
+  Thanks to Avery for reporting this!
+- Widescreen no longer makes it easier to die in the S-shaped tunnel in
+  **Green Hill Act 1**. You can still outrun the bottom of the level at
+  very high speeds, just as on the cartridge. Thanks to Avery for reporting it!
+  The same fix keeps Sonic in **Angel Island Act 1** and Knuckles in
+  **Act 2** alive on the way down to solid ground.
+
 - **Sonic 1** plays its ending music again. If you finish with fewer than six
   Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
   hands. Thanks to Jayden for reporting both bugs!
@@ -23,6 +56,8 @@ under the matching area heading; see the
 - Borrow Sonic from **Sonic 3 & Knuckles** in **Sonic 2** or **Sonic CD**
   and he now wobbles at a ledge instead of tumbling on the spot when he’s
   facing away from the drop. Thanks to SuperSpongy for spotting this!
+- Restarting an act in **Sonic CD** takes less time. The game reuses the
+  stage file and its decoded art when you restart in the same time period.
 
 - Borrow Sonic from **Sonic 1** or **Sonic CD** in **Sonic 2** and he now
   hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
@@ -53,7 +88,18 @@ under the matching area heading; see the
   chip together when you load an act. It can skip tiles that are still
   there after a restart.
 
+- If you turn off the title screen so **Sonic CD** opens straight in
+  Palmtree Panic, losing your first life no longer closes OpenGGF.
+  Rewind works there too. Before, holding the button did nothing.
+
 ## Mods
+
+- Mods that add zones no longer break the original levels. The fire starts
+  in Angel Island, Sonic stays on the oil in Oil Ocean, and Wing Fortress
+  and Death Egg no longer crash at the Tornado or after Mecha Sonic.
+  Knuckles can finish Sky Sanctuary with a mod that adds object art.
+  Mods that add objects also keep the water effects in Hydrocity and
+  the energy trap in the Glowing Spheres bonus stage.
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.
   We build each one from source and check the approved file before packaging it.
@@ -70,6 +116,10 @@ under the matching area heading; see the
 - With some mods enabled in Sonic 3 & Knuckles, Super Sonic now changes
   colour at the right time and the stars behind him appear again when
   he runs at speed.
+- Trying out a data pack with `ggfmod run --zone … --act …` no longer gets
+  stuck on the title card in **Sonic 3 & Knuckles**. In **Sonic 1**,
+  **Sonic 2** and **Sonic CD** it no longer closes when you lose a life,
+  and you can rewind.
 
 ## Setup
 

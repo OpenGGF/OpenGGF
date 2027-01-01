@@ -2,9 +2,12 @@ package com.openggf.audio;
 
 import com.openggf.audio.presentation.PresentationMode;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.data.Rom;
+import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
+import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioRules;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
@@ -69,15 +72,28 @@ class TestS3kSoundtrack {
     @Test
     void titlePlaybackMatchesTheExplicitSonic3VariantAndDiffersFromStock() throws IOException {
         var stock = new Sonic3kAudioProfile();
-        short[] alternate = captureTitle(Sonic3kAudioProfile.withSonic3Music(), TITLE.id);
-        assertArrayEquals(captureTitle(stock, TITLE_S3.id), alternate);
-        assertFalse(Arrays.equals(captureTitle(stock, TITLE.id), alternate));
+        var rom = GameServices.rom().getRom();
+        short[] alternate = capture(rom, Sonic3kAudioProfile.withSonic3Music(), TITLE.id);
+        assertArrayEquals(capture(rom, stock, TITLE_S3.id), alternate);
+        assertFalse(Arrays.equals(capture(rom, stock, TITLE.id), alternate));
     }
 
-    private static short[] captureTitle(Sonic3kAudioProfile profile, int id) throws IOException {
+    @Test
+    void knucklesClapsMatchStandaloneSonic3ForBothRoutes() throws IOException {
+        var rom = GameServices.rom().getRom();
+        try (var sonic3 = Rom.fromReader(RomByteReader.fromRom(rom).window(0x200000, 0x200000), "Sonic 3")) {
+            var standalone = new Sonic3kAudioProfile(Sonic3kAudioResourceProfile.SONIC_3);
+            var expected = capture(sonic3, standalone, KNUCKLES_S3.id);
+            assertAll(
+                    () -> assertArrayEquals(expected, capture(rom, Sonic3kAudioProfile.withSonic3Music(), KNUCKLES.id)),
+                    () -> assertArrayEquals(expected, capture(rom, new Sonic3kAudioProfile(), KNUCKLES_S3.id)));
+        }
+    }
+
+    private static short[] capture(Rom rom, Sonic3kAudioProfile profile, int id) throws IOException {
         var audio = AudioManagerInternalAccess.createDeviceFreePresentation();
         try {
-            AudioManagerInternalAccess.installMatchedSource(audio, GameServices.rom().getRom(),
+            AudioManagerInternalAccess.installMatchedSource(audio, rom,
                     profile, Sonic3kAudioRules.RULES);
             audio.playMusic(id);
             try (var capture = audio.attachShadowCaptureForTesting(60)) {
@@ -90,7 +106,7 @@ class TestS3kSoundtrack {
                     System.arraycopy(packet, 0, samples, count, length);
                     count += length;
                 }
-                assertFalse(Arrays.equals(new short[samples.length], samples), "Silent title " + id);
+                assertFalse(Arrays.equals(new short[samples.length], samples), "Silent song " + id);
                 return Arrays.copyOf(samples, count);
             }
         } finally {

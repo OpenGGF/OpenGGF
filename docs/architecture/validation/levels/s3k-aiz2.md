@@ -1,5 +1,14 @@
 # S3K Angel Island Act 2 coverage matrix
 
+## Knuckles' descent
+
+`TestAngelIslandLevelLimits` drops Knuckles from `($1310, $600)` at 800 pixels
+in EDGE mode. `AIZ2_KnuxResize3` (sonic3k.asm:39246-39250) must give the
+bottom limit time to move towards `$820` before he lands at centre Y `$76C`.
+This checks direct entry. The same drop with partners remains open.
+
+## Ship loop
+
 [Campaign death check](../../../../src/test/java/com/openggf/tools/TestS3kSpecialEventsDeath.java)
 
 The test enters the ship loop with Sonic and Tails and checks that death
