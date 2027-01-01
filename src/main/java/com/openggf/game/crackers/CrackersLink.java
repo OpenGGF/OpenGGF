@@ -1,6 +1,7 @@
 package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
+import com.openggf.game.common.TetherAngle;
 
 /** Tether update before either character moves (sub_CCCA). Coordinates are centre positions. */
 record CrackersLink(CrackersMotion motion, RomByteReader tangents, LinkedCartridge.PullTable table) {
@@ -8,25 +9,8 @@ record CrackersLink(CrackersMotion motion, RomByteReader tangents, LinkedCartrid
         this(motion, image.rom().window(0x4220, 64 * 2), image.pullTable());
     }
 
-    // sub_41AA chooses the upper end of the last interval, including on an
-    // exact table match. The two axis cases bypass the tangent table.
     int angle(int dx, int dy) {
-        if (dx == 0) return dy < 0 ? 0xC0 : 0x40;
-        int base = dx < 0 ? 0x80 : 0;
-        if (dy == 0) return base;
-        // When the slope does not fit a word the tangent search sees the
-        // original numerator's low word (sub_41AA, loc_41C2). This matters
-        // when a stretched pair passes within one pixel of vertical.
-        int rise = Math.abs(dy) << 8;
-        int slope = rise / Math.abs(dx);
-        if (slope > 0xFFFF) slope = rise & 0xFFFF;
-        int low = 0, high = 63;
-        while (low + 1 < high) {
-            int middle = (low + high) >>> 1;
-            if (slope < tangents.readU16BE(middle * 2)) high = middle;
-            else low = middle;
-        }
-        return (base + ((dx ^ dy) < 0 ? -high : high)) & 0xFF;
+        return TetherAngle.between(tangents, dx, dy);
     }
 
     int apply(CrackersPlayer first, CrackersPlayer second, boolean firstActive, boolean secondActive) {

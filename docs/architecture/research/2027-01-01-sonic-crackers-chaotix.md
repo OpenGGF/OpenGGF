@@ -5,8 +5,11 @@ Mega Drive test for the linked players in [Chaotix #1741](https://github.com/Ope
 We can reuse OpenGGF's map objects, Nemesis and Enigma decoders.
 Techno Tower tests linked movement and Speed Slider tests collision paths.
 Both games need finer motion precision than our main games use, and
-Chaotix adds a segmented link. The evidence supports investigating them
-together. It doesn't establish a common source history with Sonic 1–3 or CD.
+Chaotix adds a segmented link. Crackers and Chaotix now share an angle
+calculation. The [retail checks](#both-corners-and-the-path-change)
+also reproduce two-corner bends and the indexed 32X picture. This is
+enough to justify a separate playable test. It doesn't establish a common
+source history with Sonic 1–3 or CD.
 
 ## Play Sonic Crackers
 
@@ -366,7 +369,7 @@ This checks end-of-input state only.
 | Europe (PAL) | 1,032 | 2,701 | 0 | 19 |
 
 Both first stretches measured 105 pixels. The marker was 21 and the
-first player's pull was 168. The [Java check](../../../src/main/java/com/openggf/game/crackers/ChaotixLink.java)
+first player's pull was 168. The [Java check](../../../src/main/java/com/openggf/game/chaotix/ChaotixLink.java)
 matched the stored distance and marker for all 1,544 samples. Two
 differences from the prototype matter for a future implementation.
 
@@ -413,7 +416,66 @@ including the clear. This checks one approach to one corner. There
 can also be a second corner, and the two players can be on different
 paths.
 
-### Can we check the 32X picture?
+### Both corners and the path change
+
+The [stage check](../../../tools/bizhawk/README.md#check-the-32x-link)
+starts at power-on. `chaotix` follows five attract demos. `chaotix-island`
+uses the [colour test](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L12362-L12382) and level select to enter the first
+Isolated Island tutorial and hold Right. Both routes use controller
+input alone. The tutorial reaches a vertical wrap and a change of path
+that the five demos miss.
+
+[ReadControllers](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L7042-L7060)
+marks the start of the update. The callback can repeat during one
+controller read. Take the first poll for each update counter, require
+consecutive counters and check the results at the next poll. Taking one
+sample at each display boundary produced six inconsistent observations.
+A boundary can fall between the writes to the three segment lengths.
+
+[ChaotixMap](../../../src/main/java/com/openggf/game/chaotix/ChaotixMap.java)
+follows the [relative stage index](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L88255-L88266)
+and the [groups of Enigma streams](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L87661-L87725).
+The two 1 KiB shape banks, 128×128 block descriptors and foreground
+layout matched the game in memory at entry to all six stages in each
+region. All 100 selections for the five attractions, five levels and four
+times of day decoded in each cartridge, with 25 distinct sets of collision
+data. The check covers stored rows even when the mask skips one.
+Botanic Base 3 stores 33 rows and wraps at 32.
+
+[ChaotixPair](../../../src/main/java/com/openggf/game/chaotix/ChaotixPair.java)
+takes both centres, movement conditions and controller states at each
+update. It tracks the pair's focus, both contacts and the last measured
+lengths from stage entry. Each check compares the focus before camera
+limits, both corners and their signs, three lengths, distance, marker,
+angles and both deferred pulls. A character with no deferred pull can
+still take a direct change to speed. Those velocity changes and the
+player paths themselves need a separate movement check.
+
+| Route | Region | Updates matched | Bent | Two corners | At cap | Both on alternate path |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Five demos | Japan/USA | 9,576 | 47 | 0 | 15 | 0 |
+| Five demos | Europe | 9,695 | 15 | 0 | 50 | 0 |
+| Island | Japan/USA | 1,023 | 29 | 17 | 0 | 285 |
+| Island | Europe | 1,048 | 0 | 0 | 0 | 303 |
+
+On the Japan/USA cartridge, Techno Tower input 4,557 produced the
+opposite turn at (1,280, 3,008). The two lengths were 44 and 56.
+[CalcAngle](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L116271-L116337)
+gave directions 208 and 88. Crackers shares this angle search and
+takes the opposite direction for the partner on a straight band.
+Chaotix aims each end at its nearest contact. Both regions later
+caught the corner at (896, 1,344) in Marina Madness.
+
+On Island input 3,609, the Japan/USA pair crossed the vertical seam.
+The focus moved from Y = 2,046 to Y = 1,024. Sampling unwrapped
+positions gave the right length but put the contact 1,024 pixels too
+low. [The game moves both players and both live corners together](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L32484-L32545).
+At 3,610 the corners were (2,560, 1,120) and (2,560, 1,151).
+The three legs measured 21, 31 and 42 pixels. The game stored 94.
+Both players changed to the alternate path at 3,915 in Japan/USA and
+3,897 in Europe. Only the synthetic tests separate the two paths.
+
+### Finding the 32X picture
 
 Yes, for specific frames. In a separate local run I enabled video on
 every input without changing the pads. All 1,544 link samples stayed
@@ -436,6 +498,43 @@ Europe, 241 pixels used an earlier index with a different colour.
 This identifies useful reference frames. It doesn't tell us how the
 game builds the sprites, changes palettes or combines the planes in
 every priority case.
+
+### Checking every indexed picture
+
+The [Java drawing code](../../../src/main/java/com/openggf/game/chaotix/ChaotixSprites.java)
+takes the camera target and live objects as inputs to an isolated
+drawing test. It follows [layer order](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L898-L1045)
+and [piece mappings](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L1373-L1651).
+It reads the sparse art, palette offsets and frame tables from the
+cartridge. The extra inputs for generated pieces and solid shapes are
+their offsets and vertices. The comparison never imports game state,
+pixels or a list of 32X draw commands into a running game.
+
+The five demos visit Techno Tower, Botanic Base, the Isolated Island
+intro, Amazing Arena and Marina Madness. They exercise both span
+encodings, scaling and reflection, the HUD and item strips, disappearing
+monitors, solid lines and polygons, rotating hands and the striped sky.
+The island route checks the separate tutorial.
+
+| Route | Region | New pictures matched | Polls without a new picture | Size |
+| --- | --- | ---: | ---: | --- |
+| Five demos | Japan/USA | 9,516 | 60 | 320 × 224 |
+| Five demos | Europe | 9,687 | 8 | 320 × 240 |
+| Island | Japan/USA | 1,023 | 0 | 320 × 224 |
+| Island | Europe | 1,048 | 0 | 320 × 240 |
+
+The probe checks the SHA-1 of every completed index plane. It
+identifies the page by the game's draw list. Draw count parity alone
+selected the wrong page after changing stages. At Europe input 2,923
+the next submission had already cleared two rows of the previous
+picture. Reading the last poll for each draw avoided that race. At
+3,792 the live ring count had dropped to zero while the HUD still showed
+41. Reading the [HUD object's own count](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L1310-L1372)
+preserved that picture.
+
+These 21,274 comparisons cover palette indices, including transparent
+pixels. The changing colours, Mega Drive background and final priorities
+still need a composite picture check.
 
 ## What the playable check adds
 
@@ -515,8 +614,9 @@ The April prototype now covers the full circuit. The remaining
 [map and display limits](../../status/known-discrepancies.md#sonic-crackers-preview)
 matter most at the edge of a stage and when a spike scatters all 32 rings.
 
-For [#1741](https://github.com/OpenGGF/OpenGGF/issues/1741), check a
-second bend and a path change. Follow the [32X sprite layer](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/README.md)
-from a game object to its pixels at one of the reference frames.
-PWM and special stages need separate work.
-The Chaotix inspector and movement comparisons run independently of the launcher.
+For [#1741](https://github.com/OpenGGF/OpenGGF/issues/1741), the next
+gameplay check should start at the first controllable input in Isolated
+Island. Derive the two centres from the pads and test them against the
+same route. The inspector still runs outside the launcher. A full game
+also needs palette changes, plane composition, object behaviour, audio
+including PWM, and the special stages.

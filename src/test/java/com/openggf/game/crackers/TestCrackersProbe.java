@@ -2,6 +2,7 @@ package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomFingerprint;
+import com.openggf.game.chaotix.ChaotixInspector;
 import com.openggf.level.CollisionMode;
 import com.openggf.physics.TrigLookupTable;
 import org.junit.jupiter.api.Test;
@@ -112,8 +113,9 @@ class TestCrackersProbe {
 
     @Test
     void chaotixAddsAllSegmentsBeforeClampingDistanceAndReplacingTheMarker() throws IOException {
-        var link = new ChaotixLink(new LinkedCartridge.PullTable(10,
-                RomByteReader.fromBytes(new byte[]{0, 4, 8, 12})));
+        var rom = RomByteReader.fromBytes(new byte[]{0, 4, 8, 12});
+        var table = new LinkedCartridge.PullTable(10, rom);
+        var link = new ChaotixInspector(table.start(), table.cap(), table::at);
         String observations = """
                 segments distance marker region-A
                 9 0 0 9 0
@@ -122,10 +124,11 @@ class TestCrackersProbe {
                 13 0 0 13 65535
                 8 0 7 13 65535
                 """;
-        assertEquals(new ChaotixLink.Comparison(5, 3, 2), link.compare(lines(observations), "region-A"));
-        assertThrows(IOException.class, () -> link.compare(lines(observations), "region-B"));
+        assertEquals("Matched 5 link samples, 3 segmented, 2 capped",
+                link.check(rom, lines(observations), "region-A").strip());
+        assertThrows(IOException.class, () -> link.check(rom, lines(observations), "region-B"));
         IOException mismatch = assertThrows(IOException.class,
-                () -> link.compare(lines(observations.replace("7 13", "7 15")), "region-A"));
+                () -> link.check(rom, lines(observations.replace("7 13", "7 15")), "region-A"));
         assertTrue(mismatch.getMessage().contains("sample 5"));
     }
 

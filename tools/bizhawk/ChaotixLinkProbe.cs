@@ -1,4 +1,4 @@
-// Observe the first Chaotix demo's link segments without touching game RAM (#1741).
+// Observe Chaotix link segments and check terrain contacts and 32X pictures without touching game RAM (#1741).
 // Inputs: one verified retail image via CrackersLinkProbe, stock BizHawk 2.11 and local 32X BIOS files.
 using System;
 using System.IO;
@@ -38,7 +38,7 @@ internal static class ChaotixLinkProbe
         public string GetUserPath(string sysID, bool temp) => throw new NotSupportedException();
     }
 
-    internal static void Run(byte[] rom, string hash, string path)
+    internal static void Run(byte[] rom, string hash, string path, bool stages, bool pictures, bool island)
     {
         if (rom.Length != 0x300000 || (hash != "0C2FFF7BC79ED26507C08AC47464C3AF19F7CED7" &&
             hash != "5C1A2E327A656217604D4BAE7E141764A7E59922"))
@@ -53,9 +53,337 @@ internal static class ChaotixLinkProbe
             if (!core.DeterministicEmulation || !core.Is32XActive)
                 throw new InvalidOperationException("Expected deterministic 32X mode");
             Console.WriteLine("Chaotix {0} deterministic 32X, SHA-1={1}", core.Region, hash);
+            if (pictures)
+            {
+                output.WriteLine("chaotix-sprites-v1 " + hash);
+                ObservePictures(core, output, island);
+                return;
+            }
+            if (stages)
+            {
+                output.WriteLine("chaotix-contacts-v1 " + hash);
+                ObserveStages(core, output, island);
+                return;
+            }
             output?.WriteLine("segments distance marker " + hash);
             Observe(core, output);
         }
+    }
+
+    // Controller input only. Enter the colour test from Options and set the
+    // first two colours to the values checked in loc_887A46. Return to the title,
+    // choose Level Select and move right to Isolated Island's first tutorial.
+    private static void IslandInput(MutableController pad, int frame)
+    {
+        bool Press(int start) => frame >= start && frame < start + 3;
+        if (Press(1240) || Press(1340) || Press(1480) || Press(1570) ||
+            Press(1730) || Press(2400) || Press(2540) || Press(2670) || Press(2740))
+            pad.Set("P1 Start", true);
+        if (Press(1440) || Press(1460) || Press(1530) || Press(1550) ||
+            Press(2640) || Press(2650) || Press(2660))
+            pad.Set("P1 Down", true);
+        int step = (frame - 1630) / 4;
+        if (frame >= 1630 && step < 22 && (frame - 1630) % 4 < 2)
+        {
+            if (step < 17)
+            {
+                pad.Set("P1 Right", true);
+                pad.Set("P1 A", step < 6);
+                pad.Set("P1 B", step < 11);
+                pad.Set("P1 C", true);
+            }
+            else if (step == 17)
+            {
+                pad.Set("P1 Down", true);
+            }
+            else
+            {
+                pad.Set("P1 Left", true);
+                pad.Set("P1 B", true);
+            }
+        }
+        if ((frame >= 2690 && frame < 2715 && (frame - 2690) % 5 < 2) || frame >= 2760)
+            pad.Set("P1 Right", true);
+    }
+
+    private static void RunStages(PicoDrive core, bool island, bool render, Action<int, int> record, Action finish)
+    {
+        var pad = new MutableController(core.ControllerDefinition);
+        var ram = core.ServiceProvider.GetService<IMemoryDomains>()["68K RAM"];
+        int Word(int a) => ram.PeekByte(a) * 256 + ram.PeekByte(a + 1);
+        int input = 0, demos = 0, last = -1;
+        int scene = island ? 0x18 : 0x38;
+        bool switched = false;
+
+        void OnPoll()
+        {
+            if (Word(0xDFDE) != scene || Word(0xFCEE) == 0) return;
+            if (island && Word(0xFCEE) == 0x3000) switched = true;
+            int tick = Word(0xE004);
+            if (last == tick) return;
+            if (last < 0) demos++;
+            else if (tick != ((last + 1) & 0xFFFF)) throw new InvalidDataException("Missing poll after " + last);
+            record(input, tick);
+            last = tick;
+        }
+
+        var poll = core.ServiceProvider.GetService<IInputPollable>();
+        poll.InputCallbacks.Add(OnPoll);
+        try
+        {
+            for (input = 0; input < 30000; input++)
+            {
+                pad.Clear();
+                if (input >= 100 && input <= 102) pad.Set("P1 Start", true);
+                if (island) IslandInput(pad, input);
+                core.FrameAdvance(pad, render, false);
+                if (island && input == 4200)
+                {
+                    if (last < 0 || !switched || Word(0xDFF2) != 5 || Word(0xDFF4) != 1)
+                        throw new InvalidDataException("Missed the Isolated Island path switch");
+                    finish();
+                    return;
+                }
+                if (last < 0 || Word(0xDFDE) == scene) continue;
+                if (island) throw new InvalidDataException("Left the tutorial early");
+                finish();
+                last = -1;
+                if (demos == 5) return;
+            }
+            throw new InvalidDataException("Did not finish the five attract demos");
+        }
+        finally
+        {
+            poll.InputCallbacks.Remove(OnPoll);
+        }
+    }
+
+    // sub_890438 reads the controllers just before sub_8910BA. A display can end
+    // between the two calls or even between the writes to the three lengths.
+    // Sample each poll once using the game's update counter (VInt_StageInit).
+    private static void ObserveStages(PicoDrive core, TextWriter output, bool island)
+    {
+        var ram = core.ServiceProvider.GetService<IMemoryDomains>()["68K RAM"];
+        int Word(int a) => ram.PeekByte(a) * 256 + ram.PeekByte(a + 1);
+        int samples = 0;
+        string previous = null;
+
+        string MapHash()
+        {
+            // LoadStageCollision, loc_8B1B3C. When both planes share blocks,
+            // the foreground layout immediately follows the shared group.
+            int blocks = Word(0xC204), back = Word(0xC244);
+            int layout = Word(0xC200), end = Word(0xC240);
+            int after = blocks == back ? layout : back;
+            if (blocks == 0 || blocks >= after || after > layout || layout >= end)
+                throw new InvalidDataException("Invalid foreground extent");
+            using (var bytes = new MemoryStream())
+            {
+                void Read(int start, int stop)
+                {
+                    for (int i = start; i < stop; i++) bytes.WriteByte(ram.PeekByte(i));
+                }
+                Read(0x200, 0xA00);
+                Read(blocks, after);
+                Read(layout, end);
+                return CrackersLinkProbe.Hash(bytes.ToArray());
+            }
+        }
+
+        void Record(int input, int tick)
+        {
+            int a = Word(0xE034), b = Word(0xE036);
+            if (a < 0x8000 || b < 0x8000 || a > 0xFF80 || b > 0xFF80)
+                throw new InvalidDataException("Missing player at poll " + tick);
+            if (previous == null)
+            {
+                string stage = string.Join(" ", Word(0xDFF2), Word(0xDFF4), Word(0xDFF6), MapHash());
+                output.WriteLine("stage " + stage);
+                Console.WriteLine("Chaotix stage " + stage);
+            }
+            else
+            {
+                // The call made after the previous read has now completed. This is
+                // an isolated calculation. Read the held buttons after sub_890438
+                // updated them and the results once both players have run.
+                output.WriteLine(previous + " " + string.Join(" ", new[] {
+                    ram.PeekByte(0xE04E), Word(0xE052), ram.PeekByte(0xE05E), Word(0xE062),
+                    Word(0xFCF0), Word(0xFCF2), Word(0xFCF4),
+                    Word(0xFCF6), Word(0xFCF8), Word(0xFCFA),
+                    Word(0xFCDE), Word(0xFCDA), Word(0xFCDC), Word(0xFCE0), Word(0xFCE2),
+                    Word(0xDFEC), Word(0xDFEE), ram.PeekByte(a + 0x2B), ram.PeekByte(b + 0x2B),
+                    Word(a + 0x2E), Word(b + 0x2E)
+                }));
+                samples++;
+            }
+            previous = string.Join(" ", new[] {
+                input, tick, Word(a + 8), Word(a + 12), ram.PeekByte(a + 0x25),
+                Word(b + 8), Word(b + 12), ram.PeekByte(b + 0x25),
+                ram.PeekByte(b + 7), ram.PeekByte(0xFCEA), ram.PeekByte(0xFCCF),
+                Word(a + 0x26), Word(b + 0x26), ram.PeekByte(a + 0x24), ram.PeekByte(a + 7),
+                ram.PeekByte(a + 0x2A), ram.PeekByte(b + 0x2A), ram.PeekByte(0xE04D), ram.PeekByte(0xE05C)
+            });
+        }
+
+        RunStages(core, island, false, Record, () => previous = null);
+        output.WriteLine("end " + samples);
+        Console.WriteLine("Chaotix checked {0} poll intervals", samples);
+    }
+
+    private sealed class PageRange : BizHawk.Common.Range<long>
+    {
+        public long Start { get; set; }
+        public long EndInclusive { get; set; }
+    }
+
+    // DrawObjects (main.asm:898-1045) has just projected these objects. Record
+    // its inputs, including generated pieces and geometry, never a command list,
+    // decoded sprite, framebuffer, SH-2 state dump or a copy of the ROM.
+    private static string Actors(MemoryDomain ram, int input, int tick)
+    {
+        int Word(int a) => ram.PeekByte(a) * 256 + ram.PeekByte(a + 1);
+        int Long(int a) => (Word(a) << 16) | Word(a + 2);
+        var objects = new System.Collections.Generic.List<string>();
+        int score = -1, timer = 0, rings = 0, powers = 0, items = 0;
+        for (int head = 0xE028; head < 0xE030; head += 2)
+        {
+            int budget = 512;
+            for (int q = Word(head); q >= 0x8000; q = Word(q))
+            {
+                if (q > 0xFFC0 || --budget < 0) throw new InvalidDataException("Invalid object chain");
+                int layer = ram.PeekByte(q + 4);
+                // Bit 6 flags a distant origin. A piece can still reach into view.
+                if ((layer & 1) != 0 || (ram.PeekByte(q + 5) & 0x80) == 0) continue;
+                int sprite = Long(q + 16), animation = Word(q + 32);
+                if ((sprite >> 16) != 0 && (sprite >> 16) <= 0x100) continue;
+                int mode = sprite >> 8;
+                if (mode == 8)
+                {
+                    // sub_881176 uses the HUD object's snapshot. A hit can change
+                    // the live ring count between that snapshot and DrawObjects.
+                    score = Long(q + 56);
+                    timer = Word(q + 60);
+                    rings = Word(q + 62);
+                    continue;
+                }
+                if (mode == 13)
+                {
+                    powers = animation;
+                    items = sprite & 255;
+                    continue;
+                }
+                var fields = new System.Collections.Generic.List<int> {
+                    layer, Word(q + 8), Word(q + 12), sprite, animation, Word(q + 60), Word(q + 62)
+                };
+                if (mode == 2 || mode == 3 || mode == 4)
+                {
+                    // Endpoints, polygon vertices or the transformation of a solid face.
+                    int start = mode == 2 ? 56 : mode == 3 ? 64 - 4 * ((animation & 7) + 1) : 54;
+                    for (int p = start; p < 60; p += 2) fields.Add(Word(q + p));
+                }
+                else if ((sprite & 0xFF0000) == 0xFF0000)
+                {
+                    // Generated mappings store y, x, frame and flags for each piece.
+                    for (int p = sprite & 0xFFFF; ; p += 4)
+                    {
+                        if (p > 0xFFFC || fields.Count >= 39)
+                            throw new InvalidDataException("Invalid generated pieces");
+                        fields.Add(Word(p));
+                        fields.Add(Word(p + 2));
+                        if ((ram.PeekByte(p + 3) & 128) != 0) break;
+                    }
+                }
+                objects.Add(string.Join(" ", fields));
+            }
+        }
+        if (score < 0) throw new InvalidDataException("Missing HUD in stage");
+        return string.Join(" ", new[] { input, tick, Word(0xDFE8), Word(0xDFEA),
+            Word(0xE038), Word(0xE03A), score, timer, rings,
+            powers, items, objects.Count }) + (objects.Count == 0 ? "" : " " + string.Join(" ", objects));
+    }
+
+    private static void ObservePictures(PicoDrive core, TextWriter output, bool island)
+    {
+        var domains = core.ServiceProvider.GetService<IMemoryDomains>();
+        var ram = domains["68K RAM"];
+        var mars = domains["32X RAM"];
+        var fb = domains["32X FB"];
+        int Word(int a) => ram.PeekByte(a) * 256 + ram.PeekByte(a + 1);
+        int Draw(int a) => mars.PeekByte(a) * 256 + mars.PeekByte(a + 1);
+        byte[] page = new byte[0x20000], pixels = null;
+        int counter = 0, bank = 0, samples = 0, submitted = 0;
+        string last = null, pending = null;
+        var held = new System.Collections.Generic.List<string>();
+
+        void ReadPage()
+        {
+            int start = bank * page.Length;
+            fb.BulkPeekByte(new PageRange { Start = start, EndInclusive = start + page.Length - 1 }, page);
+            for (int y = 0; y < pixels.Length / 320; y++)
+            {
+                int row = (page[2 * y] * 256 + page[2 * y + 1]) * 2;
+                Buffer.BlockCopy(page, row, pixels, y * 320, 320);
+            }
+        }
+
+        void Publish()
+        {
+            if (pending != null)
+            {
+                output.WriteLine(CrackersLinkProbe.Hash(pixels) + " " + pending);
+                pending = null;
+                submitted++;
+            }
+            foreach (string row in held) output.WriteLine(row);
+            held.Clear();
+        }
+
+        void Record(int input, int tick)
+        {
+            int turn = Draw(0x3826);
+            if (last == null)
+            {
+                int height = mars.PeekByte(0x383E) + 1;
+                if (height != 224 && height != 240) throw new InvalidDataException("Unknown picture height");
+                pixels = new byte[320 * height];
+                string stage = string.Join(" ", new[] { Word(0xDFF2), Word(0xDFF4), Word(0xDFF6), height });
+                output.WriteLine("stage " + stage);
+                Console.WriteLine("Chaotix stage " + stage);
+            }
+            else
+            {
+                // SH2Program+$984 exchanges the list pointers and advances the draw count.
+                // Capture at the last poll for this draw. The next draw can
+                // already have cleared the top of the previous page at its poll.
+                if (turn == counter)
+                {
+                    held.Add("held " + turn + " " + last);
+                }
+                else
+                {
+                    if (turn != ((counter + 1) & 0xFFFF)) throw new InvalidDataException("Missing draw");
+                    Publish();
+                    int list = Draw(0x3816);
+                    if (list != 0x4B10 && list != 0x4F10) throw new InvalidDataException("Unknown draw list");
+                    bank = list == 0x4B10 ? 0 : 1;
+                    pending = turn + " " + last;
+                }
+                ReadPage();
+                samples++;
+            }
+            last = Actors(ram, input, tick);
+            counter = turn;
+        }
+
+        void Finish()
+        {
+            Publish();
+            last = null;
+        }
+
+        RunStages(core, island, true, Record, Finish);
+        output.WriteLine("end {0} {1}", samples, submitted);
+        Console.WriteLine("Chaotix {0} pictures in {1} polls", submitted, samples);
     }
 
     private static void Observe(PicoDrive core, TextWriter output)

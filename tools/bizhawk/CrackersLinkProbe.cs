@@ -22,16 +22,20 @@ internal static class CrackersLinkProbe
     {
         bool screens = args.Length == 2 && args[0] == "--screens";
         bool steps = args.Length == 3 && args[1] == "--steps";
+        bool pictures = args.Length == 3 && args[1] == "--sprites";
         string route = args.Length == 0 ? "" : args[0];
-        bool chaotix = route == "chaotix";
+        bool island = route == "chaotix-island";
+        bool chaotix = route == "chaotix" || island;
         bool basic = route == "techno-tower" || route == "speed-slider" || route == "opposed";
         bool extended = route == "pass" || route == "return" || route == "charge"
             || route == "solo" || route == "climb" || Spikes(route) || route == "jump"
             || Slider(route);
-        bool valid = steps ? basic || extended :
-            (basic || chaotix) && (args.Length == 1 || (args.Length == 2 && args[1] != "--steps"));
+        bool valid = steps ? basic || extended || chaotix : pictures ? chaotix :
+            (basic || (chaotix && !island)) &&
+            (args.Length == 1 || (args.Length == 2 && !args[1].StartsWith("--", StringComparison.Ordinal)));
         if (!valid && !screens)
             throw new ArgumentException("Expected techno-tower, opposed, speed-slider or chaotix [new file]. " +
+                "Use chaotix --steps or --sprites with a new file for the five demos, or chaotix-island for the path switch. " +
                 "Crackers also accepts <route> --steps <new file>, including pass, return, charge, solo, climb, spikes, spikes-pair, spikes-return, jump, speed-jump, speed-cross, speed-steep, speed-return and speed-top. " +
                 "Use --screens <checks> with the output of CrackersScreens.java.");
         byte[] rom = new BinaryReader(Console.OpenStandardInput()).ReadBytes(chaotix ? 0x300001 : 0x100001);
@@ -39,7 +43,7 @@ internal static class CrackersLinkProbe
         string path = args.Length == 1 ? null : args[args.Length - 1];
         if (chaotix)
         {
-            ChaotixLinkProbe.Run(rom, hash, path);
+            ChaotixLinkProbe.Run(rom, hash, path, steps, pictures, island);
             return;
         }
         if (rom.Length != 0x100000 || hash != "05F460A6EBBC1F86EB40B5F762083A59FB29F3E2")

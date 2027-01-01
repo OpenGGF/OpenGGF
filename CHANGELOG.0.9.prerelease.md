@@ -48,8 +48,9 @@ and are part of this branch too. Add entries under the matching area heading; se
 ## Modding and tools
 
 - [Inspect](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#run-the-check)
-  Sonic Crackers and both Knuckles' Chaotix regions. Compare linked
-  movement in all three ROMs with BizHawk.
+  Sonic Crackers and both Knuckles' Chaotix regions. Compare Crackers
+  movement with BizHawk. For Chaotix, check the collision maps, rubber
+  band and 32X sprite layer across five demos and Isolated Island.
 
 - Paint several poses for a playable skin with the [Creator Kit](docs/modding/quickstarts/playable-skin.md).
   Give `ggfmod skin template` a list such as `--frame 1,2`, then use `ggfmod skin pack`
