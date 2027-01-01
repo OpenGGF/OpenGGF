@@ -1,5 +1,6 @@
 package com.openggf.game.coop;
 
+import com.openggf.control.CoopInputFrame;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.control.CoopLocalInput;
 import com.openggf.debug.playback.Bk2FrameInput;

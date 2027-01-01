@@ -1,6 +1,7 @@
 package com.openggf.game.coop;
 
 import com.openggf.control.CoopDevices;
+import com.openggf.control.CoopLocalInput;
 import com.openggf.i18n.UiMessages;
 import com.openggf.mods.ui.MenuTheme;
 import com.openggf.mods.ui.PixelCanvas;
@@ -8,7 +9,7 @@ import com.openggf.mods.ui.PixelCanvas;
 import static com.openggf.game.coop.CoopEvent.Kind.*;
 
 /** Local authority for actions between two complete rows. Device IDs never enter the session. */
-public final class CoopPause {
+public final class CoopPause implements CoopLocalInput.Menu {
     private final CoopRoster roster;
     private CoopEvent hold;
     private int option;

@@ -22,11 +22,11 @@ public final class SpriteManagerInternalAccess {
         return manager.coop != null && manager.coop.slotOf(player) >= 0;
     }
 
-    public static com.openggf.game.coop.CoopInputFrame coopInput(SpriteManager manager) {
+    public static com.openggf.control.CoopInputFrame coopInput(SpriteManager manager) {
         return manager.coopInput();
     }
 
-    public static com.openggf.game.coop.CoopInputFrame previousCoopInput(SpriteManager manager) {
+    public static com.openggf.control.CoopInputFrame previousCoopInput(SpriteManager manager) {
         return manager.previousCoopInput();
     }
 

@@ -2,7 +2,6 @@ package com.openggf.control;
 
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameplayLaunchTeam;
-import com.openggf.game.coop.CoopInputFrame;
 import com.openggf.game.coop.CoopRoster;
 import com.openggf.game.coop.CoopSession;
 import org.junit.jupiter.api.Test;

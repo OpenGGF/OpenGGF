@@ -2,7 +2,7 @@ package com.openggf.level;
 
 import com.openggf.control.CoopLocalInput;
 import com.openggf.game.GameServices;
-import com.openggf.game.coop.CoopInputFrame;
+import com.openggf.control.CoopInputFrame;
 import com.openggf.game.coop.CoopRoster;
 import com.openggf.game.workshop.CharacterRecipe;
 import com.openggf.game.WorkshopParty;

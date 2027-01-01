@@ -1,7 +1,4 @@
-package com.openggf.game.coop;
-
-import com.openggf.control.InputActionMasks;
-import com.openggf.control.PlayerInputState;
+package com.openggf.control;
 
 /**
  * All held controls for one session pass, in fixed seat order.

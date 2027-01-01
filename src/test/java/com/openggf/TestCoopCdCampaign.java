@@ -5,7 +5,7 @@ import com.openggf.game.CharacterKey;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
 import com.openggf.game.coop.CoopEvent;
-import com.openggf.game.coop.CoopInputFrame;
+import com.openggf.control.CoopInputFrame;
 import com.openggf.game.coop.CoopSession;
 import com.openggf.game.coop.CoopPause;
 import com.openggf.game.coop.CoopRoster;

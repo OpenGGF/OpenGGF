@@ -351,7 +351,7 @@ public class GameLoop {
 
     void refreshRuntimeBindings() {
         GameplayModeContext currentGameplayMode = resolveGameplayModeContext();
-        com.openggf.control.CoopLocalInput.bindGameplay(inputHandler, currentGameplayMode);
+        com.openggf.game.coop.CoopRoster.bindInput(inputHandler, currentGameplayMode);
         liveRewindManager.refreshOwner(TraceSessionLauncher.active() == null
                         ? (suspension.parked() ? suspension.parkedOwner() : currentGameplayMode) : null,
                 suspension.parked(), currentGameMode);
@@ -422,7 +422,7 @@ public class GameLoop {
             com.openggf.control.InputHandlerInternalAccess.discardOrderedGameplayInput(this.inputHandler);
         }
         this.inputHandler = inputHandler;
-        com.openggf.control.CoopLocalInput.bindGameplay(inputHandler, gameplayMode);
+        com.openggf.game.coop.CoopRoster.bindInput(inputHandler, gameplayMode);
     }
 
     public void setEditorInputHandler(EditorInputHandler editorInputHandler) {

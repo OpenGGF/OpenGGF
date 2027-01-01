@@ -1,5 +1,6 @@
 package com.openggf.game.coop;
 
+import com.openggf.control.CoopInputFrame;
 import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.game.WorkshopParty;

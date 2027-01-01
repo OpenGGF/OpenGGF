@@ -3,7 +3,7 @@
 import com.openggf.GameLoop;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.Bk2Movie;
-import com.openggf.game.coop.CoopInputFrame;
+import com.openggf.control.CoopInputFrame;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tools.RecordingFrameDriver;
 import com.openggf.trace.TraceExecutionModel;
