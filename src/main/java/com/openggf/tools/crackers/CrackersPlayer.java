@@ -117,8 +117,14 @@ final class CrackersPlayer {
             partner.x -= separation;
         }
         vx = Math.clamp(vx, -0x100000, 0x100000);
-        vy = Math.clamp(vy, -0x100000, 0x100000);
-        speed = Math.clamp(speed, -0x1000, 0x1000);
+        // sub_C6D4 returns early only on upward overflow. Leaving a
+        // vertical wall can preserve the last increment of ground speed.
+        if (vy < -0x100000) {
+            vy = -0x100000;
+        } else {
+            vy = Math.min(vy, 0x100000);
+            speed = Math.clamp(speed, -0x1000, 0x1000);
+        }
         advanceFrame();
         if (second) {
             // loc_BC30 runs after the body but before sub_D20A can push

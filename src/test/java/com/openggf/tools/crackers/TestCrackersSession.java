@@ -114,6 +114,27 @@ class TestCrackersSession {
     }
 
     @Test
+    void onlyUpwardOverflowKeepsTheGroundSpeedOnLeavingAWall() throws IOException {
+        var session = stage(example(), false);
+        for (var block : session.layers.foreground().blocks()) {
+            block.fromSegaFormat(new byte[LevelConstants.BLOCK_SIZE_IN_ROM]);
+        }
+        // Two wall exits in opposite directions, both accelerating past 16.
+        session.first.angle = 0xC0;
+        session.second.angle = 0x40;
+        session.first.speed = session.second.speed = 0x1000;
+        session.step(RIGHT, RIGHT);
+        assertEquals(CrackersPlayer.State.FALL, session.first.state);
+        assertEquals(CrackersPlayer.State.FALL, session.second.state);
+        assertEquals(-16 << 16, session.first.vy);
+        assertEquals(16 << 16, session.second.vy);
+        assertEquals(0x100C, session.first.speed);
+        assertEquals(0x1000, session.second.speed);
+        session.step(RIGHT, RIGHT);
+        assertEquals(0, session.first.speed);
+    }
+
+    @Test
     void theTwoPlayersCanCrossAPathSwitchInOppositeDirections() throws IOException {
         var rom = example();
         rom.position(PLACEMENTS).putShort((short) 160).putShort((short) 112)

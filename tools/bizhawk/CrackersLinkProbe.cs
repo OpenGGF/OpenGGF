@@ -72,11 +72,11 @@ internal static class CrackersLinkProbe
     {
         switch (route)
         {
-            case "speed-slider": return 344 + 3841; // First update after the 64-tick clock reaches one minute.
+            case "speed-slider":
+            case "speed-jump": return 344 + 3841; // First update after the 64-tick clock reaches one minute.
             case "return": return 780;
             case "spikes": return 314 + 2070; // Same approach, release both pads after the throws.
             case "climb": return 314 + 2812; // First summit check.
-            case "speed-jump":
             case "pass":
             case "charge":
             case "solo": return 1100;
