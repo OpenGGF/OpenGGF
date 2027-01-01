@@ -24,6 +24,20 @@ under the matching area heading; see the
   and he now wobbles at a ledge instead of tumbling on the spot when he’s
   facing away from the drop. Thanks to SuperSpongy for spotting this!
 
+- Borrow Sonic from **Sonic 1** or **Sonic CD** in **Sonic 2** and he now
+  hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
+  Thanks to Ralsei peluche for spotting this!
+
+- Rewinding just after destroying a Buzzer in **Sonic 2** keeps its flame
+  until the explosion clears. Star Pointer’s spikes in **Sonic 3 & Knuckles**
+  can also finish flying or breaking apart after you rewind.
+
+- Rewind past your first Insta-Shield attack in **Sonic 3 & Knuckles**
+  and its animation now waits until you use it again.
+
+- In **Heroes** mode, rewinding past a Super transformation now restores
+  your partners’ usual colours too.
+
 ## Mods
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.

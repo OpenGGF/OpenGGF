@@ -439,7 +439,11 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
 
     /** Prefer a grip from above. Only a sheet with just a sideways grip needs a quarter turn. */
     private SpriteArtSet withUprightHang(SpriteArtSet art, DonorCapabilities caps) {
-        if (!active || GameServices.module().getGameId() != GameId.S3K || art.animationSet() == null) return art;
+        if (!active || art.animationSet() == null) return art;
+        var host = GameServices.module().getGameId();
+        boolean scripted = host == GameId.S2
+                && caps.getAnimationFallbacks().get(CanonicalAnimation.HANG2) == CanonicalAnimation.HANG;
+        if (!scripted && host != GameId.S3K) return art;
         for (var pose : List.of(CanonicalAnimation.HANG2, CanonicalAnimation.HANG_POLE, CanonicalAnimation.HANG)) {
             for (var family : caps.getAnimationFamilies().entrySet()) {
                 var script = family.getValue().animation() == pose
@@ -447,7 +451,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                 if (script != null && script.frames().stream().noneMatch(
                         frame -> art.mappingFrames().get(frame).pieces().isEmpty())) {
                     return com.openggf.sprites.art.UprightHangArt.extend(art, script.frames(),
-                            pose == CanonicalAnimation.HANG);
+                            pose == CanonicalAnimation.HANG, scripted);
                 }
             }
         }
