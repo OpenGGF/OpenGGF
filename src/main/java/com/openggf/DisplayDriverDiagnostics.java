@@ -11,7 +11,7 @@ import static com.openggf.platform.gl.GL.GL_VERSION;
 import static com.openggf.platform.gl.GL.glGetString;
 
 /** Inspect the driver of the current game window once, before loading a game. */
-final class DisplayDriverDiagnostics {
+public final class DisplayDriverDiagnostics {
     // Intel lists the OpenGL fix in package 15.33.47.5059. GL_VERSION normally
     // reports the Windows file version (10.18.10.5059) after "Build".
     // https://www.intel.com/content/www/us/en/support/articles/000033969/graphics.html
@@ -28,12 +28,14 @@ final class DisplayDriverDiagnostics {
 
     private DisplayDriverDiagnostics() { }
 
-    static String card() { return card; }
+    /** Cached renderer and driver for reports, or an empty string before identification. */
+    public static String card() { return card; }
 
     static void reportCurrent(Logger log, DisplayHotkeyToasts toasts) {
         String version = glGetString(GL_VERSION);
         String renderer = glGetString(GL_RENDERER);
-        if (renderer != null && version != null) card = renderer + ", " + version;
+        card = renderer == null || renderer.isBlank() ? ""
+                : renderer + ", " + (version == null || version.isBlank() ? "unknown" : version);
         log.info(() -> "OpenGL " + version + " on " + renderer
                 + ", shader target " + ShaderLoader.versionHeader().lines().findFirst().orElseThrow());
         warnIfAffected(System.getProperty("os.name"), renderer, version, log::warning, toasts);

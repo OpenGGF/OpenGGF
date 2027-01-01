@@ -1,6 +1,8 @@
 package com.openggf.desktop;
 
+import com.openggf.platform.gl.GL;
 import com.openggf.platform.gl.GlDriver;
+import org.lwjgl.system.NativeResource;
 import org.lwjgl.opengles.GLES;
 import org.lwjgl.opengles.GLES20;
 import org.lwjgl.opengles.GLES30;
@@ -9,8 +11,36 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
-/** ES 3.0 driver for Linux pixel tests. Android supplies its own GLES30 binding. */
-public final class LwjglGlesDriver implements GlDriver {
+/** ES 3.0 binding for Linux windows and offscreen rendering. Android supplies its own GLES30 binding. */
+final class LwjglGlesDriver implements GlDriver {
+    /**
+     * The context is already current on this thread. Desktop hosts can also write
+     * native state outside the renderer, so do not install Android's GlesState cache.
+     */
+    static NativeResource bindCurrent() {
+        GlDriver previous = GL.driver();
+        LwjglGlesDriver driver = new LwjglGlesDriver();
+        driver.initializeContext();
+        GL.install(driver);
+        return () -> {
+            GL.install(previous);
+            GLES.setCapabilities(null);
+        };
+    }
+
+    // EGL may grant a window without the requested stencil. Native sprite
+    // coverage needs eight bits and cannot attach scratch storage to a window.
+    static boolean hasWindowStencil() {
+        return GLES20.glGetInteger(GLES20.GL_STENCIL_BITS) == 8;
+    }
+
+    @Override public void initializeContext() {
+        if (!GLES.createCapabilities().GLES30) {
+            GLES.setCapabilities(null);
+            throw new IllegalStateException("OpenGL ES 3.0 required");
+        }
+    }
+
     @Override public Object contextIdentity() {
         return GLES.getCapabilities();
     }

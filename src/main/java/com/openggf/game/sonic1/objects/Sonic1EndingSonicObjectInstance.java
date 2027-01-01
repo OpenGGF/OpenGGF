@@ -37,7 +37,7 @@ import java.util.logging.Logger;
  *   0x10: Obj87_Leap      - no-emeralds path: wait 216 frames
  *   0x12: Obj87_Animate   - leaping animation (anim 2)
  * </pre>
- * Reference: docs/s1disasm/_incObj/87 Ending Sequence Sonic.asm
+ * Reference: docs/s1disasm/_incObj/87, 88, 89 Ending Sequence Sonic, Emeralds, Logo.asm
  */
 public class Sonic1EndingSonicObjectInstance extends AbstractObjectInstance
         implements SpawnCoordinateRewindRecreatable, ObjectVisualFacing.Source {
@@ -153,13 +153,13 @@ public class Sonic1EndingSonicObjectInstance extends AbstractObjectInstance
         ensureRenderer();
         AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
         switch (routine) {
-            case 0x00 -> updateMain();
+            case 0x00 -> updateMain(player);
             case 0x02 -> updateMakeEmeralds();
             case 0x04, 0x0A, 0x0E, 0x12 -> updateAnimate();
             case 0x06 -> updateLookUp();
             case 0x08 -> updateClrObjRam();
             case 0x0C -> updateMakeLogo();
-            case 0x10 -> updateLeap();
+            case 0x10 -> updateLeap(player);
             default -> { }
         }
     }
@@ -169,17 +169,18 @@ public class Sonic1EndingSonicObjectInstance extends AbstractObjectInstance
     // ========================================================================
 
     /** Routine 0x00: Check emerald count and branch. */
-    private void updateMain() {
+    private void updateMain(AbstractPlayableSprite player) {
         int emeraldCount = services().gameState().getEmeraldCount();
         if (emeraldCount >= EMERALD_COUNT_FULL) {
-            // Full emerald sequence
+            // ESon_GoodEnding installs Map_ESon immediately.
+            player.setHidden(true);
             routine = 0x02;
             currentFrame = 0;
             timer = TIMER_HOLD;
             // Fall through to ESon_MakeEmeralds on same frame (ROM parity)
             updateMakeEmeralds();
         } else {
-            // Skip to leap sequence
+            // ESon_Main leaves the playable picture intact for the entire wait.
             routine = 0x10;
             timer = TIMER_NO_EMERALDS;
         }
@@ -261,11 +262,14 @@ public class Sonic1EndingSonicObjectInstance extends AbstractObjectInstance
     }
 
     /** Routine 0x10: No-emeralds path — wait then leap. */
-    private void updateLeap() {
+    private void updateLeap(AbstractPlayableSprite player) {
         timer--;
         if (timer > 0) {
             return;
         }
+        // ESon_BadEnding (_incObj/87, 88, 89 Ending Sequence Sonic, Emeralds, Logo.asm:115-128)
+        // first installs Map_ESon on the same pass as frame 5 and the logo.
+        player.setHidden(true);
         routine = 0x12;
         currentFrame = 5;
         setAnimation(2);
@@ -439,7 +443,7 @@ public class Sonic1EndingSonicObjectInstance extends AbstractObjectInstance
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (isDestroyed()) return;
+        if (isDestroyed() || routine == 0x00 || routine == 0x10) return;
         if (characterRenderer != null) {
             characterRenderer.drawFrame(currentFrame, currentX, currentY, false, false);
             return;

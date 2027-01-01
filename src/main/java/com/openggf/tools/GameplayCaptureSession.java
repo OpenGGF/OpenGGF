@@ -34,10 +34,13 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT;
-import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
-import static org.lwjgl.opengl.GL11.glClear;
+import static com.openggf.platform.gl.GL.GL_COLOR_BUFFER_BIT;
+import static com.openggf.platform.gl.GL.GL_DEPTH_BUFFER_BIT;
+import static com.openggf.platform.gl.GL.GL_LINES;
+import static com.openggf.platform.gl.GL.glClear;
+import static com.openggf.platform.gl.GL.glClearColor;
 import static com.openggf.platform.gl.GL.glFinish;
+import static com.openggf.platform.gl.GL.glViewport;
 
 /**
  * A booted, steppable, renderable gameplay session for arbitrary captures.
@@ -64,6 +67,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
     private final HeadlessGameBoot boot;
     private final int width;
     private final int outputWidth;
+    private final int outputHeight;
     private GameLoop loop;
     private final RewindVhsEffectPass rewindEffect = new RewindVhsEffectPass();
     private AbstractPlayableSprite player;
@@ -77,16 +81,22 @@ public final class GameplayCaptureSession implements AutoCloseable {
 
     /** Exercise an actual GL output viewport independently of the native tile grid. */
     public GameplayCaptureSession(Settings settings, int outputWidth) {
+        this(settings, outputWidth, HEIGHT);
+    }
+
+    /** Draw gameplay at the host viewport size while retaining the logical level dimensions. */
+    public GameplayCaptureSession(Settings settings, int outputWidth, int outputHeight) {
         Objects.requireNonNull(settings, "settings");
-        if (outputWidth < 1) throw new IllegalArgumentException("Invalid output viewport");
+        if (outputWidth < 1 || outputHeight < 1) throw new IllegalArgumentException("Invalid output viewport");
         this.outputWidth = outputWidth;
+        this.outputHeight = outputHeight;
         this.width = settings.width();
         WidescreenAspect aspect = Arrays.stream(WidescreenAspect.values())
                 .filter(candidate -> candidate.pixelWidth() == settings.width())
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Unsupported capture width "
                         + settings.width() + "; supported: " + Arrays.toString(WidescreenAspect.values())));
-        this.boot = new HeadlessGameBoot(outputWidth, HEIGHT * 2, settings.width(), HEIGHT);
+        this.boot = new HeadlessGameBoot(outputWidth, Math.max(outputHeight, HEIGHT * 2), settings.width(), HEIGHT);
         SonicConfigurationService config = GameServices.configuration();
         config.clearSessionOverrides();
         config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, aspect.name());
@@ -332,8 +342,8 @@ public final class GameplayCaptureSession implements AutoCloseable {
             declareNativeLevelStart();
         }
         loop = loopBoot.boot();
-        org.lwjgl.opengl.GL11.glViewport(0, 0, outputWidth, HEIGHT);
-        GameServices.graphics().setViewport(0, 0, outputWidth, HEIGHT);
+        glViewport(0, 0, outputWidth, outputHeight);
+        GameServices.graphics().setViewport(0, 0, outputWidth, outputHeight);
         if (GameServices.configuration().getBoolean(SonicConfiguration.LIVE_REWIND_VHS_EFFECT)) {
             rewindEffect.prewarm(width, HEIGHT, width, HEIGHT);
         }
@@ -697,7 +707,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
     private int presentationHeight() {
         var screen = com.openggf.NativeMenuPresentationAccess.screen(loop);
         return com.openggf.game.nativemenu.NativeMenuController.handles(loop.getCurrentGameMode()) && screen != null
-                ? screen.presentationHeight() : HEIGHT;
+                ? screen.presentationHeight() : outputHeight;
     }
 
     /** Same final gameplay layers as Engine.renderAdvancedFrame, including menu and stage captures. */
@@ -713,7 +723,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         requireBooted();
         GraphicsManager graphics = GameServices.graphics();
         LevelManager level = GameServices.level();
-        org.lwjgl.opengl.GL11.glViewport(0, 0, outputWidth, presentationHeight());
+        glViewport(0, 0, outputWidth, presentationHeight());
         graphics.setViewport(0, 0, outputWidth, presentationHeight());
         graphics.runPendingRenderThreadTasks();
         if (loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE_RESULTS) {
@@ -839,7 +849,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         if (provider != null) {
             provider.setClearColor();
         } else {
-            org.lwjgl.opengl.GL11.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         }
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         Camera camera = GameServices.camera();
@@ -888,7 +898,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
             // Engine registers the screen's appended commands after the pattern batch.
             if (!commands.isEmpty()) {
                 graphics.registerCommand(new com.openggf.graphics.GLCommandGroup(
-                        org.lwjgl.opengl.GL11.GL_LINES, commands));
+                        GL_LINES, commands));
             }
             graphics.flushScreenSpace();
         }

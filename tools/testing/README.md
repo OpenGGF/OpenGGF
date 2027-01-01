@@ -58,8 +58,20 @@ drivers still need testing on hardware.
 ```bash
 python3 tools/testing/maven_queue.py --no-roms -Dmse=off -Dopenggf.headless.egl.api=es \
   -Dopenggf.surefire.reports=target/gles-reports \
-  "-Dtest=TestSceneRenderer,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay,TestHalfpipeLook" test
+  "-Dtest=TestSceneRenderer,TestEncounterDissolve,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay,TestHalfpipeLook" test
 ```
+
+On Linux, `HeadlessGameBoot`, `GameplayCaptureSession` and
+`MasterTitleCaptureTool` also accept `-Dopenggf.headless.gl=surfaceless-egl`
+with `-Dopenggf.headless.egl.api=desktop` (core) or `=es` (ES 3.0).
+Leave the API unset for legacy capture tools. Use a fresh JVM for each API.
+LWJGL shares one process-wide function table between GL and ES. Reopening
+the same API releases the previous context’s capabilities and installs new ones.
+The [Linux ES comparison](../../docs/architecture/validation/performance/2027-01-01-linux-desktop-es.md)
+records the 640 × 480 menu check, level samples and PC memory readings.
+For a 2× gameplay viewport use `new GameplayCaptureSession(settings, 640, 448)`
+with a logical width of 320. Changing the output width alone keeps the
+224-line viewport and misses the ES combined terrain pass.
 
 The [Android rendering comparison](../../docs/architecture/validation/performance/2026-12-20-android-rendering-parity.md)
 records the ROM-backed routes, rewind intervals and sampling controls used

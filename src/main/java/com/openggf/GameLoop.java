@@ -1200,6 +1200,21 @@ public class GameLoop {
                 || specialStageLifecycle.holdsNativeResultsExitFade();
     }
 
+    /** Keep the normal dispatcher in charge from a native exit through its fade and reload.
+     * A scene or modal exit already has its own input and fade owner in ControlledLevelIteration. */
+    private boolean controllerOwnsLevel(GameplayModeContext context) {
+        if (currentGameMode != GameMode.LEVEL
+                || com.openggf.game.mode.ControlledFrameRuntime.controller(context) == null) return false;
+        if (context.controlledPresentation().ownsZoneFade()
+                || modSceneActBridge.isTransitioning() || escapeToMasterTitleController.transitionStarted()
+                || configurationCommands.holdsTransition(currentGameMode, fadeManager::isActive)) return true;
+        if (specialStageLifecycle.transitionPending() || bonusSession.isTransitionPending()
+                || endingSession.isTransitionPending() || levelIterationAdmission.ownsTransition(levelManager, fadeManager))
+            return false;
+        return fadeManager.isActive() || !hostedRuns.hasPendingRequest()
+                && !com.openggf.level.LevelTransitionHostAccess.needsHostDispatch(levelManager);
+    }
+
     private void stepInternal() {
         nativeMenus.beginFrame();
         if (consumeSuspendedOrResetFrame()) return;
@@ -1207,8 +1222,7 @@ public class GameLoop {
         levelIterationAdmission.beginIteration();
         refreshRuntimeBindings();
         GameplayModeContext lifecycleContext = resolveGameplayModeContext();
-        if (currentGameMode == GameMode.LEVEL
-                && com.openggf.game.mode.ControlledFrameRuntime.controller(lifecycleContext) != null) {
+        if (controllerOwnsLevel(lifecycleContext)) {
             requireInputHandler();
             audioUpdatedThisStep = false;
             if (RewindReleaseRetryCoordinator.consumePendingFrame(liveRewindManager, inputHandler)) return;
@@ -1224,7 +1238,8 @@ public class GameLoop {
                     new ControlledLevelIteration.SceneActAdmission(
                             () -> modSceneActBridge.consumeExitOrHold(inputHandler),
                             () -> updateNonGameplayAudio(false)),
-                    this::syncPlaybackInputBridge, this::beginGameplayAudioFrameForTick,
+                    this::syncPlaybackInputBridge, this::beginGameplayAudioFrameForTick, this::dispatchLevelLoopTail,
+                    () -> dispatchStageEntry(true),
                     () -> advanceGameplayAudioFrameForTick(false),
                     () -> { audioManager.resume(); if (!modSceneNavigation.reopenStartupScene()) initializeTitleScreenMode(); });
             return;
@@ -1683,6 +1698,39 @@ public class GameLoop {
                 this::exitDataSelect);
     }
 
+    private boolean finishLevelTransition(boolean doFrameStep) {
+        levelIterationAdmission.finishPlaybackBoundary(false, playbackDebugManager, userRecordingControls);
+        updateNonGameplayAudio(doFrameStep);
+        return false;
+    }
+
+    private void dispatchLevelLoopTail(LevelFrameResult frameResult) {
+        if (frameResult == LevelFrameResult.GAMEPLAY_FRAME
+                && runPolicy().deathRestart() == GameplayRunPolicy.DeathRestart.STOCK
+                && !fadeManager.isActive()) {
+            com.openggf.level.NativeLevelLoadAccess.dispatchLoopTailRestart(
+                    levelManager, this::startRespawnFade);
+        }
+        LevelModeSwitch.afterGameplay(levelManager,
+                () -> userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED),
+                this::startZoneActFade, () -> runPolicy().returnsToHostOnActCompletion(),
+                this::completeHostedRunAct, endingSession::startEndingFade);
+    }
+
+    private void dispatchStageEntry(boolean allowEntry) {
+        // Check if a checkpoint star requested a special stage. The request is
+        // always consumed here regardless of time-attack state (see
+        // enterSpecialStage(), which swallows entry uniformly for every caller).
+        SpecialStageEntryRequest specialStageRequest =
+                levelManager.consumeSpecialStageEntryRequest();
+        if (specialStageRequest != null && allowEntry) {
+            specialStageLifecycle.enterSpecialStage(specialStageRequest);
+        }
+
+        // Check if a bonus star requested a bonus stage
+        bonusFrames.dispatchPendingEntry(allowEntry);
+    }
+
     /**
      * LEVEL per-frame update: overlay tick, seamless/title-card/fade transition
      * routing, the canonical gameplay frame step (or lag-gated skip), special/
@@ -1720,20 +1768,14 @@ public class GameLoop {
             if (levelManager.consumeRespawnRequest()) {
                 if (attract != null) attract.reload();
                 startRespawnFade();
-                levelIterationAdmission.finishPlaybackBoundary(
-                        false, playbackDebugManager, userRecordingControls);
-                updateNonGameplayAudio(doFrameStep);
-                return false;
+                return finishLevelTransition(doFrameStep);
             }
             GameOverExit gameOverExit = levelManager.consumeGameOverExitRequest();
             if (gameOverExit != null) {
                 userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
                 GameLoopGameOverExit.startToBlack(gameOverExit, levelManager, audioManager, fadeManager,
                         resolveGameplayModeContext(), () -> continueScreen.enterAfterGameOverFade(gameOverExit));
-                levelIterationAdmission.finishPlaybackBoundary(
-                        false, playbackDebugManager, userRecordingControls);
-                updateNonGameplayAudio(doFrameStep);
-                return false;
+                return finishLevelTransition(doFrameStep);
             }
             // The real act-completion gate: LevelManager.advanceToNextLevel() (called
             // directly by S1/S2 results-screen objects, bypassing the request/consume
@@ -1745,10 +1787,7 @@ public class GameLoop {
             if (levelManager.consumeHostReturnRequest()) {
                 userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
                 completeHostedRunAct();
-                levelIterationAdmission.finishPlaybackBoundary(
-                        false, playbackDebugManager, userRecordingControls);
-                updateNonGameplayAudio(doFrameStep);
-                return false;
+                return finishLevelTransition(doFrameStep);
             }
             if (levelManager.consumeNextActRequest()) {
                 userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
@@ -1758,10 +1797,7 @@ public class GameLoop {
                 } else {
                     startNextActFade();
                 }
-                levelIterationAdmission.finishPlaybackBoundary(
-                        false, playbackDebugManager, userRecordingControls);
-                updateNonGameplayAudio(doFrameStep);
-                return false;
+                return finishLevelTransition(doFrameStep);
             }
             if (levelManager.consumeNextZoneRequest()) {
                 userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
@@ -1771,16 +1807,10 @@ public class GameLoop {
                 } else {
                     startNextZoneFade();
                 }
-                levelIterationAdmission.finishPlaybackBoundary(
-                        false, playbackDebugManager, userRecordingControls);
-                updateNonGameplayAudio(doFrameStep);
-                return false;
+                return finishLevelTransition(doFrameStep);
             }
             if (startRequestedZoneActFade()) {
-                levelIterationAdmission.finishPlaybackBoundary(
-                        false, playbackDebugManager, userRecordingControls);
-                updateNonGameplayAudio(doFrameStep);
-                return false;
+                return finishLevelTransition(doFrameStep);
             }
             if (levelManager.consumeCreditsRequest()) {
                 userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED);
@@ -1792,16 +1822,10 @@ public class GameLoop {
                 } else {
                     endingSession.startEndingFade();
                 }
-                levelIterationAdmission.finishPlaybackBoundary(
-                        false, playbackDebugManager, userRecordingControls);
-                updateNonGameplayAudio(doFrameStep);
-                return false;
+                return finishLevelTransition(doFrameStep);
             }
             if (hostedRuns.handleRequest(this, true)) {
-                levelIterationAdmission.finishPlaybackBoundary(
-                        false, playbackDebugManager, userRecordingControls);
-                updateNonGameplayAudio(doFrameStep);
-                return false;
+                return finishLevelTransition(doFrameStep);
             }
         }
 
@@ -1852,16 +1876,7 @@ public class GameLoop {
                 if (attract == null) {
                     userRecordingControls.afterLevelFrame();
                     hostedRuns.afterStep();
-                    if (frameResult == LevelFrameResult.GAMEPLAY_FRAME
-                            && runPolicy().deathRestart() == GameplayRunPolicy.DeathRestart.STOCK
-                            && !fadeManager.isActive()) {
-                        com.openggf.level.NativeLevelLoadAccess.dispatchLoopTailRestart(
-                                levelManager, this::startRespawnFade);
-                    }
-                    LevelModeSwitch.afterGameplay(levelManager,
-                            () -> userRecordingControls.stopActiveRecording(UserRecordingStopReason.LEVEL_ENDED),
-                            this::startZoneActFade, () -> runPolicy().returnsToHostOnActCompletion(),
-                            this::completeHostedRunAct, endingSession::startEndingFade);
+                    dispatchLevelLoopTail(frameResult);
                 }
             } else if (levelManager.getObjectManager() != null
                     && !holdVblankForPendingLoad) {
@@ -1905,17 +1920,7 @@ public class GameLoop {
                         seamlessTransitionCompleted);
             }
 
-            // Check if a checkpoint star requested a special stage. The request is
-            // always consumed here regardless of time-attack state (see
-            // enterSpecialStage(), which swallows entry uniformly for every caller).
-            SpecialStageEntryRequest specialStageRequest =
-                    levelManager.consumeSpecialStageEntryRequest();
-            if (specialStageRequest != null && attract == null) {
-                specialStageLifecycle.enterSpecialStage(specialStageRequest);
-            }
-
-            // Check if a bonus star requested a bonus stage
-            bonusFrames.dispatchPendingEntry(attract == null);
+            dispatchStageEntry(attract == null);
 
             // Drive the trace session completion-hold + auto-fade state.
             traceSession = TraceSessionLauncher.active();

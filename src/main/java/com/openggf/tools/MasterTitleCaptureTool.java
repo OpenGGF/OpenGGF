@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.lwjgl.glfw.GLFW.*;
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.lwjgl.system.MemoryUtil.NULL;
 
 /**
@@ -177,13 +177,13 @@ public final class MasterTitleCaptureTool {
             int fbw = width * scale;
             int fbh = 224 * scale;
             if (surfaceless) {
-                egl = SurfacelessEglContext.create(fbw, fbh, true);
+                egl = SurfacelessEglContext.openRenderer(fbw, fbh, true);
             } else {
                 window = DesktopGlProfile.createCoreWindow(fbw, fbh, "Master title capture");
                 if (window == NULL) throw new IllegalStateException("Failed to create hidden window");
                 glfwMakeContextCurrent(window);
+                GL.createCapabilities();
             }
-            GL.createCapabilities();
             float[] projection = OrthoMatrix.ortho2D(0, width, 0, 224);
             List<Scene> all = new java.util.ArrayList<>(scenes);
             if (paused != null) all.addAll(pausedScenes);

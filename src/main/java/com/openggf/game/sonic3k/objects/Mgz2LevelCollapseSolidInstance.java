@@ -6,7 +6,6 @@ import com.openggf.game.sonic3k.events.Sonic3kMGZEvents;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
-import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
 import com.openggf.level.objects.RomObjectCodePointerProvider;
@@ -142,8 +141,7 @@ public final class Mgz2LevelCollapseSolidInstance extends AbstractObjectInstance
 
     @Override
     public Mgz2LevelCollapseSolidInstance recreateForRewind(RewindRecreateContext ctx) {
-        ObjectServices services = ctx.objectServices();
-        if (services == null || !(services.levelEventProvider() instanceof Sonic3kLevelEventManager manager)) {
+        if (!(ctx.levelEventManager() instanceof Sonic3kLevelEventManager manager)) {
             return null;
         }
         Sonic3kMGZEvents mgzEvents = manager.getMgzEvents();

@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261230](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261231](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 OpenGGF plays Sonic 1, Sonic 2, Sonic 3 & Knuckles and a preview of Sonic CD from
@@ -18,7 +18,8 @@ your own copies of the games. To get going:
 
 | Device | Needs |
 |---|---|
-| Windows or Linux PC | 64-bit Intel or AMD processor, and a graphics driver with OpenGL 3.3 or later |
+| Windows PC | 64-bit Intel or AMD processor and OpenGL 3.3 or later |
+| Linux PC | Intel or AMD x64 and OpenGL 3.3 or later. From 0.9, there’s also an ARM64 build and an OpenGL ES 3.0 fallback via EGL |
 | Mac | OpenGL 4.1. Intel Macs also need Java 25 |
 | Android | Android 10 or later, with OpenGL ES 3.0 |
 
@@ -38,7 +39,20 @@ already have OpenGGF, read [updating](#update-openggf) first.
 
 ### Linux
 
-Download `OpenGGF-linux.tar.gz`, then run these in the folder you saved it to:
+On 64-bit ARM Linux (`uname -m` prints `aarch64`), look for
+`OpenGGF-linux-arm64.zip` on the 0.9 release. Run `unzip OpenGGF-linux-arm64.zip`,
+then `cd OpenGGF` and `./OpenGGF`. The ARM64 package needs glibc 2.35 or
+later. The executable needs 2.34 and its bundled FreeType library needs 2.35.
+If the ZIP is missing, use the
+[universal JAR](#universal-jar) with an ARM64 Java 25 runtime.
+
+The desktop game needs X11 or Wayland. On handheld firmware with only a
+framebuffer or DRM/KMS, you’ll need a display server or compositor with
+EGL support first. We’ve tested the ARM64 build and the ES fallback with
+software rendering on Linux computers. We haven’t tried them on a handheld.
+[Check which graphics driver is active](troubleshooting.md).
+
+On Intel or AMD, download `OpenGGF-linux.tar.gz` and run
 
 ```bash
 tar -xzf OpenGGF-linux.tar.gz

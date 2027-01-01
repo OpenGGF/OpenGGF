@@ -438,7 +438,15 @@ public class PlayableSpriteAnimation {
         }
 
         if (!scriptDelayLatchesRenderOrientation(script)) {
-            applyDefaultFacingRenderFlips();
+            // Movement keeps the facing in state 3, but turns before state 4
+            // (Sonic_Balance, s2.asm:36653-36705). Mirror only the substituted picture.
+            if (sprite.getBalanceState() == 3 && sprite.getForcedAnimationId() < 0
+                    && sprite.getAnimationProfile() instanceof ScriptedVelocityAnimationProfile profile
+                    && profile.mirrorsBalance(sprite.getAnimationId())) {
+                sprite.setRenderFlips(sprite.getDirection() == Direction.RIGHT, false);
+            } else {
+                applyDefaultFacingRenderFlips();
+            }
         }
 
         // Native walk/run handlers do not all put their timer gate in the same

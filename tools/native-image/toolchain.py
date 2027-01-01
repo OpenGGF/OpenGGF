@@ -16,6 +16,7 @@ VERSION = '25.4.4.1.1+1.1'
 BASE = 'https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.4.4.1.1/'
 ASSETS = {
     ('Linux', 'x86_64'): ('linux-x64_bin.tar.gz', '05ccbbe783210b6886ff7b08fcd0b061c5dce4852b05db87284fc0e24abb08e2'),
+    ('Linux', 'aarch64'): ('linux-aarch64_bin.tar.gz', 'e5f5e2f59643cf96765c741dc00b206f86c69c8c1bf843fe26050c871e0e2dbc'),
     ('Windows', 'AMD64'): ('windows-x64_bin.zip', '2733ea1331f1a98b05dd55a768b07347051dad48f030dbbfa191b11a2ccf4144'),
     ('Darwin', 'arm64'): ('macos-aarch64_bin.tar.gz', '4ec9932aa4aab1afca0ea31982d32d6f956615c61fe21a227b49756b25adda4f'),
 }

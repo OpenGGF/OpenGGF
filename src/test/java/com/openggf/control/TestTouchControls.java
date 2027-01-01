@@ -149,6 +149,24 @@ class TestTouchControls {
     }
 
     @Test
+    void debugLevelSelectKeepsStartReachableWithLargeControlsOnOneSide() {
+        for (var right : List.of(EnumSet.noneOf(Control.class), EnumSet.allOf(Control.class))) {
+            var layout = TouchControls.Layout.fit(2400, 1080, 236, 1928, 1080,
+                    new HostWindow.Insets(78, 63, 78, 84), 420 / 25.4, TouchControlContext.DEBUG_SELECT,
+                    false, new TouchPreferences(125, 100, right, true));
+            var start = layout.scene().start();
+            assertFalse(layout.secondaryAt(start.x(), start.y()), "Back must not take the Start tap");
+            var controls = enabledControls();
+            controls.context(TouchControlContext.DEBUG_SELECT);
+            controls.touch(1, DOWN, layout, layout.jump().x(), layout.jump().y(), false);
+            controls.touch(2, DOWN, layout, start.x(), start.y(), false);
+            var state = sample(controls);
+            assertTrue(state.buttonDown(GamepadInputManager.ACTION_A_BUTTON));
+            assertTrue(state.buttonDown(GLFW_GAMEPAD_BUTTON_START), right::toString);
+        }
+    }
+
+    @Test
     void floatingPadFitsBelowThePauseAndRewindButtonsWithTightVerticalInsets() {
         var preferences = new TouchPreferences(125, 100, Set.of(Control.JUMP), true);
         var layout = TouchControls.Layout.fit(400, 420, 40, 320, 224,
@@ -490,6 +508,21 @@ class TestTouchControls {
         controls.rewindAllowed(false);
         assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER));
         assertEquals(0, geometry(false).rewind().radius());
+
+        controls.context(TouchControlContext.DEBUG_GAMEPLAY);
+        var debug = TouchControls.Layout.fit(480, 240, 40, 400, 224, HostWindow.Insets.NONE,
+                6.3, TouchControlContext.DEBUG_GAMEPLAY, true, TouchPreferences.DEFAULT);
+        controls.touch(1, DOWN, debug, debug.rewind().x(), debug.rewind().y(), false);
+        controls.rewindAllowed(false);
+        var pad = debug.pad();
+        controls.touch(1, MOVE, debug, pad.x() + pad.radius(), pad.y(), false);
+        assertFalse(controls.appearance(debug).steering(), "a cancelled rewind cannot become a pad drag");
+        controls.touch(2, DOWN, debug, pad.x(), pad.y(), false);
+        controls.touch(3, DOWN, debug, debug.pause().x(), debug.pause().y(), false);
+        controls.touch(3, MOVE, debug, pad.x() - pad.radius(), pad.y(), false);
+        assertFalse(controls.appearance(debug).steering(), "a second Pause finger cannot steer");
+        controls.touch(2, MOVE, debug, pad.x() + pad.radius() * 1.5, pad.y(), false);
+        assertTrue(controls.appearance(debug).right());
     }
 
     @Test
@@ -566,6 +599,20 @@ class TestTouchControls {
                 assertTrue(hasGold(picture, z));
                 assertFalse(hasGold(picture, six.scene().y()));
                 assertFalse(hasGold(picture, six.scene().c()));
+
+                // The debug level menu needs a visible Start while A is held, even without B/C or X/Y/Z.
+                controls.context(TouchControlContext.DEBUG_SELECT);
+                var select = TouchControls.Layout.fit(480, 240, 40, 400, 224, HostWindow.Insets.NONE,
+                        6.3, TouchControlContext.DEBUG_SELECT, false, TouchPreferences.DEFAULT);
+                var start = select.scene().start();
+                controls.touch(1, DOWN, select, select.jump().x(), select.jump().y(), false);
+                controls.touch(2, DOWN, select, start.x(), start.y(), false);
+                glClear(GL_COLOR_BUFFER_BIT);
+                new TouchControlsRenderer().draw(select, controls.appearance(select), renderer,
+                        TouchControlContext.DEBUG_SELECT, TouchStageControls.Directions.ALL, 1f);
+                var menu = ScreenshotCapture.captureFramebuffer(480, 240);
+                assertTrue(hasGold(menu, select.jump()));
+                assertTrue(hasGold(menu, start));
             } finally {
                 renderer.cleanup();
             }

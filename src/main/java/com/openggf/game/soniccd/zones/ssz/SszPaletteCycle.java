@@ -5,10 +5,10 @@ import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.zones.CdPaletteCycle;
 import com.openggf.game.soniccd.zones.CdPaletteCycleGate;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
-import com.openggf.level.animation.AnimatedPaletteManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,10 +41,9 @@ import java.util.List;
  *
  * <p>Timer semantics as shipped: timers and steps start at 0 (cleared with the variables), so every script fires on
  * the first frame and shows its step 1 first; {@code subq.b #1,timer; bpl} makes a reload value of N a period of N+1
- * frames (palette_cycle_a.asm:18-19, 36-37). Rewind of the timers is not registered, matching the other Sonic CD
- * palette cyclers.
+ * frames (palette_cycle_a.asm:18-19, 36-37).
  */
-final class SszPaletteCycle implements AnimatedPaletteManager {
+final class SszPaletteCycle extends CdPaletteCycle {
     private static final String OWNER = "scd.ssz.paletteCycle";
     private static final int PRIORITY = 100;
     private static final int SLOTS = 7;                        // palCycleTimers rs.b 7 (Level/_Definitions.inc:319-320)
@@ -52,14 +51,11 @@ final class SszPaletteCycle implements AnimatedPaletteManager {
     /** A CycleColor script: palette colour index, frame lengths and colour-table indices, colours. */
     private record Script(int colorIndex, int[] lengths, int[] picks, int[] colors) { }
 
-    private final Level level;
     private final PaletteOwnershipRegistry registry;
     private final List<Script> scripts = new ArrayList<>();
-    private final byte[] timers = new byte[SLOTS];
-    private final byte[] steps = new byte[SLOTS];
 
     SszPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
-        this.level = level;
+        super(level, SLOTS);
         // The gameplay session owns the registry and begins its frame (GameplayModeContext).
         this.registry = GameServices.paletteOwnershipRegistry();
         int act = payload.stage().actNumber() - 1;             // STAGE_ACT is 0-based

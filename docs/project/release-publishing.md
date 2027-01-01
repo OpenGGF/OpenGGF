@@ -1,8 +1,10 @@
 # Publishing a GitHub release
 
 **Pushing `master` automatically publishes a release** after the policy check,
-hosted tests, Windows and Linux builds and the universal JAR pass.
-The release can proceed if the macOS build fails. Complete the
+hosted tests, Windows x64 and Linux x64 builds and the universal JAR pass.
+The release can proceed if the macOS or Linux ARM64 build fails. Once the
+publisher downloads an optional ZIP, a failed licence or build identity check
+stops publication. Complete the
 [local ROM checks](#local-exact-candidate-rom-qualification) on the exact
 commit before pushing. The automatic job does not wait for those checks.
 When diagnosing a run, read `.github/workflows/release.yml` at the commit
@@ -25,14 +27,21 @@ publish job from running. A manual dispatch is not a way to publish.
 ## Toolchain and platform requirements
 
 Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinned GraalVM Community
-25.4.4.1.1+1.1 for Windows x64, Linux x64, and macOS Apple Silicon; Intel macOS uses the JVM
+25.4.4.1.1+1.1 for Windows x64, Linux x64, Linux ARM64 and macOS Apple Silicon; Intel macOS uses the JVM
 distribution. On the free `macos-15` runner the compiler uses
 [its own memory settings](../../tools/native-image/README.md#the-free-mac-runner)
 and takes 45 to 60 minutes, with a 90-minute limit. The full mod contract stays.
-If the macOS job fails or GitHub cancels it before a runner
-is available, the other packages can still ship. Check the release for
-`OpenGGF-macos.zip` before announcing it.
-Windows, Linux and the universal JAR remain required. The compiler settings
+On `ubuntu-24.04-arm` the native compiler step has a 45-minute limit.
+A timeout fails the optional build and the release can proceed without
+the ARM64 ZIP. The job also checks AArch64 ELF headers.
+
+Both Linux jobs allow five minutes to install Xvfb and Mesa, including
+one retry. A separate five-minute check starts the extracted game under
+Xvfb with software Mesa and tests desktop GL, forced ES and automatic
+fallback both below GL 3.3 and without GLX. Both use the same `linux`
+marketplace compatibility rules. Check the release for
+`OpenGGF-linux-arm64.zip` and `OpenGGF-macos.zip` before announcing either.
+Windows x64, Linux x64 and the universal JAR remain required. The compiler settings
 leave the game's launch options unchanged. A manual dispatch on a candidate
 branch with `validate_roms=false` checks hosted packaging without publishing.
 Complete the required ROM and trace checks separately.
@@ -141,8 +150,8 @@ qualifying another candidate.
    ```
 
 5. Confirm the `release` job succeeded and the release exists at `v<version>`,
-   with Windows, Linux, and the universal JAR, plus macOS when its
-   tolerated leg built. A release carrying a published Mod API also attaches
+   with Windows x64, Linux x64 and the universal JAR, plus macOS and Linux
+   ARM64 when available. A release carrying a published Mod API also attaches
    `OpenGGF-creator-kit.zip` with the matching engine, SDK, Javadoc and testkit.
 
    ```bash
@@ -287,10 +296,12 @@ runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 Every release needs filled-in [marketplace settings](../../src/main/resources/META-INF/openggf/marketplace.properties),
 because players get most of our mods from the marketplace. It also carries `OpenGGF-mods.zip`: every mod the
 marketplace offers, in one signed file for players without a connection. The workflow downloads it from the live
-marketplace, and `release_artifacts.py` stops a release without the settings or the file, with a mod missing from
-it, or with one which `mods.json` holds back. On every platform the workflow also runs the packaged game with
-`--check-marketplace`, which gets, runs and removes one mod from the live marketplace. If two tries fail, the
-Windows and Linux builds stop; on a Mac it is only a warning.
+marketplace, and `release_artifacts.py` stops a release without the settings or the file, with a required mod missing,
+or with an unknown or held-back ID. [Approved creator mods](marketplace-runbook.md#which-lists-can-go-with-a-release)
+may leave the list at any time. The native builds also run the packaged game with
+`--check-marketplace hello-scene`, which gets, runs and removes our own Hello Scene example.
+If two tries fail on Windows or Linux x64, the release stops. On Linux ARM64 the release goes ahead
+without the optional ZIP. On macOS the check gives a warning.
 
 The `all-builtin-mods` profile lists Time Attack, Boss Rush and the top-level projects
 under `examples/`. No release package uses it. The Marketplace and the local Android
@@ -388,11 +399,14 @@ the ZIP for the same version.
 
 Check the event, ref, SHA and dependency results. Publication requires a
 non-deletion push to `master` and successful `policy`, `test`, `build` (Windows
-and Linux) and `universal-jar` jobs. The publish job waits for
-`build-macos` to end, but no result from it blocks publication. Cancelling the
+and Linux x64) and `universal-jar` jobs. The publish job waits for
+`build-macos` and `build-linux-arm64` to end. Neither result blocks publication. Cancelling the
 whole run or skipping a required job does. The publisher downloads
-the Mac ZIP only by the artifact ID from a successful Mac build. A skipped or
-failed download leaves the ZIP out of the release.
+each optional ZIP only by the artifact ID from its successful build. A skipped or
+failed download leaves the ZIP out of the release. Once downloaded,
+`release_artifacts.py` checks the bundled mods licence, build version, commit,
+clean build and marketplace settings. A mismatch stops the release, including
+for `OpenGGF-linux-arm64.zip`.
 A tag lookup must confirm absence with exit code 2. Investigate any transport
 failure and check for a partial release before retrying.
 
@@ -410,7 +424,7 @@ The publisher checks the required archives, including the shared mod licence,
 before creating the tag. When the API is published it also checks that the
 creator kit carries this clean commit, engine and API versions, all required
 members and matching file digests. Confirm each download against the run,
-including the kit and any macOS package. Never delete or reuse a published tag.
+including the kit and any macOS and Linux ARM64 packages. Never delete or reuse a published tag.
 
 Manual dispatch skips publication. Pull requests do not start Release.
 Rerunning an older run uses its original workflow definition.
