@@ -126,7 +126,7 @@ public abstract class LookHost<F extends LookFrame> {
 
     /**
      * The display to draw now, or null for the original: the player's choice, or behind the white screen whichever has its
-     * turn of those that the player has used.
+     * turn of those that the player has used. A choice that the device was too slow for gets another try there first.
      */
     private Display next(boolean visible) {
         Display chosen = chosen();
@@ -134,11 +134,19 @@ public abstract class LookHost<F extends LookFrame> {
             chosen.painter.latest = chosen;
             following = true;
         }
-        if (visible) return chosen;
+        if (visible) {
+            if (chosen != null) chosen.pace.seen();
+            return chosen;
+        }
+        int picture = hiddenPictures++;
+        if (chosen != null) {
+            if (picture == 0) chosen.pace.again();
+            if (chosen.pace.timing()) return chosen;
+        }
         List<Display> turns = new ArrayList<>();
         for (Painter painter : painters) if (painter.latest != null) turns.add(painter.latest);
         turns.add(null);
-        return turns.get(hiddenPictures++ % turns.size());
+        return turns.get(picture % turns.size());
     }
 
     /** Draws the stage and returns true, or returns false when the original should. */

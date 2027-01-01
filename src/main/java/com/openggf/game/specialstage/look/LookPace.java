@@ -36,10 +36,11 @@ public final class LookPace {
     private int tried;
     private int timed, noQuicker;
     private double quickest;
-    /** The size tried before: its pixels and its time. */
-    private double pixelsBefore, tookBefore;
-    /** How long the first took, and the most pixels that were quick enough, or 0. */
-    private double tookFirst, fitting;
+    /** The first size tried, how long it took, and the most pixels that were quick enough, or 0. */
+    private double pixelsFirst, tookFirst, fitting;
+    /** What {@link #again} may have to go back to. No turns mean that it is not at it. */
+    private double mostBefore;
+    private int turnsBefore;
 
     /** A picture has stayed on the screen for this many of its turns. One is in time. */
     public void picture(double itsTurns) {
@@ -50,6 +51,34 @@ public final class LookPace {
         }
         behind = Math.max(0, behind + Math.clamp(itsTurns - 1, -1, WORST) - FORGIVEN);
         if (behind < TOO_MANY) return;
+        begin();
+    }
+
+    /**
+     * Nobody can see the scene for a while. If it has fewer pixels than it should, this is the time to find out whether the
+     * device can draw more of them by now: it may have been hot, or busy with something else.
+     */
+    public void again() {
+        if (tried > 0 || most == Double.MAX_VALUE && turns == 1) return;
+        mostBefore = most;
+        turnsBefore = turns;
+        most = Double.MAX_VALUE;
+        turns = 1;
+        begin();
+    }
+
+    /** From now on the scene is seen. What {@link #again} has not found out by now has to wait for the next time. */
+    public void seen() {
+        if (turnsBefore == 0) return;
+        if (tried > 0) {
+            most = mostBefore;
+            turns = turnsBefore;
+            tried = 0;
+        }
+        turnsBefore = 0;
+    }
+
+    private void begin() {
         behind = fitting = 0;
         next();
     }
@@ -82,16 +111,19 @@ public final class LookPace {
         if (++timed < MOST && noQuicker < NO_QUICKER) return;
         double took = quickest;
         if (tried == 1) {
+            pixelsFirst = pixels;
             tookFirst = took;
             if (took <= ROOM[turns - 1]) {
+                // Late pictures that the chip is not to blame for would be late at any size.
+                if (turnsBefore == 0) resting = REST;
                 tried = 0;
-                resting = REST;
                 return;
             }
         }
         // Two sizes tell what a pixel takes and what takes as long at any size. One alone has to pass for nothing but pixels.
+        // A chip changes its speed all the time. Next to a size that is nearly the same, that would be all there is to see.
         double each = took / pixels;
-        if (tried > 1) each = Math.max(each / 20, (tookBefore - took) / (pixelsBefore - pixels));
+        if (tried > 1) each = Math.clamp((tookFirst - took) / Math.max(1, pixelsFirst - pixels), each / 4, each);
         double fits = fits(took, pixels, each);
         if (turns == 1 && fits < Math.min(FEWEST, all)) {
             turns = 2;
@@ -101,8 +133,6 @@ public final class LookPace {
         boolean fit = took <= ROOM[turns - 1];
         if (fit) fitting = Math.max(fitting, pixels);
         if (tried < TRIES && (fit ? fits > pixels * 1.2 : fits < pixels * 0.95)) {
-            pixelsBefore = pixels;
-            tookBefore = took;
             most = fits;
             next();
             return;

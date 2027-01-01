@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,11 +14,14 @@ class TestLookPace {
     private static final int WIDTH = 2560, HEIGHT = 1440;
     private static final double ALL = (double) WIDTH * HEIGHT, TURN = 1 / 60.0;
 
-    private final LookPace pace = new LookPace();
+    private LookPace pace = new LookPace();
     /** Whether a picture that misses its turn waits for the screen's next one. */
     private boolean waits = true;
     /** How many times as long everything takes on a chip that is still waking up. */
     private double drowsy = 1;
+    /** A chip may choose another speed for every size. It is up to this much slower for some of them. */
+    private double restless;
+    private final Random random = new Random(1);
     private int late, timed, fewest, scenes;
 
     /**
@@ -26,14 +31,16 @@ class TestLookPace {
     private void play(int pictures, double pixels, double shapes, double game) {
         late = timed = scenes = 0;
         fewest = HEIGHT;
-        double free = 0;
-        for (int i = 0; i < pictures; i++) {
+        double free = 0, slower = 1;
+        for (int i = 0, before = 0; i < pictures; i++) {
             int lines = pace.lines(WIDTH, HEIGHT);
             fewest = Math.min(fewest, lines);
+            if (lines != before) slower = 1 + restless * random.nextDouble();
+            before = lines;
             double share = (double) lines / HEIGHT * lines / HEIGHT, drawing = 0;
             if (i % pace.turns() == 0) {
                 scenes++;
-                drawing = (shapes + pixels * share) * drowsy;
+                drawing = (shapes + pixels * share) * drowsy * slower;
                 if (pace.timing()) {
                     timed++;
                     pace.took(drawing, ALL * share, ALL);
@@ -80,6 +87,24 @@ class TestLookPace {
         assertEquals(0, timed);
         assertEquals(1, pace.turns());
         assertEquals(about, fewest, about * 0.06);
+    }
+
+    /** On a real phone two sizes that were nearly the same once seemed to show that fewer pixels do not help at all. */
+    @ParameterizedTest @CsvSource({"0.018, 0.003, 1, 930", "0.025, 0.002, 1, 840", "0.040, 0.003, 1, 620", "0.012, 0.010, 2, 1440"})
+    void aChipThatChangesItsSpeedIsNotTakenForAWorseOne(double pixels, double shapes, int turns, int about) {
+        restless = 0.25;
+        for (int i = 0; i < 300; i++) {
+            pace = new LookPace();
+            play(150, pixels, shapes, 0.004);
+            play(1, pixels, shapes, 0.004);
+            assertEquals(turns, pace.turns(), "turns for a picture, device " + i);
+            assertTrue(fewest > about * 0.7, fewest + " lines, device " + i);
+            // It gets hot.
+            play(300, pixels * 1.25, shapes * 1.25, 0.004);
+            play(1, pixels * 1.25, shapes * 1.25, 0.004);
+            assertEquals(turns, pace.turns(), "turns for a picture, hot device " + i);
+            assertTrue(fewest > about * 0.4, fewest + " lines, hot device " + i);
+        }
     }
 
     @Test void aChipThatWasTimedHalfAsleepGetsItsPixelsBack() {

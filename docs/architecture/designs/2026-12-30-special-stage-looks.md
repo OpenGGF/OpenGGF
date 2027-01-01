@@ -208,12 +208,17 @@ and Modern look after themselves in both games. `LookPace` decides and `LookHost
 - **The scene gives up pixels only if they are to blame.** If the chip is done in 11 of the
   16.7 ms, something else is slow and the scene keeps its size. Otherwise it gets fewer
   lines. Two sizes tell what a pixel costs and what costs the same at any size, so the
-  next one is usually right. Counters and messages always have the screen's full
-  resolution, and so do the characters in 3D.
+  next one is usually right. A phone's chip changes its own speed all the time, so every
+  size is compared with the first and largest one, never with one that is nearly the same.
+  Counters and messages always have the screen's full resolution, and so do the
+  characters in 3D.
 - **The slowest devices show each picture of the scene twice.** When fewer than 640x360
   pixels would be left, 30 pictures a second with more pixels look better. The stage
   still runs at 60.
-- **A display remembers what it found out** until the game closes, so this happens once.
+- **A display remembers what it found out**, so this happens once. Each new stage loads
+  behind a white screen, and there a display that lost lines is timed again from full
+  size. A phone that was only hot or busy gets its sharpness back, and nobody sees it
+  being measured.
 - **The performance panel shows it.** Press P to see the display on the screen, the size of
   its scene and the chip's time for one picture (`SpecialStageMeter`).
 
