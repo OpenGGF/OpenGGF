@@ -2273,14 +2273,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		refreshLaunchSessionCachedConfig();
 		applyResolvedDisplayDimensions();
 
-		// Set the DEFAULT_ROM config to the selected game
-		configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameId);
-
 		var local = masterTitleScreen == null ? null : masterTitleScreen.selectedCoop();
+		if (local == null) configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameId);
 		var solo = masterTitleScreen == null ? null : masterTitleScreen.selectedWorkshopSolo();
 		var controls = local == null ? null : masterTitleScreen.localControls();
 		var party = local == null ? LocalParty.EMPTY : masterTitleScreen.localParty();
 		retireMasterTitleForLaunch();
+		// The launch coordinator clears session overrides on failure and return to the hub.
+		if (local != null) configService.setSessionOverride(SonicConfiguration.DEFAULT_ROM, gameId);
 		initializeGame(null, local, solo, party);
 		if (controls != null && gameLoop != null) controls.accept(gameLoop.getInputHandler());
 	}
