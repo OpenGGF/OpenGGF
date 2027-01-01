@@ -147,18 +147,16 @@ public final class CczFireShooter extends CczObject
                 return;
             }
             spawnFireballs();
-            boolean hit = solidObject(Entry.SOLID);                        // CheckSolidAtCurrentPosition
-            if (!hit) {
-                timer = 8;
-                routine += 2;
-                return;
-            }
-            if (player instanceof AbstractPlayableSprite sprite) {         // .HitPlayer (:243-249)
+            boolean hit = onSolidContact(Entry.SOLID, player, sprite -> {  // .HitPlayer (:243-249)
                 sprite.setYSpeed((short) -0x700);
                 sprite.setAir(true);
                 sprite.setOnObject(false);
                 sprite.setAnimationId(com.openggf.game.soniccd.player.CdSonicAnimation.SPRING);
                 clearStoodOn();
+            });
+            if (!hit) {
+                timer = 8;
+                routine += 2;
             }
         }
 

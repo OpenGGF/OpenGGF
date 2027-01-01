@@ -84,7 +84,7 @@ public final class ObjMoveWall extends TtzObject implements ReevaluatingSolidObj
 
     /** MoveWallObject_0_Routine4 (objects/r4/move_wall.asm:67-81). */
     private void carry(PlayableEntity player) {
-        if (solid() && player != null) player.setGSpeed((short) RIDER_SPEED);
+        onSolidContact(Entry.SOLID, player, rider -> rider.setGSpeed((short) RIDER_SPEED));
         xFixed += 0x8000;
         x = xFixed >>> 16;
         timer = (timer - 1) & 0xFFFF;
@@ -92,8 +92,8 @@ public final class ObjMoveWall extends TtzObject implements ReevaluatingSolidObj
     }
 
     /** MoveWallObject_0_Routine6 (objects/r4/move_wall.asm:85-87): SolidObject for the player. */
-    private boolean solid() {
-        return solidObject(Entry.SOLID);
+    private void solid() {
+        solidObject(Entry.SOLID);
     }
 
     @Override

@@ -8,6 +8,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic CD**, when Tails lands on a spring, he bounces instead of
+  launching Sonic across the screen. Partners can no longer pull Sonic
+  onto a spinning disc or launcher from a distance either. Thanks to Jayden
+  for reporting this!
+
 - The SEGA logo in **Sonic 3 & Knuckles** no longer flashes before it fades in,
   and its white background now darkens smoothly. Thanks to Raiscan for
   reporting this!
