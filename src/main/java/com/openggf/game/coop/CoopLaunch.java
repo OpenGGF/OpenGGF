@@ -34,7 +34,7 @@ public record CoopLaunch(GameplayLaunchTeam team, CameraRule camera, boolean spa
         String request = System.getProperty("openggf.coop", "").strip();
         if (request.isEmpty() || config.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)) return null;
         var players = Arrays.stream(request.split(",", -1))
-                .map(s -> CharacterKey.builtin(s.strip().toLowerCase(Locale.ROOT))).toList();
+                .map(s -> CharacterKey.parsePersisted(s.strip())).toList();
         var launch = new CoopLaunch(new GameplayLaunchTeam(players.getFirst(), players.subList(1, players.size())),
                 CameraRule.valueOf(System.getProperty("openggf.coop.camera", "pace").toUpperCase(Locale.ROOT)),
                 Boolean.getBoolean("openggf.coop.spareRing"));
