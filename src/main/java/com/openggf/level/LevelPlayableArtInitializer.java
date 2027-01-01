@@ -355,7 +355,8 @@ final class LevelPlayableArtInitializer {
             if (policy == null) return;
             // A shared donor context must retain the row bound to its first controller.
             var replacement = water == null ? null : replacements.computeIfAbsent(context, ignored ->
-                    policy.replaceDonorWater(levelManager.getFeatureZoneId(), levelManager.getFeatureActId(), water));
+                    policy.replaceDonorWater(levelManager.getFeatureZoneId(), levelManager.getFeatureActId(),
+                            artSource(body).getDonorGameId(), water));
             // Re-entering ordinary water after a replacement restores the donor's own row.
             context.setUnderwaterPalette(0, replacement != null ? replacement
                     : loadNativeDonorWater(body, body.characterKey().persisted()));
