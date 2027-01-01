@@ -305,10 +305,16 @@ python3 tools/performance/level_transitions.py --before "$work/old" \
 
 Each side can take several directories with disjoint cases. The comparator
 checks the frame logs, inputs, renderer, module, 14 state fields, player
-presence and trace indices across all repeats. A forced special stage also
-needs a matching layout from the stage provider. A mismatch stops the comparison.
+presence and trace indices across all repeats. A mismatch stops the comparison.
 It cannot verify identical pixels, machine load or which change caused a stall.
 Keep the isolation reports with the original captures.
+
+The standard suite visits the first Special Stage. To compare other boards,
+use the [expanded capture tools](https://github.com/OpenGGF/OpenGGF/pull/1780)
+on **both** builds. For example, select `--only '^s1-special3-open$'`.
+That runner asks for layout 3 and records the board the stage provider
+actually opened. The comparator rejects a forced start if the recorded
+`special_layout` is missing or differs from the request.
 
 - `runs.csv` counts frames with changed draw and transfer counters across the
   whole run, including runs with no transition. It records revisions, dirty
