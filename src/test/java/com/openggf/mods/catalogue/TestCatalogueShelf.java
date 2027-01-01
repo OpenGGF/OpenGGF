@@ -1002,21 +1002,23 @@ class TestCatalogueShelf {
         assertEquals(State.NEEDS_MOD, a.state());
         assertEquals("c 1.0.0", a.needs(), "the mod which is really missing");
 
-        Package c = pack("c", 1, "s3k", Kind.GAME, "");
         chain(3, true);
-        shelf.install(named(shelf.current(), "c"), new Transfer());
+        Snapshot installed = shelf.install(named(shelf.current(), "c"), new Transfer());
+        // Repacking c can give it a different ZIP timestamp and therefore a different filename.
+        String cHash = named(installed, "c").installed().sha256();
         assertEquals(State.AVAILABLE, chain(4, false).state(), "installed is enough");
-        Path jar = state.resolve(c.release().fileName());
+        Path jar = state.resolve(cHash + ".jar");
+        byte[] original = Files.readAllBytes(jar);
         Files.write(jar, new byte[1]);
         assertEquals(State.NEEDS_MOD, named(shelf.current(), "a").state(), "damaged, with nothing to repair it");
         assertEquals(State.AVAILABLE, chain(5, true).state(), "damaged, but on offer again");
-        Files.write(jar, c.jar());
+        Files.write(jar, original);
         assertEquals(State.AVAILABLE, chain(6, false).state());
 
         var needs = Map.of("b", "1.0.0");
         Package first = pack("a", 1, "s3k", Kind.GAME, "", "[{id: b, versionRange: \">=1.0.0\"}]");
         byte[] json = new ModCatalogue(ModCatalogue.OFFICIAL_FORMAT, 7, now.plusSeconds(3600).toString(),
-                List.of(first.release()), List.of(c.release().sha256()), List.of(),
+                List.of(first.release()), List.of(cHash), List.of(),
                 List.of(official(first.release(), code, ENGINE, Map.of(), needs, ""))).encode();
         feed.put("catalogue.json", json);
         feed.put("catalogue.sig", sign(list, json));
