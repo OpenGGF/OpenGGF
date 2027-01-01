@@ -28,9 +28,9 @@ under the matching area heading; see the
   star post, just before the boss. The title card now appears as usual and
   you pick up from that post.
 
-- In **Sonic 1**’s **Labyrinth Zone**, Sonic from **Sonic CD** now turns
-  dark teal underwater, whether he leads or follows. Thanks to Wafi for
-  reporting this!
+- In **Sonic 1**, Sonic from **Sonic CD** now turns dark teal underwater
+  in **Labyrinth Zone** and purple in **Scrap Brain Zone Act 3**, whether
+  he leads or follows. Thanks to Wafi for reporting this!
 
 - Borrowed characters now take the level’s underwater colours when they
   don’t bring their own. The colours stay consistent when Knuckles leads
