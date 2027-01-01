@@ -3,7 +3,9 @@
 #include "spheres/ball.glsl"
 
 // The ball in a counter lies in the counter: lit enamel below it, a light room above.
-vec3 behind() { return vec3(0.16); }
+vec3 ground() { return vec3(0.2); }
+vec3 overhead() { return vec3(0.25); }
+mat3 axes(Ball b) { return mat3(0.0, 0.0, -1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0); }   // turned so that it is bright
 vec3 around(Ball b, vec3 n, vec3 w, float blur)
 {
     vec3 plate = vec3(0.15, 0.32, 0.75) * (0.4 + 0.6 * smoothstep(-0.9, 0.0, w.y));
@@ -14,10 +16,14 @@ in vec2 vPart;
 flat in vec4 vDetail;
 out vec4 outColour;
 
+// A sign has to be read at a glance, so its ball is brighter than those on the ground, and smoother.
 vec3 icon(vec2 p, float type, float w)
 {
     float s = sqrt(0.5);
-    return orb(Ball(vec3(0.0, 1.0, 0.0), 1.0, 1.0, 0.0, vec3(1.0, 0.0, 0.0), vec3(0.0, s, s), vec3(0.0, s, -s)), p, type, w, 0.0);
+    Ball b = Ball(vec3(0.0, 1.0, 0.0), 1.0, 1.0, 0.0, vec3(1.0, 0.0, 0.0), vec3(0.0, s, s), vec3(0.0, s, -s));
+    vec3 c = vec3(0.0);
+    for (int i = 0; i < 4; i++) c += 0.25 * orb(b, p + w * (vec2(float(i & 1), float(i >> 1)) - 0.5) * 0.5, type, w, 0.0);
+    return min(c * 1.35 + 0.05, 1.0);
 }
 
 vec3 iconRing(vec2 p, float w)
@@ -50,6 +56,7 @@ void main()
         c = mix(c, iconRing(p, w), cover(0.194 - edge, w));
     } else {
         if (seal) alpha = cover(1.0 - length(p), w);
+        else c = mix(c, ink, cover(1.12 - length(p), w));
         c = mix(c, icon(p, seal ? 1.0 : 2.0, w), seal ? 1.0 : cover(1.0 - length(p), w));
     }
     outColour = vec4(romFade(c), 1.0) * alpha;

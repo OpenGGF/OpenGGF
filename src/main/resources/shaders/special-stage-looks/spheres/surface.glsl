@@ -19,15 +19,24 @@ vec2 gridAt(vec2 ground)
     return uPosition + angles * vec2(1.0, -1.0) / uCell;
 }
 
-// The same inverse camera and grid under both finishes. A negative result means open sky.
-float surface(vec2 screen, out vec2 grid)
+// Where a pixel looks, and the outward normal where that line meets the near side of the ball, just as in
+// S3kSpecialStageBall.index. A negative result means open sky.
+float meet(vec2 screen, out vec3 way, out vec3 n)
 {
-    // Intersect the camera ray with the near surface, just as in S3kSpecialStageBall.index.
     vec2 ray = (screen - 0.5) * vec2(uWidth, -224.0) / uEye.z;
     vec2 yz = vec2(1.0 + ray.y, 1.0 - ray.y) * sqrt(0.5);
     float b = dot(yz, uEye.xy);
     float d = b * b - (1.0 + dot(ray, ray)) * uRadius.y;
     float t = uRadius.y / (b + sqrt(max(0.0, d)));
-    grid = gridAt(vec2(t * ray.x, t * yz.y - uEye.y) / uRadius.x);
+    way = vec3(ray.x, -yz.x, yz.y);
+    n = (t * way + vec3(0.0, uEye.x, -uEye.y)) / uRadius.x;
     return d;
+}
+
+// 1 on the first of the two tile colours and -1 on the second. per is a pixel in cells. The edges are as soft as that.
+float tile(vec2 grid, vec2 per)
+{
+    vec2 edge = 0.5 - abs(fract(grid) - 0.5);
+    vec2 odd = (1.0 - 2.0 * mod(floor(grid), 2.0)) * min(vec2(1.0), 2.0 * edge / per);
+    return odd.x * odd.y;
 }

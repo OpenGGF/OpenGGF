@@ -22,7 +22,10 @@ import static com.openggf.game.sonic3k.specialstage.S3kSpecialStageBall.*;
 import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.*;
 import static com.openggf.platform.gl.GL.*;
 
-/** A ball of enamel with little glass spheres on it. The grid, the camera and all the centres are those of 3D. */
+/**
+ * A globe of cut glass in brass, with spheres of crystal, steel and rubber on it. The grid, the camera and all the
+ * centres are those of 3D.
+ */
 final class S3kModernLook implements StageLook<S3kLookFrame> {
     private static final int SAMPLES = 4;
     private static final double[] RIGHT = {1, 0, 0}, UP = {0, 1, 0};
@@ -56,7 +59,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
 
     private void openScene() {
         glow = new Glow(scene, SAMPLES);
-        scene.program("common/fullscreen.vert", "spheres/enamel.frag", made -> floor = made);
+        scene.program("common/fullscreen.vert", "spheres/globe.frag", made -> floor = made);
         scene.program("spheres/disc.vert", "spheres/night.frag", made -> night = made);
         scene.program("spheres/bead.vert", "spheres/bead.frag", made -> sphere = made);
         scene.program("spheres/bead.vert", "spheres/shade.frag", made -> shade = made);

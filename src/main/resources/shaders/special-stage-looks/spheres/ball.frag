@@ -7,8 +7,9 @@ out vec4 outColour;
 
 void main()
 {
-    vec2 grid;
-    float d = surface(vScreen, grid);
+    vec3 way, n;
+    float d = meet(vScreen, way, n);
+    vec2 grid = gridAt(n.xz);
     vec2 parity = 1.0 - 2.0 * mod(floor(grid), 2.0);
     // Soften only one output pixel at a colour boundary. Evaluate the
     // derivatives the same way on both sides of a resolution change.

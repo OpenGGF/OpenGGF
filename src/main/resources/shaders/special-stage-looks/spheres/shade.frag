@@ -50,9 +50,9 @@ void main()
         return;
     }
 
-    // Glass bundles the lamp's light into the middle of its shadow, in its own colour. The milky bumper does so less.
+    // Glass bundles the lamp's light into the middle of its shadow, in its own colour.
     float below = -dot(q, LAMP), spot = exp(-9.0 * max(0.0, dot(q, q) - below * below)) * smoothstep(0.7, 1.2, below);
-    spot *= type == 3.0 ? 0.22 : 0.68;
+    spot *= type < 3.0 ? 0.68 : 0.0;
 
     // The line of sight after the glaze. The image is sharp at the foot and fades with height.
     vec3 up = normalize(look + vec3(0.0, uEye.x, -uEye.y));
@@ -64,7 +64,7 @@ void main()
     float grazing = 1.0 + dot(normalize(way), up);
     float mirror = image * (0.20 + 0.45 * grazing * grazing) * (1.0 - smoothstep(0.6, 2.6, along));
     vec3 tint = type == 2.0 ? vec3(0.07, 0.20, 0.86) : type == 1.0 ? vec3(0.72, 0.03, 0.05)
-              : type == 3.0 ? vec3(0.78, 0.81, 0.90) : vec3(0.95, 0.62, 0.05);
+              : type == 3.0 ? vec3(0.52, 0.53, 0.56) : vec3(0.80, 0.50, 0.06);
     dark *= ground;
     mirror *= ground;
     spot *= ground * (1.0 - mirror);

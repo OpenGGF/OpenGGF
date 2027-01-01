@@ -14,13 +14,20 @@ float daylight(vec3 q)
 
 vec3 tiles(vec2 grid, vec2 per)
 {
-    vec2 edge = 0.5 - abs(fract(grid) - 0.5);
-    vec2 odd = (1.0 - 2.0 * mod(floor(grid), 2.0)) * min(vec2(1.0), 2.0 * edge / per);
-    odd *= 1.0 - smoothstep(0.45, 1.3, per);
-    return mix(lin(uTileA), lin(uTileB), 0.5 - 0.5 * odd.x * odd.y);
+    vec2 plain = smoothstep(0.45, 1.3, per);
+    return mix(lin(uTileA), lin(uTileB), 0.5 - 0.5 * tile(grid, per) * (1.0 - plain.x) * (1.0 - plain.y));
 }
 
-vec3 behind() { return 0.10 + 0.25 * lin(uDawn); }
+vec3 ground() { return 0.5 * (lin(uTileA) + lin(uTileB)); }
+vec3 overhead() { return lin(uSky); }
+
+// Axes that stand still on the ground under the ball.
+mat3 axes(Ball b)
+{
+    vec3 east = vec3(uHeading.x, 0.0, -uHeading.y);
+    east = normalize(east - b.up * dot(b.up, east));
+    return mat3(east, b.up, cross(east, b.up));
+}
 
 // Follow a ray that leaves the ball with normal n in the direction w. blur softens the crest, 0.05 a little.
 vec3 around(Ball b, vec3 n, vec3 w, float blur)
@@ -33,9 +40,9 @@ vec3 around(Ball b, vec3 n, vec3 w, float blur)
     float t = c / (s + sqrt(max(0.0, s * s - c)));
     vec3 q = n * b.radius + w * t;
     vec2 grid = gridAt(((b.up * b.tall + q) / (b.tall - b.radius - b.lift)).xz);
-    vec3 ground = tiles(grid, max(fwidth(grid), vec2(0.0001))) * daylight(q / b.radius);
+    vec3 floor_ = tiles(grid, max(fwidth(grid), vec2(0.0001))) * daylight(q / b.radius);
     float high = max(0.0, -over) / b.tall;
     vec3 sky = lin(uSky) * mix(1.0, 0.62, smoothstep(0.0, 0.7, high));
     sky += (0.30 * lin(uDawn) + 0.05) * exp(-high * 7.0) + 0.05 * high;
-    return mix(sky, ground, smoothstep(-blur, blur, over / b.tall));
+    return mix(sky, floor_, smoothstep(-blur, blur, over / b.tall));
 }

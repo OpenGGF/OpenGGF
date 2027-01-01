@@ -308,12 +308,17 @@ palettes and any character pictures supplied by a mod for every display.
 ## Blue Spheres in Modern
 
 `S3kModernLook` draws the same grid and places the same centres as
-`S3kPlainLook`. Both use `spheres/surface.glsl`. Here the distance to the
-nearest edge of a square sets the width of its bevel. The change in grid
-coordinates across one output pixel tells the shader when to lose the
-inlaid diamond and then the bevel. The distance to the horizon determines
-how much of a far sphere, ring or stone can show. Only the near ones cast
-shadows.
+`S3kPlainLook`. Both use `spheres/surface.glsl`. In Modern each square is a
+pane of coloured glass between brass bars, like the panes of Sonic 2's
+half-pipe. A star is cut into its back, over a faint mosaic. The change in
+grid coordinates across one output pixel tells `spheres/globe.frag` when to
+leave out the mosaic and then the fine lines. One try-out let the far side
+of the globe show through the glass. It slid against the panes as the globe
+rolled, and the floor seemed to shimmer. So everything inside a pane stays
+with it.
+
+The distance to the horizon determines how much of a far sphere, ring or
+stone can show. Only the near ones cast shadows.
 
 To light a sphere we need its place in the world. The frame already
 has the projection of its centre and the distance to the crest along
@@ -326,15 +331,23 @@ so one division gives t. On a clear we undo the rise and spread in
 the sphere left. `S3kLookCheck` compares the results of the vertex
 shader with Java in a straight, a turn and a clear, on GL and ES.
 
-The bottom of a glass sphere reflects the same grid as the floor.
-Light also comes through the glass from the far side. Only its
-brightness comes through, so a red sphere stays red against a blue
-sky. The lamp casts a shadow on the tiles with a spot of light in
-the sphere's colour. The white bumpers let less light through. Their
-red stars travel down as they approach, following the position of
-the paint in the sixteen ROM drawings. The ROM leaves the yellow
-spheres plain. In Modern the spring from the levels stands out of their
-glass in the same yellow, to show what they do.
+Each kind of sphere is made of something else:
+
+- Blue and red spheres are clear glass around a crystal (`spheres/crystal.glsl`).
+  The shader bends the line of sight into the crystal, follows it past two
+  faces at the back and looks up how bright it is out there. The crystal
+  stands still on the ground, so its facets change as you run past. Two
+  samples in a pixel keep their edges smooth. The polish of the glass
+  reflects the same grid as the floor.
+- Bumpers are sand-blasted steel (`spheres/steel.glsl`). Their red enamel
+  stars travel down as they approach, following the position of the paint
+  in the sixteen ROM drawings.
+- The ROM leaves the yellow spheres plain. In Modern they are rubber with
+  the skin of a basketball (`spheres/rubber.glsl`). The spring from the
+  levels is moulded into it in the same yellow, to show what they do.
+
+The lamp casts their shadows on the floor. Glass adds a spot of light in
+its own colour.
 
 The two small planets show the sky through their night side. The
 runners keep their shadows on the ground during a jump. Both ovals
@@ -380,7 +393,7 @@ view on the right. Use `--size 1056x448` for 21:9 or `1600x448` for 32:9.
 Add `--hud-edge` to move the counters out to the corners. With
 `--display 3D_HIGH` the left picture is the wide Original and the
 right picture shows the rolling ball at full resolution. Use
-`--display MODERN` to compare it with the enamel ball instead.
+`--display MODERN` to compare it with the glass globe instead.
 
 ```bash
 tools/special-stage-looks/look.sh build
