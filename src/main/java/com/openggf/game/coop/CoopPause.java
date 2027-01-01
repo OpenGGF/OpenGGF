@@ -15,51 +15,56 @@ public final class CoopPause {
     private boolean confirm;
     private boolean ending;
 
-    public CoopPause(CoopRoster roster) { this.roster = roster; }
+    private final java.util.function.LongSupplier pass;
+
+    public CoopPause(CoopRoster roster, java.util.function.LongSupplier pass) {
+        this.roster = roster;
+        this.pass = pass;
+    }
     public boolean paused() { return hold != null; }
     public boolean ending() { return ending; }
     public int missing() { return hold != null && hold.kind() == DISCONNECTED ? hold.seat() : -1; }
 
-    public void sample(int missing, int seat, int edge) {
-        long tick = roster.controls().tick();
+    /** Navigation belongs to this menu. Only its decision crosses the session boundary. */
+    public CoopEvent sample(int missing, int seat, int edge) {
+        long number = pass.getAsLong();
         if (missing >= 0 && missing != missing()) {
-            apply(new CoopEvent(tick, DISCONNECTED, missing));
-            return;
+            return new CoopEvent(number, DISCONNECTED, missing);
         }
         if (missing() >= 0 && missing < 0) {
-            apply(new CoopEvent(tick, PAUSE, hold.seat()));
-            return;
+            return new CoopEvent(number, PAUSE, hold.seat());
         }
-        if (seat < 0 || edge == 0) return;
+        if (seat < 0 || edge == 0) return null;
         if (!paused()) {
-            if ((edge & CoopDevices.START) != 0) apply(new CoopEvent(tick, PAUSE, seat));
-            return;
+            if ((edge & CoopDevices.START) != 0) return new CoopEvent(number, PAUSE, seat);
+            return null;
         }
         if ((edge & CoopDevices.BACK) != 0) {
             option = 0;
             confirm = false;
-            return;
+            return null;
         }
         if ((edge & (CoopDevices.UP | CoopDevices.DOWN)) != 0) {
             option = Math.floorMod(option + ((edge & CoopDevices.UP) != 0 ? -1 : 1), 3);
             if (option == 1 && roster.activeCount() == 1) option = (edge & CoopDevices.UP) != 0 ? 0 : 2;
             confirm = false;
-            return;
+            return null;
         }
-        if ((edge & (CoopDevices.START | CoopDevices.ACCEPT)) == 0) return;
+        if ((edge & (CoopDevices.START | CoopDevices.ACCEPT)) == 0) return null;
         if (option == 0) {
-            if (missing < 0) apply(new CoopEvent(tick, RESUME, seat));
+            if (missing < 0) return new CoopEvent(number, RESUME, seat);
         } else if (!confirm) {
             confirm = true;
         } else if (option == 2) {
-            apply(new CoopEvent(tick, END, seat));
+            return new CoopEvent(number, END, seat);
         } else if (missing >= 0 || seat == hold.seat()) {
-            apply(new CoopEvent(tick, LEAVE, hold.seat()));
+            return new CoopEvent(number, LEAVE, hold.seat());
         }
+        return null;
     }
 
     public void apply(CoopEvent event) {
-        if (event.tick() != roster.controls().tick()) throw new IllegalStateException("Stale co-op event");
+        if (event.pass() != pass.getAsLong()) throw new IllegalStateException("Stale co-op event");
         switch (event.kind()) {
             case PAUSE, DISCONNECTED -> hold = event;
             case RESUME -> hold = null;

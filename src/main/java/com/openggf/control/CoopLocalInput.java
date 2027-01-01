@@ -6,6 +6,8 @@ import com.openggf.game.coop.CoopRoster;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * Physical routing stays with the input host, outside rewind. Once a pad takes
@@ -16,7 +18,11 @@ public final class CoopLocalInput {
     private final CoopRoster roster;
     private final int[] owners;
     private final PlayerInputState[] pads;
-    private CoopInputFrame injected;
+    private boolean injecting;
+    // This clock belongs to the whole play session. Neither level assembly nor rewind resets it.
+    private long pass;
+    private CoopInputFrame previous = CoopInputFrame.NEUTRAL;
+    private CoopInputFrame current = CoopInputFrame.NEUTRAL;
     private boolean assigned;
     private final CoopDevices buttons = new CoopDevices();
     private final com.openggf.game.coop.CoopPause pause;
@@ -29,10 +35,8 @@ public final class CoopLocalInput {
         return local(handler) ? handler.coop.pause : null;
     }
 
-    private int controller(int slot) {
-        if (!assigned) return slot;
-        if (slot == 0) return roster.pilot();
-        return roster.vacant(slot) || slot == roster.pilot() ? -1 : slot;
+    public static long pass(InputHandler handler) {
+        return handler.coop.pass;
     }
 
     public static void sampleMenu(InputHandler handler) {
@@ -45,9 +49,11 @@ public final class CoopLocalInput {
         for (int i = 0; i < owners.length; i++) {
             if (roster.vacant(i)) continue;
             if (missing < 0 && !edges.containsKey(owners[i])) missing = i;
-            if (seat < 0 && edges.getOrDefault(owners[i], 0) != 0) {
+            int pressed = edges.getOrDefault(owners[i], 0);
+            // A direction from an earlier seat must never swallow another player's Start.
+            if (pressed != 0 && (seat < 0 || (pressed & CoopDevices.START) != 0 && (edge & CoopDevices.START) == 0)) {
                 seat = i;
-                edge = edges.get(owners[i]);
+                edge = pressed;
             }
         }
         if (missing >= 0 && missing == pause.missing()) {
@@ -59,7 +65,8 @@ public final class CoopLocalInput {
                 }
             }
         }
-        pause.sample(missing, seat, edge);
+        var event = pause.sample(missing, seat, edge);
+        if (event != null) pause.apply(event);
     }
     private PlayerInputState one = PlayerInputState.neutral(), two = PlayerInputState.neutral();
 
@@ -80,15 +87,13 @@ public final class CoopLocalInput {
     }
 
     PlayerInputState keyboard(int seat) {
-        int source = controller(seat);
-        if (source < 0) return PlayerInputState.neutral();
-        int id = assigned ? owners[source] : seat == 0 ? CoopDevices.KEYS_ONE : seat == 1 ? CoopDevices.KEYS_TWO : UNASSIGNED;
+        int id = assigned ? owners[seat] : seat == 0 ? CoopDevices.KEYS_ONE : seat == 1 ? CoopDevices.KEYS_TWO : UNASSIGNED;
         return id == CoopDevices.KEYS_ONE ? one : id == CoopDevices.KEYS_TWO ? two : PlayerInputState.neutral();
     }
 
     private CoopLocalInput(CoopRoster roster) {
         this.roster = roster;
-        pause = new com.openggf.game.coop.CoopPause(roster);
+        pause = new com.openggf.game.coop.CoopPause(roster, () -> pass);
         owners = new int[roster.seats().size()];
         Arrays.fill(owners, UNASSIGNED);
         pads = new PlayerInputState[owners.length];
@@ -119,8 +124,7 @@ public final class CoopLocalInput {
         for (var device : devices) {
             int id = device.joystickId();
             if (assigned) {
-                int source = controller(slot);
-                if (source >= 0 && device.connected() && owners[source] == id) return device;
+                if (device.connected() && owners[slot] == id) return device;
                 continue;
             }
             if (id == TouchControls.DEVICE_ID) {
@@ -146,42 +150,58 @@ public final class CoopLocalInput {
         return LogicalInputSnapshot.ofPlayers(pads[0], pads[1]);
     }
 
-    /** Headless and remote callers provide the whole row, never a partial update. */
+    /** Empty means the row must wait. An absent local seat instead supplies a neutral sample. */
+    @FunctionalInterface
+    public interface SeatSource {
+        OptionalInt held(int seat);
+    }
+
+    public static Optional<CoopInputFrame> assemble(SeatSource source) {
+        var a = source.held(0);
+        var b = source.held(1);
+        var c = source.held(2);
+        var d = source.held(3);
+        if (a.isEmpty() || b.isEmpty() || c.isEmpty() || d.isEmpty()) return Optional.empty();
+        return Optional.of(new CoopInputFrame(a.getAsInt(), b.getAsInt(), c.getAsInt(), d.getAsInt()));
+    }
+
+    LogicalInputSnapshot devices(OrderedGameplayInput.Sample admission, boolean muted, LogicalInputSnapshot override) {
+        return accept(assemble(slot -> {
+            if (override != null) return OptionalInt.of(switch (slot) {
+                case 0 -> CoopInputFrame.encode(override.player1());
+                case 1 -> CoopInputFrame.encode(override.player2());
+                default -> 0;
+            });
+            if (slot >= pads.length || roster.vacant(slot)) return OptionalInt.of(0);
+            var pad = muted ? PlayerInputState.neutral() : admission == null ? pads[slot] : admission.player(slot);
+            return OptionalInt.of(CoopInputFrame.encode(pad.merge(keyboard(slot))));
+        }).orElseThrow());
+    }
+
+    private LogicalInputSnapshot accept(CoopInputFrame row) {
+        previous = current;
+        current = row;
+        pass++;
+        return LogicalInputSnapshot.ofPlayers(roster.bodyInput(0, row, previous), roster.bodyInput(1, row, previous));
+    }
+
+    /** A recording already contains a complete row. The native pass borrows its logical projection. */
     public static void withFrame(InputHandler handler, CoopInputFrame frame, Runnable step) {
         var host = Objects.requireNonNull(handler.coop, "Co-op is not active");
-        if (host.injected != null) throw new IllegalStateException("Nested co-op input");
-        var previous = host.roster.controls().held();
-        var logical = LogicalInputSnapshot.ofPlayers(frame.input(0, previous), frame.input(1, previous));
-        host.injected = frame;
+        if (host.injecting) throw new IllegalStateException("Nested co-op input");
+        host.injecting = true;
         try {
-            handler.withNativeInput(logical, () -> { step.run(); return null; });
+            handler.withNativeInput(host.accept(Objects.requireNonNull(frame)), () -> { step.run(); return null; });
         } finally {
-            host.injected = null;
+            host.injecting = false;
         }
     }
 
-    @FunctionalInterface
-    public interface SeatSource {
-        int held(int seat);
-    }
-
-    public static CoopInputFrame assemble(SeatSource source) {
-        return new CoopInputFrame(source.held(0), source.held(1), source.held(2), source.held(3));
-    }
-
     public static CoopInputFrame read(InputHandler handler) {
-        if (handler == null) return CoopInputFrame.NEUTRAL;
-        var host = handler.coop;
-        if (host != null && host.injected != null) return assemble(host.injected::held);
-        return assemble(seat -> switch (seat) {
-            case 0 -> CoopInputFrame.encode(handler.logical().player1());
-            case 1 -> CoopInputFrame.encode(handler.logical().player2());
-            default -> handler.extraPadHeld(seat);
-        });
+        return handler == null || handler.coop == null ? CoopInputFrame.NEUTRAL : handler.coop.current;
     }
 
-    int held(int slot, OrderedGameplayInput.Sample admission) {
-        if (slot >= pads.length) return 0;
-        return CoopInputFrame.encode((admission == null ? pads[slot] : admission.player(slot)).merge(keyboard(slot)));
+    public static CoopInputFrame previous(InputHandler handler) {
+        return handler == null || handler.coop == null ? CoopInputFrame.NEUTRAL : handler.coop.previous;
     }
 }

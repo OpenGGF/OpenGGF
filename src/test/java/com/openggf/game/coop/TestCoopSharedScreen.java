@@ -180,6 +180,37 @@ class TestCoopSharedScreen {
         }
     }
 
+    @Test void rewindAcrossTheLeaveBoundaryKeepsTheRetiredBodyOutOfPlay() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.enableLiveRewind();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var roster = CoopRoster.from(GameServices.level().getWorldSession());
+            var input = session.loop().getInputHandler();
+            for (int i = 0; i < 47; i++) step(session, new CoopInputFrame(0, 8, 0, 0));
+            var partner = roster.members().get(1);
+            assertFalse(partner.isHidden());
+            var menu = new CoopPause(roster, () -> CoopLocalInput.pass(input));
+            menu.apply(new CoopEvent(CoopLocalInput.pass(input), CoopEvent.Kind.LEAVE, 1));
+            step(session, CoopInputFrame.NEUTRAL);
+            var target = roster.controls();
+            int x = partner.getCentreX(), y = partner.getCentreY();
+            for (int i = 0; i < 25; i++) step(session, CoopInputFrame.NEUTRAL);
+            session.holdLiveRewind(true);
+            for (int i = 0; i < 25; i++) step(session, CoopInputFrame.NEUTRAL);
+            session.holdLiveRewind(false);
+            assertEquals(target, roster.controls());
+            assertTrue(roster.vacant(1));
+            assertTrue(partner.isHidden());
+            for (int i = 0; i < 10; i++) step(session, new CoopInputFrame(0, 8, 0, 0));
+            assertEquals(x, partner.getCentreX());
+            assertEquals(y, partner.getCentreY());
+            assertTrue(partner.isHidden());
+        }
+    }
+
     static void step(GameplayCaptureSession session, CoopInputFrame frame) {
         CoopLocalInput.withFrame(session.loop().getInputHandler(), frame, session.loop()::step);
     }
@@ -205,7 +236,17 @@ class TestCoopSharedScreen {
                 GameServices.level().skipPendingInitialTitleCardPresentation();
                 loop.step();
             };
+            frame.accept(-1, -1);
+            loop.setGameMode(com.openggf.game.GameMode.TITLE_CARD);
+            frame.accept(-1, null);
+            assertEquals(1, CoopLocalInput.pause(input).missing());
+            assertTrue(loop.isUserPaused());
+            frame.accept(-1, -1);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_START);
+            assertFalse(loop.isUserPaused());
+            loop.setGameMode(com.openggf.game.GameMode.LEVEL);
             for (int i = 0; i < 40; i++) frame.accept(-1, -1);
+            assertEquals(44, CoopLocalInput.pass(input));
             long tick = roster.controls().tick();
             assertTrue(tick > 0);
             frame.accept(-1, GLFW_GAMEPAD_BUTTON_START);

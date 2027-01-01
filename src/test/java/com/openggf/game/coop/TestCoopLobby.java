@@ -168,10 +168,28 @@ class TestCoopLobby {
         CoopLocalInput.bind(input, roster);
         CoopLocalInput.assign(input, lobby.devices());
         var menu = CoopLocalInput.pause(input);
-        assertThrows(IllegalStateException.class, () -> menu.apply(new CoopEvent(1, CoopEvent.Kind.LEAVE, 0)));
-        menu.apply(new CoopEvent(0, CoopEvent.Kind.LEAVE, 0));
+        var rows = java.util.stream.IntStream.range(0, 5)
+                .mapToObj(i -> new CoopInputFrame(4, 8, 0, 0)).toList();
+        assertTrue(CoopLocalInput.assemble(i -> i == 2 ? java.util.OptionalInt.empty()
+                : java.util.OptionalInt.of(0)).isEmpty());
+        for (int i = 0; i < rows.size(); i++) {
+            if (i == 2) {
+                assertThrows(IllegalStateException.class, () -> menu.apply(new CoopEvent(1, CoopEvent.Kind.LEAVE, 0)));
+                menu.apply(new CoopEvent(2, CoopEvent.Kind.LEAVE, 0));
+            }
+            int pilot = i < 2 ? 4 : 8;
+            CoopLocalInput.withFrame(input, rows.get(i), () -> {
+                assertEquals(new CoopInputFrame(4, 8, 0, 0), CoopLocalInput.read(input));
+                assertEquals(pilot, CoopInputFrame.encode(input.logical().player1()));
+                roster.admit(CoopLocalInput.read(input), CoopLocalInput.previous(input));
+                assertEquals(pilot, CoopInputFrame.encode(roster.input(0)));
+                assertEquals(pilot == 4 ? 8 : 0, CoopInputFrame.encode(roster.input(1)));
+            });
+            assertEquals(i + 1, CoopLocalInput.pass(input));
+        }
         play(GLFW_GAMEPAD_BUTTON_DPAD_LEFT, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
-        assertEquals(new CoopInputFrame(8, 0, 0, 0), CoopLocalInput.read(input));
-        assertThrows(IllegalStateException.class, () -> menu.apply(new CoopEvent(0, CoopEvent.Kind.LEAVE, 1)));
+        assertEquals(new CoopInputFrame(0, 8, 0, 0), CoopLocalInput.read(input));
+        assertEquals(8, CoopInputFrame.encode(input.logical().player1()));
+        assertThrows(IllegalStateException.class, () -> menu.apply(new CoopEvent(6, CoopEvent.Kind.LEAVE, 1)));
     }
 }

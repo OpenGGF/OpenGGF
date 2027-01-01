@@ -33,7 +33,7 @@ final class GameLoopPauseInput {
     static boolean holdLocalParty(GameLoop loop) {
         var input = loop.getInputHandler();
         var pause = com.openggf.control.CoopLocalInput.pause(input);
-        if (pause == null || loop.getCurrentGameMode() != GameMode.LEVEL) return false;
+        if (pause == null || loop.getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN) return false;
         boolean held = pause.paused();
         com.openggf.control.CoopLocalInput.sampleMenu(input);
         if (!held && !pause.paused()) return false;

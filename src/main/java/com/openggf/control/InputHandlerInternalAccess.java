@@ -66,6 +66,7 @@ public final class InputHandlerInternalAccess {
         // Recorded gameplay may strip live player presses, while physical text
         // menus retain the original sample until their actual owner acknowledges.
         LogicalInputSnapshot physicalGamepad;
+        LogicalInputSnapshot coopRow;
         GamepadInputManager.LogicalHistory priorGamepad;
         RetainedGameplayInput carry;
         OrderedGameplayInput.Sample admission;

@@ -77,11 +77,6 @@ public class InputHandler {
     private List<Integer> gameplayPadOwners;
     CoopLocalInput coop;
 
-    int extraPadHeld(int slot) {
-        return coop == null || gamepadSuppressed || logicalOverride != null
-                ? 0 : coop.held(slot, admittedPhysicalSample());
-    }
-
     private OrderedGameplayInput.Sample admittedPhysicalSample() {
         return inputPass == null ? null : inputPass.admission;
     }
@@ -875,6 +870,7 @@ public class InputHandler {
 						gamepadInputManager.logicalHistory());
 			}
 			logicalSnapshot = logicalOverride;
+            publishCoopRow();
 			return;
 		}
 		PlayerInputState p1 = keyboardP1.merge(gamepadSnapshot.player1());
@@ -888,7 +884,18 @@ public class InputHandler {
 		if (inputPass != null && inputPass.carry != null) {
 			logicalSnapshot = inputPass.carry.apply(logicalSnapshot);
 		}
+        publishCoopRow();
 	}
+
+    private void publishCoopRow() {
+        if (coop == null || inputPass != null && (inputPass.observationOnly || inputPass.hostControls)) return;
+        if (inputPass == null || inputPass.coopRow == null) {
+            logicalSnapshot = coop.devices(admittedPhysicalSample(), gamepadSuppressed, logicalOverride);
+            if (inputPass != null) inputPass.coopRow = logicalSnapshot;
+        } else {
+            logicalSnapshot = inputPass.coopRow;
+        }
+    }
 
 	private RetainedGameplayInput retainedGameplayInput;
 

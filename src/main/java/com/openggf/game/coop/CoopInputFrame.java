@@ -4,9 +4,9 @@ import com.openggf.control.InputActionMasks;
 import com.openggf.control.PlayerInputState;
 
 /**
- * All held controls for one admitted simulation tick, in fixed seat order.
+ * All held controls for one session pass, in fixed seat order.
  * Bits 0..10 are Up, Down, Left, Right, B, C, A, Start, X, Y, Z.
- * Unused seats are zero. A caller waiting for input must withhold the tick.
+ * Unused seats are zero. A caller waiting for input must withhold the pass.
  */
 public record CoopInputFrame(int p1, int p2, int p3, int p4) {
     public static final CoopInputFrame NEUTRAL = new CoopInputFrame(0, 0, 0, 0);

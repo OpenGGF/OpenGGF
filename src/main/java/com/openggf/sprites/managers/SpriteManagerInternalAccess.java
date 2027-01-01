@@ -21,6 +21,10 @@ public final class SpriteManagerInternalAccess {
         return manager.coopInput();
     }
 
+    public static com.openggf.game.coop.CoopInputFrame previousCoopInput(SpriteManager manager) {
+        return manager.previousCoopInput();
+    }
+
     public static void publishCoopInput(SpriteManager manager) {
         manager.publishCoopInput();
     }

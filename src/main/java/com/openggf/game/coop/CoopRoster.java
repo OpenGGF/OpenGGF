@@ -196,7 +196,18 @@ public final class CoopRoster {
 
     /** Commit one complete row, once per actual tick. Never called for assembly or waiting. */
     public void admit(CoopInputFrame frame) {
-        restoreControls(new Controls(controls.tick() + 1, controls.held(), Objects.requireNonNull(frame)));
+        admit(frame, controls.held());
+    }
+
+    void admit(CoopInputFrame frame, CoopInputFrame previous) {
+        restoreControls(new Controls(controls.tick() + 1, previous, Objects.requireNonNull(frame)));
+    }
+
+    /** Rows are always in seat order, including rows made before a departure. */
+    public PlayerInputState bodyInput(int body, CoopInputFrame frame, CoopInputFrame previous) {
+        int seat = body == 0 ? pilot() : body;
+        if (vacant(seat) || body != 0 && seat == pilot()) return PlayerInputState.neutral();
+        return frame.input(seat, previous);
     }
 
     void resetControls() {
@@ -209,7 +220,7 @@ public final class CoopRoster {
     void restoreControls(Controls restored) {
         controls = restored;
         for (int slot = 0; slot < inputs.length; slot++) {
-            inputs[slot] = controls.held().input(slot, controls.previous());
+            inputs[slot] = bodyInput(slot, controls.held(), controls.previous());
         }
     }
 }

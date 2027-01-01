@@ -64,7 +64,8 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
     @Override public void observeTick(LevelFrameContext context, LogicalInputSnapshot input) {
         // This hook runs after setup/hold admission, before WorldPolicyHistory records
         // the accepted row. Replay restores it and skips observation entirely.
-        roster.admit(SpriteManagerInternalAccess.coopInput(context.spriteManager()));
+        roster.admit(SpriteManagerInternalAccess.coopInput(context.spriteManager()),
+                SpriteManagerInternalAccess.previousCoopInput(context.spriteManager()));
     }
 
     @Override public void beforeNativeTick(LevelFrameContext context, LogicalInputSnapshot input) {

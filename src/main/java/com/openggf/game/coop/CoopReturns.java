@@ -67,6 +67,11 @@ final class CoopReturns implements NativePlayerDeathPass {
 
     State capture() { return new State(List.of(players), wipe, landing.capture()); }
     void restore(State state) {
+        // A non-keyframe replay can cross a menu departure between two native ticks.
+        // Reproduce its native side effects once, just as the local leave action would.
+        for (int slot = 1; slot < players.length; slot++) {
+            if (!retired(slot) && state.players().get(slot).phase() == Phase.LEFT) retire(slot);
+        }
         state.players().toArray(players);
         wipe = state.wipe();
         landing.restore(state.trail());

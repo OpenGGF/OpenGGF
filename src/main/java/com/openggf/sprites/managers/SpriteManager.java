@@ -734,6 +734,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 				? CoopInputFrame.NEUTRAL : CoopLocalInput.read(publishedInputHandler);
 	}
 
+	CoopInputFrame previousCoopInput() {
+		return CoopLocalInput.previous(publishedInputHandler);
+	}
+
 	void publishCoopInput() {
 		var first = coop.input(0);
 		var second = coop.input(1);
