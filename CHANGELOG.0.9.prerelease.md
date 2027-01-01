@@ -25,6 +25,9 @@ and are part of this branch too. Add entries under the matching area heading; se
   in Blue Spheres. If a phone still can't keep up, the scene loses a little
   sharpness, and on the slowest ones it shows 30 pictures a second. The
   counters stay sharp, and a phone that keeps up always shows everything.
+- The **performance panel** (press P) now covers special stages in all three
+  games. It names the display, shows the size it's drawn at and times the
+  graphics chip.
 - **Sonic 2**’s special stage can now move smoothly. Pick **S2 Special Stage
   display** in Settings → Display, or press H during a stage to switch at any
   time. **3D (L)** is as blocky as the original, **3D (M)** is finer and

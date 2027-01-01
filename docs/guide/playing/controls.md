@@ -336,6 +336,11 @@ the driver version reported by OpenGL, followed by the OpenGGF version and your
 operating system, version and architecture. If OpenGGF can't identify the card,
 the report says `Graphics: unknown` and still includes the statistics.
 
+In a special stage the panel also names the display on the screen and the size in
+pixels it's drawn at. `display` is the processor time it takes, and `gpu` the time
+the graphics chip takes for one picture. To find that out, the panel waits for the
+chip once a second, so one picture a second can be a little late.
+
 F12 on its own saves a screenshot as `screenshot_yyyyMMdd_HHmmss.png` in the
 working directory, with or without debug tools. PNG encoding and disk writing run in the background, with at most
 two screenshots in flight. If both slots are busy, the new request is skipped
