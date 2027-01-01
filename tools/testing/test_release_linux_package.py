@@ -9,6 +9,7 @@ import tarfile
 import tempfile
 import textwrap
 import unittest
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,7 +53,7 @@ class LinuxPackageTests(unittest.TestCase):
 
             result = subprocess.run(
                 ["bash", "-e", "-c", textwrap.dedent(script)],
-                cwd=project, env={**os.environ, **env}, capture_output=True, text=True,
+                cwd=project, env={**os.environ, **env, "PLATFORM": "linux"}, capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(executable.read_bytes(), payload)
@@ -81,6 +82,15 @@ class LinuxPackageTests(unittest.TestCase):
                 self.assertEqual(archive.extractfile("OpenGGF/libjvm.so").read(),
                                  b"runtime-loading support fixture")
                 self.assertNotEqual(archive.getmember("OpenGGF/OpenGGF").mode & 0o111, 0)
+
+            subprocess.run(["bash", "-e", "-c", textwrap.dedent(script)], cwd=project,
+                           env={**os.environ, **env, "PLATFORM": "linux-arm64"}, check=True)
+            with zipfile.ZipFile(project / "target/OpenGGF-linux-arm64.zip") as archive:
+                self.assertTrue(required.issubset(archive.namelist()))
+                self.assertNotIn("OpenGGF/config.yaml", archive.namelist())
+                self.assertEqual(archive.read("OpenGGF/config.yaml.example"), example)
+                self.assertEqual(archive.read("OpenGGF/OpenGGF"), payload)
+                self.assertTrue((archive.getinfo("OpenGGF/OpenGGF").external_attr >> 16) & 0o100)
 
 
 if __name__ == "__main__":

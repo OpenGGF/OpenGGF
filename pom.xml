@@ -169,10 +169,19 @@
         <profile>
             <id>lwjgl-natives-linux</id>
             <activation>
-                <os><family>unix</family><name>!Mac OS X</name></os>
+                <os><family>unix</family><name>!Mac OS X</name><arch>!aarch64</arch></os>
             </activation>
             <properties>
                 <lwjgl.natives>natives-linux</lwjgl.natives>
+            </properties>
+        </profile>
+        <profile>
+            <id>lwjgl-natives-linux-arm64</id>
+            <activation>
+                <os><name>Linux</name><arch>aarch64</arch></os>
+            </activation>
+            <properties>
+                <lwjgl.natives>natives-linux-arm64</lwjgl.natives>
             </properties>
         </profile>
         <profile>

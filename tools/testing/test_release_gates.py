@@ -45,7 +45,7 @@ class PublishChecks(unittest.TestCase):
 
     def test_policy_and_test_success_are_mandatory_even_with_all_artifacts(self):
         dependencies = re.search(r'^    needs: \[(.*)]$', PUBLISH, re.M).group(1).split(', ')
-        self.assertEqual({'policy', 'test', 'build', 'build-macos', 'universal-jar'}, set(dependencies))
+        self.assertEqual({'policy', 'test', 'build', 'build-macos', 'build-linux-arm64', 'universal-jar'}, set(dependencies))
         clauses = re.search(r'^    if: (.+)$', PUBLISH, re.M).group(1).split(' && ')
         for clause in ["github.event_name == 'push'", "github.ref == 'refs/heads/master'",
                        'github.event.deleted == false', '!cancelled()',
@@ -55,9 +55,10 @@ class PublishChecks(unittest.TestCase):
         required, optional = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  build-macos:\n', 1)
         optional = optional.split('\n  universal-jar:', 1)[0]
         self.assertEqual(['windows', 'linux'], re.findall(r'^ +platform: (\w+)$', required, re.M))
-        self.assertEqual(['macos'], re.findall(r'^ +platform: (\w+)$', optional, re.M))
+        self.assertEqual(['macos', 'linux-arm64'], re.findall(r'^ +platform: ([\w-]+)$', optional, re.M))
+        self.assertIn('os: ubuntu-24.04-arm', optional)
         self.assertNotIn('continue-on-error:', required)
-        self.assertIn('continue-on-error: true', optional)
+        self.assertEqual(2, optional.count('continue-on-error: true'))
         packaging = WORKFLOW.split('\n  build:\n', 1)[1].split('\n  release:\n', 1)[0]
         uploads = re.split(r'uses: actions/upload-artifact@\w+', packaging)[1:]
         self.assertEqual(4, len(uploads))  # Shared native steps, published kit, the marketplace's mods, universal JAR.
@@ -65,7 +66,7 @@ class PublishChecks(unittest.TestCase):
             self.assertIn('if-no-files-found: error', upload.split('\n      - ', 1)[0])
         self.assertLess(PUBLISH.index('release_artifacts.py'), PUBLISH.index('action-gh-release'))
 
-    def test_no_mac_result_can_stop_the_other_platforms(self):
+    def test_optional_jobs_cannot_stop_the_other_platforms(self):
         """Runs 51751714145 and 52108738875 skipped publication: GitHub had no Mac runner to give.
 
         That job shows as cancelled, but its result in the release condition is 'abandoned' (probe run
@@ -86,6 +87,7 @@ class PublishChecks(unittest.TestCase):
         for mac in ('success', 'failure', 'cancelled', 'abandoned', 'skipped', 'something new'):
             with self.subTest(mac=mac):
                 self.assertTrue(publishes(build_macos=mac))
+                self.assertTrue(publishes(build_linux_arm64=mac))
                 self.assertFalse(publishes(build_macos=mac, cancelled=True))
         for required in ('policy', 'test', 'build', 'universal_jar'):
             for result in ('failure', 'cancelled', 'abandoned', 'skipped'):
@@ -105,6 +107,29 @@ class PublishChecks(unittest.TestCase):
         self.assertIn('MACOS_OUTCOME: ${{ steps.macos.outcome }}', PUBLISH)
         notify = WORKFLOW.split('\n  notify-website:\n', 1)[1]
         self.assertIn("if: ${{ !cancelled() && needs.release.result == 'success' }}", notify)
+
+    def test_arm_package_must_be_from_this_run(self):
+        download = PUBLISH.split('        id: linux-arm64\n', 1)[1].split('\n      - name:', 1)[0]
+        self.assertIn("if: needs.build-linux-arm64.result == 'success' && "
+                      "needs.build-linux-arm64.outputs.artifact-id != ''", download)
+        self.assertIn('artifact-ids: ${{ needs.build-linux-arm64.outputs.artifact-id }}', download)
+        self.assertIn('digest-mismatch: error', download)
+        self.assertIn('continue-on-error: true', download)
+        self.assertIn('LINUX_ARM64_OUTCOME: ${{ steps.linux-arm64.outcome }}', PUBLISH)
+        self.packages()
+        arm = self.root / 'artifacts/openggf-linux-arm64/OpenGGF-linux-arm64.zip'
+        arm.parent.mkdir()
+        settings = self.root / 'src/main/resources' / release_artifacts.SETTINGS
+        for identity in (IDENTITY, IDENTITY.replace(b'dirty=false', b'dirty=true')):
+            with zipfile.ZipFile(arm, 'w') as archive:
+                archive.write(self.root / release_artifacts.NOTICE, 'OpenGGF/' + release_artifacts.NOTICE)
+                archive.writestr('OpenGGF/OpenGGF', native(identity, settings.read_bytes()))
+            self.assertNotIn(arm, self.files())
+            if identity == IDENTITY:
+                self.assertIn(arm, self.files(linux_arm64=True))
+            else:
+                with self.assertRaisesRegex(ValueError, 'for players'):
+                    self.files(linux_arm64=True)
 
     def test_tag_check_accepts_only_a_confirmed_no_match(self):
         block = PUBLISH.split('      - name: Check release tag ', 1)[1].split('      - name:', 1)[0]
@@ -332,8 +357,8 @@ class PublishChecks(unittest.TestCase):
         self.assertIn(f"MAX_PACKAGE_BYTES = {offline.LIMITS['packages'] >> 20}L * 1024 * 1024;", java)
         self.assertIn(f"MAX_COVER_BYTES = {offline.LIMITS['previews'] >> 10} * 1024;", shelf)
 
-    def files(self, macos=False):
-        return release_artifacts.release_files(self.root, macos, '0.8.123', 'f' * 40)
+    def files(self, macos=False, linux_arm64=False):
+        return release_artifacts.release_files(self.root, macos, '0.8.123', 'f' * 40, linux_arm64=linux_arm64)
 
     def test_missing_macos_is_optional_but_other_archives_are_required(self):
         self.packages()

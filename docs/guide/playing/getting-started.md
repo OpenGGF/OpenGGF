@@ -38,7 +38,12 @@ already have OpenGGF, read [updating](#update-openggf) first.
 
 ### Linux
 
-Download `OpenGGF-linux.tar.gz`, then run these in the folder you saved it to:
+On 64-bit ARM Linux (`uname -m` prints `aarch64`), look for
+`OpenGGF-linux-arm64.zip` on the 0.9 release. Run `unzip OpenGGF-linux-arm64.zip`,
+then `cd OpenGGF` and `./OpenGGF`. If the ZIP is missing, use the
+[universal JAR](#universal-jar) with an ARM64 Java 25 runtime.
+
+On Intel or AMD, download `OpenGGF-linux.tar.gz` and run
 
 ```bash
 tar -xzf OpenGGF-linux.tar.gz
