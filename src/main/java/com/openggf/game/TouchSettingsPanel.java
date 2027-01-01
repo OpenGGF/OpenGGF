@@ -1,178 +1,251 @@
 package com.openggf.game;
 
+import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
-import com.openggf.graphics.PixelFont;
-import com.openggf.i18n.UiMessages;
+import com.openggf.control.TouchControlContext;
+import com.openggf.control.TouchControls;
+import com.openggf.control.TouchControls.Disc;
+import com.openggf.control.TouchControls.Layout;
+import com.openggf.control.TouchLayout.Screen;
+import com.openggf.control.TouchStageControls;
+import com.openggf.graphics.OrthoMatrix;
+import com.openggf.graphics.PixelFontTextRenderer;
+import com.openggf.platform.HostWindow.TouchAction;
 import com.openggf.platform.PlatformHost;
 import com.openggf.platform.TouchPreferences;
-import com.openggf.platform.TouchPreferences.Control;
+import com.openggf.platform.TouchProfile;
+import com.openggf.platform.TouchProfile.Button;
+import com.openggf.platform.TouchProfile.Look;
+import com.openggf.platform.TouchProfile.Preset;
 
-import java.util.Map;
+import java.util.ArrayDeque;
 
-/** Touch preferences page in the engine Settings screen. Changes are staged until Save. */
-final class TouchSettingsPanel {
-    private static final Control[] CONTROLS = Control.values();
-    private static final int SIZE = CONTROLS.length, OPACITY = SIZE + 1, VIBRATION = SIZE + 2;
-    private static final int CANCEL = VIBRATION + 1, SWAP = CANCEL + 1, SAVE = CANCEL + 2;
-    private static final int MARGIN = 12, GAP = 6;
-    private static final int TOP = 35, PITCH = 27, ROW_HEIGHT = 23;
-    private static final int OPTIONS_Y = 144, OPTIONS_H = 36;
-    private static final int BUTTON_Y = 186, BUTTON_H = 22;
+import static com.openggf.control.TouchControlContext.*;
+import static com.openggf.game.TouchSettingsPanel.Action.*;
+import static com.openggf.platform.TouchProfile.Button.*;
 
+/** Full-surface touch editor shared by the shelf and paused Settings. No preview input reaches the game. */
+public final class TouchSettingsPanel {
+    enum Action {
+        MODE, HIDE, TRY, MOVE, STYLE, PRESETS, PREVIOUS, NEXT, SMALLER, BIGGER,
+        LEFT, UP, DOWN, RIGHT, RESET, RESET_ALL, PAD, LOOK, OPACITY, VIBRATION,
+        ORIGINAL, MIRROR, MOBILE, LARGE, CANCEL, UNDO, DONE
+    }
+
+    private static final Button[] BUTTONS = Button.values();
+    private static final TouchControlContext[] MODES = {GAMEPLAY, SIX_BUTTON_GAMEPLAY, DEBUG_GAMEPLAY};
+    private final TouchControls preview = new TouchControls(GamepadStateSource.noop());
+    private final TouchControlsRenderer renderer = new TouchControlsRenderer();
+    private final TouchEditorTools tools = new TouchEditorTools();
+    private final float[] projection = new float[16];
     private final PlatformHost host;
+    private final ArrayDeque<TouchPreferences> undo = new ArrayDeque<>();
     private TouchPreferences draft;
-    private boolean error;
-    private int row;
+    private Screen screen;
+    private Layout layout;
+    private TouchControlContext mode = GAMEPLAY;
+    private Button selected = MOVEMENT;
+    private Action tab = MOVE;
+    private Action focus = MOVE;
+    private Action pressed;
+    private int owner = -1, pausePointer = -1;
+    private double startX, startY;
+    private Disc origin;
+    private TouchPreferences beforeDrag;
+    private boolean hidden, trying, close, overlap, error;
 
     TouchSettingsPanel(PlatformHost host) {
         this.host = host;
         draft = host.touchPreferences();
     }
 
-    private static int sideWidth(int width) { return (width - 2 * MARGIN) / 4; }
-    private static int columnWidth(int width) { return (width - 2 * MARGIN - 2 * GAP) / 3; }
-    private static int columnX(int width, int column) {
-        return MARGIN + column * (columnWidth(width) + GAP);
+    public void surface(Screen next) {
+        if (next.equals(screen)) return;
+        cancelContacts();
+        screen = next;
+        refit();
     }
 
-    boolean update(InputHandler input, MenuInput.Pointer pointer, int width) {
-        if (MenuInput.back(input) || pointer.rightPressed()) return true;
-        if (pointer.leftPressed()) return tap(pointer, width);
-        if (MenuInput.up(input)) row = Math.max(0, row - 1);
-        if (MenuInput.down(input)) row = Math.min(SAVE, row + 1);
-        if (MenuInput.accept(input)) return activate(0);
-        int direction = MenuInput.left(input) ? -1 : MenuInput.right(input) ? 1 : 0;
-        if (direction != 0) {
-            if (row >= CANCEL) row = Math.clamp(row + direction, CANCEL, SAVE);
-            else return activate(direction);
-        }
-        return false;
-    }
-
-    private boolean tap(MenuInput.Pointer pointer, int width) {
-        for (int i = 0; i < CONTROLS.length; i++) {
-            if (!pointer.over(MARGIN, TOP + i * PITCH, width - 2 * MARGIN, ROW_HEIGHT)) continue;
-            row = i;
-            if (pointer.x() < MARGIN + sideWidth(width)) return activate(-1);
-            if (pointer.x() >= width - MARGIN - sideWidth(width)) return activate(1);
-            return false;
-        }
-        for (int i = 0; i < 3; i++) {
-            int x = columnX(width, i), w = columnWidth(width);
-            if (pointer.over(x, OPTIONS_Y, w, OPTIONS_H)) {
-                row = SIZE + i;
-                return activate(pointer.x() < x + w / 2 ? -1 : 1);
-            }
-            if (pointer.over(x, BUTTON_Y, w, BUTTON_H)) {
-                row = CANCEL + i;
-                return activate(0);
+    private void refit() {
+        layout = screen.fit(mode, true, draft);
+        if (layout == null) return;
+        preview.context(mode);
+        if (!present(layout.button(selected))) selected = MOVEMENT;
+        overlap = layout.overlaps();
+        if (!draft.profile().equals(TouchProfile.AUTO)) {
+            for (var other : MODES) {
+                if (mode != other && screen.fit(other, true, draft).overlaps()) overlap = true;
             }
         }
-        return false;
+        tools.arrange(screen, layout, tab, trying, hidden);
     }
 
-    private boolean activate(int direction) {
-        if (row == CANCEL) return true;
-        if (row == SAVE) return save();
-        int step = direction == 0 ? 1 : direction;
-        if (row < CONTROLS.length) {
-            Control control = CONTROLS[row];
-            draft = draft.withSide(control, direction == 0 ? !draft.onRight(control) : direction > 0);
-        } else if (row == SIZE) draft = draft.stepSize(step);
-        else if (row == OPACITY) draft = draft.stepOpacity(step);
-        else if (row == VIBRATION) draft = draft.toggleVibration();
-        else if (row == SWAP) draft = draft.swapSides();
-        MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
-        return false;
+    private static boolean present(Disc disc) {
+        return disc != null && disc.radius() > 0;
     }
 
-    private boolean save() {
-        if (host.saveTouchPreferences(draft)) {
-            MenuFeedback.emit(MenuFeedback.Cue.CONFIRM);
-            return true;
+    public void cancelContacts() {
+        if (beforeDrag != null) {
+            draft = beforeDrag;
+            beforeDrag = null;
+            refit();
         }
-        error = true;
-        MenuFeedback.emit(MenuFeedback.Cue.ERROR);
-        return false;
+        origin = null;
+        pressed = null;
+        owner = pausePointer = -1;
+        preview.cancel();
     }
 
-    void render(PixelFont font, int width) {
-        font.beginMegaBatch();
+    public void touch(int pointer, TouchAction action, double x, double y) {
+        if (action == TouchAction.CANCEL) { cancelContacts(); return; }
+        if (layout == null || close) return;
+        if (action == TouchAction.DOWN) {
+            Action hit = tools.hit(x, y);
+            if (owner < 0 && hit != null) {
+                owner = pointer;
+                pressed = hit;
+                return;
+            }
+        }
+        if (trying && pointer != owner) {
+            if (action == TouchAction.DOWN && layout.secondaryAt(x, y) && pausePointer < 0) pausePointer = pointer;
+            if (pointer == pausePointer) {
+                preview.secondaryPressed(action != TouchAction.UP && layout.secondaryAt(x, y));
+                if (action == TouchAction.UP) pausePointer = -1;
+            } else {
+                preview.touch(pointer, action, layout, x, y, mode.floating());
+            }
+            return;
+        }
+        if (action == TouchAction.DOWN && owner < 0) {
+            if (!hidden && tools.inside(x, y)) return;
+            Button nearest = null;
+            double distance = Double.MAX_VALUE;
+            for (Button button : BUTTONS) {
+                Disc d = layout.button(button);
+                if (!present(d)) continue;
+                double delta = Math.hypot(x - d.x(), y - d.y());
+                if (delta <= d.radius() + layout.hitPadding() && delta < distance) {
+                    distance = delta;
+                    nearest = button;
+                }
+            }
+            if (nearest == null) return;
+            selected = nearest;
+            owner = pointer;
+            origin = layout.button(selected);
+            startX = x;
+            startY = y;
+            tab = MOVE;
+            focus = hidden ? HIDE : MOVE;
+            tools.arrange(screen, layout, tab, trying, hidden);
+        }
+        if (pointer != owner) return;
+        if (origin != null && (beforeDrag != null || Math.hypot(x - startX, y - startY) > screen.mm())) {
+            if (beforeDrag == null) beforeDrag = draft;
+            place(origin.x() + x - startX, origin.y() + y - startY, screen.percent(selected, origin));
+            refit();
+        }
+        if (action == TouchAction.UP) {
+            Action click = pressed;
+            if (beforeDrag != null) remember(beforeDrag);
+            owner = -1;
+            beforeDrag = null;
+            origin = null;
+            pressed = null;
+            if (click != null && tools.hit(x, y) == click) activate(click);
+        }
+    }
+
+    boolean update(InputHandler input, MenuInput.Pointer pointer) {
+        if (close) return true;
+        if (MenuInput.back(input) || pointer.rightPressed()) {
+            cancelContacts();
+            if (trying) activate(TRY);
+            else if (hidden) activate(HIDE);
+            else return true;
+        } else if (layout != null && owner < 0) {
+            if (MenuInput.accept(input)) activate(focus);
+            else if (MenuInput.left(input)) focus = tools.navigate(focus, -1, 0);
+            else if (MenuInput.right(input)) focus = tools.navigate(focus, 1, 0);
+            else if (MenuInput.up(input)) focus = tools.navigate(focus, 0, -1);
+            else if (MenuInput.down(input)) focus = tools.navigate(focus, 0, 1);
+        }
+        return close;
+    }
+
+    private void remember(TouchPreferences old) {
+        if (old.equals(draft)) return;
+        if (undo.size() == 64) undo.removeLast();
+        undo.push(old);
+    }
+
+    private void place(double x, double y, int size) {
+        var placement = screen.anchor(selected, x, y, size);
+        draft = draft.withProfile(draft.profile().place(selected, placement));
+    }
+
+    void activate(Action action) {
+        var old = draft;
+        var profile = draft.profile();
+        var d = layout.button(selected);
+        focus = action;
+        error = false;
+        switch (action) {
+            case MODE -> mode = mode == GAMEPLAY ? SIX_BUTTON_GAMEPLAY : mode == SIX_BUTTON_GAMEPLAY ? DEBUG_GAMEPLAY : GAMEPLAY;
+            case HIDE -> hidden = !hidden;
+            case TRY -> {
+                cancelContacts();
+                trying = !trying;
+            }
+            case MOVE, STYLE, PRESETS -> tab = action;
+            case NEXT, PREVIOUS -> {
+                int step = action == NEXT ? 1 : -1;
+                do {
+                    selected = BUTTONS[Math.floorMod(selected.ordinal() + step, BUTTONS.length)];
+                } while (!present(layout.button(selected)));
+            }
+            case SMALLER, BIGGER -> {
+                int size = screen.percent(selected, d);
+                place(d.x(), d.y(), size + (action == BIGGER ? 10 : -10));
+                if (screen.fit(mode, true, draft).button(selected).radius() == d.radius()) draft = old;
+            }
+            case LEFT, RIGHT, UP, DOWN -> place(d.x() + (action == LEFT ? -3 : action == RIGHT ? 3 : 0),
+                    d.y() + (action == UP ? -3 : action == DOWN ? 3 : 0), screen.percent(selected, d));
+            case RESET -> draft = draft.withProfile(profile.place(selected, null));
+            case RESET_ALL -> draft = TouchPreferences.DEFAULT;
+            case PAD -> draft = draft.withProfile(new TouchProfile(!profile.fixed(), profile.look(), profile.positions()));
+            case LOOK -> draft = draft.withProfile(new TouchProfile(profile.fixed(),
+                    Look.values()[(profile.look().ordinal() + 1) % Look.values().length], profile.positions()));
+            case OPACITY -> draft = draft.nextOpacity();
+            case VIBRATION -> draft = draft.toggleVibration();
+            case ORIGINAL, MIRROR, MOBILE, LARGE -> draft = draft.preset(Preset.valueOf(action.name()));
+            case CANCEL -> close = true;
+            case UNDO -> { if (!undo.isEmpty()) draft = undo.pop(); }
+            case DONE -> {
+                close = host.saveTouchPreferences(draft);
+                error = !close;
+                MenuFeedback.emit(close ? MenuFeedback.Cue.CONFIRM : MenuFeedback.Cue.ERROR);
+            }
+        }
+        if (action != UNDO) remember(old);
+        refit();
+    }
+
+    public void render(PixelFontTextRenderer text) {
+        if (layout == null) return;
+        var previous = text.swapProjectionMatrix(OrthoMatrix.ortho2D(projection, 0, layout.width(), 224 - layout.height(), 224));
+        var font = text.font();
         try {
-            MenuChrome.background(font, width);
-            MenuChrome.header(font, width, UiMessages.text("settings.touch.title"), null);
-            for (int i = 0; i < CONTROLS.length; i++) renderControl(font, width, i);
-            renderOption(font, width, SIZE, UiMessages.text("settings.touch.size.label"));
-            renderOption(font, width, OPACITY, UiMessages.text("settings.touch.opacity.label"));
-            renderOption(font, width, VIBRATION, UiMessages.text("settings.touch.vibration.label"));
-            renderButton(font, width, CANCEL, UiMessages.text("settings.touch.cancel"));
-            renderButton(font, width, SWAP, UiMessages.text("settings.touch.swap"));
-            renderButton(font, width, SAVE, UiMessages.text("settings.touch.save"));
-            if (error) centered(font, UiMessages.text("settings.touch.save_error"), width / 2, 210,
-                    14, width - 2 * MARGIN, MenuChrome.AMBER);
+            TouchPreviewScene.draw(font, (int) Math.ceil(layout.width()), (int) Math.ceil(layout.height()));
+            renderer.draw(layout, preview.appearance(layout), text, mode, TouchStageControls.Directions.ALL,
+                    draft.opacity() / 100f);
+            preview.acknowledge();
+            tools.draw(font, draft, mode, selected, tab, pressed == null ? focus : pressed,
+                    beforeDrag != null, !undo.isEmpty(), overlap, error);
         } finally {
-            font.endMegaBatch();
+            text.swapProjectionMatrix(previous);
         }
-    }
-
-    private void renderControl(PixelFont font, int width, int index) {
-        Control control = CONTROLS[index];
-        String label = switch (control) {
-            case MOVEMENT -> UiMessages.text("settings.touch.movement");
-            case JUMP -> UiMessages.text("settings.touch.jump");
-            case PAUSE -> UiMessages.text("settings.touch.pause");
-            case REWIND -> UiMessages.text("settings.touch.rewind");
-        };
-        int y = TOP + index * PITCH;
-        int w = sideWidth(width);
-        panel(font, index, MARGIN, y, width - 2 * MARGIN, ROW_HEIGHT);
-        centered(font, label, width / 2, y, ROW_HEIGHT, width - 2 * (MARGIN + w + 4), MenuChrome.WHITE);
-        boolean right = draft.onRight(control);
-        renderSide(font, MARGIN, y, w, UiMessages.text("settings.button.left"), !right);
-        renderSide(font, width - MARGIN - w, y, w, UiMessages.text("settings.button.right"), right);
-    }
-
-    private static void renderSide(PixelFont font, int x, int y, int w, String name, boolean selected) {
-        if (selected) {
-            MenuChrome.fill(font, x + 2, y + 2, w - 4, ROW_HEIGHT - 4, MenuChrome.GOLD);
-            MenuChrome.icon(font, MenuChrome.Icon.CHECK, x + 6, y + (ROW_HEIGHT - MenuChrome.ICON_SIZE) / 2,
-                    MenuChrome.GOLD_INK);
-        } else {
-            MenuChrome.outline(font, x + 2, y + 2, w - 4, ROW_HEIGHT - 4, MenuChrome.EDGE, 1f, 1);
-        }
-        centered(font, name, x + w / 2 + 4, y, ROW_HEIGHT, w - 24, selected ? MenuChrome.GOLD_INK : MenuChrome.CYAN);
-    }
-
-    private void renderOption(PixelFont font, int width, int index, String label) {
-        int x = columnX(width, index - SIZE), w = columnWidth(width), center = x + w / 2;
-        panel(font, index, x, OPTIONS_Y, w, OPTIONS_H);
-        centered(font, label, center, OPTIONS_Y + 2, 16, w - 6, MenuChrome.TEXT);
-        int y = OPTIONS_Y + 18;
-        if (index == VIBRATION) {
-            MenuChrome.toggle(font, center - MenuChrome.TOGGLE_W / 2, y + 4, draft.vibration(), true);
-        } else {
-            MenuChrome.icon(font, MenuChrome.Icon.LEFT, x + 8, y + 4, MenuChrome.CYAN);
-            MenuChrome.icon(font, MenuChrome.Icon.RIGHT, x + w - 15, y + 4, MenuChrome.CYAN);
-            String value = Integer.toString(index == SIZE ? draft.size() : draft.opacity());
-            centered(font, UiMessages.text("settings.touch.percent", Map.of("value", value)), center,
-                    y, 16, w - 34, MenuChrome.GOLD);
-        }
-    }
-
-    private void panel(PixelFont font, int index, int x, int y, int w, int h) {
-        if (row == index) MenuChrome.focus(font, x, y, w, h, 0);
-        else MenuChrome.panel(font, x, y, w, h);
-    }
-
-    private void renderButton(PixelFont font, int width, int index, String label) {
-        MenuChrome.button(font, columnX(width, index - CANCEL), BUTTON_Y, columnWidth(width), BUTTON_H,
-                label, row == index, index == SAVE, 0);
-    }
-
-    private static void centered(PixelFont font, String label, int center, int y, int height, int room, float[] colour) {
-        String text = MenuChrome.fitCompact(label, room);
-        MenuChrome.compact(font, text, center - MenuChrome.compactWidth(text) / 2,
-                MenuStyle.contentY(y, height, MenuChrome.compactLineHeight()) + MenuChrome.compactMetrics().above(), colour);
     }
 }

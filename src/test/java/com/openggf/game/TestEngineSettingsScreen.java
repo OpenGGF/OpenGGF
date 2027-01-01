@@ -8,6 +8,7 @@ import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.MenuInput;
+import com.openggf.control.TouchLayout;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.graphics.PixelFont;
 import com.openggf.platform.HostCapabilities;
@@ -15,6 +16,8 @@ import com.openggf.platform.HostWindow;
 import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.StorageLocations;
+import com.openggf.platform.TouchPreferences;
+import com.openggf.platform.TouchProfile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -1173,6 +1176,37 @@ class TestEngineSettingsScreen {
         assertEquals(first, f.screen.selectedForTest(), "the wheel stops at the first row");
         f.press(GLFW_KEY_DOWN, 2);
         assertEquals(third, f.screen.selectedForTest(), "the wheel left keyboard focus in the list");
+    }
+
+    @Test
+    void controllerCanOpenTouchSettingsAndSaveAPreset() {
+        var host = mock(PlatformHost.class);
+        when(host.capabilities()).thenReturn(new HostCapabilities(true, true, true, true, true, true, true));
+        when(host.touchPreferences()).thenReturn(TouchPreferences.DEFAULT);
+        when(host.saveTouchPreferences(any())).thenReturn(true);
+        PlatformRuntime.install(host);
+        try {
+            Fixture f = new Fixture();
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_UP); // tab strip
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_UP); // Touch controls
+            f.padPress(GLFW_GAMEPAD_BUTTON_A);
+            assertNotNull(f.screen.touchEditor());
+            f.screen.touchEditor().surface(new TouchLayout.Screen(
+                    1600, 720, 157, 1285, 720, HostWindow.Insets.NONE, 270 / 25.4));
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+            f.padPress(GLFW_GAMEPAD_BUTTON_A); // Presets
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            f.padPress(GLFW_GAMEPAD_BUTTON_A); // Large controls
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+            f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+            f.padPress(GLFW_GAMEPAD_BUTTON_A); // Done
+            verify(host).saveTouchPreferences(TouchPreferences.DEFAULT.preset(TouchProfile.Preset.LARGE));
+            assertNull(f.screen.touchEditor());
+        } finally {
+            PlatformRuntime.clear();
+        }
     }
 
     @Test

@@ -1,95 +1,185 @@
 package com.openggf.game;
 
+import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
-import com.openggf.platform.TouchPreferences;
-import com.openggf.platform.TouchPreferences.Control;
+import com.openggf.control.TouchControls;
+import com.openggf.control.TouchLayout.Screen;
+import com.openggf.platform.HostWindow.Insets;
 import com.openggf.platform.PlatformHost;
+import com.openggf.platform.TouchPreferences;
+import com.openggf.platform.TouchProfile;
+import com.openggf.platform.TouchProfile.Button;
+import com.openggf.platform.TouchProfile.Placement;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 import java.util.Set;
 
+import static com.openggf.control.TouchControlContext.*;
+import static com.openggf.game.TouchSettingsPanel.Action.*;
+import com.openggf.platform.HostWindow.TouchAction;
+import static com.openggf.platform.TouchPreferences.DEFAULT;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class TestTouchSettingsPanel {
+    private static final Screen PHONE = new Screen(2400, 1080, 236, 1928, 1080,
+            new Insets(92, 0, 44, 48), 420 / 25.4);
+
     @Test
-    void swapSidesAndOtherEditsOnlyTakeEffectOnSave() {
+    void upgradesBothKindsOfHandednessAndRoundTripsIndividualSettings() {
+        assertEquals(new TouchPreferences(125, 60, true, false),
+                TouchPreferences.restore(125, 60, false, true, null, null));
+        var allLeft = TouchPreferences.restore(75, 80, false, true, Set.of(), Set.of("X,bad,0,50"));
+        assertTrue(allLeft.rightControls().isEmpty());
+        assertEquals(Set.of(TouchPreferences.Control.values()), allLeft.swapSides().rightControls());
+        var profile = TouchProfile.preset(TouchProfile.Preset.MOBILE)
+                .place(Button.Z, new Placement(1532, 3378, 180));
+        assertEquals(allLeft.withProfile(profile), TouchPreferences.restore(75, 80, false, false, Set.of(), profile.encode()));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"2400,1080,420", "1600,720,270", "1340,800,170", "1840,2208,372"})
+    void customSizesGrowPastTheGutterAndAnchorsSurviveSurfaceChanges(int w, int h, int dpi) {
+        var screen = new Screen(w, h, 0, w, Math.min(h, w * 224 / 320), new Insets(60, 25, 48, 52), dpi / 25.4);
+        var original = screen.fit(GAMEPLAY, true, DEFAULT);
+        var large = screen.fit(GAMEPLAY, true, DEFAULT.preset(TouchProfile.Preset.LARGE));
+        assertTrue(large.pad().radius() > original.pad().radius());
+        assertTrue(large.jump().radius() > original.jump().radius());
+        for (Button button : Button.values()) {
+            var context = button == Button.JUMP ? GAMEPLAY : SIX_BUTTON_GAMEPLAY;
+            for (int size : new int[]{1, 300}) {
+                var settings = DEFAULT.withProfile(TouchProfile.AUTO.place(button, new Placement(10000, 0, size)));
+                var disc = screen.fit(context, true, settings).button(button);
+                assertEquals(screen.right(), disc.x() + disc.radius());
+                assertEquals(screen.top(), disc.y() - disc.radius());
+                assertTrue(disc.x() - disc.radius() >= screen.left());
+                assertTrue(disc.y() + disc.radius() <= screen.bottom());
+                assertTrue(disc.radius() >= screen.mm() * 4);
+            }
+        }
+    }
+
+    @Test
+    void fixedPadKeepsWideDownAndOwnsTheDragUntilRelease() {
+        var touch = new TouchControls(GamepadStateSource.noop());
+        touch.context(GAMEPLAY);
+        var layout = PHONE.fit(GAMEPLAY, true, DEFAULT.preset(TouchProfile.Preset.MOBILE));
+        var p = layout.pad();
+        touch.touch(1, TouchAction.DOWN, layout, p.x() + p.radius() * .38, p.y() + p.radius() * .7, true);
+        assertTrue(touch.appearance(layout).down());
+        assertFalse(touch.appearance(layout).right());
+        assertNull(touch.appearance(layout).thumb());
+        touch.touch(1, TouchAction.MOVE, layout, layout.jump().x(), layout.jump().y(), true);
+        assertTrue(touch.appearance(layout).right());
+        assertFalse(touch.appearance(layout).jump());
+        touch.touch(2, TouchAction.DOWN, layout, layout.jump().x(), layout.jump().y(), true);
+        assertTrue(touch.appearance(layout).jump());
+        touch.cancel();
+        assertFalse(touch.appearance(layout).jump());
+        assertFalse(touch.appearance(layout).steering());
+    }
+
+    @Test
+    void draggingIsOneUndoAndChangesOnlyTheSelectedControl() {
         var host = mock(PlatformHost.class);
-        when(host.touchPreferences()).thenReturn(TouchPreferences.DEFAULT);
+        when(host.touchPreferences()).thenReturn(DEFAULT);
         when(host.saveTouchPreferences(any())).thenReturn(true);
         var panel = new TouchSettingsPanel(host);
-        var input = new InputHandler();
-        assertFalse(panel.update(input, tap(160, 196), 320)); // swap sides
-        assertFalse(panel.update(input, tap(90, 166), 320));  // size up
-        assertFalse(panel.update(input, tap(190, 166), 320)); // opacity up
-        assertFalse(panel.update(input, tap(260, 166), 320)); // vibration
+        panel.surface(PHONE);
+        var original = PHONE.fit(GAMEPLAY, true, DEFAULT);
+        var pad = original.pad();
+        panel.touch(0, TouchAction.DOWN, pad.x(), pad.y());
+        panel.touch(0, TouchAction.MOVE, 190, 130);
+        panel.touch(0, TouchAction.UP, 210, 120);
+        panel.activate(BIGGER);
+        panel.activate(UNDO);
+        panel.activate(TRY);
+        panel.touch(1, TouchAction.DOWN, 210, 120);
+        panel.activate(TRY);
         verify(host, never()).saveTouchPreferences(any());
-        assertTrue(panel.update(input, tap(260, 196), 320));
+        panel.activate(DONE);
         var saved = ArgumentCaptor.forClass(TouchPreferences.class);
         verify(host).saveTouchPreferences(saved.capture());
-        assertEquals(new TouchPreferences(125, 40, true, false), saved.getValue());
+        var actual = PHONE.fit(GAMEPLAY, true, saved.getValue());
+        assertEquals(new TouchControls.Disc(210, 120, pad.radius()), actual.pad());
+        assertEquals(original.jump(), actual.jump());
+        assertEquals(original.pause(), actual.pause());
     }
 
     @Test
-    void eachSideButtonSetsOnlyItsOwnControlAndRepeatedTapsAreStable() {
+    void cancelledDragRollsBackAndPauseKeepsItsTargetEvenAfterAnOverlap() {
         var host = mock(PlatformHost.class);
-        when(host.touchPreferences()).thenReturn(TouchPreferences.DEFAULT);
-        when(host.saveTouchPreferences(any())).thenReturn(true);
+        when(host.touchPreferences()).thenReturn(DEFAULT);
         var panel = new TouchSettingsPanel(host);
-        var input = new InputHandler();
-        panel.update(input, tap(330, 46), 400); // movement right
-        panel.update(input, tap(330, 46), 400);
-        panel.update(input, tap(55, 100), 400); // pause left
-        panel.update(input, tap(330, 127), 400); // rewind right
-        assertTrue(panel.update(input, tap(320, 196), 400));
-        verify(host).saveTouchPreferences(new TouchPreferences(100, 100,
-                Set.of(Control.MOVEMENT, Control.JUMP, Control.REWIND), true));
-    }
+        panel.surface(PHONE);
+        var original = PHONE.fit(GAMEPLAY, true, DEFAULT);
+        var jump = original.jump();
+        var pause = original.pause();
+        panel.touch(0, TouchAction.DOWN, jump.x(), jump.y());
+        panel.touch(0, TouchAction.MOVE, 222, 140);
+        panel.surface(new Screen(1340, 800, 42, 1256, 800, Insets.NONE, 6.7));
+        panel.touch(0, TouchAction.UP, 222, 140);
+        panel.surface(PHONE);
+        panel.activate(DONE);
+        verify(host).saveTouchPreferences(DEFAULT);
 
-    @Test
-    void allLeftIsAValidLayoutAndCanBeSwappedToAllRight() {
-        var host = mock(PlatformHost.class);
-        when(host.touchPreferences()).thenReturn(TouchPreferences.DEFAULT);
-        when(host.saveTouchPreferences(any())).thenReturn(true);
-        var panel = new TouchSettingsPanel(host);
-        var input = new InputHandler();
-        panel.update(input, tap(44, 74), 320); // jump left
-        panel.update(input, tap(44, 100), 320); // pause left
-        assertTrue(panel.update(input, tap(260, 196), 320));
+        panel.touch(0, TouchAction.DOWN, jump.x(), jump.y());
+        panel.touch(0, TouchAction.UP, pause.x(), pause.y());
         var saved = ArgumentCaptor.forClass(TouchPreferences.class);
-        verify(host).saveTouchPreferences(saved.capture());
-        assertTrue(saved.getValue().rightControls().isEmpty());
-        assertEquals(Set.of(Control.values()), saved.getValue().swapSides().rightControls());
+        panel.activate(DONE);
+        verify(host, times(2)).saveTouchPreferences(saved.capture());
+        var moved = PHONE.fit(GAMEPLAY, true, saved.getValue());
+        assertTrue(moved.overlaps());
+        assertTrue(moved.secondaryAt(pause.x(), pause.y()));
+        assertEquals(pause, moved.pause());
+        assertNotEquals(jump, moved.jump());
+        assertFalse(moved.inPadZone(pause.x(), pause.y()));
     }
 
     @Test
-    void tappingTheLeftArrowStepsBackwardsForSizeAndOpacity() {
-        var host = mock(PlatformHost.class);
-        when(host.touchPreferences()).thenReturn(TouchPreferences.DEFAULT);
-        when(host.saveTouchPreferences(any())).thenReturn(true);
-        var panel = new TouchSettingsPanel(host);
-        var input = new InputHandler();
-        panel.update(input, tap(23, 166), 320);
-        panel.update(input, tap(123, 166), 320);
-        assertTrue(panel.update(input, tap(260, 196), 320));
-        verify(host).saveTouchPreferences(new TouchPreferences(75, 80, false, true));
+    void editedExtraButtonsSendDistinctActionsAndDoNotReplaceMenuButtons() {
+        var profile = TouchProfile.AUTO
+                .place(Button.X, new Placement(3000, 4000, 135))
+                .place(Button.Y, new Placement(5000, 4000, 125))
+                .place(Button.Z, new Placement(7000, 4000, 110));
+        var settings = DEFAULT.withProfile(profile);
+        var layout = PHONE.fit(SIX_BUTTON_GAMEPLAY, true, settings);
+        var touch = new TouchControls(GamepadStateSource.noop());
+        touch.context(SIX_BUTTON_GAMEPLAY);
+        for (var b : new Button[]{Button.X, Button.Y, Button.Z}) {
+            var target = layout.button(b);
+            touch.touch(b.ordinal(), TouchAction.DOWN, layout, target.x(), target.y(), true);
+        }
+        var pressed = touch.appearance(layout);
+        assertTrue(pressed.x() && pressed.y() && pressed.z());
+        touch.context(SOUND_TEST);
+        var menu = PHONE.fit(SOUND_TEST, false, settings);
+        assertEquals(PHONE.fit(SOUND_TEST, false, DEFAULT), menu);
+        assertEquals(0, menu.scene().x().radius());
+        var released = touch.appearance(menu);
+        assertFalse(released.x() || released.y() || released.z());
     }
 
     @Test
-    void cancelDiscardsDraftAndSaveFailureLeavesThePageOpen() {
+    void cancelDiscardsEditsAndFailureKeepsTheEditorOpen() {
         var host = mock(PlatformHost.class);
-        when(host.touchPreferences()).thenReturn(TouchPreferences.DEFAULT);
+        when(host.touchPreferences()).thenReturn(DEFAULT);
         var panel = new TouchSettingsPanel(host);
-        var input = new InputHandler();
-        panel.update(input, tap(275, 47), 320);
-        assertTrue(panel.update(input, tap(50, 196), 320));
+        panel.surface(PHONE);
+        panel.activate(MIRROR);
+        panel.activate(OPACITY);
+        panel.activate(VIBRATION);
         verify(host, never()).saveTouchPreferences(any());
-        assertFalse(panel.update(input, tap(260, 196), 320));
-    }
-
-    private static MenuInput.Pointer tap(int x, int y) {
-        return new MenuInput.Pointer(x, y, true, true, false, 0);
+        panel.activate(DONE);
+        verify(host).saveTouchPreferences(new TouchPreferences(100, 40, true, false));
+        var input = new InputHandler();
+        assertFalse(panel.update(input, MenuInput.Pointer.none()));
+        panel.activate(CANCEL);
+        assertTrue(panel.update(input, MenuInput.Pointer.none()));
+        verify(host, times(1)).saveTouchPreferences(any());
     }
 }

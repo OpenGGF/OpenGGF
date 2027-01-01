@@ -2973,6 +2973,49 @@
   "settings.touch.left_handed.help": "Moves the pad to the right.",
   "settings.touch.vibration.label": "Vibration",
   "settings.touch.vibration.help": "Pulses on jump and menu confirm.",
+  "settings.touch.editor.move": "Adjust",
+  "settings.touch.editor.style": "Style",
+  "settings.touch.editor.presets": "Presets",
+  "settings.touch.editor.move_pad": "Movement",
+  "settings.touch.editor.jump": "Jump",
+  "settings.touch.editor.pause": "Pause",
+  "settings.touch.editor.try": "Try",
+  "settings.touch.editor.hide": "Hide",
+  "settings.touch.editor.edit": "Edit",
+  "settings.touch.editor.show": "Tools",
+  "settings.touch.editor.single": "1 button",
+  "settings.touch.editor.six": "6 buttons",
+  "settings.touch.editor.debug": "Debug",
+  "settings.touch.editor.reset": "Reset",
+  "settings.touch.editor.reset_all": "Reset all",
+  "settings.touch.editor.open": "Move and resize touch controls or choose a preset.",
+  "settings.touch.editor.undo": "Undo",
+  "settings.touch.editor.done": "Done",
+  "settings.touch.editor.stick": "Floating stick",
+  "settings.touch.editor.fixed": "Fixed D-pad",
+  "settings.touch.editor.classic": "Classic",
+  "settings.touch.editor.outline": "Outline",
+  "settings.touch.editor.contrast": "High contrast",
+  "settings.touch.editor.diameter": "{value}mm",
+  "@settings.touch.editor.diameter": { "placeholders": { "value": { "type": "String" } } },
+  "settings.touch.editor.opacity": "Opacity {value}",
+  "settings.touch.editor.vibrate": "Vibration on",
+  "settings.touch.editor.silent": "Vibration off",
+  "settings.touch.editor.original": "Original",
+  "settings.touch.editor.mirror": "Left-handed",
+  "settings.touch.editor.mobile": "CD mobile",
+  "settings.touch.editor.large": "Large controls",
+  "settings.touch.editor.overlap": "Controls overlap. Pause has priority.",
+  "settings.touch.editor.drag": "Drag a control or use the arrows.",
+  "settings.touch.editor.cycle": "Tap an option to change it.",
+  "settings.touch.editor.choose": "Choose a layout. Undo to go back.",
+  "@settings.touch.editor.opacity": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "@settings.touch.percent": {
     "placeholders": {
       "value": {

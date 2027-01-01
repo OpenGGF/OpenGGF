@@ -7,6 +7,11 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- On Android, open **Settings > Touch controls** to drag each button into
+  reach or move it with the arrows. You can change each size, use a fixed
+  D-pad, switch styles and try the layout before saving. Thanks to
+  SuperSpongy, Jayden, Abdouxgo and wertyisbusiness23-afk for the suggestions!
+
 - **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.
   Linux now tries OpenGL ES 3.0 if it can’t open an OpenGL 3.3 core window.
   Thanks to MILES for asking about the Anbernic RG40XX H. We haven’t tested
