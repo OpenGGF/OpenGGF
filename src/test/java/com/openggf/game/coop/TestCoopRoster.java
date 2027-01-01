@@ -16,6 +16,10 @@ class TestCoopRoster {
         var sonic = CharacterKey.SONIC;
         var roster = new CoopRoster(new GameplayLaunchTeam(sonic, List.of(sonic, sonic, sonic)));
         var hud = new CoopHud(roster);
+        // On a short surface even two markers may need the same clamped row.
+        assertEquals(9, hud.place(0, 200, 9, 0, 20));
+        assertEquals(9, hud.place(1, 200, 9, 0, 20));
+        assertTrue(hud.place(2, 32, 10, 0, 20) < 20);
         int[] rows = new int[4];
         for (int origin : new int[] {-240, 0, 40, 240}) {
             for (int y : new int[] {-20, 34, 72, 100, 160, 225}) {

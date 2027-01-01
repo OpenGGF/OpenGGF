@@ -12,12 +12,8 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 /** Legacy team adapter for capture tools. All launch paths produce a CoopSession. */
-public record CoopLaunch(GameplayLaunchTeam team, CameraRule camera, boolean spareRing) {
-    public enum CameraRule { PACE, P1, GROUP }
-
-    public CoopLaunch(GameplayLaunchTeam team, CameraRule camera) {
-        this(team, camera, false);
-    }
+public record CoopLaunch(GameplayLaunchTeam team, CameraRule camera) {
+    public enum CameraRule { PACE, P1 }
 
     public CoopLaunch {
         Objects.requireNonNull(team);
@@ -32,13 +28,12 @@ public record CoopLaunch(GameplayLaunchTeam team, CameraRule camera, boolean spa
         if (request.isEmpty() || config.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)) return null;
         var seats = Arrays.stream(request.split(",", -1)).map(s -> new CoopSession.Seat(s.strip(), null)).toList();
         return CoopSession.campaign(game, seats,
-                CameraRule.valueOf(System.getProperty("openggf.coop.camera", "pace").toUpperCase(Locale.ROOT)),
-                Boolean.getBoolean("openggf.coop.spareRing"));
+                CameraRule.valueOf(System.getProperty("openggf.coop.camera", "pace").toUpperCase(Locale.ROOT)));
     }
 
     public GameModule decorate(GameModule module) {
         var seats = Stream.concat(Stream.of(team.main()), team.sidekicks().stream())
                 .map(key -> new CoopSession.Seat(key.persisted(), null)).toList();
-        return CoopSession.campaign(module.getGameId(), seats, camera, spareRing).decorate(module);
+        return CoopSession.campaign(module.getGameId(), seats, camera).decorate(module);
     }
 }

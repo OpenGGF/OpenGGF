@@ -74,7 +74,7 @@ public final class Survey {
             var media = Path.of(System.getenv(g));
             var rule = test.equals("p1") ? CoopLaunch.CameraRule.P1 : CoopLaunch.CameraRule.PACE;
             var desc = new CoopSession(1, GameId.fromCode(g), new CoopSession.Start(z, a),
-                List.of(new CoopSession.Seat(hero, null), new CoopSession.Seat(other, null)), rule, false,
+                List.of(new CoopSession.Seat(hero, null), new CoopSession.Seat(other, null)), rule,
                 CoopSession.WorldSettings.STOCK);
             try (var disc = cd ? CdDiscDataSource.open(media) : null;
                 var s = new GameplayCaptureSession(settings)) {

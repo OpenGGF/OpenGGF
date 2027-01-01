@@ -1,5 +1,7 @@
 package com.openggf.game.coop;
 
+import com.openggf.i18n.UiMessages;
+
 import com.openggf.camera.Camera;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.graphics.MenuGlyphs;
@@ -95,7 +97,8 @@ final class CoopHud {
     int place(int slot, int x, int preferred, int hud, int height) {
         int top = top(x, hud);
         int bottom = x >= hud && x < hud + 100 ? height - 38 : height - 11;
-        int centre = Math.clamp(preferred, top, bottom);
+        top = Math.min(top, Math.max(0, height - 1));
+        int centre = Math.clamp(preferred, top, Math.max(top, bottom));
         tagX[slot] = x;
         // Prefer stacking above the body. A one-pixel bob must not flip the
         // label from one side to the other. Three earlier seats can exclude
@@ -106,7 +109,7 @@ final class CoopHud {
         for (int y = centre + 1; y <= bottom; y++) {
             if (free(slot, x, y)) return tagY[slot] = y;
         }
-        throw new IllegalStateException("No room for co-op player marker");
+        return tagY[slot] = centre;
     }
 
     private boolean free(int slot, int x, int y) {
@@ -132,8 +135,10 @@ final class CoopHud {
             if (state.flightTick() >= CoopReturns.FLIGHT_TICKS) {
                 // Replace only this seat's counter. Never draw over the stage or score.
                 var leader = roster.camera().subject();
-                String cue = state.needsHit() ? "HIT!" : leader.isObjectControlled() || leader.isControlLocked()
-                        ? "RIDE" : leader.isHurt() ? "HURT" : "UNSAFE";
+                String cue = state.needsHit() ? UiMessages.text("coop.wait.hit")
+                        : leader.isObjectControlled() || leader.isControlLocked() ? UiMessages.text("coop.wait.ride")
+                        : leader.isHurt() ? UiMessages.text("coop.wait.hurt") : UiMessages.text("coop.wait.unsafe");
+                cue = cue.substring(0, Math.min(cue.length(), state.needsHit() ? 4 : 6));
                 int start = left + 12 + (6 - cue.length()) * MenuGlyphs.ADVANCE / 2;
                 if (state.needsHit()) {
                     // Angry face beside the prompt points to the boss.

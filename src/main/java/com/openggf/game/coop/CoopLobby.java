@@ -175,7 +175,7 @@ public final class CoopLobby {
                     var cast = new ArrayList<CoopSession.Seat>();
                     for (int i = 0; i < owners.size(); i++) cast.add(characters.get(selection[i]).seat());
                     result = CoopSession.campaign(game, starts.get(startIndex).start(), cast,
-                            followFirst ? CoopLaunch.CameraRule.P1 : CoopLaunch.CameraRule.PACE, false);
+                            followFirst ? CoopLaunch.CameraRule.P1 : CoopLaunch.CameraRule.PACE);
                     closed = true;
                     return;
                 }
@@ -265,7 +265,7 @@ public final class CoopLobby {
         compact(font, camera, cx, 143, CYAN);
         icon(font, Icon.DOWN, x + w - 10, 143, CYAN);
         if (ready[0] || startIndex != 0) {
-            String prompt = "P1  " + UiMessages.text("coop.start");
+            String prompt = "P1  " + UiMessages.text("coop.pick.level");
             compact(font, prompt, x + 2, 155, TEXT);
             var choice = starts.get(startIndex);
             int space = w - compactWidth(prompt) - 40;

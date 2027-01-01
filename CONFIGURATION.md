@@ -784,7 +784,7 @@ number on a tie. The passenger presses jump to let go. Hold a direction
 while jumping for a longer delay before the same pair can reconnect.
 Sonic 2's own Tails cannot fly.
 
-With the Workshop preview enabled, **My levels** lists this game's saved
+On platforms with the editor, **My levels** lists this game's saved
 editor projects. Select the row above the first zone, then choose a level
 with left or right. A project plays as a single act. Finishing it or ending
 the run returns to Co-op. Open the editor again to make changes.

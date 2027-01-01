@@ -1785,7 +1785,7 @@ public class MasterTitleScreen {
         coopLobby = workshopAvailable()
                 ? WorkshopCast.open(game, localizedMenuLabel(stock), new CharacterLibrary(PlatformRuntime.storage()))
                 : new com.openggf.game.coop.CoopLobby(stock.gameId(), localizedMenuLabel(stock));
-        if (workshopAvailable()) coopLobby.addStarts(projects.list(game, PlatformRuntime.storage()));
+        if (PlatformRuntime.capabilities().editors()) coopLobby.addStarts(projects.list(game, PlatformRuntime.storage()));
         coopLobby.rememberStarts(coopStarts);
         if (romCatalogue != null) coopLobby.loadPortraits(preview.sprites(), configService, romCatalogue);
     }

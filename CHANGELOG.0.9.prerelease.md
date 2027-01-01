@@ -21,7 +21,7 @@ and are part of this branch too. Add entries under the matching area heading; se
   their own characters in story play. Pick **Co-op** under a game, join with
   controllers or two sets of keys, then choose characters and a camera.
   Once ready, player 1 can pick a zone and act with the keyboard or pad.
-  With the Workshop preview enabled, **My levels** lets the team play a
+  On platforms with the editor, **My levels** lets the team play a
   saved editor project together and return to Co-op after the goal.
   If player 1 leaves, the next player leads with their own character.
   Where Tails can fly, each player flying as Tails or a Tails-based design
