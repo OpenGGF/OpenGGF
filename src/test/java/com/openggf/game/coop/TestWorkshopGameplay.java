@@ -5,13 +5,19 @@ import com.openggf.control.CoopLocalInput;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameServices;
 import com.openggf.game.WorkshopVisits;
+import com.openggf.game.resources.PlcLifecyclePhase;
+import com.openggf.sprites.render.PlayerResidentBanks;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.workshop.CharacterLibrary;
 import com.openggf.game.workshop.CharacterRecipe;
 import com.openggf.game.workshop.WorkshopLaunch;
 import com.openggf.game.workshop.CharacterRecipe.Slot;
 import com.openggf.graphics.RgbaImage;
+import com.openggf.level.LevelSpritePresentation;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.ObjectDirectionAccess;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.physics.Direction;
 import com.openggf.platform.StorageLocations;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
@@ -83,7 +89,12 @@ class TestWorkshopGameplay {
         var dressed = workshop.dressDuo(OUTPUT == null ? null : Path.of(OUTPUT, "outfit"));
         assertEquals(List.of(outfit(sky.design(), "lynx"), outfit(rose.design(), "rook")), dressed.seats());
         assertEquals(dressed, workshop.duo(), "Reopen the saved designs for both players");
-        for (int zone : List.of(Sonic2ZoneConstants.ZONE_CNZ, Sonic2ZoneConstants.ZONE_ARZ)) {
+        var zones = new ArrayList<>(List.of(Sonic2ZoneConstants.ZONE_CNZ, Sonic2ZoneConstants.ZONE_ARZ));
+        if (OUTPUT != null) {
+            zones.add(Sonic2ZoneConstants.ZONE_MCZ);
+            zones.add(Sonic2ZoneConstants.ZONE_OOZ);
+        }
+        for (int zone : zones) {
             var before = play("plain-" + zone, plain, true, zone);
             var after = play("dressed-" + zone, dressed, true, zone);
             assertEquals(before.ticks, after.ticks, "A drawing changed gameplay");
@@ -110,6 +121,130 @@ class TestWorkshopGameplay {
     private static CharacterRecipe outfit(CharacterRecipe base, String helmet) {
         return base.wearing(Slot.HEAD, helmet).wearing(Slot.SHOES, "comet")
                 .wearing(Slot.BODY, "jacket").wearing(Slot.NECK, "scarf");
+    }
+
+    @Test void mysticCavePostsOccludeDressedPixelsInBothDirections() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        var outfit = new WorkshopLaunch(List.of(outfit(colours("Sky", 10, 37, 118, 247), "lynx")));
+        try (var game = new GameplayCaptureSession(settings)) {
+            game.decorateModule(outfit::decorate);
+            game.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_MCZ, 0, settings);
+            for (int i = 0; i < 61; i++) game.step(new Bk2FrameInput(i, 8, 0, false, ""));
+            var actor = game.player();
+            var camera = GameServices.camera();
+            // Match the same serviced scroll, including lamps and rings behind the body.
+            actor.setHidden(true);
+            LevelSpritePresentation.publish(GameServices.level(), PlcLifecyclePhase.ORDINARY_LEVEL);
+            var backgroundPicture = game.render();
+            actor.setHidden(false);
+            // Freeze the resident mapping so an outstanding walk cue cannot hold the old flips.
+            actor.setMappingFrame(PlayerResidentBanks.displayedFrame(actor.getSpriteRenderer(), actor.getMappingFrame()));
+            for (var direction : List.of(Direction.RIGHT, Direction.LEFT)) {
+                actor.setDirection(direction);
+                actor.setRenderFlips(direction == Direction.LEFT, false);
+                int hidden = 0, clear = 0;
+                // Move the same pose across a foreground post and the gaps on each side.
+                for (int sx = 100; sx <= 180; sx += 8) {
+                    actor.setCentreX((short) (camera.getX() + sx));
+                    actor.setCentreY((short) (camera.getY() + 96));
+                    actor.setHighPriority(false);
+                    LevelSpritePresentation.publish(GameServices.level(), PlcLifecyclePhase.ORDINARY_LEVEL);
+                    var low = game.render();
+                    actor.setHighPriority(true);
+                    LevelSpritePresentation.publish(GameServices.level(), PlcLifecyclePhase.ORDINARY_LEVEL);
+                    var high = game.render();
+                    for (int y = 76; y < 96; y++) for (int x = sx - 15; x < sx + 15; x++) {
+                        int behind = low.argb(x, y), front = high.argb(x, y), background = backgroundPicture.argb(x, y);
+                        if (front == background) continue;
+                        if (behind == front) clear++;
+                        else if (behind == background) hidden++;
+                        else fail("Unexpected third colour at " + x + "," + y + " behind=" + behind
+                                + " front=" + front + " background=" + background);
+                    }
+                }
+                assertTrue(clear > 40, "No exposed head " + direction + " " + clear);
+                assertTrue(hidden > 40, "No occlusion by foreground " + direction + " " + hidden);
+            }
+        }
+    }
+
+    @Test void aDrawCannotChangeTheDuckBoxOrSpringLaunch() throws Exception {
+        var sky = colours("Sky", 10, 37, 118, 247);
+        var control = launchFromSpring(sky);
+        assertEquals(control, launchFromSpring(outfit(sky, "lynx")));
+    }
+
+    private List<TraceCharacterState> launchFromSpring(CharacterRecipe design) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        var launch = new WorkshopLaunch(List.of(design));
+        try (var game = new GameplayCaptureSession(settings)) {
+            game.decorateModule(launch::decorate);
+            game.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_EHZ, 0, settings);
+            var actor = game.player();
+            var objects = GameServices.level().getObjectManager();
+            for (int i = 0; i < 20; i++) game.step(null);
+            int standing = actor.getMappingFrame();
+            for (int mapping : new int[]{standing, 0x4d, 0xc1, 0x5b, standing}) {
+                actor.setMappingFrame(mapping);
+                LevelSpritePresentation.publish(GameServices.level(), PlcLifecyclePhase.ORDINARY_LEVEL);
+                game.renderFrame();
+                objects.runTouchResponsesForPlayer(actor, GameServices.level().getFrameCounter());
+                var hit = objects.getTouchResponseDebugState();
+                assertEquals(mapping, actor.getMappingFrame());
+                assertEquals(mapping == 0x4d, hit.isCrouching());
+                assertEquals(mapping == 0x4d ? 20 : hit.getPlayerYRadius() * 2, hit.getPlayerHeight());
+            }
+            int x = actor.getCentreX(), y = actor.getCentreY();
+            var spring = ObjectDirectionAccess.createNative(objects,
+                    new ObjectSpawn(x, y + 10, 0x41, 0, 0, false, y + 10));
+            assertNotNull(spring);
+            actor.setCentreY((short) (y - 36));
+            actor.setAir(true);
+            var states = new ArrayList<TraceCharacterState>();
+            boolean bounced = false;
+            for (int i = 0; i < 44; i++) {
+                game.step(null);
+                game.renderFrame();
+                states.add(TraceCharacterState.fromSprite(actor));
+                bounced |= actor.getSpringing() && actor.getYSpeed() < 0;
+            }
+            assertTrue(bounced, "The native up spring must actually launch the player");
+            return states;
+        }
+    }
+
+    @Test void theSameDiverUnderwaterKeepsTheSamePhysicsAndWearsTheOutfit() throws Exception {
+        var sky = colours("Sky", 10, 37, 118, 247);
+        var plain = dive(sky);
+        var fitted = dive(outfit(sky, "rook"));
+        assertEquals(plain.state(), fitted.state());
+        int changes = 0;
+        for (int y = 0; y < 224; y++) for (int x = 0; x < 320; x++) {
+            if (plain.frame().argb(x, y) == fitted.frame().argb(x, y)) continue;
+            assertTrue(Math.abs(x - fitted.x()) <= 32 && Math.abs(y - fitted.y()) <= 32);
+            changes++;
+        }
+        assertTrue(changes > 40, "The gear must show through the water palette");
+    }
+
+    private record Diver(List<TraceCharacterState> state, RgbaImage frame, int x, int y) {}
+
+    private Diver dive(CharacterRecipe design) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, 0x980, 0x460);
+        var launch = new WorkshopLaunch(List.of(design));
+        try (var game = new GameplayCaptureSession(settings)) {
+            game.decorateModule(launch::decorate);
+            game.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_ARZ, 0, settings);
+            var actor = game.player();
+            var states = new ArrayList<TraceCharacterState>();
+            for (int i = 0; i < 15; i++) {
+                game.step(new Bk2FrameInput(i, 8, 0, false, ""));
+                states.add(TraceCharacterState.fromSprite(actor));
+            }
+            assertTrue(actor.isInWater());
+            return new Diver(states, game.render(), actor.getCentreX() - GameServices.camera().getX(),
+                    actor.getCentreY() - GameServices.camera().getY());
+        }
     }
 
     @Test void fourIdenticalMoveSetsHaveIndependentBodyAndTailColours() throws Exception {
@@ -234,6 +369,9 @@ class TestWorkshopGameplay {
             Picture pose = null, replay = null;
             RgbaImage lastLive = null;
             var assigned = choices.seats().stream().map(TestWorkshopGameplay::swatches).toList();
+            // At tick 60 a foreground post hides almost all of player two in Mystic Cave.
+            // Sample both outfits together after they leave the colonnade.
+            int sample = zone == Sonic2ZoneConstants.ZONE_MCZ ? 140 : 60;
             int lastFrame = 0;
             var speeds = new ArrayList<String>();
             for (int service = 0; service < FORWARD + SEEK * 2; service++) {
@@ -251,7 +389,7 @@ class TestWorkshopGameplay {
                 if (service == FORWARD - 1) lastFrame = frame;
                 if (service == FORWARD + SEEK - 1) assertEquals(lastFrame - SEEK, frame, "Rewind must really seek");
                 if (service == FORWARD + 2 * SEEK - 1) assertEquals(lastFrame, frame, "Replay must recover the tick");
-                var snapshot = service == 60 || service == FORWARD - 1 || service == FORWARD + 2 * SEEK - 1;
+                var snapshot = service == sample || service == FORWARD - 1 || service == FORWARD + 2 * SEEK - 1;
                 if (snapshot || folder != null) {
                     var picture = game.render();
                     if (folder != null) {
@@ -266,7 +404,7 @@ class TestWorkshopGameplay {
                         var camera = GameServices.camera();
                         var shot = new Picture(picture, players.stream().map(p -> new int[]{
                                 p.getCentreX() - camera.getX(), p.getCentreY() - camera.getY()}).toList(), assigned);
-                        if (service == 60) pose = shot;
+                        if (service == sample) pose = shot;
                         else if (service == FORWARD - 1) lastLive = picture;
                         else replay = shot;
                     }
