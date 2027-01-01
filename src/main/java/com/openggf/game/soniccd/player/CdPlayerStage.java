@@ -9,6 +9,7 @@ import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.objects.common.CdLevelFlags;
 import com.openggf.game.soniccd.objects.common.CdObject;
 import com.openggf.game.soniccd.objects.common.CdTimePost;
+import com.openggf.game.soniccd.zones.CdPaletteCycle;
 import com.openggf.game.soniccd.zones.CdZones;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectInstance;
@@ -432,7 +433,15 @@ public final class CdPlayerStage implements PlayerStageRoutines {
      * Save the stage's ownership separately so the next update releases only its own lock.
      */
     public record SignalsSnapshot(CdLevel level, Object signals, boolean savedMiniPlayer, int boredTimer,
-                                  CdLevelFlags.StageState flags, boolean holdsPlayer) { }
+                                  CdLevelFlags.StageState flags, boolean holdsPlayer,
+                                  CdPaletteCycle.RewindState paletteCycle) { }
+
+    private static CdPaletteCycle paletteCycle(CdLevel level) {
+        LevelManager levels = GameServices.levelOrNull();
+        return level != null && levels != null && levels.getCurrentLevel() == level
+                && levels.getAnimatedPaletteManager() instanceof CdPaletteCycle cycle && cycle.ownsLevel(level)
+                ? cycle : null;
+    }
 
     private static AbstractPlayableSprite mainPlayer() {
         var sprites = GameServices.spritesOrNull();
@@ -454,9 +463,10 @@ public final class CdPlayerStage implements PlayerStageRoutines {
             public SignalsSnapshot capture() {
                 SonicCdGame current = game.get();
                 CdLevel level = current == null ? null : current.currentLevel();
+                var cycle = paletteCycle(level);
                 return new SignalsSnapshot(level, level == null ? null : profile(level).captureSignals(level),
                         savedMiniPlayer, boredom.timer(), level == null ? null : level.flags().captureStageState(),
-                        lockedPlayer != null && lockedPlayer == mainPlayer());
+                        lockedPlayer != null && lockedPlayer == mainPlayer(), cycle == null ? null : cycle.captureState());
             }
 
             @Override
@@ -467,6 +477,8 @@ public final class CdPlayerStage implements PlayerStageRoutines {
                 boredom.restore(snapshot.boredTimer());
                 if (level == null || level != snapshot.level()) return;
                 level.flags().restoreStageState(snapshot.flags());
+                var cycle = paletteCycle(level);
+                if (cycle != null && snapshot.paletteCycle() != null) cycle.restoreState(snapshot.paletteCycle());
                 lockedPlayer = snapshot.holdsPlayer() ? mainPlayer() : null;
                 if (snapshot.signals() != null) {
                     profile(level).restoreSignals(level, snapshot.signals());

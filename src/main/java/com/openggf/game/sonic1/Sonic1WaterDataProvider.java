@@ -5,9 +5,11 @@ import static com.openggf.game.sonic1.Sonic1RomProfile.resolve;
 import com.openggf.level.PaletteLoader;
 import com.openggf.data.Rom;
 import com.openggf.game.DynamicWaterHandler;
+import com.openggf.game.GameId;
 import com.openggf.game.OscillationManager;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.WaterDataProvider;
+import com.openggf.game.internal.CharacterWaterPolicy;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.level.Palette;
 
@@ -27,7 +29,7 @@ import java.util.logging.Logger;
  *       overwrites palette line 0 with Sonic's underwater colors</li>
  * </ul>
  */
-public class Sonic1WaterDataProvider implements WaterDataProvider {
+public class Sonic1WaterDataProvider implements WaterDataProvider, CharacterWaterPolicy {
     private static final Logger LOGGER = Logger.getLogger(Sonic1WaterDataProvider.class.getName());
 
     // Water heights from LZWaterFeatures.asm WaterHeight table (lines 49-52)
@@ -93,6 +95,19 @@ public class Sonic1WaterDataProvider implements WaterDataProvider {
                     zoneId, zoneUnderwaterAddr, e.getMessage()));
             return null;
         }
+    }
+
+    @Override
+    public WaterDataProvider stockWaterProvider() {
+        return this;
+    }
+
+    @Override
+    public Palette replaceDonorWater(int zone, int act, String donorGameId, Palette sonicWater) {
+        // CD Sonic shares Sonic 1's dry slots. Give him a private Labyrinth
+        // row for Super cycling. Scrap Brain 3 keeps his Tidal Tempest row.
+        return zone == Sonic1Constants.ZONE_LZ && act >= 0 && act < LZ_HEIGHTS.length
+                && GameId.SCD.code().equals(donorGameId) ? sonicWater.deepCopy() : null;
     }
 
     @Override
