@@ -67,6 +67,8 @@ with `-Dopenggf.headless.egl.api=desktop` (core) or `=es` (ES 3.0).
 Leave the API unset for legacy capture tools. Use a fresh JVM for each API.
 LWJGL shares one process-wide function table between GL and ES. Reopening
 the same API releases the previous context’s capabilities and installs new ones.
+The [Linux ES comparison](../../docs/architecture/validation/performance/2027-01-01-linux-desktop-es.md)
+records the 640 × 480 menu check, level samples and PC memory readings.
 
 The [Android rendering comparison](../../docs/architecture/validation/performance/2026-12-20-android-rendering-parity.md)
 records the ROM-backed routes, rewind intervals and sampling controls used

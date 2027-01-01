@@ -290,8 +290,10 @@ because players get most of our mods from the marketplace. It also carries `Open
 marketplace offers, in one signed file for players without a connection. The workflow downloads it from the live
 marketplace, and `release_artifacts.py` stops a release without the settings or the file, with a mod missing from
 it, or with one which `mods.json` holds back. On every platform the workflow also runs the packaged game with
-`--check-marketplace`, which gets, runs and removes one mod from the live marketplace. If two tries fail, the
-Windows x64 and Linux x64 builds stop; on a Mac it is only a warning.
+`--check-marketplace`, which gets, runs and removes one mod from the live marketplace. Linux ARM64
+asks specifically for Hello Scene so the test runs a startup scene. If two tries
+fail, the Windows and Linux jobs stop. This costs only the optional ZIP on
+Linux ARM64. On a Mac the check gives a warning.
 
 The `all-builtin-mods` profile lists Time Attack, Boss Rush and the top-level projects
 under `examples/`. No release package uses it. The Marketplace and the local Android
@@ -411,7 +413,7 @@ The publisher checks the required archives, including the shared mod licence,
 before creating the tag. When the API is published it also checks that the
 creator kit carries this clean commit, engine and API versions, all required
 members and matching file digests. Confirm each download against the run,
-including the kit and any macOS package. Never delete or reuse a published tag.
+including the kit and any macOS and Linux ARM64 packages. Never delete or reuse a published tag.
 
 Manual dispatch skips publication. Pull requests do not start Release.
 Rerunning an older run uses its original workflow definition.

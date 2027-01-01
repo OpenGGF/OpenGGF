@@ -44,8 +44,8 @@ the JAR's folder. Check that `java -version` shows 25 or later and run
 `java -jar OpenGGF-universal.jar`.
 On macOS, add `-XstartOnFirstThread` before `-jar`.
 
-**OpenGL version too low.** Development builds need OpenGL 3.3 core or later
-on Windows and Linux, and 4.1 core on macOS. The 0.7 release requires 4.1 on
+**OpenGL version too low.** Desktop OpenGL needs 3.3 core or later on Windows
+and Linux, and 4.1 core on macOS. The 0.7 release requires 4.1 on
 all platforms. Check which driver is active, especially on remote or virtual
 displays. On Windows, check for the GPU manufacturer's driver. On Linux,
 check your Mesa or proprietary driver installation. From 0.9 the Linux game

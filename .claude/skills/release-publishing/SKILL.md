@@ -56,6 +56,6 @@ promoting versions.
 - Report the push-triggered run URL and distinguish queued/running builds
   from completed publication. Confirm the `release` job, release URL, tag,
   and downloads before claiming the release is published. Windows x64, Linux x64
-  and both JVM editions are required. Include the creator kit for a published
+  and the universal JAR are required. Include the creator kit for a published
   API and verify macOS and Linux ARM64 when built. Check policy, test and required build
   results and inspect partial publication before retrying a failed run.
