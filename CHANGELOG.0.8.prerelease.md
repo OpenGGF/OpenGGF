@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Sonic 1** plays its ending music again. If you finish with fewer than six
+  Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
+  hands. Thanks to Jayden for reporting both bugs!
+
 - Borrow Sonic from **Sonic 3 & Knuckles** in **Sonic 2** or **Sonic CD**
   and he now wobbles at a ledge instead of tumbling on the spot when he’s
   facing away from the drop. Thanks to SuperSpongy for spotting this!
@@ -17,6 +21,15 @@ under the matching area heading; see the
 - The **Marketplace** can now offer player-made Java mods alongside ours.
   We build each one from source and check the approved file before packaging it.
   Look for **PLAYER MOD** on the cover and the author names in Discover.
+- The first is **Sonic Air Dash & Boost** by PappyGD. It gives Sonic a boost
+  and a mid-air dash in all four games, and needs 0.8.20261231 or later.
+
+- With some mods enabled, Sonic 1’s level timer started four frames late and
+  Green Hill’s waterfalls and flowers were out of step. They now match the
+  unmodded game.
+- With some mods enabled in Sonic 3 & Knuckles, Super Sonic now changes
+  colour at the right time and the stars behind him appear again when
+  he runs at speed.
 
 ## Setup
 
