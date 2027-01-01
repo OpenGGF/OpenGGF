@@ -11,12 +11,6 @@ under the matching area heading; see the
 - The SEGA logo in **Sonic 3 & Knuckles** no longer flashes before it fades in,
   and its white background now darkens smoothly. Thanks to Raiscan for
   reporting this!
-- In **Sonic 3 & Knuckles**, the Act 1 sign starts spinning on time. The
-  base of the IceCap boss breaks into three pieces when the ship escapes.
-- **Knuckles** now faces EggRobo in Marble Garden, IceCap, the first
-  Launch Base fight and Mushroom Hill. The Launch Base turret rises
-  in front of the ramp. The Hydrocity boss gets its black outline back.
-  Flying Battery keeps Robotnik’s surprise appearance from the original game.
 - In widescreen, the ripples on the water now reach both edges of the
   screen in **Labyrinth**, **Scrap Brain 3**, **Chemical Plant 2**,
   **Aquatic Ruin**, **Hydrocity** and **Tidal Tempest**. Thanks to Raiscan
@@ -26,6 +20,12 @@ under the matching area heading; see the
   music now use the original Sonic 3 handclaps. Thanks to Wafi for spotting this!
 - In **Sonic 3 & Knuckles**, music and palette changes during the
   Angel Island intro are less likely to hitch when console output is slow.
+- In **Sonic 3 & Knuckles**, the Act 1 sign starts spinning on time. The
+  base of the IceCap boss breaks into three pieces when the ship escapes.
+- **Knuckles** now faces EggRobo in Marble Garden, IceCap, the first
+  Launch Base fight and Mushroom Hill. The Launch Base turret rises
+  in front of the ramp. The Hydrocity boss gets its black outline back.
+  Flying Battery keeps Robotnik’s surprise appearance from the original game.
 - In **Boss Rush**, stop before the bar between games and your character
   now stands still, looks up, ducks or charges a Spin Dash in the previous
   game’s style. Thanks to Enixoy for reporting this!

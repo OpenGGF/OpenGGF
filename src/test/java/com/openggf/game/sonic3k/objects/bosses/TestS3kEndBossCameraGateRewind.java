@@ -12,6 +12,8 @@ import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.BossExplosionAnimationRom;
+import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.level.Palette;
 import com.openggf.level.WaterSystem;
@@ -201,6 +203,7 @@ class TestS3kEndBossCameraGateRewind {
 
     @Test
     void iceCapShellGivesWayToThreeFlickeringFragmentsBeforeTheCapsule() {
+        services.withRom(new BossExplosionAnimationRom());
         setUpIcz();
         services.withAudioManager(mocks.mock(AudioManager.class));
         stepTo(260);
@@ -213,11 +216,17 @@ class TestS3kEndBossCameraGateRewind {
         icz().onPlayerAttack(null, null);
         step();
         assertTrue(icz().getState().defeated);
+        var explosions = objects.activeObjectsOfType(S3kBossExplosionChild.class);
+        assertEquals(1, explosions.size());
+        var firstExplosion = explosions.getFirst();
+        assertEquals(1, firstExplosion.rawTimerForTest());
         var shell = readyArt(Sonic3kObjectArtKeys.ICZ_END_BOSS);
         int x = icz().getState().x, y = icz().getState().y;
         boolean flipped = (icz().getState().renderFlags & 1) != 0;
         int dir = flipped ? -1 : 1;
         stepTo(tick + 63);
+        assertFalse(objects.activeObjectsOfType(S3kBossExplosionChild.class).contains(firstExplosion),
+                "The first explosion must retire while the shell is still intact");
         icz().appendRenderCommands(List.of());
         verify(shell).drawFrameIndexWithPaletteBase(0, x, y, flipped, false, 1);
 
