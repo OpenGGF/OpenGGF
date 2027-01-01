@@ -113,15 +113,17 @@ final class WwzFloorPiece extends WwzBossPiece implements ReevaluatingSolidObjec
         if (overlap(player)) return;
         savedYVel = player.getYSpeed();
         if (player.isOnObject() && !player.getAir()) player.setYSpeed((short) 0);
-        if (!solidObject(Entry.SOLID)) {
-            player.setYSpeed((short) savedYVel);
-            return;
-        }
-        // move.l obj.y(a0),obj.y(a1): the player takes the piece's Y and Y subpixel.
-        NativePositionOps.writeYPosPreserveSubpixel(player, yWord());
-        player.setSubpixelRaw(player.getXSubpixelRaw(), ySub & 0xFFFF);
-        NativePositionOps.addYPosPreserveSubpixel(player, -((byte) player.getYRadius() + 0x10));
-        player.setYSpeed((short) (yVel >= 0 ? 0 : yVel));
+        forEachSolidPlayer(solidContacts(Entry.SOLID), player, (rider, contact) -> {
+            if (!contact) {
+                if (rider == player) player.setYSpeed((short) savedYVel);
+                return;
+            }
+            // move.l obj.y(a0),obj.y(a1): the player takes the piece's Y and Y subpixel.
+            NativePositionOps.writeYPosPreserveSubpixel(rider, yWord());
+            rider.setSubpixelRaw(rider.getXSubpixelRaw(), ySub & 0xFFFF);
+            NativePositionOps.addYPosPreserveSubpixel(rider, -((byte) rider.getYRadius() + 0x10));
+            rider.setYSpeed((short) (yVel >= 0 ? 0 : yVel));
+        });
     }
 
     /** FloorPieceCheckPlayerOverlap (objects/r6/boss.asm:1314-1362): true (d0 = -1) skips the solid call. */

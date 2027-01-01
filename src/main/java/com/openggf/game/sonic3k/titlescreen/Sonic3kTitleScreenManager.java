@@ -29,7 +29,6 @@ import java.io.IOException;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Palette;
-import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -51,7 +50,7 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
  * <ol>
  *   <li><b>SEGA phase</b> (~3s): Shows first animation frame, fades from black, plays SEGA sound</li>
  *   <li><b>Palette transition</b> (~8 frames): Pal_Title gradually transitions colors to black</li>
- *   <li><b>Sonic animation</b> (12 frames over ~3.5s): Full-screen plane animation with
+ *   <li><b>Sonic animation</b> (11 pictures after the logo): Full-screen plane animation with
  *       per-frame art/palette/mapping changes</li>
  *   <li><b>White flash</b> (~8 frames): Flash screen white, load final scene</li>
  *   <li><b>Interactive menu</b>: Banner bounces in, sprites animate, menu selection</li>
@@ -168,7 +167,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         SEGA_HOLD,
         /** Pal_Title transition to black. */
         PAL_TRANSITION,
-        /** 12-frame Sonic running animation. */
+        /** Sonic running animation: pictures Sonic2 to SonicC. */
         SONIC_ANIMATION,
         /** Flash screen white, load final scene. */
         WHITE_FLASH,
@@ -247,14 +246,16 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     private static final int EXIT_FADE_DURATION = 21;
 
     /**
-     * SonicFrameIndex table: animation frame indices to advance through.
-     * Values 1-0xB, terminated by 0xFF meaning animation complete.
+     * {@code SonicFrameIndex} (sonic3k.asm:5843-5845): {@code TitleSonic_Frames}
+     * indices, ended by 0xFF. That table counts from 0, so index 1 is
+     * {@code Sonic2} and index 0xB is {@code SonicC}; index 0 is the SEGA logo.
+     * {@link #pictureOf} gives the data loader's number for an index.
      */
     private static final int[] SONIC_FRAME_INDEX_TABLE = {
             1, 2, 3, 4, 5, 6, 7, 8, 9, 0xA, 0xB, 0xFF
     };
 
-    /** Frame index representing the final static scene (frame D = 0xD = 13). */
+    /** Data loader picture number of the final static scene, {@code SonicD}. */
     private static final int FINAL_FRAME_INDEX = 0xD;
 
     /**
@@ -264,8 +265,10 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
      * (sonic3k.asm:5557-5560), and {@code TitleSonic_LoadFrame} takes the
      * {@code loc_4446} DMA path for it instead of decompressing
      * ({@code cmpi.w #7,d7 / beq.s loc_4446}, sonic3k.asm:5874-5875).
-     * {@code Process_Kos_Queue} is resumable across V-ints, so the ROM never
-     * stalls on it; the engine only requires it to be ready when frame 7 loads.
+     * {@code VInt_4} sets no Kosinski bookmark (sonic3k.asm:701-712), so on
+     * hardware the first {@code Process_Kos_Queue} decodes all of it while the
+     * second picture is up. The engine does not charge that wait; it only
+     * requires the art to be ready when frame 7 loads.
      */
     private static final int QUEUED_ART_FRAME = 7;
 
@@ -278,6 +281,11 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
      * 9 is {@code SonicA}, A is {@code SonicB}, B is {@code SonicC}.
      */
     private static final int LAST_SYNCHRONOUS_DECODE_FRAME = 0xB;
+
+    /** The data loader numbers its pictures from 1, as the {@code Sonic1} to {@code SonicD} labels do. */
+    private static int pictureOf(int frameIndex) {
+        return frameIndex + 1;
+    }
 
     private int romFrameArtAddress(int frame) {
         return dataLoader.profile().address(switch (frame) {
@@ -310,16 +318,17 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     /** Current index into SONIC_FRAME_INDEX_TABLE. */
     private int animTableIndex = 0;
 
-    /** Current animation frame index (1-based, 1 through 0xD). */
+    /** {@code TitleSonic_Frames} index most recently passed to {@code TitleSonic_LoadFrame}. */
     private int currentAnimFrame = 1;
 
     /**
-     * The frame whose art and palette are actually in VRAM. While
-     * {@code TitleSonic_LoadFrame} is still decompressing the next frame the
-     * display keeps showing this one: the new mappings, palette and art only
-     * land after the decode (sonic3k.asm:5878-5903), never piecemeal.
+     * Picture on screen, in the data loader's numbering. {@code TitleSonic_LoadFrame}
+     * fills the hidden nametable and {@code Target_palette}; this one stays up
+     * until {@code TitleAnim_FlipBuffer} swaps both (sonic3k.asm:5782-5799).
      */
     private int displayedAnimFrame = 1;
+    /** Picture waiting in the hidden buffer for the next flip. */
+    private int loadedAnimFrame = 1;
     private boolean hideTrademarks;
 
     /**
@@ -551,6 +560,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         animTableIndex = 0;
         currentAnimFrame = 1;
         displayedAnimFrame = 1;
+        loadedAnimFrame = 1;
         animFrameTimer = 0;
         segaSoundPlayed = false;
         segaChantStopped = false;
@@ -901,9 +911,9 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         animFrameTimer = 0;
         state = State.FADE_IN;
 
-        // The logo picture stays up with the palette Pal_Title left; initialize() cached its art.
-        dataLoader.publishNativeAnimationFrame(currentAnimFrame);
-        displayedAnimFrame = currentAnimFrame;
+        // TitleSonic_LoadFrame fills the hidden buffer; the logo stays up, in the palette of the last
+        // VSync, until the first VInt_4 of Wait_TitleS3K flips to this picture.
+        loadedAnimFrame = pictureOf(currentAnimFrame);
         beginTitleLoopKosWork();
 
         // Play title music
@@ -975,9 +985,9 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
 
     /**
      * {@code TitleSonic_LoadFrame} (sonic3k.asm:5854-5903) for the frame just
-     * selected by {@code Iterate_TitleSonicFrame}. Frames with Kosinski work
-     * present their art only once it is ready; a synchronous decode that is
-     * not ready stalls the loop (see {@link #updateSonicAnimation}).
+     * selected by {@code Iterate_TitleSonicFrame}, into the hidden buffer.
+     * A synchronous decode that is not ready stalls the loop
+     * (see {@link #updateSonicAnimation}).
      */
     private void loadTitleSonicFrame(int frame) {
         HardwareWorkHandle art = null;
@@ -994,14 +1004,14 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         if (art != null) {
             titleKosQueue.claim(art);
         }
-        presentAnimationFrame(frame);
+        loadedAnimFrame = pictureOf(frame);
     }
 
-    /** The decoded frame's art, mappings and palette reach VRAM together. */
-    private void presentAnimationFrame(int frame) {
-        dataLoader.publishNativeAnimationFrame(frame);
-        dataLoader.cacheAnimationFrame(frame);
-        displayedAnimFrame = frame;
+    /** The loaded picture's art, mappings and palette come on screen together. */
+    private void flipAnimationBuffer() {
+        dataLoader.publishNativeAnimationFrame(loadedAnimFrame);
+        dataLoader.cacheAnimationFrame(loadedAnimFrame);
+        displayedAnimFrame = loadedAnimFrame;
     }
 
     int displayedAnimFrame() {
@@ -1015,10 +1025,6 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         pendingFrameArt = null;
     }
 
-    int currentAnimFrame() {
-        return currentAnimFrame;
-    }
-
     int stalledFrames() {
         return stalledFrames;
     }
@@ -1029,7 +1035,6 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     }
 
     private void updateSonicAnimation(InputHandler input) {
-        if (segaPictureShown()) uploadSegaCram();
         // Process_Kos_Queue at the top of every Wait_TitleS3K iteration
         // (sonic3k.asm:5563): the one service point of the title loop.
         serviceTitleLoopKosWork();
@@ -1047,21 +1052,21 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
             }
             titleKosQueue.claim(pendingFrameArt);
             pendingFrameArt = null;
-            presentAnimationFrame(currentAnimFrame);
+            loadedAnimFrame = pictureOf(currentAnimFrame);
+        }
+
+        // TitleAnim_FlipBuffer, V_int routine 4 (sonic3k.asm:5775-5804). Zero
+        // reloads the delay, copies Target_palette over Normal_palette and flips
+        // the nametable buffer; anything else decrements. VInt_4 runs it before
+        // the CRAM upload (:701-703), so picture and palette change together.
+        if (animFrameTimer == 0) {
+            animFrameTimer = TITLE_ANIM_DELAY_RELOAD;
+            flipAnimationBuffer();
+        } else {
+            animFrameTimer--;
         }
         if (checkSkipToInteractive(input)) {
             return;
-        }
-
-        // TitleAnim_FlipBuffer, V_int routine 4 (sonic3k.asm:5776-5804). Zero
-        // reloads the delay (and, on hardware, flips the nametable buffer and
-        // copies Target_palette over Normal_palette); anything else decrements.
-        // The buffer flip itself is not modelled here -- the engine draws the
-        // cached frame directly rather than alternating two nametables.
-        if (animFrameTimer == 0) {
-            animFrameTimer = TITLE_ANIM_DELAY_RELOAD;
-        } else {
-            animFrameTimer--;
         }
 
         // Iterate_TitleSonicFrame (sonic3k.asm:5824-5832): advance only on the
@@ -1089,6 +1094,13 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
 
     private void updateWhiteFlash(InputHandler input) {
         phaseTimer++;
+        if (phaseTimer == 1) {
+            // loc_4090 whitens Normal_palette after the loop's last VSync, so
+            // white first shows, and SonicD first loads, at this one.
+            displayedAnimFrame = FINAL_FRAME_INDEX;
+            dataLoader.publishNativeAnimationFrame(FINAL_FRAME_INDEX);
+            dataLoader.cacheFinalScene();
+        }
 
         if (phaseTimer >= WHITE_FLASH_DURATION) {
             transitionToInteractive();
@@ -1231,12 +1243,6 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         phase = Phase.WHITE_FLASH;
         phaseTimer = 0;
         state = State.FADE_IN;
-
-        // Load final frame
-        currentAnimFrame = FINAL_FRAME_INDEX;
-        displayedAnimFrame = FINAL_FRAME_INDEX;
-        dataLoader.publishNativeAnimationFrame(FINAL_FRAME_INDEX);
-        dataLoader.cacheFinalScene();
 
         // Play title music if not already playing
         if (!musicPlaying) {
@@ -1580,12 +1586,16 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
 
     /** Draws the white flash transition and the final frame underneath. */
     private void drawWhiteFlash(GraphicsManager gm) {
+        if (phaseTimer == 0) {
+            drawAnimationPhase(gm);
+            return;
+        }
         renderForeground(gm, FINAL_FRAME_INDEX, 0, false);
 
         // White flash overlay, fading out.
         // Width extended to viewportWidth() so side-bars are also covered;
         // at native 320 viewportWidth() == SCREEN_WIDTH — byte-identical.
-        float flashAlpha = 1.0f - (float) phaseTimer / WHITE_FLASH_DURATION;
+        float flashAlpha = 1.0f - (float) (phaseTimer - 1) / (WHITE_FLASH_DURATION - 1);
         if (flashAlpha > 0.0f) {
             gm.registerCommand(new GLCommand(
                     GLCommand.CommandType.RECTI, -1,
@@ -1625,12 +1635,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         // xOffset() is 0 at native 320 — byte-identical at native width.
         int ox = xOffset();
 
-        // 0. Fill the widescreen side bands with a flat colour from the picture's
-        //    top-left tile so they read as sky rather than black bars. No-op at
-        //    native 320 (no bands).
-        drawBackgroundBands(gm);
-
-        // 1. Render Plane B (background) — centred over the bands.
+        // 1. Draw the sky, clouds and sea behind the centred foreground.
         renderPlaneB(gm);
 
         // 2. Render Tails plane sprite (no priority, renders behind Plane A)
@@ -1718,110 +1723,45 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     }
 
     /**
-     * Renders Plane B (background) for the interactive phase.
-     * Uses the Enigma-decoded MapEni_S3TitleBg nametable.
-     */
-    /**
-     * Renders Plane B (background) for the interactive phase.
-     * NOT affected by vScroll — on VDP, V_scroll_value is written to VSRAM
-     * word 0 (Plane A only). Plane B has its own V_scroll (word 1) which stays at 0.
-     *
-     * <p><b>Widescreen:</b> the fixed 40×28 picture is centred (pillarboxed).
-     * Edge-tiling the picture to fill the viewport was tried but smeared the
-     * cloud/skyline edge columns. Instead {@link #drawBackgroundBands} fills the
-     * side bands with a single flat colour from the picture's top-left tile, so
-     * they read as sky rather than black bars. At native 320 the centred frame
-     * exactly fills the viewport (xOffset 0) — byte-identical.
+     * MapEni_S3TitleBg (sonic3k.asm:5608-5615) is a single 40 by 28 picture.
+     * Plane A scrolls independently. Keep the background on its original palette
+     * so Pal_TitleWaterRot reaches the whole sea.
      */
     private void renderPlaneB(GraphicsManager gm) {
         int[] bgMap = dataLoader.getBackgroundMapping();
-        if (bgMap == null || bgMap.length == 0) {
-            return;
-        }
+        if (bgMap == null || bgMap.length == 0) return;
 
         int animPatternBase = dataLoader.getAnimPatternBase();
-        // xOffset() is 0 at native 320 — byte-identical at native width.
         int ox = xOffset();
-
+        int margin = (ox + 7) / 8;
         gm.beginPatternBatch();
         for (int row = 0; row < MAP_HEIGHT; row++) {
-            for (int col = 0; col < MAP_WIDTH; col++) {
-                int idx = row * MAP_WIDTH + col;
-                if (idx >= bgMap.length) {
-                    continue;
-                }
-                int word = bgMap[idx];
-                if (word == 0) {
-                    continue;
-                }
-                int tileIndex = word & 0x7FF;
+            for (int col = -margin; col < MAP_WIDTH + margin; col++) {
+                int word = backgroundTile(bgMap, row, col);
+                if (word == 0) continue;
                 reusableDesc.set(word);
-                gm.renderPatternWithId(animPatternBase + tileIndex, reusableDesc, ox + col * 8, row * 8);
+                gm.renderPatternWithId(animPatternBase + (word & 0x7FF), reusableDesc,
+                        ox + col * 8, row * 8);
             }
         }
         gm.flushPatternBatch();
     }
 
-    /**
-     * Fills the widescreen side bands (outside the centred 320 frame) with a
-     * single flat colour taken from the picture's top-left tile, so the bands
-     * read as sky instead of black bars. One colour for the whole band avoids
-     * the cloud smear that tiling or per-row sampling produced. No-op at native
-     * 320 (no bands).
-     */
-    private void drawBackgroundBands(GraphicsManager gm) {
-        int ox = xOffset();
-        if (ox <= 0) {
-            return; // native width — no side bands
+    private static int backgroundTile(int[] map, int row, int col) {
+        // Only the first nine and last six columns are open sky and water.
+        // Fold each strip back at its edges, reversing the tiles and their
+        // existing H-flips together. The island stays in the centre.
+        boolean flip = false;
+        if (col < 0 || col >= MAP_WIDTH) {
+            int strip = col < 0 ? 9 : 6;
+            int start = col < 0 ? 0 : MAP_WIDTH - strip;
+            int phase = Math.floorMod(col - start, 2 * strip);
+            flip = phase >= strip;
+            col = start + (flip ? 2 * strip - 1 - phase : phase);
         }
-        float[] c = topLeftBackgroundColor();
-        if (c == null) {
-            return;
-        }
-        int vw = viewportWidth();
-        int rightStart = ox + MAP_WIDTH * 8;
-        // Left band and right band, full viewport height, behind everything.
-        gm.registerCommand(new GLCommand(GLCommand.CommandType.RECTI, -1,
-                c[0], c[1], c[2], 0, 0, ox, SCREEN_HEIGHT));
-        gm.registerCommand(new GLCommand(GLCommand.CommandType.RECTI, -1,
-                c[0], c[1], c[2], rightStart, 0, vw, SCREEN_HEIGHT));
-    }
-
-    /**
-     * Resolves the flat side-band colour from the background picture's top-left
-     * tile (its corner pixel through the frame-D palette).
-     *
-     * @return {0..1, 0..1, 0..1} float RGB, or null if the tile is transparent
-     *         or unavailable (bands left to the clear colour)
-     */
-    private float[] topLeftBackgroundColor() {
-        int[] bgMap = dataLoader.getBackgroundMapping();
-        byte[] palD = dataLoader.getFrameDPaletteData();
-        Pattern[] pats = dataLoader.getFrameDPatterns();
-        if (bgMap == null || bgMap.length == 0 || palD == null || pats == null) {
-            return null;
-        }
-        int word = bgMap[0]; // top-left tile
-        if (word == 0) {
-            return null; // transparent corner
-        }
-        int tileIndex = word & 0x7FF;
-        if (tileIndex >= pats.length || pats[tileIndex] == null) {
-            return null;
-        }
-        int palLine = (word >> 13) & 0x3;
-        int colorIndex = pats[tileIndex].getPixel(0, 0) & 0x0F;
-        int off = palLine * Palette.PALETTE_SIZE_IN_ROM + colorIndex * 2;
-        if (off < 0 || off + 1 >= palD.length) {
-            return null;
-        }
-        // Mega Drive 0BGR (3 bits each): R=bits1-3 of byte1, G=bits5-7 of byte1, B=bits1-3 of byte0.
-        int b0 = palD[off] & 0xFF;
-        int b1 = palD[off + 1] & 0xFF;
-        float r = ((b1 >> 1) & 0x07) / 7.0f;
-        float g = ((b1 >> 5) & 0x07) / 7.0f;
-        float b = ((b0 >> 1) & 0x07) / 7.0f;
-        return new float[] {r, g, b};
+        int index = row * MAP_WIDTH + col;
+        int word = index < map.length ? map[index] : 0;
+        return flip && word != 0 ? word ^ 0x0800 : word;
     }
 
     /** The native finger controller supplies the selectors and delays, including during the flash. */

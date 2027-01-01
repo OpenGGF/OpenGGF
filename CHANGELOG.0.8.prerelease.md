@@ -12,15 +12,23 @@ under the matching area heading; see the
   Sonic's extra speed on the ground. To keep it in the air too, set
   **Game Setup → Team → Gameplay → Keep extra speed** to **Sonic 3 & Knuckles**.
   Thanks to Flowery and Avery for reporting this!
+- In **Sonic CD**, when Tails lands on a spring, he bounces instead of
+  launching Sonic across the screen. Partners can no longer pull Sonic
+  onto a spinning disc or launcher from a distance either. Thanks to Jayden
+  for reporting this!
 
 - The SEGA logo in **Sonic 3 & Knuckles** no longer flashes before it fades in,
   and its white background now darkens smoothly. Thanks to Raiscan for
   reporting this!
+- On the **Sonic 3 & Knuckles** title screen, Sonic now starts running as soon
+  as the SEGA logo goes dark, and the last picture of the run is no longer missing.
 - In widescreen, the ripples on the water now reach both edges of the
   screen in **Labyrinth**, **Scrap Brain 3**, **Chemical Plant 2**,
   **Aquatic Ruin**, **Hydrocity** and **Tidal Tempest**. Thanks to Raiscan
   for spotting this!
 
+- The sea and clouds on the **Sonic 3** and **Sonic 3 & Knuckles** title
+  screens now reach both edges in widescreen.
 - With **Soundtrack** set to **Sonic 3**, Knuckles’ theme and the mini-boss
   music now use the original Sonic 3 handclaps. Thanks to Wafi for spotting this!
 - In **Sonic 3 & Knuckles**, music and palette changes during the

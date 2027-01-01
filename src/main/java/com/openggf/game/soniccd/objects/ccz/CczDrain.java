@@ -220,7 +220,10 @@ public final class CczDrain {
         /** DrainBlock_Solid (:47-65). */
         private void solid(PlayableEntity player) {
             if (mapFrame != 2) return;
-            if (!solidObject(Entry.TOP) || !(player instanceof AbstractPlayableSprite sprite)) return;
+            onSolidContact(Entry.TOP, player, this::launch);
+        }
+
+        private void launch(AbstractPlayableSprite sprite) {
             clearStoodOn();
             sprite.setAir(true);
             sprite.setOnObject(false);

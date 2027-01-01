@@ -56,10 +56,9 @@ public final class ObjTtzSwing extends TtzObject
             // SwingObject_0_Routine2 (objects/r4/swing.asm:104-120) runs the solid call after the move.
             xSpeed = (short) ((x - oldX) << 8);
             ySpeed = (short) ((y - oldY) << 8);
-            if (solidObject(Entry.TOP) && player != null) {
-                // sub_20CFC6 (objects/r4/swing.asm:32-46): re-seat Sonic 2 px into the platform top.
-                NativePositionOps.writeYPosPreserveSubpixel(player, y - yRadius - player.getYRadius() + 2);
-            }
+            // sub_20CFC6 (objects/r4/swing.asm:32-46): re-seat each rider 2 px into the platform top.
+            onSolidContact(Entry.TOP, player, rider ->
+                    NativePositionOps.writeYPosPreserveSubpixel(rider, y - yRadius - rider.getYRadius() + 2));
         }
     }
 

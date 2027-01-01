@@ -230,9 +230,10 @@ class TestSegaScreenWidescreen {
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
     void sonic3kSegaLogoAndBackdropFollowTheRomPaletteIntoAndOutOfTheLogo() throws Exception {
-        // Colours 0 and 6 of Pal_Title, first as the hold leaves them and last as the animation starts.
-        int[] backdrop = {0xEEE, 0xEEE, 0xEEE, 0xCCC, 0xAAA, 0x888, 0x666, 0x444, 0x222, 0x000, 0x000, 0x000};
-        int[] outline = {0xEA6, 0xEA6, 0xEA6, 0xEA6, 0xE84, 0xC84, 0xC62, 0xC62, 0xC40, 0xC40, 0xC40, 0xC40};
+        // Colours 0 and 6 of Pal_Title, first as the hold leaves them. The last block, black, never reaches
+        // CRAM: the first VInt_4 replaces it with the running animation's first palette (:701-703, 5775-5785).
+        int[] backdrop = {0xEEE, 0xEEE, 0xEEE, 0xCCC, 0xAAA, 0x888, 0x666, 0x444, 0x222};
+        int[] outline = {0xEA6, 0xEA6, 0xEA6, 0xEA6, 0xE84, 0xC84, 0xC62, 0xC62, 0xC40};
         Path rom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
         int width = 400;
         var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off",
