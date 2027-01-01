@@ -6,6 +6,78 @@ with explicit ROM/BK2 inputs and a zone-owned plan; it supplies no zone selectio
 checkpoint offsets or gameplay setup. Canonical trace recording remains in
 the [TraceChaser capture workflow](../../.agents/skills/bizhawk-headless-trace/SKILL.md).
 
+## Compare Crackers and Chaotix in BizHawk
+
+[CrackersLinkProbe](CrackersLinkProbe.cs) runs 730 inputs from power-on
+in stock BizHawk 2.11 (Genesis Plus GX). It reads the verified 1 MiB image
+on stdin. It prints a hash of the collision banks and maps, then both
+players' positions and pull at the first stretch. The optional second argument
+records the inputs and outputs of each `sub_CBC0` call in a new scratch
+file. The Java probe checks them individually. See the
+[expected results](../../docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#native-check).
+[ChaotixLinkProbe](ChaotixLinkProbe.cs) uses stock PicoDrive to sample
+the first demo of either 32X release. Both checks use controller inputs
+only, outside the TraceChaser game catalogue.
+
+Compile the Java probe first and run from the repository root in Bash. Set `BIZHAWK_HOME` to the verified
+2.11 installation, `TASK_DIR` to an empty absolute scratch directory and
+`ROM` to the raw file under test. For a zip or 7z file, set `ARCHIVE`
+and the exact `MEMBER` name instead of `ROM`. Set `TRACECHASER_REPO` if the
+pinned commit is available in another checkout.
+
+```bash
+set -euo pipefail
+: "${BIZHAWK_HOME:?}" "${TASK_DIR:?}"
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY
+export TMPDIR="$TASK_DIR" MONO_PATH="$BIZHAWK_HOME/dll" LD_LIBRARY_PATH="$BIZHAWK_HOME/dll"
+pin=$(git rev-parse HEAD:tools/tracechaser)
+for src in MutableController RomAsset NoFirmwareProvider; do
+    git -C "${TRACECHASER_REPO:-tools/tracechaser}" show \
+        "$pin:bizhawk-headless/src/Core/$src.cs" > "$TASK_DIR/$src.cs"
+done
+agent-run --cores 2 --mem 192M --est 2s -- mono /usr/lib/mono/msbuild/Current/bin/Roslyn/csc.exe \
+    /nologo /langversion:7.3 /out:"$TASK_DIR/link.exe" \
+    /reference:/usr/lib/mono/4.8-api/Facades/netstandard.dll \
+    /reference:"$MONO_PATH"/{BizHawk.Emulation.Cores,BizHawk.Emulation.Common,BizHawk.Common,BizHawk.Emulation.DiscSystem,BizHawk.BizInvoke,Newtonsoft.Json}.dll \
+    "$TASK_DIR"/{MutableController,RomAsset,NoFirmwareProvider}.cs tools/bizhawk/{Crackers,Chaotix}LinkProbe.cs
+read_image() {
+    if [[ -n ${ARCHIVE:-} ]]; then
+        7z x -so -- "$ARCHIVE" "${MEMBER:?}"
+    else
+        cat -- "${ROM:?}"
+    fi
+}
+```
+
+For Crackers, select the April prototype. Leave the observation path out
+of the Mono command for a short run without execute callbacks.
+
+```bash
+for route in techno-tower speed-slider opposed; do
+    observations="$TASK_DIR/$route.txt"
+    read_image | agent-run --cores 1 --mem 320M --est 2s -- \
+        mono "$TASK_DIR/link.exe" "$route" "$observations" | grep '^Crackers'
+    read_image | java -Djava.io.tmpdir="$TASK_DIR" -cp target/classes \
+        com.openggf.tools.crackers.CrackersProbe - --check "$observations" |
+        grep -E 'maps SHA-1|^Matched'
+done
+```
+
+For either retail Chaotix region, select the corresponding image using
+`ROM` or `ARCHIVE` and `MEMBER` in the same shell. Deterministic PicoDrive
+requires [all three 32X BIOS files](https://github.com/TASEmulators/BizHawk/blob/2.11/src/BizHawk.Emulation.Common/Database/FirmwareDatabase.cs#L80-L83)
+in `$BIZHAWK_HOME/Firmware`. The probe checks each file's size and SHA-1
+and requires the core to report deterministic 32X operation. Keep the
+firmware and the observations local.
+
+```bash
+observations="$(mktemp -d "$TASK_DIR/chaotix-XXXXXXXX")/link.txt"
+read_image | agent-run --cores 2 --mem 192M --est 9s -- \
+    mono "$TASK_DIR/link.exe" chaotix "$observations" | grep '^Chaotix'
+read_image | java -Djava.io.tmpdir="$TASK_DIR" -cp target/classes \
+    com.openggf.tools.crackers.CrackersProbe - --check "$observations"
+```
+
 ## Run a diagnostic
 
 Use absolute paths. `ROM_SHA1` is the independently verified expected ROM hash

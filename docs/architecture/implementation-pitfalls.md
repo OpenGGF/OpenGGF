@@ -13,6 +13,13 @@ inventory includes reported recovery boundaries as well as unresolved fallback;
 review each owner rather than deleting catches indiscriminately. Remove retired
 rows; do not add new engine catch-and-fallback allowances.
 
+**A bounded Nemesis stream may need one byte of lookahead.** The decoder
+peeks eight bits to select a code. Techno Tower's background has four
+bits left at its final three-bit code. A window ending at the next pointer
+therefore reports a false truncation. Keep the stream start and end checked
+and allow one more readable ROM byte for that peek. See the
+[Crackers example](research/2027-01-01-sonic-crackers-chaotix.md#stage-data).
+
 **Measure updates and picture gaps separately.** At 60 Hz, swap timestamps
 rounded to 33,333,333 ns can precede the second region deadline by one
 nanosecond. Submitting another blocking swap there costs a whole refresh.
