@@ -229,10 +229,10 @@ final class PlayableSpriteRuntimeServices {
                 }
                 var frames = PlayerResidentBanks.presentationArt(renderer).mappingFrames();
                 if (!UprightHangArt.hasScriptedGrip(frames)) return requestedFrame;
-                // A hit changes the animation before the object releases its grip.
-                // The mapping still belongs to the script that published it this tick.
+                // TouchResponse changes the animation and the vine releases the player
+                // in the same tick. The last script still owns the mapping until the next tick.
                 int animation = sprite.getAnimationId();
-                if (sprite.isHurt() && sprite.isObjectControlled() && sprite.getAnimationManager() != null) {
+                if (sprite.isHurt() && sprite.getAnimationManager() != null) {
                         animation = sprite.getAnimationManager().captureRewindState().lastAnimationId();
                 }
                 if (animation != donation.resolveDonatedAnimation(CanonicalAnimation.HANG2)

@@ -1,7 +1,11 @@
 package com.openggf.game;
 
 import com.openggf.game.ghost.GhostFrameSampler;
+import com.openggf.game.sonic2.Sonic2LevelEventManager;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
+import com.openggf.game.sonic2.objects.badniks.SpikerDrillObjectInstance;
+import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.game.sonic3k.objects.AizGiantRideVineObjectInstance;
 import com.openggf.game.sonic3k.objects.AizRideVineObjectInstance;
 import com.openggf.game.soniccd.CdTestMedia;
@@ -22,6 +26,7 @@ import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
@@ -281,14 +286,44 @@ class TestS1DonorPosesInS3k {
                 }
             }
             if (donor.equals("s1")) assertEquals("s1", player.getSpriteRenderer().headProfileId());
-            player.setAnimationId(Sonic2AnimationIds.HANG2);
-            player.getAnimationManager().publishPreviousAnimationId(player.getAnimationId());
-            player.setObjectControlled(true);
+        }
+    }
+
+    @ParameterizedTest
+    @RequiresRom(SonicGame.SONIC_2)
+    @CsvSource({"s1, 0", "scd, 1"})
+    void hurtOnVineKeepsThePublishedGripForOneTick(String donor, int act) throws Exception {
+        Path source = donor.equals("s1") ? RomTestUtils.ensureSonic1RomAvailable().toPath() : CdTestMedia.usaCue();
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", donor, source, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2LevelEventManager.ZONE_MCZ, act, settings);
+            var player = session.player();
+            var level = GameServices.level();
+            int id = act == 0 ? Sonic2ObjectIds.VINE_SWITCH : Sonic2ObjectIds.MOVING_VINE;
+            var vine = level.getCurrentLevel().getObjects().stream().filter(o -> o.objectId() == id).findFirst().orElseThrow();
+            player.setCentreX((short) vine.x());
+            player.setCentreY((short) (vine.y() + (act == 0 ? 0x2C : 0x90)));
+            player.setAir(true);
+            GameServices.camera().updatePosition(true);
+            var objects = level.getObjectManager();
+            objects.reset(GameServices.camera().getX());
+            for (int i = 0; i < 8; i++) session.step(null);
+            assertTrue(player.isObjectControlled());
+            var grip = player.getAnimationSet().getScript(player.getAnimationId()).frames();
             player.addRings(10);
-            int held = PlayableSpriteInternalAccess.drawnMappingFrame(player);
-            player.applyHurtIgnoringIFrames(player.getCentreX() - 32, false);
+            int x = player.getCentreX(), y = player.getCentreY();
+            var spawn = new ObjectSpawn(x, y, Sonic2ObjectIds.SPIKER_DRILL, 0, 0, false, 0);
+            objects.createDynamicObject(() -> new SpikerDrillObjectInstance(spawn, x, y, false, false));
+            for (int i = 0; i < 4 && !player.isHurt(); i++) session.step(null);
             assertTrue(player.isHurt());
-            assertEquals(held, PlayableSpriteInternalAccess.drawnMappingFrame(player));
+            assertFalse(player.isObjectControlled());
+            var frames = PlayerResidentBanks.presentationArt(player.getSpriteRenderer()).mappingFrames();
+            int phase = grip.indexOf(player.getMappingFrame());
+            assertTrue(phase >= 0);
+            assertEquals(UprightHangArt.hanging(frames, phase), PlayableSpriteInternalAccess.drawnMappingFrame(player));
+            session.step(null);
+            assertFalse(grip.contains(player.getMappingFrame()));
+            assertEquals(player.getMappingFrame(), PlayableSpriteInternalAccess.drawnMappingFrame(player));
         }
     }
 
