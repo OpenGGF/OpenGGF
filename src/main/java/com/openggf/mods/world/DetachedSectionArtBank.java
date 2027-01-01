@@ -1,6 +1,7 @@
 package com.openggf.mods.world;
 
 import com.openggf.game.ModApi;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.ObjectVisualGraphicsAccess;
@@ -60,7 +61,8 @@ public final class DetachedSectionArtBank implements AutoCloseable {
             if (sheet != null) sources.put(key, sheet);
         }
         try {
-            if (!sources.keySet().containsAll(wanted) && provider instanceof ObjectArtPreviewSource preview) {
+            if (!sources.keySet().containsAll(wanted) && ObjectArtOverlayProvider.owner(provider)
+                    instanceof ObjectArtPreviewSource preview) {
                 preview.editorPreviewSheets(services.currentLevel()).forEach((key, sheet) -> {
                     if (wanted.contains(key) && sheet != null) sources.putIfAbsent(key, sheet);
                 });

@@ -9,10 +9,15 @@ import com.openggf.game.MusicReference;
 import com.openggf.game.ZoneProgressionPlan;
 import com.openggf.game.ZoneRegistry;
 import com.openggf.game.GameModule;
+import com.openggf.game.GameServices;
 import com.openggf.game.dataselect.DataSelectDestination;
 import com.openggf.game.save.SelectedTeam;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.level.LevelDescriptor;
+import com.openggf.tests.HeadlessTestFixture;
+import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -572,6 +577,32 @@ class TestModZoneLoader {
         PreparedModZone duplicate = prepared("alpha", "a", 0x401, 0x41);
         assertThrows(IllegalArgumentException.class,
                 () -> ModZoneRegistry.decorate(stockRegistry(), List.of(alpha, duplicate)));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void stackedZonePatchesKeepNativeEventsAcrossLevelChanges() throws Exception {
+        GameModule stock = new com.openggf.game.sonic2.Sonic2GameModule();
+        var source = minimalDefinition();
+        var empty = copyWith(source, 8, source.blockBytes(), List.of(), source.music());
+        GameModule alpha = new ModBackedGamePatch(zonePlan("alpha", "a", empty)).apply(stock, patchContext());
+        GameModule beta = new ModBackedGamePatch(zonePlan("beta", "b", empty)).apply(alpha, patchContext());
+        var zones = beta.getZoneRegistry();
+        TestEnvironment.configureGameModuleFixture(beta);
+        try {
+            HeadlessTestFixture.builder().withZoneAndAct(0, 0).build();
+            assertSame(stock.getLevelEventProvider(), GameServices.module().getLevelEventProvider());
+            GameServices.level().loadZone(zones.resolveZoneKey(ZoneKey.mod("beta", "b")).orElseThrow());
+            var outer = assertInstanceOf(ModZoneEventProvider.class, beta.getLevelEventProvider());
+            GameServices.level().loadZone(zones.resolveZoneKey(ZoneKey.mod("alpha", "a")).orElseThrow());
+            var inner = assertInstanceOf(ModZoneEventProvider.class, beta.getLevelEventProvider());
+            assertSame(alpha.getLevelEventProvider(), inner);
+            assertNotSame(outer, inner);
+            GameServices.level().loadZoneAndAct(0, 1);
+            assertSame(stock.getLevelEventProvider(), GameServices.module().getLevelEventProvider());
+        } finally {
+            TestEnvironment.resetAll();
+        }
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.openggf.game.sonic3k.audio.Sonic3kAudioResourceProfile;
 import com.openggf.audio.smps.AbstractSmpsData;
 import com.openggf.audio.smps.AbstractSmpsLoader;
 import com.openggf.audio.smps.DacData;
+import com.openggf.audio.smps.SmpsDacBank;
 import com.openggf.data.Rom;
 import com.openggf.data.compression.KosinskiReader;
 
@@ -70,6 +71,7 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
     private int[] sfxPointers;
 
     // Parsed from S3 Z80 data (uncompressed driver at ROM 0x0E6000)
+    private byte[] s3Driver;
     private int[] s3MusicBankAddresses;
     private int[] s3MusicPointers;
 
@@ -266,6 +268,15 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
         return id >= Sonic3kSfx.ID_BASE && id <= Sonic3kSfx.ID_MAX;
     }
 
+    // Keep both drivers' notes in one immutable bank. A queued or streaming sample
+    // retains its ID through song changes, SFX, overrides and rewind.
+    private static final int S3_DAC_OFFSET = 0x100;
+
+    private static final class AttachedS3Music extends Sonic3kSmpsData implements SmpsDacBank {
+        AttachedS3Music(byte[] data, int z80Ptr) { super(data, z80Ptr); }
+        @Override public int dacNoteOffset() { return S3_DAC_OFFSET; }
+    }
+
     @Override
     public DacData loadDacData() {
         Map<Integer, byte[]> samples = new HashMap<>();
@@ -277,103 +288,115 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
         }
 
         try {
-            Sonic3kDpcmDecoder decoder = new Sonic3kDpcmDecoder();
-
-            // DAC bank list at Z80_DAC_BANK_LIST (starts with entry for note 0x80).
-            // Each entry is 1 BYTE (bank number); ROM bank = bankByte << 15.
-            //
-            // DAC drum pointer list at Z80_DAC_DRUM_PTR_LIST (0x8000) is a table of
-            // 2-byte LE pointers. Each pointer points to a 5-byte descriptor within
-            // the same bank:
-            //   byte 0: rate/pitch
-            //   bytes 1-2: sample length (LE)
-            //   bytes 3-4: sample data pointer (LE)
-            // Source: DACExtract.c case 0x19 (lines 2441-2508).
-
-            int dacBankListOffset = resources == Sonic3kAudioResourceProfile.SONIC_3
+            int bankList = resources == Sonic3kAudioResourceProfile.SONIC_3
                     ? Sonic3kSmpsConstants.S3_Z80_DAC_BANK_LIST
                     : Sonic3kSmpsConstants.Z80_DAC_BANK_LIST;
-            int dacDrumPtrOffset = Sonic3kSmpsConstants.Z80_DAC_DRUM_PTR_LIST;
-
-            // DAC_Banks has exactly $44 notes ($81..$C4). Standalone S&K supplies
-            // $81..$9B and $B2/$B3; its other entries name the absent S3 cartridge.
-            for (int noteId = Sonic3kSmpsConstants.DAC_NOTE_BASE; noteId <= Sonic3kSmpsConstants.DAC_NOTE_MAX; noteId++) {
-                // Bank list entry for this note (note 0x80 is index 0)
-                int bankIndex = noteId - (Sonic3kSmpsConstants.DAC_NOTE_BASE - 1); // note 0x81 = index 1
-                int bankEntryOffset = dacBankListOffset + bankIndex;
-
-                if (bankEntryOffset >= z80Driver.length) {
-                    break;
-                }
-
-                int bankByte = z80Driver[bankEntryOffset] & 0xFF;
-                if (bankByte == 0) {
-                    continue;
-                }
-
-                // Convert bank byte to ROM address: bankByte << 15
-                int romBank = bankByte << 15;
-
-                // Pointer table: 2-byte entries at Z80_DAC_DRUM_PTR_LIST (0x8000).
-                // Note 0x81 = index 0.
-                int drumIndex = noteId - Sonic3kSmpsConstants.DAC_NOTE_BASE;
-                int ptrTableOffset = dacDrumPtrOffset + (drumIndex * 2);
-
-                // Pointer table is in the bank-switched area (0x8000+)
-                if (ptrTableOffset + 1 >= Sonic3kSmpsConstants.Z80_BANK_BASE) {
-                    int romPtrAddr = romBank + (ptrTableOffset & Sonic3kSmpsConstants.Z80_BANK_MASK);
-                    if (romPtrAddr + 1 >= rom.getSize()) {
-                        continue;
-                    }
-
-                    // Read 2-byte LE pointer to the 5-byte descriptor
-                    int descriptorZ80Addr = readLE16FromRom(romPtrAddr);
-                    if (descriptorZ80Addr == 0) {
-                        continue;
-                    }
-
-                    // Follow pointer to descriptor in same bank
-                    int descriptorRomAddr = romBank + (descriptorZ80Addr & Sonic3kSmpsConstants.Z80_BANK_MASK);
-                    if (descriptorRomAddr + 4 >= rom.getSize()) {
-                        continue;
-                    }
-
-                    // Read 5-byte descriptor: rate(1), length(2 LE), samplePtr(2 LE)
-                    int rate = rom.readByte(descriptorRomAddr) & 0xFF;
-                    int sampleLen = readLE16FromRom(descriptorRomAddr + 1);
-                    int samplePtr = readLE16FromRom(descriptorRomAddr + 3);
-
-                    if (samplePtr == 0 || sampleLen == 0) {
-                        continue;
-                    }
-
-                    int sampleRomAddr = romBank + (samplePtr & Sonic3kSmpsConstants.Z80_BANK_MASK);
-                    if (sampleRomAddr + sampleLen > rom.getSize()
-                            || sampleRomAddr + sampleLen > romBank + MAX_BLOB_SIZE) {
-                        throw new IOException("DAC sample exceeds its ROM bank: " + noteId);
-                    }
-
-                    byte[] compressed = rom.readBytes(sampleRomAddr, sampleLen);
-                    byte[] pcm = decoder.decode(compressed);
-
-                    samples.put(noteId, pcm);
-                    mapping.put(noteId, new DacData.DacEntry(noteId, rate));
-
-                    LOGGER.fine("Loaded S3K DAC note 0x" + Integer.toHexString(noteId)
-                            + ": " + sampleLen + " DPCM bytes -> " + pcm.length + " PCM bytes"
-                            + " (bank 0x" + Integer.toHexString(romBank)
-                            + ", rate=0x" + Integer.toHexString(rate) + ")");
-                }
+            readDacTable(z80Driver, bankList, 0, 0, samples, mapping);
+            if (resources == Sonic3kAudioResourceProfile.LOCKED_ON && s3Driver != null) {
+                readDacTable(s3Driver, Sonic3kSmpsConstants.S3_Z80_DAC_BANK_LIST,
+                        Sonic3kSmpsConstants.S3_ROM_OFFSET_IN_COMBINED, S3_DAC_OFFSET, samples, mapping);
             }
-
             LOGGER.info("Loaded " + samples.size() + " S3K DAC samples.");
             return new DacData(samples, mapping, 297); // S3K baseCycles = 297
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException e) {
             if (resources != Sonic3kAudioResourceProfile.LOCKED_ON) {
                 throw new IllegalStateException("Cannot load " + resources + " DAC resources", e);
             }
             LOGGER.log(Level.SEVERE, "Failed to load S3K DAC data", e);
             return new DacData(samples, mapping, 297);
+        }
+    }
+
+    private void readDacTable(byte[] driver, int dacBankListOffset, int romOffset, int noteOffset,
+                              Map<Integer, byte[]> samples, Map<Integer, DacData.DacEntry> mapping) throws IOException {
+        Sonic3kDpcmDecoder decoder = new Sonic3kDpcmDecoder();
+
+        // DAC bank list at Z80_DAC_BANK_LIST (starts with entry for note 0x80).
+        // Each entry is 1 BYTE (bank number); ROM bank = bankByte << 15.
+        //
+        // DAC drum pointer list at Z80_DAC_DRUM_PTR_LIST (0x8000) is a table of
+        // 2-byte LE pointers. Each pointer points to a 5-byte descriptor within
+        // the same bank:
+        //   byte 0: rate/pitch
+        //   bytes 1-2: sample length (LE)
+        //   bytes 3-4: sample data pointer (LE)
+        // DAC_Banks (Sound/Z80 Sound Driver.asm:630-648) uses DAC_B2_B3_Data
+        // from each cartridge (s3.asm:118196 and sonic3k.asm:201342).
+
+        int dacDrumPtrOffset = Sonic3kSmpsConstants.Z80_DAC_DRUM_PTR_LIST;
+
+        // DAC_Banks has exactly $44 notes ($81..$C4). Standalone S&K supplies
+        // $81..$9B and $B2/$B3; its other entries name the absent S3 cartridge.
+        for (int noteId = Sonic3kSmpsConstants.DAC_NOTE_BASE; noteId <= Sonic3kSmpsConstants.DAC_NOTE_MAX; noteId++) {
+            // Bank list entry for this note (note 0x80 is index 0)
+            int bankIndex = noteId - (Sonic3kSmpsConstants.DAC_NOTE_BASE - 1); // note 0x81 = index 1
+            int bankEntryOffset = dacBankListOffset + bankIndex;
+
+            if (bankEntryOffset >= driver.length) {
+                break;
+            }
+
+            int bankByte = driver[bankEntryOffset] & 0xFF;
+            if (bankByte == 0) {
+                continue;
+            }
+
+            // Convert bank byte to ROM address: bankByte << 15
+            int romBank = romOffset + (bankByte << 15);
+
+            // Pointer table: 2-byte entries at Z80_DAC_DRUM_PTR_LIST (0x8000).
+            // Note 0x81 = index 0.
+            int drumIndex = noteId - Sonic3kSmpsConstants.DAC_NOTE_BASE;
+            int ptrTableOffset = dacDrumPtrOffset + (drumIndex * 2);
+
+            // Pointer table is in the bank-switched area (0x8000+)
+            if (ptrTableOffset + 1 >= Sonic3kSmpsConstants.Z80_BANK_BASE) {
+                int romPtrAddr = romBank + (ptrTableOffset & Sonic3kSmpsConstants.Z80_BANK_MASK);
+                if (romPtrAddr + 1 >= rom.getSize()) {
+                    continue;
+                }
+
+                // Read 2-byte LE pointer to the 5-byte descriptor
+                int descriptorZ80Addr = readLE16FromRom(romPtrAddr);
+                if (descriptorZ80Addr == 0) {
+                    continue;
+                }
+
+                // Follow pointer to descriptor in same bank
+                int descriptorRomAddr = romBank + (descriptorZ80Addr & Sonic3kSmpsConstants.Z80_BANK_MASK);
+                if (descriptorRomAddr + 4 >= rom.getSize()) {
+                    continue;
+                }
+
+                // Read 5-byte descriptor: rate(1), length(2 LE), samplePtr(2 LE)
+                int rate = rom.readByte(descriptorRomAddr) & 0xFF;
+                int sampleLen = readLE16FromRom(descriptorRomAddr + 1);
+                int samplePtr = readLE16FromRom(descriptorRomAddr + 3);
+
+                if (samplePtr == 0 || sampleLen == 0) {
+                    continue;
+                }
+
+                int sampleRomAddr = romBank + (samplePtr & Sonic3kSmpsConstants.Z80_BANK_MASK);
+                if (sampleRomAddr + sampleLen > rom.getSize()
+                        || sampleRomAddr + sampleLen > romBank + MAX_BLOB_SIZE) {
+                    throw new IOException("DAC sample exceeds its ROM bank: " + noteId);
+                }
+
+                byte[] compressed = rom.readBytes(sampleRomAddr, sampleLen);
+                byte[] pcm = decoder.decode(compressed);
+
+                int key = noteOffset + noteId;
+                // Most drums are identical. Share their PCM, preserving each driver's rate.
+                int sampleId = noteOffset != 0 && Arrays.equals(samples.get(noteId), pcm) ? noteId : key;
+                if (sampleId == key) samples.put(key, pcm);
+                mapping.put(key, new DacData.DacEntry(sampleId, rate));
+
+                LOGGER.fine("Loaded S3K DAC note 0x" + Integer.toHexString(noteId)
+                        + ": " + sampleLen + " DPCM bytes -> " + pcm.length + " PCM bytes"
+                        + " (bank 0x" + Integer.toHexString(romBank)
+                        + ", rate=0x" + Integer.toHexString(rate) + ")");
+            }
         }
     }
 
@@ -433,7 +456,7 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
     }
 
     /**
-     * The opt-in soundtrack changes the music lookup only. z80_MusicPointers
+     * The opt-in soundtrack follows the Sonic 3 driver. z80_MusicPointers
      * (Sound/Z80 Sound Driver.asm:4585-4608) keeps the S&amp;K miniboss at $18 even in
      * Sonic 3. Use its $2E theme for both requests, including an air reset during
      * a fight. Sonic 3 has one credits track ($26) and no final S&amp;K staff roll.
@@ -531,7 +554,9 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
                     + ", z80Ptr=0x" + Integer.toHexString(z80Ptr)
                     + ", " + raw.length + " bytes)");
 
-            Sonic3kSmpsData data = new Sonic3kSmpsData(raw, z80Ptr);
+            // Use the driver that supplied this program, including explicit S3 requests.
+            Sonic3kSmpsData data = resources == Sonic3kAudioResourceProfile.LOCKED_ON
+                    ? new AttachedS3Music(raw, z80Ptr) : new Sonic3kSmpsData(raw, z80Ptr);
             data.setModEnvelopes(modEnvelopes);
             data.setPsgEnvelopes(psgEnvelopes);
             data.setGlobalVoiceData(globalVoiceData);
@@ -723,7 +748,7 @@ public class Sonic3kSmpsLoader extends AbstractSmpsLoader {
                 LOGGER.warning("S3 driver region exceeds ROM size, skipping S3 table parsing.");
                 return;
             }
-            byte[] s3Driver = rom.readBytes(Sonic3kSmpsConstants.S3_Z80_DRIVER_ADDR + s3Offset, driverSize);
+            s3Driver = rom.readBytes(Sonic3kSmpsConstants.S3_Z80_DRIVER_ADDR + s3Offset, driverSize);
 
             // Parse S3 music bank list at Z80 offset 0x0B48 (1-byte entries).
             // S3 uses bankswitchToMusicS3: only the low 4 bits of the bank byte

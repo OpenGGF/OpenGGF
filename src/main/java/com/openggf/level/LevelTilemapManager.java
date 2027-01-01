@@ -217,9 +217,12 @@ public class LevelTilemapManager {
         Block lookup(byte layer, int x, int y);
     }
 
-    /** A layout whose addressable, cleared rows can extend past a repeating Plane B. */
+    /** A layout whose cleared rows extend below the populated part of Plane B. */
     public interface PaddedBackground {
         boolean backgroundFitsSinglePlane();
+
+        /** Cleared rows still sampled below the first plane, in whole 16px strips. */
+        default int backgroundBottomPaddingPx() { return 0; }
     }
 
     /**
@@ -1064,7 +1067,11 @@ public class LevelTilemapManager {
     }
 
     private int setBgWrapForDataHeight(int actualHeightTiles) {
-        backgroundVdpWrapHeightTiles = (actualHeightTiles > 0
+        // The art scan ignores low pattern indices, including cleared rows that
+        // the level deliberately draws below the last populated one.
+        boolean samplesPadding = geometry.level() instanceof PaddedBackground padded
+                && padded.backgroundBottomPaddingPx() > 0;
+        backgroundVdpWrapHeightTiles = (!samplesPadding && actualHeightTiles > 0
                 && actualHeightTiles <= VDP_BG_PLANE_HEIGHT_TILES)
                 ? VDP_BG_PLANE_HEIGHT_TILES : 0;
         return actualHeightTiles;
@@ -1299,7 +1306,7 @@ public class LevelTilemapManager {
         if (bgWrap && !bgLoopBand && !bgLinearRowOverflow && workspacePeriod == 0
                 && backgroundDescriptorRevision == 0 && levelHeight > BG_LOOP_BAND_HEIGHT_PX
                 && geometry.level() instanceof PaddedBackground padded && padded.backgroundFitsSinglePlane()) {
-            builtHeight = BG_LOOP_BAND_HEIGHT_PX;
+            builtHeight = BG_LOOP_BAND_HEIGHT_PX + padded.backgroundBottomPaddingPx();
         }
 
         return new BgBuildParams(bgWrap, bgLinearRowOverflow, bgXQueryOffset, bgYQueryOffset,

@@ -510,6 +510,17 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     private static final com.openggf.game.internal.DyingSolidPushPolicy REV00_DYING_PUSH = () -> true;
     private final com.openggf.game.internal.CreditsDemoInputProfile creditsDemoInput =
             () -> retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV01;
+    /**
+     * HUD_Flash (_incObj/21 HUD.asm:26-56): bit 3 of v_framebyte picks the red frame, so the labels keep
+     * flashing after the act's clock stops. Both releases ship the FixBugs = 0 branch: holding any ring
+     * keeps TIME yellow past nine minutes too. The fixed branch would flash TIME with or without rings.
+     */
+    private static final com.openggf.game.internal.HudWarningPolicyProvider HUD_FLASH =
+            new com.openggf.game.internal.HudWarningPolicyProvider() {
+                @Override public boolean isFlashFrame(int frame) { return (frame & 8) == 0; }
+                // v_timemin stays at 9 once the time runs out, while the engine's clock reads ten minutes.
+                @Override public boolean isTimerWarning(int seconds, int rings) { return rings == 0 && seconds >= 9 * 60; }
+            };
     private static final com.openggf.game.internal.BubbleWobbleProfile REV00_BUBBLE_WOBBLE =
             (index, defaultOffset) -> index == 0x20 ? 4 : defaultOffset;
     private static final com.openggf.game.internal.NativeFixedLevelObjectPass FIXED_LEVEL_OBJECTS =
@@ -579,6 +590,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             return retailRomRevision.belongsTo(com.openggf.data.RomIdentity.S1)
                     ? type.cast(creditsDemoInput) : null;
         }
+        if (type == com.openggf.game.internal.HudWarningPolicyProvider.class) return type.cast(HUD_FLASH);
         if (type == com.openggf.game.internal.BubbleWobbleProfile.class) {
             return retailRomRevision == com.openggf.data.RetailRomRevision.S1_REV00
                     ? type.cast(REV00_BUBBLE_WOBBLE) : null;

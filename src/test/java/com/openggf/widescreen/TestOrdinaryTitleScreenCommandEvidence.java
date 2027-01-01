@@ -149,14 +149,14 @@ class TestOrdinaryTitleScreenCommandEvidence {
             setWidth(width);
             graphics.clear();
             manager.draw();
-            assertEquals((width == 320 ? 42 : width == 400 ? 52 : 68) * 28 + 34 * 22 + 2,
+            assertEquals((width == 320 ? 40 : width == 400 ? 50 : 66) * 28 + 34 * 22 + 2,
                     graphics.patterns().size(), "S1 public draw command count at " + width);
             assertEquals(0, graphics.patterns().get(0).x(),
                     "S1 expanded background starts at the viewport edge at " + width);
-            assertPattern(graphics.patterns().get((width == 320 ? 42 : width == 400 ? 52 : 68) * 28),
+            assertPattern(graphics.patterns().get((width == 320 ? 40 : width == 400 ? 50 : 66) * 28),
                     PatternAtlasRange.SONIC1_TITLE_FOREGROUND.base() + 1, 0x0201);
             assertEquals(width == 320 ? 0 : width == 400 ? 40 : 104,
-                    graphics.patterns().get((width == 320 ? 42 : width == 400 ? 52 : 68) * 28).x() - 24,
+                    graphics.patterns().get((width == 320 ? 40 : width == 400 ? 50 : 66) * 28).x() - 24,
                     "S1 foreground offset at " + width);
         }
 

@@ -3,6 +3,7 @@ package com.openggf.game.resources;
 import com.openggf.game.GameModule;
 import org.junit.jupiter.api.Test;
 import com.openggf.game.rules.DynamicArtDmaServiceModel;
+import com.openggf.graphics.FadeManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -272,6 +273,25 @@ class TestPlcFrameLifecycleCoordinator {
         });
 
         assertEquals(0, dynamicArt.latestSnapshot().frame());
+    }
+
+    @Test
+    void replacedNativeFadeReturnsVBlanksToTheLevelWithoutRunningItsCallback() {
+        List<String> events = new ArrayList<>();
+        PlcFrameLifecycleCoordinator coordinator =
+                new PlcFrameLifecycleCoordinator(recording(events));
+        FadeManager screen = new FadeManager();
+        screen.startFadeFromBlack(coordinator.beginNativeBlockingFade()
+                .wrapCompletion(() -> events.add("callback")));
+
+        screen.startFadeFromBlack(null);
+
+        var next = coordinator.latchBeforeFadeUpdate();
+        assertTrue(next.claim(PlcLifecyclePhase.ORDINARY_LEVEL));
+        next.prepareAfterLoop(PlcLifecyclePhase.ORDINARY_LEVEL);
+        next.finish();
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(
+                "service:ORDINARY_LEVEL", "prepare:ORDINARY_LEVEL"), events);
     }
 
     @Test
