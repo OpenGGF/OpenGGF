@@ -91,6 +91,75 @@ clock deviation in place of the worst one in its run gave 54 and 40
 respectively. The comparison describes this set of inputs and cannot
 predict how often a first encounter will stall.
 
+## A second look at the other 13 misses
+
+I recorded one packaged replay of each of the five traces with a miss
+outside the first-load map. These covered Carnival Night, Sandopolis,
+Marble Garden, Lava Reef and the Angel Island to Hydrocity run. The
+same 14 state fields matched over 199,827 updates. No frame at any of
+the 13 positions exceeded 16.67 ms in this replay. The audio interval
+at Carnival Night 30,716 took 0.13 ms and the GL wait at Sandopolis
+23,969 took 0.25 ms. Four other positions had a class load in the
+recording. A first-load map can miss events, even on matching input.
+
+These captures ran while other jobs used the machine. They identify
+events inside individual frames. Their timings cannot tell us whether
+the package is faster or how often a player would notice a delay.
+
+| Trace and update | Frame work | Evidence from that frame |
+| --- | ---: | --- |
+| Carnival Night 33,320 | 35.25 ms | Loading `CnzWaterLevelButtonInstance` took 33.37 ms including a 32.55 ms JAR read. Linux recorded 34 samples blocked reading the same file. |
+| Lava Reef 23,439 | 21.03 ms | A rewind type check loaded `LrzFlameObjectInstance` in 18.74 ms. Two reads took 9.71 and 8.19 ms. |
+| Lava Reef 6,338 | 53.88 ms | The probe measured 49.71 ms around GL completion. Flight Recorder also saw a 47.19 ms garbage collection pause. These durations overlap. A timer around the call cannot isolate GPU work. |
+| Angel Island 677 | 33.12 ms | A log write in `Sonic3kSmpsLoader.loadMusic` took 26.71 ms. The probe redirected console output to disk. |
+
+I used the same build and inputs described below. I recorded file
+operations, class loads, monitor waits, thread parks and GC pauses with
+a 100 µs threshold. I aligned the frame starts to the median offset
+between the monotonic and wall clocks in each frame log. I also
+sampled the game thread's Linux task state, syscall and wait channel
+at roughly 0.8 ms intervals. The scheduler samples exclude the clock
+margin at both ends of each frame.
+
+## Would reading ahead prevent a hitch?
+
+I tried two changes in a temporary launcher for the same seven-change
+build. One loaded 42 shared contact, damage, audio and lost-ring classes
+with `Class.forName(name, false, loader)` before entering the benchmark.
+The other read the 53,850,843-byte JAR once in 64 KiB chunks. A third
+case ran the same launcher without either change.
+
+I rotated the order across three rounds with the filesystem cache left
+alone. I then ran three more rounds, checking that the test JAR had zero
+resident bytes before each invocation. Only the private JAR was evicted.
+Reading the build identity and starting the JVM could bring pages back
+before the first frame. Each run used a fresh JVM and the same 1,500
+Sandopolis updates. State and transfer counts matched.
+
+The table gives medians of three runs in ms. Preparation measures the
+extra call itself. Damage sums frame work at 1,333 and 1,340 in each
+run. It spans two separate frames.
+
+| Cache | Action | Preparation | Damage |
+| --- | --- | ---: | ---: |
+| Left alone | None | <0.01 | 10.88 |
+| Left alone | Load classes | 7.35 | 8.12 |
+| Left alone | Read JAR | 9.15 | 9.30 |
+| JAR evicted | None | <0.01 | 8.03 |
+| JAR evicted | Load classes | 11.49 | 6.46 |
+| JAR evicted | Read JAR | 13.35 | 8.63 |
+
+No run missed 60 Hz after warm-up, including the six controls. The
+smaller damage timings do not establish that loading classes early
+prevents a stall. The experiment also cannot tell us the net change to
+startup time. Neither change went into the game.
+
+I also ran the unmodified probe twice per build in both orders with
+no recording or scheduler sampling. All eight runs met the budget
+on updates 120–1,499. The slowest frame took 6.96 ms with loose
+classes and 8.13 ms with the JAR. A short, clean replay can miss the
+long waits entirely.
+
 ## Reproduction
 
 The original runtime combined the `src/main` changes from #1808

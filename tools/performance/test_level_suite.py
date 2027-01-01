@@ -340,12 +340,12 @@ class Levels(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identical"):
             report.surface(p, allow_refresh_changes=True)
 
-    def transition_batch(self, name, *runs, **settings):
+    def transition_batch(self, name, *runs, case_id="s2-ehz1-open", **settings):
         directory = self.root / name
         directory.mkdir()
         data = dict(version=1, revision="abcd", dirty=False, audio=True, rewind=True, paced=False, java="test", limit=None,
-                    repeat=len(runs), completed=True, cases=suite.cases("openings", "^s2-ehz1-open$", 4),
-                    runs=[dict(capture(directory, r, i + 1), cartridge="test", movie_sha256=None)
+                    repeat=len(runs), completed=True, cases=suite.cases("openings", f"^{case_id}$", 4),
+                    runs=[dict(capture(directory, r, i + 1, case_id), cartridge="test", movie_sha256=None)
                           for i, r in enumerate(runs)])
         data.update(settings)
         suite.write_json(directory / "suite.json", data)
@@ -368,6 +368,21 @@ class Levels(unittest.TestCase):
             row = next(csv.DictReader(stream))
         self.assertEqual("a" * 64, row["before_jar_sha256"])
         self.assertEqual("", row["after_jar_sha256"])
+
+    def test_transition_batches_cannot_reverse_the_comparison_or_mix_jars(self):
+        rows = [frame(i) for i in range(4)]
+        loose = self.transition_batch("classes", rows)
+        jar = self.transition_batch("jar", rows, jar_sha256="a" * 64)
+        second = "s2-ehz2-open"
+        more_loose = self.transition_batch("more-classes", rows, case_id=second)
+        more_jar = self.transition_batch("more-jar", rows, case_id=second, jar_sha256="a" * 64)
+        different = self.transition_batch("different", rows, case_id=second, jar_sha256="b" * 64)
+        pairs, _ = transitions.compare([loose, more_loose], [jar, more_jar], compare_packaging=True)
+        self.assertEqual(2, len(pairs))
+        with self.assertRaisesRegex(ValueError, "one package"):
+            transitions.compare([loose, more_jar], [jar, more_loose], compare_packaging=True)
+        with self.assertRaisesRegex(ValueError, "one package"):
+            transitions.compare([loose, more_loose], [jar, different], compare_packaging=True)
 
     def test_compares_all_transitions_and_catches_cost_moved_one_frame_earlier(self):
         old = [frame(0, level_tick=50), frame(1, work_ns=19_000_000),

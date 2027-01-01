@@ -26,8 +26,12 @@ SETTINGS = ("repeat", "audio", "rewind", "paced", "limit", "java")
 
 def batches(directories):
     cases = {}
+    packages = set()
     for directory in directories:
         data, runs = report.read_batch(directory)
+        packages.add(data.get("jar_sha256"))
+        if len(packages) > 1:
+            raise ValueError("use loose classes or one package per side of the comparison")
         if not data["completed"] or len(runs) != len(data["cases"]) * data["repeat"]:
             raise ValueError(f"incomplete batch in {directory}")
         if (data.get("jfr") or data.get("method_trace") or data.get("class_loads")

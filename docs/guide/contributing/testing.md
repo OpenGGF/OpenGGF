@@ -219,7 +219,8 @@ which files changed.
 Use `--compare-packaging` with either `level_report.py compare` or
 `level_transitions.py` when exactly one side used the JAR. Both commands
 require the same revision and working tree status for that comparison.
-They still check the workload, state and renderer. Reverse the order in
+They still check the workload, state and renderer. When combining batches,
+keep each side on loose classes or a single JAR. Reverse the order in
 a second pair to check the effect of the filesystem cache. Reading the
 build metadata before launch and hashing the JAR after the last run can
 both warm that cache. See the
