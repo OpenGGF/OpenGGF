@@ -24,15 +24,8 @@ import java.util.logging.Logger;
  * which is checked in ObjAF's WAIT_CAMERA routine.
  */
 public class Sonic2DEZEvents extends Sonic2ZoneEvents {
-    private Sonic2MechaSonicInstance silverSonic;
 
     public Sonic2DEZEvents() {
-    }
-
-    @Override
-    public void init(int act) {
-        super.init(act);
-        silverSonic = null;
     }
 
     @Override
@@ -94,7 +87,7 @@ public class Sonic2DEZEvents extends Sonic2ZoneEvents {
     private void spawnSilverSonic() {
         ObjectSpawn bossSpawn = new ObjectSpawn(
                 0x348, 0xA0, Sonic2ObjectIds.MECHA_SONIC, 0x48, 0, false, 0);
-        silverSonic = spawnObject(() -> new Sonic2MechaSonicInstance(bossSpawn));
+        spawnObject(() -> new Sonic2MechaSonicInstance(bossSpawn));
     }
 
     /**

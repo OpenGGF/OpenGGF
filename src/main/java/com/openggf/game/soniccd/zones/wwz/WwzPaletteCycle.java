@@ -5,13 +5,12 @@ import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.zones.CdPaletteCycle;
 import com.openggf.game.soniccd.zones.CdPaletteCycleGate;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
-import com.openggf.level.animation.AnimatedPaletteManager;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -38,10 +37,10 @@ import java.util.function.BooleanSupplier;
  * variables), so every cycle fires on the first frame and shows its frame 1 first;
  * {@code subq.b #1,timer; bpl} makes a reload value of N a period of N+1 frames (palette_cycle_b.asm:21-22,
  * 39). The electric-floor flash is the fourth script (palette index $31, a $5B-frame or $3D-frame
- * pattern). {@link WwzPlayerProfile#captureSignals} captures the timers and steps. The palette
+ * pattern). The stage signal adapter captures the timers and steps. The palette
  * adapters retain the colors and ownership.
  */
-final class WwzPaletteCycle implements AnimatedPaletteManager {
+final class WwzPaletteCycle extends CdPaletteCycle {
     private static final String OWNER = "scd.wwz.paletteCycle";
     private static final int PRIORITY = 100;
     private static final int BOSS_COLOR_SLOT = 3;
@@ -49,20 +48,17 @@ final class WwzPaletteCycle implements AnimatedPaletteManager {
     /** A CycleColor script: palette colour index, frame lengths and colour-table indices, colours. */
     private record Script(int colorIndex, int[] lengths, int[] picks, int[] colors) { }
 
-    private final Level level;
     private final PaletteOwnershipRegistry registry;
     private final BooleanSupplier bossPalette;
     private final List<Script> scripts = new ArrayList<>();
     private int[] bossColors;
-    private final byte[] timers = new byte[7];                 // palCycleTimers (_Definitions.inc:320)
-    private final byte[] steps = new byte[7];                  // palCycleSteps (_Definitions.inc:319)
 
     WwzPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
         this(payload, level, image, () -> false);
     }
 
     WwzPaletteCycle(CdStagePayload payload, Level level, CdStageImage image, BooleanSupplier bossPalette) {
-        this.level = level;
+        super(level, 7);
         this.bossPalette = bossPalette;
         // The gameplay session owns the registry and begins its frame (GameplayModeContext).
         this.registry = GameServices.paletteOwnershipRegistry();
@@ -91,50 +87,6 @@ final class WwzPaletteCycle implements AnimatedPaletteManager {
     /** {@code palCycleTimers+slot}. */
     int timer(int slot) {
         return timers[slot] & 0xFF;
-    }
-
-    /** Immutable copy of {@code palCycleTimers} and {@code palCycleSteps} ({@code Level/_Definitions.inc:319-320}). */
-    record RewindState(byte[] timers, byte[] steps) {
-        RewindState {
-            timers = timers.clone();
-            steps = steps.clone();
-        }
-
-        @Override
-        public byte[] timers() {
-            return timers.clone();
-        }
-
-        @Override
-        public byte[] steps() {
-            return steps.clone();
-        }
-
-        @Override
-        public boolean equals(Object other) {
-            return other instanceof RewindState state
-                    && Arrays.equals(timers, state.timers) && Arrays.equals(steps, state.steps);
-        }
-
-        @Override
-        public int hashCode() {
-            return 31 * Arrays.hashCode(timers) + Arrays.hashCode(steps);
-        }
-    }
-
-    /** Captures {@code palCycleTimers} and {@code palCycleSteps}. The palette adapter saves colors. */
-    RewindState captureState() {
-        return new RewindState(timers, steps);
-    }
-
-    /** Restores {@code palCycleTimers} and {@code palCycleSteps} without overwriting live palette colors or owners. */
-    void restoreState(RewindState state) {
-        System.arraycopy(state.timers, 0, timers, 0, timers.length);
-        System.arraycopy(state.steps, 0, steps, 0, steps.length);
-    }
-
-    boolean ownsLevel(Level candidate) {
-        return level == candidate;
     }
 
     static boolean hasCycle(CdStagePayload payload) {

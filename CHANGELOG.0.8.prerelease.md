@@ -26,7 +26,8 @@ under the matching area heading; see the
 
 - Borrow Sonic from **Sonic 1** or **Sonic CD** in **Sonic 2** and he now
   hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
-  Thanks to Ralsei peluche for spotting this!
+  He stays upright when he takes a hit, too. Thanks to Ralsei peluche
+  for spotting this!
 
 - Rewinding just after destroying a Buzzer in **Sonic 2** keeps its flame
   until the explosion clears. Star Pointer’s spikes in **Sonic 3 & Knuckles**
@@ -37,6 +38,17 @@ under the matching area heading; see the
 
 - In **Heroes** mode, rewinding past a Super transformation now restores
   your partners’ usual colours too.
+
+- In **Casino Night Act 2**, you can now reach the capsule after rewinding
+  during the boss fight or just after the last hit. Thanks to SuperSpongy
+  for reporting the blocked exit!
+
+- When you borrow Sonic from **Sonic 3 & Knuckles**, his shield now stays
+  visible after you rewind. Thanks to SuperSpongy for spotting this!
+
+- Rewind in **Sonic CD** and the background colours now cycle in time
+  with the action again, including in Palmtree Panic. Animated tiles in
+  Tidal Tempest and Metallic Madness also return to the right frame.
 
 ## Mods
 

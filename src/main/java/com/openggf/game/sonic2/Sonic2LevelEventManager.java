@@ -414,8 +414,8 @@ public class Sonic2LevelEventManager extends AbstractLevelEventManager {
         return cpzEvents;
     }
 
-    /** Returns the CNZ event handler (test/diagnostic access). */
-    public Sonic2CNZEvents getCnzEventsForTest() {
+    /** Arena owner for the restored Casino Night boss. */
+    public Sonic2CNZEvents getCnzEvents() {
         return cnzEvents;
     }
 
