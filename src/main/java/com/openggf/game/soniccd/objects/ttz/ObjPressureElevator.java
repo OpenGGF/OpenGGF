@@ -85,7 +85,7 @@ public final class ObjPressureElevator extends TtzObject implements Reevaluating
             routine = 2;                                            // loc_20F8B0: back to the wait
             return;
         }
-        if (solidObject(Entry.TOP) && p != null) {
+        if (solidObjectFor(Entry.TOP, p) && p != null) {
             routine = 8;
             ObjectManagerInternalAccess.releaseFromReevaluatingSolid(services().objectManager(), p, this);
             yRadius = 0x1F;
@@ -100,7 +100,7 @@ public final class ObjPressureElevator extends TtzObject implements Reevaluating
     private void rise(PlayableEntity p) {
         if (y <= homeY) {
             routine = 2;
-        } else if (!solidObject(Entry.TOP)) {
+        } else if (!solidObjectFor(Entry.TOP, p)) {
             routine = 4;
             y -= 2;
             yFixed = y << 16 | (yFixed & 0xFFFF);

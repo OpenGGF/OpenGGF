@@ -130,9 +130,7 @@ public final class ObjCrusher extends CdObject implements ReevaluatingSolidObjec
         // swap d0; sub.l (sp)+,d0; asr.l #8,d0 (:171-176): the move in 1/256 pixels, as a word.
         ySpeed = (short) ((newY - oldY) << 8);
         if (form == 1 && phase == LAUNCH_PHASE) {
-            if (solidObject(ReevaluatingSolidObject.Entry.SOLID) && player instanceof AbstractPlayableSprite sprite) {
-                launch(sprite);
-            }
+            onSolidContact(Entry.SOLID, player, this::launch);
             return;
         }
         if (ySpeed >= 0) solidObject(ReevaluatingSolidObject.Entry.SOLID); // tst.w obj.y_speed; bmi.s (:207-211)

@@ -117,9 +117,8 @@ public final class ObjPlatformChain extends TtzObject
 
     /** sub_20EC52 (objects/r4/platform_chain.asm:32-48): top-solid and the player rides at the platform's top. */
     private void carry() {
-        var p = mainPlayer();
-        if (!solidObject(Entry.TOP) || p == null) return;
-        NativePositionOps.writeYPosPreserveSubpixel(p, y - yRadius - p.getYRadius() + 2);
+        onSolidContact(Entry.TOP, mainPlayer(), rider ->
+                NativePositionOps.writeYPosPreserveSubpixel(rider, y - yRadius - rider.getYRadius() + 2));
     }
 
     @Override

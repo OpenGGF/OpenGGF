@@ -19,6 +19,15 @@ import com.openggf.game.rules.GameRules;
 import com.openggf.game.solid.DefaultSolidExecutionRegistry;
 import com.openggf.game.solid.PlayerSolidContactResult;
 import com.openggf.game.solid.SolidExecutionRegistry;
+import com.openggf.game.soniccd.SonicCdGameModule;
+import com.openggf.game.soniccd.objects.common.CdSpring;
+import com.openggf.game.soniccd.objects.ppz.ObjSpinningDisc;
+import com.openggf.game.soniccd.objects.shared.SharedAttachedSpring;
+import com.openggf.game.soniccd.objects.ttz.TtzSwitch;
+import com.openggf.game.soniccd.objects.wwz.ObjLauncher;
+import com.openggf.game.soniccd.objects.wwz.ObjSpinPlatform;
+import com.openggf.sprites.playable.Sonic;
+import com.openggf.sprites.playable.Tails;
 import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic1.constants.Sonic1AnimationIds;
 import com.openggf.game.sonic1.objects.Sonic1BreakableWallObjectInstance;
@@ -273,6 +282,86 @@ public class TestSolidObjectManager {
         player.setCentreY((short) y);
         player.setAir(false);
         return player;
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "up,       0,       -4096",
+            "down,     0,        4096",
+            "diagonal, 2896,    -2896",
+            "side,     4096,        0",
+            "attached, 0,       -4096",
+            "launcher, 0,           0",
+            "disc,     0,           0",
+            "spin,     0,           0",
+            "switch,   0,           0",
+            "both,     0,       -4096",
+            "solo,     0,       -4096"
+    })
+    void cdSpringRespondsToItsOwnRider(String kind, int vx, int vy) {
+        var sonic = new Sonic("sonic", (short) 10, (short) 50);
+        var tails = new Tails("tails", (short) 0, (short) 0);
+        var partners = kind.equals("solo") ? List.<Tails>of() : List.of(tails);
+        var camera = new Camera(SonicConfigurationService.createStandalone());
+        camera.setFocusedSprite(sonic);
+        var objects = new TestObjectServices().withGameModule(new SonicCdGameModule())
+                .withCamera(camera).withSidekicks(partners)
+                .withSolidExecutionRegistry(new DefaultSolidExecutionRegistry()).withIsolatedObjectManager()
+                .objectManager();
+        int subtype = switch (kind) {
+            case "side" -> 4;
+            case "diagonal" -> 8;
+            default -> 0;
+        };
+        var spawn = new ObjectSpawn(120, 100, 0x0A, subtype, kind.equals("down") ? 2 : 0, false, 0);
+        var object = objects.createDynamicObject(() -> switch (kind) {
+            case "attached" -> new SharedAttachedSpring(spawn, new CdSpring(spawn), 0, 0);
+            case "launcher" -> new ObjLauncher(spawn);
+            case "disc" -> new ObjSpinningDisc(spawn);
+            case "spin" -> new ObjSpinPlatform(spawn);
+            case "switch" -> new TtzSwitch(spawn);
+            default -> new CdSpring(spawn);
+        });
+        object.snapshotPreUpdatePosition();
+        object.refreshPostCameraRenderState();
+
+        int leadX = sonic.getCentreX();
+        int leadY = sonic.getCentreY();
+        boolean leadLands = partners.isEmpty() || kind.equals("both");
+        if (leadLands) {
+            sonic.setCentreX((short) spawn.x());
+            sonic.setCentreY((short) (spawn.y() - 8 - sonic.getYRadius()));
+            sonic.setAir(true);
+        }
+        int offset = switch (kind) {
+            case "side" -> 0;
+            case "down" -> 8 + tails.getYRadius();
+            case "launcher" -> -4 - tails.getYRadius();
+            default -> -8 - tails.getYRadius();
+        };
+        tails.setCentreX((short) (spawn.x() + (kind.equals("side") ? 16 : 0)));
+        tails.setCentreY((short) (spawn.y() + offset));
+        tails.setAir(!kind.equals("side"));
+        if (kind.equals("side")) tails.setXSpeed((short) -0x100);
+        objects.update(0, sonic, partners, 1, false);
+
+        assertEquals(leadLands ? spawn.x() : leadX, sonic.getCentreX());
+        assertEquals(0, sonic.getXSpeed());
+        assertEquals(leadLands ? -0x1000 : 0, sonic.getYSpeed());
+        assertEquals(leadLands ? spawn.y() - sonic.getYRadius() : leadY, sonic.getCentreY());
+        assertFalse(sonic.isObjectControlled());
+        if (!partners.isEmpty()) {
+            assertEquals(vx, tails.getXSpeed());
+            assertEquals(vy, tails.getYSpeed());
+            if (vx == 0 && vy == 0) assertTrue(tails.isOnObject(), "Partner must have landed on the object");
+        }
+        if (object instanceof TtzSwitch) {
+            int pressedY = tails.getCentreY();
+            tails.setCentreX((short) 220);
+            objects.update(0, sonic, partners, 2, false);
+            assertEquals(leadY, sonic.getCentreY());
+            assertEquals(pressedY - 8, tails.getCentreY());
+        }
     }
 
     @Test

@@ -69,29 +69,27 @@ public final class TtzSwitch extends TtzObject
         }
         // loc_20CBFE (:38-44): var_3e = var_3f; SolidObject; seat the player on a contact.
         boolean was = pressed;
-        AbstractPlayableSprite sprite = player instanceof AbstractPlayableSprite p ? p : null;
-        boolean contact = solidObject(Entry.SOLID);
-        if (contact && sprite != null) seat(sprite);
-        pressed = contact;                                          // sne obj.var_3f(a0)
+        var contacts = solidContacts(Entry.SOLID);
+        pressed = onSolidContact(contacts, player, this::seat);  // sne obj.var_3f(a0)
         var flags = services().gameService(SharedSwitchFlags.class);
         int index = getSpawn().subtype() & 0xFF;
         int bits = flags == null ? 0 : flags.get(index);
         if (!pressed) {
             bits &= ~0x80;                                          // bclr #7,(a4)
         } else {
-            if (sprite != null) seat(sprite);                       // bsr sub_20CCCE
+            onSolidContact(contacts, player, this::seat);   // bsr sub_20CCCE
             bits |= 0xC0;                                           // bset #7 / #6
         }
         if (!was && pressed) {                                      // cmpi.w #$FF,var_3e (:61-83)
             if (renderFlagOnScreen()) services().playSfx(FM_BF);
             bits ^= 0x20;                                           // bchg #5,(a4)
-            if (sprite != null) NativePositionOps.addYPosPreserveSubpixel(sprite, 8);
+            onSolidContact(contacts, player, rider -> NativePositionOps.addYPosPreserveSubpixel(rider, 8));
             moveButton(4);
             mapFrame = 1;
             yRadius -= 4;
         }
         if (was && !pressed) {                                      // cmpi.w #-$100,var_3e (:86-101)
-            if (sprite != null) NativePositionOps.addYPosPreserveSubpixel(sprite, -8);
+            onSolidRelease(contacts, player, rider -> NativePositionOps.addYPosPreserveSubpixel(rider, -8));
             moveButton(-4);
             mapFrame = 0;
             yRadius += 4;
