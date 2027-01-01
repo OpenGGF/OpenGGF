@@ -2,7 +2,9 @@
 
 **Pushing `master` automatically publishes a release** after the policy check,
 hosted tests, Windows x64 and Linux x64 builds and the universal JAR pass.
-The release can proceed if the macOS or Linux ARM64 build fails. Complete the
+The release can proceed if the macOS or Linux ARM64 build fails. Once the
+publisher downloads an optional ZIP, a failed licence or build identity check
+stops publication. Complete the
 [local ROM checks](#local-exact-candidate-rom-qualification) on the exact
 commit before pushing. The automatic job does not wait for those checks.
 When diagnosing a run, read `.github/workflows/release.yml` at the commit
@@ -29,10 +31,12 @@ Source and universal-JAR builds use JDK 25. Native packaging uses checksum-pinne
 distribution. On the free `macos-15` runner the compiler uses
 [its own memory settings](../../tools/native-image/README.md#the-free-mac-runner)
 and takes 45 to 60 minutes, with a 90-minute limit. The full mod contract stays.
-The `ubuntu-24.04-arm` job checks AArch64 ELF headers and runs the extracted
-`OpenGGF-linux-arm64.zip` under Xvfb with software Mesa. Both native Linux
-builds use the same `linux` marketplace compatibility rules. Check the release
-for that ZIP and `OpenGGF-macos.zip` before announcing either.
+The `ubuntu-24.04-arm` job has a 60-minute limit and checks AArch64 ELF
+headers. Both Linux jobs have five minutes to start the extracted game under
+Xvfb with software Mesa, check desktop GL, force ES and check automatic
+fallback both below GL 3.3 and without GLX. Both use the same `linux`
+marketplace compatibility rules. Check the release for
+`OpenGGF-linux-arm64.zip` and `OpenGGF-macos.zip` before announcing either.
 Windows x64, Linux x64 and the universal JAR remain required. The compiler settings
 leave the game's launch options unchanged. A manual dispatch on a candidate
 branch with `validate_roms=false` checks hosted packaging without publishing.
@@ -395,7 +399,10 @@ and Linux x64) and `universal-jar` jobs. The publish job waits for
 `build-macos` and `build-linux-arm64` to end. Neither result blocks publication. Cancelling the
 whole run or skipping a required job does. The publisher downloads
 each optional ZIP only by the artifact ID from its successful build. A skipped or
-failed download leaves the ZIP out of the release.
+failed download leaves the ZIP out of the release. Once downloaded,
+`release_artifacts.py` checks the bundled mods licence, build version, commit,
+clean build and marketplace settings. A mismatch stops the release, including
+for `OpenGGF-linux-arm64.zip`.
 A tag lookup must confirm absence with exit code 2. Investigate any transport
 failure and check for a partial release before retrying.
 

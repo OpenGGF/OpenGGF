@@ -36,7 +36,12 @@ final class GlfwHostWindow implements HostWindow {
     private void open(String title, int width, int height) {
         GLFWErrorCallback.createPrint(System.err).set();
         GlfwTextInputAdapter.configureBeforeInit();
-        if (!glfwInit()) throw new IllegalStateException("Unable to initialize GLFW");
+        if (!glfwInit()) {
+            if (Platform.get() == Platform.LINUX && glfwGetError(null) == GLFW_PLATFORM_UNAVAILABLE) {
+                throw new IllegalStateException(com.openggf.i18n.UiMessages.text("desktop.display.unavailable"));
+            }
+            throw new IllegalStateException("Unable to initialize GLFW");
+        }
         initialized = true;
         glfwDefaultWindowHints();
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
@@ -88,7 +93,12 @@ final class GlfwHostWindow implements HostWindow {
     @Override public void show() {
         glfwShowWindow(handle);
         if (binding == null) {
-            binding = DesktopGlProfile.bindCurrent(glfwGetWindowAttrib(handle, GLFW_CLIENT_API) == GLFW_OPENGL_ES_API);
+            boolean embedded = glfwGetWindowAttrib(handle, GLFW_CLIENT_API) == GLFW_OPENGL_ES_API;
+            binding = DesktopGlProfile.bindCurrent(embedded);
+            if (embedded && !LwjglGlesDriver.hasWindowStencil()) {
+                close();
+                throw new IllegalStateException(com.openggf.i18n.UiMessages.text("desktop.display.stencil"));
+            }
         }
     }
 

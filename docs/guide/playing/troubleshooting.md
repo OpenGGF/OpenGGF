@@ -52,7 +52,18 @@ check your Mesa or proprietary driver installation. From 0.9 the Linux game
 tries OpenGL ES 3.0 through EGL if no supported core context is available.
 To request ES directly, run `./OpenGGF -Dopenggf.desktop.gl=es` or
 `java -Dopenggf.desktop.gl=es -jar OpenGGF-universal.jar`. Look for
-`shader target #version 300 es` in the log.
+`shader target #version 300 es` in the log. Display shader presets require
+desktop OpenGL and are unavailable on ES.
+
+**Linux runs slowly and the log says `llvmpipe`.** Mesa is drawing on the
+CPU. Some devices have a hardware driver for ES only. Try
+`./OpenGGF -Dopenggf.desktop.gl=es` and check the renderer name again.
+If it still says `llvmpipe`, check that the device’s GPU driver is installed
+and available to your desktop session.
+
+**No X11 or Wayland connection.** Launch the game from a graphical session.
+A bare framebuffer or DRM/KMS alone won’t open a game window, even with ES.
+The window also needs an 8-bit stencil buffer for sprite drawing.
 
 Once a development build opens a window, the startup log lists the OpenGL
 version, renderer and shader target. On a 4.0 driver, look for

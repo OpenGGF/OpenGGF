@@ -28,6 +28,12 @@ final class LwjglGlesDriver implements GlDriver {
         };
     }
 
+    // EGL may grant a window without the requested stencil. Native sprite
+    // coverage needs eight bits and cannot attach scratch storage to a window.
+    static boolean hasWindowStencil() {
+        return GLES20.glGetInteger(GLES20.GL_STENCIL_BITS) == 8;
+    }
+
     @Override public void initializeContext() {
         if (!GLES.createCapabilities().GLES30) {
             GLES.setCapabilities(null);

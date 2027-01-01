@@ -588,8 +588,9 @@ jobs:
           print(f"Smoke validated {platform} release artifact for version {version}")
           PY
 
-      - name: Start the extracted ARM64 game window on software Mesa
-        if: matrix.platform == 'linux-arm64'
+      - name: Start the extracted Linux game window on software Mesa
+        if: matrix.platform == 'linux' || matrix.platform == 'linux-arm64'
+        timeout-minutes: 5
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
           ALSOFT_DRIVERS: 'null'
@@ -598,11 +599,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb xauth libgl1-mesa-dri libgles2 libegl1
-          unzip -q target/OpenGGF-linux-arm64.zip -d "$RUNNER_TEMP/arm-smoke"
-          cd "$RUNNER_TEMP/arm-smoke/OpenGGF"
+          mkdir -p "$RUNNER_TEMP/linux-smoke"
+          if [[ "${{ matrix.platform }}" == linux-arm64 ]]; then
+            unzip -q target/OpenGGF-linux-arm64.zip -d "$RUNNER_TEMP/linux-smoke"
+          else
+            tar -xzf target/OpenGGF-linux.tar.gz -C "$RUNNER_TEMP/linux-smoke"
+          fi
+          cd "$RUNNER_TEMP/linux-smoke/OpenGGF"
           xvfb-run -a ./OpenGGF --check-graphics desktop
           xvfb-run -a ./OpenGGF -Dopenggf.desktop.gl=es --check-graphics es
           MESA_GL_VERSION_OVERRIDE=3.1 xvfb-run -a ./OpenGGF --check-graphics es
+          # No GLX gives GLFW_API_UNAVAILABLE before it can negotiate a desktop version.
+          xvfb-run -a -s '-screen 0 640x480x24 -extension GLX' ./OpenGGF --check-graphics es
 
       - name: Upload artifacts
         id: native-upload
@@ -634,6 +642,7 @@ jobs:
 
   build-linux-arm64:
     needs: test
+    timeout-minutes: 60
     strategy:
       matrix:
         include:
