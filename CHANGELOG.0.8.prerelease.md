@@ -8,6 +8,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Sinking in **Oil Ocean** or running out of time now plays the normal death
+  sound. Thanks to SuperSpongy for reporting this!
+
+- Fixed a rewind crash in **Oil Ocean** when there was no room for the
+  second sliding spike.
+
 - Borrowed characters now take the level’s underwater colours when they
   don’t bring their own. The colours stay consistent when Knuckles leads
   or Sonic turns Super. In **Chemical Plant**, even Sonic from **Sonic 1**

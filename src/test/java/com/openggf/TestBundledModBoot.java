@@ -461,13 +461,18 @@ class TestBundledModBoot {
         input.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, org.lwjgl.glfw.GLFW.GLFW_PRESS);
         host.update(input);
         assertTrue(host.consumeCloseRequested(), "Back must leave the loading screen cleanly");
+        host.close();
 
         release.countDown();
         // Wait for the in-flight worker by opening again and asking for screen(); subsequent open must be instant.
         ModManagerScreen ready = subsystem.createManager(null).screen();
         assertEquals(2, ready.rows().size());
         ModManagerScreenHost cachedOpen = subsystem.createManager(font);
-        assertFalse(cachedOpen.isLoading(), "cached result must open immediately on next visit");
+        try {
+            assertFalse(cachedOpen.isLoading(), "cached result must open immediately on next visit");
+        } finally {
+            cachedOpen.close();
+        }
 
         // Closing the subsystem while a worker is still in flight must not close snapshots under it.
         Path modsClose = Files.createDirectories(temp.resolve("mods-close"));

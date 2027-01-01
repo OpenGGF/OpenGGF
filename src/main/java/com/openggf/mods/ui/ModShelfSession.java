@@ -44,17 +44,24 @@ final class ModShelfSession implements AutoCloseable {
     PixelFont font() { return font; }
 
     ModShelf.Snapshot local() {
-        if (reading != null && reading.isDone()) {
+        if (reading != null && reading.isDone()) finishLocalRead();
+        return local;
+    }
+
+    private void finishLocalRead() {
+        boolean interrupted = false;
+        while (reading != null) {
             try {
                 local = reading.get();
-            } catch (InterruptedException interrupted) {
-                Thread.currentThread().interrupt();
+            } catch (InterruptedException retry) {
+                interrupted = true;
+                continue;
             } catch (ExecutionException unavailable) {
                 // Manual mods remain usable. Discover can retry the read.
             }
             reading = null;
         }
-        return local;
+        if (interrupted) Thread.currentThread().interrupt();
     }
 
     void details(ModShelfScreen.Item item, Set<String> enabled, int count) {
@@ -138,11 +145,13 @@ final class ModShelfSession implements AutoCloseable {
     }
 
     @Override public void close() {
+        // current() can still create catalogue directories. Finish the local read
+        // before releasing its storage or replacing it with a newer page snapshot.
+        finishLocalRead();
         installedCover.close();
         if (page != null) {
             if (!page.busy()) {
                 local = page.snapshot();
-                reading = null;
             }
             page.close();
         }
