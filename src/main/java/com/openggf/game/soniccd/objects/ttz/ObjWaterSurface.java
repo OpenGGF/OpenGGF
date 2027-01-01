@@ -1,11 +1,13 @@
 package com.openggf.game.soniccd.objects.ttz;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.render.WaterSurfaceStrips;
 
 import java.util.List;
 
@@ -58,7 +60,12 @@ public final class ObjWaterSurface extends TtzObject implements ObjectVisualFaci
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        if (routine == 0 || animator == null) return;
-        drawSheet(TtzObjectArt.WATER_SURFACE, mapFrame, (flipBits & 1) != 0, (flipBits & 2) != 0);
+        if (routine == 0 || animator == null || !admitsWorldSprite()) return;
+        String key = TtzObjectArt.key(artProvider(), TtzObjectArt.WATER_SURFACE, tileWord);
+        var renderer = key == null ? null : art(key);
+        if (renderer == null) return;
+        // The single object switches halves each update. Repeat only this frame's half.
+        WaterSurfaceStrips.drawStrip(services().camera(), renderer, mapFrame, x, y,
+                (flipBits & 1) != 0, (flipBits & 2) != 0, CdObjectArtProvider.tilePalette(tileWord));
     }
 }
