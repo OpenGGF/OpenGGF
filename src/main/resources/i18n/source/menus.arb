@@ -7442,10 +7442,6 @@
   "@coop.confirm": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
-  "coop.start": "Start",
-  "@coop.start": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
   "coop.paused": "Co-op paused",
   "@coop.paused": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
@@ -7473,6 +7469,22 @@
   "coop.drop.only": "must confirm",
   "@coop.drop.only": {
     "description": "Local co-op. Follows the player number of the person who must confirm leaving. Up to 24 characters."
+  },
+  "coop.wait.hit": "HIT!",
+  "@coop.wait.hit": {
+    "description": "Co-op return. Hit the boss to bring back your partner. Up to 4 uppercase characters."
+  },
+  "coop.wait.ride": "RIDE",
+  "@coop.wait.ride": {
+    "description": "Co-op return. Waiting for a ride to end. Up to 6 uppercase characters."
+  },
+  "coop.wait.hurt": "HURT",
+  "@coop.wait.hurt": {
+    "description": "Co-op return. Waiting for a teammate to recover. Up to 6 uppercase characters."
+  },
+  "coop.wait.unsafe": "UNSAFE",
+  "@coop.wait.unsafe": {
+    "description": "Co-op return. No safe place to land. Up to 6 uppercase characters."
   },
   "coop.drop": "Drop player",
   "@coop.drop": {

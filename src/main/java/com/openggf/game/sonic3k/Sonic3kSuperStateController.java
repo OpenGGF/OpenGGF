@@ -6,7 +6,7 @@ import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.internal.NativeSuperReversionPolicy;
 import com.openggf.game.internal.PoweredSpindashReleaseProfile;
 import com.openggf.game.GameServices;
-import com.openggf.game.internal.CharacterPresentationModule;
+import com.openggf.game.internal.NativeGameModuleLineage;
 import com.openggf.game.PhysicsProfile;
 import com.openggf.game.ShieldType;
 import com.openggf.game.internal.OrdinarySuperControl;
@@ -307,7 +307,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         LevelManager level = player.currentLevelManagerIfAvailable();
         var sprites = GameServices.spritesOrNull();
         if (level != null && level.getCurrentLevel() != null
-                && CharacterPresentationModule.gameplayModule(level.getGameModule()) instanceof Sonic3kGameModule
+                && NativeGameModuleLineage.root(level.getGameModule()) instanceof Sonic3kGameModule
                 && level.getAnimatedPatternManager() instanceof Sonic3kLevelAnimationManager animation
                 && sprites != null && sprites.getMainPlayable() == player) {
             return animation;
@@ -830,7 +830,7 @@ public class Sonic3kSuperStateController extends SuperStateController implements
         // Slot 96 is outside AllocateObject's pool (sonic3k.constants.asm:310-321).
         // Process_Sprites (sonic3k.asm:36005-36032) reaches it in the same pass.
         LevelManager level = player.currentLevelManagerIfAvailable();
-        if (level == null || !(CharacterPresentationModule.gameplayModule(level.getGameModule()) instanceof Sonic3kGameModule)
+        if (level == null || !(NativeGameModuleLineage.root(level.getGameModule()) instanceof Sonic3kGameModule)
                 || GameServices.sprites().getMainPlayable() != player) {
             return true;
         }

@@ -265,7 +265,7 @@ public final class CoopLobby {
         compact(font, camera, cx, 143, CYAN);
         icon(font, Icon.DOWN, x + w - 10, 143, CYAN);
         if (ready[0] || startIndex != 0) {
-            String prompt = "P1  " + UiMessages.text("coop.start");
+            String prompt = "P1  " + UiMessages.text("coop.pick.level");
             compact(font, prompt, x + 2, 155, TEXT);
             var choice = starts.get(startIndex);
             int space = w - compactWidth(prompt) - 40;

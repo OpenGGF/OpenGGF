@@ -777,7 +777,7 @@ wide display the extra scenery is outside the play area. The experimental
 400-pixel session uses the full 16:9 view for play. Returning to the main
 menu restores your display settings.
 
-With the Workshop preview enabled, **My levels** lists this game's saved
+On platforms with the editor, **My levels** lists this game's saved
 editor projects. Select the row above the first zone, then choose a level
 with left or right. A project plays as a single act. Finishing it or ending
 the run returns to Co-op. Open the editor again to make changes.
