@@ -7,6 +7,7 @@ import com.openggf.game.RuntimeArtCoordinator;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.CrossGameFeatureProvider;
@@ -202,6 +203,49 @@ class TestEngine {
         assertNull(loop.getNativeMenuScreen());
         verify(screen).reset();
         verify(title, never()).initialize();
+    }
+
+    @Test
+    void windowCarriesOnlyTheExistingAFingerIntoTheTitleCard() throws Exception {
+        TestEnvironment.configureGameModuleFixture(new Sonic1GameModule());
+        var engine = spy(new Engine(EngineServices.current()));
+        var loop = engine.getGameLoop();
+        loop.setGameplayMode(TestEnvironment.activeGameplayMode());
+        loop.setGameMode(GameMode.DATA_SELECT);
+        LevelDebugPlacement.of(loop.gameState).unlockCheat();
+        var controls = new TouchControls(GamepadStateSource.noop());
+        engine.setInputHandler(new InputHandler(InputBindingFactory.supplier(loop.configService), controls));
+        var window = mock(HostWindow.class);
+        when(window.safeArea()).thenReturn(HostWindow.Insets.NONE);
+        when(window.size()).thenReturn(new HostWindow.Size(640, 448));
+        setPrivateField(engine, "window", window);
+        setPrivateField(engine, "touchControls", controls);
+        setPrivateField(engine, "windowWidth", 640);
+        setPrivateField(engine, "windowHeight", 448);
+        setPrivateField(engine, "viewportWidth", 640);
+        setPrivateField(engine, "viewportHeight", 448);
+        var events = (HostWindow.Events) invokePrivateMethod(engine, "windowEvents", new Class<?>[]{});
+        var select = (TouchControls.Layout) invokePrivateMethod(engine, "touchLayout",
+                new Class<?>[]{TouchControlContext.class}, TouchControlContext.DEBUG_SELECT);
+        double x = select.jump().x() * select.scale(), y = select.jump().y() * select.scale();
+        assertTrue(events.touch(1, HostWindow.TouchAction.DOWN, x, y));
+        // Drive both a reused select layout and the change to the card through the window boundary.
+        doAnswer(call -> {
+            loop.setGameMode(loop.getCurrentGameMode() == GameMode.DATA_SELECT
+                    ? GameMode.LEVEL_SELECT : GameMode.TITLE_CARD);
+            return null;
+        }).when(engine).advanceFrame();
+        invokePrivateMethod(engine, "advanceWindowFrame", new Class<?>[]{});
+        assertTrue(events.touch(1, HostWindow.TouchAction.MOVE, x, y));
+        invokePrivateMethod(engine, "advanceWindowFrame", new Class<?>[]{});
+        assertTrue(controls.visible());
+        assertTrue(events.touch(1, HostWindow.TouchAction.UP, x, y));
+        assertFalse(controls.visible());
+        var card = (TouchControls.Layout) invokePrivateMethod(engine, "touchLayout",
+                new Class<?>[]{TouchControlContext.class}, TouchControlContext.DEBUG_ENTRY);
+        assertFalse(events.touch(2, HostWindow.TouchAction.DOWN,
+                card.jump().x() * card.scale(), card.jump().y() * card.scale()));
+        assertFalse(controls.ownsContact(2));
     }
 
     @Test

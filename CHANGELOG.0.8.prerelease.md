@@ -60,6 +60,12 @@ under the matching area heading; see the
 
 ## Android
 
+- You can now use the original games’ debug mode by touch. The
+  [controls guide](docs/guide/playing/controls.md#using-touch-controls-on-android)
+  has the steps for each game. **B** switches between playing and placing
+  objects, **A** changes the object and **C** places it. Thanks to Ralsei
+  peluche for reporting this!
+
 ## Multiplayer
 
 ## Playback
