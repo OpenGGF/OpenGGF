@@ -4,12 +4,16 @@ import com.openggf.audio.AudioManager;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.palette.PaletteOwnershipRegistry;
+import com.openggf.game.palette.PaletteSurface;
 import com.openggf.game.rewind.RewindRegistry;
+import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
+import com.openggf.level.Palette;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.GravityDebrisChild;
@@ -66,6 +70,37 @@ class TestS3kEndBossCameraGateRewind {
     void clearBounds() {
         AbstractObjectInstance.resetCameraBoundsForTests();
         mocks.close();
+    }
+
+    @Test
+    void hczBlacksOnlyTheNormalOutlineAtTheCameraGate() {
+        var writes = new PaletteOwnershipRegistry();
+        services.withPaletteOwnershipRegistry(writes);
+        var normal = new Palette[]{new Palette(), new Palette()};
+        var water = new Palette[]{new Palette(), new Palette()};
+        normal[0].getColor(14).fromSegaFormat(0xEEE);
+        normal[0].getColor(15).fromSegaFormat(0x222);
+        water[0].getColor(15).fromSegaFormat(0x666);
+        byte neighbour = normal[0].red(14);
+        byte outline = normal[0].red(15);
+        byte submerged = water[0].red(15);
+        assertNotEquals(0, outline);
+        setUpHcz();
+        cameraScript = t -> new int[] {t == 1 ? 0x3EFF : 0x3F00, 0x700};
+
+        // First tick outside the native rectangle, second at its left edge.
+        for (int i = 1; i <= 3; i++) {
+            writes.beginFrame();
+            step();
+            writes.resolveInto(normal, water, null, normal[0]);
+            assertEquals(i == 2 ? S3kPaletteOwners.HCZ_END_BOSS : "none",
+                    writes.ownerAt(PaletteSurface.NORMAL, 0, 15));
+            assertEquals(i == 1 ? outline : 0, normal[0].red(15));
+            assertEquals(i == 1 ? outline : 0, normal[0].green(15));
+            assertEquals(i == 1 ? outline : 0, normal[0].blue(15));
+            assertEquals(neighbour, normal[0].red(14));
+            assertEquals(submerged, water[0].red(15));
+        }
     }
 
     @Test
