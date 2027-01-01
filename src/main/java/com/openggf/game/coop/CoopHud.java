@@ -35,7 +35,7 @@ final class CoopHud {
         if (!roster.returns().wipe()) {
             for (int i = 0; i < roster.members().size(); i++) {
                 var state = roster.returns().at(i);
-                if (state.away()) streak(canvas, camera, i, inset, state);
+                if (state.away() && !roster.returns().retired(i)) streak(canvas, camera, i, inset, state);
             }
             for (int i = 0; i < roster.members().size(); i++) {
                 var player = roster.members().get(i);
@@ -106,6 +106,7 @@ final class CoopHud {
     private void counters(PixelCanvas canvas, int x, int y) {
         canvas.fill(x, y, 96, counterBottom(roster) - y, MenuTheme.INK);
         for (int slot = 0; slot < roster.members().size(); slot++) {
+            if (roster.returns().retired(slot)) continue;
             int left = x + 48 * (slot % 2), top = y + 13 * (slot / 2);
             canvas.fill(left + 1, top + 1, 46, 11, MenuTheme.HEAD);
             canvas.fill(left + 1, top + 1, 11, 11, COLOURS[slot]);

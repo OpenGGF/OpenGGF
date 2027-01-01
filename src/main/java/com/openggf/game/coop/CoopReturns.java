@@ -18,7 +18,7 @@ final class CoopReturns implements NativePlayerDeathPass {
     static final int FLIGHT_TICKS = 45;
     static final int DEATH_DELAY = 120 - FLIGHT_TICKS;
 
-    enum Phase { PLAYING, CATCH_UP, LOST }
+    enum Phase { PLAYING, CATCH_UP, LOST, LEFT }
     record Return(Phase phase, int outside, int age, int originX, int originY, CoopBossProgress boss, boolean needsHit) {
         static final Return PLAYING = new Return(Phase.PLAYING, 0, 0, 0, 0, CoopBossProgress.OPEN, false);
         static Return playing(int outside, CoopBossProgress boss) {
@@ -42,8 +42,25 @@ final class CoopReturns implements NativePlayerDeathPass {
         reset();
     }
 
+    boolean retired(int slot) { return players[slot].phase() == Phase.LEFT; }
+
+    void retire(int slot) {
+        players[slot] = new Return(Phase.LEFT, 0, 0, 0, 0, CoopBossProgress.OPEN, false);
+        if (roster.members().isEmpty()) return;
+        var actor = roster.members().get(slot);
+        var level = actor.currentLevelManagerIfAvailable();
+        if (level != null && level.getObjectManager() != null) level.getObjectManager().clearRidingObject(actor);
+        actor.getTailsCarryController().releaseAfterCarrierHurt();
+        actor.setOnObject(false);
+        actor.setHidden(true);
+        actor.setNativeSlotPresent(false);
+        actor.clearQueuedControlState();
+        ObjectControlState.nativeBit7FullControl().applyTo(actor);
+    }
+
     void reset() {
         Arrays.fill(players, Return.PLAYING);
+        for (int i = 1; i < players.length; i++) if (roster.vacant(i) || i == roster.pilot()) retire(i);
         wipe = false;
         landing.restore(List.of());
     }
@@ -79,6 +96,7 @@ final class CoopReturns implements NativePlayerDeathPass {
         boolean timeOver = level.getLevelGamestate().isTimeOver();
         for (int i = 0; i < players.length; i++) {
             var actor = roster.members().get(i);
+            if (retired(i)) continue;
             if (timeOver && !actor.getDead()) {
                 actor.applyHurtOrDeath(0, com.openggf.game.DamageCause.TIME_OVER, false);
             }
@@ -123,6 +141,7 @@ final class CoopReturns implements NativePlayerDeathPass {
         if (level.getLevelGamestate().isTimerPaused()) return;
         for (int i = 0; i < players.length; i++) {
             var actor = roster.members().get(i);
+            if (retired(i)) continue;
             if (actor == runner) {
                 players[i] = Return.playing(0, players[i].boss());
             } else if (players[i].away()) {

@@ -7004,20 +7004,12 @@
   "@coop.join": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
-  "coop.pool": "Join with a pad, Space or Right Shift",
-  "@coop.pool": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
   "coop.ready": "READY",
   "@coop.ready": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
   "coop.choose": "CHOOSE",
   "@coop.choose": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
-  "coop.open": "Open",
-  "@coop.open": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
   "coop.play": "to play",
@@ -7038,10 +7030,6 @@
   },
   "coop.p1": "Follow player 1",
   "@coop.p1": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
-  "coop.keyboard": "Keys",
-  "@coop.keyboard": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
   "coop.pad": "Pad",
@@ -7084,20 +7072,16 @@
   "@coop.paused": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
-  "coop.lost": "Controller disconnected",
+  "coop.lost": "Pad disconnected",
   "@coop.lost": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
-  "coop.connect": "Press a button to reconnect",
+  "coop.connect": "Reconnect and press Start",
   "@coop.connect": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
   "coop.resume": "Resume",
   "@coop.resume": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
-  "coop.leave": "Leave game",
-  "@coop.leave": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
   "coop.end": "End run",
@@ -7108,40 +7092,8 @@
   "@coop.drop": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
-  "coop.cancel": "Cancel",
-  "@coop.cancel": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
-  "coop.finish": "Run over",
-  "@coop.finish": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
-  "coop.restart": "Try again",
-  "@coop.restart": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
-  "coop.home": "Game menu",
-  "@coop.home": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
   "coop.rejoin": "Reconnect",
   "@coop.rejoin": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
-  "coop.player": "Player",
-  "@coop.player": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
-  "coop.left": "OUT",
-  "@coop.left": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
-  "coop.done": "Back to games",
-  "@coop.done": {
-    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
-  },
-  "coop.off": "Special and bonus stages skipped",
-  "@coop.off": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
   "coop.press": "Press",
@@ -7159,5 +7111,13 @@
   "coop.lead": "Follow whoever runs ahead of the group.",
   "@coop.lead": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.controls": "Up / Down   Start to select",
+  "@coop.controls": {
+    "description": "Local co-op pause menu. Up to 28 characters."
+  },
+  "coop.handoff": "Next player takes P1",
+  "@coop.handoff": {
+    "description": "Local co-op pause menu. Up to 28 characters."
   }
 }

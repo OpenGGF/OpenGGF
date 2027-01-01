@@ -35,6 +35,10 @@ final class GameLoopZeroStepPresentation {
                     BooleanSupplier eligible, GameplayMutatorPacing pacing) {
         Objects.requireNonNull(input, "InputHandler must be set before presentation").refreshLogicalSnapshot();
         try {
+            if (mode == GameMode.LEVEL && com.openggf.control.CoopLocalInput.local(input)) {
+                pacing.retain(com.openggf.control.InputHandlerInternalAccess.previewGameplayInput(input));
+                return;
+            }
             boolean overlayOwnsPause = GameLoopPauseInput.handleOverlay(mode, input);
             var overlay = GameLoopPauseInput.overlay(mode);
             if (overlayOwnsPause) escape.reset();

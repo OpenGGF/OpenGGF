@@ -72,18 +72,19 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
         if (clock != null && !clock.isTimerPaused()) hud.draw(canvas, gameplay.getCamera());
     }
 
-    record Snapshot(List<CoopRoster.Seat> seats, CoopRoster.Controls controls,
+    record Snapshot(List<CoopRoster.Seat> seats, int departed, CoopRoster.Controls controls,
                     List<Integer> banks, CoopCamera.State view, CoopReturns.State returns,
                     CoopSpareRings.State gifts) { }
 
     @Override public RewindSnapshottable<?> rewindAdapter() { return this; }
     @Override public String key() { return "shared-screen"; }
     @Override public Snapshot capture() {
-        return new Snapshot(roster.seats(), roster.controls(), roster.captureRings(),
+        return new Snapshot(roster.seats(), roster.departed(), roster.controls(), roster.captureRings(),
                 roster.camera().capture(), roster.returns().capture(), roster.giftState());
     }
     @Override public void restore(Snapshot snapshot) {
         if (!snapshot.seats().equals(roster.seats())) throw new IllegalStateException("Co-op roster changed");
+        roster.restoreDeparted(snapshot.departed());
         roster.restoreControls(snapshot.controls());
         roster.restoreRings(snapshot.banks());
         roster.camera().restore(snapshot.view());

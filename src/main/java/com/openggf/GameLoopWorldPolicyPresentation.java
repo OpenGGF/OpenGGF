@@ -30,8 +30,11 @@ final class GameLoopWorldPolicyPresentation {
         graphics.resetForFixedFunction();
         var ui = graphics.getUiRenderPipeline();
         if (ui != null) ui.getRenderOrderRecorder().recordPostFadeDiagnostic("WorldPolicyOverlay");
-        WorldSessionPolicyAccess.drawOverlay(world, new com.openggf.mods.ui.LevelOverlayCanvas(
-                graphics, graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx()));
+        var canvas = new com.openggf.mods.ui.LevelOverlayCanvas(
+                graphics, graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx());
+        WorldSessionPolicyAccess.drawOverlay(world, canvas);
+        var pause = com.openggf.control.CoopLocalInput.pause(loop.getInputHandler());
+        if (pause != null) pause.draw(canvas);
         graphics.flushScreenSpace();
     }
 
