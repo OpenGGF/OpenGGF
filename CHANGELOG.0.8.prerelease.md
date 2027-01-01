@@ -18,6 +18,8 @@ under the matching area heading; see the
   **Aquatic Ruin**, **Hydrocity** and **Tidal Tempest**. Thanks to Raiscan
   for spotting this!
 
+- The sea and clouds on the **Sonic 3** and **Sonic 3 & Knuckles** title
+  screens now reach both edges in widescreen.
 - With **Soundtrack** set to **Sonic 3**, Knuckles’ theme and the mini-boss
   music now use the original Sonic 3 handclaps. Thanks to Wafi for spotting this!
 - In **Sonic 3 & Knuckles**, music and palette changes during the

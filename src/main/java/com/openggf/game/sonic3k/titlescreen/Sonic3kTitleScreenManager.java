@@ -29,7 +29,6 @@ import java.io.IOException;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Palette;
-import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
 import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
@@ -1636,12 +1635,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         // xOffset() is 0 at native 320 — byte-identical at native width.
         int ox = xOffset();
 
-        // 0. Fill the widescreen side bands with a flat colour from the picture's
-        //    top-left tile so they read as sky rather than black bars. No-op at
-        //    native 320 (no bands).
-        drawBackgroundBands(gm);
-
-        // 1. Render Plane B (background) — centred over the bands.
+        // 1. Draw the sky, clouds and sea behind the centred foreground.
         renderPlaneB(gm);
 
         // 2. Render Tails plane sprite (no priority, renders behind Plane A)
@@ -1729,110 +1723,45 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     }
 
     /**
-     * Renders Plane B (background) for the interactive phase.
-     * Uses the Enigma-decoded MapEni_S3TitleBg nametable.
-     */
-    /**
-     * Renders Plane B (background) for the interactive phase.
-     * NOT affected by vScroll — on VDP, V_scroll_value is written to VSRAM
-     * word 0 (Plane A only). Plane B has its own V_scroll (word 1) which stays at 0.
-     *
-     * <p><b>Widescreen:</b> the fixed 40×28 picture is centred (pillarboxed).
-     * Edge-tiling the picture to fill the viewport was tried but smeared the
-     * cloud/skyline edge columns. Instead {@link #drawBackgroundBands} fills the
-     * side bands with a single flat colour from the picture's top-left tile, so
-     * they read as sky rather than black bars. At native 320 the centred frame
-     * exactly fills the viewport (xOffset 0) — byte-identical.
+     * MapEni_S3TitleBg (sonic3k.asm:5608-5615) is a single 40 by 28 picture.
+     * Plane A scrolls independently. Keep the background on its original palette
+     * so Pal_TitleWaterRot reaches the whole sea.
      */
     private void renderPlaneB(GraphicsManager gm) {
         int[] bgMap = dataLoader.getBackgroundMapping();
-        if (bgMap == null || bgMap.length == 0) {
-            return;
-        }
+        if (bgMap == null || bgMap.length == 0) return;
 
         int animPatternBase = dataLoader.getAnimPatternBase();
-        // xOffset() is 0 at native 320 — byte-identical at native width.
         int ox = xOffset();
-
+        int margin = (ox + 7) / 8;
         gm.beginPatternBatch();
         for (int row = 0; row < MAP_HEIGHT; row++) {
-            for (int col = 0; col < MAP_WIDTH; col++) {
-                int idx = row * MAP_WIDTH + col;
-                if (idx >= bgMap.length) {
-                    continue;
-                }
-                int word = bgMap[idx];
-                if (word == 0) {
-                    continue;
-                }
-                int tileIndex = word & 0x7FF;
+            for (int col = -margin; col < MAP_WIDTH + margin; col++) {
+                int word = backgroundTile(bgMap, row, col);
+                if (word == 0) continue;
                 reusableDesc.set(word);
-                gm.renderPatternWithId(animPatternBase + tileIndex, reusableDesc, ox + col * 8, row * 8);
+                gm.renderPatternWithId(animPatternBase + (word & 0x7FF), reusableDesc,
+                        ox + col * 8, row * 8);
             }
         }
         gm.flushPatternBatch();
     }
 
-    /**
-     * Fills the widescreen side bands (outside the centred 320 frame) with a
-     * single flat colour taken from the picture's top-left tile, so the bands
-     * read as sky instead of black bars. One colour for the whole band avoids
-     * the cloud smear that tiling or per-row sampling produced. No-op at native
-     * 320 (no bands).
-     */
-    private void drawBackgroundBands(GraphicsManager gm) {
-        int ox = xOffset();
-        if (ox <= 0) {
-            return; // native width — no side bands
+    private static int backgroundTile(int[] map, int row, int col) {
+        // Only the first nine and last six columns are open sky and water.
+        // Fold each strip back at its edges, reversing the tiles and their
+        // existing H-flips together. The island stays in the centre.
+        boolean flip = false;
+        if (col < 0 || col >= MAP_WIDTH) {
+            int strip = col < 0 ? 9 : 6;
+            int start = col < 0 ? 0 : MAP_WIDTH - strip;
+            int phase = Math.floorMod(col - start, 2 * strip);
+            flip = phase >= strip;
+            col = start + (flip ? 2 * strip - 1 - phase : phase);
         }
-        float[] c = topLeftBackgroundColor();
-        if (c == null) {
-            return;
-        }
-        int vw = viewportWidth();
-        int rightStart = ox + MAP_WIDTH * 8;
-        // Left band and right band, full viewport height, behind everything.
-        gm.registerCommand(new GLCommand(GLCommand.CommandType.RECTI, -1,
-                c[0], c[1], c[2], 0, 0, ox, SCREEN_HEIGHT));
-        gm.registerCommand(new GLCommand(GLCommand.CommandType.RECTI, -1,
-                c[0], c[1], c[2], rightStart, 0, vw, SCREEN_HEIGHT));
-    }
-
-    /**
-     * Resolves the flat side-band colour from the background picture's top-left
-     * tile (its corner pixel through the frame-D palette).
-     *
-     * @return {0..1, 0..1, 0..1} float RGB, or null if the tile is transparent
-     *         or unavailable (bands left to the clear colour)
-     */
-    private float[] topLeftBackgroundColor() {
-        int[] bgMap = dataLoader.getBackgroundMapping();
-        byte[] palD = dataLoader.getFrameDPaletteData();
-        Pattern[] pats = dataLoader.getFrameDPatterns();
-        if (bgMap == null || bgMap.length == 0 || palD == null || pats == null) {
-            return null;
-        }
-        int word = bgMap[0]; // top-left tile
-        if (word == 0) {
-            return null; // transparent corner
-        }
-        int tileIndex = word & 0x7FF;
-        if (tileIndex >= pats.length || pats[tileIndex] == null) {
-            return null;
-        }
-        int palLine = (word >> 13) & 0x3;
-        int colorIndex = pats[tileIndex].getPixel(0, 0) & 0x0F;
-        int off = palLine * Palette.PALETTE_SIZE_IN_ROM + colorIndex * 2;
-        if (off < 0 || off + 1 >= palD.length) {
-            return null;
-        }
-        // Mega Drive 0BGR (3 bits each): R=bits1-3 of byte1, G=bits5-7 of byte1, B=bits1-3 of byte0.
-        int b0 = palD[off] & 0xFF;
-        int b1 = palD[off + 1] & 0xFF;
-        float r = ((b1 >> 1) & 0x07) / 7.0f;
-        float g = ((b1 >> 5) & 0x07) / 7.0f;
-        float b = ((b0 >> 1) & 0x07) / 7.0f;
-        return new float[] {r, g, b};
+        int index = row * MAP_WIDTH + col;
+        int word = index < map.length ? map[index] : 0;
+        return flip && word != 0 ? word ^ 0x0800 : word;
     }
 
     /** The native finger controller supplies the selectors and delays, including during the flash. */
