@@ -54,6 +54,40 @@ class TestCoopLobby {
         frame();
     }
 
+    @Test void campaignStartsKeepNativeActIndicesAndNeverExposeBonusScreens() {
+        assertEquals(19, CoopStartChoice.stock(GameId.S1).size());
+        assertEquals(20, CoopStartChoice.stock(GameId.S2).size());
+        var locked = CoopStartChoice.stock(GameId.S3K);
+        assertEquals(28, locked.size());
+        assertTrue(locked.stream().noneMatch(row -> row.zone() >= 13 && row.zone() < 22));
+        var disc = CoopStartChoice.stock(GameId.SCD);
+        assertEquals(21, disc.size());
+        assertEquals(List.of(0, 4, 9), disc.stream().limit(3).map(CoopStartChoice::act).toList());
+        assertTrue(disc.stream().allMatch(choice -> choice.contentDigest() == null));
+    }
+
+    @Test void refusedStartKeepsThePartyAndAllowsAnAlternative(@TempDir Path root) {
+        open(root, "s2");
+        var extra = new CoopStartChoice("Local", GameId.S2, 0, 1, "ab".repeat(32));
+        lobby.addStarts(List.of(extra));
+        lobby.changeStart(-1);
+        for (int round = 0; round < 2; round++) {
+            press(GLFW_KEY_SPACE);
+            press(GLFW_KEY_RIGHT_SHIFT);
+        }
+        press(GLFW_KEY_ENTER);
+        assertEquals(extra.start(), lobby.result().start());
+        var devices = lobby.devices();
+        lobby.refuseStart("Content changed");
+        frame(); // The reopened menu observes the Start release before the next press.
+        assertFalse(lobby.closed());
+        assertNull(lobby.result());
+        lobby.changeStart(1);
+        press(GLFW_KEY_ENTER);
+        assertEquals(CoopSession.Start.BEGINNING, lobby.result().start());
+        assertEquals(devices, lobby.devices());
+    }
+
     @Test void pressedOrderSurvivesMixedFourPlayerLaunch(@TempDir Path root) {
         open(root, "s3k");
         pads(-1, 0);

@@ -22,10 +22,14 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
                           CoopLaunch.CameraRule camera, boolean spareRing, WorldSettings settings) {
     public static final int VERSION = 1;
 
-    public record Start(int zone, int act) {
+    public record Start(int zone, int act, String contentDigest) {
         public static final Start BEGINNING = new Start(0, 0);
 
+        public Start(int zone, int act) { this(zone, act, null); }
+
         public Start {
+            if (contentDigest != null && !contentDigest.matches("[0-9a-f]{64}"))
+                throw new IllegalArgumentException("Expected a lowercase SHA-256 level digest");
             if (zone < 0 || act < 0) throw new IllegalArgumentException("Invalid co-op start");
         }
     }
@@ -75,7 +79,12 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
     }
 
     public static CoopSession campaign(GameId game, List<Seat> seats, CoopLaunch.CameraRule camera, boolean spareRing) {
-        return new CoopSession(VERSION, game, Start.BEGINNING, seats, camera, spareRing, WorldSettings.STOCK);
+        return campaign(game, Start.BEGINNING, seats, camera, spareRing);
+    }
+
+    public static CoopSession campaign(GameId game, Start start, List<Seat> seats,
+                                       CoopLaunch.CameraRule camera, boolean spareRing) {
+        return new CoopSession(VERSION, game, start, seats, camera, spareRing, WorldSettings.STOCK);
     }
 
     public GameplayLaunchTeam team() {
