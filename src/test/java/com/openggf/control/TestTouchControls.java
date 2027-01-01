@@ -405,6 +405,21 @@ class TestTouchControls {
         controls.rewindAllowed(false);
         assertFalse(sample(controls).buttonDown(GLFW_GAMEPAD_BUTTON_LEFT_BUMPER));
         assertEquals(0, geometry(false).rewind().radius());
+
+        controls.context(TouchControlContext.DEBUG_GAMEPLAY);
+        var debug = TouchControls.Layout.fit(480, 240, 40, 400, 224, HostWindow.Insets.NONE,
+                6.3, TouchControlContext.DEBUG_GAMEPLAY, true, TouchPreferences.DEFAULT);
+        controls.touch(1, DOWN, debug, debug.rewind().x(), debug.rewind().y(), false);
+        controls.rewindAllowed(false);
+        var pad = debug.pad();
+        controls.touch(1, MOVE, debug, pad.x() + pad.radius(), pad.y(), false);
+        assertFalse(controls.appearance(debug).steering(), "a cancelled rewind cannot become a pad drag");
+        controls.touch(2, DOWN, debug, pad.x(), pad.y(), false);
+        controls.touch(3, DOWN, debug, debug.pause().x(), debug.pause().y(), false);
+        controls.touch(3, MOVE, debug, pad.x() - pad.radius(), pad.y(), false);
+        assertFalse(controls.appearance(debug).steering(), "a second Pause finger cannot steer");
+        controls.touch(2, MOVE, debug, pad.x() + pad.radius() * 1.5, pad.y(), false);
+        assertTrue(controls.appearance(debug).right());
     }
 
     @Test

@@ -332,6 +332,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 35. [Detached poses and boss art](#detached-poses-and-boss-art) — Engine feature
 36. [Cutscene control](#cutscene-control) — Engine feature
 37. [Death Egg escape ship on widescreen](#death-egg-escape-ship-on-widescreen) — Engine feature
+38. [Death Egg chest laser on widescreen](#death-egg-chest-laser-on-widescreen) — Engine feature
 
 ---
 
@@ -354,6 +355,20 @@ the playback contract.
 Focused tests cover three cartridge profiles, byte-wrapped durations, HOLD
 and note fill, FM6 pan, PSG envelope placement and signed frequency changes.
 Whole-song bus timing and PCM comparisons remain separate from these tests.
+
+### Sonic 3 soundtrack on the locked-on cartridge
+
+The **Sonic 3** soundtrack option and explicit Sonic 3 songs use the
+attached cartridge’s `DAC_Banks` (Sound/Z80 Sound Driver.asm:630-648).
+Both drivers use `DAC_B2_B3_Data` for two pitches of the same clap, but
+the recordings differ (s3.asm:118196 and sonic3k.asm:201342). A clap
+already playing keeps its recording when the next song starts.
+
+The locked-on driver still supplies the PSG envelopes. They account for
+the remaining difference in the mini-boss mix compared with standalone
+Sonic 3. The soundtrack option maps the mini-boss request to `$2E`.
+An explicit `$118` follows Sonic 3’s `z80_MusicPointers` slot `$18`
+(Sound/Z80 Sound Driver.asm:4585-4608), the Sonic & Knuckles arrangement.
 
 ### 1-up at a Gumball exit
 
@@ -1315,6 +1330,18 @@ Edge modes. Its hit box travels with it. The original motion still sets
 the return and departure times. Published races and their replays keep
 the original positions and removal point at every width for compatibility
 with the 0.8 racing build. The explosions and beaten face appear in all modes.
+
+## Death Egg chest laser on widescreen
+
+**Kind:** Engine feature
+
+The giant robot’s laser runs across the whole picture. On frame `$1E`,
+sub_80FA6 (sonic3k.asm:172742-172773) checks the players against
+word_80FF2 (sonic3k.asm:172776-172777). Its `$120`-pixel reach covers the
+original picture with room to spare. In wider Native and Edge views,
+`DezFinalBeam` extends the damage area to the right edge when the original
+range falls short. Published races and replays on `s3k:23:0` retain the
+original damage area even where the extra length is visible.
 
 ## SSZ Act 2 Widescreen Background Columns
 

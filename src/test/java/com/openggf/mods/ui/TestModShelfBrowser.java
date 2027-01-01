@@ -481,6 +481,27 @@ class TestModShelfBrowser {
         verify(market, never()).current();
     }
 
+    @Test void closingInstalledModsDropsTheResultWithoutWaitingForStorage() throws Exception {
+        var started = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        when(market.current()).thenAnswer(call -> {
+            started.countDown();
+            assertTrue(release.await(5, TimeUnit.SECONDS), "close must return before storage is released");
+            return EMPTY;
+        });
+        var session = new ModShelfSession(market, null, mock(com.openggf.graphics.PixelFont.class), () -> null);
+        var read = session.pendingRead();
+        var initial = session.local();
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            session.close();
+        } finally {
+            release.countDown();
+        }
+        assertSame(EMPTY, read.get(5, TimeUnit.SECONDS));
+        assertSame(initial, session.local(), "a late read cannot update the closed session");
+    }
+
     /** The reload reads the shelf too, so it waits for a read which is already running. */
     @Test void leavingDuringAReadWaitsForItsAnswer() throws Exception {
         var had = entry(State.INSTALLED);

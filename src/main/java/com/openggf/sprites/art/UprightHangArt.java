@@ -41,8 +41,9 @@ public final class UprightHangArt {
      *
      * @param poses    the sheet's own grip frames
      * @param sideways whether those frames grip to the left with the feet trailing right
+     * @param scripted whether the host plays just the two grip phases through animation scripts
      */
-    public static SpriteArtSet extend(SpriteArtSet art, List<Integer> poses, boolean sideways) {
+    public static SpriteArtSet extend(SpriteArtSet art, List<Integer> poses, boolean sideways, boolean scripted) {
         if (poses.isEmpty() || art.mappingFrames().size() > BASE) return art;
         var tiles = new ArrayList<>(Arrays.asList(art.artTiles()));
         var frames = new ArrayList<>(art.mappingFrames());
@@ -55,14 +56,16 @@ public final class UprightHangArt {
             var pose = new Pose(art.mappingFrames().get(source), art.dplcFrames().get(source));
             poseList.add(sideways ? pose.transposed(tiles).shifted(GRIP_SHIFT, 0) : pose);
         }
-        Pose down = poseList.getFirst();
-        Pose across = down.transposed(tiles).flipped(false, true);
-        Pose[] quarters = {down, across, down.flipped(true, true), across.flipped(true, true)};
-        // Eight angles, anticlockwise from hanging. Diagonals borrow a quarter turn and keep hold.
-        for (int step = 0; step < HANDLE.length; step++) {
-            int quarter = (step + 1) / 2 % quarters.length;
-            int[] reach = HANDLE[quarter * 2];
-            poseList.add(quarters[quarter].shifted(HANDLE[step][0] - reach[0], HANDLE[step][1] - reach[1]));
+        if (!scripted) {
+            Pose down = poseList.getFirst();
+            Pose across = down.transposed(tiles).flipped(false, true);
+            Pose[] quarters = {down, across, down.flipped(true, true), across.flipped(true, true)};
+            // Eight angles, anticlockwise from hanging. Diagonals borrow a quarter turn and keep hold.
+            for (int step = 0; step < HANDLE.length; step++) {
+                int quarter = (step + 1) / 2 % quarters.length;
+                int[] reach = HANDLE[quarter * 2];
+                poseList.add(quarters[quarter].shifted(HANDLE[step][0] - reach[0], HANDLE[step][1] - reach[1]));
+            }
         }
         for (Pose pose : poseList) {
             frames.add(pose.mapping());
@@ -73,9 +76,14 @@ public final class UprightHangArt {
                 art.animationProfile(), art.animationSet());
     }
 
+    /** Only the script-driven sheet has the two grips without the eight raw swing poses. */
+    public static boolean hasScriptedGrip(List<SpriteMappingFrame> frames) {
+        return frames.size() == BASE + PHASES;
+    }
+
     /** Straight down by the hands, or -1 when the sheet has no such frames. */
     public static int hanging(List<SpriteMappingFrame> frames, int phase) {
-        return added(frames) ? BASE + Math.floorMod(phase, PHASES) : -1;
+        return hasScriptedGrip(frames) || added(frames) ? BASE + Math.floorMod(phase, PHASES) : -1;
     }
 
     /** One of the eight angles of a full swing, or -1 when the sheet has no such frames. */

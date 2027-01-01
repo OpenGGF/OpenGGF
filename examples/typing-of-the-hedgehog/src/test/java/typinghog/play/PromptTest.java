@@ -31,6 +31,19 @@ class PromptTest {
         }
     }
 
+    @Test void storyRailsAcceptBothEditionsOfTheirOwnGameOnly() throws Exception {
+        var sonic1 = java.util.List.of("6ddb7de1e17e7f6cdb88927bd906352030daa194", "69E102855D4389C3FD1A8F3DC7D193F8EEE5FE5B");
+        var sonic2 = java.util.List.of("14dd06fc3aa19a59a818ea1f6de150c9061b14d4", "8BCA5DCEF1AF3E00098666FD892DC1C2A76333F9");
+        for (String name : java.util.List.of("s1-ghz3", "s1-fz", "s2-ehz2", "s2-dez")) {
+            try (var stream = getClass().getResourceAsStream("/rails/" + name + ".rail")) {
+                var plan = Rail.parse(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).plan();
+                for (String sha1 : sonic1) assertEquals(name.startsWith("s1"), plan.supportsRom(sha1), name);
+                for (String sha1 : sonic2) assertEquals(name.startsWith("s2"), plan.supportsRom(sha1), name);
+                assertFalse(plan.supportsRom("0".repeat(40)), name);
+            }
+        }
+    }
+
     @Test void missingRailFieldsAreFormatErrors() {
         String header = "format 2\ngame s1\nzone 0\nact 0\npolicy forward-v1\ncombat live-restore-v1\ncourse regular\nlaunch held-run\n";
         for (String key : java.util.List.of("policy", "course", "launch")) {

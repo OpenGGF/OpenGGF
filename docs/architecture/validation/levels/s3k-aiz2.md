@@ -1,5 +1,14 @@
 # S3K Angel Island Act 2 coverage matrix
 
+## Knuckles' descent
+
+`TestAngelIslandLevelLimits` drops Knuckles from `($1310, $600)` at 800 pixels
+in EDGE mode. `AIZ2_KnuxResize3` (sonic3k.asm:39246-39250) must give the
+bottom limit time to move towards `$820` before he lands at centre Y `$76C`.
+This checks direct entry. The same drop with partners remains open.
+
+## Ship loop
+
 [Campaign death check](../../../../src/test/java/com/openggf/tools/TestS3kSpecialEventsDeath.java)
 
 The test enters the ship loop with Sonic and Tails and checks that death
@@ -40,6 +49,7 @@ The initial native/default binding covers all three solo mains at 320; the finit
 | EVENT / ART: character-specific resize submission | `TestSonic3kAIZEvents#aiz2ResizeArtSubmissionsFollowNativeCharacterBranch` | [November 7 owner check](#native-resize-art-owners--2026-11-07): real direct/KosM submissions at both thresholds, native source/destination identities, registered restore and no resubmission. Knuckles omits the Sonic-only object archive; broader art and route obligations remain open. |
 | BOSS / HIT: ordinary active-glide rebound | PR #549, `TestTouchResponseManager#s3kAizEndBossReboundEndsActiveGlide`, `TestSozEndBossInputRoute`, and [matched Mega replay](../../../status/trace-frontier-log.md#2026-11-29--mega-aiz2-ordinary-boss-glide-rebound) | Delivered. Ordinary and finishing AIZ2 boss hits end active Knuckles glide. All six representative SOZ configurations pass after the engine-authored solo Knuckles controller aims eight pixels closer. Mega clears the rebound mismatch and reaches a later AIZ2 death/reload stop. |
 | BOSS / DEFEAT: miniboss fragments | `TestAizEndSignControlReplacement#fatalTouchPollFollowsMovementAndCarriesLiteralWaitWordsWithoutDisplacedEntries` | The production fatal-hit poll reaches the shared AIZ2 handoff. The focused scene checks all four later slots, init and movement, flicker, deferred removal and forced rewind recreation. Native allocation exhaustion, other viewport/donor/team combinations, and per-character native pixel equivalence remain open. |
+| BOSS / ART: Boss Rush waterfall entrance | `TestBossRushIsland` checks the lead and any partners at the arena trigger on `AIZ2K` and `AIZ2`, including the act 1 approach and retry. | Positioned arrivals skip the rightward priority write at `loc_1CE54` (sonic3k.asm:39880-39885). The placed boss can already be live. The test checks sprite priority, not native pixel parity or every team. |
 | BOSS / LOAD: end-boss graph, splash and sequence | `TestS3kAizEndBossGraphRewind`, `TestAiz2BossEndSequenceObjects`, `TestAizEndBossInstance` | Component/late boss contracts; independent arena entry and all required character routes remain open. Listed bindings were setup-inspected, not independently rerun as a whole in this slice. |
 | BOSS / ART: end-boss head initialization | `TestAizEndBossHeadArt`, `TestAizEndBossInstance#bossMainInitRunsOnTheDispatchAfterTheMusicCallback`, `TestS3kAizEndBossGraphRewind#shipHeadRestoresItsOwnerAndContinuesMidAnimation` | [Head-init check](#native-aiz2-boss-head-art-2026-11-22) covers the Knuckles EggRobo module, the Sonic and Tails Eggman controls, two queue restore/replay cycles and Eggman's head-to-ship graph rewind. The compared Mega slice verifies the first submission window. |
 | BOSS / CAMERA: end-boss repositioning | `AIZEndBoss_ScrollCamera`, `TestAizEndBossInstance#firstRepositionExpandsArenaOnEachScrollDispatch`, `TestS3kAizTraceReplay` | The focused check covers routine entry, the first two bound writes, minimum limit, the wait-underflow write of routine `$2` and the next dispatch. The Sonic+Tails replay compares the live camera through the boss and AIZ to HCZ handoff. Other character, viewport, donor and team routes remain inherited obligations. |

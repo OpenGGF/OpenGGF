@@ -1,5 +1,15 @@
 # Level test coverage backlog
 
+`TestSonic1LevelLimits` covers the Green Hill Act 1 tunnel threshold at 400
+pixels in EDGE mode, including hosted and recorded runs. The same conversion
+applies to the other Green Hill acts, Marble, Spring Yard 2, Star Light 3,
+and Scrap Brain 1 and 2. A separate 528-pixel check turns back when
+Green Hill's signpost approach locks the visible left edge.
+
+`TestAngelIslandLevelLimits` covers the [Sonic](../architecture/validation/levels/s3k-aiz1-sonic.md#first-descent)
+and [Knuckles](../architecture/validation/levels/s3k-aiz2.md#knuckles-descent)
+drops. Full routes across widths, donors and team combinations remain open.
+
 `TestSolidObjectManager.s1PushesEachEligiblePlayerOnce` checks Star Light
 fans and Scrap Brain Act 2 belts with a leader and three partners. It covers
 each rider's height before a staircase moves them, airborne belt exclusion
@@ -1053,6 +1063,10 @@ obligations remain inherited.
 The [live sidekick boundary check](../architecture/validation/levels/s3k-aiz2.md#live-sidekick-death-boundary-16-december-2026)
 covers ordinary and hurt movement across a resize, with replay after restore
 in both gravity directions. S2 retains its separate CPU limit.
+
+AIZ2 Boss Rush waterfall (2026-12-31): the [Act 2 matrix](../architecture/validation/levels/s3k-aiz2.md#obligations)
+covers player priority at the arena trigger for both entrances. Full team and
+native picture coverage remain open.
 
 AIZ2 end-boss camera scroll (2026-11-23): the [Act 2 matrix](../architecture/validation/levels/s3k-aiz2.md#obligations)
 records the focused first-dispatch and exit checks and the Sonic+Tails route

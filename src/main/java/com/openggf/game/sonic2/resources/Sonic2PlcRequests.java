@@ -1,6 +1,7 @@
 package com.openggf.game.sonic2.resources;
 
 import com.openggf.level.objects.ObjectServices;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.game.sonic2.Sonic2ObjectArtProvider;
 
@@ -26,7 +27,8 @@ public final class Sonic2PlcRequests {
         }
         Sonic2PlcService plcService = services.gameModule().getGameService(Sonic2PlcService.class);
         ObjectArtProvider provider = services.gameModule().getObjectArtProvider();
-        if (plcService == null || !(provider instanceof Sonic2ObjectArtProvider sonic2Provider)) {
+        if (plcService == null || !(ObjectArtOverlayProvider.owner(provider)
+                instanceof Sonic2ObjectArtProvider sonic2Provider)) {
             return true;
         }
         try {

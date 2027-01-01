@@ -48,6 +48,7 @@ import com.openggf.game.sonic3k.objects.AizMinibossInstance;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesAiz1Instance;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelConstants;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
@@ -962,7 +963,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             // AFTER MoveCameraX/MoveCameraY have committed the new Camera_X_pos. So the
             // resize threshold scan sees the same Camera_X_pos that Process_Sprites will
             // observe on the *next* main-loop iteration.
-            resizeMaxYFromX(frameEndCameraX);
+            resizeMaxYFromX(LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF);
             applyResizeMinYFromX(frameEndCameraX);
             applyResizePaletteMutation(frameEndCameraX);
             applyAct1FireMinXResize(frameEndCameraX);
@@ -1130,7 +1131,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     }
 
     /**
-     * ROM: Resize_MaxYFromX with word_1AA84 table.
+     * ROM: Resize_MaxYFromX with word_1C60A (sonic3k.asm:39048-39054).
      * Scans table entries until cameraX <= triggerX, then sets max Y.
      * All entries have bit 15 set (immediate, not eased).
      */
@@ -2087,7 +2088,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
 
     /** ROM: AIZ2_KnuxResize3 — target maxY=$820 at camera X >= $11A0. */
     private void updateAiz2KnuxResize3() {
-        if (camera().getX() < AIZ2_KNUX_RESIZE3_TRIGGER_X) {
+        if (LevelFrameRuntimeAccess.levelLimitX(camera()) < AIZ2_KNUX_RESIZE3_TRIGGER_X) {
             return;
         }
         camera().setMaxYTarget((short) AIZ2_KNUX_RESIZE3_TARGET_MAX_Y);
@@ -2286,10 +2287,6 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
                 this::eventSidekicks);
         for (PlayableEntity participant : playerQuery.playersFor(
                 ObjectPlayerParticipationPolicy.ALL_ENGINE_PLAYERS)) {
-            // Obj_PathSwap subtype $22 at x=$3F68 sets art_tile bit 7 before
-            // the waterfall arena. Re-publish that native handoff here so a
-            // direct/rewound event entry cannot leave the player behind the
-            // high-priority waterfall tiles (sonic3k.asm:39820-39890).
             participant.setHighPriority(true);
         }
     }
@@ -2392,6 +2389,11 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
         }
         eventsFg5 = true;
         battleshipBgYOffset = knuckles ? -0x198 : 0xA8;
+        // Positioned entries skip Obj_PathSwap at $3F68,$610 ($22, Knuckles)
+        // or $4590,$1B0 ($62, Sonic/Tails). Restore the rightward art priority
+        // here even when the placed boss pre-empts the fallback spawn.
+        // loc_1CE54 (sonic3k.asm:39880-39885).
+        applyEndBossPlayerPriority();
         var camera = camera();
         if (knuckles) {
             // AIZ2_KnuxResize5 (sonic3k.asm:39278-39286).

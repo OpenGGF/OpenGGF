@@ -5,10 +5,10 @@ import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.zones.CdPaletteCycle;
 import com.openggf.game.soniccd.zones.CdPaletteCycleGate;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
-import com.openggf.level.animation.AnimatedPaletteManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,10 +29,9 @@ import java.util.List;
  * <p>Timer semantics as shipped ({@code FixBugs = 0}): timers and steps start at 0 (cleared with the
  * variables, Level/Main.asm:196-204), so every cycle fires on the first frame and shows its frame 1 first;
  * {@code subq.b #1,timer; bpl} makes a reload value of N a period of N+1 frames. Palette animations in
- * this stage do not touch water. Rewind of the timers is not registered yet: no CD frame-owner carries
- * RewindSnapshottable palette managers.
+ * this stage do not touch water.
  */
-final class PpzPaletteCycle implements AnimatedPaletteManager {
+final class PpzPaletteCycle extends CdPaletteCycle {
     private static final String OWNER = "scd.ppz.paletteCycle";
     private static final int PRIORITY = 100;
     // Prototype routine destinations: palette+$6A and palette+$58 are colour indices $35 and $2C
@@ -45,16 +44,13 @@ final class PpzPaletteCycle implements AnimatedPaletteManager {
     /** A CycleColor script: palette colour index, frame lengths and colour-table indices, colours. */
     private record Script(int colorIndex, int[] lengths, int[] picks, int[] colors) { }
 
-    private final Level level;
     private final PaletteOwnershipRegistry registry;
     private final List<int[]> slots = new ArrayList<>();      // {slot} per script, in call order
     private final List<Script> scripts = new ArrayList<>();
     private int[][] protoData;                                 // {data1 words, data2 words}
-    private final byte[] timers = new byte[7];                 // palCycleTimers (_Definitions.inc:320)
-    private final byte[] steps = new byte[7];                  // palCycleSteps (_Definitions.inc:319)
 
     PpzPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
-        this.level = level;
+        super(level, 7);
         // The gameplay session owns the registry and begins its frame (GameplayModeContext).
         this.registry = GameServices.paletteOwnershipRegistry();
         for (PpzCycleCatalogue.Row row : PpzCycleCatalogue.rows(payload)) {

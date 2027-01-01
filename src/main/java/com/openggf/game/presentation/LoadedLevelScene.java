@@ -1,5 +1,6 @@
 package com.openggf.game.presentation;
 
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.sprites.art.SpindashDustArtProvider;
 import com.openggf.graphics.GraphicsManager;
@@ -53,7 +54,7 @@ public final class LoadedLevelScene {
         if (tails != null && !tails.isEmpty()) art.addRecipe("tail/tails", tails.artTiles());
         var objects = level.getObjectRenderManager();
         if (objects != null) {
-            if (objects.getArtProvider() instanceof RomSceneArtSource source) {
+            if (ObjectArtOverlayProvider.owner(objects.getArtProvider()) instanceof RomSceneArtSource source) {
                 source.sceneArtRecipes().entrySet().stream().sorted(Map.Entry.comparingByKey())
                         .forEach(entry -> art.addRecipe(entry.getKey(), entry.getValue()));
             }
