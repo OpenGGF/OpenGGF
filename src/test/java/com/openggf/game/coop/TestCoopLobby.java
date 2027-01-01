@@ -70,11 +70,15 @@ class TestCoopLobby {
         open(root, "s2");
         var extra = new CoopStartChoice("Local", GameId.S2, 0, 1, "ab".repeat(32));
         lobby.addStarts(List.of(extra));
-        lobby.changeStart(-1);
+
         for (int round = 0; round < 2; round++) {
             press(GLFW_KEY_SPACE);
             press(GLFW_KEY_RIGHT_SHIFT);
         }
+        press(GLFW_KEY_LEFT);
+        press(GLFW_KEY_UP);
+        press(GLFW_KEY_ENTER);
+        assertFalse(lobby.closed());
         press(GLFW_KEY_ENTER);
         assertEquals(extra.start(), lobby.result().start());
         var devices = lobby.devices();
@@ -82,10 +86,39 @@ class TestCoopLobby {
         frame(); // The reopened menu observes the Start release before the next press.
         assertFalse(lobby.closed());
         assertNull(lobby.result());
-        lobby.changeStart(1);
+        press(GLFW_KEY_RIGHT);
+        press(GLFW_KEY_DOWN);
+        press(GLFW_KEY_SPACE);
         press(GLFW_KEY_ENTER);
         assertEquals(CoopSession.Start.BEGINNING, lobby.result().start());
         assertEquals(devices, lobby.devices());
+    }
+
+    @Test void onlyReadyP1CanPickAnActAndOnlyThisSessionRemembersIt(@TempDir Path root) {
+        var memory = new CoopStartPicker.Memory();
+        open(root, "s2");
+        lobby.rememberStarts(memory);
+        pads(0, 0);
+        pads(0, 0);
+        pads(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, -1);
+        pads(-1, GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
+        pads(GLFW_GAMEPAD_BUTTON_DPAD_DOWN, -1);
+        pads(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, -1);
+        pads(0, -1);
+        pads(7, -1);
+        var chosen = new CoopSession.Start(1, 1);
+        assertEquals(chosen, lobby.result().start());
+        for (int i = 0; i < 2; i++) {
+            open(root, "s2");
+            if (i == 0) lobby.rememberStarts(memory);
+            pads(0, 0);
+            pads(0, 0);
+            pads(GLFW_GAMEPAD_BUTTON_DPAD_LEFT, -1);
+            pads(GLFW_GAMEPAD_BUTTON_DPAD_DOWN, -1);
+            pads(1, -1);
+            pads(7, -1);
+            assertEquals(i == 0 ? chosen : CoopSession.Start.BEGINNING, lobby.result().start());
+        }
     }
 
     @Test void pressedOrderSurvivesMixedFourPlayerLaunch(@TempDir Path root) {

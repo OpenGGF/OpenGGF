@@ -206,7 +206,7 @@ final class MenuCharacterWorkshop {
     }
 
     private void leave(boolean play) throws IOException {
-        var selection = play ? new WorkshopSolo(preview.game, WorkshopLaunch.seat(design())) : null;
+        var selection = play ? new WorkshopSolo(preview.game, WorkshopLaunch.seat(design()), design().name()) : null;
         Runnable finish = () -> {
             launch = selection;
             close();

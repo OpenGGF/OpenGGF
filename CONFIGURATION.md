@@ -763,9 +763,26 @@ changes.
 To play together, choose **Co-op** on the game's card. Each player joins with
 a controller or one of the two keyboard layouts. Use left and right to choose
 a stock character or a compatible saved design, then confirm. Player 1 can
-change the camera with up and down and press Start when everyone is ready.
+change the camera with up and down. Once ready, player 1 can press left or
+right to open the level list. Use up and down for the zone, left and right
+for the act and confirm to return to the lobby. Back cancels. Everyone sees
+the chosen start before player 1 presses Start. Each game remembers the last
+confirmed choice until you quit OpenGGF.
 Two to four players can join. Choosing the same move set or design more than
 once is fine.
+
+With the Workshop preview enabled, **My levels** lists this game's saved
+editor projects. Select the row above the first zone, then choose a level
+with left or right. A project plays as a single act. Finishing it or ending
+the run returns to Co-op. Open the editor again to make changes.
+
+Use a stock copy or a new level in the cartridge games. Sonic CD offers
+stock copies only. Leave clear space over solid ground for the team behind
+the start, with 24 pixels per additional player. Remove fixed teams, external
+media and Stageplay triggers. Resolve blocking Level Check findings. If the
+project changes while the lobby is open, reopen Co-op to see the new version.
+Only a digest of the project goes in the session. The local project stays
+on this device.
 
 Select **Parts** to try Comet shoes, a Lynx or Rook helmet, a jacket and
 a scarf. Use left and right on a row to change one piece or return it to
@@ -784,7 +801,9 @@ their own artwork.
 **My characters** can rename, copy, delete, import and export designs. The library
 lives in the host's private machine state under `characters/`. Import makes a new
 copy. Export writes a fresh `.ogfoc` file to the chosen folder. Files contain
-choices and colour edits. External packs and unsupported attachments are kept as
+the name, choices and colour edits. The session carries only the appearance
+and move set. The life counter reads the name separately on this machine.
+External packs and unsupported attachments are kept as
 unavailable references. The preview makes no downloads and rejects badges.
 
 ---
