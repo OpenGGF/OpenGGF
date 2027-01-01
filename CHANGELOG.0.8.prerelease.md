@@ -59,6 +59,8 @@ under the matching area heading; see the
 - **Sonic 1** plays its ending music again. If you finish with fewer than six
   Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
   hands. Thanks to Jayden for reporting both bugs!
+- In **Palmtree Panic**, changes in how far the scenery scrolls no longer make
+  the engine send the same background to the graphics chip again.
 
 - Borrow Sonic from **Sonic 3 & Knuckles** in **Sonic 2** or **Sonic CD**
   and he now wobbles at a ledge instead of tumbling on the spot when he’s
