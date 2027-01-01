@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.RuntimeArtAdmissionLease;
 import com.openggf.game.RuntimeArtAdmissionOwnerKind;
@@ -33,6 +34,7 @@ import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
+import com.openggf.level.LevelTransitionHostAccess;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessLevelTransitionRequest;
@@ -722,8 +724,12 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
         }
         act2TransitionRequested = true;
 
-        SeamlessLevelTransitionRequest request = SeamlessLevelTransitionRequest.builder(
-                        SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL)
+        // ICZ1BGE_Transition calls both helpers (sonic3k.asm:110349-110356).
+        // Skip the fixed slots between Breathing_bubbles and Invincibility_stars.
+        SeamlessLevelTransitionRequest request = LevelTransitionHostAccess.withAdditionalObjectOffsetRange(
+                        SeamlessLevelTransitionRequest.builder(
+                                SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL),
+                        102, superTailsOffsetEndSlot())
                 .targetZoneAct(Sonic3kZoneIds.ZONE_ICZ, 1)
                 .runtimeArtAdmissionPolicy(
                         RuntimeArtAdmissionPolicy.RESOURCE_HANDOFF_OWNER)
@@ -1030,7 +1036,7 @@ public class Sonic3kICZEvents extends Sonic3kZoneEvents {
         if (player == null || player.isControlLocked()) {
             return;
         }
-        player.setControlLocked(true);
+        CutsceneControl.lockInput(player);
         player.clearLogicalInputState();
     }
 

@@ -207,6 +207,11 @@ class TestAppearancePalettes {
                 assertSame(shifted, graphics.paletteTextures().appearancePaletteRows().underwaterRow(
                         block.context().getPaletteLineBase(), waterRows, live, water));
             }
+            donor.setUnderwaterPalette(0, water);
+            PaletteView donorWater = graphics.paletteTextures().appearancePaletteRows().underwaterRow(
+                    donorBlock.context().getPaletteLineBase(), waterRows, live, water);
+            assertRgb(donorWater, 1, 110, 255, 162);
+            assertRgb(donorWater, 2, 30, 50, 100);
             live.colors[1].r = 1;
             graphics.cachePaletteTexture(live, 0);
             PaletteView changed = graphics.paletteTextures().appearancePaletteRows().underwaterRow(

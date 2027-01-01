@@ -1,8 +1,11 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.data.RomByteReader;
 import com.openggf.game.GameServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.Sonic2PlayerArt;
+import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
@@ -16,6 +19,8 @@ import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.rules.RequiresRomCondition;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -97,6 +102,27 @@ class TestPlayablePuppet {
             for (int i = 0; i < 35; i++) {
                 puppet.tick(false, true, i == 10, frame + i);
                 assertEquals(expected.get(i), puppet.sample(), "slope replay " + i);
+            }
+        }
+    }
+
+    @Test void pitStopFollowsThePlayersStandingScriptAcrossFormChanges() throws Exception {
+        var rom = RequiresRomCondition.configureRomFixture(SonicGame.SONIC_2);
+        var art = new Sonic2PlayerArt(RomByteReader.fromRom(rom));
+        var normal = art.loadSonic();
+        var powered = art.loadSuperSonicAnimationSet();
+        var player = new Sonic("sonic", (short) 150, (short) 236);
+        player.setAnimationProfile(normal.animationProfile());
+        player.setAnimationSet(powered);
+        try (var runner = PlayablePuppet.createNativeWorldProbe(terrain(0xF001, 256, -1), module, 0, 0,
+                module, "sonic", normal, 150, 236, 0, true, false)) {
+            runner.enterFrom(player, 256, 0);
+            int frame = 0;
+            for (var scripts : List.of(powered, normal.animationSet(), powered)) {
+                player.setAnimationSet(scripts);
+                runner.tick(false, false, false, frame++);
+                assertEquals(scripts.getScript(Sonic2AnimationIds.WAIT).frames().getFirst(),
+                        runner.sample().mappingFrame());
             }
         }
     }

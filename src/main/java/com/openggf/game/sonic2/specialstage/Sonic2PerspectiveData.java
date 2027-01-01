@@ -111,7 +111,7 @@ public class Sonic2PerspectiveData {
 
         return new PerspectiveEntry(
             data[entryOffset] & 0xFF,         // x_base
-            data[entryOffset + 1],            // y_base (signed)
+            data[entryOffset + 1] & 0xFF,     // y_base
             data[entryOffset + 2] & 0xFF,     // x_radius
             data[entryOffset + 3] & 0xFF,     // y_radius
             data[entryOffset + 4] & 0xFF,     // angle_min
@@ -143,15 +143,8 @@ public class Sonic2PerspectiveData {
         public PerspectiveEntry(int xBase, int yBase, int xRadius, int yRadius,
                                int angleMin, int angleMax) {
             this.xBase = xBase;
-            // Sign-extend y_base if >= $48
-            if (yBase >= 0x48 && yBase < 0x80) {
-                this.yBase = yBase;
-            } else if ((yBase & 0x80) != 0) {
-                // Already negative in signed byte
-                this.yBase = yBase - 256;
-            } else {
-                this.yBase = yBase;
-            }
+            // A byte: bases above the screen are negative (loc_351F8, s2.asm:71113-71118)
+            this.yBase = (byte) yBase;
             this.xRadius = xRadius;
             this.yRadius = yRadius;
             this.angleMin = angleMin;
@@ -171,9 +164,8 @@ public class Sonic2PerspectiveData {
             }
 
             if (trackFlipped) {
-                // Invert angle range around $80
-                int invertedAngle = (0x100 - angle) & 0xFF;
-                return invertedAngle < angleMin || invertedAngle >= angleMax;
+                // The range mirrored left to right, in bytes (loc_35260, s2.asm:71162-71176)
+                return angle < (0x80 - angleMax & 0xFF) || angle >= (0x80 - angleMin & 0xFF);
             } else {
                 return angle < angleMin || angle >= angleMax;
             }

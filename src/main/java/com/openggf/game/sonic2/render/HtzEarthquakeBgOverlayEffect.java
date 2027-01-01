@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.render;
 
 import static com.openggf.platform.gl.GL.GL_VIEWPORT;
 import static com.openggf.platform.gl.GL.glGetIntegerv;
+import static com.openggf.platform.gl.GL.glViewport;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -10,10 +11,12 @@ import com.openggf.game.render.SpecialRenderEffect;
 import com.openggf.game.render.SpecialRenderEffectContext;
 import com.openggf.game.render.SpecialRenderEffectStage;
 import com.openggf.game.sonic2.runtime.HtzRuntimeState;
-import com.openggf.graphics.GLCommandable;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.TilemapGpuRenderer;
+import com.openggf.graphics.TilemapGpuRendererInternalAccess;
 import com.openggf.level.LevelSpritePresentation;
+import com.openggf.level.LevelTilemapManager;
 import java.util.ArrayDeque;
 
 /**
@@ -77,67 +80,140 @@ public final class HtzEarthquakeBgOverlayEffect implements SpecialRenderEffect {
 
         OverlayCommand command = commandPool.pollFirst();
         if (command == null) command = new OverlayCommand();
-        graphicsManager.registerCommand(command.configure(renderer, screenW, screenH,
-                bgWorldOffsetX, bgWorldOffsetY, graphicsManager.getPatternAtlasWidth(),
-                graphicsManager.getPatternAtlasHeight(), atlasId, paletteId));
+        command.configure(graphicsManager, renderer, screenW, screenH, bgWorldOffsetX, bgWorldOffsetY,
+                graphicsManager.getPatternAtlasWidth(), graphicsManager.getPatternAtlasHeight(), atlasId, paletteId);
+        // An empty command between the foreground passes would still prevent
+        // GLES from combining terrain colour and sprite priority.
+        if (command.visible(context.levelManager().getTilemapManager())) {
+            graphicsManager.registerCommand(command);
+        } else {
+            command.discard();
+        }
     }
 
-    OverlayCommand acquireCaptured(TilemapGpuRenderer renderer, int[] viewport, int marker) {
-        OverlayCommand command = commandPool.pollFirst();
-        if (command == null) command = new OverlayCommand();
-        return command.configureCaptured(renderer, 320, 224, marker, 0, 1, 1, 2, 3, viewport);
+    /** Bounds in top-down logical pixels. Only the flat, full-width earthquake map uses this path. */
+    static final class Coverage {
+        int left, top, right, bottom;
+
+        void find(byte[] map, int columns, int rows, int x, int y, int width, int height) {
+            left = width;
+            top = height;
+            right = bottom = 0;
+            // shader_tilemap wraps X and clips Y. The high bits of green and
+            // alpha carry priority and presence respectively (signed Java bytes).
+            int firstColumn = Math.floorMod(x >> 3, columns);
+            for (int row = Math.max(0, y >> 3); row < rows && row * 8 < y + height; row++) {
+                int column = firstColumn;
+                for (int dx = -(x & 7); dx < width; dx += 8) {
+                    int cell = (row * columns + column) * 4;
+                    if (map[cell + 1] < 0 && map[cell + 3] < 0) {
+                        left = Math.min(left, dx);
+                        right = Math.max(right, dx + 8);
+                        top = Math.min(top, row * 8 - y);
+                        bottom = row * 8 - y + 8;
+                    }
+                    if (++column == columns) column = 0;
+                }
+            }
+            left = Math.max(0, left);
+            top = Math.max(0, top);
+            right = Math.min(width, right);
+            bottom = Math.min(height, bottom);
+        }
     }
 
-    final class OverlayCommand implements GLCommandable {
+    private final class OverlayCommand implements GraphicsSceneInternalAccess.TerrainOverlay {
         private final int[] viewport = new int[4];
+        private final Coverage coverage = new Coverage();
+        private GraphicsManager graphics;
+        private int generation;
         private TilemapGpuRenderer renderer;
         private int screenW, screenH, atlasWidth, atlasHeight, atlasId, paletteId;
         private float offsetX, offsetY;
-        private boolean leased;
+        private boolean drawn;
 
-        OverlayCommand configure(TilemapGpuRenderer renderer, int screenW, int screenH,
-                float offsetX, float offsetY, int atlasWidth, int atlasHeight, int atlasId, int paletteId) {
-            try {
-                glGetIntegerv(GL_VIEWPORT, viewport);
-            } catch (RuntimeException | Error failure) {
-                commandPool.addFirst(this);
-                throw failure;
-            }
-            return configureCaptured(renderer, screenW, screenH, offsetX, offsetY,
-                    atlasWidth, atlasHeight, atlasId, paletteId, viewport);
-        }
-
-        OverlayCommand configureCaptured(TilemapGpuRenderer renderer, int screenW, int screenH,
-                float offsetX, float offsetY, int atlasWidth, int atlasHeight, int atlasId, int paletteId,
-                int[] capturedViewport) {
+        void configure(GraphicsManager graphics, TilemapGpuRenderer renderer,
+                int screenW, int screenH, float offsetX, float offsetY,
+                int atlasWidth, int atlasHeight, int atlasId, int paletteId) {
+            this.graphics = graphics;
             this.renderer = renderer; this.screenW = screenW; this.screenH = screenH;
             this.offsetX = offsetX; this.offsetY = offsetY;
             this.atlasWidth = atlasWidth; this.atlasHeight = atlasHeight;
-            System.arraycopy(capturedViewport, 0, viewport, 0, 4);
-            this.atlasId = atlasId; this.paletteId = paletteId; leased = true;
-            return this;
+            this.atlasId = atlasId; this.paletteId = paletteId;
+            drawn = false;
+            generation = renderer.getBackgroundContentGeneration();
+        }
+
+        boolean visible(LevelTilemapManager tiles) {
+            // The foreground combination guard also verifies the stock tile
+            // shader, no pending scroll effects and no private cinematic map.
+            // For any other mapping keep the original full pass.
+            coverage.left = coverage.top = 0;
+            coverage.right = screenW;
+            coverage.bottom = screenH;
+            if (tiles == null || renderer.getBackgroundRingBaseXTiles() != 0
+                    || renderer.getBackgroundRingBaseYTiles() != 0
+                    || !TilemapGpuRendererInternalAccess.canCombineForeground(renderer)) return true;
+            byte[] map = tiles.getBackgroundTilemapData();
+            int columns = tiles.getBackgroundTilemapWidthTiles();
+            int rows = tiles.getBackgroundTilemapHeightTiles();
+            if (map == null || columns <= 0 || !renderer.hasBackgroundBaseline(map, columns, rows)) return true;
+            coverage.find(map, columns, rows, (int) offsetX, (int) Math.floor(offsetY), screenW, screenH);
+            return coverage.right > 0;
+        }
+
+        @Override public boolean canDrawInTerrain(GraphicsManager target, int width, int height) {
+            return !drawn && graphics == target && screenW == width && screenH == height
+                    && renderer == target.getTilemapGpuRenderer();
+        }
+
+        @Override public void drawInTerrain() {
+            draw(0, 0, screenW, screenH);
+            drawn = true;
         }
 
         @Override public void execute(int cx, int cy, int cw, int ch) {
             try {
-                if (renderer == null) return;
-                float savedWrapHeight = renderer.getBgVdpWrapHeight();
-                renderer.setBgVdpWrapHeight(0.0f);
-                try {
-                    renderer.render(TilemapGpuRenderer.Layer.BACKGROUND, screenW, screenH,
-                            viewport[0], viewport[1], viewport[2], viewport[3], offsetX, offsetY,
-                            atlasWidth, atlasHeight,
-                            atlasId, paletteId, 0, 1, false, false, false, 0.0f);
-                } finally {
-                    renderer.setBgVdpWrapHeight(savedWrapHeight);
+                if (drawn || renderer == null) return;
+                int[] host = GraphicsSceneInternalAccess.ownedSceneViewport(graphics);
+                if (host == null) {
+                    // Private captures may own a different target from the published window.
+                    glGetIntegerv(GL_VIEWPORT, viewport);
+                    host = viewport;
                 }
-            } finally { release(); }
+                draw(host[0], host[1], host[2], host[3]);
+            } finally { discard(); }
         }
 
-        @Override public void discard() { release(); }
-        private void release() {
-            if (!leased) return;
-            leased = false; renderer = null; commandPool.addFirst(this);
+        private void draw(int x, int y, int width, int height) {
+            // Round outwards. gl_FragCoord and all sampling uniforms retain
+            // the full viewport. Never apply stale bounds to a replacement map.
+            int left = 0, top = 0, right = width, bottom = height;
+            if (renderer.isBackgroundContentGenerationCurrent(generation)) {
+                left = coverage.left * width / screenW;
+                top = coverage.top * height / screenH;
+                right = Math.ceilDiv(coverage.right * width, screenW);
+                bottom = Math.ceilDiv(coverage.bottom * height, screenH);
+            }
+            boolean clipped = left != 0 || top != 0 || right != width || bottom != height;
+            float savedWrapHeight = renderer.getBgVdpWrapHeight();
+            try {
+                if (clipped) glViewport(x + left, y + height - bottom, right - left, bottom - top);
+                renderer.setBgVdpWrapHeight(0.0f);
+                renderer.render(TilemapGpuRenderer.Layer.BACKGROUND, screenW, screenH,
+                        x, y, width, height, offsetX, offsetY, atlasWidth, atlasHeight,
+                        atlasId, paletteId, 0, 1, false, false, false, 0.0f);
+            } finally {
+                renderer.setBgVdpWrapHeight(savedWrapHeight);
+                if (clipped) glViewport(x, y, width, height);
+            }
+        }
+
+        @Override public void discard() {
+            if (renderer == null) return;
+            renderer = null;
+            graphics = null;
+            commandPool.addFirst(this);
         }
     }
 

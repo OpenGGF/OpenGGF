@@ -8,7 +8,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import threading
@@ -38,6 +40,7 @@ class MarketTest(unittest.TestCase):
         self.test_key = Ed25519PrivateKey.generate()
         self.moment = market.now()
         self.used = []
+        self.credits = {"cloud": "Sky"}
         for name, value in {"now": lambda: self.moment, "fetch": self.fetch}.items():
             self.patch(market, name, value)
         # systemd keeps the real keys encrypted and signs apart from this process.
@@ -83,10 +86,14 @@ class MarketTest(unittest.TestCase):
             package, cover = f"{name} {version}".encode(), name.encode()
             digest, picture = hashlib.sha256(package).hexdigest(), hashlib.sha256(cover).hexdigest()
             files |= {f"packages/{digest}.jar": package, f"previews/{picture}.png": cover}
-            releases.append({"id": name, "version": version.partition("+")[0], "sha256": digest, "size": len(package)})
+            releases.append({"id": name, "version": version.partition("+")[0], "sha256": digest, "size": len(package),
+                             "authors": ["Sky", "River"] if name == "cloud" else ["OpenGGF"]})
             details = {"id": name, "minimumEngine": "0.8.0", "unavailable": {}, "whatsNew": "",
                        "requires": {"base": "1.0.0"} if name == "addon" else {},
                        "cover": {"sha256": picture, "size": len(cover)}}
+            if name in self.credits:
+                details["whatsNew"] = "Player-made by " + self.credits[name]
+                details["minimumEngine"] = "0.8.1"
             details["signature"] = self.sign_test(market.statement(releases[-1], details))
             official.append(details)
         files["catalogue.json"] = market.encode({"formatVersion": 3, "revision": 1, "expires": market.stamp(self.moment),
@@ -157,6 +164,15 @@ class MarketTest(unittest.TestCase):
         self.publish(base="1.10.0", addon="1.0.0")
         self.assertEqual((2, {"base": "1.10.0", "addon": "1.0.0"}), self.live())
         self.assertTrue((self.home / f"revisions/2/public/packages/{old}.jar").exists(), "downloads in progress can end")
+
+    def test_prepare_checks_owners_even_after_a_drop(self):
+        self.publish(base="1.0.0", cloud="1.0.0")
+        self.run_market("prepare", str(self.build(base="1.0.0")), "--drop", "cloud", "--go")
+        self.run_market("upload", "--go")
+        self.credits["cloud"] = "River"
+        self.assertRegex(self.refused("prepare", str(self.build(base="1.0.0", cloud="2.0.0"))), "cloud.*Sky.*River")
+        self.credits["base"] = "Sky"
+        self.assertRegex(self.refused("prepare", str(self.build(base="2.0.0"))), "base.*OpenGGF.*Sky")
 
     def test_a_withdrawal_is_for_good_and_needs_only_the_list_key(self):
         self.publish(base="1.0.0", addon="1.0.0", other="1.0.0")
@@ -381,6 +397,153 @@ class MarketTest(unittest.TestCase):
         from marketplace import settings
         text = self.run_market("check", "--pins").partition("\n\n")[2]
         self.assertTrue(settings.parse(text)["open"])
+
+    def test_the_host_checks_the_sandbox_output_against_its_inputs(self):
+        self.patch(sys, "path", [str(Path(__file__).parent / "marketplace"), *sys.path])
+        import build
+        output = self.build(base="1.0.0", cloud="1.0.0")
+        for name in ("base", "cloud"):
+            (self.root / (name + ".jar")).write_bytes(f"{name} 1.0.0".encode())
+            (self.root / (name + ".png")).write_bytes(name.encode())
+
+        def check():
+            build.check_output(output, self.root, self.root, {"base", "cloud"})
+
+        check()
+        extra = output / "feed/packages/extra.jar"
+        extra.touch()
+        with self.assertRaisesRegex(SystemExit, "extra"):
+            check()
+        extra.unlink()
+        cover = output / f"feed/previews/{market.sha256(b'cloud')}.png"
+        cover.write_bytes(b"changed")
+        with self.assertRaisesRegex(SystemExit, "cloud.png"):
+            check()
+        cover.write_bytes(b"cloud")
+        (self.root / "base.jar").write_bytes(b"different input")
+        with self.assertRaisesRegex(SystemExit, "base.jar"):
+            check()
+
+    def test_creator_sandbox_mounts_only_the_inputs_and_has_no_network(self):
+        self.patch(sys, "path", [str(Path(__file__).parent / "marketplace"), *sys.path])
+        import build
+        self.patch(build, "OUTPUT", self.root)
+        self.patch(build, "MARKET_HOME", self.home)
+        self.patch(build, "TOKEN", self.root / "config/openggf/token")
+        for private in (self.home, build.TOKEN.parent, build.TOKEN.parent.parent):
+            with self.assertRaisesRegex(SystemExit, "credentials"):
+                build.isolated(["true"], [], [(private, "/keys")])
+        with mock.patch.object(build.shutil, "which", return_value=None), self.assertRaisesRegex(SystemExit, "bubblewrap"):
+            build.isolated(["true"], [], [])
+        try:
+            subprocess.run(["bwrap", "--unshare-all", "--ro-bind", "/usr", "/usr", "--ro-bind", "/lib", "/lib",
+                            "--ro-bind-try", "/lib64", "/lib64", "/usr/bin/true"], check=True, capture_output=True)
+        except (FileNotFoundError, subprocess.CalledProcessError) as error:
+            self.skipTest(f"Bubblewrap cannot run here: {getattr(error, 'stderr', error)}")
+        probe = f"""
+import os
+from pathlib import Path
+assert Path('/input').read_text() == 'read only'
+assert not Path({str(self.home)!r}).exists()
+assert not os.access('/input', os.W_OK)
+assert Path('/proc/self/ns/net').readlink() != Path('{os.readlink("/proc/self/ns/net")}')
+assert all('lo:' in line for line in Path('/proc/net/dev').read_text().splitlines()[2:])
+Path('/out/result').touch()
+"""
+        source = self.root / "input"
+        source.write_text("read only")
+        build.isolated(["/usr/bin/python3", "-c", probe], [(source, "/input")], [(self.backup, "/out")])
+        self.assertTrue((self.backup / "result").exists())
+
+    def test_only_our_pinned_creator_build_and_cover_enter_packaging(self):
+        self.patch(sys, "path", [str(Path(__file__).parent / "marketplace"), *sys.path])
+        import build
+        _, data = build.settings()
+        creator = {"id": "cloud-jump", "credit": "Sky", "kind": "CHALLENGE", "version": "1.0.0",
+                   "sha256": market.sha256(b"ours"), "coverSha256": market.sha256(b"picture")}
+        folder = self.root / "cloud-jump"
+        folder.mkdir()
+        (folder / "submitted.jar").write_bytes(b"theirs")
+        (folder / "cover.png").write_bytes(b"picture")
+        owners = json.loads((build.HERE / "owners.json").read_bytes())
+        owners.update({"retired": "OpenGGF", "cloud-jump": "Sky"})
+        (self.root / "owners.json").write_bytes(market.encode(owners))
+        approvals = self.root / "creators.json"
+        with mock.patch.object(build, "HERE", self.root):
+            for reserved in [*data["mods"], *data["builtIn"], *data["heldBack"], *market.GAME_ONLY, "../other"]:
+                approvals.write_bytes(market.encode([dict(creator, id=reserved)]))
+                with self.assertRaisesRegex(SystemExit, "creator ID"):
+                    build.creators(data)
+            for changed in (dict(creator, id="retired"), dict(creator, credit="River"), dict(creator, id="unclaimed")):
+                approvals.write_bytes(market.encode([changed]))
+                with self.assertRaisesRegex(SystemExit, "permanent owner"):
+                    build.creators(data)
+            for bad in [[creator, creator], [dict(creator, notes="private")]]:
+                approvals.write_bytes(market.encode(bad))
+                with self.assertRaises(SystemExit):
+                    build.creators(data)
+            approvals.write_bytes(market.encode([creator]))
+            approved = build.creators(data)
+
+        def stage():
+            work = Path(tempfile.mkdtemp(dir=self.root))
+            return build.stage_creators(approved, self.root, work, work)
+
+        with self.assertRaisesRegex(SystemExit, "built.jar"):
+            stage()
+        (folder / "built.jar").symlink_to(folder / "submitted.jar")
+        with self.assertRaisesRegex(SystemExit, "regular built.jar"):
+            stage()
+        (folder / "built.jar").unlink()
+        (folder / "built.jar").write_bytes(b"theirs")
+        with self.assertRaisesRegex(SystemExit, "SHA-256"):
+            stage()
+        (folder / "built.jar").write_bytes(b"ours")
+        staged = stage()
+        (folder / "built.jar").write_bytes(b"changed")
+        self.assertEqual(b"ours", staged["cloud-jump"].read_bytes())
+        (folder / "built.jar").write_bytes(b"ours")
+        (folder / "cover.png").write_bytes(b"another")
+        with self.assertRaisesRegex(SystemExit, "cover.png"):
+            stage()
+
+    def test_creator_may_be_absent_or_newer_but_unknown_ids_are_refused(self):
+        self.patch(sys, "path", [str(Path(__file__).parent / "marketplace"), *sys.path])
+        import offline
+        pins = offline.settings.parse(self.run_market("check", "--pins").partition("\n\n")[2])
+        approved = {"cloud": {"version": "1.0.0", "credit": "Sky"}}
+        self.patch(offline.market, "fetch", self.fetch)
+        self.patch(offline, "inventory", lambda: {"base": ("1.0.0", set())})
+        self.patch(offline, "creators", lambda: approved)
+
+        def check(engine="0.8.1"):
+            offline.check(offline.collect(pins), pins, engine)
+
+        self.publish(base="1.0.0")
+        check()
+        self.publish(base="1.0.0", cloud="2.0.0")
+        check()  # Older checkout with this ID, newer signed version.
+        with self.assertRaisesRegex(offline.market.Stop, "cloud needs OpenGGF 0.8.1"):
+            check("0.8.0")
+        with mock.patch.dict(approved["cloud"], credit="River"), self.assertRaisesRegex(offline.market.Stop, "owner"):
+            check()
+        with mock.patch.dict(approved["cloud"], version="3.0.0"), self.assertRaisesRegex(offline.market.Stop, "cloud 2.0.0"):
+            check()
+        with mock.patch.dict(approved["cloud"], unavailable={"android": "Keyboard"}), self.assertRaisesRegex(
+                offline.market.Stop, "where it runs"):
+            check()
+        with mock.patch.object(offline, "creators", lambda: {}), self.assertRaisesRegex(offline.market.Stop, "cloud"):
+            check()
+        self.run_market("prepare", str(self.build(base="1.0.0")), "--drop", "cloud", "--go")
+        self.run_market("upload", "--go")
+        check()
+        self.publish(base="1.0.0", cloud="2.0.0")
+        self.run_market("withdraw", market.sha256(b"cloud 2.0.0"), "--go")
+        self.run_market("upload", "--go")
+        check()
+        self.publish(base="1.0.0", unknown="1.0.0")
+        with self.assertRaisesRegex(offline.market.Stop, "unknown"):
+            check()
 
     def test_the_offline_file_is_the_whole_verified_list(self):
         self.publish(base="1.0.0", addon="1.0.0")

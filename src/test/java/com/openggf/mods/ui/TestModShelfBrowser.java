@@ -481,6 +481,27 @@ class TestModShelfBrowser {
         verify(market, never()).current();
     }
 
+    @Test void closingInstalledModsDropsTheResultWithoutWaitingForStorage() throws Exception {
+        var started = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        when(market.current()).thenAnswer(call -> {
+            started.countDown();
+            assertTrue(release.await(5, TimeUnit.SECONDS), "close must return before storage is released");
+            return EMPTY;
+        });
+        var session = new ModShelfSession(market, null, mock(com.openggf.graphics.PixelFont.class), () -> null);
+        var read = session.pendingRead();
+        var initial = session.local();
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            session.close();
+        } finally {
+            release.countDown();
+        }
+        assertSame(EMPTY, read.get(5, TimeUnit.SECONDS));
+        assertSame(initial, session.local(), "a late read cannot update the closed session");
+    }
+
     /** The reload reads the shelf too, so it waits for a read which is already running. */
     @Test void leavingDuringAReadWaitsForItsAnswer() throws Exception {
         var had = entry(State.INSTALLED);
@@ -548,7 +569,7 @@ class TestModShelfBrowser {
             assertEquals(Result.NONE, page.update(MenuInput.NEUTRAL, false, 0, 0, false, false, false));
         assertNull(page.selected());
         assertEquals(List.of(Action.BACK), page.actions());
-        assertTrue(page.lines().getFirst().startsWith("Could not complete"), page.lines().toString());
+        assertTrue(page.lines().getFirst().startsWith("Cannot access mod storage"), page.lines().toString());
         assertEquals(Result.RELOAD, back());
     }
 
@@ -569,6 +590,28 @@ class TestModShelfBrowser {
         enter(0);
         assertEquals(Result.NONE, finish());
         assertEquals("theme", page.selected().id());
+    }
+
+    @Test void reopeningDiscoverRetriesAfterAFailedCheckWithoutReopeningMods() throws Exception {
+        var cached = new Snapshot(List.of(offer("kart", "Kart")), true, false);
+        var online = new Snapshot(cached.entries(), false, false);
+        when(market.current()).thenReturn(EMPTY);
+        when(market.refresh(any())).thenReturn(cached, online);
+        var session = new ModShelfSession(market, null, mock(com.openggf.graphics.PixelFont.class),
+                () -> java.util.concurrent.CompletableFuture.completedFuture(null));
+        for (boolean offline : List.of(true, false)) {
+            try (session) {
+                session.open(List.of(), Set.of(), 0, null);
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+                while (session.selected() == null && System.nanoTime() < deadline) {
+                    session.update(MenuInput.NEUTRAL, 0, 0, false, false, false);
+                    Thread.sleep(1);
+                }
+                assertNotNull(session.selected(), "Discover must check again on each live visit");
+            }
+            assertEquals(offline, session.local().offline());
+        }
+        verify(market, times(2)).refresh(any());
     }
 
     @Test void leavingDuringTheOpeningRefreshCancelsBeforeCommit() throws Exception {
@@ -593,12 +636,19 @@ class TestModShelfBrowser {
         }
     }
 
-    @Test void anOfflineOfferCanStillComeFromAFile() {
-        for (boolean offline : List.of(true, false)) {
-            page = new ModShelfBrowser(market, new Snapshot(List.of(offer("kart", "Kart")), offline, false), List.of(), Set.of(), 1, null);
-            enter(0);
-            assertEquals(offline ? Action.IMPORT : Action.GET, page.actions().getFirst());
-        }
+    @Test void anOfflineOfferCanStillComeFromAFileOrRefreshInPlace() throws Exception {
+        var offers = List.of(offer("kart", "Kart"));
+        open(new Snapshot(offers, true, false, List.of(), Map.of(Source.OPENGGF, new Feed(Check.TIMEOUT, false))));
+        assertTrue(said().contains("The connection timed out."));
+        assertEquals(Action.REFRESH, page.actions().getFirst());
+        assertTrue(page.actions().contains(Action.IMPORT));
+        when(market.refresh(any())).thenReturn(new Snapshot(offers, false, false));
+        enter(0);
+        assertEquals(Result.NONE, finish());
+        enter(0);
+        assertEquals(Action.GET, page.actions().getFirst());
+        assertFalse(page.actions().contains(Action.IMPORT));
+        assertFalse(said().contains("The connection timed out."));
     }
 
     @Test void clickingWhileACancelIsOnItsWayDoesNothing() throws Exception {

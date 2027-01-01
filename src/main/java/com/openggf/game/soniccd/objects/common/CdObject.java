@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.common;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.audio.GameSound;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.configuration.SonicConfiguration;
@@ -590,6 +591,9 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
         if (timeZone() == 0) services.playMusic(CdSoundRequests.FADE_PCM);          // tst.b timeZone; bne .NotPast
         services.playMusic(CdSoundRequests.RESULTS_MUSIC);
         CdLevelFlags flags = flags();
+        if (services.playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite player) {
+            CutsceneControl.takingInput(player);
+        }
         flags.ctrlLocked = true;                                                     // bset #0,ctrlLocked.w
         flags.playerCtrlHold = zone() == 5 && act() == 2 ? 0 : 0x808;
         var state = services.levelGamestate();

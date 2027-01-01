@@ -24,6 +24,14 @@ public final class WorldSession {
     private final GameDataSource dataSource;
     private final PlayableCharacterRegistry playableCharacterRegistry;
     private LoadTimeSimulationMode loadTimeSimulationMode;
+    // Scene ownership survives encounter advances, which only retarget the run's zone and act.
+    boolean ordinarySceneRun;
+    boolean exclusiveLiveInput;
+    // Set only by the original recording's launch owner. Constant across
+    // level loads, death, rewind and gameplay context rebuilds in this world.
+    boolean originalRecordingReplay;
+    // OpenGGF movie capture and playback both restart into their own world.
+    boolean userRecording;
 
     // Loaded-level metadata. Owned by WorldSession because the loaded zone/act
     // identity must survive editor mode swaps (per

@@ -348,6 +348,15 @@ public final class MultiplayerRaceCoordinator implements TimeAttackRuntime.Attem
         recordingVault.evictExpired();
     }
 
+    /** The lobby checks the last pump's outcome without building a HUD for the whole room. */
+    boolean connectionLost() {
+        return connectionLost;
+    }
+
+    String closeReason() {
+        return closeReason;
+    }
+
     private void retireConnection() {
         if (terminal) return;
         terminal = true;

@@ -209,14 +209,22 @@ public final class GolfMenuChecks {
         same(TitleScreenProvider.State.ACTIVE, f.menu.getState(), "reinitialize active");
     }
 
-    private static final class CaptureGraphics extends GraphicsManager {
-        final List<GLCommandable> queued = new ArrayList<>();
-        @Override public void registerCommand(GLCommandable command) { queued.add(command); }
+    private record Rect(int x, int y, int width, int height, int rgb, float alpha) { }
+
+    private static final class CaptureGraphics {
+        final List<Rect> queued = new ArrayList<>();
+        final GolfCanvas canvas;
+        CaptureGraphics(int width) {
+            canvas = new GolfCanvas((x, y, w, h, rgb, alpha) -> queued.add(new Rect(x, y, w, h, rgb, alpha)),
+                    width, 224, GolfCanvas.Lettering.compact());
+        }
+        void overlay(GolfOverlay.View view) {
+            GolfOverlay.draw(canvas, view, GolfOverlay.Motion.still(view));
+        }
     }
 
     private static void bounds(CaptureGraphics graphics, int width) {
-        for (var primitive : graphics.queued) {
-            var rect = (GolfText.Rect) primitive;
+        for (var rect : graphics.queued) {
             require(rect.x() >= 0 && rect.y() >= 0 && rect.x() + rect.width() <= width
                     && rect.y() + rect.height() <= 224, "geometry outside selected viewport");
         }
@@ -228,8 +236,7 @@ public final class GolfMenuChecks {
         var image = new BufferedImage(width, 224, BufferedImage.TYPE_INT_RGB);
         var canvas = image.createGraphics();
         try {
-            for (var primitive : graphics.queued) {
-                var rect = (GolfText.Rect) primitive;
+            for (var rect : graphics.queued) {
                 canvas.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, rect.alpha()));
                 canvas.setColor(new Color(rect.rgb()));
                 canvas.fillRect(rect.x(), rect.y(), rect.width(), rect.height());
@@ -283,53 +290,53 @@ public final class GolfMenuChecks {
     }
 
     public static void scorecardHasNoStaleShotMeter() {
-        var graphics = new CaptureGraphics();
-        GolfOverlay.draw(graphics, 320, new GolfOverlay.View("PRACTICE", "WATCH", 60, 1, 1000, 0, 0, 1000, 0,
+        var graphics = new CaptureGraphics(320);
+        graphics.overlay(new GolfOverlay.View("PRACTICE", "WATCH", 60, 1, 1000, 0, 0, 1000, 0,
                 List.of(new GolfOverlay.PlayerScore("SONIC", 10, 0, true, false)), 0,
                 "HOLE COMPLETE - START FOR MENU", false, true));
-        require(graphics.queued.stream().map(p -> (GolfText.Rect) p).noneMatch(r -> r.y() >= 180),
+        require(graphics.queued.stream().noneMatch(r -> r.y() >= 180),
                 "scorecard must hide the completed shot's meter and duplicate hint");
     }
 
     public static void renderWidths() throws Exception {
         for (var viewport : GolfMenu.Viewport.values()) {
             int width = viewport.pixelWidth();
-            var graphics = new CaptureGraphics();
-            var menu = new GolfMenu(graphics, () -> width, choice -> { }); menu.initialize(); menu.draw();
+            var graphics = new CaptureGraphics(width);
+            var menu = new GolfMenu(null, () -> width, choice -> { }); menu.initialize(); menu.drawMenu(graphics.canvas);
             require(!graphics.queued.isEmpty(), "title must queue visible UI");
             preview(graphics, width, "menu");
-            for (var primitive : graphics.queued) {
-                var rect = (GolfText.Rect) primitive;
-                require(rect.x() >= 0 && rect.y() >= 0 && rect.x() + rect.width() <= width
-                        && rect.y() + rect.height() <= 224, "menu geometry outside selected viewport");
-            }
-            require(graphics.queued.size() < 6000, "codeglyph drawing has bounded frame cost");
+            bounds(graphics, width);
             graphics.queued.clear();
             var view = new GolfOverlay.View("LOCAL", "SPIN", 45, -1, 650, -50, 50, 75, 1,
                     List.of(new GolfOverlay.PlayerScore("SONIC", 3, 1, true, false),
                             new GolfOverlay.PlayerScore("TAILS", 2, 0, false, false)), 1,
                     "UP/DOWN HIT POINT  A STOP MARKER", false, false);
-            GolfOverlay.draw(graphics, width, view);
+            var host = new GraphicsManager() {
+                int draws;
+                @Override public void registerCommand(GLCommandable command) {
+                    super.registerCommand(command);
+                    draws++;
+                }
+            };
+            try {
+                GolfOverlay.draw(host, width, view);
+                same(1, host.draws, "the whole HUD should queue one batch");
+            } finally {
+                host.discardQueuedCommands();
+            }
+            graphics.overlay(view);
             require(!graphics.queued.isEmpty(), "HUD queues visible values");
             preview(graphics, width, "hud");
-            for (var primitive : graphics.queued) {
-                var rect = (GolfText.Rect) primitive;
-                require(rect.x() >= 0 && rect.y() >= 0 && rect.x() + rect.width() <= width
-                        && rect.y() + rect.height() <= 224, "HUD geometry outside selected viewport");
-            }
+            bounds(graphics, width);
             graphics.queued.clear();
             for(String stage:List.of("POWER","FEEDBACK","PRE_RELEASE","WATCH")) {
                 var full=new GolfOverlay.View("PRACTICE",stage,90,1,1000,100,100,1000,0,
                         List.of(new GolfOverlay.PlayerScore("SONIC",1,0,false,false)),0,
                         "A STOP POWER - ONE RISE AND FALL",false,false);
-                GolfOverlay.draw(graphics,width,full);
-                require(graphics.queued.stream().map(p->(GolfText.Rect)p).anyMatch(r->r.rgb()==GolfText.PINK),
+                graphics.overlay(full);
+                require(graphics.queued.stream().anyMatch(r->r.rgb()==GolfText.PINK),
                         "full-power gauge turns pink in every release stage");
-                for(var primitive:graphics.queued) {
-                    var rect=(GolfText.Rect)primitive;
-                    require(rect.x()>=0&&rect.y()>=0&&rect.x()+rect.width()<=width&&rect.y()+rect.height()<=224,
-                            "power/contact panel geometry outside selected viewport");
-                }
+                bounds(graphics, width);
                 graphics.queued.clear();
             }
             var input = new InputHandler();
@@ -338,9 +345,9 @@ public final class GolfMenuChecks {
                 input.handleKeyEvent(GLFW_KEY_DOWN, GLFW_RELEASE); input.refreshLogicalSnapshot(); menu.update(input); input.update();
             }
             input.handleKeyEvent(GLFW_KEY_ENTER, GLFW_PRESS); input.refreshLogicalSnapshot(); menu.update(input); input.update();
-            menu.draw(); bounds(graphics, width); preview(graphics, width, "join");
+            menu.drawMenu(graphics.canvas); bounds(graphics, width); preview(graphics, width, "join");
             graphics.queued.clear();
-            GolfOverlay.draw(graphics, width, new GolfOverlay.View("ONLINE", "RESULTS", 0, 1, 0, 0, 0, 0, 0,
+            graphics.overlay(new GolfOverlay.View("ONLINE", "RESULTS", 0, 1, 0, 0, 0, 0, 0,
                     List.of(new GolfOverlay.PlayerScore("SONIC", 12, 2, true, false),
                             new GolfOverlay.PlayerScore("TAILS", 13, 1, true, false)), 1, "DRAW - BOTH PLAYERS 14", true, true));
             bounds(graphics, width); preview(graphics, width, "scorecard");
@@ -480,7 +487,7 @@ public final class GolfMenuChecks {
             int index = 0;
             for (var event : cases) {
                 for (int age : new int[]{2, 9, 30, 110}) {
-                    var graphics = new CaptureGraphics(); var canvas = new GolfCanvas(graphics, width, 224);
+                    var graphics = new CaptureGraphics(width); var canvas = graphics.canvas;
                     var f = new GolfFeedback(); event.accept(f);
                     for (int i = 0; i < age; i++) f.tick(true, false, 0);
                     for (int i = 0; i < 40; i++) f.trail(i * 20 - 100, 100 + i);
@@ -494,7 +501,7 @@ public final class GolfMenuChecks {
                 }
                 index++;
             }
-            var graphics = new CaptureGraphics(); var canvas = new GolfCanvas(graphics, width, 224);
+            var graphics = new CaptureGraphics(width); var canvas = graphics.canvas;
             var view = new GolfOverlay.View("LOCAL", "WATCH", 30, 1, 1000, 0, 0, 1000, 1, players, 0,
                     "R REWIND  START PAUSE", false, false);
             GolfOverlay.draw(canvas, view, new GolfOverlay.Motion(0.4f, 0.5f, 1, 0, 33, 2, 0, false, 0, "(2 LEFT)",

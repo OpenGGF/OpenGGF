@@ -10,6 +10,7 @@ import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
@@ -27,7 +28,8 @@ import java.util.List;
  * Subtype 1 (interactive water skim) is handled separately by
  * {@link com.openggf.game.sonic3k.features.HCZWaterSkimHandler}.
  */
-public class HCZWaterSplashObjectInstance extends AbstractObjectInstance implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+public class HCZWaterSplashObjectInstance extends AbstractObjectInstance
+        implements RewindRecreatable, ObjectVisualFacing.NonDirectional, RomWorldPositionedObject {
 
     // ===== Animation constants (loc_38464, sonic3k.asm:75327-75352) =====
     /** Frame timer reset value: 8 ticks per animation step (sonic3k.asm:75331) */
@@ -90,6 +92,13 @@ public class HCZWaterSplashObjectInstance extends AbstractObjectInstance impleme
         if (renderer == null) return;
 
         renderer.drawFrameIndex(mappingFrame, x, y, false, false);
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        // HCZWaterSplash_InitSplash sets bit 2 (sonic3k.asm:75322-75330).
+        x = (x + offsetX) & 0xFFFF;
+        y = (y + offsetY) & 0xFFFF;
     }
 
     @Override

@@ -42,7 +42,9 @@ class TestRacingBuildIdentity {
                 new BuildIdentity("0.8.20261227.1", "d4a4c2d81", false),
                 new BuildIdentity("0.8.20261228", "78918b9be", false),
                 new BuildIdentity("0.8.20261228.1", "053051452", false),
-                new BuildIdentity("0.8.20261229.1", "0123456789", false))) {
+                new BuildIdentity("0.8.20261229.1", "282c228f8", false),
+                new BuildIdentity("0.8.20261230", "933700f47", false),
+                new BuildIdentity("0.8.20261231", "0123456789", false))) {
             assertEquals("0.8.20261225", DeterminismFingerprint.racingBuild(released), released::toString);
         }
     }

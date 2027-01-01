@@ -5,7 +5,7 @@
 uniform sampler2D SlotFaceTexture;
 uniform bool PortraitAtlas;  // All 6 faces stacked vertically (32x192 indexed)
 uniform sampler2D Palette;           // Combined palette texture
-uniform float TotalPaletteLines;
+in vec2 windowUV;
 
 // Per-slot state: face index (0-5) and scroll offset (0.0-1.0)
 uniform int SlotFace0;
@@ -19,25 +19,11 @@ uniform float SlotOffset0;
 uniform float SlotOffset1;
 uniform float SlotOffset2;
 
-// Screen positioning
-uniform float ScreenX;       // Left edge of slot display (game screen coords)
-uniform float ScreenY;       // Top edge of slot display (game screen coords)
-uniform float ScreenWidth;   // Game screen width (320)
-uniform float ScreenHeight;  // Game screen height (224)
-
-// Actual viewport dimensions (for scaling from window to game coords)
-uniform float ViewportOffsetX;
-uniform float ViewportOffsetY;
-uniform float ViewportWidth;
-uniform float ViewportHeight;
-
-// Palette line for CNZ (typically line 1)
 uniform float PaletteLine;
 
 // Constants
 const float SLOT_WIDTH = 32.0;   // Each slot window is 32 pixels wide
 const float SLOT_HEIGHT = 32.0;  // Each slot window is 32 pixels tall
-const float SLOT_SPACING = 0.0;  // No gap between slots
 const float FACE_HEIGHT = 32.0;  // Each face is 32 pixels tall
 const float NUM_FACES = 6.0;     // 6 faces total
 const float TEXTURE_HEIGHT = 192.0; // 6 faces × 32 pixels
@@ -46,27 +32,11 @@ out vec4 FragColor;
 
 void main()
 {
-    // Convert from viewport coordinates to game screen coordinates
-    // gl_FragCoord is framebuffer-relative; subtract the active viewport origin.
-    // We need to scale to game pixels (0 to ScreenWidth/Height)
-    float scaleX = ScreenWidth / ViewportWidth;
-    float scaleY = ScreenHeight / ViewportHeight;
-
-    // Convert viewport coords to game coords (Y=0 at top in game coords)
-    float pixelX = (gl_FragCoord.x - ViewportOffsetX) * scaleX;
-    float pixelY = ScreenHeight - ((gl_FragCoord.y - ViewportOffsetY) * scaleY);
-
-    // Check if pixel is within the slot display area (3 slots × 32 wide)
-    float totalWidth = SLOT_WIDTH * 3.0 + SLOT_SPACING * 2.0;
-    float localX = pixelX - ScreenX;
-    float localY = pixelY - ScreenY;
-
-    if (localX < 0.0 || localX >= totalWidth || localY < 0.0 || localY >= SLOT_HEIGHT) {
-        discard;
-    }
-
-    // Determine which slot this pixel belongs to (0, 1, or 2)
-    int slotIndex = int(floor(localX / (SLOT_WIDTH + SLOT_SPACING)));
+    float localX = windowUV.x * (3.0 * SLOT_WIDTH);
+    // A half-pixel reel offset can put a pixel centre exactly on a row boundary.
+    // Keep 16 fractional UV bits so interpolation error cannot select the preceding row.
+    float localY = round(windowUV.y * 65536.0) * (SLOT_HEIGHT / 65536.0);
+    int slotIndex = int(floor(localX / SLOT_WIDTH));
     if (slotIndex > 2) slotIndex = 2;
 
     // Get the slot's face, next face (for wrapping), and offset
@@ -88,7 +58,7 @@ void main()
     }
 
     // Local coordinates within this slot window
-    float slotLocalX = localX - float(slotIndex) * (SLOT_WIDTH + SLOT_SPACING);
+    float slotLocalX = localX - float(slotIndex) * SLOT_WIDTH;
     float slotLocalY = localY;
 
     // Calculate texture UV

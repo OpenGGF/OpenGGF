@@ -153,6 +153,7 @@ public final class GL {
     public static final int GL_REPEAT = 0x2901;
     public static final int GL_REPLACE = 0x1E01;
     public static final int GL_RGBA = 0x1908;
+    public static final int GL_RGB = 0x1907;
     public static final int GL_RGB8 = 0x8051;
     public static final int GL_RGBA8 = 0x8058;
     public static final int GL_SAMPLER_BINDING = 0x8919;

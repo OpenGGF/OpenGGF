@@ -13,12 +13,16 @@ import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.media.SyntheticProgramDisc;
+import com.openggf.graphics.MenuPixelFont;
+import com.openggf.graphics.OrthoMatrix;
+import com.openggf.graphics.TexturedQuadRenderer;
 import com.openggf.i18n.UiMessages;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.StorageLocations;
+import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -40,8 +44,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.*;
@@ -1018,6 +1024,48 @@ class TestMenuSetupGuide {
             assertTrue(Files.exists(existing));
             assertEquals(SetupGuideLibrary.Status.MISSING, guide.status(cd));
             assertNull(guide.playGame(), "neither the old scan nor an unrelated disc can replace a missing named file");
+        }
+    }
+
+    @Test void aPageBatchesEachAtlasRunAndReleasesTheFontEvenWhenDrawingFails() throws Exception {
+        var failure = new IllegalStateException("Play together unavailable");
+        var guide = new MenuSetupGuide(config(), new SetupGuideSession(false), new MenuSetupGuide.Host() {
+            @Override public boolean onlineAvailable() { throw failure; }
+            @Override public void libraryChanged() { }
+        }, false, this::library);
+        var textures = new ArrayList<Integer>();
+        var renderer = new TexturedQuadRenderer() {
+            @Override public void drawColoredTextureBatch(int texture, float[] vertices, int count) {
+                textures.add(texture);
+                super.drawColoredTextureBatch(texture, vertices, count);
+            }
+        };
+        var font = new MenuPixelFont();
+        try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            try {
+                renderer.init();
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
+                font.init(null, renderer);
+                guide.showForTest(MenuSetupGuide.Step.STYLE, 0, null);
+                for (String language : List.of("en", "ja", "ar")) {
+                    UiMessages.selectLanguage(language);
+                    textures.clear();
+                    guide.render(font, 320);
+                    assertTrue(textures.size() > 1, "Expected both the header and the body");
+                    for (int i = 1; i < textures.size(); i++) {
+                        assertNotEquals(textures.get(i - 1), textures.get(i), "Split atlas run in " + language);
+                    }
+                    textures.clear();
+                    font.fillRect(0, 0, 1, 1, 1, 1, 1, 1);
+                    assertEquals(1, textures.size(), "The page left the next draw queued");
+                }
+                guide.showForTest(MenuSetupGuide.Step.TOGETHER, 0, SetupGuidePreset.MULTIPLAYER);
+                assertSame(failure, assertThrows(IllegalStateException.class, () -> guide.render(font, 320)));
+                textures.clear();
+                font.fillRect(0, 0, 1, 1, 1, 1, 1, 1);
+                assertEquals(1, textures.size(), "The next caller can draw immediately");
+            } finally { font.cleanup(); renderer.cleanup(); }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.sonic3k.runtime.DezFinalCamera;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.CharacterKey;
@@ -152,6 +153,7 @@ public final class DezFinalBossController extends DezFinalBossSprite
             NativePositionOps.writeXPosPreserveSubpixel(player,player.getCentreX()+6);
         }
         // Native object_control=$81: full script ownership suppresses CPU and physics.
+        CutsceneControl.takingMovement(player);
         ObjectControlState.nativeBit7FullControl().applyTo(visualControlOwners.acquire(player));
         player.setAnimationId(0); player.setXSpeed((short)0x600); player.setGSpeed((short)0x600);
     }

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.sprites.playable.PlayableArchetype;
 
 import com.openggf.game.mutators.PlayerFluidContextAccess;
@@ -205,7 +206,7 @@ final class SozMinibossChild extends SozMinibossSprite implements RewindRecreata
             if(phase==1){
                 if(services().gameState().isEndOfLevelActive())return;
                 phase=2;
-                if(entity instanceof AbstractPlayableSprite player){visualControlOwners.acquire(player).setControlLocked(true);fromRight=(player.getCentreX()&65535)>=0x43A0;}
+                if(entity instanceof AbstractPlayableSprite player){CutsceneControl.lockInput(visualControlOwners.acquire(player));fromRight=(player.getCentreX()&65535)>=0x43A0;}
                 var minimum=spawnChild(() -> new Bounds(getSpawn(), minX, true));
                 if(minimum!=null && !minimum.isDestroyed())
                     spawnChild(() -> new Bounds(getSpawn(), maxX, false));
@@ -257,7 +258,7 @@ final class SozMinibossChild extends SozMinibossSprite implements RewindRecreata
         @Override public boolean isPersistent(){return true;}
         @Override public void update(int vIntRunCount,PlayableEntity leader){
             if(!(services().playerQuery().nativeP2OrNull() instanceof AbstractPlayableSprite player)){ObjectLifetimeOps.deleteNoRespawn(this);return;}
-            if(!initialized){initialized=true;visualControlOwners.acquire(player).setControlLocked(true);if(player.getCpuController()!=null)player.getCpuController().clearManualControlTimer();}
+            if(!initialized){initialized=true;CutsceneControl.lockInput(visualControlOwners.acquire(player));if(player.getCpuController()!=null)player.getCpuController().clearManualControlTimer();}
             if(!player.isControlLocked()){ObjectLifetimeOps.deleteNoRespawn(this);return;}
             if(player.getCpuController()!=null)player.getCpuController().clearController2LogicalLatch();
         }

@@ -5,6 +5,7 @@ import com.openggf.control.TouchStageControls;
 import com.openggf.audio.GameMusic;
 import com.openggf.game.EmeraldRewardKind;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.GameServices;
 import com.openggf.game.ResultsScreen;
@@ -209,7 +210,8 @@ public class Sonic2SpecialStageProvider implements SpecialStageProvider, TouchSt
         try {
             Sonic2PlcService plcService = GameServices.module().getGameService(Sonic2PlcService.class);
             if (plcService != null) {
-                if (GameServices.module().getObjectArtProvider() instanceof Sonic2ObjectArtProvider artProvider
+                if (ObjectArtOverlayProvider.owner(GameServices.module().getObjectArtProvider())
+                        instanceof Sonic2ObjectArtProvider artProvider
                         && GameServices.levelOrNull() != null) {
                     Sonic2RuntimePlcPublisher.transact(artProvider, plcService,
                             GameServices.levelOrNull()::refreshObjectArtPatterns,

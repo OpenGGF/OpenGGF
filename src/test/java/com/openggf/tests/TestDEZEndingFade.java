@@ -29,7 +29,7 @@ class TestDEZEndingFade {
     private final PaletteOwnershipRegistry registry = new PaletteOwnershipRegistry();
     private final List<Integer> sounds = new ArrayList<>();
     private final Level level = mock(Level.class);
-    private final AbstractPlayableSprite player = mock(AbstractPlayableSprite.class);
+    private final AbstractPlayableSprite player = new TestablePlayableSprite("sonic", (short) 0, (short) 0);
     private final ObjectManager objects = mock(ObjectManager.class);
     private final GameRng rng = new GameRng(GameRng.Flavour.S1_S2);
     private int creditsRequests;
@@ -50,8 +50,8 @@ class TestDEZEndingFade {
     private Sonic2DeathEggRobotInstance boss() throws Exception {
         when(level.getPaletteCount()).thenReturn(4);
         for (int line = 0; line < 4; line++) when(level.getPalette(line)).thenReturn(palettes[line]);
-        when(player.getCentreX()).thenReturn((short) 0xEC0);
-        when(player.getCentreY()).thenReturn((short) 0x14C);
+        player.setCentreX((short) 0xEC0);
+        player.setCentreY((short) 0x14C);
         var boss = ObjectConstructionContext.construct(services, () -> new Sonic2DeathEggRobotInstance(
                 new ObjectSpawn(0x800, 0x14C, 0xC7, 0, 0, false, 0)));
         boss.setServices(services);
@@ -150,7 +150,7 @@ class TestDEZEndingFade {
         assertEquals(0xEC0 - 0x1F + ((random & 255) >> 2) - 0x30, created.getFirst().getX());
         assertEquals(0x14C + (((random >>> 8) & 255) >> 2) - 0x30, created.getFirst().getY());
         random = expectedRng.nextWord();
-        when(player.getCentreX()).thenReturn((short) 0xEC5);
+        player.setCentreX((short) 0xEC5);
         pass(boss, 33);
         assertEquals(0xEC5 - 0x1F + ((random & 255) >> 2) - 0x30, created.getLast().getX());
         assertEquals(0x14C + (((random >>> 8) & 255) >> 2) - 0x30, created.getLast().getY());
@@ -173,8 +173,8 @@ class TestDEZEndingFade {
         var manager = new ObjectManager(List.of(), new com.openggf.game.sonic2.objects.Sonic2ObjectRegistry(),
                 0, null, null, null, camera, nativeServices);
         holder[0] = manager;
-        when(player.getCentreX()).thenReturn((short) 0xE80);
-        when(player.getCentreY()).thenReturn((short) 0x14C);
+        player.setCentreX((short) 0xE80);
+        player.setCentreY((short) 0x14C);
         var nativeBoss = manager.createDynamicObjectWithReservedSlot(() -> new Sonic2DeathEggRobotInstance(
                 new ObjectSpawn(0xE60, 0x14C, 0xC7, 0, 0, false, 0)));
         assertNotNull(nativeBoss);

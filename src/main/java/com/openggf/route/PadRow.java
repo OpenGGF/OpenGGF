@@ -124,7 +124,7 @@ public record PadRow(int p1, int p2) {
         return mask;
     }
 
-    private static int physical(int input, int action, boolean start) {
+    static int physical(int input, int action, boolean start) {
         int lane = 0;
         if ((input & AbstractPlayableSprite.INPUT_UP) != 0) lane |= PhysicalButton.UP.bit();
         if ((input & AbstractPlayableSprite.INPUT_DOWN) != 0) lane |= PhysicalButton.DOWN.bit();

@@ -225,6 +225,36 @@ class TestMasterClientTimeoutRecovery {
     }
 
     @Test
+    void relayHandshakeLeavesTheRosterAheadOfAnIncomingReadyReset() throws Exception {
+        SilentSocket socket = new SilentSocket();
+        try (MasterClient client = admittedClient(socket)) {
+            RaceConnection relay = attachPrepared(client, "prepared");
+            var accepted = new ControlMessage.JoinAccepted("room-token", 1, descriptor(),
+                    new ControlMessage.RoundSnapshot("LOBBY", null, 0, 0, List.of()));
+            var roster = new ControlMessage.RoomState(List.of(
+                    new ControlMessage.PlayerInfo(0, "host", "Host", "sonic"),
+                    new ControlMessage.PlayerInfo(1, "guest", "Guest", "tails")));
+            receive(client, socket, accepted, 0);
+            receive(client, socket, roster, 0);
+            receive(client, socket, new ControlMessage.ReadyRule("AUTO", false), 0);
+
+            // The listener can receive more frames while the handshake validates admission.
+            var handshake = relay.drainInbound();
+            receive(client, socket, new ControlMessage.ReadyReset(true), 0);
+            receive(client, socket, new ControlMessage.PlayerReady(1, true), 0);
+            assertEquals(List.of(new RaceClient.Control(accepted)), handshake);
+
+            var session = new ClientRaceSession(() -> 0);
+            session.applyJoin(accepted);
+            for (var event : relay.drainInbound()) {
+                session.onControl(assertInstanceOf(RaceClient.Control.class, event).message());
+            }
+            assertEquals(roster.players(), session.players());
+            assertTrue(session.playersNotReady().isEmpty());
+        }
+    }
+
+    @Test
     void requestRacingRelayAttachmentIsAdmittedBeforeHandoffOrRejectedAfterIt() throws Exception {
         SilentSocket socket = new SilentSocket();
         try (MasterClient client = admittedClient(socket)) {

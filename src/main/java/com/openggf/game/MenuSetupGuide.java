@@ -7,6 +7,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.WidescreenAspect;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
+import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.text.HostText;
 import com.openggf.graphics.text.HostTextContext;
@@ -852,6 +853,15 @@ public final class MenuSetupGuide {
         targets.clear();
         if (browser != null) { browser.render(font, this.width); return; }
         if (details != null) { details.render(font, this.width); return; }
+
+        // Batches do not nest. Only the guide's own page shares a batch for shapes and text.
+        if (!(font instanceof MenuPixelFont)) { renderPage(font); return; }
+        font.beginMegaBatch();
+        try { renderPage(font); }
+        finally { font.endMegaBatch(); }
+    }
+
+    private void renderPage(PixelFont font) {
         MenuChrome.background(font, this.width);
         MenuChrome.header(font, this.width, MenuStyle.pageText(MenuStyle.language(font), title(), this.width - 60, 1, frame), null);
         dots(font);

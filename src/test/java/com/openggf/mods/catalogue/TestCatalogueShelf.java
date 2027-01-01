@@ -19,6 +19,7 @@ import com.openggf.mods.catalogue.ModCatalogue.Listing;
 import com.openggf.mods.catalogue.ModCatalogue.Official;
 import com.openggf.mods.catalogue.ModCatalogue.Release;
 import com.openggf.mods.catalogue.ModCatalogue.Screenshot;
+import com.openggf.mods.marketplace.ModShelf;
 import com.openggf.mods.marketplace.ModShelf.Entry;
 import com.openggf.mods.marketplace.ModShelf.Failure;
 import com.openggf.mods.marketplace.ModShelf.ShelfException;
@@ -331,6 +332,21 @@ class TestCatalogueShelf {
             release.countDown();
             screen.close();
         }
+    }
+
+    @Test void aRefusedListAndATimeoutKeepTheSameOffersButExplainDifferentProblems() throws Exception {
+        var accepted = shelf.refresh(new Transfer());
+        var slow = new CatalogueShelf(client(now, BUILD, "java", Set.of(), (name, limit) -> {
+            throw new java.net.SocketTimeoutException();
+        }), null, mods, game -> true);
+        var timeout = slow.refresh(new Transfer());
+        feed.get("catalogue.sig")[0] ^= 1;
+        var refused = shelf.refresh(new Transfer());
+        assertEquals(accepted.entries(), refused.entries());
+        assertEquals(accepted.entries(), timeout.entries());
+        assertEquals(ModShelf.Check.TIMEOUT, timeout.feed(Source.OPENGGF).check());
+        assertEquals(ModShelf.Check.REFUSED, refused.feed(Source.OPENGGF).check());
+        assertEquals(refused, shelf.current());
     }
 
     @Test void installsSwitchedOffThenUpdatesKeepingTheChoiceAndRollsBackOffline() throws Exception {
@@ -879,12 +895,21 @@ class TestCatalogueShelf {
     }
 
     /** Losing one from this list would lose it for its players without a word. */
-    @Test void everyModWhichLeftTheGameIsInTheMarketplaceAndIsOfferedAgain() throws Exception {
-        var settings = new com.fasterxml.jackson.databind.ObjectMapper().readTree(Path.of("tools/modding/marketplace/mods.json").toFile());
-        var listed = new java.util.TreeSet<String>();
-        settings.get("mods").fieldNames().forEachRemaining(listed::add);
-        listed.removeAll(Set.of("boss-rush", "mica-and-talon")); // Every download still has these.
-        assertEquals(listed, new java.util.TreeSet<>(FormerlyBundled.NAMES.keySet()));
+    @Test void theCatalogueKeepsEveryModWhichLeftTheGame() throws Exception {
+        // In v0.8.20261229.1 these were the all-builtin-mods entries outside the
+        // default bundle. New games can join the catalogue without joining that history.
+        var former = Set.of(
+                "act-practice", "eggmans-sky", "emerald-remix", "example-mutators", "flappy-tails",
+                "hardened-s3k", "hello-scene", "infinite-sonic", "putt-putt-paradise", "robotnik-tower-defense",
+                "second-strike", "sitar-hero", "slay-the-robotnik", "sonic-survivors", "sonic3k-chaos-mode",
+                "stageplay-demo", "starfall-frontier", "starpost-valley", "super-sonic-bros", "three-islands",
+                "tractor-factor", "typing-of-the-hedgehog", "will-it-run");
+        assertEquals(former, FormerlyBundled.NAMES.keySet());
+        var owners = ModCatalogue.mapper().readTree(Path.of("tools/modding/marketplace/owners.json").toFile());
+        for (String id : former) assertEquals("OpenGGF", owners.required(id).asText(), id);
+        var listed = new com.fasterxml.jackson.databind.ObjectMapper()
+                .readTree(Path.of("tools/modding/marketplace/mods.json").toFile()).required("mods");
+        for (String id : former) assertTrue(listed.has(id), id + " has disappeared from the catalogue");
     }
 
     @Test void cancellingAStepKeepsWhatCameBefore() throws Exception {

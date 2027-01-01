@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
@@ -312,7 +313,7 @@ public final class HpzTeleporterRouteHelperObjectInstance extends AbstractObject
     /** {@code clr.w (a2)} / {@code st (a3)} on {@code Ctrl_1}/{@code Ctrl_2}. */
     private void lockController(AbstractPlayableSprite sprite, int index) {
         directedControlPlayers.add(sprite);
-        sprite.setControlLocked(true);
+        CutsceneControl.lockInput(sprite);
         sprite.clearLogicalInputState();
         writeLockedInput(sprite, index, 0, 0);
     }

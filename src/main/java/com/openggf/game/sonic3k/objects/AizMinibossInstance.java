@@ -4,6 +4,7 @@ import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
@@ -92,6 +93,7 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
 
     private final AizMinibossSwingMotion swingMotion = new AizMinibossSwingMotion();
 
+    private boolean dropStarted;
     private int waitTimer = -1;
     private WaitCallback waitCallback = WaitCallback.NONE;
     /** Callback for when the current horizontal swing count expires. */
@@ -165,6 +167,16 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
                 base.attackBouncePolicy(),
                 TouchActorContextPolicy.MAIN_FULL_SIDEKICK_HURT_ONLY,
                 base.stopAfterFirstOverlapPolicy());
+    }
+
+    @Override
+    public boolean publishesTouchResponseListEntryThisFrame() {
+        return dropStarted || GameplayRunRouting.usesPublishedRacingBehaviour(services());
+    }
+
+    @Override
+    public int getCollisionFlags() {
+        return publishesTouchResponseListEntryThisFrame() ? super.getCollisionFlags() : 0;
     }
 
     @Override
@@ -271,7 +283,13 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
             case ROUTINE_INIT -> updateInit();
             case ROUTINE_WAIT_TRIGGER -> updateWaitTrigger();
             case ROUTINE_WAIT -> updateWaitOnly();
-            case ROUTINE_DESCEND -> updateMoveAndWait();
+            case ROUTINE_DESCEND -> {
+                // AIZMiniboss_Wait (sonic3k.asm:136856-136857) installs the drop without
+                // publishing the parent. AIZMiniboss_DropMoveWaitTouch (sonic3k.asm:137349-137352)
+                // first adds it on the next dispatch.
+                dropStarted = true;
+                updateMoveAndWait();
+            }
             case ROUTINE_SWING -> updateSwingAndWait();
             case ROUTINE_BREATH -> updateBreathSwingCount();
             case ROUTINE_HOLD -> updateWaitOnly();

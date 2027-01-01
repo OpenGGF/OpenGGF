@@ -7,6 +7,7 @@ import com.openggf.game.CharacterPresentation.TitlePart;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.control.TouchControlContext;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.TitleAttractDemo;
 import com.openggf.game.TitleScreenProvider;
@@ -65,6 +66,10 @@ import static com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_UP;
  */
 public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openggf.control.NativeTouchMenu, TitleAttractDemo.TitleClock {
     @Override public boolean showsChoices() { return standaloneTitle == null ? phase == Phase.INTERACTIVE : standaloneTitle.menuReady(); }
+
+    @Override public TouchControlContext touchContext() {
+        return showsChoices() ? TouchControlContext.TITLE_SELECT : TouchControlContext.TITLE;
+    }
 
     private TitleCharacterPresentation titleLead;
     private TitleCharacterPresentation titleSidekick;
@@ -395,7 +400,6 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         }
         return Tap.IGNORED;
     }
-
 
     // -----------------------------------------------------------------------
     // Sprite state (lightweight, same pattern as S2 AnimatedSprite)

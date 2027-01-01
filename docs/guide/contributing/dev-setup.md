@@ -215,6 +215,7 @@ skips. Open the PR for review and check its CI results.
 
 Running the engine is optional for the docs example. It needs a supported ROM
 and OpenGL 3.3 core or later on Windows and Linux, or 4.1 core on macOS.
+The Linux game window also accepts OpenGL ES 3.0 through EGL.
 For offscreen rendering on Linux, see the
 [Mesa/EGL prerequisites](headless-testing.md#offscreen-rendering-prerequisites).
 

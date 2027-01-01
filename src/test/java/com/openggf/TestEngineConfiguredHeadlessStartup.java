@@ -28,6 +28,12 @@ import com.openggf.game.RuntimeArtCoordinator;
 import com.openggf.game.DataSelectProvider;
 import com.openggf.game.GameId;
 import com.openggf.game.GameMode;
+import com.openggf.game.GameServices;
+import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.program.CdStageExit;
+import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.game.RomDataSource;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.dataselect.DataSelectPresentationProvider;
@@ -38,6 +44,7 @@ import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.SessionManager;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.trace.replay.runs.RunLevelLoadCause;
@@ -472,6 +479,81 @@ class TestEngineConfiguredHeadlessStartup {
         assertFalse(input.hasLogicalOverride());
         assertNull(SessionManager.getCurrentGameplayMode());
         assertNull(SessionManager.getCurrentWorldSession());
+    }
+
+    @Test
+    void sonicCdWithoutTitleTravelsInTimeAndAdvancesToTheNextAct() throws Exception {
+        CdTestMedia.usaCue();
+        config.setConfigValue(SonicConfiguration.DEFAULT_ROM, "scd");
+        config.setConfigValue(SonicConfiguration.TITLE_SCREEN_ON_STARTUP, false);
+        config.setConfigValue(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
+        config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+        var services = context();
+        services.graphics().initHeadless();
+        var engine = new Engine(services);
+        var previous = System.setProperty(SavePaths.ROOT_PROPERTY, temporaryDirectory.toString());
+        try {
+            engine.initializeConfiguredHeadlessSession(new InputHandler(), new NullAudioBackend());
+            var loop = engine.getGameLoop();
+            assertInstanceOf(CdLevel.class, GameServices.level().getCurrentLevel());
+            awaitCdStage(loop, CdStagePayload.R11A);
+            assertEquals(3, GameServices.gameState().getLives());
+            warp(loop, true, CdStagePayload.R11B);
+            warp(loop, false, CdStagePayload.R11A);
+            warp(loop, false, CdStagePayload.R11D);
+
+            // Enter at the results object's final callback and let the loop load act 2.
+            CdStageExit.actCleared(GameServices.level().getObjectManager().getObjectServices());
+            awaitCdStage(loop, CdStagePayload.R12A);
+
+            var state = GameServices.gameState();
+            assertTrue(GameServices.sprites().getMainPlayable().applyPitDeath());
+            for (int n = 0; n < 900 && state.getLives() == 3; n++) loop.step();
+            assertEquals(2, state.getLives());
+            awaitCdStage(loop, CdStagePayload.R12A);
+            state.loseLife();
+            assertTrue(GameServices.sprites().getMainPlayable().applyPitDeath());
+            for (int n = 0; n < 1200 && loop.getCurrentGameMode() != GameMode.TITLE_SCREEN; n++) loop.step();
+            assertEquals(GameMode.TITLE_SCREEN, loop.getCurrentGameMode());
+        } finally {
+            if (previous == null) System.clearProperty(SavePaths.ROOT_PROPERTY);
+            else System.setProperty(SavePaths.ROOT_PROPERTY, previous);
+            engine.closeConfiguredHeadlessSession();
+            services.graphics().cleanup();
+        }
+    }
+
+    private static void warp(GameLoop loop, boolean past, CdStagePayload destination) {
+        var time = CdTimeTravel.of(GameServices.module());
+        time.touchTimePost(past);
+        var player = GameServices.sprites().getMainPlayable();
+        // Commit the first warp just past the ramp, then cross back below $900
+        // during the 20 ticks before restart. Later trips start clear of it.
+        boolean crossRamp = destination == CdStagePayload.R11B;
+        short speed = (short) (crossRamp ? -0x600 : 0x600);
+        // Sustain speed in open air until the warp takes control.
+        for (int n = 0; n < 240 && time.warpTimer() < 210; n++) {
+            NativePositionOps.writeXPosResetSubpixel(player, crossRamp ? 0x908 : 0x1200);
+            NativePositionOps.writeYPosResetSubpixel(player, 0xB0);
+            player.setAir(true);
+            player.setYSpeed((short) 0);
+            player.setXSpeed(speed);
+            player.setGSpeed(speed);
+            loop.step();
+        }
+        assertTrue(time.warpTimer() >= 210);
+        awaitCdStage(loop, destination);
+    }
+
+    private static void awaitCdStage(GameLoop loop, CdStagePayload destination) {
+        for (int n = 0; n < 1500; n++) {
+            if (loop.getCurrentGameMode() == GameMode.LEVEL
+                    && GameServices.level().getCurrentLevel() instanceof CdLevel level
+                    && level.payload() == destination && !level.flags().ctrlLocked
+                    && !GameServices.sprites().getMainPlayable().getDead() && !GameServices.fade().isActive()) return;
+            loop.step();
+        }
+        throw new AssertionError("Did not reach playable " + destination + " in " + loop.getCurrentGameMode());
     }
 
     private static Bk2FrameInput presentConfiguredInput(GameLoop loop, InputHandler input,

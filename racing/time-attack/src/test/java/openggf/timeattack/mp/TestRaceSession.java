@@ -25,6 +25,7 @@ import openggf.timeattack.GhostStore;
 import openggf.timeattack.MemoryModStorage;
 import openggf.timeattack.TimeAttackRuntime;
 import openggf.timeattack.TimeAttackSettings;
+import openggf.timeattack.ui.CatalogMessages;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -773,6 +774,40 @@ class TestRaceSession {
     }
 
     @Test
+    void aKickStopsTheLobbyAndPreventsAPendingRoundFromLaunching() throws IOException {
+        Launches lobby = new Launches();
+        Launches races = new Launches();
+        RaceSession session = session("guest", settings(27888), new MemoryModStorage(), races, () -> 0);
+        session.setLobbyLauncher(lobby);
+        FakeConnection connection = new FakeConnection();
+        session.enterLobbyForTest(connection, false, ROUND, "sonic");
+        session.poll();
+        assertTrue(lobby.active.get());
+
+        connection.control(start(ROUND, 1, "sonic", 1_000, 100_000));
+        connection.control(new ControlMessage.Kick("spam"));
+        connection.inbound.add(new RaceClient.Disconnected(RoomCloseNotice.RELAY_HOST_LEFT_REASON));
+        session.poll();
+        assertEquals(RaceSession.State.IDLE, session.state());
+        assertFalse(connection.open);
+        assertEquals(1, lobby.leaves.get());
+        assertTrue(session.lobbyRunEnded(RunEndReason.LEFT));
+        session.poll();
+        assertTrue(races.specs.isEmpty());
+
+        // The menu may change language between receiving the kick and showing its notice.
+        try {
+            var messages = CatalogMessages.in("de");
+            session.setMessages(messages);
+            assertEquals(messages.text("session.notice.kicked", java.util.Map.of("reason", "spam")),
+                    session.consumeNotice());
+            assertNull(session.consumeNotice());
+        } finally {
+            CatalogMessages.restore();
+        }
+    }
+
+    @Test
     void aRoomThatClosesOnPurposeSaysWhyInWordsThatFitTheBrowser() {
         RaceSession session = session("guest", settings(27888), new MemoryModStorage(), new Launches(), () -> 0);
         // The reasons relay rooms close with: an operator's close and the host leaving. Anything
@@ -780,6 +815,7 @@ class TestRaceSession {
         String[][] cases = {
                 {RoomCloseNotice.OPERATOR_CLOSED_REASON, "The server closed this room", "ROOM CLOSED"},
                 {RoomCloseNotice.RELAY_HOST_LEFT_REASON, "The host left and the room closed", "ROOM CLOSED"},
+                {null, "Connection to the room was lost", "CONNECTION LOST"},
                 {"connection closed", "Connection to the room was lost", "CONNECTION LOST"},
                 {"official room restarting", "Connection to the room was lost", "CONNECTION LOST"}};
         for (String[] closing : cases) {
@@ -795,6 +831,7 @@ class TestRaceSession {
             assertFalse(connection.open);
             String notice = session.consumeNotice();
             assertEquals(closing[1], notice, closing[0]);
+            assertNull(session.consumeNotice());
             // The browser's one-line status at 320 px (the menu's wrapped paragraph is wider).
             int browserLine = 320 - 2 * openggf.timeattack.ui.MenuPage.MARGIN - 18;
             assertTrue(com.openggf.mods.ui.NameFont.width(notice) <= browserLine, notice);

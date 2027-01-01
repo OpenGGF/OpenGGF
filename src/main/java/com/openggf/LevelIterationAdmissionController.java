@@ -67,6 +67,17 @@ final class LevelIterationAdmissionController {
         if (loadRunsFirst != null) loadRunsFirst.forgetIterationRunByLoad();
     }
 
+    /** The outgoing fade calls its destination on the hold row. Keep native
+     * admission through that callback, resumable loads and post-title assembly. */
+    boolean ownsTransition(LevelManager level, com.openggf.graphics.FadeManager fade) {
+        if (seamlessBoundaryCompletionPending || freshAdmissionPhase != FreshAdmissionPhase.AWAITING_TITLE
+                || com.openggf.level.NativeLevelLoadAccess.isPending(level)) return true;
+        return fade.hasPendingCompletion() && switch (fade.getState()) {
+            case FADING_TO_BLACK, HOLD_BLACK, FADING_TO_WHITE, HOLD_WHITE -> true;
+            default -> false;
+        };
+    }
+
     void loadedFreshBoundary(boolean pending) {
         freshLoadThisIteration = pending;
         freshAdmissionPhase = FreshAdmissionPhase.AWAITING_TITLE;
@@ -190,6 +201,10 @@ final class LevelIterationAdmissionController {
             initialAssemblyCompleted.accept(gameplayMode);
             // Retire this progression only after assembly and its observer return.
             freshAdmissionPhase = FreshAdmissionPhase.AWAITING_TITLE;
+            // The host assembled the players. Leave the first playable tick to
+            // the controller so its input and afterTick cover the whole level.
+            if (com.openggf.game.mode.ControlledFrameRuntime.controller(gameplayMode) != null)
+                return LevelFrameResult.SETUP_ONLY;
         } else if (levelManager.hasPendingInitialProcessSpritesPass() && levelManager.isTitleCardRequested()) {
             // A cold load can have both requests ready. Obj_TitleCardInit uses all
             // four KosM slots (sonic3k.asm:62148-62204). loc_62CC drains them

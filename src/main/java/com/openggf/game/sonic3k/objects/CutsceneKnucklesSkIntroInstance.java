@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.camera.Camera;
@@ -275,7 +276,7 @@ public final class CutsceneKnucklesSkIntroInstance extends AbstractObjectInstanc
         }
         if (playerEntity instanceof AbstractPlayableSprite player) {
             directedControlPlayers.add(player);
-            player.setControlLocked(true);
+            CutsceneControl.lockInput(player);
             // Knuckles_Control (sonic3k.asm:30454-30505): native $83 holds
             // movement, suppresses normal mapping/PLC updates and TouchResponse.
             com.openggf.sprites.playable.ObjectControlState.nativeBit7FullControl().applyTo(player);

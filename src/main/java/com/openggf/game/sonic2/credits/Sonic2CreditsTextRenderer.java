@@ -47,7 +47,7 @@ public class Sonic2CreditsTextRenderer {
     private static final int PATTERN_BASE = PatternAtlasRange.S3K_TITLE_SCREEN_ANIMATION.base();
 
     private PatternSpriteRenderer renderer;
-    private List<SpriteMappingFrame> mappingFrames;
+    private List<Sonic2CreditsMappings.Plane> pages;
     private Pattern[] creditTextPatterns;
     private Palette[] endingPalettes;
     private boolean initialized;
@@ -89,6 +89,7 @@ public class Sonic2CreditsTextRenderer {
         endingPalettes = loadEndingPalettes(rom);
 
         // Build mapping frames for all 21 credit screens
+        List<SpriteMappingFrame> mappingFrames;
         try {
             mappingFrames = Sonic2CreditsMappings.createFrames(rom);
         } catch (IOException failure) {
@@ -105,6 +106,7 @@ public class Sonic2CreditsTextRenderer {
                 1
         );
         renderer = new PatternSpriteRenderer(sheet);
+        pages = mappingFrames.stream().map(Sonic2CreditsMappings.Plane::new).toList();
 
         // Cache patterns and palettes to GPU
         cacheToGpu();
@@ -123,7 +125,7 @@ public class Sonic2CreditsTextRenderer {
         if (!initialized || renderer == null || !renderer.isReady()) {
             return;
         }
-        if (creditsNum < 0 || creditsNum >= mappingFrames.size()) {
+        if (creditsNum < 0 || creditsNum >= pages.size()) {
             return;
         }
 
@@ -135,7 +137,7 @@ public class Sonic2CreditsTextRenderer {
 
         GraphicsManager gm = GameServices.graphics();
         gm.beginPatternBatch();
-        renderer.drawFrameIndex(creditsNum, centerXForWidth(viewportWidth), SCREEN_CENTER_Y);
+        pages.get(creditsNum).draw(renderer, centerXForWidth(viewportWidth), SCREEN_CENTER_Y);
         gm.flushPatternBatch();
     }
 

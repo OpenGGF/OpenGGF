@@ -1,6 +1,7 @@
 package com.openggf.desktop;
 
 import com.openggf.platform.gl.GlDriver;
+import com.openggf.platform.gl.GlFrameProfile;
 import org.lwjgl.opengl.*;
 
 import java.nio.ByteBuffer;
@@ -8,7 +9,11 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 
 /** Desktop GL binding. LWJGL holds the capabilities of the current context. */
-public final class LwjglGlDriver implements GlDriver {
+public sealed class LwjglGlDriver implements GlDriver, GlFrameProfile.Source permits BenchmarkGlDriver {
+    @Override public GlFrameProfile beginFrameProfile() {
+        return new BenchmarkGlDriver(this);
+    }
+
     @Override public void initializeContext() {
         GL.createCapabilities();
     }

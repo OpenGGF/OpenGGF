@@ -50,7 +50,8 @@ class TestLevelRendererBackgroundViewport {
         String source = Files.readString(Path.of("src/main/java/com/openggf/level/LevelRenderer.java"));
         String normalizedSource = source.replace("\r\n", "\n");
 
-        assertTrue(normalizedSource.contains("float fgWorldOffsetY = foregroundVScroll(currentAdvancedRenderFrameState,"),
+        assertTrue(normalizedSource.contains("float worldOffsetY = foregroundOriginY();")
+                        && normalizedSource.contains("float fgWorldOffsetY = foregroundOriginY();"),
                 "The high-priority mask must use the same foreground VScroll origin as the visible Plane A pass.");
         assertFalse(normalizedSource.contains("float fgWorldOffsetY = camera.getYWithShake();"),
                 "Using camera Y for the mask shifts low-priority sprite occlusion away from visible foreground tiles.");

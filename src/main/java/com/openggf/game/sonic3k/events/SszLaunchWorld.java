@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.events;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.mutation.LayoutMutationContext;
 import com.openggf.game.mutation.LevelMutationSurface;
 import com.openggf.game.mutation.MutationEffects;
@@ -38,7 +39,7 @@ final class SszLaunchWorld {
                 sprite.setAnimationId(Sonic3kAnimationIds.WAIT);
                 sprite.setAnimationFrameIndex(0);
                 sprite.setAnimationFrameCount(0);
-                sprite.setControlLocked(true);
+                CutsceneControl.lockInput(sprite);
                 sprite.clearLogicalInputState();
                 // loc_57308 (sonic3k.asm:115994-116006) locks the two native pad
                 // copies and clears both words. The signed P2 lock also skips

@@ -1,5 +1,7 @@
 package com.openggf.level.objects;
 
+import com.openggf.game.AbstractLevelEventManager;
+import com.openggf.game.LevelEventRewindResolver;
 import com.openggf.game.rewind.snapshot.ObjectManagerSnapshot;
 
 import java.util.Objects;
@@ -45,6 +47,15 @@ public record RewindRecreateContext(
             ObjectServices objectServices,
             ObjectManagerSnapshot.DynamicObjectEntry dynamicEntry) {
         this(spawn, state, objectServices, null, dynamicEntry);
+    }
+
+    /** Resolve the same inherited zone owner as the rewind registry. Mod zones
+     * have their own adapters. The registry index can differ from the ROM ID. */
+    public AbstractLevelEventManager levelEventManager() {
+        if (objectServices == null) return null;
+        var level = objectServices.levelManager();
+        return LevelEventRewindResolver.resolve(objectServices.levelEventProvider(),
+                level == null ? -1 : level.getCurrentZone());
     }
 
     /** Unknown and legacy families retain the concrete hook's compatibility path. */

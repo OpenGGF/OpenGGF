@@ -51,6 +51,20 @@ public final class FrameScrollAccumulator {
     /** Re-arm the anchor at the next sample. Call on zone/act (re)initialization. */
     public void reset() {
         anchored = false;
+        anchorFrame = lastActiveFrame = 0;
+    }
+
+    /** The first sample can be pending at a rewind boundary. Rebuilding must not take it. */
+    public record State(boolean anchored, int anchorFrame, int lastActiveFrame) { }
+
+    public State capture() {
+        return new State(anchored, anchorFrame, lastActiveFrame);
+    }
+
+    public void restore(State state) {
+        anchored = state.anchored;
+        anchorFrame = state.anchorFrame;
+        lastActiveFrame = state.lastActiveFrame;
     }
 
     /** Read the already-consumed native phase without anchoring or advancing its frame clock. */

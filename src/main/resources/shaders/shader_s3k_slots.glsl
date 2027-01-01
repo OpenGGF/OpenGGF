@@ -2,7 +2,7 @@
 uniform sampler2D SlotFaceTexture;
 uniform bool PortraitAtlas;
 uniform sampler2D Palette;
-uniform float TotalPaletteLines;
+in vec2 windowUV;
 
 uniform int SlotFace0;
 uniform int SlotFace1;
@@ -14,17 +14,10 @@ uniform float SlotOffset0;
 uniform float SlotOffset1;
 uniform float SlotOffset2;
 
-uniform float ScreenX;
-uniform float ScreenY;
-uniform float ScreenWidth;
-uniform float ScreenHeight;
-uniform float ViewportWidth;
-uniform float ViewportHeight;
 uniform float PaletteLine;
 
 const float SLOT_WIDTH = 32.0;
 const float SLOT_HEIGHT = 32.0;
-const float SLOT_SPACING = 0.0;
 const float FACE_WIDTH = 32.0;
 const float FACE_HEIGHT = 32.0;
 const float TEXTURE_HEIGHT = 256.0;
@@ -32,21 +25,9 @@ const float TEXTURE_HEIGHT = 256.0;
 out vec4 FragColor;
 
 void main() {
-    float scaleX = ScreenWidth / ViewportWidth;
-    float scaleY = ScreenHeight / ViewportHeight;
-
-    float pixelX = gl_FragCoord.x * scaleX;
-    float pixelY = ScreenHeight - (gl_FragCoord.y * scaleY);
-
-    float totalWidth = SLOT_WIDTH * 3.0 + SLOT_SPACING * 2.0;
-    float localX = pixelX - ScreenX;
-    float localY = pixelY - ScreenY;
-
-    if (localX < 0.0 || localX >= totalWidth || localY < 0.0 || localY >= SLOT_HEIGHT) {
-        discard;
-    }
-
-    int slotIndex = int(floor(localX / (SLOT_WIDTH + SLOT_SPACING)));
+    float localX = windowUV.x * (3.0 * SLOT_WIDTH);
+    float localY = windowUV.y * SLOT_HEIGHT;
+    int slotIndex = int(floor(localX / SLOT_WIDTH));
     if (slotIndex > 2) {
         slotIndex = 2;
     }
@@ -68,7 +49,7 @@ void main() {
         slotOffset = SlotOffset2;
     }
 
-    float slotLocalX = localX - float(slotIndex) * (SLOT_WIDTH + SLOT_SPACING);
+    float slotLocalX = localX - float(slotIndex) * SLOT_WIDTH;
     float slotLocalY = localY;
 
     float u = slotLocalX / FACE_WIDTH;

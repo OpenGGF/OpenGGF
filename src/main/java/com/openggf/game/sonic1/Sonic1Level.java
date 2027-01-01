@@ -52,6 +52,7 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
     private static final Logger LOG = Logger.getLogger(Sonic1Level.class.getName());
 
     private final boolean rev01GhzBackground;
+    private final boolean rev00GhzBackground;
 
     // Loop flag data: bit 7 of original FG layout bytes (used by Sonic_Loops)
     private boolean[] fgLoopFlags;
@@ -106,7 +107,9 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
                        RingSpriteSheet ringSpriteSheet,
                        int[] boundaries, boolean publishGraphics) throws IOException {
         super(zoneIndex);
-        rev01GhzBackground = zoneIndex == Sonic1Constants.ZONE_GHZ && !Sonic1RomProfile.isRev00(rom);
+        rev00GhzBackground = (zoneIndex == Sonic1Constants.ZONE_GHZ || zoneIndex == Sonic1Constants.ZONE_ENDZ)
+                && Sonic1RomProfile.isRev00(rom);
+        rev01GhzBackground = zoneIndex == Sonic1Constants.ZONE_GHZ && !rev00GhzBackground;
         this.objects = List.copyOf(objectSpawns);
         this.rings = List.copyOf(ringSpawns);
         this.ringSpriteSheet = ringSpriteSheet;
@@ -134,6 +137,7 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
     private Sonic1Level(ModLevel decoded, java.util.Map<ObjectSpawn,List<RingSpawn>> ringMapping) {
         super(decoded.getZoneIndex());
         rev01GhzBackground = false;
+        rev00GhzBackground = false;
         patternCount=decoded.getPatternCount(); patterns=new Pattern[patternCount];
         for(int i=0;i<patternCount;i++) patterns[i]=decoded.getPattern(i);
         chunkCount=decoded.getChunkCount(); chunks=new Chunk[chunkCount];
@@ -203,6 +207,15 @@ public class Sonic1Level extends AbstractLevel implements com.openggf.level.obje
         // Layout consumers retain the former shared-map foreground bounds.
         // Only the background exposes all eight native layout RAM rows.
         return layer == 0 ? logicalFgMapHeight : map != null ? map.getHeight() : 0;
+    }
+
+    @Override
+    public int backgroundBottomPaddingPx() {
+        // Deform_GHZ (_inc/DeformLayers (REV00).asm:70-78) scrolls up to $26.
+        // DrawBG_Top (_inc/Level Drawing (REV00).asm:151-162) draws the strip at
+        // Y + 224 from layout row 1. Its empty cells leave GetBlockData
+        // (_inc/Level Drawing (REV00).asm:574-594) pointing at 16x16 block zero.
+        return rev00GhzBackground ? LevelConstants.CHUNK_HEIGHT : 0;
     }
 
     @Override

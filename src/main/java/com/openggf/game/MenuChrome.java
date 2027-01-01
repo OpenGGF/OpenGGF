@@ -421,8 +421,8 @@ public final class MenuChrome {
     }
 
     /** Menu actions keep a solid plate on both sides of the viewport edge. */
-    static void touchMenuDisc(PixelFont font, int x, int y, int radius, boolean primary, boolean pressed) {
-        disc(font, x, y, radius, primary ? GOLD : MUTED, 1f, pressed ? BUTTON : NAVY, 1f);
+    static void touchMenuDisc(PixelFont font, int x, int y, int radius, boolean primary, boolean pressed, float opacity) {
+        disc(font, x, y, radius, primary ? GOLD : MUTED, opacity, pressed ? BUTTON : NAVY, opacity);
     }
 
     /** Translucent touch plate with a one-pixel ring. */

@@ -27,7 +27,6 @@ import java.util.logging.Logger;
  */
 public class Sonic2CNZEvents extends Sonic2ZoneEvents {
     private static final Logger LOGGER = Logger.getLogger(Sonic2CNZEvents.class.getName());
-    private Sonic2CNZBossInstance cnzBoss;
     // CNZ Act 2 boss arena wall positions (for removal after defeat)
     // Layout offset calculation: offset / layoutWidth = y, offset % layoutWidth = x
     // ROM uses 256-wide layout, but we store the calculated x,y for flexibility
@@ -45,7 +44,6 @@ public class Sonic2CNZEvents extends Sonic2ZoneEvents {
     @Override
     public void init(int act) {
         super.init(act);
-        cnzBoss = null;
         cnzLeftWallX = -1;
         cnzLeftWallY = -1;
         cnzRightWallX = -1;
@@ -155,11 +153,13 @@ public class Sonic2CNZEvents extends Sonic2ZoneEvents {
     }
 
     public boolean isBossSpawnPending() {
-        return eventRoutine >= 4 && cnzBoss == null;
+        // The spawn advances routine 4 to 6. Rewind restores that routine,
+        // whereas a cached boss would still belong to the discarded timeline.
+        return eventRoutine == 4;
     }
 
     public boolean isBossSpawned() {
-        return cnzBoss != null;
+        return eventRoutine >= 6;
     }
 
     public boolean isLeftArenaWallPlaced() {
@@ -180,8 +180,7 @@ public class Sonic2CNZEvents extends Sonic2ZoneEvents {
         // CNZ boss initial position from Sonic2CNZBossInstance: (0x2A46, 0x654)
         ObjectSpawn bossSpawn = new ObjectSpawn(
                 0x2A46, 0x654, Sonic2ObjectIds.CNZ_BOSS, 0, 0, false, 0);
-        cnzBoss = new Sonic2CNZBossInstance(bossSpawn, this);
-        spawnObject(cnzBoss);
+        spawnObject(new Sonic2CNZBossInstance(bossSpawn, this));
     }
 
     /**
