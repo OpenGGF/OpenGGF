@@ -1869,8 +1869,8 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         return (ringAnimFrame + (3.5 - ringAnimTimer + fraction) / 8) * Math.PI / 3;
     }
 
-    int sparkleAge(int cell) {
-        return collisionQueue.sparkleAge(cell);
+    int touchAge(int cell) {
+        return collisionQueue.age(cell);
     }
 
     public int getRingAnimFrame() {

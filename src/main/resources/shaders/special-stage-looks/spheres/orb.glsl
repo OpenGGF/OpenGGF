@@ -33,5 +33,5 @@ vec3 orb(Ball b, vec2 p, float type, float w, float tilt)
 {
     vec3 m = vec3(p.x, -p.y, sqrt(max(0.0, 1.0 - dot(p, p))));   // right, up, towards us
     vec3 n = b.right * m.x + b.top * m.y + b.back * m.z;
-    return shown(type == 3.0 ? steel(b, m, n, w, tilt) : type == 5.0 ? rubber(b, m, n, w, tilt) : crystal(b, m, n, type == 1.0, w));
+    return shown(type == 3.0 ? steel(b, m, n, w, tilt) : type == 5.0 ? rubber(b, m, n, w, tilt) : crystal(b, m, n, type, w));
 }

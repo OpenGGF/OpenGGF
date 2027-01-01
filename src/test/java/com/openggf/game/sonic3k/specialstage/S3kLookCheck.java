@@ -14,7 +14,7 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 
 import static com.openggf.game.sonic3k.specialstage.S3kSpecialStageBall.*;
-import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.CELL_CHAOS_EMERALD;
+import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.*;
 import static com.openggf.platform.gl.GL.*;
 
 /** Run the ball and its shader on either GL API without needing a ROM. */
@@ -129,15 +129,19 @@ final class S3kLookCheck {
                     float x = 160 - width / 2f + 26;
                     int bumper = type == 2 ? 6 : 16;
                     for (int kind : new int[]{type, 3, 4, 5, 6, 13}) {
-                        frame.cells.add(new S3kLookFrame.Cell(kind, kind, x, 132, 1, 2380, tile, kind == 3 ? bumper : 14, 0.2f));
+                        frame.cells.add(new S3kLookFrame.Cell(kind, kind, x, 132, 1, 2380, tile, kind == 3 ? bumper : 14, kind == 1 ? 1 : 0.2f));
                         x += 48;
                     }
                     byte[] seen = check.draw("Modern " + width + " cell " + type, frame, target, true);
                     // Centre at (136,32), scrolled 4 * 36 columns right and 17 lines up.
                     int planet = 4 * ((223 - 14) * width + width / 2 + 119);
                     if ((seen[planet] & 255) < 90) throw new AssertionError("Planet split at a tile boundary");
-                    int at = 4 * ((223 - 132) * width + 26);
-                    int red = seen[at] & 255, green = seen[at + 1] & 255, blue = seen[at + 2] & 255;
+                    // Its heart is pale, so take the average of the crystal.
+                    int[] sum = new int[3];
+                    for (int i = 0; i < 13 * 13 * 3; i++) {
+                        sum[i % 3] += seen[4 * ((223 - 138 + i / 39) * width + 20 + i / 3 % 13) + i % 3] & 255;
+                    }
+                    int red = sum[0] / 169, green = sum[1] / 169, blue = sum[2] / 169;
                     if ((type == 2 ? blue - Math.max(red, green) : red - blue) < 100) {
                         throw new AssertionError("Wrong sphere at left edge, cell " + type + ", RGB " + red + " " + green + " " + blue);
                     }
@@ -148,8 +152,29 @@ final class S3kLookCheck {
                         byte[] hidden = check.draw("Emerald behind the ball", frame, target, true);
                         if (!Arrays.equals(seen, hidden)) throw new AssertionError("Emerald visible through the ball");
                         checkChaosEmerald(check, view, tile, target);
+                        checkTurning(check, view, tile, target);
                     }
                     if (width == 800 && type == 1) checkCounter(check, pace, frame, target, seen);
+                }
+            }
+        }
+    }
+
+    /** The red starts in the heart of a blue sphere. It reaches the glow around it last. */
+    private static void checkTurning(StageLookCheck<S3kLookFrame> check, S3kLookMotion.View view,
+                                     LookImage tile, LookTarget target) throws Exception {
+        var frame = new S3kLookFrame(view, 56);
+        boolean[][] red = {{false, false}, {true, false}, {true, true}};
+        for (int i = 0; i < red.length; i++) {
+            float change = 0.5f + 0.25f * i;
+            frame.cells.clear();
+            frame.cells.add(new S3kLookFrame.Cell(0, i == 0 ? CELL_TOUCHED : CELL_RED, 160, 132, 1, 2380, tile, 14, change));
+            byte[] seen = check.draw("A sphere turning red at " + change, frame, target, true);
+            for (int part = 0; part < 2; part++) {
+                int at = 4 * ((223 - 132) * target.width + target.width / 2 + 18 * part);
+                int more = (seen[at] & 255) - (seen[at + 2] & 255);
+                if ((red[i][part] ? more : -more) < 40) {
+                    throw new AssertionError((part == 0 ? "The heart" : "The glow") + " of a sphere at " + change + " has " + more + " more red than blue");
                 }
             }
         }

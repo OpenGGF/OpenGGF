@@ -3,6 +3,9 @@ package com.openggf.game.sonic3k.specialstage;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+
+import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestS3kLook {
@@ -63,6 +66,52 @@ class TestS3kLook {
         motion.paused(false);
         motion.accept(view(5), 3);
         assertEquals(view(5), motion.show(3));
+    }
+
+    @Test
+    void aSphereTurnsRedBehindTheRunnerAtEverySpeedAndBackAgainInARewind() {
+        int cell = 5 * GRID_SIZE + 7;
+        for (int step : new int[]{16, 20, 24, 32, -16, -20, -24, -32}) for (int turn : new int[]{0, 16}) {
+            var grid = new Sonic3kSpecialStageGrid();
+            var queue = new Sonic3kSpecialStageCollisionQueue();
+            var motion = new S3kLookMotion();
+            grid.setCellByIndex(cell, CELL_BLUE);
+            var views = new ArrayList<S3kLookMotion.View>();
+            var stages = new ArrayList<Sonic3kSpecialStageSnapshot.CollisionQueueSnapshot>();
+            var types = new ArrayList<Integer>();
+            var seen = new ArrayList<Double>();
+            // From just before the sphere until it's below the picture, also with a turn on top of it.
+            int x = 7 * 256 - 9 * step, y = 5 * 256, wait = turn;
+            double speed = Math.abs(step) / 16.0;
+            for (int i = 0; Math.abs(x - 7 * 256) < 192 || i < 9; i++) {
+                if (x >> 8 == 7 && (x & CELL_ALIGN_MASK) == 0 && wait > 0) wait--;
+                else x += step;
+                if ((x + 128) >> 8 == 7 && grid.getCellByIndex(cell) == CELL_BLUE) queue.addBlueSphere(cell);
+                queue.update(grid, null, x, y);
+                types.add(grid.getCellByIndex(cell));
+                stages.add(queue.captureRewindSnapshot());
+                views.add(new S3kLookMotion.View(i, S3kLookMotion.position(x, 1), S3kLookMotion.position(y, 0), 64, 0, 0, 0, 0, 0));
+                motion.accept(views.get(i), i / 60.0);
+                if (types.get(i) == CELL_TOUCHED) motion.touched(cell, queue.age(cell));
+                motion.show(i / 60.0);
+                seen.add(motion.change(types.get(i), cell, queue.age(cell), speed));
+                String at = step + " a step, turning for " + turn + ", " + (x - 7 * 256) + " from the middle: " + seen;
+                if (i > 0) assertTrue(seen.get(i) >= seen.get(i - 1) - .01, "went back at " + at);
+                boolean passed = step > 0 ? x >= 7 * 256 + 32 : x < 7 * 256;
+                if (!passed) assertTrue(seen.get(i) <= .5, "red underfoot at " + at);
+                if (types.get(i) == CELL_RED) assertTrue(seen.get(i) >= .5, "later than the stage at " + at);
+                assertEquals(1, motion.change(CELL_RED, cell + 1, 0, speed), "a sphere that starts out red");
+            }
+            assertTrue(seen.getLast() > .9, "out of view before it was red, " + step + " a step: " + seen);
+            for (int i = seen.size() - 1; i >= 0; i--) {
+                queue.restoreRewindSnapshot(stages.get(i));
+                motion.reset();
+                motion.accept(views.get(i), 9 - i / 60.0);
+                if (types.get(i) == CELL_TOUCHED) motion.touched(cell, queue.age(cell));
+                assertEquals(seen.get(i), motion.change(types.get(i), cell, queue.age(cell), speed), .06, step + " a step, back at update " + i);
+            }
+            assertEquals(1, motion.change(CELL_RED, cell, 0, speed), "touched earlier this time, with another display");
+        }
     }
 
     private static S3kLookMotion.View view(int update) {

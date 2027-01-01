@@ -255,7 +255,7 @@ public final class SpecialStageLookCaptureTool {
                         }
                     }
                 }
-                String chosen = turns.get(swap > 0 ? r / swap % turns.size() : 0);
+                String chosen = turns.get(swap > 0 ? Math.max(0, r - Math.max(0, from)) / swap % turns.size() : 0);
                 if (r < from) {
                     if (r >= from - WARM_UP) {
                         // Warm Blue Spheres at the film rate. Changing from 60 Hz on the first

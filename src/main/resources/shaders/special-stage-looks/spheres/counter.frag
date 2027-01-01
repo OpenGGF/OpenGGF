@@ -16,14 +16,14 @@ in vec2 vPart;
 flat in vec4 vDetail;
 out vec4 outColour;
 
-// A sign has to be read at a glance, so its ball is brighter than those on the ground, and smoother.
+// A sign has to be read at a glance, so its ball is a little brighter than those on the ground, and smoother.
 vec3 icon(vec2 p, float type, float w)
 {
     float s = sqrt(0.5);
     Ball b = Ball(vec3(0.0, 1.0, 0.0), 1.0, 1.0, 0.0, vec3(1.0, 0.0, 0.0), vec3(0.0, s, s), vec3(0.0, s, -s));
     vec3 c = vec3(0.0);
     for (int i = 0; i < 4; i++) c += 0.25 * orb(b, p + w * (vec2(float(i & 1), float(i >> 1)) - 0.5) * 0.5, type, w, 0.0);
-    return min(c * 1.35 + 0.05, 1.0);
+    return min(c * 1.12, 1.0);
 }
 
 vec3 iconRing(vec2 p, float w)

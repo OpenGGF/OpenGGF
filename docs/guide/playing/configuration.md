@@ -562,8 +562,9 @@ Sonic & Knuckles and the separate Blue Spheres game.
 | **Modern** | Spheres of crystal, steel and rubber on a globe of cut glass in the stage's own colours | `"MODERN"` |
 
 Try pressing `H` while you play, or pause and press it to compare the same
-scene. In Modern you can see the crystals inside the blue and red spheres
-and the little springs on the yellow ones that launch you into the air.
+scene. In Modern you can see the crystals glowing inside the blue and red
+spheres, and watch red spread through a blue one once you've run over it. Look
+for the little springs on the yellow ones that launch you into the air.
 
 The game saves your choice separately from Sonic 2's. In 3D and Modern
 the ball moves at your screen's refresh rate, even at 120 or 144 Hz.

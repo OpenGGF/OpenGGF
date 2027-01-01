@@ -176,10 +176,11 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         gold.clear();
         sparks.begin(RIGHT, UP, 120);
         for (var cell : frame.cells) {
-            int type = cell.type() == CELL_TOUCHED ? CELL_BLUE : cell.type();
+            // Anything between the two is a blue sphere that turns red.
+            double type = cell.type() == CELL_TOUCHED || cell.type() == CELL_RED ? CELL_BLUE - cell.change() : cell.type();
             double x = cell.x() - 160, y = cell.y() - 112, r = cell.radius(), z = cell.facing() - RADIUS;
             if (type >= CELL_RING_ANIM_1 && type <= CELL_RING_ANIM_4) {
-                sparks.taken(cell.index(), new double[]{x, -y, z - DEPTH}, cell.sparkle());
+                sparks.taken(cell.index(), new double[]{x, -y, z - DEPTH}, cell.change());
                 continue;
             }
             // Nothing on the far side has a shadow here, nor do the spheres flying away on a clear.
@@ -188,7 +189,9 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
                 r *= 0.74;
                 gold.add(x, -y, z - DEPTH, r, frame.ringTurn, 0.08, 1);
             } else if (type < CELL_CHAOS_EMERALD) {
-                beads.add(x, y, r * 1.12, r * 1.12, type, seen, -z, r);
+                // A crystal needs room for its glow.
+                double reach = r * (type < CELL_BUMPER ? 2.8 : 1.12);
+                beads.add(x, y, reach, reach, type, seen, -z, r);
             }
             double contact = Sparks.ease(z / HALF_CELL) * Sparks.ease(1 - frame.view.clear() / 13);
             if (contact > 0) {

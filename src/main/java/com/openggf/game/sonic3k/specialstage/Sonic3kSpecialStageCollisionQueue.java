@@ -135,12 +135,16 @@ public class Sonic3kSpecialStageCollisionQueue {
         }
     }
 
-    /** Touch_SSSprites_Ring (sonic3k.asm:12820-12829) has already written the current drawing. */
-    int sparkleAge(int cell) {
+    /**
+     * Updates since this cell was touched. Touch_SSSprites_Ring (sonic3k.asm:12820-12829) has already
+     * written the current drawing. Touch_SSSprites_BlueSphere (sonic3k.asm:12842-12872) stops counting
+     * at BLUE_SPHERE_ANIM_TIMER and waits until the runner has left the sphere.
+     */
+    int age(int cell) {
         for (int i = 0; i < types.length; i++) {
-            if (types[i] == RESPONSE_RING && gridIndices[i] == cell) {
-                return (frames[i] - 1) * (RING_ANIM_TIMER + 1) + RING_ANIM_TIMER - timers[i];
-            }
+            if (types[i] == 0 || gridIndices[i] != cell) continue;
+            return types[i] == RESPONSE_BLUE_SPHERE ? BLUE_SPHERE_ANIM_TIMER - timers[i]
+                    : (frames[i] - 1) * (RING_ANIM_TIMER + 1) + RING_ANIM_TIMER - timers[i];
         }
         return 0;
     }

@@ -1,4 +1,4 @@
-// A glass ball with a crystal grown inside it. Ten pairs of faces, none quite where a perfect crystal has them.
+// A glass ball with a glowing crystal grown inside it. Ten pairs of faces, none quite where a perfect crystal has them.
 const int PAIRS = 10;
 const float SIZE = 0.74, DENSE = 1.5, GLASS = 1.5;
 const vec3 FACES[PAIRS] = vec3[PAIRS](
@@ -31,21 +31,22 @@ struct Lights { vec3 up, lamp, second; };
 float shines(vec3 way, Lights l)
 {
     float high = dot(way, l.up);
-    return mix(0.07, 0.72, smoothstep(0.12, -0.12, high)) * mix(1.0, 0.25, smoothstep(-0.55, -0.98, high))
+    return mix(0.72, 0.07, smoothstep(-0.12, 0.12, high)) * mix(0.25, 1.0, smoothstep(-0.98, -0.55, high))
          + 2.1 * exp(-11.0 * (1.0 - dot(way, l.lamp))) + 1.5 * exp(-13.0 * (1.0 - dot(way, l.second))) + 0.35 * exp(-sq(high * 6.0));
 }
 
-// The light that comes back to us along a line of sight. The crystal is denser than the glass around it, so every face
-// in front shows its own piece of the faces at the back.
-float glitter(vec3 from, vec3 way, Lights l)
+// The light that comes back to us along a line of sight, and how much we see of the one that burns in the middle of the
+// crystal. The crystal is denser than the glass around it, so every face in front shows its own piece of the inside.
+vec2 glitter(vec3 from, vec3 way, Lights l)
 {
     float near;
     vec3 at = from - way * dot(from, way), face = -leave(at, -way, near);
     float light = shines(reflect(way, face), l) * (0.05 + 0.60 * sq(sq(1.0 - max(dot(way, face), 0.05))));
     light += 0.16 * exp(-sq(near / 0.028));   // an edge in front
     way = normalize(refract(way, -face, 1.0 / DENSE));
-    float left = 1.0;
+    float left = 1.0, burns = 0.0;
     for (int i = 0; i < 2 && left > 0.1; i++) {
+        burns += left * exp(-12.0 * (dot(at, at) - sq(dot(at, way))));   // by how close this stretch passes
         vec3 n = leave(at, way, near);
         float c = dot(way, n), k = 1.0 - sq(DENSE * GLASS) * (1.0 - c * c), out_ = sqrt(max(k, 0.0));
         float gone = i == 1 ? 1.0 : k > 0.0 ? 0.94 * (1.0 - sq(sq(1.0 - out_)) * (1.0 - out_)) : 0.0;
@@ -53,30 +54,41 @@ float glitter(vec3 from, vec3 way, Lights l)
         left *= 1.0 - gone;
         way = reflect(way, n);
     }
-    return min(light, 1.6);
+    return vec2(min(light, 1.6), burns);
 }
 
-vec3 crystal(Ball b, vec3 m, vec3 n, bool red, float w)
+vec3 crystal(Ball b, vec3 m, vec3 n, float type, float w)
 {
-    vec3 tint = red ? vec3(1.0, 0.14, 0.10) : vec3(0.12, 0.32, 1.0);
     // It keeps its place on the ground. Its faces end sharply, so look at two points in each pixel.
     mat3 own = axes(b) * TIPPED;
     vec3 right = b.right * own, top = b.top * own, back = b.back * own;
     Lights l = Lights(b.up * own, LAMP * own, vec3(0.72, 0.30, -0.626) * own);
-    float light = 0.0;
+    vec2 found = vec2(0.0);
     for (float side = -1.0; side < 2.0; side += 2.0) {
         vec2 p = m.xy + side * w * vec2(0.125, 0.375);
         p *= min(1.0, 0.995 / length(p));
         vec3 from = right * p.x + top * p.y + back * sqrt(1.0 - dot(p, p));
-        light += 0.5 * glitter(from, refract(-back, from, 1.0 / GLASS), l);
+        found += 0.5 * glitter(from, refract(-back, from, 1.0 / GLASS), l);
     }
-    light = mix(light, 0.5, smoothstep(0.045, 0.10, w));
+    // Light, glow and heat. A small ball shows the average of each, and turns red all at once. The glass enlarges the
+    // crystal, so at its rim we look past the heart at two thirds of the radius.
+    float small = smoothstep(0.045, 0.10, w), deep = 1.5 * sqrt(-log(clamp(found.y, 0.001, 1.0)) / 12.0);
+    Turning t = turning(type, mix(deep, 0.6, small));
+    float glow = pow(found.y, 1.0 - 0.6 * t.flare) * (0.55 + 0.45 * found.x);
+    vec3 inside = mix(vec3(found.x, glow, glow * glow * glow), vec3(0.42, 0.10, 0.18), small);
+    vec3 tint = mix(vec3(0.12, 0.32, 1.0), vec3(1.0, 0.14, 0.10), t.red);
 
     // The glass gathers the lamp's light on the side away from it.
     float facing = dot(n, LAMP), r = length(m.xy);
-    float q = 0.08 + 0.80 * light * (0.62 + 0.55 * smoothstep(0.1, 0.95, 0.5 - 0.5 * facing)) + 0.22 * exp(-4.2 * (1.0 + facing));
+    float q = 0.08 + 0.80 * inside.x * (0.62 + 0.55 * smoothstep(0.1, 0.95, 0.5 - 0.5 * facing)) + 0.22 * exp(-4.2 * (1.0 + facing));
     q *= 1.0 - 0.45 * smoothstep(0.74, 1.0, r);
-    vec3 c = lit(red ? RED : BLUE, min(q, 1.02)) + (red ? vec3(1.0, 0.42, 0.36) : vec3(0.45, 0.80, 1.0)) * 0.75 * max(q - 0.90, 0.0);
+    vec3 c = mix(lit(BLUE, min(q, 1.02)), lit(RED, min(q, 1.02)), t.red)
+           + mix(vec3(0.45, 0.80, 1.0), vec3(1.0, 0.42, 0.36), t.red) * 0.75 * max(q - 0.90, 0.0);
+
+    // The glow has the ball's colour and only its heart goes pale.
+    c += mix(vec3(0.02, 0.15, 1.0), vec3(1.0, 0.03, 0.012), t.red) * (1.1 * inside.y + 0.06 * exp(-2.0 * r * r)) * (1.0 + t.flare);
+    c += mix(vec3(0.30, 0.74, 1.0), vec3(1.0, 0.22, 0.03), t.red) * 0.9 * inside.z * (1.0 + t.flare);
+    c += vec3(1.0, 0.42, 0.30) * t.edge * (0.25 + 0.75 * inside.x);
 
     // The polish mirrors what is around it, more and more towards the edge.
     vec3 mirror = reflect(-b.back, n);
@@ -85,7 +97,7 @@ vec3 crystal(Ball b, vec3 m, vec3 n, bool red, float w)
     // The lamp is a long window to the upper left, brightest at one end. A crescent of light comes from the other side.
     float toward = dot(mirror, LAMP);
     vec2 at = vec2(dot(mirror, ACROSS), dot(mirror, ALONG)) / max(toward, 0.08);
-    float window = smoothstep(-0.07, 0.07, box(at, vec2(0.56, 0.23), 0.18)) * mix(0.25, 1.0, smoothstep(0.65, -0.50, at.x));
+    float window = smoothstep(-0.07, 0.07, box(at, vec2(0.56, 0.23), 0.18)) * mix(1.0, 0.25, smoothstep(-0.50, 0.65, at.x));
     vec2 hot = at + vec2(0.20, 0.0);
     c += vec3(1.0, 0.98, 0.94) * (0.45 * window + 0.70 * exp(-16.0 * dot(hot, hot))) * step(0.0, toward);
     float crescent = smoothstep(0.80, 0.92, r) * (1.0 - smoothstep(0.93, 0.985, r));

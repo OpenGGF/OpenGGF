@@ -5,6 +5,7 @@ flat in vec4 vDetail;
 flat in vec3 vCentre;
 flat in vec4 vStands;
 flat in vec3 vSize;
+flat in float vStays;
 uniform vec3 uStone;
 out vec4 outColour;
 
@@ -32,7 +33,7 @@ void main()
     float dark = 1.0 - daylight(q);
     dark *= 1.0 - smoothstep(1.9, 2.3, length(vPart) * 2.3);
 
-    float ground = smoothstep(0.0, 2.0, insideBall(vAt)) * vDetail.y;
+    float ground = smoothstep(0.0, 2.0, insideBall(vAt)) * vDetail.y * vStays;
     if (type == 4.0) {
         // A ring stands on one point of its rim.
         float foot = exp(-1.9 * max(0.0, dot(q, q) - 1.0));
@@ -63,11 +64,19 @@ void main()
     float image = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, miss)) * step(0.0, along);
     float grazing = 1.0 + dot(normalize(way), up);
     float mirror = image * (0.20 + 0.45 * grazing * grazing) * (1.0 - smoothstep(0.6, 2.6, along));
-    vec3 tint = type == 2.0 ? vec3(0.07, 0.20, 0.86) : type == 1.0 ? vec3(0.72, 0.03, 0.05)
+    vec3 tint = type < 3.0 ? mix(vec3(0.07, 0.20, 0.86), vec3(0.72, 0.03, 0.05), turning(type, 1.0).red)
               : type == 3.0 ? vec3(0.52, 0.53, 0.56) : vec3(0.80, 0.50, 0.06);
+    // A crystal also lights the glass it stands on.
+    float pool = 0.0;
+    if (type < 3.0) {
+        float far = max(1.0, dot(q, q));
+        pool = ground * (1.0 - smoothstep(1.5, 2.3, length(vPart) * 2.3)) / (far * sqrt(far));
+        dark *= 1.0 - 0.45 * pool;
+    }
     dark *= ground;
     mirror *= ground;
     spot *= ground * (1.0 - mirror);
     float reflection = mirror * (0.55 + 0.45 * smoothstep(-1.0, -0.2, -miss));
-    outColour = vec4(tint * (reflection + spot), 1.0 - (1.0 - dark) * (1.0 - mirror));
+    outColour = vec4(tint * (reflection + spot), 1.0 - (1.0 - dark) * (1.0 - mirror) * (1.0 - 0.08 * pool));
+    outColour.rgb += glowOf(turning(type, length(q))) * 0.50 * pool * (1.0 - mirror);
 }

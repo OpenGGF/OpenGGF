@@ -10,6 +10,8 @@ import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants
  */
 final class S3kLookMotion extends LookMotion<S3kLookMotion.View> {
     private static final int QUARTER = ANGLE_ALIGN_MASK + 1;
+    /** Updates from stepping on a sphere to stepping off, and from there until it's all red, at the first speed. */
+    private static final int UNDERFOOT = 10, SPREAD = 9;
 
     record View(long update, double x, double y, double angle, double skyY,
                 double leaderY, double partnerY, double clear, double banner) {
@@ -55,6 +57,8 @@ final class S3kLookMotion extends LookMotion<S3kLookMotion.View> {
     private View last;
     private double lastDraw;
     private boolean paused;
+    /** The update in which each sphere begins to turn red, or as a negative number the first in which it may. */
+    private final long[] red = new long[GRID_CELL_COUNT];
 
     S3kLookMotion() {
         // Keep contact on its own picture, at any refresh rate.
@@ -90,6 +94,38 @@ final class S3kLookMotion extends LookMotion<S3kLookMotion.View> {
 
     void paused(boolean paused) {
         this.paused = paused;
+    }
+
+    /**
+     * Take the time when the runner steps off a blue sphere. Call this after every update that leaves it touched, age
+     * updates after the first. The stage turns it red after ten, but at the top speed it's out of view by then. A turn on
+     * top of it stays within a sixteenth of a cell from its middle. The times stay right in a rewind.
+     */
+    void touched(int cell, int age) {
+        long now = newest().update();
+        if (age > 0 && red[cell] > 0 && red[cell] <= now) return;
+        double away = away(newest(), cell);
+        boolean leaving = previous() != null && away > 1 / 16.0 && away > away(previous(), cell);
+        red[cell] = leaving ? now : -now - 1;
+    }
+
+    private static double away(View view, int cell) {
+        return Math.hypot(Math.IEEEremainder(view.x - cell % GRID_SIZE, GRID_SIZE), Math.IEEEremainder(view.y - cell / GRID_SIZE, GRID_SIZE));
+    }
+
+    /** From 0 to 1 while a ring sparkles away, or a blue sphere turns red. It waits at 0.5 with the runner on top of it. */
+    double change(int type, int cell, int age, double speed) {
+        long now = newest().update(), began = Math.abs(red[cell]);
+        // A red sphere that we didn't see turning has been red for a while.
+        double t = fraction(), since = began == 0 || began > now ? SPREAD : now - began + t;
+        return switch (type) {
+            case CELL_RING_ANIM_1, CELL_RING_ANIM_2, CELL_RING_ANIM_3, CELL_RING_ANIM_4 ->
+                    Math.clamp((age + t) / (4 * (RING_ANIM_TIMER + 1)), 0, 1);
+            case CELL_TOUCHED, CELL_RED -> type == CELL_TOUCHED && (red[cell] <= 0 || red[cell] > now)
+                    ? Math.clamp((age + t) * speed / (2 * UNDERFOOT), 0, 0.5)
+                    : Math.clamp(0.5 + since * speed / (2 * SPREAD), 0.5, 1);
+            default -> 0;
+        };
     }
 
     /** The displayed instant relative to the latest gameplay update, in ticks. */

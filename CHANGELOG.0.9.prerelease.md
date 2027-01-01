@@ -15,10 +15,11 @@ and are part of this branch too. Add entries under the matching area heading; se
   even at 120 or 144 Hz. Pick **3D (L)** for the original 224 lines,
   **3D (M)** for 448 or **3D (H)** for the full resolution of the window.
   In **Modern** you run across a globe of cut glass set in brass.
-  Crystals glint inside the blue and red spheres. The bumpers are
-  sand-blasted steel, with red stars that roll down as they approach, and
-  the yellow spheres are rubber with a spring moulded into them. The round
-  Chaos Emerald and wider Super Emerald each have their own cut.
+  The blue and red spheres glow, with a crystal glinting inside each one.
+  A blue one lights up under your feet, and then red spreads from its heart.
+  The bumpers are sand-blasted steel, with red stars that roll down as they
+  approach, and the yellow spheres are rubber with a spring moulded into
+  them. The round Chaos Emerald and wider Super Emerald each have their own cut.
   **Original** is still the default. All five play the same.
 - **Sonic 2**’s special stage can now move smoothly. Pick **S2 Special Stage
   display** in Settings → Display, or press H during a stage to switch at any

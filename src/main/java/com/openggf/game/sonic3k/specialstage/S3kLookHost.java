@@ -17,7 +17,7 @@ import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageRenderer.
 /** Reads the finished update. Only the few numbers which move need a history. */
 final class S3kLookHost extends LookHost<S3kLookFrame> {
     private final Sonic3kSpecialStageManager stage;
-    private final S3kLookMotion motion = new S3kLookMotion();
+    private S3kLookMotion motion = new S3kLookMotion();
     private final LookImages images = new LookImages();
     private final LookImage[] pictures = new LookImage[16 * 16 * 3];
     private Sonic3kSpecialStageRenderer renderer;
@@ -61,8 +61,7 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
         exitColours = null;
         images.clear();
         Arrays.fill(pictures, null);
-        motion.reset();
-        motion.paused(false);
+        motion = new S3kLookMotion();
     }
 
     private void sample() {
@@ -77,6 +76,9 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
                 renderer.projectedPlayerY(player.getJumpHeight(), 0),
                 renderer.projectedPlayerY(stage.getTailsJumpHeight(), -0x20),
                 stage.getClearTimer(), renderer.bannerOffset(stage)), now());
+        for (int i = 0; i < GRID_CELL_COUNT; i++) {
+            if (stage.getGrid().getCellByIndex(i) == CELL_TOUCHED) motion.touched(i, stage.touchAge(i));
+        }
     }
 
     @Override protected LookImage sky(GraphicsManager graphics) {
@@ -111,6 +113,7 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
         var ball = S3kSpecialStageBall.at(view.angle());
         var grid = stage.getGrid();
         int side = stage.getSpecialStageViewport().outerOriginX();
+        double speed = Math.max(1, stage.getPlayer().getRate() / (double) INITIAL_RATE);
         int left = (int) Math.floor(view.x()) - GRID_SIZE / 2;
         int top = (int) Math.floor(view.y()) - GRID_SIZE / 2;
         for (int y = top; y < top + GRID_SIZE; y++) for (int x = left; x < left + GRID_SIZE; x++) {
@@ -129,13 +132,9 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
             LookImage image = pictures[key];
             if (image == null) pictures[key] = image = renderer.cellPicture(images, type, size, ring);
             if (image == null) continue;
-            float sparkle = 0;
-            if (type >= CELL_RING_ANIM_1 && type <= CELL_RING_ANIM_4) {
-                double age = stage.sparkleAge(index) + motion.fraction();
-                sparkle = (float) Math.clamp(age / (4 * (RING_ANIM_TIMER + 1)), 0, 1);
-            }
-            frame.cells.add(new S3kLookFrame.Cell(index, type, (float) sx, (float) sy,
-                    scale(type, p.depth(), size), p.facing(), image, (float) radius(type, p.depth()), sparkle));
+            int age = type >= CELL_RING_ANIM_1 && type <= CELL_TOUCHED ? stage.touchAge(index) : 0;
+            frame.cells.add(new S3kLookFrame.Cell(index, type, (float) sx, (float) sy, scale(type, p.depth(), size), p.facing(),
+                    image, (float) radius(type, p.depth()), (float) motion.change(type, index, age, speed)));
         }
         frame.cells.sort(Comparator.comparingDouble(S3kLookFrame.Cell::facing));
     }

@@ -36,6 +36,6 @@ final class S3kLookFrame extends LookFrame {
                 .set("uPosition", (float) (view.x() % 2), (float) (view.y() % 2));
     }
 
-    /** Far to near. On the far side only the part above the horizon shows. */
-    record Cell(int index, int type, float x, float y, float scale, double facing, LookImage image, float radius, float sparkle) {}
+    /** Far to near. On the far side only the part above the horizon shows. {@link S3kLookMotion#change} explains change. */
+    record Cell(int index, int type, float x, float y, float scale, double facing, LookImage image, float radius, float change) {}
 }

@@ -333,12 +333,22 @@ shader with Java in a straight, a turn and a clear, on GL and ES.
 
 Each kind of sphere is made of something else:
 
-- Blue and red spheres are clear glass around a crystal (`spheres/crystal.glsl`).
-  The shader bends the line of sight into the crystal, follows it past two
-  faces at the back and looks up how bright it is out there. The crystal
-  stands still on the ground, so its facets change as you run past. Two
-  samples in a pixel keep their edges smooth. The polish of the glass
-  reflects the same grid as the floor.
+- Blue and red spheres are clear glass around a glowing crystal
+  (`spheres/crystal.glsl`). The shader bends the line of sight into the
+  crystal and follows it past two faces at the back. It looks up how bright
+  it is out there and how close the line came to the light in the middle, so
+  every facet shows its own piece of the glow. The crystal stands still on
+  the ground, so its facets change as you run past. Two samples in a pixel
+  keep their edges smooth. The polish of the glass reflects the same grid
+  as the floor.
+  A blue sphere turns red from the inside out. It brightens while the runner
+  is on it, also through a turn. When the runner steps off, the red runs from
+  its heart through the facets to the rim, and on through its glow and over
+  the floor. That takes nine updates at the first speed and half as many at
+  the last, so it's done before the sphere leaves the picture. The ROM waits
+  ten updates at every speed, and at the last one a sphere is below the
+  picture by then. The stage forgets a sphere once it's red, so
+  `S3kLookMotion` keeps those times. They survive a rewind.
 - Bumpers are sand-blasted steel (`spheres/steel.glsl`). Their red enamel
   stars travel down as they approach, following the position of the paint
   in the sixteen ROM drawings.
@@ -347,7 +357,11 @@ Each kind of sphere is made of something else:
   levels is moulded into it in the same yellow, to show what they do.
 
 The lamp casts their shadows on the floor. Glass adds a spot of light in
-its own colour.
+its own colour, and the glow of a crystal lights the pane it stands on
+(`spheres/shade.frag`). The rest of the glow is around the sphere itself
+(`spheres/bead.frag`), so nearer spheres cover it. The host leaves out a
+sphere that is behind the horizon or 17 pixels outside the picture. Its glow
+and shadow reach further than that, so they fade as it goes.
 
 The two small planets show the sky through their night side. The
 runners keep their shadows on the ground during a jump. Both ovals
