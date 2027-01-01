@@ -13799,11 +13799,11 @@
       "reviewed": false
     }
   },
-  "launch.ui.21_9_and_32_9_are_experimental": "21:9 e 32:9 são EXPERIMENTAIS.",
+  "launch.ui.21_9_and_32_9_are_experimental": "Preencher o ecrã, 21:9 e 32:9 são experimentais.",
   "@launch.ui.21_9_and_32_9_are_experimental": {
     "x-openggf": {
-      "sourceHash": "3f726b0fcc08fcbb2301153471f9e303a55b7499692da5f5105ffd754250ec7f",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "302fcf95ad1710eef0d9188331d97486e0cf6ca8400072978a9a312bb59eaca8",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   },
@@ -15079,11 +15079,11 @@
       "reviewed": false
     }
   },
-  "settings.key.display_aspect.help": "Escolha a forma do ecrã do jogo.",
+  "settings.key.display_aspect.help": "Preencher o ecrã ajusta a imagem à janela ao iniciar o jogo ou retomar um nível. Só o campo de visão se alarga.",
   "@settings.key.display_aspect.help": {
     "x-openggf": {
-      "sourceHash": "d2ce73184a5fefc222b840f4088349ac27d8dda2be0ab1b903e53b5feeedc00a",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "b372bfe1d84534ac989e7ae516e4db0defab94c849da193e699c3781b436cfd2",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   },
@@ -18260,6 +18260,14 @@
     "x-openggf": {
       "sourceHash": "7578a13a5c3a248c03ddb57843b281f7b5e823adaa9c658e0741c2b70802a903",
       "origin": "claude-haiku-5-5",
+      "reviewed": false
+    }
+  },
+  "settings.value.FILL_SCREEN": "Preencher o ecrã",
+  "@settings.value.FILL_SCREEN": {
+    "x-openggf": {
+      "sourceHash": "e5508070d90f02ca2df1fc9e8e52a9177f87d3747eee16a4ef18c899315cac6a",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   },

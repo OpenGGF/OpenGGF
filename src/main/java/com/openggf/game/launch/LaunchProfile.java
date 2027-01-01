@@ -34,7 +34,8 @@ public record LaunchProfile(
             "WIDE_16_10",
             "WIDE_16_9",
             "ULTRA_21_9",
-            "SUPER_32_9"
+            "SUPER_32_9",
+            "FILL_SCREEN"
     };
 
     public LaunchProfile {
@@ -252,7 +253,8 @@ public record LaunchProfile(
     }
 
     public boolean isExperimental(Row row) {
-        return row == Row.WIDESCREEN && ("ULTRA_21_9".equals(aspect) || "SUPER_32_9".equals(aspect));
+        return row == Row.WIDESCREEN && ("ULTRA_21_9".equals(aspect) || "SUPER_32_9".equals(aspect)
+                || "FILL_SCREEN".equals(aspect));
     }
 
     public boolean isCharacterPairStandard(MasterTitleScreen.GameEntry entry) {
@@ -478,6 +480,7 @@ public record LaunchProfile(
             case "WIDE_16_10" -> "16:10";
             case "WIDE_16_9" -> "16:9";
             case "ULTRA_21_9" -> "21:9";
+            case "FILL_SCREEN" -> UiMessages.text("settings.value.FILL_SCREEN");
             case "SUPER_32_9" -> "32:9";
             default -> value;
         };

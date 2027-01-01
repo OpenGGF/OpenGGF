@@ -423,7 +423,7 @@ public final class ModContext {
             String preset = null;
             for (com.openggf.configuration.WidescreenAspect aspect
                     : com.openggf.configuration.WidescreenAspect.values()) {
-                if (aspect.pixelWidth() == width) preset = aspect.name();
+                if (aspect.matchesFixedWidth(width)) preset = aspect.name();
             }
             if (preset == null) {
                 throw failure("Display width " + width + " is not a preset (320, 352, 400, 528 or 800)");

@@ -40,10 +40,12 @@ public final class SuspendedSettings {
 
     private final Map<SonicConfiguration, Object> overrides;
     private final Map<SonicConfiguration, Object> effective;
+    private final int fillWidth;
 
-    private SuspendedSettings(Map<SonicConfiguration, Object> overrides, Map<SonicConfiguration, Object> effective) {
+    private SuspendedSettings(Map<SonicConfiguration, Object> overrides, Map<SonicConfiguration, Object> effective, int fillWidth) {
         this.overrides = Collections.unmodifiableMap(overrides);
         this.effective = Collections.unmodifiableMap(effective);
+        this.fillWidth = fillWidth;
     }
 
     /** Records the running game's settings, then returns the service to the saved preferences. */
@@ -51,7 +53,12 @@ public final class SuspendedSettings {
         Objects.requireNonNull(config, "config");
         Map<SonicConfiguration, Object> overrides = new EnumMap<>(SonicConfiguration.class);
         Map<SonicConfiguration, Object> effective = new EnumMap<>(SonicConfiguration.class);
+        // A special stage or title screen has already sized its resources. Retain its actual
+        // width even across repeated visits to the shelf, until an ordinary level can resize.
+        int fillWidth = "FILL_SCREEN".equalsIgnoreCase(config.getString(SonicConfiguration.DISPLAY_ASPECT))
+                ? config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS) : 0;
         for (SonicConfiguration key : SonicConfiguration.values()) {
+            if (key == SonicConfiguration.SCREEN_WIDTH_PIXELS && fillWidth > 0) continue;
             Object value = config.getConfigValue(key);
             // Keep the recipe editable independently of the effective settings it produced.
             // Restoring launch.* would hide a profile saved in Game Setup until the next suspend.
@@ -61,7 +68,7 @@ public final class SuspendedSettings {
         }
         config.clearSessionOverrides();
         config.resolveDisplayAspect();
-        return new SuspendedSettings(overrides, effective);
+        return new SuspendedSettings(overrides, effective, fillWidth);
     }
 
     private static boolean isLaunchPreference(SonicConfiguration key) {
@@ -103,6 +110,7 @@ public final class SuspendedSettings {
             if (!Objects.equals(config.getConfigValue(key), value)) config.setSessionOverride(key, value);
         });
         config.resolveDisplayAspect();
+        if (!inLevel && fillWidth > 0) config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, fillWidth);
     }
 
     /** The live settings as MasterTitleLaunchCoordinator.prepareExit would leave them for this game. */

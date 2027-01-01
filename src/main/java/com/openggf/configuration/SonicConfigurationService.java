@@ -572,7 +572,10 @@ public class SonicConfigurationService {
 		int currentWindowW = persistedInt(SonicConfiguration.SCREEN_WIDTH, 640);
 		int currentWindowH = persistedInt(SonicConfiguration.SCREEN_HEIGHT, 448);
 		DisplayWindowPolicy.Resolved resolved =
-				DisplayWindowPolicy.resolve(aspect, autosize, currentWindowW, currentWindowH);
+				DisplayWindowPolicy.resolve(aspect, autosize, currentWindowW, currentWindowH,
+						aspect == WidescreenAspect.FILL_SCREEN
+								? DisplayWindowPolicy.gameplaySurface(com.openggf.platform.PlatformRuntime.window()) : null,
+						!"FIT".equals(getString(SonicConfiguration.DISPLAY_SCALING)));
 		// Pixel dimensions are always derived; height pixels are always 224 (the
 		// aspect system never changes vertical resolution, so any persisted
 		// SCREEN_HEIGHT_PIXELS is intentionally superseded).
