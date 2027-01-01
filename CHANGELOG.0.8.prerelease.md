@@ -42,6 +42,9 @@ under the matching area heading; see the
   during the boss fight or just after the last hit. Thanks to SuperSpongy
   for reporting the blocked exit!
 
+- When you borrow Sonic from **Sonic 3 & Knuckles**, his shield now stays
+  visible after you rewind. Thanks to SuperSpongy for spotting this!
+
 ## Mods
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.
