@@ -8,12 +8,15 @@ import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.sonic2.Sonic2SpecialStageProvider;
 import com.openggf.game.sonic2.kis2.Kis2SpecialStageProvider;
 import com.openggf.graphics.OrthoMatrix;
+import com.openggf.platform.gl.GL;
+import com.openggf.platform.gl.GlDriver;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -29,6 +32,10 @@ import static org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.glClear;
 import static org.lwjgl.opengl.GL11.glViewport;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 /** The special stage's displays only draw: whatever is on the screen, the stage underneath is the same one. */
 class TestSonic2SpecialStageDisplays {
@@ -196,6 +203,35 @@ class TestSonic2SpecialStageDisplays {
             assertFalse(Arrays.equals(next, picture(stage, "3D_LOW", 400, false)), "the next change waits as well");
             assertTrue(Arrays.equals(modern, picture(stage, "MODERN", 400, false)), "Modern comes back different");
         });
+    }
+
+    /**
+     * Making the sides of the wide original takes a phone a quarter of a second, so that must not come in the middle of a
+     * stage. Only the last picture behind the white screen has a track, and the original and Modern take turns there.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1})
+    @RequiresRom(SonicGame.SONIC_2)
+    void theWideOriginalIsReadyWhenTheWhiteScreenGoes(int skipped) throws Exception {
+        int[] hidden = {0}, seen = {0};
+        play(RECORDING, 400, COUNTERS_FROM, (row, stage, recording) -> {
+            if (stage.isEntryFadeToWhiteActive() || seen[0] == 30) return;
+            if (!stage.isEntryPresentationReady()) {
+                if (hidden[0]++ >= skipped) draw(stage, "MODERN", 400);
+                return;
+            }
+            var driver = GL.driver();
+            var calls = mock(GlDriver.class, delegatesTo(driver));
+            GL.install(calls);
+            try {
+                draw(stage, ORIGINAL, 400);
+            } finally {
+                GL.install(driver);
+            }
+            verify(calls, never().description("a shader made for picture " + seen[0])).glCreateProgram();
+            seen[0]++;
+        });
+        assertEquals(30, seen[0], "pictures");
     }
 
     /** The checksum of the whole stage after every row, with the displays taking turns on the screen. */
