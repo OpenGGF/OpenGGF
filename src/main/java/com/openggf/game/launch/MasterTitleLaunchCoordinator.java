@@ -55,7 +55,7 @@ public class MasterTitleLaunchCoordinator {
         if (!programmaticSelection) {
             MasterTitleScreen screen = hub.get();
             if (screen != null && screen.selectedCoop() != null) {
-                screen.selectedCoop().launch().apply(configService);
+                screen.selectedCoop().apply(configService);
                 pendingSessionOverrides = java.util.Map.of();
                 configService.resolveDisplayAspect();
                 return;

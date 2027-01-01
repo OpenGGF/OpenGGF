@@ -392,7 +392,7 @@ class TestMasterTitleHub {
             assertTrue(screen.isGameSelected(), game.gameId);
             assertEquals(entry, screen.getSelectedLaunch().entry());
             assertEquals(game.gameId, screen.selectedCoop().game().code());
-            assertEquals(1, screen.selectedCoop().launch().team().sidekicks().size());
+            assertEquals(1, screen.selectedCoop().team().sidekicks().size());
         }
     }
 }

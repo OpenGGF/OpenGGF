@@ -67,9 +67,9 @@ class TestCoopLobby {
         assertFalse(lobby.closed());
         pads(-1, 7);
         assertEquals(GameId.S3K, lobby.result().game());
-        assertEquals(CoopLaunch.CameraRule.PACE, lobby.result().launch().camera());
+        assertEquals(CoopLaunch.CameraRule.PACE, lobby.result().camera());
         assertEquals(List.of(7, CoopDevices.KEYS_TWO, 4, CoopDevices.KEYS_ONE), lobby.devices());
-        var team = lobby.result().launch().team();
+        var team = lobby.result().team();
         assertEquals(List.of(CharacterKey.TAILS, CharacterKey.KNUCKLES, CharacterKey.SONIC), team.sidekicks());
         CoopLocalInput.bind(input, new CoopRoster(team));
         CoopLocalInput.assign(input, lobby.devices());
@@ -107,10 +107,10 @@ class TestCoopLobby {
         assertFalse(lobby.closed());
         press(GLFW_KEY_RIGHT_SHIFT);
         press(GLFW_KEY_ENTER);
-        assertEquals(CoopLaunch.CameraRule.P1, lobby.result().launch().camera());
-        assertEquals(CharacterKey.TAILS, lobby.result().launch().team().main());
-        assertFalse(CoopSession.rules().specialStageEntry());
-        assertFalse(CoopSession.rules().bonusStageEntry());
+        assertEquals(CoopLaunch.CameraRule.P1, lobby.result().camera());
+        assertEquals(CharacterKey.TAILS, lobby.result().team().main());
+        assertFalse(lobby.result().rules().specialStageEntry());
+        assertFalse(lobby.result().rules().bonusStageEntry());
     }
     private void play(int first, int second) {
         devices = List.of(pad(4, first), pad(7, second));
@@ -124,7 +124,7 @@ class TestCoopLobby {
         pads(0, 0);
         pads(0, 0);
         pads(7, -1);
-        var roster = new CoopRoster(lobby.result().launch().team());
+        var roster = new CoopRoster(lobby.result().team());
         CoopLocalInput.bind(input, roster);
         CoopLocalInput.assign(input, lobby.devices());
         var menu = CoopLocalInput.pause(input);
@@ -164,7 +164,7 @@ class TestCoopLobby {
         pads(0, 0);
         pads(0, 0);
         pads(7, -1);
-        var roster = new CoopRoster(lobby.result().launch().team());
+        var roster = new CoopRoster(lobby.result().team());
         CoopLocalInput.bind(input, roster);
         CoopLocalInput.assign(input, lobby.devices());
         var menu = CoopLocalInput.pause(input);

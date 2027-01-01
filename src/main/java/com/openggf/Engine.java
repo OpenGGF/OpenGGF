@@ -1833,9 +1833,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (local != null && local.game() != rootModule.getGameId()) {
 			throw new IllegalStateException("Co-op campaign does not match selected game");
 		}
-		var coop = local != null ? local.launch() : levelMod == null && playingCard == null && !(PlatformRuntime.host() instanceof WorkerHost)
+		var coop = local != null ? local : levelMod == null && playingCard == null && !(PlatformRuntime.host() instanceof WorkerHost)
 				&& ModSubsystem.current().developmentBaseGame().isEmpty()
-				? com.openggf.game.coop.CoopLaunch.requested(configService) : null;
+				? com.openggf.game.coop.CoopLaunch.requested(rootModule.getGameId(), configService) : null;
+		if (coop != null && local == null) coop.apply(configService);
 		GameModule module = resolveInitialModuleForLaunch(rootModule);
 		if (module == null) {
 			return;
@@ -1872,7 +1873,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			graphicsManager.runPendingRenderThreadTasks();
 		}
 		try {
-			if (coop != null) gameLoop.startLevelDirectly(0, 0);
+			if (coop != null) gameLoop.startLevelDirectly(coop.start().zone(), coop.start().act());
 			else if (levelMod != null) startOwnLevels(levelMod, gameCode);
 			else enterConfiguredStartupMode();
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {

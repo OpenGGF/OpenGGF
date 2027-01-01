@@ -8,7 +8,6 @@ import com.openggf.game.internal.TeamPreview;
 import java.util.concurrent.CompletableFuture;
 import java.util.HashMap;
 import java.util.Map;
-import com.openggf.game.GameplayLaunchTeam;
 import com.openggf.game.dataselect.NativeDataSelectLaunchFlow;
 import com.openggf.graphics.PixelFont;
 import com.openggf.i18n.UiMessages;
@@ -21,7 +20,11 @@ import static com.openggf.game.MenuChrome.*;
 
 /** A place belongs to the device that joined it, independent of the platform's pad order. */
 public final class CoopLobby {
-    public record Choice(CharacterKey character, String label) {}
+    public record Choice(CharacterKey character, String label, String look, GameId donor) {
+        public Choice(CharacterKey character, String label) { this(character, label, null, null); }
+
+        CoopSession.Seat seat() { return new CoopSession.Seat(character.persisted(), look, donor); }
+    }
     private final GameId game;
     private final Map<CharacterKey, CompletableFuture<CoopPortrait>> portraits = new HashMap<>();
 
@@ -99,11 +102,10 @@ public final class CoopLobby {
                 ready[seat] = false;
             } else if ((edge & (ACCEPT | START)) != 0) {
                 if (launchable && canStart() && seat == 0 && (edge & START) != 0) {
-                    var cast = new ArrayList<CharacterKey>();
-                    for (int i = 0; i < owners.size(); i++) cast.add(characters.get(selection[i]).character());
-                    var team = new GameplayLaunchTeam(cast.removeFirst(), cast);
-                    result = new CoopSession(game, new CoopLaunch(team,
-                            followFirst ? CoopLaunch.CameraRule.P1 : CoopLaunch.CameraRule.PACE));
+                    var cast = new ArrayList<CoopSession.Seat>();
+                    for (int i = 0; i < owners.size(); i++) cast.add(characters.get(selection[i]).seat());
+                    result = CoopSession.campaign(game, cast,
+                            followFirst ? CoopLaunch.CameraRule.P1 : CoopLaunch.CameraRule.PACE, false);
                     closed = true;
                     return;
                 }

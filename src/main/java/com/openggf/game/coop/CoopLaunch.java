@@ -2,18 +2,16 @@ package com.openggf.game.coop;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
-import com.openggf.game.CharacterKey;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameplayLaunchTeam;
-import com.openggf.game.patch.DelegatingGameModule;
-import com.openggf.game.session.GameplayTeamBootstrap;
-import com.openggf.game.session.WorldSessionPolicyProvider;
+import com.openggf.game.GameId;
 
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Stream;
 
-/** Explicit, ordinary-campaign opt-in. No changes to the saved team or competitive launches. */
+/** Legacy team adapter for capture tools. All launch paths produce a CoopSession. */
 public record CoopLaunch(GameplayLaunchTeam team, CameraRule camera, boolean spareRing) {
     public enum CameraRule { PACE, P1, GROUP }
 
@@ -29,33 +27,18 @@ public record CoopLaunch(GameplayLaunchTeam team, CameraRule camera, boolean spa
         }
     }
 
-    /** Prototype entry point, called only by the stock campaign host. */
-    public static CoopLaunch requested(SonicConfigurationService config) {
+    public static CoopSession requested(GameId game, SonicConfigurationService config) {
         String request = System.getProperty("openggf.coop", "").strip();
         if (request.isEmpty() || config.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)) return null;
-        var players = Arrays.stream(request.split(",", -1))
-                .map(s -> CharacterKey.parsePersisted(s.strip())).toList();
-        var launch = new CoopLaunch(new GameplayLaunchTeam(players.getFirst(), players.subList(1, players.size())),
+        var seats = Arrays.stream(request.split(",", -1)).map(s -> new CoopSession.Seat(s.strip(), null)).toList();
+        return CoopSession.campaign(game, seats,
                 CameraRule.valueOf(System.getProperty("openggf.coop.camera", "pace").toUpperCase(Locale.ROOT)),
                 Boolean.getBoolean("openggf.coop.spareRing"));
-        launch.apply(config);
-        return launch;
-    }
-
-    public void apply(SonicConfigurationService config) {
-        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, team.main().persisted());
-        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
-                String.join(",", team.sidekicks().stream().map(CharacterKey::persisted).toList()));
     }
 
     public GameModule decorate(GameModule module) {
-        GameplayTeamBootstrap.requireExactTeam(module.getPlayableCharacterRegistry(), team);
-        var base = module.getGameService(WorldSessionPolicyProvider.class);
-        var policies = WorldSessionPolicyProvider.compose(base, world -> new CoopWorld(this));
-        return new DelegatingGameModule(module, "engine:shared-screen") {
-            @Override public <T> T getGameService(Class<T> type) {
-                return type == WorldSessionPolicyProvider.class ? type.cast(policies) : super.getGameService(type);
-            }
-        };
+        var seats = Stream.concat(Stream.of(team.main()), team.sidekicks().stream())
+                .map(key -> new CoopSession.Seat(key.persisted(), null)).toList();
+        return CoopSession.campaign(module.getGameId(), seats, camera, spareRing).decorate(module);
     }
 }
