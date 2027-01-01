@@ -1811,8 +1811,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		} catch (RuntimeException | Error failure) {
 			var opened = SessionManager.getCurrentWorldSession();
 			if (opened != previousWorld && com.openggf.game.coop.CoopRoster.from(opened) != null) {
-				try { SessionManager.clear(); }
-				catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
+				appendConfiguredHeadlessCleanupFailure(failure, SessionManager::clear);
 			}
 			throw failure;
 		} finally {
