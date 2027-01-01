@@ -51,7 +51,7 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
     public record WorldSettings(WidescreenAspect aspect, String view, String deadzone, String capacity,
                                 String region, boolean skipIntros, String loadTime, boolean skipModCards) {
         public static final WorldSettings STOCK = new WorldSettings(WidescreenAspect.NATIVE_4_3,
-                "EDGE", "PROPORTIONAL", "AUTO", "NTSC", false, "FAST", true);
+                "EDGE", "PROPORTIONAL", "AUTO", "NTSC", true, "FAST", true);
 
         public WorldSettings {
             Objects.requireNonNull(aspect);
@@ -86,10 +86,23 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
 
     public GameplayRunPolicy rules() {
         return new GameplayRunPolicy(false, false, GameplayRunPolicy.ActCompletion.CONTINUE,
-                allowsLocalControl(), false, GameplayRunPolicy.DeathRestart.STOCK, true, false);
+                allowsLocalControl(), false, GameplayRunPolicy.DeathRestart.STOCK, true, !settings.skipIntros());
     }
 
     public void apply(SonicConfigurationService config) {
+        config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, settings.aspect().name());
+        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, settings.view());
+        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DEADZONE_MODE, settings.deadzone());
+        config.setSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY, settings.capacity());
+        config.setSessionOverride(SonicConfiguration.REGION, settings.region());
+        config.setSessionOverride(SonicConfiguration.S3K_SKIP_INTROS, settings.skipIntros());
+        config.setSessionOverride(SonicConfiguration.LOAD_TIME_SIMULATION, settings.loadTime());
+        config.setSessionOverride(SonicConfiguration.SKIP_MOD_ZONE_TITLE_CARDS, settings.skipModCards());
+        config.setSessionOverride(SonicConfiguration.HEROES_MODE, false);
+        config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, false);
+        // LEVEL_DEBUG_MODE selects a placement implementation. Unbind its entry key to disable both.
+        config.setSessionOverride(SonicConfiguration.DEBUG_MODE_KEY, -1);
+        config.resolveDisplayAspect();
         config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, seats.getFirst().character());
         config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
                 String.join(",", seats.stream().skip(1).map(Seat::character).toList()));
@@ -109,6 +122,9 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
         var policies = WorldSessionPolicyProvider.compose(base, world -> new CoopWorld(this));
         return new DelegatingGameModule(module, "engine:shared-screen") {
             @Override public <T> T getGameService(Class<T> type) {
+                // Keep the observer graph, but give the mutator owner no capabilities or user presets.
+                if (type == com.openggf.mods.mutators.MutatorSupportProfile.class) return null;
+                if (type == CoopSession.class) return type.cast(CoopSession.this);
                 return type == WorldSessionPolicyProvider.class ? type.cast(policies) : super.getGameService(type);
             }
         };

@@ -2,6 +2,11 @@ package com.openggf.game.coop;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.control.CoopLocalInput;
+import com.openggf.configuration.SonicConfigurationService;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+import static com.openggf.configuration.SonicConfiguration.*;
 import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.tests.RomTestUtils;
@@ -40,6 +45,34 @@ class TestCoopSession {
         assertEquals(expected, play(session("{\"appearance\":\"not parsed by the campaign\"}")));
     }
 
+    @Test @RequiresRom(SonicGame.SONIC_2)
+    void theSessionPinsGameplayButKeepsThePlayersPersonalSettings(@TempDir Path root) throws Exception {
+        var stock = session(null);
+        var config = SonicConfigurationService.createStandalone(root);
+        config.setConfigValue(DISPLAY_ASPECT, "SUPER_32_9");
+        config.setConfigValue(WIDESCREEN_DRAW_MODE, "NATIVE");
+        config.setConfigValue(WIDESCREEN_DEADZONE_MODE, "CENTER_SCALED");
+        config.setConfigValue(OBJECT_SLOT_CAPACITY, "EXTENDED");
+        config.setConfigValue(REGION, "PAL");
+        config.setConfigValue(LOAD_TIME_SIMULATION, "REALISTIC");
+        config.setConfigValue(DEBUG_VIEW_ENABLED, true);
+        config.setConfigValue(HEROES_MODE, true);
+        config.setConfigValue(AUDIO_MUSIC_VOLUME, 17);
+        config.saveConfig();
+        var wide = SonicConfigurationService.createStandalone(root);
+        assertEquals(800, wide.getInt(SCREEN_WIDTH_PIXELS));
+        assertEquals(play(stock, SonicConfigurationService.createStandalone(root.resolve("defaults"))), play(stock, wide));
+        stock.apply(wide);
+        assertEquals(320, wide.getInt(SCREEN_WIDTH_PIXELS));
+        assertFalse(wide.getBoolean(DEBUG_VIEW_ENABLED));
+        assertFalse(wide.getBoolean(HEROES_MODE));
+        assertEquals(17, wide.getInt(AUDIO_MUSIC_VOLUME));
+        wide.clearSessionOverrides();
+        wide.resolveDisplayAspect();
+        assertEquals(800, wide.getInt(SCREEN_WIDTH_PIXELS));
+        assertEquals("PAL", wide.getString(REGION));
+    }
+
     private static CoopSession session(String look) {
         return new CoopSession(CoopSession.VERSION, GameId.S2, new CoopSession.Start(0, 1),
                 List.of(new CoopSession.Seat("sonic", null), new CoopSession.Seat("tails", look)),
@@ -49,11 +82,25 @@ class TestCoopSession {
     private record Pass(CoopRoster.Controls controls, int x, int y, int partnerX, int partnerY, int camera, int rings) {}
 
     private List<Pass> play(CoopSession description) throws Exception {
+        return play(description, null);
+    }
+
+    private List<Pass> play(CoopSession description, SonicConfigurationService preferences) throws Exception {
         var team = description.team();
         var settings = new GameplayCaptureSession.Settings(320, team.main().persisted(),
                 team.sidekicks().getFirst().persisted(), "off", null, null, null);
         var passes = new ArrayList<Pass>();
         try (var game = new GameplayCaptureSession(settings)) {
+            var active = GameServices.configuration();
+            if (preferences != null) {
+                for (var key : List.of(DISPLAY_ASPECT, WIDESCREEN_DRAW_MODE, WIDESCREEN_DEADZONE_MODE,
+                        OBJECT_SLOT_CAPACITY, REGION, LOAD_TIME_SIMULATION))
+                    active.setSessionOverride(key, preferences.getString(key));
+                for (var key : List.of(DEBUG_VIEW_ENABLED, HEROES_MODE))
+                    active.setSessionOverride(key, preferences.getBoolean(key));
+                active.resolveDisplayAspect();
+            }
+            description.apply(active);
             game.decorateModule(description::decorate);
             game.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(),
                     description.start().zone(), description.start().act(), settings);

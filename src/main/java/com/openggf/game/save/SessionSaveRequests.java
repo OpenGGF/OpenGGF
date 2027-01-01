@@ -42,7 +42,7 @@ public final class SessionSaveRequests {
     public static void requestCurrentSessionSave(SaveReason reason) {
         var worldSession = SessionManager.getCurrentWorldSession();
         if (worldSession == null || worldSession.getSaveSessionContext() == null
-                || com.openggf.game.coop.CoopRoster.from(worldSession) != null) {
+                || !CampaignSavePolicy.allowsWrites(worldSession)) {
             return;
         }
         try {

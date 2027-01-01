@@ -27,6 +27,8 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
     }
 
     @Override public <T> T getService(Class<T> type) {
+        if (type == com.openggf.game.save.CampaignSavePolicy.class)
+            return type.cast(com.openggf.game.save.CampaignSavePolicy.UNSAVED);
         if (type == com.openggf.game.competition.NativePlayerDeathPass.class) return type.cast(roster.returns());
         return type == CoopRoster.class ? type.cast(roster) : null;
     }
