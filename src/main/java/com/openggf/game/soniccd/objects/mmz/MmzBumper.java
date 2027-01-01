@@ -6,6 +6,7 @@ import com.openggf.game.soniccd.objects.common.CdPoints;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -42,7 +43,7 @@ public final class MmzBumper extends MmzObject implements TouchResponseProvider,
     private int steps;               // obj.var_2e
     private int velocity;            // obj.var_2a (long)
     private int prizes;              // obj.var_34
-    private boolean touched;         // obj.collide_status
+    private final PlayerControlOwners touches = new PlayerControlOwners();
     private int mapFrame;
     private int flip;
     private int colType;
@@ -108,8 +109,7 @@ public final class MmzBumper extends MmzObject implements TouchResponseProvider,
                 velocity = -velocity;
             }
         }
-        if (touched) {
-            touched = false;                                               // clr.b obj.collide_status
+        if (!touches.isEmpty()) {
             if (prizes != 0) {
                 prizes--;
                 var game = services().gameState();
@@ -118,7 +118,7 @@ public final class MmzBumper extends MmzObject implements TouchResponseProvider,
                 if (objects != null) objects.addDynamicObject(new CdPoints(new ObjectSpawn(x, y, 0x1C, 0x80, 0, false, 0)));
             }
             if (renderFlagOnScreen()) services().playMusic(BUMP_COMMAND);  // tst.b obj.sprite_flags; bpl .NoSound
-            if (player instanceof AbstractPlayableSprite sprite) throwPlayer(sprite);
+            launchTouchingPlayers(touches, player, this::throwPlayer);
             if (animator == null) animator = mmzAnimator("bumperAnimations", 0);
             if (animator != null) animator.anim = 1;                       // move.b #1,obj.anim_id
         }
@@ -147,7 +147,7 @@ public final class MmzBumper extends MmzObject implements TouchResponseProvider,
 
     @Override
     public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frameCounter) {
-        touched = true;                                                    // loc_206C76 (r8/player_object_collide.asm:407-409): addq.b #1,collide_status
+        if (player instanceof AbstractPlayableSprite sprite) touches.add(sprite);
     }
 
     @Override public int getCollisionFlags() { return colType; }

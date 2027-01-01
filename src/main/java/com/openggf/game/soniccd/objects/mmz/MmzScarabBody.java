@@ -304,7 +304,8 @@ public final class MmzScarabBody extends MmzBadnik implements TouchResponseListe
         int side = (sprite.getCentreX() - x) < 0 ? 0xFF : 0;         // smi.b d0
         if ((side ^ dir) == 0) {                                     // eor.b d0,d1; beq sub_2069E8
             enemy(sprite, frameCounter);
-        } else {
+        } else if (canStartLeadScript(sprite)) {
+            // The grip moves the lead and owns the stage's single revolve-hold bit.
             collideStatus = (collideStatus + 1) & 0xFF;              // loc_206C76: addq.b #1,oColStatus(a1)
         }
     }

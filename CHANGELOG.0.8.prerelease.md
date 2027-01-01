@@ -13,6 +13,11 @@ under the matching area heading; see the
   onto a spinning disc or launcher from a distance either. Thanks to Jayden
   for reporting this!
 
+- In **Sonic 1** and **Sonic CD**, a computer-controlled partner getting hit
+  no longer costs you your rings. In **Sonic CD**, bumpers and breakable walls
+  now throw or slow the player who touched them, and a partner can’t get Sonic
+  grabbed by a Scarab from across the screen. Thanks to Jayden for reporting this!
+
 - The SEGA logo in **Sonic 3 & Knuckles** no longer flashes before it fades in,
   and its white background now darkens smoothly. Thanks to Raiscan for
   reporting this!

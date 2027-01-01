@@ -11,8 +11,10 @@ import com.openggf.game.rules.GameRules;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.rewind.RewindSnapshotDiff;
 import com.openggf.game.rewind.snapshot.RingSnapshot;
+import com.openggf.game.sonic1.objects.badniks.Sonic1YadrinBadnikInstance;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.IczHarmfulIceObjectInstance;
+import com.openggf.game.soniccd.zones.wwz.WwzPlayerProfile;
 import com.openggf.graphics.*;
 import com.openggf.level.LevelManager;
 import com.openggf.level.Pattern;
@@ -22,12 +24,16 @@ import com.openggf.level.render.SpritePresentationRenderer;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.NativeCompetitionRuntimeFixture;
+import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.Sonic;
+import com.openggf.sprites.playable.Tails;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -317,6 +323,44 @@ class TestRingNativeSlotDispatch {
         assertEquals((80 << 8) + 0x30 + 0x30, late.getXSubpixelForTest());
         assertEquals((64 << 8) + 0x30 + 0x30, late.getYSubpixelForTest());
         assertEquals(0x48, late.getYVelForTest(), "only the later ring has started bouncing");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cpu", "lead", "manual", "recording", "race"})
+    void yadrinSpillsTheSharedRingsOnlyForPlayerHitsOrLegacyRuns(String mode) {
+        player.removeShield();
+        player.setRingCount(3);
+        var tails = new Tails("tails", (short) 100, (short) 64);
+        tails.setCpuControlled(true);
+        services.withSidekicks(List.of(tails));
+        if (mode.equals("manual")) {
+            var cpu = new SidekickCpuController(tails, player);
+            cpu.update(0);
+            cpu.setController2Input(AbstractPlayableSprite.INPUT_RIGHT, AbstractPlayableSprite.INPUT_RIGHT);
+            cpu.update(1);
+            assertTrue(cpu.isUnderManualControl());
+        } else if (mode.equals("recording")) {
+            services.withWorldSession(services.worldSession());
+            com.openggf.game.session.GameplayRunRouting.beginUserRecording(services.worldSession());
+        } else if (mode.equals("race")) {
+            services.withRunPolicy(com.openggf.game.session.GameplayRunPolicy.competition());
+        }
+        var yadrin = new Sonic1YadrinBadnikInstance(new ObjectSpawn(128, 64, 0x50, 0, 0, false, 0));
+        yadrin.setServices(services);
+        var victim = mode.equals("lead") ? player : tails;
+        yadrin.onTouchResponse(victim, new TouchResponseResult(0x0C, 20, 16, TouchCategory.SPECIAL), 100);
+        assertTrue(victim.isHurt());
+        assertEquals(mode.equals("cpu") ? 3 : 0, player.getRingCount());
+        assertEquals(mode.equals("cpu") ? 0 : 3, objects.activeObjectsOfType(LostRingObjectInstance.class).size());
+    }
+
+    @Test void wackyWorkbenchHurtsARinglessPartnerEvenDuringRecovery() {
+        var tails = new Tails("tails", (short) 100, (short) 64);
+        tails.setCpuControlled(true);
+        tails.setInvulnerableFrames(10);
+        WwzPlayerProfile.hurtPlayer(tails, 128);
+        assertTrue(tails.isHurt());
+        assertFalse(tails.getDead());
     }
 
     @Test void simultaneousIceTouchesSelectPlayerTwoAtDispatchEvenAfterRecreation() {

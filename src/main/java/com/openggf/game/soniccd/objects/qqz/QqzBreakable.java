@@ -21,7 +21,7 @@ import com.openggf.level.objects.TouchResponseResult;
  */
 abstract class QqzBreakable extends QqzObject implements ReevaluatingSolidObject, TouchResponseListener {
     /** Set by the touch response: {@code oColStatus} of the wall (cleared with the hit). */
-    private boolean hit;
+    private PlayableEntity breaker;
     /** oVar2A and oVar2E: the piece's velocity as 16.16 values. */
     protected int pieceXVelocity;
     protected int pieceYVelocity;
@@ -37,21 +37,22 @@ abstract class QqzBreakable extends QqzObject implements ReevaluatingSolidObject
     @Override
     public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frameCounter) {
         // loc_20726E: cmpi.b #2,obj.anim_id(a0); bne; addq.b #1,obj.collide_status(a1).
-        if (colType != 0 && player.getAnimationId() == com.openggf.game.soniccd.player.CdAnimationIds.resolve(player, com.openggf.game.CanonicalAnimation.ROLL)) hit = true;
+        if (colType != 0 && player.getAnimationId() == com.openggf.game.soniccd.player.CdAnimationIds.resolve(player, com.openggf.game.CanonicalAnimation.ROLL)) {
+            if (breaker == null) breaker = player;
+        }
     }
 
-    /** {@code tst.b obj.collide_status(a0)}. */
-    protected final boolean wasHit() {
-        return hit;
-    }
-
-    protected final void clearHit() {
-        hit = false;
+    /** The first rolling contact breaks the wall. Keep that player until the wall's turn. */
+    protected final PlayableEntity takeBreaker(PlayableEntity lead) {
+        if (breaker == null) return null;
+        PlayableEntity player = legacyPartnerTouches() ? lead : breaker;
+        breaker = null;
+        return player;
     }
 
     /** {@code jsr SolidObject; beq.s; jsr GetOffObject}: a top or bottom contact releases the player. */
     protected final void solidThenGetOff(PlayableEntity player) {
-        if (solidObject(Entry.SOLID) && player != null) {
+        if (legacyPartnerTouches() ? solidObject(Entry.SOLID) : solidObjectFor(Entry.SOLID, player)) {
             ObjectManagerInternalAccess.releaseFromReevaluatingSolid(services().objectManager(), player, this);
         }
     }

@@ -26,9 +26,7 @@ final class TtzBossTouch {
         if (CdTimeTravel.starsActive(source.objectServices().gameModule())
                 || player.getInvincibleFrames() > 0 || player.getInvulnerableFrames() > 0 || player.getDead()
                 || player.isSuperSonic()) return;
-        boolean hadRings = player.getRingCount() > 0;
-        if (hadRings && !player.hasShield()) source.objectServices().spawnLostRings(player, frameCounter);
-        player.applyHurtOrDeath(source.getX(), false, hadRings);
+        source.hurtPlayer(player, frameCounter);
     }
 
     /**

@@ -4,6 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.mutators.PlayableAudioEvents;
+import com.openggf.game.soniccd.objects.ccz.CczBumperPlatform;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -101,6 +102,33 @@ public class TestSolidObjectManager {
     public void tearDown() {
         SessionManager.clear();
         GameModuleRegistry.reset();
+    }
+
+    @Test
+    void bumperPlatformLaunchesEachToucherOnItsNextTurn() {
+        var sonic = new Sonic("sonic", (short) 0, (short) 0);
+        var tails = new Tails("tails", (short) 0, (short) 0);
+        tails.setCpuControlled(true);
+        var platform = new CczBumperPlatform(new ObjectSpawn(120, 100, 0, 0, 0, false, 0));
+        platform.setServices(new TestObjectServices().withGameModule(new SonicCdGameModule()));
+        platform.update(0, sonic);
+        var touch = new TouchResponseResult(0x27, 32, 16, TouchCategory.SPECIAL);
+        tails.setCentreX((short) 120);
+        tails.setCentreY((short) 86);
+        sonic.setYSpeed((short) 123);
+        platform.onTouchResponse(tails, touch, 1);
+        platform.update(1, sonic);
+        assertEquals(123, sonic.getYSpeed());
+        assertEquals(-0x700, tails.getYSpeed());
+
+        sonic.setCentreX((short) 120);
+        sonic.setCentreY((short) 110);
+        tails.setYSpeed((short) 0);
+        platform.onTouchResponse(sonic, touch, 2);
+        platform.onTouchResponse(tails, touch, 2);
+        platform.update(2, sonic);
+        assertEquals(0x700, sonic.getYSpeed());
+        assertEquals(-0x700, tails.getYSpeed());
     }
 
     @Test
