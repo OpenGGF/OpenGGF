@@ -31,6 +31,12 @@ under the matching area heading; see the
   music now use the original Sonic 3 handclaps. Thanks to Wafi for spotting this!
 - In **Sonic 3 & Knuckles**, music and palette changes during the
   Angel Island intro are less likely to hitch when console output is slow.
+- In **Sonic 3 & Knuckles**, the Act 1 sign starts spinning on time. The
+  base of the IceCap boss breaks into three pieces when the ship escapes.
+- **Knuckles** now faces EggRobo in Marble Garden, IceCap, the first
+  Launch Base fight and Mushroom Hill. The Launch Base turret rises
+  in front of the ramp. The Hydrocity boss gets its black outline back.
+  Flying Battery keeps Robotnik’s surprise appearance from the original game.
 - In **Boss Rush**, you now keep the moves of the game you're standing in until
   you cross the bar. Sonic no longer gets the **Spin Dash** early on the way out
   of Sonic 1, and Tails can keep flying right up to the edge of Sonic 3. Go back

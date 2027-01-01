@@ -1,5 +1,25 @@
 # S3K Hydrocity Act 2 coverage matrix
 
+## Boss outline
+
+The camera trigger for both routes clears `Normal_palette+$1E` before
+loading the ship palette (sonic3k.asm:140850-140864). This is a single
+write to normal line 0, colour 15. The damage flash and its recovery
+only need the following line. There is no extra colour restore on escape.
+`TestS3kEndBossCameraGateRewind.hczBlacksOnlyTheNormalOutlineAtTheCameraGate`
+checks the frame before entry, the near edge of the arena and the next
+update. It also checks the neighbouring colour and underwater line.
+
+On the Knuckles Super Emerald recording, `hcz_7` rows 7100–7249 had
+7,580 differences in the 16×16 pixels around the pilot. Every difference
+was black in BizHawk and dark grey in OpenGGF. The corrected capture
+matches in all 150 of those boxes and all 150 wider 80×20 cockpit crops.
+This comparison excludes HUD totals, scenery and other actors away from
+the cockpit. Angel Island's `aiz_5` rows 2238–2387 matched before and
+after in the same check.
+
+## Recorded route
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 The capsule button must retain its slot relative to the results object. On
 the control-release pass, a still-standing player can be pushed by the later

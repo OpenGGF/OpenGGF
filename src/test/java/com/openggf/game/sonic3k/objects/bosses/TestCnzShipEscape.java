@@ -9,14 +9,20 @@ import com.openggf.game.LevelGamestate;
 import com.openggf.game.LevelState;
 import com.openggf.game.rewind.RewindRegistry;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.objects.CnzEggCapsuleInstance;
 import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.sprites.playable.Knuckles;
+import com.openggf.tests.OwnedMocks;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
@@ -26,14 +32,18 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @RequiresRom(SonicGame.SONIC_3K)
 class TestCnzShipEscape {
+    private final OwnedMocks mocks = new OwnedMocks();
+    private final ObjectRenderManager art = mocks.mock(ObjectRenderManager.class);
     private final Camera camera = new Camera(SonicConfigurationService.createStandalone());
     private final TestObjectServices services = new TestObjectServices() {
         private final LevelState timer = new LevelGamestate();
         @Override public LevelState levelGamestate() { return timer; }
+        @Override public ObjectRenderManager renderManager() { return art; }
     };
     private final RewindRegistry rewind = new RewindRegistry();
     private ObjectManager objects;
@@ -42,7 +52,7 @@ class TestCnzShipEscape {
     @BeforeEach
     void setup() {
         services.withGameModule(new Sonic3kGameModule()).withGameState(new GameStateManager())
-                .withCamera(camera).withAudioManager(mock(AudioManager.class));
+                .withCamera(camera).withAudioManager(mocks.mock(AudioManager.class));
         objects = new ObjectManager(List.of(), new Sonic3kObjectRegistry(), 0, null, null, null, camera, services);
         services.withDirectObjectManager(objects);
         objects.enableExecThenLoadPlacement();
@@ -58,6 +68,28 @@ class TestCnzShipEscape {
     @AfterEach
     void clearBounds() {
         AbstractObjectInstance.resetCameraBoundsForTests();
+        mocks.close();
+    }
+
+    @Test
+    void admittedShipUsesTheCurrentLeaderEvenWhenKnucklesWouldNormallyBypassIt() {
+        // Exercise the ship itself. Knuckles' regular route takes the teleporter.
+        camera.setFocusedSprite(new Knuckles("knuckles", (short) 0, (short) 0));
+        var eggRobo = mocks.mock(PatternSpriteRenderer.class);
+        when(art.getRenderer(Sonic3kObjectArtKeys.EGG_ROBO_HEAD)).thenReturn(eggRobo);
+        when(eggRobo.isReady()).thenReturn(true);
+        var ship = lastHit(0x282, 6);
+        var head = objects.activeObjectsOfType(CnzEndBossRobotnikHeadChild.class).getFirst();
+        head.appendRenderCommands(List.of());
+        verify(eggRobo).drawFrameIndex(0, ship.getCentreX(), ship.getCentreY() - 0x1C,
+                ship.isFacingRight(), false);
+        var queue = services.kosinskiModuleQueue();
+        assertEquals(Sonic3kConstants.ART_KOSM_EGG_ROBO_HEAD_ADDR, queue.queuedArchives().getFirst().archiveAddress());
+        step();
+        head.appendRenderCommands(List.of());
+        verify(eggRobo).drawFrameIndex(3, ship.getCentreX(), ship.getCentreY() - 0x1C,
+                ship.isFacingRight(), false);
+        assertEquals(1, queue.queuedArchiveCount());
     }
 
     @Test
