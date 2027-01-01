@@ -21,7 +21,7 @@ final class RewindReleaseRetryCoordinator {
             consumed = Objects.requireNonNull(liveRewindManager, "liveRewindManager")
                     .retryPendingRelease();
         }
-        if (consumed) Objects.requireNonNull(inputHandler, "inputHandler").update();
+        if (consumed) com.openggf.control.InputHandlerInternalAccess.finishRewindPass(inputHandler);
         return consumed;
     }
 }

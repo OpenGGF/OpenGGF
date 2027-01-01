@@ -182,8 +182,17 @@ public final class CoopLocalInput {
         }).orElseThrow());
     }
 
+    // Rewind consumes host passes, but the controls used while seeking must
+    // not create presses on release. Preserve the pass number and seat order.
+    private CoopInputFrame resume;
+
+    void afterRewind() {
+        resume = roster.controls().held();
+    }
+
     private LogicalInputSnapshot accept(CoopInputFrame row) {
-        previous = current;
+        previous = resume == null ? current : resume;
+        resume = null;
         current = row;
         pass++;
         return LogicalInputSnapshot.ofPlayers(roster.bodyInput(0, row, previous), roster.bodyInput(1, row, previous));

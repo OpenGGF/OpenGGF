@@ -1299,7 +1299,7 @@ public class GameLoop {
                 && runPolicy().liveRewind()
                 && liveRewindManager.handleRealtimeRewindInput(
                         currentGameMode, rewindBlocked, inputHandler)) {
-            inputHandler.update();
+            com.openggf.control.InputHandlerInternalAccess.finishRewindPass(inputHandler);
             return true;
         }
         return false;

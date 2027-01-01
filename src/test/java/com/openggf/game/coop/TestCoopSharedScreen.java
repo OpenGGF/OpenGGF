@@ -75,7 +75,9 @@ class TestCoopSharedScreen {
             session.holdLiveRewind(false);
             assertEquals(resume, roster.controls());
             assertTrue(roster.returning(primary));
-            for (int i = 0; i < 59; i++) step(session, new CoopInputFrame(0, 8, 0, 0));
+            step(session, new CoopInputFrame(0, 8, 0, 0));
+            assertEquals(resume.held(), roster.controls().previous(), "Discard the buttons used during rewind");
+            for (int i = 1; i < 59; i++) step(session, new CoopInputFrame(0, 8, 0, 0));
             assertEquals(expected, positions(roster));
 
             for (int i = 0; i < 205 && !p2.isHurt(); i++) step(session, new CoopInputFrame(0, 8, 0, 0));
