@@ -716,6 +716,10 @@ final class HostedRunController {
         }
     }
 
+    boolean hasPendingRequest() {
+        return host != null && (retryRequested || leaveReason != null);
+    }
+
     boolean consumeRetry() {
         boolean requested = retryRequested;
         retryRequested = false;

@@ -38,12 +38,14 @@ final class CrackersExtra implements AutoCloseable {
     private CrackersConsole console;
     private Path selected;
     private boolean waitForRelease;
+    private int viewportWidth;
     private int texture;
     private final Image display = new Image(WIDTH, HEIGHT, new byte[WIDTH * HEIGHT * 4]);
 
     CrackersExtra(SonicConfigurationService config, PlatformHost.CartridgeFiles files, InputHandler input,
-                  Path previous) {
+                  Path previous, int viewportWidth) {
         this.config = config;
+        this.viewportWidth = viewportWidth;
         this.files = files;
         selected = previous;
         expansion = DisplayColorExpansion.parse(config.getString(DISPLAY_COLOR_EXPANSION));
@@ -68,7 +70,7 @@ final class CrackersExtra implements AutoCloseable {
         return new MenuDetailsScreen(new Content(UiMessages.text("menu.crackers.title"),
                 UiMessages.text("menu.crackers.intro"), UiMessages.text("menu.crackers.how"), Tone.INFO,
                 List.of(new Section(UiMessages.text("menu.crackers.controls"), rows, false)),
-                "", actions, UiMessages.text("menu.crackers.formats")));
+                "", actions, UiMessages.text("menu.crackers.formats")), viewportWidth);
     }
 
     private static void control(List<Row> rows, InputHandler input, ButtonPrompts.Button button, String action) {
@@ -154,10 +156,11 @@ final class CrackersExtra implements AutoCloseable {
         details = new MenuDetailsScreen(new Content(UiMessages.text("menu.crackers.title"),
                 UiMessages.text("menu.crackers.failure"), UiMessages.text("menu.crackers.retry"), Tone.ERROR,
                 List.of(new Section("", List.of(reason), false)), "",
-                List.of(new Action(UiMessages.text("menu.crackers.choose"), this::browse, true)), ""));
+                List.of(new Action(UiMessages.text("menu.crackers.choose"), this::browse, true)), ""), viewportWidth);
     }
 
     void drawMenu(PixelFont font, int width, InputHandler input) {
+        viewportWidth = width;
         if (loading != null) {
             MenuChrome.page(font, width, UiMessages.text("menu.crackers.title"), "",
                     UiMessages.text("menu.rom.checking_rom"));

@@ -193,6 +193,13 @@ final class Sonic2SpecialStageTerrainPass {
             Throwable failure = restore(null);
             throwFailure(failure);
         }
+        // Both backdrop submissions come here. Once all owners are ready, there
+        // is no GL setup to isolate. Keep the normal pattern-binding invalidation.
+        if (backdropShader != null && backdropQuadOwned && background.isInitialized()
+                && projected != null && projected.isPublished()) {
+            PatternRenderCommand.resetFrameState();
+            return;
+        }
         GlState prior = GlState.capture(graphics);
         Throwable failure = null;
         try {

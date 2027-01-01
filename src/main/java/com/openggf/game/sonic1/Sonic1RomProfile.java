@@ -212,6 +212,7 @@ public final class Sonic1RomProfile {
             case 0x1751A -> 0x16D6E; // Map_Cat
             case 0x178A4 -> 0x170F8; // Map_Lamp
             case 0x179F4 -> 0x17248; // Map_Bonus
+            case 0x17A8E -> 0x172E2; // Map_Cred
             case 0x18468 -> 0x17CBC; // Ani_Eggman
             case 0x184B8 -> 0x17D0C; // Map_Eggman
             case 0x18580 -> 0x17DD4; // Map_BossItems

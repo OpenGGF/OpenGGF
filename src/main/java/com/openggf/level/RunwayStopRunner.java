@@ -37,7 +37,8 @@ final class RunwayStopRunner implements AutoCloseable {
     private final int top;
     private final PlayablePuppet puppet;
     private final GraphicsManager graphics;
-    private final PlayerSpriteRenderer heldBody, heldTail;
+    private final PlayerSpriteRenderer heldTail;
+    private PlayerSpriteRenderer heldBody;
     private ObjectVisualGraphicsAccess.ArtBank art;
     private PlayerSpriteRenderer body, tail, barrier;
     private PowerUpObject shield;
@@ -100,7 +101,7 @@ final class RunwayStopRunner implements AutoCloseable {
             puppet.enableSolidContacts(level.objectManager, level.touchResponseTable, player, mount);
             // Initial placement probes terrain without inventing a grounded
             // flag. Resolve attachment before the first controller edge.
-            tick(0);
+            tick(0, heldBody);
             puppet.enterFrom(player, startFloor, clearance);
             pose = puppet.sample();
         } catch (RuntimeException | Error failure) {
@@ -164,7 +165,13 @@ final class RunwayStopRunner implements AutoCloseable {
     boolean grounded() { return pose.onGround(); }
     LevelRunway.Strip terrain() { return terrain; }
 
-    void tick(int mask) {
+    void tick(int mask, PlayerSpriteRenderer currentBody) {
+        // Some forms replace the mapping sheet as well as the animation scripts.
+        // Keep this pose and its private art bank on the same form until the next tick.
+        if (heldBody != currentBody) {
+            releaseArt();
+            heldBody = currentBody;
+        }
         puppet.tick((mask & INPUT_LEFT) != 0, (mask & INPUT_RIGHT) != 0,
                 (mask & INPUT_DOWN) != 0, (mask & INPUT_JUMP) != 0, frame++);
         pose = puppet.sample();

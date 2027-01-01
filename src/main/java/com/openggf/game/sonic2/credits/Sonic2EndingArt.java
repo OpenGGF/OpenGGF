@@ -5,8 +5,7 @@ import static com.openggf.game.sonic2.Sonic2RomAddresses.address;
 import com.openggf.data.Rom;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
-import com.openggf.game.PlayerCharacter;
-import com.openggf.game.sonic2.Sonic2LevelEventManager;
+import com.openggf.game.sonic2.Sonic2CharacterPresentation;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlasRange;
@@ -108,45 +107,18 @@ public class Sonic2EndingArt {
     // ========================================================================
 
     /**
-     * Determines the ending routine based on emerald count and player mode.
-     * <p>
-     * ROM reference: EndingSequence (s2.asm ~line 13030):
-     * <pre>
-     *   cmpi.w  #7,(Emerald_count).w
-     *   bne.s   +
-     *   cmpi.b  #2,(Player_mode).w   ; Tails alone?
-     *   beq.s   +
-     *   moveq   #2,d0                ; Super Sonic ending
-     *   ...
-     *   cmpi.b  #2,(Player_mode).w
-     *   bne.s   +
-     *   moveq   #4,d0                ; Tails ending
-     * </pre>
-     *
-     * @return the ending routine to use
+     * EndingSequence (s2.asm:13028-13051) selects Tails before checking the
+     * Super flag. Heroes mode uses the same on-screen leader as the Tornado.
      */
     public static EndingRoutine determineEndingRoutine() {
         GameStateManager gs = GameServices.gameStateOrNull();
         if (gs == null) {
             return EndingRoutine.SONIC;
         }
-
-        // Query actual PlayerCharacter from level event manager (matches ROM's Player_mode check)
-        boolean tailsAlone = false;
-        Sonic2LevelEventManager lem = GameServices.hasRuntime()
-                ? (Sonic2LevelEventManager) GameServices.module().getLevelEventProvider()
-                : null;
-        if (lem != null) {
-            tailsAlone = (lem.getPlayerCharacter() == PlayerCharacter.TAILS_ALONE);
-        }
-
-        if (gs.hasAllEmeralds() && !tailsAlone) {
-            return EndingRoutine.SUPER_SONIC;
-        }
-        if (tailsAlone) {
+        if (Sonic2CharacterPresentation.tailsLeads(GameServices.spritesOrNull(), GameServices.configuration())) {
             return EndingRoutine.TAILS;
         }
-        return EndingRoutine.SONIC;
+        return gs.hasAllEmeralds() ? EndingRoutine.SUPER_SONIC : EndingRoutine.SONIC;
     }
 
     // ========================================================================

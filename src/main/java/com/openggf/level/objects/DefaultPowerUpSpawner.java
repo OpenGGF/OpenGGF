@@ -8,6 +8,7 @@ import com.openggf.game.PlayableEntity;
 import com.openggf.game.PowerUpObject;
 import com.openggf.game.PowerUpSpawner;
 import com.openggf.game.ShieldType;
+import com.openggf.game.competition.NativeCompetitionRoster;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.PowerUpRules;
 import com.openggf.level.WaterSystem;
@@ -75,6 +76,9 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
     public InstaShieldHandle createInstaShield(PlayableEntity player) {
         if (!(player instanceof AbstractPlayableSprite aps)) {
             LOGGER.warning("createInstaShield called with non-AbstractPlayableSprite");
+            return null;
+        }
+        if (borrowingIsSetAsideForTwoPlayers()) {
             return null;
         }
         Function<AbstractPlayableSprite, AbstractObjectInstance> factory = instaShieldFactory();
@@ -273,6 +277,17 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
         }
         GameModule module = gameModule();
         return module != null ? module.getInstaShieldFactory() : null;
+    }
+
+    /**
+     * Sonic 2's two-player acts use the cartridge's own Sonic. His rules can still be the
+     * borrowed ones while the act is being built, so the donor's persistent attack object
+     * would take the fixed slot that belongs to his shield.
+     */
+    private boolean borrowingIsSetAsideForTwoPlayers() {
+        CrossGameFeatureProvider donor = CrossGameFeatureInternalAccess.instaShieldSource(crossGameFeatures());
+        return donor != null && donor.getDonorInstaShieldFactory() != null
+                && NativeCompetitionRoster.from(objectServices().worldSession()) != null;
     }
 
     private CrossGameFeatureProvider crossGameFeatures() {

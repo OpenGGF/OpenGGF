@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 4,
+  "profile": "portable",
+  "driver": "s3k",
+  "package": {
+    "id": "loose",
+    "name": "Everything Comes Loose",
+    "version": "1.1.0",
+    "authors": [
+      "OpenGGF contributors"
+    ],
+    "license": "MIT",
+    "rights": {
+      "composition": null,
+      "notes": null
+    }
+  },
+  "generator": {
+    "tool": "OpenSMPSDeck",
+    "version": "0.1.0-SNAPSHOT",
+    "openggfAudio": "f3175b2225ad3b15be40d9075a7bb6a4dbeae4ca"
+  },
+  "provenance": {
+    "containsRomDerivedData": false,
+    "containsRetailSongData": false,
+    "derivedFromRetailSong": null,
+    "warnings": []
+  },
+  "requires": {
+    "stockAssets": true,
+    "games": [
+      "s3k"
+    ]
+  },
+  "driverOptions": {},
+  "bank": {
+    "form": "embedded",
+    "path": "track.bin",
+    "sha256": "502f8a0888ab236bb2186dfef6eac6201927e6c32edf55dad41825d250711ee1",
+    "assembledSha256": "2285c8f58328e4b819082aa03811ea2008f4c5b36b418bd8eae7c6b80d19d7e7",
+    "base": 0,
+    "headerOffset": 0,
+    "localVoiceCount": 5,
+    "previewFrames": 1787,
+    "relocations": [
+      0,
+      6,
+      10,
+      14,
+      18,
+      22,
+      26,
+      30,
+      105,
+      108,
+      111,
+      120,
+      145,
+      148,
+      151,
+      154,
+      157,
+      223,
+      320,
+      323,
+      326,
+      351,
+      354,
+      595,
+      606,
+      635,
+      652,
+      688,
+      814,
+      843,
+      916,
+      925,
+      932,
+      943,
+      950,
+      959,
+      962,
+      965,
+      1007,
+      1026,
+      1029,
+      1038,
+      1041,
+      1044,
+      1047,
+      1123,
+      1132,
+      1157,
+      1164,
+      1173,
+      1176,
+      1228,
+      1235,
+      1240,
+      1245,
+      1254,
+      1257,
+      1260,
+      1265,
+      1363,
+      1366,
+      1383,
+      1400,
+      1423,
+      1442,
+      1496,
+      1501
+    ],
+    "relocationsComplete": true,
+    "fills": [
+      {
+        "offset": 1523,
+        "length": 25,
+        "asset": "fm/0"
+      },
+      {
+        "offset": 1548,
+        "length": 25,
+        "asset": "fm/1"
+      },
+      {
+        "offset": 1573,
+        "length": 25,
+        "asset": "fm/2"
+      },
+      {
+        "offset": 1598,
+        "length": 25,
+        "asset": "fm/3"
+      },
+      {
+        "offset": 1623,
+        "length": 25,
+        "asset": "fm/4"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "key": "fm/0",
+      "kind": "FM_VOICE",
+      "id": "slap",
+      "name": "Slap",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 2,
+        "sha256": "a1c652a7fe7c0df6cd91c7446139c39125ba68cf05475c08e7dae4c4bba41710"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/1",
+      "kind": "FM_VOICE",
+      "id": "lead",
+      "name": "Lead",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 32,
+        "sha256": "ac7fa6d3eeda2e051cd5961457d9216f4803f44eec770806e69bc9c6a54e55d2"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/2",
+      "kind": "FM_VOICE",
+      "id": "brass",
+      "name": "Brass",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 6,
+        "sha256": "95100fe50e19c7f7aab0e725e16263580f4c5821ab4092f70c8f4102d2416f07"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/3",
+      "kind": "FM_VOICE",
+      "id": "brass2",
+      "name": "Brass2",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 17,
+        "sha256": "922d9c9975667b34c45680e769505106093f4cf463aaa948b508abb6b1609ce6"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/4",
+      "kind": "FM_VOICE",
+      "id": "xylo",
+      "name": "Xylo",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 22,
+        "sha256": "90a5f9551078279f96ab9870d4d7cbcaf6eae951ecc1ffc04ca0ad99f19b5964"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/0",
+      "kind": "DAC_SAMPLE",
+      "id": "c",
+      "name": "Click",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 156,
+        "sha256": "9c9ceb8a9bd41aad4906e8fede194a3e27aecdaa25c7be4cf7b24724fc5df810"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/1",
+      "kind": "DAC_SAMPLE",
+      "id": "f",
+      "name": "Floor tom",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 133,
+        "sha256": "36ba4d06e230036234e6b377d2ba01cdefe8f9f4c92348fc80e45564a396e388"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/2",
+      "kind": "DAC_SAMPLE",
+      "id": "h",
+      "name": "High tom",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 130,
+        "sha256": "36ba4d06e230036234e6b377d2ba01cdefe8f9f4c92348fc80e45564a396e388"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/3",
+      "kind": "DAC_SAMPLE",
+      "id": "k",
+      "name": "Low kick",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 134,
+        "sha256": "0565c02299dba433faeb87d72c0814c002f792d28314a44684abb91287122160"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/4",
+      "kind": "DAC_SAMPLE",
+      "id": "l",
+      "name": "Low tom",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 132,
+        "sha256": "36ba4d06e230036234e6b377d2ba01cdefe8f9f4c92348fc80e45564a396e388"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/5",
+      "kind": "DAC_SAMPLE",
+      "id": "s",
+      "name": "Muffled snare",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 135,
+        "sha256": "c0be4054940bd1b243734844f8e536666921c05d3658753e6591a5014048566d"
+      },
+      "transforms": []
+    }
+  ],
+  "envelopeBindings": [],
+  "dacBindings": [
+    {
+      "note": 129,
+      "asset": "dac/0",
+      "rate": 10
+    },
+    {
+      "note": 130,
+      "asset": "dac/1",
+      "rate": 32
+    },
+    {
+      "note": 131,
+      "asset": "dac/2",
+      "rate": 14
+    },
+    {
+      "note": 132,
+      "asset": "dac/3",
+      "rate": 4
+    },
+    {
+      "note": 133,
+      "asset": "dac/4",
+      "rate": 26
+    },
+    {
+      "note": 134,
+      "asset": "dac/5",
+      "rate": 4
+    }
+  ],
+  "globalVoices": null,
+  "source": {
+    "path": "source.smps.json",
+    "sha256": "28b3254a9b4007e508816ad571121b9967a92bad8a28bbf0cf93c71aab04b71c",
+    "redacted": true
+  }
+}

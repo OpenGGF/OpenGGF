@@ -1,9 +1,6 @@
 package com.openggf.android;
 
-import android.content.BroadcastReceiver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioManager;
@@ -18,24 +15,18 @@ import com.openggf.platform.PcmDevice;
 final class AudioTrackDevice implements PcmDevice {
     private static final int SAMPLE_RATE = 48_000;
     private static final int FRAME_BYTES = Short.BYTES * 2;
-    private final Context context;
     private final AudioManager manager;
     private final Handler mainHandler;
     static final AudioAttributes ATTRIBUTES = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_GAME)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
     private final AudioRouting.OnRoutingChangedListener routeListener = this::routingChanged;
-    private final BroadcastReceiver noisyReceiver = new BroadcastReceiver() {
-        @Override public void onReceive(Context context, Intent intent) {
-            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) pauseForNoisyRoute();
-        }
-    };
     private final AndroidAudioFocus focus;
     private final Runnable interrupt = this::interruptPlayback;
     private AudioTrack track;
     private StreamBuffering buffering;
     private boolean routeChanged;
-    private boolean receiverRegistered;
+    private boolean open;
     private boolean paused;
     private long retiredFrames;
     private long written;
@@ -50,20 +41,13 @@ final class AudioTrackDevice implements PcmDevice {
 
     AudioTrackDevice(Context context, Handler mainHandler, AndroidAudioFocus focus) {
         this.focus = focus;
-        this.context = context;
         manager = context.getSystemService(AudioManager.class);
         this.mainHandler = mainHandler;
     }
 
     @Override public synchronized int initialize() {
         openTrack();
-        var filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
-        if (Build.VERSION.SDK_INT >= 33) {
-            context.registerReceiver(noisyReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            context.registerReceiver(noisyReceiver, filter);
-        }
-        receiverRegistered = true;
+        open = true;
         focus.start(interrupt);
         return SAMPLE_RATE;
     }
@@ -115,14 +99,8 @@ final class AudioTrackDevice implements PcmDevice {
         track = null;
     }
 
-    private synchronized void pauseForNoisyRoute() {
-        if (!receiverRegistered) return;
-        focus.abandon();
-        interruptPlayback();
-    }
-
     private synchronized void interruptPlayback() {
-        if (paused || !receiverRegistered) return;
+        if (paused || !open) return;
         // Latch even a loss/gain pair between engine pumps. A normal app
         // pause/resume is separate and retains its paused queue.
         interrupted = true;
@@ -296,21 +274,11 @@ final class AudioTrackDevice implements PcmDevice {
     }
 
     @Override public synchronized void close() {
+        open = false;
         try {
             focus.stop(interrupt);
         } finally {
-            try {
-                retireTrack();
-            } finally {
-                if (receiverRegistered) {
-                    receiverRegistered = false;
-                    try {
-                        context.unregisterReceiver(noisyReceiver);
-                    } catch (IllegalArgumentException alreadyUnregistered) {
-                        Log.w("OpenGGF", "Audio route receiver was already unregistered", alreadyUnregistered);
-                    }
-                }
-            }
+            retireTrack();
         }
     }
 }

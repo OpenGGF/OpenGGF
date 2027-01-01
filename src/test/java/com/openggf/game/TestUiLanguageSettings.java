@@ -14,9 +14,13 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.File;
 import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Locale;
 
 import static com.openggf.configuration.SonicConfiguration.UI_LANGUAGE;
@@ -103,6 +107,60 @@ class TestUiLanguageSettings {
         UiLanguageSettings.apply(draft);
         assertEquals("ja", UiMessages.locale().toLanguageTag());
         assertFalse(draft.dirty());
+    }
+
+    @Test
+    void brokenLazyFallbackCannotBecomeTheNextStartupLanguage() throws Exception {
+        Path root = Files.createDirectories(directory.resolve("i18n"));
+        Files.createFile(root.resolve("openggf-host-catalog.list"));
+        Files.writeString(Files.createDirectories(root.resolve("source")).resolve("core.arb"),
+                """
+                {"@@locale":"en","save":"Save"}
+                """);
+        Files.writeString(Files.createDirectories(root.resolve("locales")).resolve("es-419.arb"),
+                """
+                {"@@locale":"es-419","@@parents":["es"]}
+                """);
+
+        // Give the static UiMessages holder its own marked, unindexed root.
+        var urls = new ArrayList<URL>();
+        urls.add(directory.toUri().toURL());
+        for (String item : System.getProperty("surefire.test.class.path",
+                System.getProperty("java.class.path")).split(File.pathSeparator)) {
+            urls.add(Path.of(item).toUri().toURL());
+        }
+        try (var loader = new URLClassLoader(urls.toArray(URL[]::new), ClassLoader.getPlatformClassLoader())) {
+            loader.loadClass(LazySave.class.getName()).getMethod("check", Path.class).invoke(null, directory);
+        }
+    }
+
+    public static class LazySave {
+        public static void check(Path directory) throws Exception {
+            var config = SonicConfigurationService.createStandalone(directory);
+            var draft = new EngineSettingsDraft(config);
+            draft.set(UI_LANGUAGE, "es-419");
+            assertEquals(2, UiMessages.languages().size());
+            var before = UiMessages.current();
+            var failure = assertThrows(IllegalArgumentException.class, () -> UiLanguageSettings.apply(draft));
+            assertTrue(failure.getMessage().contains("Missing fallback locale es"));
+            assertEquals("auto", SonicConfigurationService.createStandalone(directory).getString(UI_LANGUAGE));
+            assertEquals("auto", config.getString(UI_LANGUAGE));
+            assertTrue(draft.dirty());
+            assertSame(before, UiMessages.current());
+
+            Path locale = directory.resolve("i18n/locales/es-419.arb");
+            Files.delete(locale);
+            assertThrows(IOException.class, () -> UiLanguageSettings.apply(draft));
+            assertTrue(draft.dirty());
+            assertSame(before, UiMessages.current());
+
+            Files.writeString(locale, """
+                    {"@@locale":"es-419"}
+                    """);
+            UiLanguageSettings.apply(draft);
+            assertFalse(draft.dirty());
+            assertEquals("es-419", UiMessages.locale().toLanguageTag());
+        }
     }
 
     @Test

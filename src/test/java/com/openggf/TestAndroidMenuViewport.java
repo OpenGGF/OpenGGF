@@ -3,6 +3,8 @@ package com.openggf;
 import com.openggf.audio.AudioManager;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.control.InputHandler;
+import com.openggf.control.TouchMenuPointer;
 import com.openggf.data.RomManager;
 import com.openggf.debug.DebugOverlayManager;
 import com.openggf.debug.PerformanceProfiler;
@@ -18,6 +20,14 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
+import com.openggf.mods.ModRuntimeFindingStore;
+import com.openggf.mods.ModStateSaveResult;
+import com.openggf.mods.code.ModContextTestAccess;
+import com.openggf.mods.code.ModFaultBoundary;
+import com.openggf.mods.code.OwnedTitleEntry;
+import com.openggf.mods.scene.ModScene;
+import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.SceneContext;
 import com.openggf.platform.HostWindow;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.AfterEach;
@@ -31,6 +41,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 
 import static com.openggf.platform.gl.GL.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -227,6 +239,59 @@ class TestAndroidMenuViewport {
                 assertEquals(expectedFit, new DisplayViewport.Bounds(fvx, fvy, fvw, fvh),
                         "In-game FIT fills edge-to-edge centred at " + fbW + "x" + fbH);
             } finally {
+                gm.cleanup();
+            }
+        }
+    }
+
+    @Test
+    void titleEntrySceneAndTouchUseThePictureWidthBetweenWideMenus() throws Exception {
+        int w = 1280, h = 800;
+        try (var gl = PresentationOffscreenTestContext.openConfigured(
+                320, 224, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            var config = SonicConfigurationService.createStandalone(tempDir);
+            config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "NATIVE_4_3");
+            config.resolveDisplayAspect();
+            var gm = new GraphicsManager();
+            gm.initHeadless();
+            var services = isolatedServices(config, gm);
+            EngineServices.configure(services);
+            var engine = new Engine(services);
+            var loop = engine.getGameLoop();
+            try {
+                bindWindowAndMode(engine, edgeToEdgeWindow(w, h, HostWindow.Insets.NONE), w, h, GameMode.MASTER_TITLE_SCREEN);
+                setField(engine, "surfaceAvailable", true);
+                invokeReshape(engine, w, h);
+                assertEquals(352, gm.getProjectionWidth());
+
+                var boundary = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
+                        ignored -> new ModStateSaveResult.Saved(), ignored -> { });
+                var scene = new ModScene() {
+                    int width, touchX;
+                    @Override public void enter(SceneContext ctx) { width = ctx.width(); }
+                    @Override public void update(SceneContext ctx) { touchX = ctx.mouse().x(); }
+                    @Override public void draw(SceneContext ctx, SceneCanvas canvas) { }
+                };
+                var factory = ModContextTestAccess.ownedScene("test-menu", () -> scene, boundary);
+                engine.openTitleEntryScene(new OwnedTitleEntry("test-menu", "Menu", factory), List.of());
+                Method prepare = Engine.class.getDeclaredMethod("prepareWindowPicture");
+                prepare.setAccessible(true);
+                prepare.invoke(engine);
+                assertEquals(320, gm.getProjectionWidth());
+                assertEquals(gm.getProjectionWidth(), scene.width);
+
+                var input = new InputHandler(InputBindingFactory.supplier(config));
+                new TouchMenuPointer().touchScene(input, 0, HostWindow.TouchAction.DOWN,
+                        gm.getViewportX() + gm.getViewportWidth() - 1, h / 2);
+                loop.modSceneHost.update(input);
+                assertEquals(319, scene.touchX);
+
+                loop.returnToMasterTitle();
+                prepare.invoke(engine);
+                assertEquals(352, gm.getProjectionWidth());
+            } finally {
+                loop.modSceneHost.cleanup();
+                loop.closePresence();
                 gm.cleanup();
             }
         }

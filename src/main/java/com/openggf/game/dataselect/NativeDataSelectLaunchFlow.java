@@ -299,9 +299,7 @@ public final class NativeDataSelectLaunchFlow {
         var provider = gameplay.getWorldSession() == null ? null
                 : gameplay.getWorldSession().getGameModule().getSaveSnapshotProvider();
         if (provider == null || !provider.restoreProgress(state, lives, continues, payload)) {
-            state.restoreSaveProgress(lives, continues, integers(payload.get("chaosEmeralds")),
-                    integers(payload.get("superEmeralds")),
-                    payload.get("emeraldsConverted") instanceof Boolean converted ? converted : null);
+            SavePayloadReader.restoreCommonProgress(state, lives, continues, payload);
         }
     }
 
@@ -314,10 +312,5 @@ public final class NativeDataSelectLaunchFlow {
 
     private static int integer(Map<String, Object> payload, String key, int fallback) {
         return payload.get(key) instanceof Number value ? value.intValue() : fallback;
-    }
-
-    private static List<Integer> integers(Object raw) {
-        if (!(raw instanceof List<?> list)) return List.of();
-        return list.stream().filter(Number.class::isInstance).map(Number.class::cast).map(Number::intValue).toList();
     }
 }

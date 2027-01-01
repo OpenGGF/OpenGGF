@@ -224,10 +224,12 @@ class TestMutatorOverlayRouting {
         var controller=loop.getEscapeToMasterTitleController();
         controller.update(GameMode.TITLE_SCREEN,input);assertTrue(controller.visible());
         when(title.ownsEscapeInput()).thenReturn(true);
+        assertEquals(TouchControlContext.ENGINE,loop.touchMenus.touchControlContext(false));
         for(int i=0;i<125;i++)loop.step();
         assertFalse(controller.visible());assertEquals(0,controller.progress());
         assertEquals(GameMode.TITLE_SCREEN,loop.getCurrentGameMode());assertFalse(fade.isActive());
         when(title.ownsEscapeInput()).thenReturn(false);loop.step();
+        assertEquals(TouchControlContext.TITLE,loop.touchMenus.touchControlContext(false));
         assertTrue(controller.visible(),"stock titles retain the host shortcut");
     }
     @Test void modalTitleQueuesHubCommandThroughExistingFadeOwner() {

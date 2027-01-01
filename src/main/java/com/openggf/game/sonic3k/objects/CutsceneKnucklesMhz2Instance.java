@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.camera.Camera;
@@ -455,7 +456,7 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
     private void lockPlayer(PlayableEntity entity) {
         if (entity instanceof AbstractPlayableSprite player) {
             directedControlPlayers.add(player);
-            player.setControlLocked(true);
+            CutsceneControl.lockInput(player);
             if (player.getCpuController() != null) {
                 // loc_63182 writes Ctrl_2_locked=$FF and clears
                 // Ctrl_2_logical. The signed byte skips Tails_CPU_Control;
@@ -787,7 +788,7 @@ public final class CutsceneKnucklesMhz2Instance extends AbstractObjectInstance
             initialized = true;
             carrierYFixed = (player.getCentreY() & 0xFFFF) << 16;
             carrierYVelocity = PLAYER_LAUNCH_Y_VEL;
-            player.setControlLocked(true);
+            CutsceneControl.lockInput(player);
             ObjectControlState.nativeBit7FullControl().applyTo(player);
             player.setObjectMappingFrameControl(false);
             player.setAnimationId(LIFT_ANIMATION);

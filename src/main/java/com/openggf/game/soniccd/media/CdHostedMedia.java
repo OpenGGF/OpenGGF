@@ -52,6 +52,15 @@ public final class CdHostedMedia implements HostedGameMedia {
         return com.openggf.game.soniccd.SonicCdZoneRegistry.payload(zone, act).stage().actNumber();
     }
 
+    @Override
+    public void prepareDirectCampaign(GameModule module, int zone, int act) {
+        // A creator-added act has its own progression, not a disc program.
+        if (module.getZoneRegistry().getLevelDataForZone(zone).get(act) instanceof SonicCdZoneRegistry.StageDescriptor stage) {
+            module.getGameService(com.openggf.game.soniccd.program.CdSceneCoordinator.class)
+                    .startDirectCampaign(stage.payload());
+        }
+    }
+
     /** The tests' and tools' regional layout: a directory holding {@code USA/<disc>.cue} (or {@code .chd}). */
     public static final String MEDIA_ROOT_PROPERTY = "soniccd.media.root";
     /**

@@ -13,6 +13,13 @@
   },
   "rules": [
     {
+      "match": "com.openggf.TestEngineConfiguredHeadlessStartup#sonicCdWithoutTitleTravelsInTimeAndAdvancesToTheNextAct",
+      "category": "optional-fixture",
+      "evidence": "src/test/java/com/openggf/TestEngineConfiguredHeadlessStartup.java:486",
+      "allowed_when_absent": "soniccd_disc",
+      "note": "Boots the USA disc through configured startup and follows time travel, results and game over."
+    },
+    {
       "match": "com.openggf.TestHostedPlayerBoost#palmtreePanic",
       "category": "optional-fixture",
       "evidence": "src/test/java/com/openggf/TestHostedPlayerBoost.java:165",

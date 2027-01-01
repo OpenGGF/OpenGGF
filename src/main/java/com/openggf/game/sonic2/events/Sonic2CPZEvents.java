@@ -17,7 +17,6 @@ import com.openggf.level.objects.ObjectSpawn;
  */
 public class Sonic2CPZEvents extends Sonic2ZoneEvents {
     private boolean cpzWaterTriggered;
-    private Sonic2CPZBossInstance cpzBoss;
 
     public Sonic2CPZEvents() {
     }
@@ -26,7 +25,6 @@ public class Sonic2CPZEvents extends Sonic2ZoneEvents {
     public void init(int act) {
         super.init(act);
         cpzWaterTriggered = false;
-        cpzBoss = null;
     }
 
     @Override
@@ -108,6 +106,6 @@ public class Sonic2CPZEvents extends Sonic2ZoneEvents {
     private void spawnCPZBoss() {
         ObjectSpawn bossSpawn = new ObjectSpawn(
                 0x2B80, 0x04B0, Sonic2ObjectIds.CPZ_BOSS, 0, 0, false, 0);
-        cpzBoss = spawnObject(() -> new Sonic2CPZBossInstance(bossSpawn));
+        spawnObject(() -> new Sonic2CPZBossInstance(bossSpawn));
     }
 }

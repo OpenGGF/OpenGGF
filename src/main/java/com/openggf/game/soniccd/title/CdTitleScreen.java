@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.title;
 
 import com.openggf.control.InputHandler;
+import com.openggf.control.TouchControlContext;
 import com.openggf.control.NativeTouchMenu;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.GameServices;
@@ -139,6 +140,12 @@ public final class CdTitleScreen implements TitleScreenProvider, NativeTouchMenu
 
     /** PRESS START takes a tap anywhere; the option carousel needs Left and Right as well. */
     @Override public boolean showsChoices() { return state == State.ACTIVE && program != null && program.menuOpen(); }
+
+    @Override public TouchControlContext touchContext() {
+        if (showsChoices()) return TouchControlContext.TITLE_SELECT;
+        return state == State.ACTIVE && program != null && program.acceptsMenuInput()
+                ? TouchControlContext.TITLE_PAD : TouchControlContext.TITLE;
+    }
 
     /** The option line holds one option between two arrows: the text confirms it, an arrow holds that direction. */
     @Override

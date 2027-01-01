@@ -17,7 +17,7 @@ public final class InputTape {
     private final ContentHash hash;
 
     private InputTape(short[] rows) {
-        if (rows.length > MAX_ROWS) throw new IllegalArgumentException("tape exceeds " + MAX_ROWS + " rows");
+        checkSize(rows.length);
         this.rows = rows;
         byte[] bytes = new byte[rows.length * 2];
         for (int i = 0; i < rows.length; i++) {
@@ -25,6 +25,10 @@ public final class InputTape {
             bytes[2 * i + 1] = (byte) (rows[i] >>> 8);
         }
         this.hash = ContentHash.of(bytes);
+    }
+
+    private static void checkSize(int size) {
+        if (size > MAX_ROWS) throw new IllegalArgumentException("tape exceeds " + MAX_ROWS + " rows");
     }
 
     public static InputTape of(List<PadRow> rows) {
@@ -85,6 +89,54 @@ public final class InputTape {
     @Override
     public String toString() {
         return "InputTape[" + rows.length + " rows, " + hash.shortForm() + "]";
+    }
+
+    /** Packed script runs. Closing a positive repeat extends the last block. */
+    static final class Runs {
+        private short[] packed = new short[256];
+        private int size;
+
+        int size() {
+            return size;
+        }
+
+        void hold(int count, PadRow row) {
+            int from = size;
+            if (resize((long) from + count)) {
+                Arrays.fill(packed, from, size, (short) row.packed());
+            }
+        }
+
+        void repeat(int from, int count) {
+            int end = size;
+            if (!resize(from + (long) (end - from) * count)) return;
+            // The first copy is already in the tape. Double the filled prefix on each pass.
+            while (end < size) {
+                int length = Math.min(end - from, size - end);
+                System.arraycopy(packed, from, packed, end, length);
+                end += length;
+            }
+        }
+
+        private boolean resize(long length) {
+            // Keep parsing after overflow so a later syntax error still takes precedence.
+            if (length > MAX_ROWS) {
+                size = MAX_ROWS + 1;
+                return false;
+            }
+            size = (int) length;
+            if (size > packed.length) {
+                packed = Arrays.copyOf(packed, Math.min(MAX_ROWS, Math.max(size, packed.length * 2)));
+            }
+            return true;
+        }
+
+        InputTape finish() {
+            checkSize(size);
+            short[] rows = size == packed.length ? packed : Arrays.copyOf(packed, size);
+            packed = null; // The tape now owns the exact-size buffer.
+            return new InputTape(rows);
+        }
     }
 
     /** Appends rows in order; used by the journal and codecs. */

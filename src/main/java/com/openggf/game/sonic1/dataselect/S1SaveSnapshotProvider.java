@@ -1,6 +1,10 @@
 package com.openggf.game.sonic1.dataselect;
 
+import com.openggf.game.GameStateManager;
+import com.openggf.game.NativeGameStateOps;
+import com.openggf.game.save.RuntimeSaveCapture;
 import com.openggf.game.save.RuntimeSaveContext;
+import com.openggf.game.save.SavePayloadReader;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SaveSnapshotProvider;
 
@@ -31,9 +35,20 @@ public final class S1SaveSnapshotProvider implements SaveSnapshotProvider {
         payload.put("sidekicks", context.selectedTeam().sidekicks());
         payload.put("lives", lives);
         payload.put("chaosEmeralds", chaosEmeralds);
+        payload.put("currentSpecialStageIndex", RuntimeSaveCapture.currentSpecialStageIndex(context));
         payload.put("clear", clear);
         payload.put("progressCode", payload.containsKey("savedZone") ? 1 : zone + 1);
         payload.put("clearState", clear ? 1 : 0);
         return payload;
+    }
+
+    @Override
+    public boolean restoreProgress(GameStateManager state, int lives, int continues, Map<String, Object> payload) {
+        SavePayloadReader.restoreCommonProgress(state, lives, continues, payload);
+        // Older saves start the SS_FindUnbeatenStage search at the first stage.
+        int index = SavePayloadReader.readSpecialStageIndex(payload, state.getSpecialStageCount(), 0);
+        NativeGameStateOps.restoreSpecialStageSaveProgress(state,
+                NativeGameStateOps.specialRingCollection(state), index);
+        return true;
     }
 }

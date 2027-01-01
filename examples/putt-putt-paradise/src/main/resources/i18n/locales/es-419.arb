@@ -6,6 +6,7 @@
     "es"
   ],
   "menu.controls.keyboard": "FLECHAS / MOUSE  ENTER ELEGIR  ESC VOLVER",
+  "menu.controls.touch": "TOCA PARA SELECCIONAR",
   "setup.error.address": "INGRESA UNA IP O HOST",
   "card.handoff.press_ready": "PRESIONA {button} CUANDO ESTÉS LISTO",
   "results.prompt.menu": "PRESIONA START PARA IR AL MENÚ",
@@ -34,6 +35,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "dbae068a14c70d2a071cba1b42e6f47f2bcf89840c67d38f077fe0c4ec335afc",
+      "reviewed": false
+    }
+  },
+  "@menu.controls.touch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b400751812f9dee022fc95354c78b483a40a31067ab38c1f4c757d2683153f83",
       "reviewed": false
     }
   }

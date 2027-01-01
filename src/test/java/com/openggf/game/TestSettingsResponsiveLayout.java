@@ -36,6 +36,30 @@ class TestSettingsResponsiveLayout {
 
     @AfterEach void restoreEnglish() { UiMessages.selectLanguage("en"); }
 
+    @Test void restartBadgeFollowsEditsAndLanguageChangesOnTheSameRow() {
+        UiMessages.selectLanguage("en");
+        var font = new RecordingFont();
+        var screen = new EngineSettingsScreen(SonicConfigurationService.createStandalone(directory), font);
+        var input = new InputHandler();
+        pulse(screen, input, GLFW_KEY_UP);
+        pulse(screen, input, GLFW_KEY_RIGHT);
+        pulse(screen, input, GLFW_KEY_DOWN);
+        pulse(screen, input, GLFW_KEY_RIGHT);
+        screen.render(320);
+        assertTrue(font.draws.stream().anyMatch(draw -> draw.text().equals("RESTART")));
+
+        UiMessages.selectLanguage("ar");
+        font.draws.clear();
+        screen.render(400);
+        assertEquals(SonicConfiguration.AUDIO_ENABLED, screen.selectedForTest());
+        String badge = UiMessages.text("settings.screen.restart_caps");
+        assertTrue(font.draws.stream().anyMatch(draw -> draw.text().equals(badge)));
+        pulse(screen, input, GLFW_KEY_LEFT);
+        font.draws.clear();
+        screen.render(400);
+        assertFalse(font.draws.stream().anyMatch(draw -> draw.text().equals(badge)));
+    }
+
     @Test void ultrawideUsesTheSameContentLayoutAsSixteenNine() {
         UiMessages.selectLanguage("en");
         var font = new RecordingFont();

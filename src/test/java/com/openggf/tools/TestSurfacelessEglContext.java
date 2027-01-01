@@ -6,7 +6,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.BufferUtils;
-import org.lwjgl.opengl.GL;
+import com.openggf.platform.gl.GL;
 import org.lwjgl.glfw.GLFW;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.EngineServices;
@@ -15,7 +15,7 @@ import java.nio.ByteBuffer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
-import static org.lwjgl.opengl.GL11.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
@@ -74,16 +74,31 @@ class TestSurfacelessEglContext {
     }
 
     @Test
+    void closingBeforeLoadingALevelReleasesGraphicsBeforeTheNextReset() {
+        assumeTrue(SurfacelessEglContext.requested());
+        var services = EngineContext.fromLegacySingletonsForBootstrap();
+        try (var boot = new HeadlessGameBoot(320, 224, services)) {
+            assertTrue(services.graphics().isGlInitialized());
+        }
+        assertFalse(services.graphics().isGlInitialized());
+        services.graphics().resetState();
+    }
+
+    @Test
     void pbufferBackBufferReadsBackWithoutADisplayConnection() {
+        var previous = GL.driver();
         SurfacelessEglContext context;
         try {
-            context = SurfacelessEglContext.create(64, 32, false);
+            context = SurfacelessEglContext.openRenderer(64, 32, false);
         } catch (RuntimeException | UnsatisfiedLinkError unavailable) {
+            if (SurfacelessEglContext.requested()) throw unavailable;
             assumeTrue(false, "surfaceless EGL unavailable: " + unavailable.getMessage());
             return;
         }
+        Object first;
         try (context) {
-            GL.createCapabilities();
+            assertEquals(SurfacelessEglContext.embeddedRequested(), GL.isEmbedded());
+            first = GL.getCapabilities();
             glViewport(0, 0, 64, 32);
             glClearColor(0f, 1f, 0f, 1f);
             glClear(GL_COLOR_BUFFER_BIT);
@@ -93,8 +108,11 @@ class TestSurfacelessEglContext {
             assertEquals(0, pixel.get(0) & 0xFF);
             assertEquals(255, pixel.get(1) & 0xFF);
             assertEquals(GL_NO_ERROR, glGetError());
-        } finally {
-            GL.setCapabilities(null);
         }
+        assertSame(previous, GL.driver());
+        try (var reopened = SurfacelessEglContext.openRenderer(64, 32, false)) {
+            assertNotSame(first, GL.getCapabilities());
+        }
+        assertSame(previous, GL.driver());
     }
 }

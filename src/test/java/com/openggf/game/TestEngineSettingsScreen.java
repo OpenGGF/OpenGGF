@@ -11,6 +11,7 @@ import com.openggf.control.MenuInput;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.graphics.PixelFont;
 import com.openggf.platform.HostCapabilities;
+import com.openggf.platform.HostWindow;
 import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.StorageLocations;
@@ -333,6 +334,121 @@ class TestEngineSettingsScreen {
         f.press(GLFW_KEY_DOWN);
         f.press(GLFW_KEY_RIGHT);
         assertTrue(f.texts().contains("1 UNSAVED"), "Right on a row changes its value in the draft");
+    }
+
+    @Test
+    void changingWindowSupportKeepsTheDrawnAndSelectedSettingTogether() {
+        var window = mock(HostWindow.class);
+        PlatformRuntime.attachWindow(window);
+        try {
+            Fixture f = new Fixture();
+            f.focus(DISPLAY_SCALING);
+            assertFalse(f.texts().contains("Window mode"));
+
+            // The same window can gain support between the input pass and the draw.
+            when(window.supportsWindowManagement()).thenReturn(true);
+            assertTrue(f.texts().contains("Window mode"));
+            assertEquals(DISPLAY_SCALING, f.screen.selectedForTest());
+            int y = f.screen.rowYForTest(DISPLAY_WINDOW_MODE);
+            assertTrue(y > 0);
+            f.screen.updatePointer(new MenuInput.Pointer(60, y + 2, true, false, false, 0));
+            assertEquals(DISPLAY_WINDOW_MODE, f.screen.selectedForTest());
+            f.press(GLFW_KEY_ENTER);
+            assertTrue(f.texts().contains("Restore default"));
+
+            when(window.supportsWindowManagement()).thenReturn(false);
+            f.press(GLFW_KEY_RIGHT);
+            assertEquals(-1, f.screen.rowYForTest(DISPLAY_WINDOW_MODE));
+            assertEquals(DISPLAY_SCALING, f.screen.selectedForTest());
+            assertFalse(f.texts().contains("1 UNSAVED"), "input for the old chooser must not edit Scaling");
+            f.press(GLFW_KEY_UP);
+            assertEquals(DISPLAY_ASPECT, f.screen.selectedForTest());
+        } finally {
+            PlatformRuntime.attachWindow(null);
+        }
+    }
+
+    @Test
+    void tapOnRemovedWindowModeCannotOpenScalingBeforeRedraw() {
+        var window = mock(HostWindow.class);
+        when(window.supportsWindowManagement()).thenReturn(true);
+        PlatformRuntime.attachWindow(window);
+        try {
+            Fixture f = new Fixture();
+            InputHandlerInternalAccess.noteTouch(f.input);
+            f.texts();
+            int y = f.screen.rowYForTest(DISPLAY_WINDOW_MODE);
+            assertTrue(y > 0);
+            var tap = new MenuInput.Pointer(60, y + 2, true, true, false, 0);
+
+            when(window.supportsWindowManagement()).thenReturn(false);
+            f.screen.update(f.input, tap);
+            assertEquals(DISPLAY_ASPECT, f.screen.selectedForTest());
+            assertFalse(f.texts().contains("Restore default"));
+
+            assertEquals(y, f.screen.rowYForTest(DISPLAY_SCALING));
+            f.screen.update(f.input, tap);
+            assertEquals(DISPLAY_SCALING, f.screen.selectedForTest());
+            assertTrue(f.texts().contains("Restore default"));
+        } finally {
+            PlatformRuntime.attachWindow(null);
+        }
+    }
+
+    @Test
+    void changingHostFeaturesRefiltersCaptionsAndKeepsTheLastAdvancedRowInView() {
+        var host = mock(PlatformHost.class);
+        when(host.capabilities()).thenReturn(HostCapabilities.DESKTOP);
+        when(host.storage()).thenReturn(StorageLocations.rootedAt(directory));
+        PlatformRuntime.install(host);
+        try {
+            Fixture f = new Fixture(EngineSettingsScreen.Scope.ADVANCED);
+            f.screen.updatePointer(new MenuInput.Pointer(60, 100, true, false, false, -200));
+            var last = f.screen.selectedForTest();
+            var full = f.screen.lines();
+            assertTrue(full.stream().anyMatch(line -> "DISCORD".equals(line.caption())));
+
+            when(host.capabilities()).thenReturn(HostCapabilities.BASIC);
+            f.frame();
+            assertTrue(f.screen.lines().stream().noneMatch(line -> "DISCORD".equals(line.caption())
+                    || line.key() == DISCORD_RICH_PRESENCE_ENABLED || line.key() == EDITOR_ENABLED));
+            f.assertTextBounds(320);
+            assertEquals(last, f.screen.selectedForTest());
+            assertTrue(f.screen.rowYForTest(last) >= 0);
+
+            when(host.capabilities()).thenReturn(HostCapabilities.DESKTOP);
+            f.assertTextBounds(400);
+            assertEquals(full, f.screen.lines());
+            assertEquals(last, f.screen.selectedForTest());
+            assertTrue(f.screen.rowYForTest(last) >= 0);
+        } finally {
+            PlatformRuntime.clear();
+        }
+    }
+
+    @Test
+    void losingCaptureSupportLeavesAUsableTabAndRestoringItReopensAccess() {
+        var host = mock(PlatformHost.class);
+        when(host.capabilities()).thenReturn(HostCapabilities.DESKTOP);
+        when(host.storage()).thenReturn(StorageLocations.rootedAt(directory));
+        PlatformRuntime.install(host);
+        try {
+            Fixture f = new Fixture();
+            f.tab(CAPTURE);
+            assertEquals(CAPTURE_OUTPUT_DIR, f.screen.selectedForTest());
+            when(host.capabilities()).thenReturn(HostCapabilities.BASIC);
+            f.frame();
+            assertFalse(f.texts().contains("Capture"));
+            assertEquals(SONIC_1_ROM, f.screen.selectedForTest());
+
+            when(host.capabilities()).thenReturn(HostCapabilities.DESKTOP);
+            f.press(GLFW_KEY_UP);
+            f.press(GLFW_KEY_RIGHT);
+            f.press(GLFW_KEY_DOWN);
+            assertEquals(CAPTURE_OUTPUT_DIR, f.screen.selectedForTest());
+        } finally {
+            PlatformRuntime.clear();
+        }
     }
 
     @Test

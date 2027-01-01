@@ -290,7 +290,7 @@ jobs:
       - name: Install bundled character art tooling
         run: python -m pip install Pillow==13.0.0
 
-      # Community 25.4.4.1.1+1.1: pinned archives/digests for all three targets.
+      # Community 25.4.4.1.1+1.1: pinned archives/digests for all four targets.
       - name: Set up GraalVM Community 25.4.4.1.1+1.1
         shell: bash
         run: python tools/native-image/toolchain.py --output "$RUNNER_TEMP/openggf-graalvm"
@@ -318,8 +318,8 @@ jobs:
       - name: Build native image
         shell: bash
         # The free 7 GiB Mac takes 45 to 60 minutes; tools/native-image/README.md has the measurements.
-        # The limit bounds the wait for publication, which goes ahead without the Mac package.
-        timeout-minutes: ${{ matrix.platform == 'macos' && 90 || 120 }}
+        # Limit the compiler step so an optional build can fail without cancelling the release.
+        timeout-minutes: ${{ matrix.platform == 'macos' && 90 || matrix.platform == 'linux-arm64' && 45 || 120 }}
         run: python tools/native-image/build.py --stage compile
 
       - name: Audit retention and load bundled code through normal native boot
@@ -340,13 +340,13 @@ jobs:
 
       # Gives up by itself after 50 seconds, and tries twice. On a Mac a failure is only
       # a warning, so it never costs the release its Mac package.
-      - name: Get, run and remove a mod from the marketplace
+      - name: Get, run and remove our Hello Scene mod from the marketplace
         timeout-minutes: 3
         shell: bash
         run: |
           [[ "$(python tools/modding/marketplace/settings.py)" == *'"open": true'* ]] || exit 0
           engine="target/OpenGGF${{ matrix.platform == 'windows' && '.exe' || '' }}"
-          "$engine" --check-marketplace || { sleep 10; "$engine" --check-marketplace; } ||
+          "$engine" --check-marketplace hello-scene || { sleep 10; "$engine" --check-marketplace hello-scene; } ||
             { [[ "${{ matrix.platform }}" == macos ]] && echo "::warning ::The Mac game could not get, run and remove a mod"; }
 
       - name: Package (Windows)
@@ -386,8 +386,9 @@ jobs:
           rm -rf OpenGGF.app LICENSES
 
       - name: Package (Linux)
-        if: matrix.platform == 'linux'
+        if: matrix.platform == 'linux' || matrix.platform == 'linux-arm64'
         env:
+          PLATFORM: ${{ matrix.platform }}
           BUILD_ROOT: target
           # The native executable already occupies target/OpenGGF.
           DISTRIBUTION_ROOT: target/linux-package
@@ -402,7 +403,12 @@ jobs:
           cp -R LICENSES "$DISTRIBUTION_ROOT/OpenGGF/LICENSES"
           cp -R "$BUILD_ROOT/native-licenses/GraalVM" "$DISTRIBUTION_ROOT/OpenGGF/LICENSES/"
           cp -R "$BUILD_ROOT/bundled" "$DISTRIBUTION_ROOT/OpenGGF/bundled"
-          tar -czvf "$ARCHIVE_ROOT/OpenGGF-linux.tar.gz" -C "$DISTRIBUTION_ROOT" OpenGGF
+          if [[ "$PLATFORM" == linux-arm64 ]]; then
+            archive="$(realpath "$ARCHIVE_ROOT")/OpenGGF-linux-arm64.zip"
+            (cd "$DISTRIBUTION_ROOT" && python3 -m zipfile -c "$archive" OpenGGF)
+          else
+            tar -czvf "$ARCHIVE_ROOT/OpenGGF-linux.tar.gz" -C "$DISTRIBUTION_ROOT" OpenGGF
+          fi
           rm -rf "$DISTRIBUTION_ROOT/OpenGGF"
 
       - name: Smoke validate packaged artifact
@@ -500,19 +506,30 @@ jobs:
           if stale_terms:
               fail(f"{jar} manifest contains obsolete dependency metadata: {', '.join(stale_terms)}")
 
-          if platform == "windows":
-              archive_path = distribution_root / "OpenGGF-windows.zip"
+          if platform in ("windows", "linux-arm64"):
+              archive_path = distribution_root / f"OpenGGF-{platform}.zip"
               if not archive_path.is_file():
-                  fail(f"Missing Windows archive: {archive_path}")
+                  fail(f"Missing {platform} archive: {archive_path}")
               with zipfile.ZipFile(archive_path) as archive:
                   names = set(archive.namelist())
                   require_reference_config(archive_path, names, "OpenGGF/", archive.read)
-              required = {"OpenGGF/OpenGGF.exe"} | {f"OpenGGF/{name}" for name in LICENCE_FILES}
+                  executable = "OpenGGF/OpenGGF.exe" if platform == "windows" else "OpenGGF/OpenGGF"
+                  if platform == "linux-arm64":
+                      if not (archive.getinfo(executable).external_attr >> 16) & stat.S_IXUSR:
+                          fail(f"{archive_path} {executable} is not executable")
+                      for name in names:
+                          if name == executable or name.endswith(".so"):
+                              with archive.open(name) as entry:
+                                  header = entry.read(20)
+                              if header[:6] != b"\x7fELF\x02\x01" or header[18:20] != b"\xb7\x00":
+                                  fail(f"{archive_path} {name} is not an AArch64 ELF")
+              required = {executable} | {f"OpenGGF/{name}" for name in LICENCE_FILES}
               missing = sorted(required - names)
               if missing:
                   fail(f"{archive_path} is missing required entries: {', '.join(missing)}")
-              if not any(name.startswith("OpenGGF/") and name.endswith(".dll") for name in names):
-                  fail(f"{archive_path} does not include packaged LWJGL .dll libraries")
+              suffix = ".dll" if platform == "windows" else ".so"
+              if not any(name.startswith("OpenGGF/") and name.endswith(suffix) for name in names):
+                  fail(f"{archive_path} does not include packaged LWJGL {suffix} libraries")
               require_bundled(archive_path, names)
           elif platform == "macos":
               archive_path = distribution_root / "OpenGGF-macos.zip"
@@ -569,6 +586,39 @@ jobs:
           print(f"Smoke validated {platform} release artifact for version {version}")
           PY
 
+      - name: Install Xvfb and Mesa for the Linux window check
+        if: matrix.platform == 'linux' || matrix.platform == 'linux-arm64'
+        timeout-minutes: 5
+        run: |
+          # Leave time for a second attempt even if a mirror stalls.
+          install_window_dependencies() {
+            sudo timeout --kill-after=5s 60s apt-get -o APT::Update::Error-Mode=any update &&
+              sudo timeout --kill-after=5s 60s apt-get install -y xvfb xauth libgl1-mesa-dri libgles2 libegl1
+          }
+          install_window_dependencies || install_window_dependencies
+
+      - name: Start the extracted Linux game window on software Mesa
+        if: matrix.platform == 'linux' || matrix.platform == 'linux-arm64'
+        timeout-minutes: 5
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+          PULSE_SERVER: /dev/null
+          OPENGGF_DISCORD_PRESENCE: 'off'
+        run: |
+          mkdir -p "$RUNNER_TEMP/linux-smoke"
+          if [[ "${{ matrix.platform }}" == linux-arm64 ]]; then
+            unzip -q target/OpenGGF-linux-arm64.zip -d "$RUNNER_TEMP/linux-smoke"
+          else
+            tar -xzf target/OpenGGF-linux.tar.gz -C "$RUNNER_TEMP/linux-smoke"
+          fi
+          cd "$RUNNER_TEMP/linux-smoke/OpenGGF"
+          xvfb-run -a ./OpenGGF --check-graphics desktop
+          xvfb-run -a ./OpenGGF -Dopenggf.desktop.gl=es --check-graphics es
+          MESA_GL_VERSION_OVERRIDE=3.1 xvfb-run -a ./OpenGGF --check-graphics es
+          # No GLX gives GLFW_API_UNAVAILABLE before it can negotiate a desktop version.
+          xvfb-run -a -s '-screen 0 640x480x24 -extension GLX' ./OpenGGF --check-graphics es
+
       - name: Upload artifacts
         id: native-upload
         uses: actions/upload-artifact@v7
@@ -579,9 +629,10 @@ jobs:
             target/OpenGGF-windows.zip
             target/OpenGGF-macos.zip
             target/OpenGGF-linux.tar.gz
+            target/OpenGGF-linux-arm64.zip
           retention-days: 30
 
-  # Keep a tolerated Apple Silicon failure separate from the two required
+  # Keep optional Apple Silicon and Linux ARM64 jobs separate from the two required
   # native builds. All platforms share the same packaging and smoke steps.
   build-macos:
     needs: test
@@ -590,6 +641,19 @@ jobs:
         include:
           - os: macos-15
             platform: macos
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    outputs:
+      artifact-id: ${{ steps.native-upload.outputs.artifact-id }}
+    steps: *native_package_steps
+
+  build-linux-arm64:
+    needs: test
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64
     runs-on: ${{ matrix.os }}
     continue-on-error: true
     outputs:
@@ -736,6 +800,10 @@ jobs:
               if not any(name.startswith(prefix) and name.endswith(suffix) for name in names):
                   fail(f"{jar} is missing LWJGL {classifier} payload entries under {prefix} ending in {suffix}")
 
+              if classifier.startswith("natives-linux") and not any(
+                      name.startswith(prefix) and name.endswith("/liblwjgl_opengles.so") for name in names):
+                  fail(f"{jar} is missing the Linux ES binding for {classifier}")
+
           # Bundled first-party mods: the engine's pinned manifest must list exactly the
           # embedded jars, each matching its recorded size and SHA-256.
           import hashlib
@@ -793,8 +861,8 @@ jobs:
           retention-days: 30
 
   release:
-    needs: [policy, test, build, build-macos, universal-jar]
-    # The Mac result is deliberately absent. When GitHub never assigns a Mac runner the result is 'abandoned',
+    needs: [policy, test, build, build-macos, build-linux-arm64, universal-jar]
+    # Both optional results are deliberately absent. When GitHub never assigns a Mac runner the result is 'abandoned',
     # not 'cancelled', and listing the accepted results skipped two releases. Cancelling the whole run still
     # stops publication.
     if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.event.deleted == false && !cancelled() && needs.policy.result == 'success' && needs.test.result == 'success' && needs.build.result == 'success' && needs.universal-jar.result == 'success'
@@ -846,6 +914,16 @@ jobs:
           digest-mismatch: error
           path: artifacts/openggf-macos
 
+      - name: Download Linux ARM64 distribution
+        id: linux-arm64
+        if: needs.build-linux-arm64.result == 'success' && needs.build-linux-arm64.outputs.artifact-id != ''
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build-linux-arm64.outputs.artifact-id }}
+          digest-mismatch: error
+          path: artifacts/openggf-linux-arm64
+
       - name: Download Linux distribution
         uses: actions/download-artifact@v8
         with:
@@ -892,6 +970,7 @@ jobs:
       - name: Validate and select release files
         id: files
         env:
+          LINUX_ARM64_OUTCOME: ${{ steps.linux-arm64.outcome }}
           MACOS_OUTCOME: ${{ steps.macos.outcome }}
           VERSION: ${{ steps.version.outputs.version }}
         run: python3 tools/testing/release_artifacts.py

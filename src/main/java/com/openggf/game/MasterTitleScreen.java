@@ -900,14 +900,17 @@ public class MasterTitleScreen {
         int row = index - titleEntries.size();
         if (cartridgeFiles != null) {
             if (row == 0) {
-                cartridge = new CrackersExtra(configService, cartridgeFiles, menuInput, cartridgePath);
+                cartridge = new CrackersExtra(configService, cartridgeFiles, menuInput, cartridgePath, viewportWidth);
                 childInputPending = true;
                 return;
             }
             row--;
         }
         if (setupGuideSession != null && row == 0) openSetupGuide(true);
-        else { licences = new MenuDetailsScreen(OpenSourceLicences.content()); childInputPending = true; }
+        else {
+            licences = new MenuDetailsScreen(OpenSourceLicences.content(), viewportWidth);
+            childInputPending = true;
+        }
     }
 
     MenuDetailsScreen licencesForTest() { return licences; }

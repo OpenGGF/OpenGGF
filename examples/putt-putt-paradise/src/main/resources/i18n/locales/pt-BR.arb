@@ -10,6 +10,7 @@
   "title.banner": "PUTT PUTT PARADISE",
   "title.subtitle": "MINIGOLFE DE SONIC 2",
   "menu.controls.keyboard": "SETAS / MOUSE  ENTER SELECIONAR  ESC VOLTAR",
+  "menu.controls.touch": "TOQUE PARA SELECIONAR",
   "menu.controls.gamepad": "{directions}  {confirm} SELECIONAR  {back} VOLTAR",
   "menu.modes.heading": "EMERALD HILL COMPLETO ATOS 1 + 2",
   "menu.modes.tagline": "PUTT. CHIP. ROLE ATÉ A CHEGADA.",
@@ -1378,6 +1379,13 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "5d97e4cb39f261f60e27b6e28225701db39422e7795874db00408b55e2f97936",
+      "reviewed": false
+    }
+  },
+  "@menu.controls.touch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b400751812f9dee022fc95354c78b483a40a31067ab38c1f4c757d2683153f83",
       "reviewed": false
     }
   }

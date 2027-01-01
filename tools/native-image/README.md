@@ -4,7 +4,7 @@
 **GraalVM Community 25.4.4.1.1+1.1**, Python 3.12+ and the platform C toolchain.
 The builder checks the Community release identity and its actual runtime-loading
 option; unsupported toolchains fail instead of producing a closed-world image.
-Windows x64, Linux x64 and macOS ARM64 archives and SHA-256 digests are pinned in
+Windows x64, Linux x64, Linux ARM64 and macOS ARM64 archives and SHA-256 digests are pinned in
 `toolchain.py`, from the [official Community release](https://github.com/graalvm/graalvm-ce-builds/releases/tag/graal-25.4.4.1.1).
 Use `-Dnative.python=python` on Windows if `python3` is unavailable.
 
@@ -167,7 +167,7 @@ and checks them in a fresh temporary directory. A signed, current index with
 zero listings is valid. It rejects catalogue overrides and leaves player files
 alone. Startup, `--audit` and release CI do not contact that service.
 
-`--check-marketplace [--site https-url] [mod-id]` gets our smallest mod with code from the
+`--check-marketplace [--site https-url] [mod-id]` gets Hello Scene by default, or the named mod, from the
 [marketplace](../../docs/project/marketplace-runbook.md), starts again, runs its code and removes it,
 all in a temporary folder. It needs Internet access but no ROM. `--site` changes only the address:
 the keys are always the build's own. It gives up after 50 seconds. The Release workflow runs it on

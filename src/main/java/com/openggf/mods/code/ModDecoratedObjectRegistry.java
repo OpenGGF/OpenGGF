@@ -1,5 +1,6 @@
 package com.openggf.mods.code;
 
+import com.openggf.game.internal.DeferredLevelFixedObjectInstallation;
 import com.openggf.game.mutators.MonitorContent;
 import com.openggf.level.objects.MutatorPlacementClassifier;
 import com.openggf.level.objects.FixedSstSlotSink;
@@ -15,7 +16,7 @@ import java.util.Objects;
 
 /** Routes tagged mod spawns by namespaced key while leaving stock registry behavior untouched. */
 public final class ModDecoratedObjectRegistry implements ObjectRegistry, MutatorPlacementClassifier,
-        com.openggf.level.objects.PlaneSwitcherSlotPolicy,
+        com.openggf.level.objects.PlaneSwitcherSlotPolicy, DeferredLevelFixedObjectInstallation,
         java.util.function.Supplier<Object>, com.openggf.level.objects.HostObjectKeyRegistry, com.openggf.level.metadata.ObjectPropertyProvider, com.openggf.level.metadata.EditorPalettePolicyProvider, com.openggf.level.metadata.ObjectPreviewProvider {
     private final ObjectRegistry base;
     private final ModObjectKeyRegistry modKeys;
@@ -103,6 +104,10 @@ public final class ModDecoratedObjectRegistry implements ObjectRegistry, Mutator
                 && classifier.isRingPlacement(spawn);
     }
 
+    @Override public boolean isRingInstance(ObjectInstance object) {
+        return base instanceof MutatorPlacementClassifier classifier && classifier.isRingInstance(object);
+    }
+
     @Override public void reportCoverage(List<ObjectSpawn> spawns) { base.reportCoverage(spawns); }
     @Override public String getPrimaryName(int objectId) { return base.getPrimaryName(objectId); }
     @Override public ObjectSlotLayout objectSlotLayout() { return base.objectSlotLayout(); }
@@ -115,6 +120,19 @@ public final class ModDecoratedObjectRegistry implements ObjectRegistry, Mutator
     @Override public void installFixedSstObjects(int romZoneId, int act, FixedSstSlotSink slots) {
         base.installFixedSstObjects(romZoneId, act, slots);
     }
+
+    // The native title-card prefix and the later fixed slots are one installation.
+    @Override public boolean defersFixedLevelObjects() {
+        return base instanceof DeferredLevelFixedObjectInstallation deferred
+                && deferred.defersFixedLevelObjects();
+    }
+
+    @Override public void installDeferredFixedLevelObjects(int romZoneId, int act, FixedSstSlotSink slots) {
+        if (base instanceof DeferredLevelFixedObjectInstallation deferred) {
+            deferred.installDeferredFixedLevelObjects(romZoneId, act, slots);
+        }
+    }
+
     @Override public List<String> getAliases(int objectId) { return base.getAliases(objectId); }
     @Override public boolean hasObjectKey(String objectKey) { return hasHostObjectKey(objectKey) || modKeys.contains(objectKey); }
     @Override public boolean hasHostObjectKey(String key) {

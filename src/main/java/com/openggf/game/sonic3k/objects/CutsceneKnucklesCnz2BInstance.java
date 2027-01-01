@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.camera.Camera;
@@ -186,7 +187,7 @@ public class CutsceneKnucklesCnz2BInstance extends AbstractObjectInstance
             player.clearLogicalInputState();
             player.clearForcedInputMask();
             directedControlPlayers.add(player);
-            player.setControlLocked(true);
+            CutsceneControl.lockInput(player);
             // loc_62528 writes object_control=$80. Obj01_Control gates normal
             // movement on bit 0, so the player must keep falling while bit 7
             // suppresses TouchResponse and Ctrl_1_locked owns input.
@@ -210,7 +211,7 @@ public class CutsceneKnucklesCnz2BInstance extends AbstractObjectInstance
             return;
         }
         directedControlPlayers.add(player);
-        player.setControlLocked(true);
+        CutsceneControl.lockInput(player);
         player.setForcedInputMask(AbstractPlayableSprite.INPUT_RIGHT);
         if ((player.getCentreX() & 0xFFFF) < WALK_RIGHT_STOP_X) {
             return;
@@ -300,7 +301,7 @@ public class CutsceneKnucklesCnz2BInstance extends AbstractObjectInstance
             // through the forced-left drop-shaft walk in loc_6261A.
             ObjectControlState.none().applyTo(player);
             directedControlPlayers.add(player);
-            player.setControlLocked(true);
+            CutsceneControl.lockInput(player);
             player.clearForcedInputMask();
         }
         restoreCnzPaletteLine1();
@@ -325,7 +326,7 @@ public class CutsceneKnucklesCnz2BInstance extends AbstractObjectInstance
         }
 
         directedControlPlayers.add(player);
-        player.setControlLocked(true);
+        CutsceneControl.lockInput(player);
         player.setForcedInputMask(AbstractPlayableSprite.INPUT_LEFT);
         Camera camera = services().camera();
         if (camera.getY() + 0x160 < currentY) {

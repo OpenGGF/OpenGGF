@@ -34,6 +34,7 @@ public final class PlayableRuntimeContext {
     final AudioManager audio;
     final GameRng rng;
     final GameplayModeContext world;
+    AbstractPlayableSprite animationSource;
 
     PlayableRuntimeContext(GameModule module, Camera camera, LevelManager level,
             CollisionSystem collision, WaterSystem water, SpriteManager sprites,
@@ -98,6 +99,15 @@ public final class PlayableRuntimeContext {
     /** Internal distinction from detached puppets; this does not authorize controller input. */
     public static boolean isSharedWorldBound(AbstractPlayableSprite sprite) {
         return isBound(sprite) && sprite.runtimeServices.world != null;
+    }
+
+    /** A detached runner can use powered walk frames without acquiring powered physics. */
+    public static boolean usesSuperAnimation(AbstractPlayableSprite sprite) {
+        var source = isBound(sprite) ? sprite.runtimeServices.animationSource : null;
+        if (source == null) return sprite.isSuperSonic();
+        // The player's Super flag precedes the script swap during the transformation.
+        var form = source.getSuperStateController();
+        return form != null && form.getState() == SuperState.SUPER;
     }
 
     public static BackgroundPlaneCollisionProvider background(AbstractPlayableSprite sprite) {
