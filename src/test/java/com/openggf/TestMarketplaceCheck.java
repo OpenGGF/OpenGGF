@@ -66,10 +66,12 @@ class TestMarketplaceCheck {
 
     @Test void getsAModRunsItsCodeAndLeavesNothingBehind() throws Exception {
         var before = leftovers();
+        String version = Files.readAllLines(Path.of("examples/hello-scene/src/main/resources/META-INF/openggf-mod.yaml")).stream()
+                .filter(line -> line.startsWith("version: ")).findFirst().orElseThrow().substring("version: ".length());
         for (String mod : new String[]{null, "hello-scene"}) {
             var lines = check(null, mod).lines().toList();
             assertEquals("List: 2 mods", lines.getFirst());
-            assertTrue(lines.get(1).startsWith("Got: hello-scene 0."), lines.toString());
+            assertTrue(lines.get(1).startsWith("Got: hello-scene " + version + ", "), lines.toString());
             assertEquals(List.of("Started again: the code of hello-scene ran", "Removed: hello-scene", "PASS marketplace"),
                     lines.subList(2, lines.size()));
         }
