@@ -105,6 +105,21 @@ public final class CrossGameRuleComposer {
                 host.dynamicArtDmaService(), host.paletteWhiteFade());
     }
 
+    static GameRules carryMoves(GameRules host, GameRules moves) {
+        var move = moves.playerMovement();
+        var movement = new PlayerMovementRules(move.fixedAnglePosThreshold(), move.inputAlwaysCapsGroundSpeed(),
+                move.angleDiffCardinalSnap(), move.groundPose(), move.air(), move.slopeResistStartsFromRest(),
+                move.slopeRepelChecksOnObject(), move.slopeRepelUsesS3kSlipKick(), move.landing(),
+                host.playerMovement().levelBoundary(), move.rollingJumpPinballGateRequiresSpindashFlag(),
+                move.rollStopsBelowMinimumSpeed(), move.rollControlledDecelUsesEffectiveDecelQuarter(),
+                move.controlLockLatchesLogicalInput(), move.hurtRoutineLatchesLogicalInput(),
+                move.waterExitBoostSkipsFastUpwardVelocity(), move.slopeResistAppliesAtZeroInertia(),
+                move.tailsRollSpeedUsesEffectiveDecelQuarter(), move.waterVelocityChangeGatedByObjectControl(),
+                move.poweredRollFriction());
+        return withPlayerRules(host, movement, host.objectInteraction(), host.collision(), host.ring(),
+                moves.playerCapability());
+    }
+
     private static PlayerMovementRules selectMovement(PlayerMovementRules host, boolean cap,
                                                        boolean preserveAir, boolean steer) {
         var air = host.air();

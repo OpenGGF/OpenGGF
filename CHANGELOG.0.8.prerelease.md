@@ -16,7 +16,6 @@ under the matching area heading; see the
   launching Sonic across the screen. Partners can no longer pull Sonic
   onto a spinning disc or launcher from a distance either. Thanks to Jayden
   for reporting this!
-
 - The SEGA logo in **Sonic 3 & Knuckles** no longer flashes before it fades in,
   and its white background now darkens smoothly. Thanks to Raiscan for
   reporting this!
@@ -26,7 +25,6 @@ under the matching area heading; see the
   screen in **Labyrinth**, **Scrap Brain 3**, **Chemical Plant 2**,
   **Aquatic Ruin**, **Hydrocity** and **Tidal Tempest**. Thanks to Raiscan
   for spotting this!
-
 - The sea and clouds on the **Sonic 3** and **Sonic 3 & Knuckles** title
   screens now reach both edges in widescreen.
 - With **Soundtrack** set to **Sonic 3**, Knuckles’ theme and the mini-boss
@@ -39,6 +37,11 @@ under the matching area heading; see the
   Launch Base fight and Mushroom Hill. The Launch Base turret rises
   in front of the ramp. The Hydrocity boss gets its black outline back.
   Flying Battery keeps Robotnik’s surprise appearance from the original game.
+- In **Boss Rush**, you now keep the moves of the game you're standing in until
+  you cross the bar. Sonic no longer gets the **Spin Dash** early on the way out
+  of Sonic 1, and Tails can keep flying right up to the edge of Sonic 3. Go back
+  over the bar and you get the old moves again. Thanks to Enixoy for
+  reporting this!
 - In **Boss Rush**, stop before the bar between games and your character
   now stands still, looks up, ducks or charges a Spin Dash in the previous
   game’s style. Thanks to Enixoy for reporting this!

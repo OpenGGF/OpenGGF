@@ -636,7 +636,8 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         // Physics provider fields — populated from GameModule when available
         private PhysicsProfile physicsProfile;
         private GameModule runtimeBoundStateModule;
-        private PhysicsModifiers physicsModifiers;
+        PhysicsModifiers physicsModifiers;
+        CrossingMoves crossingMoves;
         GameRules gameRules; // package access: NativePlayableRoutine reads the bound rules
 
         /**
@@ -1073,7 +1074,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 resetBaseSpeeds(); // Reset speeds to default
                 instaShieldRegistered = false; // Force re-registration with new ObjectManager on level load
                 // Fresh level assembly runs before tickStatus refreshes cached rules.
-                resolvePhysicsProfile(currentGameModule());
+                CrossingMoves.bind(this, null);
                 // ROM: Obj01_Init unconditionally sets y_radius=$13, x_radius=9.
                 // Since we reuse the sprite rather than recreating it, we must
                 // explicitly restore standing dimensions and sensor offsets here.
@@ -1628,7 +1629,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
         private boolean hasPersistentInstaShieldAbility() {
                 PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
-                return capabilityRules != null
+                return capabilityRules != null && !CrossingMoves.apply(this)
                                 && capabilityRules.instaShieldEnabled()
                                 && getSecondaryAbility() == SecondaryAbility.INSTA_SHIELD;
         }
@@ -3097,7 +3098,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         public void tickStatus() { tickStatus(null); }
 
         void tickStatus(com.openggf.game.internal.OrdinarySuperControl ordinarySuperControl) {
-                refreshRuntimeBoundStateIfNeeded();
+                CrossingMoves.follow(this);
                 tickInvulnerabilityDisplayTimer();
                 if (ordinarySuperControl == null && !(getSuperStateController() instanceof
                         com.openggf.game.internal.NativeSuperStateBeforeAnimation)) tickInvincibilityDisplayTimer();
@@ -4425,7 +4426,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          * Overwrites the protected speed fields set by defineSpeeds() with values from the profile.
          * Falls back gracefully if no provider is available (defineSpeeds() values remain).
          */
-        private void resolvePhysicsProfile(GameModule module) {
+        void resolvePhysicsProfile(GameModule module) {
                 runtimeBoundStateModule = module;
                 try {
                         PhysicsProvider provider = module != null ? module.getPhysicsProvider() : null;
@@ -4478,6 +4479,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 if (runtimeServices == null && CrossGameFeatureProvider.isActive()) {
                         this.gameRules = CrossGameFeatureInternalAccess.rulesFor(this, gameRules);
                 }
+                CrossingMoves.overlay(this);
                 ensurePersistentInstaShieldObject();
                 bubbleAnimId = module != null ? module.resolveAnimationId(CanonicalAnimation.BUBBLE) : -1;
         }
@@ -4486,7 +4488,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // ROM: SpawnLevelMainSprites_SpawnPlayers creates the persistent Sonic-only
                 // insta-shield object after player setup. In the engine, powerUpSpawner can
                 // arrive later than physics resolution, so re-check when either dependency changes.
-                if (instaShieldObject != null || powerUpSpawner == null) {
+                if (instaShieldObject != null || powerUpSpawner == null || CrossingMoves.apply(this)) {
                         return;
                 }
                 PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
@@ -4505,7 +4507,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // resolvePhysicsProfile() and tickStatus() run on the same frame.
         }
 
-        private void refreshRuntimeBoundStateIfNeeded() {
+        void refreshRuntimeBoundStateIfNeeded() {
                 GameModule module = currentGameModule();
                 if (module == null || module == runtimeBoundStateModule) {
                         return;

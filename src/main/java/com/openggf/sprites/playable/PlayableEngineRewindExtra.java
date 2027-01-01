@@ -10,7 +10,8 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
                                 boolean controllerCopyLocked,
                                 int cutsceneControl,
                                 RespawnEntryState respawnEntry,
-                                int ctrl2Held, int ctrl2Pressed)
+                                int ctrl2Held, int ctrl2Pressed,
+                                CrossingMoves crossingMoves)
         implements ObjectSubclassRewindExtra {
     /**
      * Mutable entry state of the engine's Sonic walk-in and Knuckles glide
@@ -31,9 +32,9 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
         int pressed = cpu == null ? 0 : cpu.getDiagnosticGeneratedPressedInput();
         return pending == null && words == null && !released && !copyLocked && player.controller.cutsceneControl == 0
                 && respawnEntry == null
-                && held == 0 && pressed == 0 ? null
+                && held == 0 && pressed == 0 && player.crossingMoves == null ? null
                 : new PlayableEngineRewindExtra(pending, words, released, copyLocked,
-                        player.controller.cutsceneControl, respawnEntry, held, pressed);
+                        player.controller.cutsceneControl, respawnEntry, held, pressed, player.crossingMoves);
     }
 
     static ObjectSubclassRewindExtra pending(ObjectSubclassRewindExtra extra) {
@@ -41,6 +42,7 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
     }
 
     static void restore(AbstractPlayableSprite player, ObjectSubclassRewindExtra extra) {
+        CrossingMoves.restore(player, extra instanceof PlayableEngineRewindExtra engine ? engine.crossingMoves() : null);
         player.nativeSpeedWords.restore(player.nativeSpeedPolicy() != null
                 && extra instanceof PlayableEngineRewindExtra engine ? engine.nativeSpeedWords() : null);
         SpinDashState.restoreTimedRelease(player,
