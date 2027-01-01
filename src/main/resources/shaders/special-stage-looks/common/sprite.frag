@@ -1,3 +1,6 @@
+#ifndef RAW_COLOURS
+#include "common/fade.glsl"
+#endif
 uniform sampler2D uAtlas;    // palette entries
 uniform sampler2D uPalette;  // 256 colours
 in vec2 vTexel;
@@ -34,6 +37,9 @@ void main()
     vec4 colour = mix(mix(texelColour(at), texelColour(at + ivec2(1, 0)), blend.x),
                       mix(texelColour(at + ivec2(0, 1)), texelColour(at + ivec2(1, 1)), blend.x), blend.y);
     if (colour.a < 0.004) discard;
-    vec3 rgb = colour.rgb / colour.a * vTint.rgb;
-    outColour = vec4(mix(rgb, vGlow.rgb, vGlow.a), colour.a * vTint.a);
+    vec3 rgb = mix(colour.rgb / colour.a * vTint.rgb, vGlow.rgb, vGlow.a);
+#ifndef RAW_COLOURS
+    rgb = romFade(rgb);
+#endif
+    outColour = vec4(rgb, colour.a * vTint.a);
 }

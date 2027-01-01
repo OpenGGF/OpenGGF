@@ -357,6 +357,10 @@ final class LwjglGlesDriver implements GlDriver {
         return GLES20.glGetUniformi(program, location);
     }
 
+    @Override public void glInvalidateFramebuffer(int target, int[] attachments) {
+        GLES30.glInvalidateFramebuffer(target, attachments);
+    }
+
     @Override public boolean glIsEnabled(int cap) {
         return GLES20.glIsEnabled(cap);
     }

@@ -529,8 +529,9 @@ Sonic 2's half-pipe is a set of 56 pictures, so it moves in steps. Choose
 | **Modern** | A new look for the whole stage: a glass track with glowing lamps, solid rings and bombs, smoother characters and sharp counters |
 
 On a 120 or 144 Hz screen, the 3D choices and Modern show that many pictures a second.
-Phones and tablets show 60. If Modern is too much for your device, it lowers the
-resolution of its track and characters until it keeps up. The counters stay sharp.
+Phones and tablets show 60. If 3D (H) or Modern is too much for your device, the
+track gets fewer pixels until it keeps up. On the slowest devices it moves 30 times
+a second instead of 60. The counters stay sharp.
 
 Press `H` during a special stage to go from one to the next. You can do that at any
 moment, even while the game is paused. The choice is saved, and you can rebind the
@@ -568,9 +569,9 @@ for the little springs on the yellow ones that launch you into the air.
 
 The game saves your choice separately from Sonic 2's. In 3D and Modern
 the ball moves at your screen's refresh rate, even at 120 or 144 Hz.
-Phones and tablets show 60 pictures a second. On slower devices Modern
-can reduce the resolution of the scene while keeping the counters and
-messages sharp. Jumps, turns and pickups work the same in all five displays.
+Phones and tablets show 60 pictures a second. On slower devices 3D (H)
+and Modern can reduce the resolution of the ball while keeping the
+counters and messages sharp. The slowest ones show 30. Jumps, turns and pickups work the same in all five displays.
 
 ## How do I use a wider display aspect?
 

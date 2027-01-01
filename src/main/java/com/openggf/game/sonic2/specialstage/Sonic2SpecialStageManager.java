@@ -3311,6 +3311,10 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         return lookHost.smooth();
     }
 
+    public com.openggf.game.internal.SpecialStageDisplays.Shown shownDisplay() {
+        return lookHost.shown();
+    }
+
     // What Sonic2SpecialStageLookHost reads to draw the stage another way.
     String lookSetting(SonicConfiguration setting) { return configuration().getString(setting); }
     int lookUpdate() { return updateCount; }

@@ -1,5 +1,5 @@
 #include "modern/gold.glsl"
-#include "spheres/horizon.glsl"
+#include "spheres/behind.glsl"
 uniform float uInset;
 out vec4 outColour;
 

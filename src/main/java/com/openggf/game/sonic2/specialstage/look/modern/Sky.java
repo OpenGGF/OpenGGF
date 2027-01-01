@@ -31,7 +31,7 @@ final class Sky implements AutoCloseable {
     private final Brush sky;
     private Textures.Ramp lines;
     private final int ramp = glGenTextures(), noise = glGenTextures();
-    private final LookKit.Canvas beyond = new LookKit.Canvas(1);
+    private final LookKit.Canvas beyond = new LookKit.Canvas(false);
     private double lean;
 
     Sky(Scene scene, LookArt art) {

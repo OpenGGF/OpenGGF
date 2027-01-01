@@ -228,6 +228,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private DisplayColorProfileController displayColorProfileController;
 	private com.openggf.graphics.DisplayInterpolationController displayInterpolationController;
 	private com.openggf.graphics.SpecialStageDisplayController specialStageDisplayController;
+	private final SpecialStageMeter specialStageMeter;
 	private DisplayShaderController displayShaderController;
 	private DisplayShaderPickerController displayShaderPickerController;
 	private final DisplayShaderPickerRenderer displayShaderPickerRenderer = new DisplayShaderPickerRenderer();
@@ -433,6 +434,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		this.editorSaveManager = new EditorSaveManager(PlatformRuntime.storage().saves(), this::effectiveObjectKeyExists,
 				finding -> LOGGER.warning(finding.code() + ": " + finding.message()));
 		this.graphicsManager.setPerformanceProfiler(profiler);
+		this.specialStageMeter = new SpecialStageMeter(profiler, System::nanoTime);
 		this.editorOverlayRenderer = new EditorOverlayRenderer(levelEditorController, graphicsManager);
 		this.levelEditorController.setPaletteRefresh(line -> {
 			if (graphicsManager.isGlInitialized() && levelEditorController.currentLevel() != null)
@@ -4066,12 +4068,18 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	public static java.util.List<String> livePresentationPanelLines() {
 		if (instance == null || instance.liveFrames == null) return java.util.List.of();
 		var stats = instance.liveFrames.statistics();
-		return java.util.List.of(
+		var lines = instance.specialStagePanelLines();
+		lines.addAll(java.util.List.of(
 				String.format(java.util.Locale.ROOT, "pic %.1f svc %.1f", stats.picturesPerSecond(), stats.servicesPerSecond()),
 				blendPanelLine(stats.blendedPerSecond(), stats.lastAlpha()),
 				"int " + stats.interpolation(),
 				LevelMotionAccess.panelOutcome(instance.levelManager),
-				stats.swapIntervalLine(), stats.vrrLine());
+				stats.swapIntervalLine(), stats.vrrLine()));
+		return lines;
+	}
+
+	private java.util.List<String> specialStagePanelLines() {
+		return getCurrentGameMode() == GameMode.SPECIAL_STAGE ? specialStageMeter.lines(specialStageDisplays()) : new java.util.ArrayList<>();
 	}
 
 	/** No picture has been blended until interpolation runs, so there is no position to show. */
@@ -4083,6 +4091,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	public static String liveSchedulingDiagnostics() {
 		if (instance == null || instance.liveFrames == null) return "Live scheduler: inactive\n";
 		var stats = instance.liveFrames.statistics();
+		var stage = instance.specialStagePanelLines();
 		return "Region services: " + stats.regionHz() + " Hz; display limit: " + stats.pictureCap()
 				+ " FPS\nCadence: " + stats.cadence() + " (interval " + stats.swapInterval() + ", reason "
 				+ stats.reason() + "); measured presents: " + String.format(java.util.Locale.ROOT, "%.3f", stats.measuredPresentHz())
@@ -4095,6 +4104,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 						stats.interpolation(), stats.lastAlpha(), stats.picturesPerSecond(), stats.blendedPerSecond(),
 						stats.servicesPerSecond())
 				+ stats.swapIntervalLine() + "\n" + stats.vrrLine() + " (swap-return inference)\n"
+				+ (stage.isEmpty() ? "" : "Special stage: " + String.join(", ", stage) + "\n")
 				+ LevelMotionAccess.diagnostics(instance.levelManager) + "\n";
 	}
 
@@ -5726,9 +5736,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		resetCameraForScreenSpace();
 		SpecialStageProvider ssProvider = gameLoop.getActiveSpecialStageProvider();
 		applySpecialStageViewport(ssProvider);
-		if (ssProvider instanceof com.openggf.game.internal.SpecialStageDisplays displays) {
-			displays.displayPaused(paused || gameLoop.isPaused());
-		}
+		var displays = ssProvider instanceof com.openggf.game.internal.SpecialStageDisplays choice ? choice : null;
+		if (displays != null) displays.displayPaused(paused || gameLoop.isPaused());
+		specialStageMeter.draw(displays, debugOverlayManager.isEnabled(DebugOverlayToggle.PERFORMANCE),
+				() -> drawSpecialStagePicture(ssProvider));
+	}
+
+	private void drawSpecialStagePicture(SpecialStageProvider ssProvider) {
 		if (SpecialStageDebugCapabilities.orNone(ssProvider.debugCapabilities()).spriteViewer()
 				&& ssProvider.isSpriteDebugMode()) {
 			SpecialStageDebugProvider debugProvider = ssProvider.getDebugProvider();

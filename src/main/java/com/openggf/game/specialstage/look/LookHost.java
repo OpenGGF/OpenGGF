@@ -1,5 +1,9 @@
 package com.openggf.game.specialstage.look;
 
+import com.openggf.configuration.FrameRateResolver;
+import com.openggf.game.GameServices;
+import com.openggf.game.internal.SpecialStageDisplays.Shown;
+import com.openggf.graphics.GpuStopwatch;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.platform.gl.GL;
 
@@ -10,7 +14,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
@@ -30,30 +33,35 @@ public abstract class LookHost<F extends LookFrame> {
     private LongSupplier clock = System::nanoTime;
     private LookArt art;
     private Object lookContext;
-    /** Remember a slow device from one stage to the next. */
-    private final LookPace pace = new LookPace();
-    private final Display modern;
     private Display shown;
+    private double shownAt;
+    /** On the slowest devices a picture stays for two turns of the screen. This is the picture, whose it is, and since when. */
+    private final LookKit.Canvas kept = new LookKit.Canvas(false);
+    private Display keptFrom;
+    private double keptAt;
     private int hiddenPictures;
     private boolean following;
 
-    protected LookHost(float pixelAspect, int lines, Supplier<StageLook<F>> plain, Function<LookPace, StageLook<F>> makeModern) {
+    protected LookHost(float pixelAspect, int lines, Supplier<StageLook<F>> plain, Supplier<StageLook<F>> modern) {
         this.pixelAspect = pixelAspect;
-        Painter shared = new Painter(plain);
-        painters.add(shared);
-        displays.put("3D_LOW", new Display(shared, lines));
-        displays.put("3D_MEDIUM", new Display(shared, lines * 2));
-        displays.put("3D_HIGH", new Display(shared, 0));
-        modern = new Display(new Painter(() -> makeModern.apply(pace)), 0);
-        painters.add(modern.painter);
-        displays.put("MODERN", modern);
+        Painter shared = new Painter(plain), other = new Painter(modern);
+        painters.addAll(List.of(shared, other));
+        for (Display each : List.of(new Display("3D_LOW", shared, lines), new Display("3D_MEDIUM", shared, lines * 2),
+                new Display("3D_HIGH", shared, 0), new Display("MODERN", other, 0))) {
+            displays.put(each.name, each);
+        }
     }
 
     private final class Display {
+        final String name;
         final Painter painter;
         final int trackLines;
+        /** How much of it the device can draw. What it finds out holds for the stages to come. Coarse tracks are quick everywhere. */
+        final LookPace pace = new LookPace();
+        int width, lines;
 
-        Display(Painter painter, int trackLines) {
+        Display(String name, Painter painter, int trackLines) {
+            this.name = name;
             this.painter = painter;
             this.trackLines = trackLines;
         }
@@ -106,6 +114,12 @@ public abstract class LookHost<F extends LookFrame> {
         return displays.get(choice());
     }
 
+    /** The display on the screen, for the performance panel. */
+    public final Shown shown() {
+        if (shown == null) return new Shown("ORIGINAL", 0, 0, 1, false);
+        return new Shown(shown.name, shown.width, shown.lines, shown.pace.turns(), shown.pace.timing());
+    }
+
     protected static boolean canDraw(GraphicsManager graphics) {
         return graphics != null && !graphics.isHeadlessMode() && graphics.isGlInitialized();
     }
@@ -137,6 +151,11 @@ public abstract class LookHost<F extends LookFrame> {
             shown = null;
         }
         lookContext = context;
+        // Behind the white screen the displays take turns. Whichever is slow, the chosen one is next to be seen.
+        Display judged = visible ? shown : chosen();
+        double now = now();
+        if (judged != null && judged.trackLines == 0) judged.pace.picture((now - shownAt) * rate());
+        shownAt = now;
         Display next = next(visible), unseen = null;
         // Until the next one can draw, the one before stays.
         if (next == null || ready(graphics, next.painter, visible)) {
@@ -152,9 +171,14 @@ public abstract class LookHost<F extends LookFrame> {
         }
         if (shown == null) return false;
         shown.painter.seen = true;
-        if (shown == modern && visible) pace.picture(frame.time);
         render(graphics, shown, frame, false, width);
         return true;
+    }
+
+    /** Pictures a second that the game and the player's settings ask for. */
+    private static int rate() {
+        var config = GameServices.configuration();
+        return Math.min(FrameRateResolver.simulation(config), FrameRateResolver.presentation(config));
     }
 
     /**
@@ -199,17 +223,45 @@ public abstract class LookHost<F extends LookFrame> {
             int[] viewport = new int[4];
             glGetIntegerv(GL_VIEWPORT, viewport);
             int framebuffer = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
-            StageLook<F> look = display.painter.look;
+            int wide = viewport[2], high = viewport[3], lines = display.pace.lines(wide, high);
             guarded(graphics, () -> {
-                if (!unseen) {
-                    look.draw(frame, new LookTarget(framebuffer, viewport[0], viewport[1], viewport[2], viewport[3], logicalWidth, display.trackLines, pixelAspect));
+                if (unseen) {
+                    try (LookKit.Canvas aside = new LookKit.Canvas(false).begin(wide, high)) {
+                        display.painter.look.draw(frame, aside(logicalWidth, display, wide, high, lines));
+                    }
                     return;
                 }
-                try (LookKit.Canvas aside = new LookKit.Canvas(1).begin(viewport[2], viewport[3])) {
-                    look.draw(frame, new LookTarget(glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING), 0, 0, viewport[2], viewport[3], logicalWidth, display.trackLines, pixelAspect));
+                display.lines = display.trackLines == 0 ? lines : display.trackLines;
+                display.width = Math.round((float) wide * display.lines / high);
+                LookTarget screen = new LookTarget(framebuffer, viewport[0], viewport[1], wide, high, logicalWidth, display.trackLines, pixelAspect, lines);
+                if (display.pace.turns() == 1) {
+                    draw(display, frame, screen);
+                    return;
                 }
+                if (keptFrom != display || !kept.is(wide, high) || (now() - keptAt) * rate() > 1.5) {
+                    keptFrom = display;
+                    keptAt = now();
+                    kept.begin(wide, high);
+                    draw(display, frame, aside(logicalWidth, display, wide, high, lines));
+                }
+                kept.show(screen);
             });
         });
+    }
+
+    /** The canvas that has just begun, as if it were the screen. */
+    private LookTarget aside(float logicalWidth, Display display, int wide, int high, int lines) {
+        return new LookTarget(glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING), 0, 0, wide, high, logicalWidth, display.trackLines, pixelAspect, lines);
+    }
+
+    private void draw(Display display, F frame, LookTarget target) {
+        if (!display.pace.timing()) {
+            display.painter.look.draw(frame, target);
+            return;
+        }
+        double took = GpuStopwatch.time(clock, () -> display.painter.look.draw(frame, target)).seconds();
+        double all = (double) target.width * target.height, share = (double) target.sceneLines / target.height;
+        display.pace.took(took, all * share * share, all);
     }
 
     /** Release everything before the stage changes. The next picture that needs a look opens it again. */
@@ -224,7 +276,8 @@ public abstract class LookHost<F extends LookFrame> {
             painter.forget();
             painter.rehearse = painter.seen = false;
         }
-        shown = null;
+        if (keptFrom != null && lookContext == GL.getCapabilities()) guarded(graphics, kept::close);
+        shown = keptFrom = null;
         art = null;
         hiddenPictures = 0;
     }

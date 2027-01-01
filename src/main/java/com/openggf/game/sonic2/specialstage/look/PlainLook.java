@@ -18,19 +18,18 @@ import static com.openggf.platform.gl.GL.*;
  * and sharp at any size.
  *
  * <p>The ROM drew its track in dots two pixels wide and two high, 112 lines of them, under sprites and
- * counters with 224. Given a number of lines, this draws the track in hard-edged dots of the same shape and
- * leaves the sprites and counters at the screen's own resolution.</p>
+ * counters with 224. Given a number of lines, this draws the track in hard-edged dots of the same shape. The
+ * sky, the sprites and the counters always have the screen's own resolution.</p>
  */
 public final class PlainLook implements StageLook<HalfpipeFrame> {
     /** Nothing nearer to the camera than this many radii is drawn. */
     private static final double NEAR = 0.3;
 
-    private LookKit.Program sky, layer, present;
+    private LookKit.Program sky, layer;
     private PlainPipe pipe;
     private LookKit.Screen screen;
     private LookKit.Sprites sprites;
-    /** Only one of the first two is in use at a time, and only that one takes up memory. */
-    private LookKit.Canvas smooth, hard, dots;
+    private LookKit.Canvas track;
     private int skyTexture, colours;
     private final ByteBuffer colourBytes = ByteBuffer.allocateDirect(64 * 4);
     private final HalfpipeTrack.Pose pose = new HalfpipeTrack.Pose();
@@ -41,16 +40,13 @@ public final class PlainLook implements StageLook<HalfpipeFrame> {
         steps.addAll(List.of(
                 () -> sky = new LookKit.Program("common/fullscreen.vert", "plain/sky.frag"),
                 () -> layer = new LookKit.Program("common/fullscreen.vert", "plain/layer.frag"),
-                () -> present = new LookKit.Program("common/fullscreen.vert", "common/present.frag"),
                 () -> pipes[0] = PlainPipe.pipeProgram(),
                 () -> pipes[1] = PlainPipe.shapeProgram(),
                 () -> pipe = new PlainPipe(pipes[0], pipes[1]),
-                () -> sprites = new LookKit.Sprites(),
+                () -> sprites = new LookKit.Sprites(true),
                 () -> {
                     screen = new LookKit.Screen();
-                    smooth = new LookKit.Canvas(4);
-                    hard = new LookKit.Canvas(1);
-                    dots = new LookKit.Canvas(1);
+                    track = new LookKit.Canvas(true);
                     skyTexture = LookKit.entries(art.sky());
                     colours = glGenTextures();
                     glBindTexture(GL_TEXTURE_2D, colours);
@@ -59,36 +55,24 @@ public final class PlainLook implements StageLook<HalfpipeFrame> {
     }
 
     @Override public void draw(HalfpipeFrame frame, LookTarget target) {
-        LookKit.Canvas canvas = target.trackLines > 0 ? hard : smooth;
-        (target.trackLines > 0 ? smooth : hard).close();
-        if (target.trackLines > 0) {
-            // At 224 lines a dot is one pixel of a sprite.
-            dots.begin(Math.round(target.logicalWidth / LookTarget.H32_PIXEL_ASPECT * target.trackLines / 224), target.trackLines);
-            glClearColor(0, 0, 0, 0);
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-            pipe.draw(frame, target, false);
-            glDisable(GL_DEPTH_TEST);
-            int track = dots.finish();
-            canvas.begin(target.width, target.height);
-            glDisable(GL_BLEND);
-            drawSky(frame, target);
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-            layer.use().texture("uPicture", 0, track);
-            screen.draw();
-        } else {
-            canvas.begin(target.width, target.height);
-            glClear(GL_DEPTH_BUFFER_BIT);
-            drawSky(frame, target);
-            pipe.draw(frame, target, true);
-            glDisable(GL_DEPTH_TEST);
-        }
-        drawSprites(frame, target);
-        int picture = canvas.finish();
+        boolean smooth = target.trackLines == 0;
+        LookTarget scene = target.scene();
+        if (smooth) track.begin(scene.width, scene.height, LookKit.samples(target.height < LookKit.FINE));
+        // At 224 lines a dot is one pixel of a sprite.
+        else track.begin(Math.round(target.logicalWidth / LookTarget.H32_PIXEL_ASPECT * target.trackLines / 224), target.trackLines);
+        glClearColor(0, 0, 0, 0);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        pipe.draw(frame, scene, smooth);
+        glDisable(GL_DEPTH_TEST);
+        int drawn = track.finish();
+
         LookKit.begin(target);
-        glDisable(GL_BLEND);
-        present.use().texture("uPicture", 0, picture).fade(frame);
+        drawSky(frame, target);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        layer.use().texture("uPicture", 0, drawn).set("uSmooth", smooth ? 1f : 0f).fade(frame);
         screen.draw();
+        drawSprites(frame, target);
     }
 
     private void drawSky(HalfpipeFrame frame, LookTarget target) {
@@ -102,12 +86,12 @@ public final class PlainLook implements StageLook<HalfpipeFrame> {
         glBindTexture(GL_TEXTURE_2D, colours);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 64, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, colourBytes);
         sky.use().texture("uSky", 0, skyTexture).texture("uColours", 1, colours)
-                .set("uScroll", frame.skyScrollX, frame.skyScrollY).set("uWidth", target.logicalWidth);
+                .set("uScroll", frame.skyScrollX, frame.skyScrollY).set("uWidth", target.logicalWidth).fade(frame);
         screen.draw();
     }
 
     private void drawSprites(HalfpipeFrame frame, LookTarget target) {
-        sprites.begin(frame, target, false);
+        sprites.begin(frame, target);
         float middle = target.logicalWidth / 2;
         for (HalfpipeFrame.Item item : frame.items) {
             if (item.shadow == null) continue;
@@ -144,11 +128,12 @@ public final class PlainLook implements StageLook<HalfpipeFrame> {
     }
 
     @Override public void close() {
-        for (LookKit.Program program : new LookKit.Program[] {sky, layer, present}) program.close();
+        sky.close();
+        layer.close();
         screen.close();
         pipe.close();
         sprites.close();
-        for (LookKit.Canvas canvas : new LookKit.Canvas[] {smooth, hard, dots}) canvas.close();
+        track.close();
         glDeleteTextures(skyTexture);
         glDeleteTextures(colours);
     }

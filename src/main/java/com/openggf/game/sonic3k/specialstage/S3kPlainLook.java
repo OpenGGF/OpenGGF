@@ -25,14 +25,25 @@ final class S3kPlainLook implements StageLook<S3kLookFrame> {
         steps.add(() -> sprites = new LookKit.Sprites(false));
         steps.add(() -> {
             screen = new LookKit.Screen();
-            dots = new LookKit.Canvas(1);
+            dots = new LookKit.Canvas(false);
             stars = LookKit.entries(art.sky());
         });
     }
 
     @Override public void draw(S3kLookFrame frame, LookTarget target) {
-        sprites.begin(frame, target, true);
+        sprites.begin(frame, target);
         var view = frame.view;
+        boolean smooth = target.trackLines == 0;
+        int lines = smooth ? target.sceneLines : target.trackLines, drawn = 0;
+        // A phone would have to put the screen aside to draw this in the middle of it, so it comes first.
+        if (!smooth || lines < target.height) {
+            dots.begin(Math.round(target.logicalWidth * lines / 224), lines);
+            glClearColor(0, 0, 0, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            drawFloor(frame, target, smooth);
+            drawn = dots.finish();
+            LookKit.begin(target);
+        }
         sky.use().texture("uSky", 0, stars).texture("uPalette", 1, sprites.palette())
                 .set("uScroll", (float) (4 * view.angle()), (float) view.skyY()).set("uWidth", target.logicalWidth);
         screen.draw();
@@ -40,22 +51,13 @@ final class S3kPlainLook implements StageLook<S3kLookFrame> {
         // Behind the horizon a sphere still peeks over the top. Let the ball cut it off.
         cells(frame, target, true);
         sprites.flush();
-        glDisable(GL_BLEND);
-        boolean coarse = target.trackLines > 0;
-        if (coarse) {
-            dots.begin(Math.round(target.logicalWidth * target.trackLines / 224), target.trackLines);
-            glClearColor(0, 0, 0, 0);
-            glClear(GL_COLOR_BUFFER_BIT);
-        }
-        frame.surface(ball.use(), target).texture("uPalette", 0, sprites.palette()).set("uFirst", frame.firstColour)
-                .set("uFine", coarse ? 0 : 1);
-        screen.draw();
-        if (coarse) {
-            int floor = dots.finish();
-            LookKit.begin(target);
+        if (drawn == 0) {
+            glDisable(GL_BLEND);
+            drawFloor(frame, target, true);
+        } else {
             glEnable(GL_BLEND);
             glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-            layer.use().texture("uPicture", 0, floor);
+            layer.use().texture("uPicture", 0, drawn).set("uSmooth", smooth ? 1f : 0f);
             screen.draw();
         }
 
@@ -64,6 +66,12 @@ final class S3kPlainLook implements StageLook<S3kLookFrame> {
         for (var person : frame.people) sprites.original(person);
         for (var sign : frame.overlay) sprites.original(sign);
         sprites.flush();
+    }
+
+    private void drawFloor(S3kLookFrame frame, LookTarget target, boolean smooth) {
+        frame.surface(ball.use(), target).texture("uPalette", 0, sprites.palette()).set("uFirst", frame.firstColour)
+                .set("uFine", smooth ? 1 : 0);
+        screen.draw();
     }
 
     private void cells(S3kLookFrame frame, LookTarget target, boolean behind) {

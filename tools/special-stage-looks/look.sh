@@ -64,7 +64,9 @@ case "$1" in
   build)
     mkdir -p $OUT
     javac -proc:none -nowarn -d $OUT -cp "target/classes:$(cat $CP)" \
-      $(find src/main/java/com/openggf/game/{sonic2,sonic3k}/specialstage src/main/java/com/openggf/game/specialstage/look src/main/java/com/openggf/game/soniccd/special -name '*.java') src/main/java/com/openggf/tools/SpecialStage*.java \
+      $(find src/main/java/com/openggf/game/{sonic2,sonic3k}/specialstage src/main/java/com/openggf/game/specialstage/look src/main/java/com/openggf/game/soniccd/special src/main/java/com/openggf/platform/gl -name '*.java') \
+      src/main/java/com/openggf/game/internal/SpecialStageDisplays.java src/main/java/com/openggf/graphics/GpuStopwatch.java \
+      src/main/java/com/openggf/tools/SpecialStage*.java src/main/java/com/openggf/desktop/Lwjgl*Driver.java \
       src/main/java/com/openggf/game/soniccd/program/CdProgramScreenRenderer.java \
       src/main/java/com/openggf/trace/replay/runs/{CdRunReplaySession,CdSpecialProgramReplay}.java \
       src/test/java/com/openggf/tools/PresentationOffscreenTestContext.java \
