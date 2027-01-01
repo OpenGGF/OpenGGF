@@ -25,6 +25,7 @@ class TestCoopSharedScreen {
                 List.of(CharacterKey.TAILS, CharacterKey.SONIC, CharacterKey.TAILS)), CoopLaunch.CameraRule.PACE);
         try (var session = new GameplayCaptureSession(settings)) {
             session.decorateModule(launch::decorate);
+            session.enableLiveRewind();
             session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
             var roster = CoopRoster.from(GameServices.level().getWorldSession());
             assertNotNull(roster);
@@ -53,6 +54,75 @@ class TestCoopSharedScreen {
             assertEquals(0, p3.getRingCount());
             assertEquals(0, p4.getRingCount());
             assertSame(primary, GameServices.camera().getFocusedSprite());
+            assertEquals(1, roster.camera().runner(), "the view has passed to P2");
+            assertTrue(roster.returning(primary), "even P1 can fall behind");
+
+            // Cross the release and play back from a non-keyframe. The rewind key
+            // overrides these opposed seats, whose latest device values must not leak in.
+            var resume = roster.controls();
+            for (int i = 0; i < 44; i++) step(session, new CoopInputFrame(0, 8, 0, 0));
+            var expected = positions(roster);
+            assertFalse(roster.returning(primary));
+            session.holdLiveRewind(true);
+            for (int i = 0; i < 44; i++) step(session, new CoopInputFrame(4, 4, 8, 8));
+            session.holdLiveRewind(false);
+            assertEquals(resume, roster.controls());
+            assertTrue(roster.returning(primary));
+            for (int i = 0; i < 44; i++) step(session, new CoopInputFrame(0, 8, 0, 0));
+            assertEquals(expected, positions(roster));
+
+            for (int i = 0; i < 205 && !p2.isHurt(); i++) step(session, new CoopInputFrame(0, 8, 0, 0));
+            assertTrue(p2.isHurt(), "P2 ran into the fish above the bridge");
+            assertEquals(0, p2.getRingCount(), "a full human must spill rings");
+        }
+    }
+
+    private record Positions(short cameraX, short cameraY, CoopCamera.State focus, CoopReturns.State rescue,
+                             List<List<Integer>> seats) { }
+
+    private static Positions positions(CoopRoster roster) {
+        var camera = GameServices.camera();
+        return new Positions(camera.getX(), camera.getY(), roster.camera().capture(), roster.returns().capture(),
+                roster.members().stream().map(p -> List.of((int) p.getCentreX(), (int) p.getCentreY(),
+                        (int) p.getXSpeed(), (int) p.getYSpeed(), p.getRingCount())).toList());
+    }
+
+    @Test
+    void primaryDeathLeavesTheSurvivorPlayingAndOnlyAWipeChargesALife() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "sonic", "off", null, null, null);
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.SONIC));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.GROUP)::decorate);
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var roster = CoopRoster.from(GameServices.level().getWorldSession());
+            var one = session.player();
+            var two = roster.members().get(1);
+            for (int i = 0; i < 25; i++) step(session, CoopInputFrame.NEUTRAL);
+            int lives = GameServices.gameState().getLives();
+            one.setRingCount(3);
+            two.setRingCount(4);
+            assertTrue(one.applyCrushDeath());
+            assertFalse(GameServices.camera().getFrozen());
+            int x = two.getCentreX();
+            for (int i = 0; i < 36; i++) step(session, new CoopInputFrame(0, 8, 0, 0));
+            assertTrue(two.getCentreX() > x);
+            assertTrue(roster.returning(one));
+            assertEquals(1, roster.camera().runner());
+            assertFalse(roster.wipe());
+            for (int i = 0; i < 160 && roster.returning(one); i++) step(session, CoopInputFrame.NEUTRAL);
+            assertFalse(one.getDead());
+            assertFalse(one.isHidden());
+            assertEquals(0, one.getRingCount());
+            assertEquals(4, two.getRingCount());
+            assertEquals(lives, GameServices.gameState().getLives());
+            assertTrue(one.applyPitDeath());
+            assertTrue(two.applyCrushDeath());
+            step(session, CoopInputFrame.NEUTRAL);
+            assertTrue(roster.wipe());
+            for (int i = 0; i < 220; i++) step(session, CoopInputFrame.NEUTRAL);
+            assertEquals(lives - 1, GameServices.gameState().getLives());
+            assertFalse(roster.wipe());
+            assertTrue(roster.members().stream().noneMatch(p -> p.getDead() || p.isHidden()));
         }
     }
 

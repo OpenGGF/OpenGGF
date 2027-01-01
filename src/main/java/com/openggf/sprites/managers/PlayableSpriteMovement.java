@@ -490,7 +490,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// (docs/skdisasm/sonic3k.asm:22650-22708), while CPU Tails'
 		// ground/air routines do not run that reset/pan path
 		// (docs/skdisasm/sonic3k.asm:25781-25786,25937-25977).
-		return camera != null && !sprite.isCpuControlled() ? camera : null;
+		return camera != null && !sprite.isCpuControlled()
+                && com.openggf.camera.CameraMotionInternalAccess.controlsLook(camera, sprite) ? camera : null;
 	}
 
 	/**

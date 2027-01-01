@@ -3,6 +3,15 @@ package com.openggf.camera;
 /** Camera motion state for engine-internal owners, without adding members to the Camera mod API. */
 public final class CameraMotionInternalAccess {
     private CameraMotionInternalAccess() { }
+
+    /** The gameplay focus remains the story player, even while the view follows a teammate. */
+    public static void bindCoop(Camera camera, com.openggf.game.coop.CoopCamera tracking) {
+        camera.coop = tracking;
+    }
+
+    public static boolean controlsLook(Camera camera, com.openggf.sprites.playable.AbstractPlayableSprite actor) {
+        return camera.coop == null || !camera.coop.ready() || camera.coop.subject() == actor;
+    }
     public static long forcedRecentreSerial(Camera camera) { return camera.forcedRecentreSerial; }
 
     /**

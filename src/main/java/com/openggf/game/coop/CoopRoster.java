@@ -23,6 +23,8 @@ public final class CoopRoster {
     public record Controls(long tick, CoopInputFrame previous, CoopInputFrame held) { }
 
     private final List<Seat> seats;
+    private final CoopCamera camera;
+    private final CoopReturns returns;
     private final PlayerInputState[] inputs;
     private Controls controls;
     private List<CoopRingBank> banks = List.of();
@@ -30,6 +32,10 @@ public final class CoopRoster {
     private List<AbstractPlayableSprite> partners = List.of();
 
     public CoopRoster(GameplayLaunchTeam team) {
+        this(team, CoopLaunch.CameraRule.PACE);
+    }
+
+    CoopRoster(GameplayLaunchTeam team, CoopLaunch.CameraRule rule) {
         int size = 1 + team.sidekicks().size();
         if (size < 2 || size > 4) throw new IllegalArgumentException("Co-op needs two to four players");
         var members = new ArrayList<Seat>(size);
@@ -40,6 +46,8 @@ public final class CoopRoster {
         }
         seats = List.copyOf(members);
         inputs = new PlayerInputState[size];
+        camera = new CoopCamera(this, rule);
+        returns = new CoopReturns(this);
         resetControls();
     }
 
@@ -110,6 +118,24 @@ public final class CoopRoster {
         return -1;
     }
 
+    public CoopCamera camera() { return camera; }
+    CoopReturns returns() { return returns; }
+    public boolean wipe() { return returns.wipe(); }
+
+    public boolean returning(Object actor) {
+        int slot = slotOf(actor);
+        return slot >= 0 && returns.at(slot).away();
+    }
+
+    boolean canLead(int slot) {
+        var actor = members.get(slot);
+        return !returns.at(slot).away() && !actor.getDead() && !actor.isDrowningPreDeath() && !actor.isHidden();
+    }
+
+    public void afterObjects(LevelManager level, com.openggf.camera.Camera view) {
+        returns.afterObjects(level, view);
+    }
+
     public List<Seat> seats() { return seats; }
     public Controls controls() { return controls; }
     public PlayerInputState input(int slot) { return inputs[slot]; }
@@ -120,6 +146,8 @@ public final class CoopRoster {
     }
 
     void resetControls() {
+        camera.reset();
+        returns.reset();
         controls = new Controls(0, CoopInputFrame.NEUTRAL, CoopInputFrame.NEUTRAL);
         Arrays.fill(inputs, PlayerInputState.neutral());
     }

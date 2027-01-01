@@ -17,10 +17,11 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
     private final CoopRoster roster;
 
     CoopWorld(CoopLaunch launch) {
-        roster = new CoopRoster(launch.team());
+        roster = new CoopRoster(launch.team(), launch.camera());
     }
 
     @Override public <T> T getService(Class<T> type) {
+        if (type == com.openggf.game.competition.NativePlayerDeathPass.class) return type.cast(roster.returns());
         return type == CoopRoster.class ? type.cast(roster) : null;
     }
 
@@ -31,6 +32,7 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
             throw new IllegalStateException("Co-op requires an ordinary campaign");
         }
         roster.bindLevel(context.getLevelManager());
+        com.openggf.camera.CameraMotionInternalAccess.bindCoop(context.getCamera(), roster.camera());
         context.beginGameplayRun(new GameplayRunPolicy(false, false, GameplayRunPolicy.ActCompletion.CONTINUE,
                 true, false, GameplayRunPolicy.DeathRestart.STOCK, true, false), 0, 0);
     }
@@ -58,18 +60,25 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
     }
 
     record Snapshot(List<CoopRoster.Seat> seats, CoopRoster.Controls controls,
-                    List<CoopRingBank.State> banks) { }
+                    List<CoopRingBank.State> banks, CoopCamera.State view, CoopReturns.State returns) { }
 
     @Override public RewindSnapshottable<?> rewindAdapter() { return this; }
     @Override public String key() { return "shared-screen"; }
-    @Override public Snapshot capture() { return new Snapshot(roster.seats(), roster.controls(), roster.captureRings()); }
+    @Override public Snapshot capture() {
+        return new Snapshot(roster.seats(), roster.controls(), roster.captureRings(),
+                roster.camera().capture(), roster.returns().capture());
+    }
     @Override public void restore(Snapshot snapshot) {
         if (!snapshot.seats().equals(roster.seats())) throw new IllegalStateException("Co-op roster changed");
         roster.restoreControls(snapshot.controls());
         roster.restoreRings(snapshot.banks());
+        roster.camera().restore(snapshot.view());
+        roster.returns().restore(snapshot.returns());
     }
 
     @Override public void failedAssembly(LevelLoadCause cause) { }
     @Override public void closeScreens() { }
-    @Override public void retire() { roster.unbind(); }
+    @Override public void retire() {
+        roster.unbind();
+    }
 }

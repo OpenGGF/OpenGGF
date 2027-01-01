@@ -3340,7 +3340,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 setPushing(false);
                 drownPreDeathTimer = 120;
                 // Lock camera - prevent following the sinking player
-                if (!cpuControlled) {
+                if (!cpuControlled && !sharesDeathHandling()) {
                         currentCamera().setFrozen(true);
                 }
                 // ROM order: resume zone music first, then play drown SFX.
@@ -3378,6 +3378,12 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 return applyDeath(DamageCause.CRUSH);
         }
 
+        private boolean sharesDeathHandling() {
+                var level = currentLevelManagerIfAvailable();
+                var coop = level == null ? null : com.openggf.game.coop.CoopRoster.from(level.getWorldSession());
+                return coop != null && coop.slotOf(this) >= 0;
+        }
+
         private boolean applyDeath(DamageCause cause) {
                 if (dead || com.openggf.game.LevelDebugPlacement.isActiveFor(this)) {
                         return false;
@@ -3388,7 +3394,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 // dispatch states, so hurt gravity must not survive the kill.
                 setHurt(false);
                 // Some player routines lock scrolling only when dispatching the corpse.
-                if (!cpuControlled && !PlayerStageHooks.locksCameraOnDeadPlayerDispatch(this)) {
+                if (!cpuControlled && !sharesDeathHandling() && !PlayerStageHooks.locksCameraOnDeadPlayerDispatch(this)) {
                         currentCamera().setFrozen(true);
                 }
                 // The kill routine preserves the post-hit invulnerability timer;
