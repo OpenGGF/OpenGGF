@@ -15,7 +15,10 @@ import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.sprites.playable.Knuckles;
 import com.openggf.tests.OwnedMocks;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +30,7 @@ import static org.mockito.Mockito.*;
 class TestMhzEndBossRobotnikShipFlame {
     private final OwnedMocks mocks = new OwnedMocks();
     private final PatternSpriteRenderer art = mocks.mock(PatternSpriteRenderer.class);
+    private final PatternSpriteRenderer eggRobo = mocks.mock(PatternSpriteRenderer.class);
     private final LevelTransitionCoordinator transitions = new LevelTransitionCoordinator();
     private final Camera camera = new Camera(SonicConfigurationService.createStandalone());
     private final ObjectManager objects;
@@ -39,7 +43,9 @@ class TestMhzEndBossRobotnikShipFlame {
         var level = mocks.mock(LevelManager.class);
         when(level.isLevelInactiveForTransition()).thenAnswer(i -> transitions.isLevelInactiveForTransition());
         when(render.getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP)).thenReturn(art);
+        when(render.getRenderer(Sonic3kObjectArtKeys.EGG_ROBO_HEAD)).thenReturn(eggRobo);
         when(art.isReady()).thenReturn(true);
+        when(eggRobo.isReady()).thenReturn(true);
         var services = new TestObjectServices() {
             @Override public ObjectRenderManager renderManager() { return render; }
             @Override public LevelManager levelManager() { return level; }
@@ -62,25 +68,42 @@ class TestMhzEndBossRobotnikShipFlame {
 
     @Test
     void escapeResumesTheHeadAnimationWithoutRestartingTheBossFight() {
+        checkPilotEscape(art, 5);
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void eggRoboKeepsHisOwnHeadButResumesWithTheShorterBlinkOnEscape() {
+        camera.setFocusedSprite(new Knuckles("knuckles", (short) 0, (short) 0));
+        checkPilotEscape(eggRobo, 15);
+    }
+
+    private void checkPilotEscape(PatternSpriteRenderer pilot, int remaining) {
         objects.addDynamicObjectAtSlot(parent, 0x10);
         parent.getState().defeated = true;
         var head = new MhzEndBossRobotnikHeadChild(parent);
         objects.addDynamicObjectAtSlot(head, 0x12);
         head.update(0, null);
+        // The fight is over, but loc_76164 waits for the end of the dash
+        // before setting the status bit read by the pilot.
+        assertFalse(parent.showsDefeatedHead());
+        parent.getState().xFixed = 0x44CC << 16;
+        parent.update(1, null);
+        assertTrue(parent.showsDefeatedHead());
         head.update(1, null);
         head.appendRenderCommands(List.of());
 
         parent.startRobotnikShipEscape();
-        for (int tick = 2; tick < 19; tick++) {
+        for (int tick = 2; tick < 2 + remaining + 12; tick++) {
             head.update(tick, null);
             head.appendRenderCommands(List.of());
         }
         assertTrue(parent.isDefeated());
-        // Five ticks remain on the frozen timer before the first change of frame.
-        var frames = inOrder(art);
-        frames.verify(art, times(6)).drawFrameIndex(3, head.getX(), head.getY(), true, false);
-        frames.verify(art, times(6)).drawFrameIndex(0, head.getX(), head.getY(), true, false);
-        frames.verify(art, times(6)).drawFrameIndex(1, head.getX(), head.getY(), true, false);
+        // One defeat draw, then the remainder of the original blink timer.
+        var frames = inOrder(pilot);
+        frames.verify(pilot, times(1 + remaining)).drawFrameIndex(3, head.getX(), head.getY(), true, false);
+        frames.verify(pilot, times(6)).drawFrameIndex(0, head.getX(), head.getY(), true, false);
+        frames.verify(pilot, times(6)).drawFrameIndex(1, head.getX(), head.getY(), true, false);
     }
 
     private void step() {

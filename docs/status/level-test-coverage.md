@@ -1,5 +1,11 @@
 # Level test coverage backlog
 
+The [Knuckles comparison](../architecture/validation/levels/s3k-icz-act2.md#knuckles-boss-comparison)
+checks the [Act 1 sign](../architecture/validation/levels/s3k-icz-act1.md#signpost-animation),
+IceCap cockpit and shell fragments against the recorded run. The other
+Act 2 pilots have selected picture checks. Full-frame and all-route
+rendering comparisons remain open.
+
 `TestSonic1LevelLimits` covers the Green Hill Act 1 tunnel threshold at 400
 pixels in EDGE mode, including hosted and recorded runs. The same conversion
 applies to the other Green Hill acts, Marble, Spring Yard 2, Star Light 3,

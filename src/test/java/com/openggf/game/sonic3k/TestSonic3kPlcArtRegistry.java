@@ -27,6 +27,29 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class TestSonic3kPlcArtRegistry {
+    @Test
+    void flyingBatterySwapsMappingsButStillAddressesItsOwnHeadTiles() {
+        var fbz = requireStandaloneArt(Sonic3kPlcArtRegistry.getPlan(Sonic3kZoneIds.ZONE_FBZ, 1),
+                Sonic3kObjectArtKeys.FBZ_EGGROBO_HEAD);
+        var soz = requireStandaloneArt(Sonic3kPlcArtRegistry.getPlan(Sonic3kZoneIds.ZONE_SOZ, 1),
+                Sonic3kObjectArtKeys.FBZ_EGGROBO_HEAD);
+        assertEquals(Sonic3kConstants.MAP_EGG_ROBO_HEAD_ADDR, fbz.mappingAddr());
+        assertEquals(Sonic3kConstants.ART_NEM_FBZ_ROBOTNIK_HEAD_ADDR, fbz.artAddr());
+        assertEquals(Sonic3kConstants.MAP_EGG_ROBO_HEAD_ADDR, soz.mappingAddr());
+        assertEquals(Sonic3kConstants.ART_KOSM_EGG_ROBO_HEAD_ADDR, soz.artAddr());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {Sonic3kZoneIds.ZONE_AIZ, Sonic3kZoneIds.ZONE_HCZ,
+            Sonic3kZoneIds.ZONE_MGZ, Sonic3kZoneIds.ZONE_CNZ, Sonic3kZoneIds.ZONE_ICZ, Sonic3kZoneIds.ZONE_MHZ})
+    void actTwoPilotsReadAllFourEggRoboMappingsFromTheLiveShipBank(int zone) {
+        var entry = requireLevelArt(Sonic3kPlcArtRegistry.getPlan(zone, 1), Sonic3kObjectArtKeys.EGG_ROBO_HEAD);
+        assertEquals(Sonic3kConstants.MAP_EGG_ROBO_HEAD_ADDR, entry.mappingAddr());
+        assertEquals(Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP, entry.artTileBase());
+        assertEquals(4, entry.mappingFrameCount());
+        assertEquals(0, entry.palette());
+    }
+
     private static final int MAX_SANE_FRAMES = 256;
     private static final int MAX_SANE_FRAME_PIECES = 80;
     private static final int MAX_SANE_FRAME_TILES = 512;

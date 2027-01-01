@@ -94,6 +94,36 @@ class TestLbzFinalBoss1LaunchRewind {
     }
 
     @Test
+    void risingTurretAndPilotStayInFrontOfTheRampAfterRestore() {
+        objects.addDynamicObjectAtSlot(boss, 4);
+        for (int i = 0; i < 3; i++) step();
+        var saved = rewind.capture();
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass == 1) rewind.restore(saved);
+            var ship = assertInstanceOf(LbzFinalBoss1Instance.class,
+                    NativeSstSlotAccess.currentOwner(objects, 4));
+            assertTrue(ship.isHighPriority(), "ship behind the ramp");
+            assertEquals(5, ship.getPriorityBucket());
+            assertPlaneAndOrder(LbzFinalBoss1Instance.RobotnikHeadChild.class, 1, 5);
+            assertPlaneAndOrder(LbzFinalBoss1Instance.TopAttachmentChild.class, 1, 4);
+            assertPlaneAndOrder(LbzFinalBoss1Instance.TurretSegmentChild.class, 3, 4);
+            assertPlaneAndOrder(LbzFinalBoss1Instance.OrbitingPodChild.class, 1, 6);
+            assertPlaneAndOrder(LbzFinalBoss1Instance.LaserHeadChild.class, 4, 3);
+            assertPlaneAndOrder(LbzFinalBoss1Instance.GunPodChild.class, 2, 5);
+        }
+    }
+
+    private void assertPlaneAndOrder(Class<? extends LbzFinalBoss1Instance.BossChild> type,
+                                     int count, int bucket) {
+        var children = objects.activeObjectsOfType(type);
+        assertEquals(count, children.size(), type.getSimpleName());
+        for (var child : children) {
+            assertTrue(child.isHighPriority(), type.getSimpleName());
+            assertEquals(bucket, child.getPriorityBucket(), type.getSimpleName());
+        }
+    }
+
+    @Test
     void bothFlamesRestoreBeforeTheirFirstExplosion() throws Exception {
         approachLaunch();
         // Dispatch the boss alone. The flames do not read the cartridge's

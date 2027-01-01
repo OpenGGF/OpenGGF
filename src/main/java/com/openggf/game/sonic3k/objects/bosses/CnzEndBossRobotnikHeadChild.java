@@ -1,7 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
@@ -19,9 +18,7 @@ public final class CnzEndBossRobotnikHeadChild extends AbstractObjectInstance
     private boolean pendingDelete;
     private int centreX;
     private int centreY;
-    private int frame;
-    private int rawAnimationFrame;
-    private int animationTimer = 5;
+    private final S3kBossPilot pilot = new S3kBossPilot();
 
     CnzEndBossRobotnikHeadChild(CnzEndBossRobotnikShipChild ship) {
         super(new ObjectSpawn(ship.getCentreX(), ship.getCentreY() - 0x1C,
@@ -54,30 +51,22 @@ public final class CnzEndBossRobotnikHeadChild extends AbstractObjectInstance
         centreY = ship.getCentreY() - 0x1C;
         // Child_Draw_Sprite2 (sonic3k.asm:178178-178186) defers deletion by one pass.
         pendingDelete = ship.isPendingDelete();
-        if (--animationTimer < 0) {
-            rawAnimationFrame ^= 1;
-            animationTimer = 5;
-        }
-        if (ship.parentDefeated()) {
-            frame = 3;
-        } else if (ship.parentHurt()) {
-            frame = 2;
-        } else {
-            frame = rawAnimationFrame;
-        }
+        // CNZ uses the same ship and head as IceCap when the fight is
+        // admitted (sonic3k.asm:145920-145924,136475-136481).
+        pilot.update(services(), ship.parentHurt(), ship.parentDefeated());
         updateDynamicSpawn(centreX, centreY);
     }
 
-    int frameForTest() { return frame; }
+    int frameForTest() { return pilot.frame(); }
 
     @Override public int getPriorityBucket() { return 5; }
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (pendingDelete || isDestroyed()) return;
-        PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
+        PatternSpriteRenderer renderer = getRenderer(pilot.artKey());
         if (renderer != null) {
-            renderer.drawFrameIndex(frame, centreX, centreY, ship.isFacingRight(), false);
+            renderer.drawFrameIndex(pilot.frame(), centreX, centreY, ship.isFacingRight(), false);
         }
     }
 }
