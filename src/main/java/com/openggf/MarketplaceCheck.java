@@ -85,6 +85,8 @@ public final class MarketplaceCheck {
                     instanceof ModStateSaveResult.Saved, "could not switch " + got + " on");
             try (var game = start(mods); var runtime = game.createRuntime()) {
                 runtime.installStorageRoot(temp.resolve("saves"));
+                // As the game does. Startup scenes, such as Hello Scene's, are refused without it.
+                runtime.installFaultBoundary(game.createFaultBoundary(runtime));
                 require(runtime.owners().contains(got) && runtime.rejectedOwners().isEmpty(),
                         got + " did not load: " + runtime.rejectedOwners());
                 runtime.newRegistrationPlan();
