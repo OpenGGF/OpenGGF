@@ -9,6 +9,7 @@ import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.game.workshop.CharacterLibrary;
 import com.openggf.game.workshop.CharacterRecipe;
 import com.openggf.game.workshop.WorkshopLaunch;
+import com.openggf.game.workshop.CharacterRecipe.Slot;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.platform.StorageLocations;
@@ -71,6 +72,44 @@ class TestWorkshopGameplay {
         sameGame(stock, solo);
         sameGame(stock, after);
         sameGame(solo, after);
+    }
+
+    @Test void outfitsChangeBothPlayersAndLeaveEveryTickIntact(@TempDir Path home) throws Exception {
+        var library = new CharacterLibrary(StorageLocations.rootedAt(home));
+        var sky = library.save(colours("Sky", 10, 37, 118, 247));
+        var rose = library.save(colours("Rose", 194, 330, 467, 493));
+        var workshop = new WorkshopVisits(home);
+        var plain = workshop.duo();
+        var dressed = workshop.dressDuo(OUTPUT == null ? null : Path.of(OUTPUT, "outfit"));
+        assertEquals(List.of(outfit(sky.design(), "lynx"), outfit(rose.design(), "rook")), dressed.seats());
+        assertEquals(dressed, workshop.duo(), "Reopen the saved designs for both players");
+        for (int zone : List.of(Sonic2ZoneConstants.ZONE_CNZ, Sonic2ZoneConstants.ZONE_ARZ)) {
+            var before = play("plain-" + zone, plain, true, zone);
+            var after = play("dressed-" + zone, dressed, true, zone);
+            assertEquals(before.ticks, after.ticks, "A drawing changed gameplay");
+            int[] changes = new int[2];
+            var control = before.pose;
+            var result = after.pose;
+            for (int y = 0; y < control.pixels.height(); y++) {
+                for (int x = 0; x < control.pixels.width(); x++) {
+                    if (control.pixels.argb(x, y) == result.pixels.argb(x, y)) continue;
+                    int nearest = -1, distance = Integer.MAX_VALUE;
+                    for (int i = 0; i < changes.length; i++) {
+                        var centre = result.centres.get(i);
+                        int d = Math.max(Math.abs(x - centre[0]), Math.abs(y - centre[1]));
+                        if (d < distance) { nearest = i; distance = d; }
+                    }
+                    assertTrue(distance <= 32, "Part drew outside a player");
+                    changes[nearest]++;
+                }
+            }
+            for (int count : changes) assertTrue(count > 40, "Expected visible parts, got " + count + " pixels in " + zone);
+        }
+    }
+
+    private static CharacterRecipe outfit(CharacterRecipe base, String helmet) {
+        return base.wearing(Slot.HEAD, helmet).wearing(Slot.SHOES, "comet")
+                .wearing(Slot.BODY, "jacket").wearing(Slot.NECK, "scarf");
     }
 
     @Test void fourIdenticalMoveSetsHaveIndependentBodyAndTailColours() throws Exception {
@@ -170,6 +209,10 @@ class TestWorkshopGameplay {
     }
 
     private Run play(String name, WorkshopLaunch choices, boolean enabled) throws Exception {
+        return play(name, choices, enabled, Sonic2ZoneConstants.ZONE_CPZ);
+    }
+
+    private Run play(String name, WorkshopLaunch choices, boolean enabled, int zone) throws Exception {
         boolean team = choices.seats().size() > 1;
         var settings = new GameplayCaptureSession.Settings(320, "sonic", team ? "sonic" : "", "off", null, null, null);
         List<String> ticks = new ArrayList<>();
@@ -180,7 +223,7 @@ class TestWorkshopGameplay {
                 return enabled ? choices.decorate(module) : module;
             });
             game.enableLiveRewind();
-            game.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_CPZ, 0, settings);
+            game.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), zone, 0, settings);
             assertTrue(game.usesNullAudioBackend());
             var roster = CoopRoster.from(GameServices.level().getWorldSession());
             assertEquals(team, roster != null);
@@ -214,7 +257,9 @@ class TestWorkshopGameplay {
                     if (folder != null) {
                         PngCodec.writeFrame(folder.resolve("%04d.png".formatted(service)),
                                 new PixelImage(picture.width(), picture.height(), picture.pixels()));
-                        speeds.add(service + " " + players.stream().map(p -> Short.toString(p.getXSpeed()))
+                        speeds.add(service + " " + players.stream().map(p -> p.getXSpeed() + " " +
+                                (p.getCentreX() - GameServices.camera().getX()) + " " +
+                                (p.getCentreY() - GameServices.camera().getY()) + " " + p.getMappingFrame())
                                 .collect(Collectors.joining(" ")));
                     }
                     if (snapshot) {
