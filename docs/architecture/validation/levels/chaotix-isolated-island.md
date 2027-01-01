@@ -119,7 +119,7 @@ python3 tools/testing/maven_queue.py -Dmse=off \
   '-Dtest=TestChaotix*,TestCrackers*,TestCartridgeExtra,TestDesktopCartridgeFiles,TestMenuPathBrowser,TestMasterTitleSetupGuide,TestMasterTitleHubMessages,TestNativeMenuRaster,TestHubMusicController,TestLiveRewindInputSource,TestOwnedSmpsAudioStream' test
 ```
 
-All 143 tests passed with no skips. [TestChaotixIsland](../../../../src/test/java/com/openggf/game/chaotix/TestChaotixIsland.java)
+All 148 tests passed with no skips. [TestChaotixIsland](../../../../src/test/java/com/openggf/game/chaotix/TestChaotixIsland.java)
 uses synthetic tables with the production stage and comparison.
 [TestCartridgeExtra](../../../../src/test/java/com/openggf/game/TestCartridgeExtra.java)
 checks both launcher entries, missing bindings, custom controls, failed
@@ -142,3 +142,9 @@ checks exercised the scaled picture. I also opened the Crackers 7z
 and repeated its 401-input launcher check. The live session ran all
 24 controller scripts through the renderer. It reached the clear prompt
 after updates 2,451 and 2,634 on the two goal runs.
+
+I repeated both goals through the keyboard. The inputs were Right, C
+and Enter, with the same launch wait and game buttons as `goal`.
+The launcher took 2,858 keyboard samples on Japan/USA and 3,624 on
+Europe, including the wait. Both reached the same clear prompts.
+I started another attempt from each prompt and returned to Extras.
