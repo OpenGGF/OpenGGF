@@ -2,6 +2,7 @@ package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomFingerprint;
+import com.openggf.game.chaotix.ChaotixInspector;
 import com.openggf.game.crackers.LinkedCartridge.Revision;
 import com.openggf.level.Chunk;
 import com.openggf.physics.TrigLookupTable;
@@ -62,6 +63,8 @@ public final class CrackersInspector {
                         .formatted(paths.differentShapes(), paths.usedChunks(),
                                 paths.differentModes(), paths.differentFlips()));
             }
+        } else {
+            out.append(ChaotixInspector.describe(rom));
         }
         if (observations != null) {
             try (var reader = Files.newBufferedReader(observations)) {
@@ -70,9 +73,8 @@ public final class CrackersInspector {
                     out.append("Matched %d movement calls, %d with precision beyond 8.8\n"
                             .formatted(result.calls(), result.usingLowBits()));
                 } else {
-                    var result = new ChaotixLink(pull).compare(reader, fingerprint.sha1Hex());
-                    out.append("Matched %d link samples, %d segmented, %d capped\n"
-                            .formatted(result.samples(), result.segmented(), result.capped()));
+                    var chaotix = new ChaotixInspector(pull.start(), pull.cap(), pull::at);
+                    out.append(chaotix.check(rom, reader, fingerprint.sha1Hex()));
                 }
             }
         }

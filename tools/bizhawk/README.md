@@ -15,9 +15,10 @@ players' positions and pull at the first stretch. The optional second argument
 records the inputs and outputs of each `sub_CBC0` call in a new scratch
 file. The Java probe checks them individually. See the
 [expected results](../../docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#native-check).
-[ChaotixLinkProbe](ChaotixLinkProbe.cs) uses stock PicoDrive to sample
-the first demo of either 32X release. Both checks use controller inputs
-only, outside the TraceChaser game catalogue.
+[ChaotixLinkProbe](ChaotixLinkProbe.cs) uses stock PicoDrive for either
+32X release. Select a [short check](#check-the-32x-link) or compare
+[whole stages](#check-the-chaotix-stage-maps-rubber-band-and-sprite-layer).
+Both probes use controller inputs only, outside the TraceChaser game catalogue.
 
 Compile the Java probe first and run from the repository root in Bash. Set `BIZHAWK_HOME` to the verified
 2.11 installation, `TASK_DIR` to an empty absolute scratch directory and
@@ -171,6 +172,48 @@ read_image | agent-run --cores 2 --mem 192M --est 9s -- \
 read_image | java -Djava.io.tmpdir="$TASK_DIR" -cp target/classes \
     com.openggf.tools.crackers.CrackersProbe - --check "$observations"
 ```
+
+### Check the Chaotix stage maps, rubber band and sprite layer
+
+The same binary can run either route from a cold start. `chaotix`
+leaves the pads idle after Start and follows all five demos.
+`chaotix-island` enters the colour code through Options and starts
+Isolated Island from level select. Hold Right to cross the vertical
+seam and switch paths. The probe handles all button presses.
+
+Use the same Bash session and selected cartridge. Each run creates
+a new observation file. Keep both regions' output separate.
+
+```bash
+check_chaotix_stage() {
+    local route=$1 mode=$2 estimate=$3 observations
+    observations="$(mktemp -d "$TASK_DIR/chaotix-XXXXXXXX")/stage.txt"
+    read_image | agent-run --cores 1 --mem 128M --est "$estimate" -- \
+        mono "$TASK_DIR/link.exe" "$route" "$mode" "$observations" | grep '^Chaotix'
+    read_image | agent-run --cores 3 --mem 288M --est 5s -- \
+        java -XX:ActiveProcessorCount=3 -Xmx184m -Djava.io.tmpdir="$TASK_DIR" -cp target/classes \
+        com.openggf.tools.crackers.CrackersProbe - --check "$observations"
+}
+check_chaotix_stage chaotix --steps 42s
+check_chaotix_stage chaotix --sprites 155s
+check_chaotix_stage chaotix-island --steps 7s
+check_chaotix_stage chaotix-island --sprites 19s
+```
+
+- `--steps` checks the [foreground and band](../../docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#both-corners-and-the-path-change).
+  Each interval starts with the live centres and player conditions and
+  includes the pad states sampled by the game. Java carries the focus
+  and band state across updates. No recorded answers feed the calculation.
+- `--sprites` checks [indexed pictures](../../docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#checking-every-indexed-picture)
+  using the camera and the drawables observed at the next controller poll.
+  The game can keep a picture across several polls. The comparison counts
+  those polls separately and checks every new picture against its hash.
+  A matching picture checks sprite drawing. It leaves palette changes
+  and the final Mega Drive and 32X composite untested.
+
+Each format records the cartridge SHA-1, consecutive poll numbers and
+an end count. The probe stops on missing data or a mismatch. Run twice
+and use `cmp` on the two observation files to check repeatability.
 
 ## Run a diagnostic
 
