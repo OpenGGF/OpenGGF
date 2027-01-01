@@ -2,7 +2,7 @@
 """Run rendered level benchmarks, check control state and locate frame-level outliers.
 
 Origin: December 2026 Android frame pacing and private ART/iOS opening benchmark.
-Inputs: Java 25 classes and classpath, local verified media, stock stage catalogue,
+Inputs: Java 25 classes and classpath or the Maven package, verified media, stock stage catalogue,
 recorded traces and BK2 routes. See docs/guide/contributing/testing.md#reproducing-a-slow-frame for commands.
 """
 import argparse
@@ -16,6 +16,7 @@ import re
 import subprocess
 import sys
 import time
+import zipfile
 
 import level_sweep as sweep
 
@@ -189,6 +190,28 @@ def write_json(path, value):
     pending.replace(path)
 
 
+def packaged_jar(target, revision, *, dirty):
+    # Use the launcher artifact, never the first JAR in a directory of SDKs and old builds.
+    metadata = target / "openggf-artifact.properties"
+    if not metadata.is_file():
+        raise ValueError("run the queued Maven package goal in this worktree first")
+    name = re.fullmatch(r"finalName=([\w.+-]+)", metadata.read_text().strip())
+    if not name:
+        raise ValueError(f"invalid artifact name in {metadata}")
+    jar = target / (name[1] + "-jar-with-dependencies.jar")
+    try:
+        with zipfile.ZipFile(jar) as archive:
+            version = archive.read("version.properties").decode().splitlines()
+    except (zipfile.BadZipFile, KeyError) as exc:
+        raise ValueError(f"missing or invalid build identity in {jar}") from exc
+    commits = [v.removeprefix("app.commit=") for v in version if v.startswith("app.commit=")]
+    flags = [v for v in version if v.startswith("app.dirty=")]
+    if (len(commits) != 1 or not re.fullmatch("[a-f0-9]{9,40}", commits[0])
+            or not revision.startswith(commits[0]) or flags != [f"app.dirty={str(dirty).lower()}"]):
+        raise ValueError(f"rebuild {jar} for the current revision")
+    return jar
+
+
 def command(case, dest, args, disc):
     jfr = dest.with_suffix(".jfr") if args.jfr else None
     cmd = sweep.java_command(case, dest, jfr, sweep.ensure_jfc(dest.parent) if jfr else None,
@@ -257,7 +280,12 @@ def result(case, dest, log, limit=None):
 def run(args, selected):
     out = args.out
     # Never treat a stale CSV from another revision or an interrupted process as a pass.
-    if not Path("target/classes/com/openggf/tools/BenchmarkFrameDetails.class").is_file() or not Path("target/cp.txt").is_file():
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    dirty = bool(subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=normal"]))
+    jar = packaged_jar(Path("target"), revision, dirty=dirty) if args.packaged else None
+    if jar is not None:
+        initial = jar.stat()
+    elif not Path("target/classes/com/openggf/tools/BenchmarkFrameDetails.class").is_file() or not Path("target/cp.txt").is_file():
         raise ValueError("compile this worktree and build target/cp.txt first")
     out.mkdir(parents=True, exist_ok=False)
     environment = {k: v for k, v in os.environ.items()
@@ -266,13 +294,16 @@ def run(args, selected):
     supplied = rom_inputs.caller_rom_properties([], Path.cwd(), environment)
     disc = next((s for s in rom_inputs.without_caller(media, supplied)
                  if s.startswith("-Dsoniccd.disc.path=")), None)
-    manifest = dict(version=1, revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
-                    dirty=bool(subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=normal"])),
+    manifest = dict(version=1, revision=revision, dirty=dirty,
                     repeat=args.repeat, limit=args.limit, rewind=args.rewind, audio=args.audio, paced=args.paced,
                     jfr=args.jfr, method_trace=args.method_trace, cases=selected, completed=False, runs=[])
     manifest["java"] = java_version(subprocess.check_output([sweep.JAVA, "-version"], env=environment,
                                                             text=True, stderr=subprocess.STDOUT))
     ledger = out / "suite.json"
+    if jar is not None:
+        # Packaging changes the classpath, not the recorded input or its digest.
+        selected = [dict(case, jar=jar) for case in selected]
+        manifest["jar_sha256"] = None  # an interrupted batch must not look like loose classes
     write_json(ledger, manifest)
     errors = 0
     for repeat in range(1, args.repeat + 1):
@@ -303,6 +334,13 @@ def run(args, selected):
             write_json(ledger, manifest)
             print(f"{len(manifest['runs'])}/{len(selected) * args.repeat} {name} {row['status']}"
                   f" {row['seconds']}s {message}", flush=True)
+    if jar is not None:
+        # Hash after the last JVM so this probe doesn't warm the whole file before launch.
+        manifest["jar_sha256"] = sha256(jar)
+        final = jar.stat()
+        if (not os.path.samestat(initial, final) or initial.st_mtime_ns != final.st_mtime_ns
+                or initial.st_size != final.st_size):
+            raise ValueError("packaged JAR changed during the run")
     manifest["completed"] = True
     write_json(ledger, manifest)
     return int(errors > 0)
@@ -328,6 +366,7 @@ def main():
     cmd.add_argument("--method-trace", help="JDK 25 method filters separated by semicolons, requires --jfr")
     cmd.add_argument("--repeat", type=positive, default=2)
     cmd.add_argument("--timeout", type=positive, default=1800, help="seconds per JVM")
+    cmd.add_argument("--packaged", action="store_true", help="use this checkout's Maven JAR with dependencies")
     cmd.add_argument("--limit", type=positive, help="optional cap for recorded routes only")
     cmd.add_argument("--audio", action=argparse.BooleanOptionalAction, default=True)
     cmd.add_argument("--rewind", action=argparse.BooleanOptionalAction, default=True)
