@@ -318,8 +318,8 @@ public class MasterTitleScreen {
     private SetupGuideSession setupGuideSession;
     private boolean fixedLibrary;
     private PlatformHost.CartridgeFiles cartridgeFiles;
-    private CrackersExtra cartridge;
-    private Path cartridgePath;
+    private CartridgeExtra cartridge;
+    private final Map<CartridgeExtra.Title, Path> cartridgePaths = new EnumMap<>(CartridgeExtra.Title.class);
     private MenuSetupGuide setupGuide;
     /** Open-source licences page opened from Extras; null when closed. */
     private MenuDetailsScreen licences;
@@ -615,7 +615,8 @@ public class MasterTitleScreen {
         }
         if (cartridge != null) {
             if (cartridge.update(inputHandler, pointer)) {
-                cartridgePath = cartridge.selected();
+                if (cartridge.selected() == null) cartridgePaths.remove(cartridge.title());
+                else cartridgePaths.put(cartridge.title(), cartridge.selected());
                 cartridge.close();
                 cartridge = null;
                 extrasOpen = childInputPending = true;
@@ -884,11 +885,13 @@ public class MasterTitleScreen {
         navigation.setExtrasVisible(!extrasRows().isEmpty());
     }
 
-    /** Keep the host cartridge after registered entries so their indices remain stable. */
+    /** Keep the host cartridges after registered entries so their indices remain stable. */
     private List<String> extrasRows() {
         if (cartridgeFiles == null && setupGuideSession == null && !OpenSourceLicences.available()) return titleEntries;
         List<String> rows = new ArrayList<>(titleEntries);
-        if (cartridgeFiles != null) rows.add(UiMessages.text("menu.crackers.title"));
+        if (cartridgeFiles != null) {
+            for (var title : CartridgeExtra.Title.values()) rows.add(title.label());
+        }
         if (setupGuideSession != null) rows.add(UiMessages.text("menu.setup.extras.entry"));
         if (OpenSourceLicences.available()) rows.add(UiMessages.text("menu.licences.entry"));
         return rows;
@@ -899,12 +902,14 @@ public class MasterTitleScreen {
         playConfirmSound();
         int row = index - titleEntries.size();
         if (cartridgeFiles != null) {
-            if (row == 0) {
-                cartridge = new CrackersExtra(configService, cartridgeFiles, menuInput, cartridgePath);
+            var titles = CartridgeExtra.Title.values();
+            if (row < titles.length) {
+                var title = titles[row];
+                cartridge = new CartridgeExtra(title, configService, cartridgeFiles, menuInput, cartridgePaths.get(title));
                 childInputPending = true;
                 return;
             }
-            row--;
+            row -= titles.length;
         }
         if (setupGuideSession != null && row == 0) openSetupGuide(true);
         else { licences = new MenuDetailsScreen(OpenSourceLicences.content()); childInputPending = true; }

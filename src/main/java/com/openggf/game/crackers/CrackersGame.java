@@ -1,5 +1,6 @@
 package com.openggf.game.crackers;
 
+import com.openggf.game.common.LinkedCartridge;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.graphics.color.DisplayColorExpansion;
 

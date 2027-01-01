@@ -3,7 +3,8 @@ package com.openggf.game.crackers;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomFingerprint;
 import com.openggf.game.chaotix.ChaotixInspector;
-import com.openggf.game.crackers.LinkedCartridge.Revision;
+import com.openggf.game.common.LinkedCartridge;
+import com.openggf.game.common.LinkedCartridge.Revision;
 import com.openggf.level.Chunk;
 import com.openggf.physics.TrigLookupTable;
 

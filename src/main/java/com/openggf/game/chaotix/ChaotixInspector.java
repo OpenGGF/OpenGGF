@@ -35,6 +35,9 @@ public final class ChaotixInspector {
 
     public String check(RomByteReader rom, BufferedReader rows, String sha1) throws IOException {
         String header = rows.readLine();
+        if (("chaotix-play-v1 " + sha1).equals(header)) {
+            return new ChaotixReplay(new ChaotixIsland(rom, link)).compare(rows);
+        }
         if (("chaotix-contacts-v1 " + sha1).equals(header)) {
             return new ChaotixContacts(rom, link).compare(rows);
         }

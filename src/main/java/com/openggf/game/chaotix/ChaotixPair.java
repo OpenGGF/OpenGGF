@@ -31,7 +31,7 @@ final class ChaotixPair {
     record Controls(int flags, boolean active, int layout, boolean cpu) {}
     record Angles(int first, int second) {}
     record Update(Point focus, State tether, ChaotixLink.Result link, Angles angles,
-                  int firstPull, int secondPull) {}
+                  int firstPull, int secondPull, int shiftX, int shiftY) {}
 
     private final ChaotixMap.View view;
     private final ChaotixTether tether;
@@ -49,6 +49,17 @@ final class ChaotixPair {
         focus = new Point(wrap(view.x(), view.wrapWidth()), wrap(view.y(), view.wrapHeight()));
     }
 
+    // sub_890402 gives the island's post temporary ownership of a contact.
+    // Lengths and directions are recalculated in the following movement step.
+    void anchor(Point point) {
+        var first = point == null ? null : new ChaotixTether.Corner(point, 0x454E);
+        state = new State(new Route(first, state.route().second()), state.lengths());
+    }
+
+    void clearContacts() {
+        state = new State(Route.STRAIGHT, state.lengths());
+    }
+
     Update step(Body a, Body b, Controls controls) {
         Point target = follow(a, b, controls);
         focus = new Point(wrap(target.x(), view.wrapWidth()), wrap(target.y(), view.wrapHeight()));
@@ -60,7 +71,7 @@ final class ChaotixPair {
         var lengths = state.lengths();
         var result = link.resolve(lengths.first(), lengths.middle(), lengths.last());
         if (!armed || b.routine == 0x1A || !controls.active) {
-            return new Update(focus, state, result, angles, 0, 0);
+            return new Update(focus, state, result, angles, 0, 0, dx, dy);
         }
         angles = directions(state.route(), first.centre(), second.centre());
 
@@ -75,7 +86,7 @@ final class ChaotixPair {
         boolean blocked = (a.status & 0x200) != 0;
         boolean deferA = activeA || (a.grounded() && (!activeB || blocked && lifting(angles.first, a)));
         boolean deferB = activeB || (b.grounded() && blocked && lifting(angles.second, b));
-        return new Update(focus, state, result, angles, deferA ? force : 0, deferB ? force : 0);
+        return new Update(focus, state, result, angles, deferA ? force : 0, deferB ? force : 0, dx, dy);
     }
 
     private static boolean lifting(int direction, Body player) {

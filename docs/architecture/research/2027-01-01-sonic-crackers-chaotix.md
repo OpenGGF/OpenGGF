@@ -7,9 +7,10 @@ Techno Tower tests linked movement and Speed Slider tests collision paths.
 Both games need finer motion precision than our main games use, and
 Chaotix adds a segmented link. Crackers and Chaotix now share an angle
 calculation. The [retail checks](#both-corners-and-the-path-change)
-also reproduce two-corner bends and the indexed 32X picture. This is
-enough to justify a separate playable test. It doesn't establish a common
-source history with Sonic 1–3 or CD.
+also reproduce two-corner bends and the indexed 32X picture. We can now
+[play the first Chaotix tutorial](#play-knuckles-chaotix) from the
+controller alone. This doesn't establish a common source history with
+Sonic 1–3 or CD.
 
 ## Play Sonic Crackers
 
@@ -109,6 +110,38 @@ at `$18000`. The driver's effect lookup at offset `$063A` points to
 `$1C000`, which has no usable table here. The game leaves those slots
 silent. The sound checks cover playback, stopping and rewind. We haven't
 compared the audio waveform against the original hardware.
+
+## Play Knuckles' Chaotix
+
+On desktop, open **Extras → Knuckles' Chaotix → Choose file**. Choose
+the Japan/USA or Europe version as a raw 32X image, ZIP or 7z. The
+same [reader](../../../src/main/java/com/openggf/game/common/LinkedCartridge.java)
+checks both Extras. It keeps the cartridges separate. The launcher
+needs no 32X firmware. The [reference recorder](../../../tools/bizhawk/README.md#check-the-32x-link)
+does.
+
+This starts the **first Isolated Island tutorial** with Knuckles and
+Mighty. Press Start to drop in. Move right and use jumps to get past the
+first vertical spring and the rails. You can climb a wall by gliding
+into it, then pressing Up or Down. Both characters can touch the sign.
+
+| Default keyboard | Button | Action |
+| --- | --- | --- |
+| Enter | Start | Drop in, pause or resume. After the sign, start another attempt. |
+| C | C | Jump. Press again in the air and hold to glide. |
+| X | B | Hold Mighty nearby, aim and release to throw. At a distance, have him brace. |
+| Space | A | Call Mighty back for ten rings. |
+| Space + Enter | A + Start | Restart a run. |
+| Esc | Back | Return to Extras. |
+
+Both Extras show your [configured buttons](../../guide/playing/controls.md#cartridge-extras)
+before you play. The keyboard gets local alternatives for any missing
+A, B or C actions. There's no change to the saved settings.
+
+The practice run is silent and stops at the sign. It has no rewind,
+save data, second controller or transition to the next tutorial. See
+the [routes and limits](../validation/levels/chaotix-isolated-island.md)
+for the two cartridges.
 
 ## Run the check
 
@@ -533,8 +566,9 @@ picture. Reading the last poll for each draw avoided that race. At
 preserved that picture.
 
 These 21,274 comparisons cover palette indices, including transparent
-pixels. The changing colours, Mega Drive background and final priorities
-still need a composite picture check.
+pixels. The [island picture check](../validation/levels/chaotix-isolated-island.md#pictures)
+also covers the scrolling planes, palette changes and priorities on two
+routes. It separates the animation phase from the composite itself.
 
 ## What the playable check adds
 
@@ -614,9 +648,15 @@ The April prototype now covers the full circuit. The remaining
 [map and display limits](../../status/known-discrepancies.md#sonic-crackers-preview)
 matter most at the edge of a stage and when a spike scatters all 32 rings.
 
-For [#1741](https://github.com/OpenGGF/OpenGGF/issues/1741), the next
-gameplay check should start at the first controllable input in Isolated
-Island. Derive the two centres from the pads and test them against the
-same route. The inspector still runs outside the launcher. A full game
-also needs palette changes, plane composition, object behaviour, audio
-including PWM, and the special stages.
+For [#1741](https://github.com/OpenGGF/OpenGGF/issues/1741), the
+[Isolated Island runs](../validation/levels/chaotix-isolated-island.md)
+now take both players from the opening spin to the sign. We can share
+the ROM readers, decoders, angle calculation and launcher. The movement
+and the way the two players pull one another still need their own code.
+
+The next useful check is the handover to the second tutorial. Follow
+the outgoing sign and the next player pair from a normal start, then
+compare the carried state and the first controllable update. The manual
+practice entry skips the menus and their display clocks. Music, sound
+effects, additional teams, the world entrance, attractions and special
+stages are still open.

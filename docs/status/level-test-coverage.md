@@ -1,5 +1,11 @@
 # Level test coverage backlog
 
+The [Knuckles' Chaotix checks](../architecture/validation/levels/chaotix-isolated-island.md)
+cover Knuckles and Mighty in the first Isolated Island tutorial on both
+retail cartridges. The routes include the sign, a return to the speed
+shoes and timed controller locks at the posts. The opening, exit to the
+next tutorial, other teams, audio and rewind remain open.
+
 The [Sonic Crackers checks](../architecture/validation/levels/crackers-side-stages.md)
 cover a two-player Techno Tower summit, a solo crossing to the far end of
 Speed Slider, both overhead fields and the return to Tower. Remaining

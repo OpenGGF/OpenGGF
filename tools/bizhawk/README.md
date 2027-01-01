@@ -215,6 +215,40 @@ Each format records the cartridge SHA-1, consecutive poll numbers and
 an end count. The probe stops on missing data or a mismatch. Run twice
 and use `cmp` on the two observation files to check repeatability.
 
+### Replay Isolated Island from the controllers
+
+Use the [same shell and firmware](#check-the-32x-link). Choose the
+Japan/USA or Europe image before the loop. Repeat with the other region.
+For a shorter check, run just `check_island_play goal`.
+
+```bash
+check_island_play() {
+    local observations
+    observations="$(mktemp -d "$TASK_DIR/chaotix-XXXXXXXX")/$1.txt"
+    read_image | agent-run --cores 1 --mem 96M --est 9s -- \
+        mono "$TASK_DIR/link.exe" chaotix-island --play "$1" "$observations" | grep '^Chaotix'
+    read_image | agent-run --cores 2 --mem 208M --est 3s -- \
+        java -XX:ActiveProcessorCount=2 -Xmx128m -Djava.io.tmpdir="$TASK_DIR" -cp target/classes \
+        com.openggf.tools.crackers.CrackersProbe - --check "$observations"
+}
+for route in run brace glide throw charge up jump rail hop post shoes goal; do
+    check_island_play "$route" || break
+done
+```
+
+Each run starts at power-on. The file begins when both players exist.
+The opening rows advance the spin and release it. The only inputs after
+that are the physical buttons sampled for each poll. The recorder keeps
+the delayed partner pad and the two players' processed buttons separate
+from that input. The Java game derives them for comparison.
+
+`chaotix-play-v1` checks the cartridge SHA-1, poll order, 21 fields for
+each player, the camera, ring balance, time, goal flag and final totals.
+A gap, changed result or truncated recording fails the check. On the
+goal route PicoDrive keeps running after the sign until the scene ends.
+The live practice session stops at the sign. See the [route results](../../docs/architecture/validation/levels/chaotix-isolated-island.md)
+for the difference between this check and the separate picture tests.
+
 ## Run a diagnostic
 
 Use absolute paths. `ROM_SHA1` is the independently verified expected ROM hash

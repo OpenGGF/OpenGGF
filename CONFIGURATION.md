@@ -461,7 +461,7 @@ Games without a ROM stay on the shelf with a **ROM MISSING** card and a
 Focus moves between three rows with Up/Down:
 
 1. **Header tabs**, engine-wide: **Mods** (with the enabled-mod count),
-   **Settings**, **Extras** (including Sonic Crackers on desktop), **Advanced**, **Quit**.
+   **Settings**, **Extras** (including Sonic Crackers and Knuckles' Chaotix on desktop), **Advanced**, **Quit**.
 2. **The game card**. Left/Right changes game (wrapping), `Enter`/A starts it.
 3. **Actions** for a stock game include **Start**, **Game Setup** and **Playback**.
    Standalone mod games offer Start only. A missing stock ROM replaces Start with
@@ -1306,8 +1306,14 @@ unless you have permission to distribute every included asset.
 ## Key Bindings
 
 On desktop, [Extras → Sonic Crackers](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-sonic-crackers)
-uses the two configured pads and the live rewind binding. Escape or
-controller Back returns to Extras. The separate [command-line window](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-the-side-stages)
+uses the two configured pads and the live rewind binding.
+[Knuckles' Chaotix](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-knuckles-chaotix)
+uses the first pad only. Both Extras supply local keyboard controls for
+unbound A, B and C. With default settings, A is Space, B is X and C is C.
+They keep your existing bindings on both pads and show the active keys
+before play. Escape or controller Back returns to Extras.
+
+The separate Crackers [command-line window](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-the-side-stages)
 has fixed keys. Press Enter for Start, including on the stage card.
 Use the arrows and Z/X/C for player one, WASD and Space/F/G for player
 two. Hold Backspace to rewind. P freezes the window, R restarts, Tab

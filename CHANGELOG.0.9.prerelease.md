@@ -38,6 +38,10 @@ and are part of this branch too. Add entries under the matching area heading; se
   Explore both fields, climb Techno Tower and try Speed Slider solo or
   with a second player. Music and rewind work in the launcher and the
   standalone window.
+- [Try Knuckles' Chaotix](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-knuckles-chaotix)
+  from Extras on desktop with either retail 32X cartridge. Guide
+  Knuckles and Mighty to the sign in the first Isolated Island tutorial.
+  This practice run is silent and uses one controller.
 
 ## Modding and tools
 
@@ -45,6 +49,8 @@ and are part of this branch too. Add entries under the matching area heading; se
   Sonic Crackers and both Knuckles' Chaotix regions. Compare Crackers
   movement with BizHawk. For Chaotix, check the collision maps, rubber
   band and 32X sprite layer across five demos and Isolated Island.
+  [Replay both players](tools/bizhawk/README.md#replay-isolated-island-from-the-controllers)
+  through the tutorial using controller input.
 
 - Paint several poses for a playable skin with the [Creator Kit](docs/modding/quickstarts/playable-skin.md).
   Give `ggfmod skin template` a list such as `--frame 1,2`, then use `ggfmod skin pack`

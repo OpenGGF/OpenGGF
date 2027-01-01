@@ -36,6 +36,25 @@ In Sonic 2, outside Competition, these Player 2 bindings control the configured
 sidekick/manual-input path. In Competition (2 PLAYER on the title) they control
 Tails.
 
+## Cartridge Extras
+
+On desktop, open **Extras** and choose a game, then **Choose file**.
+Select your ROM, ZIP or 7z. The controls shown before launch include
+temporary keys for unbound buttons. With the default keyboard layout,
+use the arrow keys to move and Enter for Start.
+
+| Key | Pad | [Sonic Crackers](../../architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-sonic-crackers) | [Knuckles' Chaotix](../../architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-knuckles-chaotix) |
+| --- | --- | --- | --- |
+| Space | A | Jump or hold a nearby partner. Release to throw. | Recall Mighty for ten rings. |
+| X | B | Jump or return from Level Select. | Hold Mighty nearby or have him brace further away. Aim and release to throw. |
+| C | C | Jump. | Jump. Press again in the air and hold to glide. |
+| Enter | Start | Confirm at the title and on the stage card. Pause or resume. | Drop in, pause, resume or retry after the sign. |
+| Esc | Back | Return to Extras. | Return to Extras. |
+
+In Crackers, pause on a field and press a jump button to enter the next
+stage. Hold A, B and C while pressing Start to reset the prototype.
+In Chaotix, hold A when pressing Start to retry Isolated Island.
+
 ## Continue screens
 
 After Game Over, a remaining continue opens the game's countdown screen. Press

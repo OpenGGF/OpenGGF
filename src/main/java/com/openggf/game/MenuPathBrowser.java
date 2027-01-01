@@ -84,7 +84,7 @@ public final class MenuPathBrowser {
         if (likelyRom(fileName)) return true;
         if (!archives) return false;
         String name = fileName.toLowerCase(Locale.ROOT);
-        return name.endsWith(".zip") || name.endsWith(".7z");
+        return name.endsWith(".32x") || name.endsWith(".zip") || name.endsWith(".7z");
     }
     static String friendlyPath(Path path) {
         if (path == null) return "";

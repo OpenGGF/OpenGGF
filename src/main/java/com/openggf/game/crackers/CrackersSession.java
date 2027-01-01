@@ -1,5 +1,7 @@
 package com.openggf.game.crackers;
 
+import com.openggf.game.common.LinkedCartridge;
+
 import java.io.IOException;
 
 /**

@@ -2,6 +2,8 @@ package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomFingerprint;
+import com.openggf.game.common.LinkedCartridge;
+import com.openggf.game.crackers.CrackersTerrain.Side;
 import com.openggf.graphics.SpriteSatEntry;
 import com.openggf.graphics.color.DisplayColorExpansion;
 import com.openggf.level.Block;
@@ -10,7 +12,6 @@ import com.openggf.level.ChunkDesc;
 import com.openggf.level.LevelConstants;
 import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
-import com.openggf.game.crackers.CrackersTerrain.Side;
 import org.junit.jupiter.api.Test;
 
 import java.io.BufferedReader;

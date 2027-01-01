@@ -25,6 +25,7 @@ internal static class CrackersLinkProbe
         bool pictures = args.Length == 3 && args[1] == "--sprites";
         string route = args.Length == 0 ? "" : args[0];
         bool island = route == "chaotix-island";
+        string play = island && args.Length == 4 && args[1] == "--play" ? args[2] : null;
         bool chaotix = route == "chaotix" || island;
         bool basic = route == "techno-tower" || route == "speed-slider" || route == "opposed";
         bool extended = route == "pass" || route == "return" || route == "charge"
@@ -33,9 +34,10 @@ internal static class CrackersLinkProbe
         bool valid = steps ? basic || extended || chaotix : pictures ? chaotix :
             (basic || (chaotix && !island)) &&
             (args.Length == 1 || (args.Length == 2 && !args[1].StartsWith("--", StringComparison.Ordinal)));
-        if (!valid && !screens)
+        if (!valid && !screens && play == null)
             throw new ArgumentException("Expected techno-tower, opposed, speed-slider or chaotix [new file]. " +
                 "Use chaotix --steps or --sprites with a new file for the five demos, or chaotix-island for the path switch. " +
+                "Use chaotix-island --play <route> <new file> for controller replay through the island. " +
                 "Crackers also accepts <route> --steps <new file>, including pass, return, charge, solo, climb, spikes, jump, speed-jump and speed-cross. " +
                 "Use --screens <checks> with the output of CrackersScreens.java.");
         byte[] rom = new BinaryReader(Console.OpenStandardInput()).ReadBytes(chaotix ? 0x300001 : 0x100001);
@@ -43,7 +45,7 @@ internal static class CrackersLinkProbe
         string path = args.Length == 1 ? null : args[args.Length - 1];
         if (chaotix)
         {
-            ChaotixLinkProbe.Run(rom, hash, path, steps, pictures, island);
+            ChaotixLinkProbe.Run(rom, hash, path, steps, pictures, island, play);
             return;
         }
         if (rom.Length != 0x100000 || hash != "05F460A6EBBC1F86EB40B5F762083A59FB29F3E2")
