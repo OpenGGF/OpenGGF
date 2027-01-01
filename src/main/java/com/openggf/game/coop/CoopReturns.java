@@ -171,6 +171,7 @@ final class CoopReturns implements NativePlayerDeathPass {
         var spot = landing.find(level, camera, runner, actor, stranded);
         if (spot == null) return;
         if (current.phase() == Phase.LOST) {
+        CoopStreak.prepare(actor, runner, current);
             actor.resetState();
             actor.setNativeSlotPresent(true);
             PlayableSpriteInternalAccess.initializeNativeSpeedWords(actor, level.getWorldSession());

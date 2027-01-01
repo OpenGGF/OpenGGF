@@ -1934,6 +1934,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	private void drawSprite(Sprite sprite) {
+		if (coop != null && sprite instanceof AbstractPlayableSprite actor
+				&& com.openggf.game.coop.CoopStreak.drawBody(coop, actor)) return;
 		if (sprite instanceof AbstractPlayableSprite playable && LevelDebugPlacement.drawPreview(playable)) {
 			return;
 		}

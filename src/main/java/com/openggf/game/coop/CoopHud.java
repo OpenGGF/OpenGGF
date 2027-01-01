@@ -38,7 +38,7 @@ final class CoopHud {
             tagX[i] = -100;
             if (roster.returns().wipe()) continue;
             if (state.away()) {
-                streak(canvas, camera, i, inset, width, height, state);
+                streak(canvas, camera, i, inset, state);
             } else if (!player.isHidden()) {
                 int x = Math.clamp(sx, 10, width - 11);
                 int y = Math.clamp(sy - player.getYRadius() - 12, 9, height - 11);
@@ -89,37 +89,27 @@ final class CoopHud {
         }
     }
 
-    private void streak(PixelCanvas canvas, Camera camera, int slot, int inset, int width, int height,
-                        CoopReturns.Return state) {
-        int t = state.flightTick(), duration = CoopReturns.FLIGHT_TICKS;
-        var runner = roster.camera().subject();
-        int goalX = Math.clamp(runner.getCentreX() - camera.getXWithShake() - 12 * (slot + 1), 12, width - 12);
-        int goalY = Math.clamp(CoopCamera.relativeY(camera, runner.getCentreY(), camera.getYWithShake()) - 28, 12, height - 12);
-        if (t < 0) {
+    private void streak(PixelCanvas canvas, Camera camera, int slot, int inset, CoopReturns.Return state) {
+        if (state.flightTick() < 0) {
             if (state.age() < 24) {
                 int y = state.originY() - state.age() * (20 - state.age()) / 3;
                 tag(canvas, slot, state.originX() + inset, y, false);
             }
             return;
         }
-        // A short arch, trailing glints and a little bounce while the landing is checked.
-        for (int tail = 3; tail >= 0; tail--) {
-            int tick = Math.clamp(t - tail * 2, 0, duration), remain = duration - tick;
-            int x = goalX + (state.originX() - goalX) * remain * remain / (duration * duration);
-            int y = goalY + (state.originY() - goalY) * remain / duration
-                    - 144 * tick * remain / (duration * duration);
-            if (t >= duration) y += Math.abs((t + slot * 4) % 20 - 10) / 2;
-            y = Math.clamp(y, 12, height - 12);
-            if (tail > 0) {
-                canvas.fill(x + inset - 2, y - 1, 9 - 2 * tail, 2, COLOURS[slot]);
-            } else {
-                canvas.fill(x + inset - 6, y - 9, 13, 19, MenuTheme.INK);
-                canvas.fill(x + inset - 9, y - 6, 19, 13, COLOURS[slot]);
-                canvas.fill(x + inset - 5, y - 8, 11, 17, COLOURS[slot]);
-                canvas.fill(x + inset - 5, y - 7, 4, 2, MenuTheme.TEXT);
-                digit(canvas, slot + 1, x + inset - 2, y - 3, MenuTheme.INK);
+        var runner = roster.camera().subject();
+        var point = CoopStreak.at(camera, runner, slot, state);
+        int x = point.x() + inset, y = point.y();
+        int direction = x >= state.originX() + inset ? 1 : -1;
+        if (state.flightTick() < CoopReturns.FLIGHT_TICKS) {
+            for (int i = 0; i < 3; i++) {
+                int length = 15 + (i == 1 ? 11 : 0) + (state.flightTick() + 3 * i) % 6;
+                int left = x + (direction > 0 ? -length - 13 : 13);
+                canvas.fill(left - 1, y + i * 5 - 6, length + 2, 4, MenuTheme.INK);
+                canvas.fill(left, y + i * 5 - 5, length, 2, i == 1 ? MenuTheme.TEXT : COLOURS[slot]);
             }
         }
+        tag(canvas, slot, x, y - 24, false);
     }
 
     private static void tag(PixelCanvas canvas, int seat, int x, int y, boolean runner) {
