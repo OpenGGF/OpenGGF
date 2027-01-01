@@ -228,21 +228,40 @@ final class PlayableSpriteRuntimeServices {
                         return requestedFrame;
                 }
                 var frames = PlayerResidentBanks.presentationArt(renderer).mappingFrames();
-                if (!UprightHangArt.hasScriptedGrip(frames)) return requestedFrame;
-                // TouchResponse changes the animation and the vine releases the player
-                // in the same tick. The last script still owns the mapping until the next tick.
-                int animation = sprite.getAnimationId();
-                if (sprite.isHurt() && sprite.getAnimationManager() != null) {
-                        animation = sprite.getAnimationManager().captureRewindState().lastAnimationId();
-                }
-                if (animation != donation.resolveDonatedAnimation(CanonicalAnimation.HANG2)
-                                || animation == donation.resolveDonatedAnimation(CanonicalAnimation.HANG)) {
+                if (UprightHangArt.hanging(frames, 0) < 0) return requestedFrame;
+                // Sonic 2's sheet already hangs him from above.
+                if (donation.resolveFamilyAnimation(CanonicalAnimation.HANG2) >= 0) return requestedFrame;
+                int grip = donation.resolveDonatedAnimation(CanonicalAnimation.HANG2);
+                var scripts = sprite.getAnimationSet();
+                var script = scripts == null ? null : scripts.getScript(grip);
+                int phase = script == null ? -1 : script.frames().indexOf(requestedFrame);
+                if (phase < 0 || grip == donation.resolveDonatedAnimation(CanonicalAnimation.HANG)) {
                         return requestedFrame;
                 }
-                var scripts = sprite.getAnimationSet();
-                var script = scripts == null ? null : scripts.getScript(animation);
-                int phase = script == null ? -1 : script.frames().indexOf(requestedFrame);
-                return phase < 0 ? requestedFrame : UprightHangArt.hanging(frames, phase);
+                // A jump or a hit changes the animation after Animate has run. The last script
+                // still owns the mapping until the next tick.
+                if (sprite.getAnimationId() != grip && (sprite.getAnimationManager() == null
+                                || sprite.getAnimationManager().captureRewindState().lastAnimationId() != grip)) {
+                        return requestedFrame;
+                }
+                int ahead = handleIsAhead(sprite) ? UprightHangArt.hangingAhead(frames, phase) : -1;
+                return ahead >= 0 ? ahead : UprightHangArt.hanging(frames, phase);
+        }
+
+        /** Whether the object holding this player reports its handle in front of him, not over his head. */
+        private static boolean handleIsAhead(AbstractPlayableSprite sprite) {
+                var level = sprite.isObjectControlled() ? sprite.currentLevelManagerIfAvailable() : null;
+                if (level == null || level.getObjectManager() == null) return false;
+                for (var object : level.getObjectManager().getActiveObjects()) {
+                        if (object instanceof com.openggf.level.objects.observe.AttachmentSource source) {
+                                var hold = source.attachmentOf(sprite);
+                                if (hold.isPresent()) {
+                                        int dx = (short) (hold.get().anchorX() - sprite.getCentreX());
+                                        return sprite.getRenderHFlip() ? dx < 0 : dx > 0;
+                                }
+                        }
+                }
+                return false;
         }
 
         /** Poses held from above or below. A vertical pole keeps the donor's sideways grip. */
