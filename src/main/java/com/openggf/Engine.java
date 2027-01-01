@@ -5507,10 +5507,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			var controller = com.openggf.game.mode.ControlledFrameRuntime.controller(
 					com.openggf.game.session.SessionManager.getCurrentGameplayMode());
 			TitleCardProvider titleCard = gameLoop.getTitleCardProvider();
-			boolean titleCardDrawn = (controller == null || !controller.drawScene(graphicsManager, camera, levelManager))
+			boolean customScene = controller != null && controller.drawScene(graphicsManager, camera, levelManager);
+			boolean titleCardDrawn = !customScene
 					&& drawLevelWithTitleCard(titleCard != null && titleCard.isOverlayActive() ? titleCard : null);
 			if (controller != null) {
-				graphicsManager.flush();
+				// A controller can draw just an overlay. Keep the native scene's
+				// target checks and terrain pass when we drew the level ourselves.
+				if (customScene) graphicsManager.flush();
+				else flushSceneCommands();
 				controller.drawOverlay(graphicsManager, camera, levelManager);
 				graphicsManager.flushScreenSpace();
 			}
