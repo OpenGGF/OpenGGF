@@ -1927,7 +1927,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 graphicsManager.getUiRenderPipeline().setHudRenderManager(hudRenderManager);
             }
 
-            LevelHudArtPatterns.cache(provider, graphicsManager, hudRenderManager, HUD_PATTERN_BASE, level);
+            LevelHudArtPatterns.cache(provider, graphicsManager, hudRenderManager, HUD_PATTERN_BASE, level, gameModule);
             }
 
         } catch (IOException e) {

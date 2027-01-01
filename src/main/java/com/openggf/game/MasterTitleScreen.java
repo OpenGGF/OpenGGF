@@ -17,6 +17,9 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.data.Rom;
 import com.openggf.data.RomImageCatalogue;
 import com.openggf.data.RomIdentity;
+import com.openggf.game.workshop.CharacterLibrary;
+import com.openggf.game.workshop.WorkshopLaunch;
+import com.openggf.platform.PlatformRuntime;
 import com.openggf.game.launch.LaunchProfile;
 import com.openggf.game.launch.LaunchProfileStore;
 import com.openggf.game.launch.HubProgressStore;
@@ -316,6 +319,7 @@ public class MasterTitleScreen {
     private SetupGuideSession setupGuideSession;
     private boolean fixedLibrary;
     private MenuSetupGuide setupGuide;
+    private MenuCharacterWorkshop workshop;
     /** Open-source licences page opened from Extras; null when closed. */
     private MenuDetailsScreen licences;
     /** The Extras entry Race online opens (the bundled Time Attack mode), or -1 when it is not enabled. */
@@ -515,7 +519,7 @@ public class MasterTitleScreen {
     private void updateMenu(InputHandler inputHandler) {
         menuInput = inputHandler;
         if (hubMusic != null) hubMusic.update(getSelectedGameId(), settingsScreen != null || helpOpen || toolsOpen
-                || romLocator != null || onboarding != null || speedPage != null || setupGuide != null || licences != null || quitPrompt || endPrompt || supportNotice != null
+                || romLocator != null || onboarding != null || speedPage != null || workshop != null || setupGuide != null || licences != null || quitPrompt || endPrompt || supportNotice != null
                 || state != State.ACTIVE);
         finishHostedPreviews();
         if (idle.update(inputHandler, onShelf() && configService.getBoolean(SonicConfiguration.DISPLAY_HUB_SCREENSAVER))) {
@@ -640,6 +644,7 @@ public class MasterTitleScreen {
         }
         if (catalogLoad != null) { updateCatalogLoad(); return; }
         if (speedPage != null) { updateSpeedPage(); return; }
+        if (workshop != null) { updateWorkshop(inputHandler); return; }
         if (setupGuide != null) { updateSetupGuide(inputHandler); return; }
         if (licences != null) {
             if (licences.update(inputHandler)) { licences = null; childInputPending = true; }
@@ -903,23 +908,63 @@ public class MasterTitleScreen {
 
     /**
      * Extras rows: the engine's and mods' entries, then the setup guide when this hub has a session, then
-     * the open-source licences when the package carries their index.
+     * the open-source licences and the optional developer workshop.
      */
     private List<String> extrasRows() {
-        if (setupGuideSession == null && !OpenSourceLicences.available()) return titleEntries;
+        boolean workshopAvailable = workshopAvailable();
+        if (setupGuideSession == null && !OpenSourceLicences.available() && !workshopAvailable) return titleEntries;
         List<String> rows = new ArrayList<>(titleEntries);
         if (setupGuideSession != null) rows.add(UiMessages.text("menu.setup.extras.entry"));
         if (OpenSourceLicences.available()) rows.add(UiMessages.text("menu.licences.entry"));
+        if (workshopAvailable) rows.add(UiMessages.text("workshop.title"));
         return rows;
     }
 
     private void openExtrasRow(int index) {
         if (index < titleEntries.size()) { openTitleEntry(index); return; }
+        if (workshopAvailable() && index == extrasRows().size() - 1) {
+            openWorkshop();
+            return;
+        }
         playConfirmSound();
         if (setupGuideSession != null && index == titleEntries.size()) openSetupGuide(true);
         else {
             licences = new MenuDetailsScreen(OpenSourceLicences.content(), viewportWidth);
             childInputPending = true;
+        }
+    }
+
+    private boolean workshopAvailable() {
+        return WorkshopLaunch.enabled(configService) && !(PlatformRuntime.host() instanceof com.openggf.isolation.WorkerHost)
+                && !availableStockGames().isEmpty();
+    }
+
+    private void openWorkshop() {
+        if (askToEndSuspended(UiMessages.text("hub.ui.opening_extras_ends_it"), this::openWorkshop)) return;
+        playConfirmSound();
+        workshop = MenuCharacterWorkshop.choose(availableStockGames(), this::loadWorkshop);
+        childInputPending = true;
+    }
+
+    private void loadWorkshop(GameEntry entry) {
+        var media = romCatalogue;
+        var game = GameId.fromCode(entry.gameId);
+        workshop = null;
+        loadCatalog(UiMessages.text("workshop.title"), () -> entry.cartridge()
+                        ? new WorkshopPreview(game, media.open(logicalRomFor(entry)))
+                        : WorkshopPreview.hosted(game, configService),
+                preview -> workshop = new MenuCharacterWorkshop(preview, new CharacterLibrary(PlatformRuntime.storage())));
+    }
+
+    private void updateWorkshop(InputHandler input) {
+        workshop.update(input, pointer, viewportWidth);
+        if (workshop == null || !workshop.closed()) return;
+        var selection = workshop.launch();
+        workshop = null;
+        childInputPending = true;
+        if (selection != null && workshopAvailable()) {
+            selectEntry(GameEntry.fromGameId(selection.game().code()));
+            coopSetup = selection;
         }
     }
 
@@ -1070,6 +1115,7 @@ public class MasterTitleScreen {
     }
 
     boolean isRomLocatorOpenForTest() { return romLocator != null; }
+    boolean joinPicturesReadyForTest() { return coopLobby != null && coopLobby.portraitsReady(); }
     TitleHubNavigation.Action focusedActionForTest() { return focusedAction(); }
     boolean errorPageOpenForTest() { return state == State.ERROR_DISPLAY; }
 
@@ -1720,7 +1766,10 @@ public class MasterTitleScreen {
 
     private void openCoop(MasterTitleEntry.Stock stock) {
         var preview = GameModuleRegistry.stockTeamPreview(GameId.fromCode(stock.gameId()));
-        coopLobby = new com.openggf.game.coop.CoopLobby(stock.gameId(), localizedMenuLabel(stock));
+        var game = GameId.fromCode(stock.gameId());
+        coopLobby = workshopAvailable()
+                ? WorkshopCast.open(game, localizedMenuLabel(stock), new CharacterLibrary(PlatformRuntime.storage()))
+                : new com.openggf.game.coop.CoopLobby(stock.gameId(), localizedMenuLabel(stock));
         if (romCatalogue != null) coopLobby.loadPortraits(preview.sprites(), configService, romCatalogue);
     }
 
@@ -1931,6 +1980,7 @@ public class MasterTitleScreen {
             font.endMegaBatch();
             return;
         }
+        if (workshop != null) { workshop.render(font, viewportWidth); return; }
         if (setupGuide != null) { setupGuide.render(font, viewportWidth); return; }
         if (licences != null) { licences.render(font, viewportWidth); return; }
         if (onboarding != null) { onboarding.render(font, viewportWidth); return; }
@@ -4145,6 +4195,8 @@ public class MasterTitleScreen {
         romLocator = null;
         if (onboarding != null) onboarding.cancel();
         onboarding = null;
+        if (workshop != null) workshop.close();
+        workshop = null;
         if (setupGuide != null) setupGuide.close();
         setupGuide = null;
         licences = null;
@@ -4177,7 +4229,7 @@ public class MasterTitleScreen {
         return coopLobby != null || state != State.ACTIVE || quitPrompt || childInputPending || supportNotice != null
                 || settingsScreen != null || launchConfigPanel != null || modManagerScreen != null
                 || playbackBrowser != null || standaloneActionOpen || extrasOpen || toolsOpen || helpOpen
-                || romLocator != null || onboarding != null || speedPage != null || setupGuide != null
+                || romLocator != null || onboarding != null || speedPage != null || workshop != null || setupGuide != null
                 || licences != null || catalogLoad != null || configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
     }
 
@@ -4188,14 +4240,14 @@ public class MasterTitleScreen {
 
     boolean acceptsContentDrop() {
         return state == State.ACTIVE && !quitPrompt && supportNotice == null && !childInputPending
-                && romLocator == null && onboarding == null && speedPage == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null
+                && romLocator == null && onboarding == null && speedPage == null && workshop == null && setupGuide == null && licences == null && settingsScreen == null && launchConfigPanel == null
                 && (modManagerScreen == null || modManagerScreen.acceptsDrop())
                 && playbackBrowser == null && catalogLoad == null;
     }
 
     boolean acceptsContentDropLater() {
         return state == State.INACTIVE || state == State.FADE_IN
-                || state == State.ACTIVE && (setupGuide != null || onboarding != null || childInputPending);
+                || state == State.ACTIVE && (workshop != null || setupGuide != null || onboarding != null || childInputPending);
     }
 
     public interface ModManagerView {

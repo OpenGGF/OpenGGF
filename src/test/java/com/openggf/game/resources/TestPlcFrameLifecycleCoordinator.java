@@ -275,6 +275,22 @@ class TestPlcFrameLifecycleCoordinator {
     }
 
     @Test
+    void replacingARevealReleasesTheQueueWithoutEnteringItsDestination() {
+        var events = new ArrayList<String>();
+        var coordinator = new PlcFrameLifecycleCoordinator(recording(events));
+        var fade = new com.openggf.graphics.FadeManager();
+        var scope = coordinator.beginNativeBlockingFade();
+        fade.startFadeFromBlack(scope.wrapCompletion(() -> events.add("cancelled destination")));
+        fade.startFadeFromBlack(null);
+
+        var next = coordinator.latchBeforeFadeUpdate();
+        assertTrue(next.claim(PlcLifecyclePhase.ORDINARY_LEVEL));
+        next.prepareAfterLoop(PlcLifecyclePhase.ORDINARY_LEVEL);
+        next.finish();
+        assertEquals(List.of("service:ORDINARY_LEVEL", "prepare:ORDINARY_LEVEL"), events);
+    }
+
+    @Test
     void nativeFadeKeepsOutgoingTokenAcrossCompletionCallback() {
         List<String> events = new ArrayList<>();
         PlcFrameLifecycleCoordinator coordinator =

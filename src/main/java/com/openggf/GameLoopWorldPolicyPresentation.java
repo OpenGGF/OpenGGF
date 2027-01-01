@@ -25,7 +25,9 @@ final class GameLoopWorldPolicyPresentation {
         if (loop.suspension.parked()) return;
         var context = loop.resolveGameplayModeContext();
         var world = context == null ? SessionManager.getCurrentWorldSession() : context.getWorldSession();
-        if (!WorldSessionPolicyAccess.hasPolicies(world)) return;
+        String stock = loop.getCurrentGameMode() == GameMode.LEVEL
+                ? com.openggf.level.LevelArtInternalAccess.stockLookSeats(loop.levelManager) : "";
+        if (stock.isEmpty() && !WorldSessionPolicyAccess.hasPolicies(world)) return;
         var graphics = engineServices.graphics();
         graphics.resetForFixedFunction();
         var ui = graphics.getUiRenderPipeline();
@@ -33,6 +35,13 @@ final class GameLoopWorldPolicyPresentation {
         var canvas = new com.openggf.mods.ui.LevelOverlayCanvas(
                 graphics, graphics.getProjectionWidth(), graphics.getConfiguredScreenHeightPx());
         WorldSessionPolicyAccess.drawOverlay(world, canvas);
+        if (!stock.isEmpty()) {
+            String label = com.openggf.i18n.UiMessages.text("workshop.stock_look", java.util.Map.of("players", stock));
+            int width = canvas.textWidth(label);
+            int x = (canvas.width() - width) / 2;
+            canvas.fill(x - 4, canvas.height() - 46, width + 8, 16, 0xe0001038);
+            canvas.text(label, x, canvas.height() - 43, 0xffffdf60);
+        }
         var pause = com.openggf.control.CoopLocalInput.pause(loop.getInputHandler());
         if (pause != null) pause.draw(canvas);
         graphics.flushScreenSpace();

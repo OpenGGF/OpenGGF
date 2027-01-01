@@ -7,6 +7,15 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- A developer preview of **Extras > Character Workshop** lets you recolour
+  and dress up to four players in Sonic 1, Sonic 2, Sonic 3 & Knuckles and
+  Sonic CD. Mix helmets, shoes, a jacket and a scarf in the live preview.
+  The life counter wears the first player’s helmet. Save a private design
+  or share an `.ogfoc` file. Play solo in the Workshop or pick a saved look
+  when joining **Co-op**. The same design works in any game that offers
+  its moves, including Knuckles in Sonic 3 & Knuckles.
+- Fixed a stall on the Angel Island title card when starting a game directly
+  from the hub.
 - An opt-in shared-screen co-op prototype lets two to four people control
   their own characters in story play. Pick **Co-op** under a game, join with
   controllers or two sets of keys, then choose characters and a camera.

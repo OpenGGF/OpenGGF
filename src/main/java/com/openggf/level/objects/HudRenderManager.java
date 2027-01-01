@@ -207,6 +207,11 @@ public class HudRenderManager {
     /** Private palette line for a borrowed face or the current Heroes leader, if any. */
     private java.util.function.IntUnaryOperator lifeIconPaletteLine;
 
+    void setFaceLine(java.util.function.IntUnaryOperator line) {
+        lifeIconPaletteLine = line;
+        tileCacheValid = false;
+    }
+
     /**
      * Heroes mode: shows another character's life icon. The replacement static art is cached over
      * the current static art's patterns at the same base (it must not be larger), and the icon's

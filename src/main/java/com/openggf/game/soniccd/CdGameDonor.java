@@ -41,7 +41,7 @@ final class CdGameDonor implements HostedGameDonor.Source {
         try (var disc = new CdHostedMedia().openForPlayer(config, MediaCheckProgress.NONE)) {
             var image = new CdStageLoader(disc).readStage(ART_SOURCE);
             var entry = CdStageCatalogue.entry(ART_SOURCE);
-            return new com.openggf.game.coop.CoopPortrait(CdPlayerArt.loadForDonation(image, entry),
+            return new com.openggf.game.coop.CoopPortrait(CdPlayerArt.load(image, entry),
                     CdPlayerArt.normalPalette(image, entry), CAPABILITIES);
         }
     }

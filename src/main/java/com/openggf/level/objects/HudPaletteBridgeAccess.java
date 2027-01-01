@@ -14,6 +14,10 @@ public final class HudPaletteBridgeAccess {
         hud.setLevelLookLine(line);
     }
 
+    public static void setFaceLine(HudRenderManager hud, java.util.function.IntUnaryOperator line) {
+        hud.setFaceLine(line);
+    }
+
     public static void installLivesNumbers(HudRenderManager hud,
                                            com.openggf.game.internal.HudLivesNumberProvider provider) {
         if (provider != null) hud.installLivesNumbers(provider);

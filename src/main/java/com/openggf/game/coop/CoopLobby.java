@@ -4,6 +4,7 @@ import com.openggf.control.CoopDevices;
 import com.openggf.control.InputHandler;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameId;
+import com.openggf.game.workshop.WorkshopLaunch;
 import com.openggf.game.internal.TeamPreview;
 import java.util.concurrent.CompletableFuture;
 import java.util.HashMap;
@@ -27,11 +28,13 @@ public final class CoopLobby {
     }
     private final GameId game;
     private final Map<CharacterKey, CompletableFuture<CoopPortrait>> portraits = new HashMap<>();
+    private final Map<Choice, CoopPortrait> designs = new HashMap<>();
 
     public void loadPortraits(TeamPreview.SpriteLoader loader,
                               com.openggf.configuration.SonicConfigurationService config,
                               com.openggf.data.RomImageCatalogue catalogue) {
         for (var choice : characters) {
+            if (portraits.containsKey(choice.character())) continue;
             portraits.put(choice.character(), CompletableFuture.supplyAsync(() -> {
                 try {
                     return loader.load(config, catalogue, choice.character().persisted());
@@ -57,8 +60,17 @@ public final class CoopLobby {
     private CoopSession result;
 
     public CoopLobby(String game, String title) {
-        this(GameId.fromCode(game), title, NativeDataSelectLaunchFlow.stockCharacters(game).stream()
-                .map(id -> new Choice(CharacterKey.builtin(id), text(id))).toList());
+        this(GameId.fromCode(game), title, stockChoices(game));
+    }
+
+    public static List<Choice> stockChoices(String game) {
+        return NativeDataSelectLaunchFlow.stockCharacters(game).stream()
+                .map(id -> new Choice(CharacterKey.builtin(id), switch (id) {
+                    case "sonic" -> UiMessages.text("coop.sonic");
+                    case "tails" -> UiMessages.text("coop.tails");
+                    case "knuckles" -> UiMessages.text("coop.knuckles");
+                    default -> id;
+                })).toList();
     }
 
     /** The character library can supply its own admitted keys and display names here. */
@@ -69,10 +81,14 @@ public final class CoopLobby {
         if (characters.isEmpty()) throw new IllegalArgumentException("Empty co-op cast");
     }
 
+    /** Pictures are optional. Joining and readying never wait for a disc check. */
+    public boolean portraitsReady() {
+        return !portraits.isEmpty() && portraits.values().stream().allMatch(p -> p.getNow(null) != null);
+    }
+
     public boolean closed() { return closed; }
     public List<Integer> devices() { return List.copyOf(owners); }
     public CoopSession result() { return result; }
-    private static String text(String key) { return UiMessages.text("coop." + key); }
 
     public void update(InputHandler handler) {
         if (closed) return;
@@ -136,7 +152,7 @@ public final class CoopLobby {
 
     public void draw(PixelFont font, int width, int frame) {
         background(font, width);
-        header(font, width, text("title"), title);
+        header(font, width, UiMessages.text("coop.title"), title);
         int w = Math.min(width - 16, 480), x = (width - w) / 2;
         int card = (w - 6) / 2;
         int waiting = 0;
@@ -148,8 +164,8 @@ public final class CoopLobby {
             outline(font, left, y, card, 51, colour, 1f, 1);
             tag(font, left + 4, y + 4, "P" + (i + 1), colour);
             if (!present) {
-                compact(font, text("join"), left + 8, y + 19, MUTED);
-                if (input.sampled()) compact(font, fitCompact(text("pad") + " / " + input.action(KEYS_ONE)
+                compact(font, UiMessages.text("coop.join"), left + 8, y + 19, MUTED);
+                if (input.sampled()) compact(font, fitCompact(UiMessages.text("coop.pad") + " / " + input.action(KEYS_ONE)
                         + " / " + input.action(KEYS_TWO), card - 14), left + 8, y + 33, TEXT);
                 continue;
             }
@@ -157,8 +173,15 @@ public final class CoopLobby {
             int owner = owners.get(i);
             var choice = characters.get(selection[i]);
             var future = portraits.get(choice.character());
-            var picture = future == null ? null : future.getNow(null);
+            var stock = future == null ? null : future.getNow(null);
+            var picture = stock == null || choice.look() == null ? stock
+                    : designs.computeIfAbsent(choice, c -> WorkshopLaunch.read(c.seat())
+                    .map(recipe -> stock.dressed(game, recipe)).orElse(stock));
             if (picture != null) picture.draw(font, left + 40, y + 25, ready[i], frame);
+            else if (future != null && !future.isDone()) {
+                for (int dot = 0; dot < 3; dot++)
+                    fill(font, left + 32 + dot * 6, y + 24, 3, 3, frame / 12 % 3 == dot ? colour : DIM);
+            }
             int mid = left + 61 + (card - 63) / 2;
             String name = fitCompact(choice.label(), card - 86);
             compact(font, name, mid - compactWidth(name) / 2, y + 6, WHITE);
@@ -166,33 +189,33 @@ public final class CoopLobby {
                 icon(font, Icon.LEFT, left + 61, y + 6, colour);
                 icon(font, Icon.RIGHT, left + card - 11, y + 6, colour);
             }
-            String status = text(ready[i] ? "ready" : "choose");
+            String status = ready[i] ? UiMessages.text("coop.ready") : UiMessages.text("coop.choose");
             if (ready[i]) {
                 int size = labelWidth(status);
                 fill(font, mid - size / 2 - 5, y + 16, size + 10, 13, GREEN);
                 label(font, status, mid - size / 2, y + 18, INK);
             } else tag(font, mid - tagWidth(status) / 2, y + 18, status, colour);
-            String device = owner >= 0 ? text("pad") + " " + (owner + 1) : input.action(owner);
+            String device = owner >= 0 ? UiMessages.text("coop.pad") + " " + (owner + 1) : input.action(owner);
             centred(font, device, mid, y + 31, card - 66, TEXT);
             if (owner < 0) centred(font, input.directions(owner), mid, y + 41, card - 66, MUTED);
         }
-        String camera = text(followFirst ? "p1" : "pace");
-        compact(font, "P1  " + text("camera"), x + 2, 143, TEXT);
+        String camera = followFirst ? UiMessages.text("coop.p1") : UiMessages.text("coop.pace");
+        compact(font, "P1  " + UiMessages.text("coop.camera"), x + 2, 143, TEXT);
         int cx = x + w - compactWidth(camera) - 16;
         icon(font, Icon.UP, cx - 14, 143, CYAN);
         compact(font, camera, cx, 143, CYAN);
         icon(font, Icon.DOWN, x + w - 10, 143, CYAN);
-        compact(font, text(followFirst ? "stay" : "lead"), x + 2, 154, MUTED);
-        String play = canStart() ? "P1   " + text("press") + " " + input.start(owners.getFirst()) + " " + text("play")
-                : waiting > 0 ? waiting + " " + text("choosing") : text("wait");
+        compact(font, (followFirst ? UiMessages.text("coop.stay") : UiMessages.text("coop.lead")), x + 2, 154, MUTED);
+        String play = canStart() ? "P1   " + UiMessages.text("coop.press") + " " + input.start(owners.getFirst()) + " " + UiMessages.text("coop.play")
+                : waiting > 0 ? waiting + " " + UiMessages.text("coop.choosing") : UiMessages.text("coop.wait");
         button(font, x, 167, w, 20, play, canStart(), canStart(), frame);
-        String note = text("note");
+        String note = UiMessages.text("coop.note");
         compact(font, note, (width - compactWidth(note)) / 2, 193, MUTED);
         var hints = new ArrayList<com.openggf.game.MenuChrome.Hint>();
-        hints.add(leftRight(text("character")));
-        if (width >= 390 || input.confirm().length() < 6) hints.add(hint(ARROWS_UD, "P1 " + text("camera")));
-        hints.add(hint(input.confirm(), text("confirm")));
-        hints.add(hint(input.back(), text("back")));
+        hints.add(leftRight(UiMessages.text("coop.character")));
+        if (width >= 390 || input.confirm().length() < 6) hints.add(hint(ARROWS_UD, "P1 " + UiMessages.text("coop.camera")));
+        hints.add(hint(input.confirm(), UiMessages.text("coop.confirm")));
+        hints.add(hint(input.back(), UiMessages.text("coop.back")));
         footer(font, width, "", hints, input.style() != null);
     }
 }

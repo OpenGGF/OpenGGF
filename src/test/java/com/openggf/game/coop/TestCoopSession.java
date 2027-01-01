@@ -23,6 +23,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @Isolated
 class TestCoopSession {
+    @Test void soloUsesTheOrdinaryModuleAndCannotStartACoopCampaign() throws Exception {
+        var seat = new CoopSession.Seat("sonic", null);
+        var solo = CoopSession.solo(GameId.S2, seat);
+        var json = new ObjectMapper();
+        assertEquals(solo, json.readValue(json.writeValueAsBytes(solo), CoopSession.class));
+        var module = new com.openggf.game.sonic2.Sonic2GameModule();
+        assertSame(module, solo.decorate(module));
+        assertEquals(com.openggf.game.session.GameplayRunPolicy.stock(), solo.rules());
+        assertTrue(solo.team().sidekicks().isEmpty());
+        assertThrows(IllegalArgumentException.class, () ->
+                CoopSession.campaign(GameId.S2, List.of(seat), CoopLaunch.CameraRule.P1, false));
+        assertThrows(IllegalArgumentException.class, () ->
+                CoopSession.campaign(GameId.S2, List.of(), CoopLaunch.CameraRule.P1, false));
+    }
+
     @Test void seatOrderAndAppearanceBytesAreBounded() {
         var seats = new ArrayList<>(List.of(new CoopSession.Seat("sonic", null),
                 new CoopSession.Seat("tails", "é".repeat(1536))));
