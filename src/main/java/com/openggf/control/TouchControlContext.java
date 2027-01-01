@@ -42,6 +42,10 @@ public enum TouchControlContext {
         return this == TITLE_PAD || this == TITLE_CHOICES || this == TITLE_SELECT;
     }
 
+    boolean carriesA() {
+        return this == DEBUG_SELECT || this == DEBUG_ENTRY;
+    }
+
     public boolean compactPad() {
         return titleControls() || this == SOUND_TEST || this == DEBUG_SELECT;
     }

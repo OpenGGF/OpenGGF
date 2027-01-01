@@ -942,16 +942,20 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private TouchControlContext syncTouchContext() {
+		return syncTouchContext(false);
+	}
+
+	private TouchControlContext syncTouchContext(boolean modeChanged) {
 		boolean modal = touchPause != null || globalShortcutInputClaimed()
 				|| GameLoopPauseInput.configurationPaused(getCurrentGameMode())
 				|| displayShaderPickerController != null && displayShaderPickerController.isOpen();
 		TouchControlContext next = com.openggf.game.TouchControlContexts.withModStart(
 				gameLoop.touchMenus.touchControlContext(modal), modRuntime != null
 						&& !modRuntime.runtimeDisabledOwners().containsAll(modRuntime.owners()));
-		if (touchContext != next) {
+		if (modeChanged || touchContext != next) {
 			resetTouchMenuContacts();
 			touchContext = next;
-			touchControls.context(next);
+			touchControls.context(next, modeChanged);
 		}
 		touchControls.mapControls(gameLoop.touchMenus.touchDirections());
 		return next;
@@ -979,6 +983,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			return false;
 		}
 		var context = syncTouchContext();
+		if (context == TouchControlContext.DEBUG_ENTRY && action == HostWindow.TouchAction.DOWN) return false;
 		var layout = touchLayout(context);
 		var size = window.size();
 		if (layout == null || size.width() <= 0 || size.height() <= 0) return false;
@@ -3984,10 +3989,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (InputHandlerInternalAccess.acknowledgedFrames(inputHandler) != acknowledged) touchControls.acknowledge();
 		}
 		// A failed transition can leave the destination incomplete. Preserve the frame failure.
-		if (mode != getCurrentGameMode()) {
-			var previous = touchContext;
-			if (syncTouchContext() == previous && previous != TouchControlContext.DEBUG_ENTRY) cancelTouch();
-		}
+		if (mode != getCurrentGameMode()) syncTouchContext(true);
 		return frame;
 	}
 

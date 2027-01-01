@@ -289,14 +289,19 @@ public final class TouchControls implements GamepadStateSource {
     }
 
     public void context(TouchControlContext next) {
-        if (next == TouchControlContext.DEBUG_ENTRY && context != next
-                && (context.titleControls() || context == TouchControlContext.DEBUG_SELECT)) {
-            // Carry only a live A finger through the fade. Never carry a tap, Start or a direction.
+        context(next, false);
+    }
+
+    /** A mode change can reuse the same layout, e.g. the title fade and title card. */
+    public void context(TouchControlContext next, boolean modeChanged) {
+        boolean changed = modeChanged || context != next;
+        if (changed && next.carriesA() && (context.titleControls() || context.carriesA())) {
+            // Keep only live A fingers. Never replay a tap, Start or a direction in the new menu.
             contacts.values().removeIf(contact -> contact.buttons != JUMP);
             held = contacts.isEmpty() ? 0 : JUMP;
             latched = 0;
             secondaryPressed = false;
-        } else if (context != next) {
+        } else if (changed) {
             cancel();
         }
         if (!context.floating() && next.floating()) lastTouch = clock.getAsLong();
@@ -317,7 +322,10 @@ public final class TouchControls implements GamepadStateSource {
 
     public boolean ownsContact(int pointer) { return contacts.containsKey(pointer); }
 
-    public boolean visible() { return !physicalActive; }
+    public boolean visible() {
+        // The card only acknowledges an existing hold. Level load has already sampled A.
+        return !physicalActive && (context != TouchControlContext.DEBUG_ENTRY || (held & JUMP) != 0);
+    }
 
     public void noteTouch() {
         physicalActive = false;
@@ -347,8 +355,15 @@ public final class TouchControls implements GamepadStateSource {
             }
             case MOVE -> {
                 Contact contact = contacts.get(pointer);
-                // The A disc can move when the title disappears. Its finger still owns A until lift.
-                if (contact != null && context != TouchControlContext.DEBUG_ENTRY) {
+                if (contact == null || context == TouchControlContext.DEBUG_ENTRY) return false;
+                // A can move between title and select. Keep its original finger until lift.
+                if (context == TouchControlContext.DEBUG_SELECT && contact.buttons == JUMP) return false;
+                if (context == TouchControlContext.DEBUG_GAMEPLAY) {
+                    // Keep each button until lift. Only a pad finger can steer, even past the rim.
+                    if ((contact.buttons & ~DIRECTIONS) != 0) return false;
+                    var pad = layout.pad();
+                    contact.buttons = direction(x - pad.x(), y - pad.y(), pad.radius());
+                } else {
                     contact.buttons = buttons(pointer, layout, x, y, floating);
                 }
             }
@@ -468,7 +483,7 @@ public final class TouchControls implements GamepadStateSource {
             physicalState.clear();
             physicalState.putAll(connectedScratch);
         }
-        if (!enabled || !visible()) return devices;
+        if (!enabled || physicalActive) return devices;
         List<DeviceState> touch = touchDevice();
         if (!touchKeepsPlayerOne || devices.isEmpty()) return touch;
         List<DeviceState> both = new ArrayList<>(devices.size() + 1);

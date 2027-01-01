@@ -8,12 +8,16 @@ import com.openggf.control.TouchControls;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.sonic1.titlescreen.Sonic1TitleScreenManager;
 import com.openggf.game.sonic3k.Sonic3kCheatFlags;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.title.CdTitleScreen;
+import com.openggf.mods.run.RunEndReason;
+import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunSpec;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.tests.RomTestUtils;
@@ -25,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static com.openggf.control.TouchControlContext.*;
 import static com.openggf.platform.HostWindow.TouchAction.*;
@@ -76,32 +81,52 @@ class TestTouchTitleCodes {
         }
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @RequiresRom(SonicGame.SONIC_1)
-    void heldTitleFingerArmsPlacementAndLevelButtonsOperateIt() throws Exception {
+    void heldTitleFingerArmsPlacementAndLevelButtonsOperateIt(boolean viaSelect) throws Exception {
         TestEnvironment.resetAll();
         try (var session = new GameplayCaptureSession(settings)) {
             session.startAtTitle();
             session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 0, settings);
             connect(session, TITLE_PAD);
+            if (viaSelect) tap("UDLRU"); // Unlock level select, then reset the direction sequence.
             tap("CCUDLR");
             var a = layout.jump();
             finger(2, DOWN, a, 0, 0);
             tap("S");
+            if (viaSelect) {
+                awaitMode(GameMode.LEVEL_SELECT);
+                for (int i = 0; i < 60; i++) step();
+                controls.touch(2, MOVE, layout, a.x(), a.y(), false);
+                step();
+                assertEquals(GameMode.LEVEL_SELECT, loop.getCurrentGameMode(), "held A must not confirm");
+                tap("S");
+            }
             awaitMode(GameMode.TITLE_CARD);
-            assertTrue(layout.jump().radius() > 0, "A must be visible while loading");
+            assertTrue(controls.visible() && layout.jump().radius() > 0, "show the carried A");
             controls.touch(2, MOVE, layout, a.x(), a.y(), false);
             awaitMode(GameMode.LEVEL);
             finger(2, UP, layout.jump(), 0, 0);
             for (int i = 0; i < 120; i++) step();
             var placement = LevelDebugPlacement.of(GameServices.gameState());
             assertTrue(placement.capture().cheatEnabled());
+            finger(1, DOWN, layout.jump(), 0, 0);
+            finger(1, MOVE, layout.scene().b(), 0, 0);
+            finger(1, UP, layout.scene().b(), 0, 0);
+            assertFalse(placement.isActive(), "sliding off A must not press B");
             tap("B");
             assertTrue(placement.isActive());
             var player = GameServices.sprites().getMainPlayable();
             int x = player.getCentreX();
-            tap("RA");
+            var pad = layout.pad();
+            finger(1, DOWN, pad, 1, 0);
+            controls.touch(1, MOVE, layout, pad.x() + pad.radius() * 1.5, pad.y(), false);
+            step();
+            assertTrue(controls.appearance(layout).right(), "keep steering past the pad edge");
+            finger(1, UP, pad, 1, 0);
             assertTrue(player.getCentreX() > x);
+            tap("A");
             assertEquals(1, placement.capture().selected());
             var objects = GameServices.level().getObjectManager();
             int count = objects.getActiveObjectSlotCount();
@@ -110,6 +135,12 @@ class TestTouchTitleCodes {
             tap("B");
             assertFalse(placement.isActive());
             assertTrue(placement.capture().cheatEnabled());
+            loop.hostedRuns.begin(new RunSpec("s1", 0, 0, "sonic", GameplayRunPolicy.competition()), new RunHost() {});
+            try {
+                assertEquals(GAMEPLAY, loop.touchMenus.touchControlContext(false));
+            } finally {
+                loop.hostedRuns.end(RunEndReason.LEFT);
+            }
         }
     }
 

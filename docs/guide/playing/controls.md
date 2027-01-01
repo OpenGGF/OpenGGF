@@ -148,11 +148,15 @@ and C places the current item. The cursor accelerates from the first held
 direction frame. The debug controller also reads Start to cycle back when
 Start unpauses a stage.
 
-On **Android**, once you’ve unlocked placement, hold **A** with one finger
-and tap **Start** with another. Keep holding **A** through the title card.
-**Sonic CD** only needs the Sound Test code. In the level, tap **B** to
-enter or leave placement. Use the arrows to move, **A** to change the
-object and **C** to place it.
+On **Android**, after entering the code, hold **A** with one finger
+**before** tapping **Start** with another. If Level Select or Data Select
+opens, keep holding **A** while you choose a level or save and tap **Start**
+again. You can lift your finger when the title card appears. The **A** on
+the card only shows that you’re still holding it. **Sonic CD** only needs
+the Sound Test code.
+
+In the level, tap **B** to enter or leave placement. Use the arrows to move,
+**A** to change the object and **C** to place it.
 
 **Level debug mode** defaults to **ROM placement**. Choose **Engine free-fly**
 to use the existing D or north face button shortcut with **Debug tools** enabled.
