@@ -55,6 +55,9 @@ under the matching area heading; see the
 - Mods that add zones no longer break the original levels. The fire starts
   in Angel Island, Sonic stays on the oil in Oil Ocean, and Wing Fortress
   and Death Egg no longer crash at the Tornado or after Mecha Sonic.
+  Knuckles can finish Sky Sanctuary with a mod that adds object art.
+  Mods that add objects also keep the water effects in Hydrocity and
+  the energy trap in the Glowing Spheres bonus stage.
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.
   We build each one from source and check the approved file before packaging it.

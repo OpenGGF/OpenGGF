@@ -1,6 +1,5 @@
 package com.openggf.mods.code;
 
-import com.openggf.game.GameServices;
 import com.openggf.game.internal.DeferredLevelFixedObjectInstallation;
 import com.openggf.game.mutators.MonitorContent;
 import com.openggf.level.objects.MutatorPlacementClassifier;
@@ -105,6 +104,10 @@ public final class ModDecoratedObjectRegistry implements ObjectRegistry, Mutator
                 && classifier.isRingPlacement(spawn);
     }
 
+    @Override public boolean isRingInstance(ObjectInstance object) {
+        return base instanceof MutatorPlacementClassifier classifier && classifier.isRingInstance(object);
+    }
+
     @Override public void reportCoverage(List<ObjectSpawn> spawns) { base.reportCoverage(spawns); }
     @Override public String getPrimaryName(int objectId) { return base.getPrimaryName(objectId); }
     @Override public ObjectSlotLayout objectSlotLayout() { return base.objectSlotLayout(); }
@@ -118,13 +121,10 @@ public final class ModDecoratedObjectRegistry implements ObjectRegistry, Mutator
         base.installFixedSstObjects(romZoneId, act, slots);
     }
 
-    // The title-card prefix and the later fixed slots are one installation. A zone
-    // and its object factories can come from different patches, so check the
-    // effective registry. Keep the existing timing for runs without added zones.
+    // The native title-card prefix and the later fixed slots are one installation.
     @Override public boolean defersFixedLevelObjects() {
         return base instanceof DeferredLevelFixedObjectInstallation deferred
-                && deferred.defersFixedLevelObjects()
-                && GameServices.hasRuntime() && GameServices.module().getZoneRegistry() instanceof ModZoneRegistry;
+                && deferred.defersFixedLevelObjects();
     }
 
     @Override public void installDeferredFixedLevelObjects(int romZoneId, int act, FixedSstSlotSink slots) {

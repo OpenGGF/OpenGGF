@@ -14,6 +14,7 @@ import com.openggf.game.CharacterKey;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.competition.NativeCompetitionRoster;
 import com.openggf.game.internal.CharacterWaterPolicy;
@@ -1118,7 +1119,7 @@ final class LevelPlayableArtInitializer {
                               AbstractPlayableSprite main, List<AbstractPlayableSprite> sidekicks,
                               boolean[] mayShare, GameModule module) {
         List<com.openggf.sprites.render.ShieldOwnerBankSource> shieldSources = new ArrayList<>(2);
-        if (module != null && module.getObjectArtProvider()
+        if (module != null && ObjectArtOverlayProvider.owner(module.getObjectArtProvider())
                 instanceof com.openggf.sprites.render.ShieldOwnerBankSource source) {
             shieldSources.add(source);
         }

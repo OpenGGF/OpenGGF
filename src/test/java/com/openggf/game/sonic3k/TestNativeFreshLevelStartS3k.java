@@ -6,14 +6,11 @@ import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.LevelStartPosition;
-import com.openggf.game.ZoneRegistry;
 import com.openggf.game.internal.DeferredLevelFixedObjectInstallation;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.session.SessionManager;
 import com.openggf.mods.code.ModBackedGamePatch;
 import com.openggf.mods.code.ModContextTestAccess;
-import com.openggf.mods.code.ModZoneRegistry;
-import com.openggf.mods.code.PreparedModZone;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.SharedLevel;
 import com.openggf.tests.TestEnvironment;
@@ -92,34 +89,24 @@ class TestNativeFreshLevelStartS3k {
     }
 
     @Test
-    void addedZoneKeepsTheNativeFixedSlotsAfterTheTitleCardPrefix() {
+    void objectOnlyModKeepsTheNativeFixedSlotsAfterTheTitleCardPrefix() {
         var stock = new Sonic3kGameModule();
-        var objects = new ModBackedGamePatch(ModContextTestAccess.freezeWithObject(
+        var module = new ModBackedGamePatch(ModContextTestAccess.freezeWithObject(
                 "example", "s3k", "extra", (spawn, registry) -> null)).apply(stock, null);
-        var zone = new PreparedModZone("other", "extra", null, null, null, "EXTRA", 0x400, 0x40, 0, 0);
-        var zones = ModZoneRegistry.decorate(stock.getZoneRegistry(), List.of(zone));
-        var module = new DelegatingGameModule(objects, "zone") {
-            @Override public ZoneRegistry getZoneRegistry() { return zones; }
-        };
-        TestEnvironment.configureGameModuleFixture(module);
-        try {
-            var registry = module.createObjectRegistry();
-            var fixed = assertInstanceOf(DeferredLevelFixedObjectInstallation.class, registry);
-            var title = ((Sonic3kLevelInitProfile) stock.getLevelInitProfile()).freshTitleCardSst();
-            title.beginPrefixOnly();
-            registry.installFixedSstObjects(Sonic3kZoneIds.ZONE_MHZ, 0,
-                    (slot, factory) -> fail("Slot " + slot + " installed during the prefix"));
-            assertTrue(fixed.defersFixedLevelObjects());
-            var slots = new java.util.ArrayList<Integer>();
-            fixed.installDeferredFixedLevelObjects(Sonic3kZoneIds.ZONE_MHZ, 0, (slot, factory) -> {
-                slots.add(slot);
-                return null;
-            });
-            assertEquals(List.of(4), slots);
-            assertFalse(fixed.defersFixedLevelObjects());
-        } finally {
-            TestEnvironment.resetAll();
-        }
+        var registry = module.createObjectRegistry();
+        var fixed = assertInstanceOf(DeferredLevelFixedObjectInstallation.class, registry);
+        var title = ((Sonic3kLevelInitProfile) stock.getLevelInitProfile()).freshTitleCardSst();
+        title.beginPrefixOnly();
+        registry.installFixedSstObjects(Sonic3kZoneIds.ZONE_HCZ, 0,
+                (slot, factory) -> fail("Slot " + slot + " installed during the prefix"));
+        assertTrue(fixed.defersFixedLevelObjects());
+        var slots = new java.util.ArrayList<Integer>();
+        fixed.installDeferredFixedLevelObjects(Sonic3kZoneIds.ZONE_HCZ, 0, (slot, factory) -> {
+            slots.add(slot);
+            return null;
+        });
+        assertEquals(List.of(5), slots);
+        assertFalse(fixed.defersFixedLevelObjects());
     }
 
     @Test
