@@ -103,12 +103,13 @@ public final class CoopRoster {
 
     /** Also covers games with no native partner spawn step. */
     public void placePartners(AbstractPlayableSprite primary, WorldSession world) {
+        int spacing = CoopLanding.entrySpacing(primary, partners);
         for (var player : partners) {
             player.resetState();
             player.setNativeSlotPresent(true);
             PlayableSpriteInternalAccess.initializeNativeSpeedWords(player, world);
             int slot = slotOf(player);
-            NativePositionOps.writeXPosResetSubpixel(player, Math.max(16, primary.getCentreX() - slot * 24));
+            NativePositionOps.writeXPosResetSubpixel(player, Math.max(16, primary.getCentreX() - slot * spacing));
             NativePositionOps.writeYPosResetSubpixel(player, primary.getCentreY()
                     + primary.getYRadius() - player.getYRadius());
             player.setAir(primary.getAir());
@@ -127,7 +128,6 @@ public final class CoopRoster {
     public List<AbstractPlayableSprite> members() { return members; }
     public List<AbstractPlayableSprite> partners() { return partners; }
 
-    public int slotOf(Object actor) {
     /** Per-player contacts run in seat order. Timers and object updates remain per object. */
     public void forEachActive(java.util.function.Consumer<AbstractPlayableSprite> visit) {
         for (int i = 0; i < members.size(); i++) {
@@ -136,6 +136,7 @@ public final class CoopRoster {
         }
     }
 
+    public int slotOf(Object actor) {
         for (int i = 0; i < members.size(); i++) if (members.get(i) == actor) return i;
         return -1;
     }

@@ -87,15 +87,15 @@ final class CoopReturns implements NativePlayerDeathPass {
         if (!survivor) {
             // A separated, living player still counts. The last runner's verified
             // trail remains the target if they fall before a friend rejoins.
-            boolean stranded = false;
+            AbstractPlayableSprite stranded = null;
             for (int i = 0; i < players.length; i++) {
                 if (players[i].phase() == Phase.CATCH_UP) {
                     advance(i, level, camera, roster.camera().subject(), roster.members().get(i), true);
-                    stranded = true;
+                    if (stranded == null) stranded = roster.members().get(i);
                 }
             }
-            if (stranded) {
-                var support = landing.recoveryTarget(camera);
+            if (stranded != null) {
+                var support = landing.recoveryTarget(level, camera, roster.camera().subject(), stranded);
                 if (support != null) roster.camera().reacquire(support.x(), support.feet() - 16);
                 return;
             }
@@ -135,6 +135,9 @@ final class CoopReturns implements NativePlayerDeathPass {
         // Do not rescue a fall through the bottom kill plane. Let the normal
         // movement pass settle a landing, water entry or death first.
         if (actor.getAir() && actor.getYSpeed() > 0 && y > camera.getHeight() - actor.getYRadius()) return false;
+        // A booster can throw the entire party above the level's upper camera
+        // stop. Nobody fell behind if their arc is still over our picture.
+        if (actor.getAir() && y < 0 && x >= 0 && x < camera.getWidth()) return false;
         return x + actor.getXRadius() < 0 || x - actor.getXRadius() >= camera.getWidth()
                 || y + actor.getYRadius() < 0 || y - actor.getYRadius() >= camera.getHeight();
     }
@@ -142,6 +145,7 @@ final class CoopReturns implements NativePlayerDeathPass {
     private static boolean canRecall(AbstractPlayableSprite actor) {
         // Never pluck someone from a ride, a grab, a protected traversal or a committed hit.
         return !actor.getDead() && !actor.isDrowningPreDeath() && !actor.isHidden()
+                && !actor.currentGameState().isReverseGravityActive()
                 && !actor.isHurt() && !actor.isControlLocked() && !actor.isObjectControlled()
                 && !actor.isOnObject() && !actor.getPinballMode() && !actor.isInWater() && !actor.getSpringing()
                 && actor.getGroundMode() == GroundMode.GROUND && (!actor.getAir() || actor.getYSpeed() >= 0)
@@ -167,11 +171,11 @@ final class CoopReturns implements NativePlayerDeathPass {
         var old = players[slot];
         var current = new Return(old.phase(), 0, old.age() + 1, old.originX(), old.originY(), old.boss());
         players[slot] = current;
+        CoopStreak.prepare(actor, runner, current);
         if (current.flightTick() < FLIGHT_TICKS || !current.boss().canReturn(level, actor.currentGameState())) return;
-        var spot = landing.find(level, camera, runner, actor, stranded);
+        var spot = landing.find(level, camera, runner, actor, stranded, current.flightTick());
         if (spot == null) return;
         if (current.phase() == Phase.LOST) {
-        CoopStreak.prepare(actor, runner, current);
             actor.resetState();
             actor.setNativeSlotPresent(true);
             PlayableSpriteInternalAccess.initializeNativeSpeedWords(actor, level.getWorldSession());
@@ -194,7 +198,7 @@ final class CoopReturns implements NativePlayerDeathPass {
         actor.setHighPriority(spot.support().high());
         NativePositionOps.writeXPosResetSubpixel(actor, spot.support().x());
         NativePositionOps.writeYPosResetSubpixel(actor, spot.y());
-        short speed = stranded ? 0 : (short) Math.clamp((int) runner.getXSpeed(), -0xc00, 0xc00);
+        short speed = stranded ? 0 : spot.speed();
         actor.setXSpeed(speed);
         actor.setYSpeed((short) 0);
         actor.setGSpeed(speed);

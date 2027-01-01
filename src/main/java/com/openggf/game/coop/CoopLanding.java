@@ -3,10 +3,11 @@ package com.openggf.game.coop;
 import com.openggf.camera.Camera;
 import com.openggf.game.GroundMode;
 import com.openggf.level.LevelManager;
-import com.openggf.level.objects.ObjectManagerInternalAccess;
-import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * A recent point on the runner's path is only a candidate. Probe both feet, the head and
@@ -19,22 +20,49 @@ final class CoopLanding {
             return top == runner.getTopSolidBit() && side == runner.getLrbSolidBit()
                     && low == runner.isLoopLowPlane();
         }
-
     }
-    record Spot(Support support, int y, byte angle) { }
-    private java.util.List<Support> trail = java.util.List.of();
 
-    java.util.List<Support> capture() { return trail; }
-    void restore(java.util.List<Support> previous) { trail = previous; }
+    record Spot(Support support, int y, byte angle, short speed) { }
+    private List<Support> trail = List.of();
 
-    Support recoveryTarget(Camera camera) {
+    List<Support> capture() { return trail; }
+    void restore(List<Support> previous) { trail = previous; }
+
+    Support recoveryTarget(LevelManager level, Camera camera, AbstractPlayableSprite runner,
+                           AbstractPlayableSprite returning) {
+        var probe = new CoopLandingProbe(level, camera, runner, returning);
         for (var point : trail) {
-            if (point.x() >= camera.getMinX() + 16 && point.x() <= camera.getMaxX() + 296
-                    && point.feet() >= camera.getMinY() && point.feet() < camera.getMaxY() + camera.getHeight()) {
-                return point;
-            }
+            if (point.feet() >= camera.getMinY() && point.feet() < camera.getMaxY() + camera.getHeight()
+                    && probe.check(point, false) != null) return point;
         }
         return null;
+    }
+
+    /** Compress the row on a narrow starting ledge. No support at the authored
+     * origin means a drop start, where everybody uses the ordinary offsets. */
+    static int entrySpacing(AbstractPlayableSprite main, List<AbstractPlayableSprite> partners) {
+        int x = main.getCentreX(), feet = main.getCentreY() + main.getYRadius();
+        if (main.getAir() || !entryFloor(main, x, feet)) return 24;
+        for (int spacing = 24; spacing >= 12; spacing -= 4) {
+            boolean fits = true;
+            for (int i = 0; i < partners.size(); i++) {
+                var partner = partners.get(i);
+                int centre = x - (i + 1) * spacing;
+                int w = partner.getStandXRadius();
+                if (centre < 16 || !entryFloor(main, centre - w, feet) || !entryFloor(main, centre + w, feet)) {
+                    fits = false;
+                    break;
+                }
+            }
+            if (fits) return spacing;
+        }
+        return 0;
+    }
+
+    private static boolean entryFloor(AbstractPlayableSprite main, int x, int feet) {
+        int top = main.getTopSolidBit();
+        var floor = ObjectTerrainUtils.checkPlayerFloorDistWithFlipAwareAngle(x, feet, top, top != 0x0c);
+        return floor.foundSurface() && Math.abs(floor.distance()) <= 12 && Math.abs(floor.angle()) < 32;
     }
 
     void observe(AbstractPlayableSprite runner) {
@@ -44,28 +72,39 @@ final class CoopLanding {
         if (!trail.isEmpty()) {
             var last = trail.getFirst();
             int dx = Math.abs(sample.x() - last.x()), dy = Math.abs(sample.feet() - last.feet());
-            if (!last.samePlane(runner) || dx > 128 || dy > 80) trail = java.util.List.of();
-            else if (dx < 6 && dy < 6) return;
+            // Keep earlier supports across jumps. If a collapsing ledge vanishes,
+            // the last living player can still recover on the bank they left.
+            if (dx > 1024 || dy > 512) trail = List.of();
+            else if (last.samePlane(runner) && dx < 6 && dy < 6) return;
         }
-        var next = new java.util.ArrayList<Support>(16);
+        var next = new ArrayList<Support>(16);
         next.add(sample);
         next.addAll(trail.subList(0, Math.min(15, trail.size())));
-        trail = java.util.List.copyOf(next);
+        trail = List.copyOf(next);
     }
 
     Spot find(LevelManager level, Camera camera, AbstractPlayableSprite runner,
-              AbstractPlayableSprite returning, boolean stranded) {
+              AbstractPlayableSprite returning, boolean stranded, int flightTick) {
         if (camera.getFrozen() || level.isLevelInactiveForTransition()
                 || runner.currentGameState().isReverseGravityActive()) return null;
         if (!stranded && (runner.isObjectControlled() || runner.isControlLocked() || runner.isHurt()
-                || runner.isInWater() || runner.isDrowningPreDeath())) return null;
+                || runner.isDrowningPreDeath())) return null;
+        var probe = new CoopLandingProbe(level, camera, runner, returning);
         int sign = runner.getDirection() == com.openggf.physics.Direction.LEFT ? -1 : 1;
+        // A runner pressed against a boss wall may have a full moving piston
+        // behind them. Admit earlier safe ground within the same visible arena.
+        int reach = runner.currentGameState().isBossFightActive() ? camera.getWidth() / 2 : 80;
         for (var point : trail) {
             int gap = (runner.getCentreX() - point.x()) * sign;
-            if (!point.samePlane(runner) || !stranded && (gap < 16 || gap > 80
+            if (!stranded && (!point.samePlane(runner) || gap < 16 || gap > reach
                     || Math.abs(runner.getCentreY() - point.feet()) > 104)) continue;
-            var spot = probe(level, camera, runner, returning, point);
+            var spot = probe.visible(point);
             if (spot != null) return spot;
+        }
+        if (!stranded && flightTick >= 90 && flightTick % 6 == 0 && runner.getGroundMode() == GroundMode.GROUND
+                && !runner.getPinballMode() && !runner.getSpringing()) {
+            var nearby = besideRunner(probe, runner, sign);
+            if (nearby != null) return nearby;
         }
         if (trail.isEmpty() || !stranded && !stable(runner)) return null;
         var last = trail.getFirst();
@@ -82,74 +121,40 @@ final class CoopLanding {
             feet += floor.distance();
             if (distance < 16) continue;
             var point = new Support(x, feet, last.top(), last.side(), last.low(), last.high());
-            var spot = probe(level, camera, runner, returning, point);
+            var spot = probe.visible(point);
             if (spot != null) return spot;
         }
-        return probe(level, camera, runner, returning, last);
+        return probe.visible(last);
     }
 
     private static boolean stable(AbstractPlayableSprite actor) {
         return !actor.getAir() && !actor.getDead() && !actor.isHidden() && !actor.isHurt()
                 && !actor.isOnObject() && !actor.isControlLocked() && !actor.isObjectControlled()
-                && !actor.isInWater() && !actor.isDrowningPreDeath() && !actor.getPinballMode()
+                && !actor.isDrowningPreDeath() && !actor.getPinballMode()
                 && !actor.getTailsCarryController().isCarryingMainCharacter()
                 && actor.getGroundMode() == GroundMode.GROUND && Math.abs(actor.getAngle()) < 32;
     }
 
-    private static Spot probe(LevelManager level, Camera camera, AbstractPlayableSprite runner,
-                              AbstractPlayableSprite returning, Support point) {
-        int x = point.x(), feet = point.feet();
-        int w = returning.getStandXRadius(), h = returning.getStandYRadius();
-        int sx = x - camera.getX();
-        int sy = CoopCamera.relativeY(camera, feet - h, camera.getY());
-        if (sx < w + 16 || sx > camera.getWidth() - w - 16
-                || sy < h + 8 || sy > camera.getHeight() - h - 8) return null;
-        // A wide picture of a locked room includes space beyond its playable walls.
-        if (x < camera.getMinX() + 16 || x > camera.getMaxX() + 296) return null;
-        int top = point.top(), side = point.side();
-        boolean secondary = top != 0x0c;
-        int shift = Integer.MAX_VALUE;
-        byte angle = 0;
-        for (int at : new int[]{x - w, x, x + w}) {
-            var floor = ObjectTerrainUtils.checkPlayerFloorDistWithFlipAwareAngle(at, feet, top, secondary);
-            if (!floor.foundSurface() || Math.abs(floor.distance()) > 8 || Math.abs(floor.angle()) > 18) return null;
-            if (floor.distance() < shift) {
-                shift = floor.distance();
-                angle = floor.angle();
+    /** A runner on a sprung platform may never supply a terrain pose. Look down on
+     * the near side only, with a clear path at shoulder height and no intervening wall. */
+    private static Spot besideRunner(CoopLandingProbe probe, AbstractPlayableSprite runner, int sign) {
+        byte top = runner.getTopSolidBit(), side = runner.getLrbSolidBit();
+        int shoulder = runner.getCentreY() - runner.getYRadius() / 2;
+        for (int distance = 4; distance <= 88; distance += 4) {
+            int x = runner.getCentreX() - distance * sign;
+            var wall = ObjectTerrainUtils.checkPlayerFloorDistWithFlipAwareAngle(x, shoulder, side, top != 0x0c);
+            if (wall.distance() <= 0) break;
+            if (distance < 24 || distance % 8 != 0) continue;
+            for (int y = shoulder; y <= shoulder + 88; y += 8) {
+                var floor = ObjectTerrainUtils.checkPlayerFloorDistWithFlipAwareAngle(x, y, top, top != 0x0c);
+                if (!floor.foundSurface()) continue;
+                var point = new Support(x, y + floor.distance(), top, side,
+                        runner.isLoopLowPlane(), runner.isHighPriority());
+                var result = probe.visible(point);
+                if (result != null) return result;
+                break;
             }
         }
-        int y = feet + shift - h;
-        for (int at : new int[]{x - w, x, x + w}) {
-            if (ObjectTerrainUtils.checkPlayerCeilingDistWithFlipAwareAngle(at, y, h, side, secondary)
-                    .distance() < 3) return null;
-        }
-        // Reject any solid above the accepted floor, including a step in the next few pixels
-        // of travel. Use the player's collision path, not an object's default foreground bit.
-        int margin = Math.clamp(Math.abs(runner.getXSpeed()) >> 7, 4, 20);
-        int left = x - w - (runner.getXSpeed() <= 0 ? margin : 2);
-        int right = x + w + (runner.getXSpeed() >= 0 ? margin : 2);
-        for (int at = left; at <= right; at += 4) {
-            for (int row = y - h; row <= y + h - 4; row += 8) {
-                var inside = ObjectTerrainUtils.checkPlayerFloorDistWithFlipAwareAngle(at, row, side, secondary);
-                if (inside.distance() <= 0) return null;
-            }
-        }
-        var objects = level.getObjectManager();
-        if (objects == null) return null;
-        for (var box : ObjectManagerInternalAccess.liveTouchBoxes(objects, runner)) {
-            if (box.x() + box.widthRadius() >= left - 6 && box.x() - box.widthRadius() <= right + 6
-                    && Math.abs(box.y() - y) <= h + box.heightRadius() + 6) return null;
-        }
-        for (var object : objects.getActiveObjects()) {
-            if (!(object instanceof SolidObjectProvider solid) || object.isDestroyed()) continue;
-            var bounds = solid.getSolidParams();
-            if (bounds == null) continue;
-            int ox = object.getX() + bounds.offsetX(), oy = object.getY() + bounds.offsetY();
-            if (ox + bounds.halfWidth() >= left - 6 && ox - bounds.halfWidth() <= right + 6
-                    && Math.abs(oy - y) <= h + Math.max(bounds.airHalfHeight(), bounds.groundHalfHeight()) + 6) {
-                return null;
-            }
-        }
-        return new Spot(point, y, angle);
+        return null;
     }
 }
