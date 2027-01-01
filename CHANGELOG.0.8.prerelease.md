@@ -38,6 +38,10 @@ under the matching area heading; see the
 - In **Heroes** mode, rewinding past a Super transformation now restores
   your partners’ usual colours too.
 
+- In **Casino Night Act 2**, you can now reach the capsule after rewinding
+  during the boss fight or just after the last hit. Thanks to SuperSpongy
+  for reporting the blocked exit!
+
 ## Mods
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.

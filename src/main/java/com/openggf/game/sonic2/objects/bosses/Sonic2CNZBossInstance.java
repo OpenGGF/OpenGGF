@@ -9,13 +9,15 @@ import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.resources.Sonic2PlcRequests;
+import com.openggf.game.sonic2.Sonic2LevelEventManager;
 import com.openggf.game.sonic2.events.Sonic2CNZEvents;
 import com.openggf.game.sonic2.Sonic2ObjectArtKeys;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectServices;
-import com.openggf.level.objects.SpawnRewindRecreatable;
+import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.SupplementalHurtTouchRegions;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
@@ -45,7 +47,7 @@ import java.util.List;
  * - A: Flee off-screen
  */
 public class Sonic2CNZBossInstance extends AbstractBossInstance
-        implements SpawnRewindRecreatable, ObjectVisualFacing.Source, SupplementalHurtTouchRegions {
+        implements RewindRecreatable, ObjectVisualFacing.Source, SupplementalHurtTouchRegions {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         // This routine owns bit 0: its target/turn and escape code set it for logical right.
         return (state.renderFlags & 1) != 0 ? ObjectVisualFacing.Basis.RIGHT : ObjectVisualFacing.Basis.LEFT;
@@ -197,6 +199,16 @@ public class Sonic2CNZBossInstance extends AbstractBossInstance
     public Sonic2CNZBossInstance(ObjectSpawn spawn, Sonic2CNZEvents cnzEvents) {
         super(spawn, "CNZ Boss");
         this.cnzEvents = cnzEvents;
+    }
+
+    @Override
+    public Sonic2CNZBossInstance recreateForRewind(RewindRecreateContext context) {
+        // The event handler owns the captured wall positions. Reuse it without
+        // replaying arena entry, which would also reset the camera and music.
+        var services = context.objectServices();
+        var events = services != null && services.levelEventProvider() instanceof Sonic2LevelEventManager manager
+                ? manager.getCnzEvents() : null;
+        return new Sonic2CNZBossInstance(context.spawn(), events);
     }
 
     @Override
