@@ -18,7 +18,11 @@ public final class CoopLocalInput {
     private final CoopRoster roster;
     private final int[] owners;
     private final PlayerInputState[] pads;
-    private boolean injecting;
+    private CoopInputFrame injected;
+    private SeatSource source;
+    private CoopInputFrame candidate;
+
+    public static boolean bound(InputHandler handler) { return handler != null && handler.coop != null; }
     // This clock belongs to the whole play session. Neither level assembly nor rewind resets it.
     private long pass;
     private CoopInputFrame previous = CoopInputFrame.NEUTRAL;
@@ -170,16 +174,59 @@ public final class CoopLocalInput {
     }
 
     LogicalInputSnapshot devices(OrderedGameplayInput.Sample admission, boolean muted, LogicalInputSnapshot override) {
-        return accept(assemble(slot -> {
-            if (override != null) return OptionalInt.of(switch (slot) {
-                case 0 -> CoopInputFrame.encode(override.player1());
-                case 1 -> CoopInputFrame.encode(override.player2());
-                default -> 0;
-            });
-            if (slot >= pads.length || roster.vacant(slot)) return OptionalInt.of(0);
-            var pad = muted ? PlayerInputState.neutral() : admission == null ? pads[slot] : admission.player(slot);
-            return OptionalInt.of(CoopInputFrame.encode(pad.merge(keyboard(slot))));
-        }).orElseThrow());
+        if (source != null) {
+            candidate = assemble(source).orElse(null);
+        } else {
+            candidate = assemble(slot -> {
+                if (slot >= pads.length || roster.vacant(slot)) return OptionalInt.of(0);
+                // Two-seat overrides cannot supply a four-human movie. A full
+                // recording must use withFrame, never invent P3/P4 input.
+                if (override != null) return switch (slot) {
+                    case 0 -> OptionalInt.of(CoopInputFrame.encode(override.player1()));
+                    case 1 -> OptionalInt.of(CoopInputFrame.encode(override.player2()));
+                    default -> OptionalInt.empty();
+                };
+                var pad = muted ? PlayerInputState.neutral() : admission == null ? pads[slot] : admission.player(slot);
+                return OptionalInt.of(CoopInputFrame.encode(pad.merge(keyboard(slot))));
+            }).orElse(null);
+        }
+        return candidate == null ? LogicalInputSnapshot.neutral() : project(candidate);
+    }
+
+    private LogicalInputSnapshot project(CoopInputFrame row) {
+        var prior = resume == null ? current : resume;
+        return LogicalInputSnapshot.ofPlayers(roster.bodyInput(0, row, prior), roster.bodyInput(1, row, prior));
+    }
+
+    public static void prepare(InputHandler handler) {
+        // A native publication can suppress refresh. Never reuse an earlier
+        // candidate when its owner did not publish a complete four-seat row.
+        handler.coop.candidate = null;
+        handler.refreshLogicalSnapshot();
+    }
+
+    /** The loop is the sole owner of this decision, once per input pass. */
+    public static boolean admit(InputHandler handler) {
+        var host = Objects.requireNonNull(handler.coop);
+        var row = host.injected == null ? host.candidate : host.injected;
+        if (row == null) return false;
+        host.previous = host.resume == null ? host.current : host.resume;
+        host.resume = null;
+        host.current = row;
+        host.pass++;
+        return true;
+    }
+
+    /** A temporarily unavailable seat holds the entire pass, including transitions. */
+    public static void withSeats(InputHandler handler, SeatSource source, Runnable step) {
+        var host = Objects.requireNonNull(handler.coop, "Co-op is not active");
+        if (host.source != null || host.injected != null) throw new IllegalStateException("Nested co-op input");
+        host.source = Objects.requireNonNull(source);
+        try {
+            step.run();
+        } finally {
+            host.source = null;
+        }
     }
 
     // Rewind consumes host passes, but the controls used while seeking must
@@ -190,23 +237,15 @@ public final class CoopLocalInput {
         resume = roster.controls().held();
     }
 
-    private LogicalInputSnapshot accept(CoopInputFrame row) {
-        previous = resume == null ? current : resume;
-        resume = null;
-        current = row;
-        pass++;
-        return LogicalInputSnapshot.ofPlayers(roster.bodyInput(0, row, previous), roster.bodyInput(1, row, previous));
-    }
-
     /** A recording already contains a complete row. The native pass borrows its logical projection. */
     public static void withFrame(InputHandler handler, CoopInputFrame frame, Runnable step) {
         var host = Objects.requireNonNull(handler.coop, "Co-op is not active");
-        if (host.injecting) throw new IllegalStateException("Nested co-op input");
-        host.injecting = true;
+        if (host.source != null || host.injected != null) throw new IllegalStateException("Nested co-op input");
+        host.injected = Objects.requireNonNull(frame);
         try {
-            handler.withNativeInput(host.accept(Objects.requireNonNull(frame)), () -> { step.run(); return null; });
+            handler.withNativeInput(host.project(frame), () -> { step.run(); return null; });
         } finally {
-            host.injecting = false;
+            host.injected = null;
         }
     }
 

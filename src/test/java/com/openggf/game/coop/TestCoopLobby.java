@@ -111,6 +111,7 @@ class TestCoopLobby {
         input.handleKeyEvent(GLFW_KEY_UP, GLFW_PRESS);
         input.handleKeyEvent(GLFW_KEY_K, GLFW_PRESS);
         input.refreshLogicalSnapshot();
+        assertTrue(CoopLocalInput.admit(input));
         assertEquals(new CoopInputFrame(4, 2, 8, 1), CoopLocalInput.read(input));
     }
 
@@ -150,6 +151,7 @@ class TestCoopLobby {
         devices = List.of(pad(4, first), pad(7, second));
         input.refreshLogicalSnapshot();
         CoopLocalInput.sampleMenu(input, false);
+        if (!CoopLocalInput.pause(input).paused()) assertTrue(CoopLocalInput.admit(input));
         input.update();
     }
 
@@ -171,6 +173,7 @@ class TestCoopLobby {
         devices = List.of(pad(4, -1));
         input.refreshLogicalSnapshot();
         CoopLocalInput.sampleMenu(input, false);
+        if (!CoopLocalInput.pause(input).paused()) assertTrue(CoopLocalInput.admit(input));
         input.update();
         assertTrue(menu.paused());
         assertEquals(1, menu.missing());
@@ -200,12 +203,14 @@ class TestCoopLobby {
         CoopLocalInput.bind(input, roster);
         var held = new CoopInputFrame(0x40, 0x10, 0, 0);
         CoopLocalInput.withFrame(input, held, () -> {
+            assertTrue(CoopLocalInput.admit(input));
             roster.admit(CoopLocalInput.read(input), CoopLocalInput.previous(input));
             assertNotEquals(0, roster.input(0).actionPressedMask());
         });
         roster.resetControls();
         for (int i = 0; i < 600; i++) {
             CoopLocalInput.withFrame(input, held, () -> {
+                assertTrue(CoopLocalInput.admit(input));
                 var stage = com.openggf.game.SpecialStageInputMapper.map(input.logical());
                 assertEquals(0x40, stage.p1Held());
                 assertEquals(0x10, stage.p2Held());
@@ -236,6 +241,7 @@ class TestCoopLobby {
             }
             int pilot = i < 2 ? 4 : 8;
             CoopLocalInput.withFrame(input, rows.get(i), () -> {
+                assertTrue(CoopLocalInput.admit(input));
                 assertEquals(new CoopInputFrame(4, 8, 0, 0), CoopLocalInput.read(input));
                 assertEquals(pilot, CoopInputFrame.encode(input.logical().player1()));
                 roster.admit(CoopLocalInput.read(input), CoopLocalInput.previous(input));

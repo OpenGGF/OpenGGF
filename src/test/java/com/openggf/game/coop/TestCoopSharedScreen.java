@@ -269,6 +269,50 @@ class TestCoopSharedScreen {
     static void step(GameplayCaptureSession session, CoopInputFrame frame) {
         CoopLocalInput.withFrame(session.loop().getInputHandler(), frame, session.loop()::step);
     }
+    @Test void missingFourthSeatHoldsEvenTheLastFadePassAndLeavesDrawingAvailable() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails,sonic,tails", "off", null, null, null);
+        var launch = new CoopLaunch(new GameplayLaunchTeam(CharacterKey.SONIC,
+                List.of(CharacterKey.TAILS, CharacterKey.SONIC, CharacterKey.TAILS)), CoopLaunch.CameraRule.PACE);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(launch::decorate);
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var loop = session.loop();
+            var input = loop.getInputHandler();
+            GameServices.level().skipPendingInitialTitleCardPresentation();
+            step(session, new CoopInputFrame(8, 4, 16, 32));
+            assertEquals(new CoopInputFrame(8, 4, 16, 32), CoopLocalInput.read(input));
+            var fade = GameServices.fade();
+            boolean[] finished = {false};
+            fade.startFadeToBlack(() -> finished[0] = true, 0, 3);
+            fade.update();
+            fade.update();
+            var clock = com.openggf.game.session.EngineTiming.vIntRunCounter();
+            for (var mode : List.of(com.openggf.game.GameMode.LEVEL, com.openggf.game.GameMode.TITLE_CARD,
+                    com.openggf.game.GameMode.CONTINUE_SCREEN, com.openggf.game.GameMode.CREDITS_TEXT)) {
+                loop.setGameMode(mode);
+                long pass = CoopLocalInput.pass(input), count = clock.value(), seed = GameServices.rng().getSeed();
+                int frame = GameServices.level().getFrameCounter(), step = fade.getFrameCount();
+                for (int i = 0; i < 4; i++) {
+                    CoopLocalInput.withSeats(input, seat -> seat == 3 ? java.util.OptionalInt.empty()
+                            : java.util.OptionalInt.of(8), loop::step);
+                }
+                assertEquals(mode, loop.getCurrentGameMode());
+                assertEquals(pass, CoopLocalInput.pass(input));
+                assertEquals(count, clock.value());
+                assertEquals(seed, GameServices.rng().getSeed());
+                assertEquals(frame, GameServices.level().getFrameCounter());
+                assertEquals(step, fade.getFrameCount());
+                assertFalse(finished[0]);
+                if (mode == com.openggf.game.GameMode.LEVEL) assertEquals(320, session.render().width());
+            }
+            loop.setGameMode(com.openggf.game.GameMode.LEVEL);
+            CoopLocalInput.withSeats(input, seat -> java.util.OptionalInt.of(1 << seat), loop::step);
+            assertEquals(new CoopInputFrame(1, 2, 4, 8), CoopLocalInput.read(input));
+            assertEquals(2, CoopLocalInput.pass(input));
+            assertTrue(finished[0]);
+        }
+    }
+
     @Test
     void controllerPauseUnplugAndLeaveFreezeTheWorldUntilResume() throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
@@ -301,7 +345,7 @@ class TestCoopSharedScreen {
             assertFalse(loop.isUserPaused());
             loop.setGameMode(com.openggf.game.GameMode.LEVEL);
             for (int i = 0; i < 40; i++) frame.accept(-1, -1);
-            assertEquals(44, CoopLocalInput.pass(input));
+            assertEquals(41, CoopLocalInput.pass(input), "Pause, reconnect and resume consume no pass");
             long tick = roster.controls().tick();
             assertTrue(tick > 0);
             frame.accept(-1, GLFW_GAMEPAD_BUTTON_START);

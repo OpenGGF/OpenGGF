@@ -1148,6 +1148,7 @@ public class GameLoop {
         var mode = currentGameMode;
         try (var pass = com.openggf.control.InputHandlerInternalAccess.openInputPass(inputHandler)) {
             try {
+                if (GameLoopPauseInput.holdLocalParty(this)) return;
                 var departing = currentGameMode == GameMode.LEVEL && hostedRuns.isActive()
                         ? com.openggf.level.HostedGameHandoff.pending(levelManager) : null;
                 int frame = departing != null ? levelManager.getFrameCounter() : 0;
@@ -1321,9 +1322,7 @@ public class GameLoop {
         }
         updatePlaybackShortcutInput(sceneCapturesText);
 
-        if (GameLoopPauseInput.holdLocalParty(this) || consumeRealtimeRewindInput()) {
-            return;
-        }
+        if (consumeRealtimeRewindInput()) return;
 
         boolean playbackTakeoverConsumedPausePress =
                 handlePlaybackTakeoverBeforePlaybackInputBridge(inputHandler);

@@ -40,6 +40,7 @@ class TestCoopLocalInput {
     private static CoopInputFrame read(InputHandler input) {
         try (var ignored = InputHandlerInternalAccess.openInputPass(input)) {
             input.refreshLogicalSnapshot();
+            org.junit.jupiter.api.Assertions.assertTrue(CoopLocalInput.admit(input));
             var result = CoopLocalInput.read(input);
             input.update();
             return result;
