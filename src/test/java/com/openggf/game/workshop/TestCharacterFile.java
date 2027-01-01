@@ -118,6 +118,18 @@ class TestCharacterFile {
         assertEquals(0, stock.patterns()[4].getPixel(1, 0));
     }
 
+    @Test void choosingAReplacementOnlyRetiresTheOldSlotsReferences() throws IOException {
+        var sky = parse(SKY);
+        var shoes = sky.wearing(CharacterRecipe.Slot.SHOES, "comet");
+        assertEquals(sky.packs(), shoes.packs());
+        assertEquals(1, shoes.inks().size());
+        var ready = shoes.wearing(CharacterRecipe.Slot.NECK, null);
+        assertFalse(ready.hasUnavailableParts());
+        assertEquals(ready, CharacterFile.decode(CharacterFile.encode(ready)));
+        assertEquals("comet", ready.movingLike(Moves.SONIC).equipped(CharacterRecipe.Slot.SHOES));
+        assertThrows(IllegalArgumentException.class, () -> ready.wearing(CharacterRecipe.Slot.SHOES, "script"));
+    }
+
     @Test void strictUtf8AndExactFileBoundary() throws IOException {
         assertEquals(parse(SKY), parse(SKY + " ".repeat(CharacterFile.MAX_BYTES - SKY.length())));
         assertThrows(IOException.class, () -> parse(SKY + " ".repeat(CharacterFile.MAX_BYTES + 1 - SKY.length())));

@@ -31,6 +31,7 @@ public class PlayerSpriteRenderer {
     private RenderContext renderContext;
     // Draw only. Native palette writers must continue to see the unmodified render context.
     com.openggf.graphics.AppearancePalettes.Block workshopPalette;
+    WorkshopBank workshopBank;
     private int lastFrame = -1;
     private HostedPlayerBody hostedBody;
     HostedSignpost hostedSignpost;
@@ -133,6 +134,8 @@ public class PlayerSpriteRenderer {
                 && subject.headScalePercent() != 100 && mask.kind() == PlayerHeadProfile.Kind.MASKED;
         if (head && headFragmentBase < 0)
             headFragmentBase = graphicsManager.playerHeadFragmentBase(headFragmentKey);
+        var dressed = head || workshopBank == null ? null : workshopBank.prepare(this, displayedFrame);
+        if (dressed != null) frame = dressed.dressed().mapping();
         var versions = head ? patternVersions(frame) : java.util.Map.<Integer,
                 com.openggf.graphics.SpritePresentation.PatternVersion>of();
         boolean collectingSat = graphicsManager.isSpriteSatCollectionActive();
@@ -141,7 +144,7 @@ public class PlayerSpriteRenderer {
         for (int ordinal = 0; ordinal < frame.pieces().size(); ordinal++) {
             int i = collectingSat ? ordinal : frame.pieces().size() - 1 - ordinal;
             var piece = frame.pieces().get(i);
-            int base = pieceBase(piece);
+            int base = dressed == null ? pieceBase(piece) : workshopBank.base(graphicsManager);
             Runnable nativeDraw = () -> {
                 if (graphicsManager.isSpriteSatCollectionActive()) {
                     if (sat == null) sat = SpriteSatInternalAccess.engine(graphicsManager);
@@ -236,7 +239,7 @@ public class PlayerSpriteRenderer {
      * First tile ID a piece draws from, less its tile index: the private bank's base, or for a
      * shared follower the resident run its slots hold.
      */
-    private int pieceBase(com.openggf.level.render.SpriteMappingPiece piece) {
+    int pieceBase(com.openggf.level.render.SpriteMappingPiece piece) {
         if (shared == null) return patternBank.getBasePatternIndex();
         int count = Math.max(0, piece.widthTiles() * piece.heightTiles());
         if (count == 0) return shared.base;

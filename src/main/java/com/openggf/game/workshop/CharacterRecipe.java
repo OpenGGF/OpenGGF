@@ -92,10 +92,14 @@ public record CharacterRecipe(String name, Moves moves, List<Pack> packs, Map<Sl
             require(part != null);
             if (pins.contains(part.source())) {
                 used.add(part.source());
-            } else if (slot == Slot.NECK) {
-                require(part.source().equals(BUILTIN) && (part.id().equals("none") || part.id().equals("scarf")));
+            } else if (part.source().equals(BUILTIN)) {
+                require(switch (slot) {
+                    case SHOES -> part.id().equals("comet");
+                    case NECK -> part.id().equals("none") || part.id().equals("scarf");
+                    default -> false;
+                });
             } else {
-                require(part.source().equals(SHEET) && (part.id().equals("sonic") || part.id().equals("tails")));
+                require(slot != Slot.NECK && part.source().equals(SHEET) && (part.id().equals("sonic") || part.id().equals("tails")));
             }
         }
         require(used.equals(pins));
@@ -130,7 +134,26 @@ public record CharacterRecipe(String name, Moves moves, List<Pack> packs, Map<Sl
 
     /** The first editor preserves unsupported details on save. It never pretends to draw them. */
     public boolean hasUnavailableParts() {
-        return !packs.isEmpty() || !inks.isEmpty() || !parts.equals(baseParts(moves));
+        if (!packs.isEmpty() || !inks.isEmpty()) return true;
+        for (Slot slot : Slot.values()) {
+            if (!parts.get(slot).equals(baseParts(moves).get(slot)) && equipped(slot) == null) return true;
+        }
+        return false;
+    }
+
+    public String equipped(Slot slot) {
+        Part part = parts.get(slot);
+        if (!part.source().equals(BUILTIN) || part.id().equals("none") || part.id().equals("scarf")) return null;
+        return part.id();
+    }
+
+    public CharacterRecipe wearing(Slot slot, String id) {
+        var changed = new java.util.EnumMap<>(parts);
+        changed.put(slot, id == null ? baseParts(moves).get(slot) : new Part(BUILTIN, id));
+        var used = packs.stream().filter(pin -> changed.values().stream()
+                .anyMatch(part -> part.source().equals(pin.id()))).toList();
+        return new CharacterRecipe(name, moves, used, changed, colors,
+                inks.stream().filter(ink -> ink.slot() != slot).toList());
     }
 
     public CharacterRecipe renamed(String name) {
@@ -138,7 +161,10 @@ public record CharacterRecipe(String name, Moves moves, List<Pack> packs, Map<Sl
     }
 
     public CharacterRecipe movingLike(Moves choice) {
-        return new CharacterRecipe(name, choice, packs, hasUnavailableParts() ? parts : baseParts(choice), colors, inks);
+        var changed = new java.util.EnumMap<>(parts);
+        var previous = baseParts(moves);
+        baseParts(choice).forEach((slot, part) -> changed.replace(slot, previous.get(slot), part));
+        return new CharacterRecipe(name, choice, packs, changed, colors, inks);
     }
 
     /** A palette has fifteen editable slots. Zero is always transparent. */

@@ -18,6 +18,12 @@ public final class PlayerResidentBanks {
         renderer.workshopPalette = block;
     }
 
+    public static WorkshopBank dress(PlayerSpriteRenderer renderer, com.openggf.game.workshop.CharacterRecipe recipe) {
+        var parts = com.openggf.game.workshop.WorkshopParts.fit(renderer.presentationArt(), recipe);
+        renderer.workshopBank = parts == null ? null : new WorkshopBank(parts);
+        return renderer.workshopBank;
+    }
+
     /** The immutable source art, independent of this renderer’s writable mapping bank. */
     public static com.openggf.sprites.art.SpriteArtSet presentationArt(PlayerSpriteRenderer renderer) {
         return renderer.presentationArt();

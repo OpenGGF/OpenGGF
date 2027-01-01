@@ -26,6 +26,7 @@ final class LevelLooks {
     private final Map<Object, AppearancePalettes.Block> blocks = new IdentityHashMap<>();
     private final List<AppearancePalettes.Block> costumes = new ArrayList<>(4);
 
+    private final List<com.openggf.sprites.render.WorkshopBank> outfits = new ArrayList<>(4);
     private AppearancePalettes.Block face;
 
     int workshopFaceLine(int line) {
@@ -42,6 +43,8 @@ final class LevelLooks {
     private void releaseCostumes() {
         costumes.forEach(AppearancePalettes.Block::release);
         costumes.clear();
+        outfits.forEach(com.openggf.sprites.render.WorkshopBank::release);
+        outfits.clear();
         face = null;
     }
 
@@ -61,6 +64,8 @@ final class LevelLooks {
                        CharacterRecipe recipe, boolean main) {
         PlayerSpriteRenderer renderer = actor.getSpriteRenderer();
         if (renderer == null) return;
+        var outfit = PlayerResidentBanks.dress(renderer, recipe);
+        if (outfit != null) outfits.add(outfit);
         var replacement = new Palette();
         int mask = WorkshopLaunch.paint(recipe, replacement);
         if (mask == 0) return;
