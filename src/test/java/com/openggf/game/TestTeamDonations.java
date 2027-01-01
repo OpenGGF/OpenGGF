@@ -810,6 +810,37 @@ class TestTeamDonations {
 
     @Test
     @RequiresRom(SonicGame.SONIC_2)
+    void aquaticRuinKeepsKnucklesRedsAndTailsOrangesWithBorrowedKnucklesLeading() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("knuckles", "tails"), "s3k,s3k",
+                Sonic2ZoneConstants.ZONE_ARZ, 0);
+        var team = fixture.gameplayMode().getHeroesMode().team();
+        var knuckles = team.getFirst().getSpriteRenderer().getRenderContext().getUnderwaterPalette(0);
+        var tails = team.getLast().getSpriteRenderer().getRenderContext().getUnderwaterPalette(0);
+        var stage = GameServices.water().getUnderwaterPalette(Sonic2ZoneConstants.ROM_ZONE_ARZ, 0)[0];
+        assertTrue(Byte.toUnsignedInt(knuckles.red(2)) > Byte.toUnsignedInt(knuckles.blue(2)));
+        assertEquals(stage.red(14), tails.red(8));
+        assertEquals(stage.green(14), tails.green(8));
+        assertEquals(stage.blue(14), tails.blue(8));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void superSonicsCycleLeavesBorrowedTailsWaterColoursAlone() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic", "tails"), "s2,s3k",
+                Sonic2ZoneConstants.ZONE_ARZ, 0);
+        var tails = fixture.gameplayMode().getHeroesMode().team().getLast().getSpriteRenderer().getRenderContext();
+        var host = GameServices.level().getCurrentLevel().getPalette(0);
+        var normal = host.deepCopy();
+        var white = tails.getUnderwaterPalette(0).red(1);
+        fixture.sprite().setRingCount(100);
+        fixture.sprite().getSuperStateController().debugActivate();
+        fixture.stepIdleFrames(50);
+        assertFalse(normal.dataEquals(host));
+        assertEquals(white, tails.getUnderwaterPalette(0).red(1));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
     void chemicalPlantReplacesLabyrinthColoursAndKeepsTheFourBlueSteps() {
         var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s1",
                 Sonic2ZoneConstants.ZONE_CPZ, 1);

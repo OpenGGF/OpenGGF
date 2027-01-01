@@ -9,8 +9,9 @@ under the matching area heading; see the
 ## Gameplay and presentation
 
 - Borrowed characters now take the level’s underwater colours when they
-  don’t bring their own. **Chemical Plant** turns everyone pink, even Sonic
-  from **Sonic 1** or **Sonic CD**. Thanks to Jayden for reporting both bugs!
+  don’t bring their own. The colours stay consistent when Knuckles leads
+  or Sonic turns Super. In **Chemical Plant**, even Sonic from **Sonic 1**
+  or **Sonic CD** takes on the pink tint. Thanks to Jayden for reporting both bugs!
   Knuckles also gets the same underwater colours as a partner on ordinary
   and custom teams.
 

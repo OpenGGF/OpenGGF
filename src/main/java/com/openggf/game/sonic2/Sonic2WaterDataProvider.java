@@ -113,15 +113,21 @@ public class Sonic2WaterDataProvider implements WaterDataProvider, CharacterWate
     }
 
     @Override
-    public Palette replaceDonorWater(int zone, int act, Palette stageWater) {
+    public WaterDataProvider stockWaterProvider() {
+        // The lock-on override supplies Knuckles' bank even when asked for Sonic.
+        return paletteOverride == null ? this : new Sonic2WaterDataProvider();
+    }
+
+    @Override
+    public Palette replaceDonorWater(int zone, int act, Palette sonicWater) {
         if (zone != ZONE_CPZ || act != 1) return null;
         // Mega Mack replaces even the water rows supplied by Sonic 1 and CD.
         // Their Sonics share slots 1-13 with Sonic 2, including the four blues.
         // Slot 14 is the shoe shadow, 15 a yellow highlight. Sonic 2 uses these
         // slots for Tails, so use its dark shoe and lighter orange respectively.
-        Palette row = stageWater.deepCopy();
+        Palette row = sonicWater.deepCopy();
         row.setColor(15, row.getColor(14));
-        var shadow = stageWater.getColor(13);
+        var shadow = sonicWater.getColor(13);
         row.setColor(14, new Palette.Color(shadow.r, shadow.g, shadow.b));
         return row;
     }
