@@ -79,28 +79,44 @@ void main()
     vec2 dy = pixel.y * scale / y * ray;
     float across = length(dx), along = length(dy);
     if (uLines > 0) {
-        // In L and M a dot covering at least 0.6 pixels keeps its exact
-        // palette colour. Widen the filter as the dot shrinks, reaching
-        // a half-pixel footprint at 0.4 and a full pixel at 0.2.
-        float coverage = 1.0 - smoothstep(0.2, 0.6, 1.0 / max(across, along));
+        // Keep one exact palette dot close up. As the dot shrinks from
+        // 0.6 to 0.4 pixels, average along the road sooner than across it.
+        float coverage = 1.0 - smoothstep(0.4, 0.6, 1.0 / max(across, along));
         if (coverage == 0.0) {
             ivec2 dotAt = ivec2(p);
             float slot = texelFetch(uGrid, dotAt / 32, 0).a;
             outColour = texelFetch(uAtlas, ivec2(origin(slot)) + dotAt % 32, 0);
             return;
         }
+        float reach = sqrt(coverage);
         dx *= coverage;
-        dy *= coverage;
+        dy *= reach;
         across *= coverage;
-        along *= coverage;
+        along *= reach;
     }
+    // Bilinear filtering already reaches past each patch. Choose a finer
+    // mip in L and M, and start blending in the eight-dot map later.
     float level = max(0.0, log2(max(across, 0.5 * along)));
+    float bias = uLines > 0 ? 0.75 : 0.0;
+    float blendStart = uLines > 0 ? 2.5 : 2.0;
     vec4 colour = vec4(0.0);
-    if (level < 3.0) colour = nearby(p, dx, dy, level, along);
-    if (level > 2.0) {
+    if (level < 3.0) colour = nearby(p, dx, dy, max(0.0, level - bias), along);
+    if (level > blendStart) {
         vec2 uv = p / 4096.0;
         if (level <= 3.0) {
-            colour = mix(colour, textureLod(uDistant, uv, 0.0), level - 2.0);
+            float blend = uLines > 0 ? smoothstep(blendStart, 3.0, level) : level - 2.0;
+            colour = mix(colour, textureLod(uDistant, uv, 0.0), blend);
+        } else if (uLines > 0) {
+            // On a long ray the four samples start together at 16 dots.
+            // As the length grows to 24, open them out to cover the strip.
+            float span = max(8.0, max(across, 0.25 * along));
+            float spread = max(0.0, 1.0 - max(span, 32.0 - along) / along);
+            vec2 d = dy * (spread / (6.0 * 4096.0));
+            float mip = max(0.0, log2(span / 8.0) - 0.5);
+            colour = 0.25 * (textureLod(uDistant, uv - 3.0 * d, mip)
+                           + textureLod(uDistant, uv - d, mip)
+                           + textureLod(uDistant, uv + d, mip)
+                           + textureLod(uDistant, uv + 3.0 * d, mip));
         } else {
             // A distant pixel is long along the ray but narrow across it.
             // Three squares cover that strip without losing detail sideways.

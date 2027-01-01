@@ -104,7 +104,9 @@ class TestCdLook {
         var sky = new LookImage(0, 512, 352, 0, 0, new byte[512 * 352]);
         var badge = new LookImage(1, 8, 8, 0, 0, new byte[64]);
         Arrays.fill(badge.pixels, (byte) 33);
-        var map = striped();
+        var art = new byte[CdStampFloor.stampSpaceBytes()];
+        Arrays.fill(art, 512, 1024, (byte) 0x12);
+        var map = striped(art);
         try (var ignored = PresentationOffscreenTestContext.openConfigured(width, height,
                 PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
              var check = new StageLookCheck<>("CD", () -> new CdPlainLook(map, false), sky, false)) {
@@ -151,9 +153,39 @@ class TestCdLook {
         }
     }
 
-    private static CdLookMap striped() {
+    @Test
+    void distantStripesStayDistinctAcrossTheRoadAndBlendAlongIt() throws Exception {
+        // Two columns of 8x8 cells in the middle of each stamp form a 16-dot red rail.
         var art = new byte[CdStampFloor.stampSpaceBytes()];
-        Arrays.fill(art, 512, 1024, (byte) 0x12);
+        Arrays.fill(art, 512, 1024, (byte) 0x22);
+        Arrays.fill(art, 512 + 128, 512 + 384, (byte) 0x11);
+        var map = striped(art);
+        var sky = new LookImage(0, 512, 352, 0, 0, new byte[512 * 352]);
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(800, 448,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
+             var check = new StageLookCheck<>("CD", () -> new CdPlainLook(map, false), sky, false)) {
+            for (int scale = 1; scale <= 2; scale++) {
+                int width = 400 * scale, height = 224 * scale;
+                var target = new LookTarget(0, 0, 0, width, height, 400, height, 1);
+                // At these rows the middle pixel spans about 33 dots ahead and just 2–4 across.
+                int row = scale == 1 ? 141 : 275;
+                for (int yaw : new int[]{0, 128}) {
+                    var view = new Eye(2064, 2048, 352, yaw, 352);
+                    var tick = new Tick(0, view, 0, 0, 0, 0, map.at(0, 0), List.of(), List.of(), new float[256]);
+                    var frame = CdLookMotion.between(tick, tick, 0, List.of());
+                    frame.palette[17 * 3] = 1;
+                    frame.palette[18 * 3 + 2] = 1;
+                    byte[] pixels = check.draw(height + " lines at " + yaw, frame, target, true);
+                    int at = 4 * ((height - 1 - row) * width + width / 2);
+                    int red = pixels[at] & 255;
+                    if (yaw == 0) assertEquals(255, red, 20, "looking down the rail at " + height);
+                    else assertEquals(128, red, 12, "looking across the rails at " + height);
+                }
+            }
+        }
+    }
+
+    private static CdLookMap striped(byte[] art) {
         var map = new short[128 * 128];
         Arrays.fill(map, (short) 4);
         return new CdLookMap(art, new byte[512], map, new int[0][], new int[][]{{2 * (64 * 128 + 64), 4, 0, 0x2004}});
