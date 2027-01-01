@@ -12,14 +12,14 @@ public final class CoopCamera {
     private static final int PASS_TICKS = 12;
     private static final int EDGE_TICKS = 8;
     private final CoopRoster roster;
-    private final CoopLaunch.CameraRule rule;
+    private final CoopSession.CameraRule rule;
     private State state = State.START;
 
     record State(int runner, int challenger, int aheadTicks, int direction, int x, int y, boolean ready) {
         static final State START = new State(0, -1, 0, 1, 0, 0, false);
     }
 
-    CoopCamera(CoopRoster roster, CoopLaunch.CameraRule rule) {
+    CoopCamera(CoopRoster roster, CoopSession.CameraRule rule) {
         this.roster = roster;
         this.rule = rule;
     }
@@ -50,12 +50,12 @@ public final class CoopCamera {
             reset();
             return;
         }
-        int incumbent = rule == CoopLaunch.CameraRule.P1 && roster.canLead(roster.pilot()) ? roster.pilot()
+        int incumbent = rule == CoopSession.CameraRule.P1 && roster.canLead(roster.pilot()) ? roster.pilot()
                 : roster.canLead(runner()) ? runner() : nearestLive(subject());
         if (incumbent < 0) return;
         var leader = roster.members().get(incumbent);
         int direction = direction(incumbent, state.direction());
-        int candidate = rule == CoopLaunch.CameraRule.P1 || incumbent != runner() ? -1
+        int candidate = rule == CoopSession.CameraRule.P1 || incumbent != runner() ? -1
                 : leadingChallenger(incumbent, direction, leader, camera);
         int age = candidate < 0 ? 0 : candidate == state.challenger() && direction == state.direction()
                 ? state.aheadTicks() + 1 : 1;

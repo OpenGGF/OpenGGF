@@ -1,6 +1,5 @@
 package com.openggf.game;
 
-import com.openggf.game.coop.CoopLaunch;
 import com.openggf.game.coop.CoopSession;
 import com.openggf.game.workshop.CharacterRecipe;
 import com.openggf.game.workshop.WorkshopLaunch;
@@ -31,7 +30,7 @@ public record WorkshopParty(GameId game, List<CharacterRecipe> seats) {
     }
 
     public CoopSession selection(boolean dressed) {
-        return CoopSession.campaign(game, cast(dressed), CoopLaunch.CameraRule.PACE);
+        return CoopSession.campaign(game, cast(dressed), CoopSession.CameraRule.PACE);
     }
 
     public GameModule decorate(GameModule base) { return decorate(base, true); }

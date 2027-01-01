@@ -175,7 +175,7 @@ public final class CoopLobby {
                     var cast = new ArrayList<CoopSession.Seat>();
                     for (int i = 0; i < owners.size(); i++) cast.add(characters.get(selection[i]).seat());
                     result = CoopSession.campaign(game, starts.get(startIndex).start(), cast,
-                            followFirst ? CoopLaunch.CameraRule.P1 : CoopLaunch.CameraRule.PACE);
+                            followFirst ? CoopSession.CameraRule.P1 : CoopSession.CameraRule.PACE);
                     closed = true;
                     return;
                 }

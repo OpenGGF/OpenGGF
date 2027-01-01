@@ -760,6 +760,14 @@ selected swatch or the whole fur group when the striped swatch is active. **Save
 writes the design on the current device. **Play solo** also works with unsaved
 changes.
 
+### Shared-screen co-op developer preview
+
+Start the JVM with `-Dopenggf.sharedScreen=true` to show **Co-op** on each
+supported game card. It is off by default and hidden in test mode. The
+same switch enables the `-Dopenggf.coop=sonic,tails` direct launch.
+Stock characters and saved levels work without the Character Workshop.
+Enable both previews to use saved character designs.
+
 To play together, choose **Co-op** on the game's card. Each player joins with
 a controller or one of the two keyboard layouts. Use left and right to choose
 a stock character or a compatible saved design, then confirm. Player 1 can

@@ -6,7 +6,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
 import com.openggf.game.coop.CoopEvent;
 import com.openggf.game.coop.CoopInputFrame;
-import com.openggf.game.coop.CoopLaunch;
+import com.openggf.game.coop.CoopSession;
 import com.openggf.game.coop.CoopPause;
 import com.openggf.game.coop.CoopRoster;
 import com.openggf.game.internal.HostedGameMedia;
@@ -41,7 +41,7 @@ class TestCoopCdCampaign {
 
     private CoopRoster start(GameplayCaptureSession game, int count) throws Exception {
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, Collections.nCopies(count - 1, CharacterKey.SONIC));
-        game.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+        game.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.PACE).decorate(module));
         int zone = SonicCdZoneRegistry.zoneIndex(CdStagePayload.R41A);
         int act = SonicCdZoneRegistry.actIndex(CdStagePayload.R41A);
         game.boot(DISC.borrow(), new SonicCdGameModule(), zone, act, settings(count));

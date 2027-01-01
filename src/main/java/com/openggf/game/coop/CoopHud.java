@@ -1,10 +1,9 @@
 package com.openggf.game.coop;
 
-import com.openggf.i18n.UiMessages;
-
 import com.openggf.camera.Camera;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.graphics.MenuGlyphs;
+import com.openggf.i18n.UiMessages;
 import com.openggf.mods.ui.LevelOverlayCanvas;
 import com.openggf.mods.ui.MenuTheme;
 import com.openggf.mods.ui.PixelCanvas;

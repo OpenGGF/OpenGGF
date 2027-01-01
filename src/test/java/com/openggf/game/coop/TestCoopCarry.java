@@ -197,7 +197,7 @@ class TestCoopCarry {
                 CharacterRecipe.create("Sky", Moves.SONIC),
                 CharacterRecipe.create("Mint", Moves.TAILS).painted(11, 16).painted(15, 42).painted(14, 183).painted(10, 311),
                 CharacterRecipe.create("Rose", Moves.SONIC).painted(2, 264).painted(3, 451).painted(4, 469).painted(5, 502)));
-        var selection = CoopSession.campaign(game, party.selection(nativeFlight).seats(), CoopLaunch.CameraRule.P1);
+        var selection = CoopSession.campaign(game, party.selection(nativeFlight).seats(), CoopSession.CameraRule.P1);
         try (var session = new GameplayCaptureSession(settings)) {
             session.decorateModule(m -> com.openggf.game.workshop.WorkshopLaunch.present(selection, selection.decorate(m)));
             session.enableLiveRewind();

@@ -183,8 +183,7 @@ final class LevelLostRingSpawnCoordinator
         var services = objects == null ? null : objects.getObjectServices();
         if (LevelMutatorPolicyAccess.ringsAllowed(services)) return true;
         if (player.getRingCount() > 0) {
-            var state = com.openggf.game.coop.CoopRoster.from(levelManager.getWorldSession()) != null
-                    ? player.currentLevelState() : levelManager.getLevelGamestate();
+            var state = player.currentLevelState();
             if (state != null) state.resetRingsForLoss();
             else player.setRingCount(0);
         }

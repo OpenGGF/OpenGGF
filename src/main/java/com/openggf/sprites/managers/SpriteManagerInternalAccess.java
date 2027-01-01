@@ -17,6 +17,11 @@ public final class SpriteManagerInternalAccess {
         return manager.coop;
     }
 
+    /** A scripted carrier can borrow a CPU sidekick, never a human seat. */
+    public static boolean isCoopPlayer(SpriteManager manager, AbstractPlayableSprite player) {
+        return manager.coop != null && manager.coop.slotOf(player) >= 0;
+    }
+
     public static com.openggf.game.coop.CoopInputFrame coopInput(SpriteManager manager) {
         return manager.coopInput();
     }

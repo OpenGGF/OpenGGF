@@ -51,9 +51,22 @@ class TestMasterTitleSuspendedGame {
         screen.replaceEntries(List.of(MasterTitleEntry.Hosted.of(GameId.SCD)));
         screen.setHostedAvailabilityForTest(GameId.SCD, true, "");
         screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
-        assertEquals(List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP,
-                        TitleHubNavigation.Action.COOP),
-                screen.hubActionsForTest());
+        String preview = System.clearProperty("openggf.sharedScreen");
+        String request = System.setProperty("openggf.coop", "sonic,sonic");
+        try {
+            config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
+            assertEquals(List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP), screen.hubActionsForTest());
+            assertNull(com.openggf.game.coop.CoopSession.requested(GameId.SCD, config));
+            System.setProperty("openggf.sharedScreen", "true");
+            assertEquals(List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP,
+                    TitleHubNavigation.Action.COOP), screen.hubActionsForTest());
+            assertNotNull(com.openggf.game.coop.CoopSession.requested(GameId.SCD, config));
+        } finally {
+            if (preview == null) System.clearProperty("openggf.sharedScreen");
+            else System.setProperty("openggf.sharedScreen", preview);
+            if (request == null) System.clearProperty("openggf.coop");
+            else System.setProperty("openggf.coop", request);
+        }
         assertEquals(List.of(LaunchProfile.Row.MAIN_CHARACTER, LaunchProfile.Row.WIDESCREEN, LaunchProfile.Row.REWIND),
                 screen.hubChips().stream().map(HubSetupChips.Chip::row).toList());
         assertEquals(List.of("SONIC", "4:3", "REWIND ON"),

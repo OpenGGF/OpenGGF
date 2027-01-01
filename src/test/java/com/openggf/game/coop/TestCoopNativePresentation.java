@@ -22,7 +22,7 @@ class TestCoopNativePresentation {
     private static GameplayCaptureSession party() {
         var session = new GameplayCaptureSession(SETTINGS);
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.SONIC));
-        session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+        session.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.PACE).decorate(module));
         return session;
     }
 

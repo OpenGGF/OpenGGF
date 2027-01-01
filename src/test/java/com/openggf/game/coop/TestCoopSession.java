@@ -30,18 +30,18 @@ class TestCoopSession {
         var module = new com.openggf.game.sonic2.Sonic2GameModule();
         assertSame(module, solo.decorate(module));
         assertThrows(IllegalArgumentException.class, () -> new CoopSession(1, GameId.S2,
-                CoopSession.Start.BEGINNING, List.of(seat), CoopLaunch.CameraRule.P1,
+                CoopSession.Start.BEGINNING, List.of(seat), CoopSession.CameraRule.P1,
                 CoopSession.WorldSettings.STOCK));
         assertThrows(IllegalArgumentException.class, () ->
-                CoopSession.campaign(GameId.S2, List.of(seat), CoopLaunch.CameraRule.P1));
+                CoopSession.campaign(GameId.S2, List.of(seat), CoopSession.CameraRule.P1));
         assertThrows(IllegalArgumentException.class, () ->
-                CoopSession.campaign(GameId.S2, List.of(), CoopLaunch.CameraRule.P1));
+                CoopSession.campaign(GameId.S2, List.of(), CoopSession.CameraRule.P1));
     }
 
     @Test void seatOrderAndAppearanceBytesAreBounded() {
         var seats = new ArrayList<>(List.of(new CoopSession.Seat("sonic", null),
                 new CoopSession.Seat("tails", "é".repeat(1536))));
-        var session = CoopSession.campaign(GameId.S2, seats, CoopLaunch.CameraRule.PACE);
+        var session = CoopSession.campaign(GameId.S2, seats, CoopSession.CameraRule.PACE);
         seats.clear();
         assertEquals(2, session.seats().size());
         assertThrows(UnsupportedOperationException.class, () -> session.seats().clear());
@@ -105,7 +105,7 @@ class TestCoopSession {
     private static CoopSession session(String look) {
         return new CoopSession(CoopSession.VERSION, GameId.S2, new CoopSession.Start(0, 1),
                 List.of(new CoopSession.Seat("sonic", null), new CoopSession.Seat("tails", look)),
-                CoopLaunch.CameraRule.P1, CoopSession.WorldSettings.STOCK);
+                CoopSession.CameraRule.P1, CoopSession.WorldSettings.STOCK);
     }
 
     private record Pass(CoopRoster.Controls controls, int x, int y, int partnerX, int partnerY, int camera, int rings, long clock, long rng, boolean fading) {}

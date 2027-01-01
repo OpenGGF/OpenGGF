@@ -6,7 +6,7 @@ import com.openggf.game.CharacterKey;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
 import com.openggf.game.coop.CoopInputFrame;
-import com.openggf.game.coop.CoopLaunch;
+import com.openggf.game.coop.CoopSession;
 import com.openggf.game.coop.CoopRoster;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.SonicCdGameModule;
@@ -39,11 +39,10 @@ public final class CoopPlaybackTool {
         Path movie = Path.of(args[1]);
         Path output = Files.createDirectories(Path.of(args[2]));
         int width = Integer.parseInt(args[3]);
-        var rule = CoopLaunch.CameraRule.valueOf(args[4]);
+        var rule = CoopSession.CameraRule.valueOf(args[4]);
         var names = List.of(args[5].split(",", -1));
         var party = names.stream().map(CharacterKey::parsePersisted).toList();
         var team = new GameplayLaunchTeam(party.getFirst(), party.subList(1, party.size()));
-        var launch = new CoopLaunch(team, rule);
         String view = args.length > 6 ? args[6] : "EDGE";
         var pictures = pictures(args.length > 7 ? args[7] : "-");
         boolean live = args.length > 8 && args[8].equals("live");
@@ -56,7 +55,7 @@ public final class CoopPlaybackTool {
         try (var disc = cd ? CdDiscDataSource.open(media) : null;
              var session = new GameplayCaptureSession(settings);
              var out = Files.newBufferedWriter(output.resolve("rows.csv"))) {
-            session.decorateModule(launch::decorate);
+            session.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, rule).decorate(module));
             if (live) session.enableLiveRewind();
             if (cd) session.boot(disc, new SonicCdGameModule(), zone, act, settings);
             else session.boot(media, zone, act, settings);

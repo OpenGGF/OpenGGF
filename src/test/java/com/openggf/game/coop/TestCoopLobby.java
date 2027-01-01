@@ -134,11 +134,11 @@ class TestCoopLobby {
         assertFalse(lobby.closed());
         pads(-1, 7);
         assertEquals(GameId.S3K, lobby.result().game());
-        assertEquals(CoopLaunch.CameraRule.PACE, lobby.result().camera());
+        assertEquals(CoopSession.CameraRule.PACE, lobby.result().camera());
         assertEquals(List.of(7, CoopDevices.KEYS_TWO, 4, CoopDevices.KEYS_ONE), lobby.devices());
         var team = lobby.result().team();
         assertEquals(List.of(CharacterKey.TAILS, CharacterKey.KNUCKLES, CharacterKey.SONIC), team.sidekicks());
-        CoopLocalInput.bind(input, new CoopRoster(team));
+        CoopLocalInput.bind(input, new CoopRoster(team, CoopSession.CameraRule.PACE));
         CoopLocalInput.assign(input, lobby.devices());
         devices = List.of(pad(4, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT), pad(7, GLFW_GAMEPAD_BUTTON_DPAD_LEFT));
         input.handleKeyEvent(GLFW_KEY_UP, GLFW_PRESS);
@@ -175,7 +175,7 @@ class TestCoopLobby {
         assertFalse(lobby.closed());
         press(GLFW_KEY_RIGHT_SHIFT);
         press(GLFW_KEY_ENTER);
-        assertEquals(CoopLaunch.CameraRule.P1, lobby.result().camera());
+        assertEquals(CoopSession.CameraRule.P1, lobby.result().camera());
         assertEquals(CharacterKey.TAILS, lobby.result().team().main());
         assertFalse(lobby.result().rules().specialStageEntry());
         assertFalse(lobby.result().rules().bonusStageEntry());
@@ -194,7 +194,7 @@ class TestCoopLobby {
         pads(0, 0);
         pads(0, 0);
         pads(7, -1);
-        var roster = new CoopRoster(lobby.result().team());
+        var roster = new CoopRoster(lobby.result().team(), CoopSession.CameraRule.PACE);
         CoopLocalInput.bind(input, roster);
         CoopLocalInput.assign(input, lobby.devices());
         var menu = CoopLocalInput.pause(input);
@@ -236,7 +236,7 @@ class TestCoopLobby {
         pads(0, 0);
         pads(0, 0);
         pads(7, -1);
-        var roster = new CoopRoster(lobby.result().team());
+        var roster = new CoopRoster(lobby.result().team(), CoopSession.CameraRule.PACE);
         CoopLocalInput.bind(input, roster);
         CoopLocalInput.assign(input, lobby.devices());
         var menu = CoopLocalInput.pause(input);
@@ -263,7 +263,7 @@ class TestCoopLobby {
     @Test void aHeldActionStaysHeldAtTheSpecialStageInputBoundary(@TempDir Path root) {
         open(root, "s2");
         var roster = new CoopRoster(new com.openggf.game.GameplayLaunchTeam(
-                CharacterKey.SONIC, List.of(CharacterKey.TAILS)));
+                CharacterKey.SONIC, List.of(CharacterKey.TAILS)), CoopSession.CameraRule.PACE);
         CoopLocalInput.bind(input, roster);
         var held = new CoopInputFrame(0x40, 0x10, 0, 0);
         CoopLocalInput.withFrame(input, held, () -> {
@@ -290,7 +290,7 @@ class TestCoopLobby {
         pads(0, 0);
         pads(0, 0);
         pads(7, -1);
-        var roster = new CoopRoster(lobby.result().team());
+        var roster = new CoopRoster(lobby.result().team(), CoopSession.CameraRule.PACE);
         CoopLocalInput.bind(input, roster);
         CoopLocalInput.assign(input, lobby.devices());
         var menu = CoopLocalInput.pause(input);

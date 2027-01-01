@@ -2233,13 +2233,16 @@ public class MasterTitleScreen {
             return stockOf(paused.game()) != null
                     ? List.of(TitleHubNavigation.Action.RESUME, TitleHubNavigation.Action.SETUP, TitleHubNavigation.Action.END)
                     : List.of(TitleHubNavigation.Action.RESUME, TitleHubNavigation.Action.END);
-        return selectedEntry() instanceof MasterTitleEntry.Standalone
-                || selectedEntry() instanceof MasterTitleEntry.ModGame || selectedEntry() instanceof MasterTitleEntry.Library
-                ? List.of(TitleHubNavigation.Action.START)
-                : selectedEntry() instanceof MasterTitleEntry.Hosted
-                        ? List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP, TitleHubNavigation.Action.COOP)
-                : List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP,
-                        TitleHubNavigation.Action.RECORDINGS, TitleHubNavigation.Action.COOP);
+        if (selectedEntry() instanceof MasterTitleEntry.Standalone
+                || selectedEntry() instanceof MasterTitleEntry.ModGame || selectedEntry() instanceof MasterTitleEntry.Library)
+            return List.of(TitleHubNavigation.Action.START);
+        boolean coop = com.openggf.game.coop.CoopSession.enabled(configService);
+        if (selectedEntry() instanceof MasterTitleEntry.Hosted)
+            return coop ? List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP, TitleHubNavigation.Action.COOP)
+                    : List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP);
+        return coop ? List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP,
+                        TitleHubNavigation.Action.RECORDINGS, TitleHubNavigation.Action.COOP)
+                : List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP, TitleHubNavigation.Action.RECORDINGS);
     }
 
     /** Chips for the selected game, read from the saved profile so they never go stale. */

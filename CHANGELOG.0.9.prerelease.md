@@ -18,7 +18,8 @@ and are part of this branch too. Add entries under the matching area heading; se
 - Fixed a stall on the Angel Island title card when starting a game directly
   from the hub.
 - An opt-in shared-screen co-op prototype lets two to four people control
-  their own characters in story play. Pick **Co-op** under a game, join with
+  their own characters in story play. Start with `-Dopenggf.sharedScreen=true`
+  to enable it. Pick **Co-op** under a game, join with
   controllers or two sets of keys, then choose characters and a camera.
   Once ready, player 1 can pick a zone and act with the keyboard or pad.
   On platforms with the editor, **My levels** lets the team play a

@@ -82,7 +82,7 @@ class TestCharacterWorkshopMenu {
                 new com.openggf.game.coop.CoopSession.Seat("tails", good.look()),
                 new com.openggf.game.coop.CoopSession.Seat("sonic", "{"),
                 new com.openggf.game.coop.CoopSession.Seat("tails", null), good),
-                com.openggf.game.coop.CoopLaunch.CameraRule.PACE);
+                com.openggf.game.coop.CoopSession.CameraRule.PACE);
         var json = new com.fasterxml.jackson.databind.ObjectMapper();
         var copy = json.readValue(json.writeValueAsBytes(session), com.openggf.game.coop.CoopSession.class);
         var nativeTeam = copy.decorate(GameModuleRegistry.createStockModule(GameId.S2));
