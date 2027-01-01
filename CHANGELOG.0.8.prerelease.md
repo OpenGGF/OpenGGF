@@ -52,6 +52,10 @@ under the matching area heading; see the
 
 ## Mods
 
+- Mods that add zones no longer break the original levels. The fire starts
+  in Angel Island, Sonic stays on the oil in Oil Ocean, and Wing Fortress
+  and Death Egg no longer crash at the Tornado or after Mecha Sonic.
+
 - The **Marketplace** can now offer player-made Java mods alongside ours.
   We build each one from source and check the approved file before packaging it.
   Look for **PLAYER MOD** on the cover and the author names in Discover.
