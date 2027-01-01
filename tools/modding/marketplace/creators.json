@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": "sonic-dash-boost",
+    "version": "1.0.0",
+    "sha256": "8002360d706b6e31e8fbb90c509d8f9a21b507152cc4ca06b775471850919df7",
+    "coverSha256": "796551d51a21c8c1d49e27a7a574d11a9c1785a3acb62b92f136d184c4afc15c",
+    "credit": "PappyGD",
+    "kind": "CHALLENGE",
+    "minimumEngine": "0.8.20261231"
+  }
+]

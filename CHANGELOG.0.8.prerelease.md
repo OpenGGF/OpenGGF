@@ -21,6 +21,8 @@ under the matching area heading; see the
 - The **Marketplace** can now offer player-made Java mods alongside ours.
   We build each one from source and check the approved file before packaging it.
   Look for **PLAYER MOD** on the cover and the author names in Discover.
+- The first is **Sonic Air Dash & Boost** by PappyGD. It gives Sonic a boost
+  and a mid-air dash in all four games, and needs 0.8.20261231 or later.
 
 - With some mods enabled, Sonic 1’s level timer started four frames late and
   Green Hill’s waterfalls and flowers were out of step. They now match the
