@@ -2,6 +2,7 @@ package com.openggf;
 
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
+import com.openggf.game.mode.GameplayFrameController;
 import com.openggf.game.RuntimeArtCoordinator;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.GameMode;
@@ -44,6 +45,8 @@ import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
+import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import static com.openggf.platform.gl.GL.*;
 import com.openggf.camera.Camera;
@@ -530,6 +533,37 @@ class TestEngine {
         assertNull(Engine.computeIntegerScaleUpperBound(0, 224, 1920, 1080));
         assertEquals(4, Engine.computeIntegerScaleUpperBound(320, 224, 1920, 1080));
         assertEquals(1, Engine.computeIntegerScaleUpperBound(320, 224, 160, 112));
+    }
+
+    @Test
+    void overlayOnlyControllerKeepsTheHostTerrainPass() throws Exception {
+        var controller = mock(GameplayFrameController.class);
+        TestEnvironment.configureGameModuleFixture(new Sonic2GameModule() {
+            @Override public GameplayFrameController gameplayFrameController() { return controller; }
+        });
+        var graphics = new GraphicsManager();
+        var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), graphics);
+        engine.getGameLoop().setGameMode(GameMode.LEVEL);
+        setPrivateField(engine, "levelManager", mock(LevelManager.class));
+        try (var context = PresentationOffscreenTestContext.openConfigured(
+                320, 224, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            graphics.setGlInitialized(true);
+            try {
+                SpriteSatInternalAccess.allowDefaultStencilReuse(graphics);
+                GraphicsSceneInternalAccess.noteLevelViewport(graphics, new int[]{0, 0, 320, 224}, false);
+                var passes = new java.util.ArrayList<String>();
+                graphics.registerCommand((x, y, w, h) -> passes.add(
+                        GraphicsSceneInternalAccess.ownedSceneViewport(graphics) != null ? "host" : "plain"));
+                doAnswer(call -> { passes.add("overlay"); return null; })
+                        .when(controller).drawOverlay(any(), any(), any());
+
+                invokePrivateMethod(engine, "drawLevelScene", new Class<?>[]{});
+
+                assertEquals(List.of("host", "overlay"), passes);
+            } finally {
+                graphics.cleanup();
+            }
+        }
     }
 
     /**

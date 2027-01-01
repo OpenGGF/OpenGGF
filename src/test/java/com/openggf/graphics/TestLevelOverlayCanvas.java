@@ -157,6 +157,33 @@ class TestLevelOverlayCanvas {
     }
 
     @Test
+    void twoSeparateBatchesKeepTheirPixelsOnRepeatedFrames() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT, ENGINE_CORE)) {
+            var shader = new ShaderProgram("shaders/shader_debug_color.vert", "shaders/shader_debug_color.glsl");
+            var graphics = graphics(shader);
+            try {
+                var canvas = new LevelOverlayCanvas(graphics, WIDTH, HEIGHT);
+                glClearColor(0, 0, 0, 1);
+                for (int frame = 0; frame < 2; frame++) {
+                    glClear(GL_COLOR_BUFFER_BIT);
+                    canvas.fill(0, 0, WIDTH, HEIGHT, 0xFFFF0000);
+                    graphics.registerCommand((x, y, w, h) -> { });
+                    canvas.fill(1, 0, WIDTH - 1, HEIGHT, 0xFF0000FF);
+                    assertEquals(3, graphics.commands.size());
+                    flush(graphics);
+                    var picture = pixels();
+                    assertEquals(255, picture.get(0) & 255, "red from the first batch");
+                    assertEquals(255, picture.get(6) & 255, "blue from the second batch");
+                }
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally {
+                graphics.cleanup();
+                shader.cleanup();
+            }
+        }
+    }
+
+    @Test
     void nestedCaptureAndDirectCommandsKeepTheirOwnPainterOrder() throws Exception {
         try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT, ENGINE_CORE)) {
             ShaderProgram shader = new ShaderProgram("shaders/shader_debug_color.vert", "shaders/shader_debug_color.glsl");
