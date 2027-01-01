@@ -31,6 +31,9 @@ under the matching area heading; see the
 - **Sonic 1** now warns you when you’re out of rings: RINGS flashes red, just
   like on the original cartridge. TIME flashes too once you pass nine minutes
   without any rings. Thanks to Avery for spotting this!
+- In the first release of **Sonic 1** (REV00), a strip of sky no longer
+  appears below the water when the camera is high in **Green Hill**.
+  Thanks to Avery for reporting this!
 
 - **Sonic 1** plays its ending music again. If you finish with fewer than six
   Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
