@@ -3,6 +3,14 @@ package com.openggf.game.coop;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameplayLaunchTeam;
+import com.openggf.game.LevelState;
+import com.openggf.level.LevelManager;
+import com.openggf.sprites.NativePositionOps;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.game.session.WorldSession;
+import com.openggf.game.session.WorldSessionPolicyAccess;
+import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -17,6 +25,9 @@ public final class CoopRoster {
     private final List<Seat> seats;
     private final PlayerInputState[] inputs;
     private Controls controls;
+    private List<CoopRingBank> banks = List.of();
+    private List<AbstractPlayableSprite> members = List.of();
+    private List<AbstractPlayableSprite> partners = List.of();
 
     public CoopRoster(GameplayLaunchTeam team) {
         int size = 1 + team.sidekicks().size();
@@ -30,6 +41,73 @@ public final class CoopRoster {
         seats = List.copyOf(members);
         inputs = new PlayerInputState[size];
         resetControls();
+    }
+
+    public static CoopRoster from(WorldSession world) {
+        return WorldSessionPolicyAccess.getService(world, CoopRoster.class);
+    }
+
+    /** Resolve the entire team before publishing a new binding, also on restore. */
+    public void bind(SpriteManager sprites) {
+        var bound = new ArrayList<AbstractPlayableSprite>(seats.size());
+        for (Seat seat : seats) {
+            if (!(sprites.getSprite(seat.bodyCode()) instanceof AbstractPlayableSprite actor)
+                    || actor.isCpuControlled() || actor.getCpuController() != null
+                    || !seat.character().equals(actor.characterKey())) {
+                throw new IllegalStateException("Missing co-op player " + seat.bodyCode());
+            }
+            bound.add(actor);
+        }
+        members = List.copyOf(bound);
+        partners = members.subList(1, members.size());
+    }
+
+    void bindLevel(LevelManager level) {
+        banks = seats.stream().skip(1).map(s -> new CoopRingBank(level)).toList();
+    }
+
+    public LevelState levelState(AbstractPlayableSprite player, LevelState shared) {
+        int slot = slotOf(player);
+        return slot <= 0 ? shared : banks.get(slot - 1);
+    }
+
+    List<CoopRingBank.State> captureRings() {
+        return banks.stream().map(CoopRingBank::capture).toList();
+    }
+
+    void restoreRings(List<CoopRingBank.State> states) {
+        for (int i = 0; i < states.size(); i++) banks.get(i).restore(states.get(i));
+    }
+
+    /** Also covers games with no native partner spawn step. */
+    public void placePartners(AbstractPlayableSprite primary, WorldSession world) {
+        for (var player : partners) {
+            player.resetState();
+            player.setNativeSlotPresent(true);
+            PlayableSpriteInternalAccess.initializeNativeSpeedWords(player, world);
+            int slot = slotOf(player);
+            NativePositionOps.writeXPosResetSubpixel(player, Math.max(16, primary.getCentreX() - slot * 24));
+            NativePositionOps.writeYPosResetSubpixel(player, primary.getCentreY()
+                    + primary.getYRadius() - player.getYRadius());
+            player.setAir(primary.getAir());
+            player.setDirection(primary.getDirection());
+            player.setTopSolidBit(primary.getTopSolidBit());
+            player.setLrbSolidBit(primary.getLrbSolidBit());
+            player.resetPositionAndStatTableHistory();
+            banks.get(slot - 1).resetRingsForLoss();
+        }
+    }
+
+    void unbind() {
+        members = partners = List.of();
+    }
+
+    public List<AbstractPlayableSprite> members() { return members; }
+    public List<AbstractPlayableSprite> partners() { return partners; }
+
+    public int slotOf(Object actor) {
+        for (int i = 0; i < members.size(); i++) if (members.get(i) == actor) return i;
+        return -1;
     }
 
     public List<Seat> seats() { return seats; }

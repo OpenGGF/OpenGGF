@@ -3216,6 +3216,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // driver receives this command when the entry is published.
         if (!preparedLoads.assemblingHostedEntry()) audioManager.setSpeedShoes(false);
         LevelContinuationCarry.restoreShield(transitions, playable);
+        var coop = com.openggf.game.coop.CoopRoster.from(worldSession);
+        if (coop != null) coop.placePartners(playable, worldSession);
     }
 
     /**
@@ -3435,7 +3437,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                     (short) (leaderInit.getCentreX() - 0x20),
                     (short) (leaderInit.getCentreY() + 4));
         }
+        var coop = com.openggf.game.coop.CoopRoster.from(worldSession);
         for (AbstractPlayableSprite sidekick : spriteManager.getSidekicks()) {
+            if (coop != null && coop.slotOf(sidekick) >= 0) continue;
             // Intentional positioned entries re-anchor the whole team. Native
             // entries bypass this operation through their explicit provenance.
             // ROM writes only the x_pos/y_pos words here (S2 InitPlayers

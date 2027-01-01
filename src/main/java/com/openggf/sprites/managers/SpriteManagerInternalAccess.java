@@ -9,6 +9,22 @@ import com.openggf.sprites.playable.PlayableMutatorPolicySource;
 public final class SpriteManagerInternalAccess {
     private SpriteManagerInternalAccess() { }
 
+    public static void bindCoop(SpriteManager manager, com.openggf.game.coop.CoopRoster roster) {
+        manager.coop = roster;
+    }
+
+    public static com.openggf.game.coop.CoopRoster coop(SpriteManager manager) {
+        return manager.coop;
+    }
+
+    public static com.openggf.game.coop.CoopInputFrame coopInput(SpriteManager manager) {
+        return manager.coopInput();
+    }
+
+    public static void publishCoopInput(SpriteManager manager) {
+        manager.publishCoopInput();
+    }
+
     /** A single slot of the native locked title pass, before its art is submitted. */
     public static void runInitialTitlePlayer(SpriteManager manager, AbstractPlayableSprite player) {
         requireEngineCaller();

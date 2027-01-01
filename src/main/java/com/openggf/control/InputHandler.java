@@ -75,6 +75,12 @@ public class InputHandler {
     private final OrderedGameplayInput orderedGameplay = new OrderedGameplayInput();
     private final OrderedGameplayInput.Sample reusableAdmissionSample = OrderedGameplayInput.newReusableSample();
     private List<Integer> gameplayPadOwners;
+    CoopLocalInput coop;
+
+    int extraPadHeld(int slot) {
+        return coop == null || gamepadSuppressed || logicalOverride != null
+                ? 0 : coop.held(slot, admittedPhysicalSample());
+    }
 
     private OrderedGameplayInput.Sample admittedPhysicalSample() {
         return inputPass == null ? null : inputPass.admission;
@@ -119,6 +125,12 @@ public class InputHandler {
     }
 
     private void observeGameplayPads() {
+        if (coop != null) {
+            coop.observe(gamepadInputManager.physicalDevices(), inputBindings, orderedGameplay);
+            gameplayPadOwners = null;
+            if (gamepadSuppressed || logicalOverride != null) discardOrderedGameplayInput();
+            return;
+        }
         var observation = gamepadInputManager.observedPlayers(inputBindings);
         orderedGameplay.observePlayers(observation.players().player1(), observation.players().player2());
         if (gameplayPadOwners != null && !gameplayPadOwners.equals(observation.owners())) {
@@ -815,6 +827,10 @@ public class InputHandler {
 			}
 			trackSceneGamepads(gamepadInputManager.physicalDevices(), monotonicClock.getAsLong());
             observeGameplayPads();
+            if (coop != null) {
+                gamepadSnapshot = coop.primaryPads();
+                if (inputPass != null) inputPass.gamepad = gamepadSnapshot;
+            }
             if (rebound) discardOrderedGameplayInput();
             if (gamepadInputManager.hasPresentationPress() && !keyboardPresentationPending) {
 				controllerPresentation = true;

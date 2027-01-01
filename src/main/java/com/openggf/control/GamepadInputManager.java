@@ -338,7 +338,7 @@ public class GamepadInputManager {
         return physicalDevices;
     }
 
-    private PlayerInputState mapDevice(
+    static PlayerInputState mapDevice(
             GamepadStateSource.DeviceState device,
             double deadzone,
             PlayerInputState previous) {
@@ -359,7 +359,7 @@ public class GamepadInputManager {
                 startPressed);
     }
 
-    private int directionMask(GamepadStateSource.DeviceState device, double deadzone) {
+    private static int directionMask(GamepadStateSource.DeviceState device, double deadzone) {
         int mask = 0;
         if (device.buttonDown(GLFW_GAMEPAD_BUTTON_DPAD_UP) || device.leftY() < -deadzone) {
             mask |= AbstractPlayableSprite.INPUT_UP;
@@ -394,7 +394,7 @@ public class GamepadInputManager {
         return new HostGamepads.Sample(id, "Player " + (id + 1), buttons, axes);
     }
 
-    private int actionMask(GamepadStateSource.DeviceState device) {
+    private static int actionMask(GamepadStateSource.DeviceState device) {
         int mask = 0;
         if (device.buttonDown(ACTION_A_BUTTON)) {
             mask |= InputActionMasks.ACTION_A;
@@ -411,7 +411,7 @@ public class GamepadInputManager {
         return mask;
     }
 
-    private boolean isAuto(String assignment) {
+    static boolean isAuto(String assignment) {
         return assignment != null && "auto".equalsIgnoreCase(assignment.trim());
     }
 

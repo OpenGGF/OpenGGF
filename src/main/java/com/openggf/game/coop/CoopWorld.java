@@ -1,0 +1,75 @@
+package com.openggf.game.coop;
+
+import com.openggf.LevelFrameContext;
+import com.openggf.control.LogicalInputSnapshot;
+import com.openggf.game.LevelLoadCause;
+import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.GameplayRunPolicy;
+import com.openggf.game.session.WorldSessionPolicyState;
+import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
+
+import java.util.List;
+
+/** A fresh policy per world. The ordinary campaign still owns the actors, clock and camera. */
+final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<CoopWorld.Snapshot> {
+    private final CoopRoster roster;
+
+    CoopWorld(CoopLaunch launch) {
+        roster = new CoopRoster(launch.team());
+    }
+
+    @Override public <T> T getService(Class<T> type) {
+        return type == CoopRoster.class ? type.cast(roster) : null;
+    }
+
+    @Override public void bindGameplay(GameplayModeContext context) {
+        // The prototype enters ordinary acts only. Solo challenges and team switching
+        // require their own handoff. Never convert a hosted or timed run to co-op.
+        if (!context.getRunPolicy().equals(GameplayRunPolicy.stock())) {
+            throw new IllegalStateException("Co-op requires an ordinary campaign");
+        }
+        roster.bindLevel(context.getLevelManager());
+        context.beginGameplayRun(new GameplayRunPolicy(false, false, GameplayRunPolicy.ActCompletion.CONTINUE,
+                true, false, GameplayRunPolicy.DeathRestart.STOCK, true, false), 0, 0);
+    }
+
+    @Override public void bindRoster(SpriteManager sprites) {
+        SpriteManagerInternalAccess.bindCoop(sprites, roster);
+        if (sprites.getSprite(roster.seats().getFirst().bodyCode()) != null) roster.bind(sprites);
+    }
+
+    @Override public void beforeAssembly(LevelLoadCause cause) {
+        switch (cause) {
+            case DECODE_ONLY, PREVIEW, CHECKPOINT_RESTORE, SEAMLESS_HANDOFF -> { }
+            default -> roster.resetControls();
+        }
+    }
+
+    @Override public void observeTick(LevelFrameContext context, LogicalInputSnapshot input) {
+        // This hook runs after setup/hold admission, before WorldPolicyHistory records
+        // the accepted row. Replay restores it and skips observation entirely.
+        roster.admit(SpriteManagerInternalAccess.coopInput(context.spriteManager()));
+    }
+
+    @Override public void beforeNativeTick(LevelFrameContext context, LogicalInputSnapshot input) {
+        SpriteManagerInternalAccess.publishCoopInput(context.spriteManager());
+    }
+
+    record Snapshot(List<CoopRoster.Seat> seats, CoopRoster.Controls controls,
+                    List<CoopRingBank.State> banks) { }
+
+    @Override public RewindSnapshottable<?> rewindAdapter() { return this; }
+    @Override public String key() { return "shared-screen"; }
+    @Override public Snapshot capture() { return new Snapshot(roster.seats(), roster.controls(), roster.captureRings()); }
+    @Override public void restore(Snapshot snapshot) {
+        if (!snapshot.seats().equals(roster.seats())) throw new IllegalStateException("Co-op roster changed");
+        roster.restoreControls(snapshot.controls());
+        roster.restoreRings(snapshot.banks());
+    }
+
+    @Override public void failedAssembly(LevelLoadCause cause) { }
+    @Override public void closeScreens() { }
+    @Override public void retire() { roster.unbind(); }
+}

@@ -123,7 +123,7 @@ public final class GameplaySessionFactory {
                 advancedRenderModeController, zoneLayoutMutationPipeline);
         gameplayMode.attachBackgroundPlaneCollisionProvider(
                 gameplayMode.createDefaultBackgroundPlaneCollisionProvider());
-        if (roster == null) {
+        if (roster == null && com.openggf.game.coop.CoopRoster.from(gameplayMode.getWorldSession()) == null) {
             HeroesModeRuntime heroes = new HeroesModeRuntime(gameplayMode, services.configuration(), services.audio());
             gameplayMode.attachHeroesMode(heroes);
             SpriteManagerInternalAccess.setFrameBoundaryHook(spriteManager, heroes::onFrameBoundary);

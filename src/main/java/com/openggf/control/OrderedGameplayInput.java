@@ -17,7 +17,7 @@ final class OrderedGameplayInput {
     private static final int START = 4 + ACTIONS;
     private static final int PAD_CONTROLS = START + 1;
     static final int P1_START = KEY_COUNT + START;
-    static final int CONTROL_COUNT = KEY_COUNT + 2 * PAD_CONTROLS;
+    static final int CONTROL_COUNT = KEY_COUNT + 4 * PAD_CONTROLS;
     private static final int MAX_TRANSITIONS = 4096;
     private record Transition(long sequence, int control, boolean down) { }
     static final class Sample {
@@ -77,7 +77,7 @@ final class OrderedGameplayInput {
             lastObservedP2 = p2;
         }
     }
-    private void observePlayer(int player, PlayerInputState state) {
+    void observePlayer(int player, PlayerInputState state) {
         int base = KEY_COUNT + player * PAD_CONTROLS;
         for (int i = 0; i < 4; i++) observe(base + i, (state.heldMask() & (1 << i)) != 0);
         for (int i = 0; i < ACTIONS; i++) observe(base + 4 + i, (state.actionHeldMask() & (1 << i)) != 0);

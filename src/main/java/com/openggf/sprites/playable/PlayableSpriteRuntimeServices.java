@@ -82,7 +82,10 @@ final class PlayableSpriteRuntimeServices {
         static LevelState levelState(AbstractPlayableSprite sprite) {
                 NativeCompetitionRoster roster = competitionRoster(sprite);
                 int slot = roster != null ? roster.slotOf(sprite) : -1;
-                return slot >= 0 ? roster.levelState(slot) : levelState(levelOrNull(sprite));
+                if (slot >= 0) return roster.levelState(slot);
+                var level = levelOrNull(sprite);
+                var coop = level == null ? null : com.openggf.game.coop.CoopRoster.from(level.getWorldSession());
+                return coop == null ? levelState(level) : coop.levelState(sprite, levelState(level));
         }
         static int resolveAnimationId(GameModule module, CanonicalAnimation animation) {
                 return module != null ? module.resolveAnimationId(animation) : -1;
