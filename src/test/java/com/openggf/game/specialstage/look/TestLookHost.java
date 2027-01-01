@@ -101,6 +101,20 @@ class TestLookHost {
         });
     }
 
+    @Test
+    void aPhoneDrawsNoMoreLinesOfAModernSceneThanAnyoneCanTellApart() throws Exception {
+        on(0.001, (phone, host) -> {
+            for (String each : List.of("MODERN", "3D_HIGH")) {
+                host.choice = each;
+                glViewport(0, 0, 3200, 1440);
+                assertTrue(host.draw(host.graphics, true, 498));
+                host.graphics.flushWithCamera((short) 0, (short) 0, (short) 498, (short) 224);
+                boolean half = isEmbedded() && each.equals("MODERN");
+                assertEquals(new Shown(each, half ? 1600 : 3200, half ? 720 : 1440, 1, false), host.shown());
+            }
+        });
+    }
+
     /** The coarse ones are quick everywhere, and would look different with fewer lines. */
     @Test
     void aCoarseDisplayStaysAsItIs() throws Exception {
@@ -207,7 +221,8 @@ class TestLookHost {
         phone.play(host, 120);
         assertEquals(waits, phone.waits, "pictures held up to time them");
         assertEquals(120 / turns, phone.drawn - drawn, "new pictures");
-        assertEquals(120 * TURN, phone.time - began, TURN / 2, "seconds");
+        // A game that was held up just before is less than a picture behind, and catches up.
+        assertEquals(120 * TURN, phone.time - began, TURN * 0.9, "seconds");
         assertEquals(phone.lines, phone.fewest, "lines");
     }
 

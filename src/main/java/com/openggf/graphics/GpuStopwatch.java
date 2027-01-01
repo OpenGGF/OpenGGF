@@ -14,21 +14,28 @@ public final class GpuStopwatch {
     private GpuStopwatch() { }
 
     /**
-     * @param seconds     how long the chip was busy
+     * @param seconds     how long the chip was busy with one picture
      * @param heldUpNanos how long the game waited for it
      */
     public record Reading(double seconds, long heldUpNanos) { }
 
     public static Reading time(LongSupplier nanoseconds, Runnable drawing) {
+        return time(nanoseconds, 1, drawing);
+    }
+
+    /** @param times how often to draw the picture without a break */
+    public static Reading time(LongSupplier nanoseconds, int times, Runnable drawing) {
         long asked = nanoseconds.getAsLong();
         awaitIdle();
         long begun = nanoseconds.getAsLong();
         drawing.run();
         long told = nanoseconds.getAsLong();
+        for (int i = 1; i < times; i++) drawing.run();
+        long last = nanoseconds.getAsLong();
         awaitIdle();
         long done = nanoseconds.getAsLong();
-        // The chip began somewhere between the first command and the last.
-        return new Reading((done - (begun + told) / 2.0) / 1e9, begun - asked + done - told);
+        // The chip began somewhere between the first command of the first picture and the last.
+        return new Reading((done - (begun + told) / 2.0) / 1e9 / times, begun - asked + done - last);
     }
 
     /** Some drivers only pretend to finish. They all have to keep a promise like this one. */

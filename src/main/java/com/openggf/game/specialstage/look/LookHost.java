@@ -25,6 +25,12 @@ import static com.openggf.platform.gl.GL.*;
  * first picture. All three resolutions share one painter. Only a game knows how to read a frame or the pictures behind it.
  */
 public abstract class LookHost<F extends LookFrame> {
+    /**
+     * Lines of a modern scene on a phone. Most screens have more, but those are too fine to make out, and every one costs time,
+     * charge and heat. A hot phone runs its chip at half the speed and less.
+     */
+    private static final int PHONE_LINES = 720;
+
     private final float pixelAspect;
     private final List<Painter> painters = new ArrayList<>();
     private final Map<String, Display> displays = new HashMap<>();
@@ -45,8 +51,9 @@ public abstract class LookHost<F extends LookFrame> {
         this.pixelAspect = pixelAspect;
         Painter shared = new Painter(plain), other = new Painter(modern);
         painters.addAll(List.of(shared, other));
-        for (Display each : List.of(new Display("3D_LOW", shared, lines), new Display("3D_MEDIUM", shared, lines * 2),
-                new Display("3D_HIGH", shared, 0), new Display("MODERN", other, 0))) {
+        int all = Integer.MAX_VALUE;
+        for (Display each : List.of(new Display("3D_LOW", shared, lines, all), new Display("3D_MEDIUM", shared, lines * 2, all),
+                new Display("3D_HIGH", shared, 0, all), new Display("MODERN", other, 0, PHONE_LINES))) {
             displays.put(each.name, each);
         }
     }
@@ -54,15 +61,21 @@ public abstract class LookHost<F extends LookFrame> {
     private final class Display {
         final String name;
         final Painter painter;
-        final int trackLines;
+        final int trackLines, phoneLines;
         /** How much of it the device can draw. What it finds out holds for the stages to come. Coarse tracks are quick everywhere. */
         final LookPace pace = new LookPace();
         int width, lines;
 
-        Display(String name, Painter painter, int trackLines) {
+        Display(String name, Painter painter, int trackLines, int phoneLines) {
             this.name = name;
             this.painter = painter;
             this.trackLines = trackLines;
+            this.phoneLines = phoneLines;
+        }
+
+        /** How many lines of this screen it draws if there is time for them. */
+        int finest(int high) {
+            return GL.isEmbedded() ? Math.min(high, phoneLines) : high;
         }
     }
 
@@ -233,7 +246,8 @@ public abstract class LookHost<F extends LookFrame> {
             int[] viewport = new int[4];
             glGetIntegerv(GL_VIEWPORT, viewport);
             int framebuffer = glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
-            int wide = viewport[2], high = viewport[3], lines = display.pace.lines(wide, high);
+            int wide = viewport[2], high = viewport[3], finest = display.finest(high);
+            int lines = display.pace.lines(Math.round((float) wide * finest / high), finest);
             guarded(graphics, () -> {
                 if (unseen) {
                     try (LookKit.Canvas aside = new LookKit.Canvas(false).begin(wide, high)) {
@@ -269,9 +283,9 @@ public abstract class LookHost<F extends LookFrame> {
             display.painter.look.draw(frame, target);
             return;
         }
-        double took = GpuStopwatch.time(clock, () -> display.painter.look.draw(frame, target)).seconds();
-        double all = (double) target.width * target.height, share = (double) target.sceneLines / target.height;
-        display.pace.took(took, all * share * share, all);
+        double took = GpuStopwatch.time(clock, display.pace.times(), () -> display.painter.look.draw(frame, target)).seconds();
+        double lines = target.sceneLines, finest = display.finest(target.height), shape = (double) target.width / target.height;
+        display.pace.took(took, shape * lines * lines, shape * finest * finest);
     }
 
     /** Release everything before the stage changes. The next picture that needs a look opens it again. */

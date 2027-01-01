@@ -140,7 +140,7 @@ public final class ModernLook implements StageLook<HalfpipeFrame> {
         paintActors();
         sky.prepare(lean);
 
-        glow.begin(target, LookKit.samples(whole.height < LookKit.FINE));
+        glow.begin(target, LookKit.samples(target.height < LookKit.FINE));
         glEnable(GL_DEPTH_TEST);
         glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
         scene.solid();

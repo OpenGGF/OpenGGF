@@ -3,9 +3,10 @@ package com.openggf.game.specialstage.look;
 /**
  * Finds out how much of a display a slow device can draw in time.
  *
- * <p>While pictures come in time, nothing happens. When they keep coming late, the next ones are timed. If it is the
- * graphics chip that takes so long, the scene gets fewer pixels: one size after another is tried until one takes as long as
- * it may. Where too few would be left, the scene is drawn for every other turn of the screen only, and keeps more of them.</p>
+ * <p>While pictures come in time, nothing happens. When they keep coming late, the next few are timed. If it is the
+ * graphics chip that takes so long, the scene gets only as many pixels as there should be time for. Should pictures still
+ * come late, it goes on from there. Where too few would be left, the scene is drawn for every other turn of the screen
+ * only, and keeps more of them.</p>
  */
 public final class LookPace {
     /**
@@ -16,11 +17,17 @@ public final class LookPace {
     /** A pause, or one moment when the game was held up, is no worse than this many. */
     private static final double WORST = 3;
     /**
+     * A chip that has little to do slows down to save power. What it can do only shows while it is busy, so a picture that is
+     * timed is drawn over and over for about this many seconds.
+     */
+    private static final double BUSY = 0.035;
+    /**
      * Anything can hold a picture up, and a chip takes its time to wake, so the quickest one counts. A size is timed until
      * this many pictures in a row were no quicker, and never for more than {@link #MOST}.
      */
     private static final int NO_QUICKER = 4, MOST = 40;
-    private static final int TRIES = 6;
+    /** While nobody can see the scene, this many sizes are timed one after another. */
+    private static final int TRIES = 4;
     /** Seconds a picture may take the chip when it has one turn of the screen, and when it has two. The screen needs some too. */
     private static final double[] ROOM = {0.011, 0.026};
     /** No scene gets fewer pixels than this. */
@@ -32,12 +39,12 @@ public final class LookPace {
     private int turns = 1;
     private double behind;
     private int resting;
-    /** Which size is being tried, or 0 while none is. */
+    /** Which size is being timed, or 0 while none is. */
     private int tried;
     private int timed, noQuicker;
     private double quickest;
-    /** The first size tried, how long it took, and the most pixels that were quick enough, or 0. */
-    private double pixelsFirst, tookFirst, fitting;
+    /** A size that took too long, and how long. Once all has been well for a while there is none. */
+    private double slowPixels, slowTook;
     /** What {@link #again} may have to go back to. No turns mean that it is not at it. */
     private double mostBefore;
     private int turnsBefore;
@@ -50,8 +57,8 @@ public final class LookPace {
             return;
         }
         behind = Math.max(0, behind + Math.clamp(itsTurns - 1, -1, WORST) - FORGIVEN);
-        if (behind < TOO_MANY) return;
-        begin();
+        if (behind == 0) slowPixels = 0;
+        if (behind >= TOO_MANY) next();
     }
 
     /**
@@ -64,7 +71,8 @@ public final class LookPace {
         turnsBefore = turns;
         most = Double.MAX_VALUE;
         turns = 1;
-        begin();
+        slowPixels = 0;
+        next();
     }
 
     /** From now on the scene is seen. What {@link #again} has not found out by now has to wait for the next time. */
@@ -76,11 +84,6 @@ public final class LookPace {
             tried = 0;
         }
         turnsBefore = 0;
-    }
-
-    private void begin() {
-        behind = fitting = 0;
-        next();
     }
 
     private void next() {
@@ -99,9 +102,14 @@ public final class LookPace {
         return turns;
     }
 
-    /** Whether to time the next picture, from an idle chip to an idle one, and tell {@link #took}. */
+    /** Whether to time the next picture and tell {@link #took}. */
     public boolean timing() {
         return tried > 0;
+    }
+
+    /** How many times in a row to draw the next picture while timing it. */
+    public int times() {
+        return (int) Math.clamp(Math.ceil(BUSY / quickest), 1, 8);
     }
 
     /** A picture with this many of {@code all} its scene's pixels has taken the chip this many seconds. */
@@ -109,43 +117,42 @@ public final class LookPace {
         noQuicker = seconds < quickest * 0.98 ? 0 : noQuicker + 1;
         quickest = Math.min(quickest, seconds);
         if (++timed < MOST && noQuicker < NO_QUICKER) return;
-        double took = quickest;
-        if (tried == 1) {
-            pixelsFirst = pixels;
-            tookFirst = took;
-            if (took <= ROOM[turns - 1]) {
-                // Late pictures that the chip is not to blame for would be late at any size.
-                if (turnsBefore == 0) resting = REST;
-                tried = 0;
-                return;
-            }
+        boolean hidden = turnsBefore > 0;
+        double took = quickest, fewest = Math.min(FEWEST, all);
+        if (took <= ROOM[turns - 1]) {
+            // Late pictures that the chip is not to blame for would be late at any size.
+            if (!hidden) resting = REST;
+            tried = 0;
+            return;
         }
-        // Two sizes tell what a pixel takes and what takes as long at any size. One alone has to pass for nothing but pixels.
-        // A chip changes its speed all the time. Next to a size that is nearly the same, that would be all there is to see.
-        double each = took / pixels;
-        if (tried > 1) each = Math.clamp((tookFirst - took) / Math.max(1, pixelsFirst - pixels), each / 4, each);
-        double fits = fits(took, pixels, each);
-        if (turns == 1 && fits < Math.min(FEWEST, all)) {
+        if (pixels < 0.4 * slowPixels && took > 0.7 * slowTook) {
+            // The pixels are hardly to blame, so the scene may as well have them all.
+            most = Double.MAX_VALUE;
+            if (turns == 2) resting = REST;
             turns = 2;
-            fits = fits(took, pixels, each);
+            slowPixels = tried = 0;
+            return;
         }
-        fits = Math.clamp(fits, Math.min(FEWEST, all), all);
-        boolean fit = took <= ROOM[turns - 1];
-        if (fit) fitting = Math.max(fitting, pixels);
-        if (tried < TRIES && (fit ? fits > pixels * 1.2 : fits < pixels * 0.95)) {
-            most = fits;
+        // Two sizes timed one right after the other tell what a pixel takes, and what takes as long at any size. Otherwise the
+        // chip may have changed its speed in between, and all of it has to pass for pixels.
+        double each = took / pixels;
+        if (hidden && slowPixels > pixels) each = Math.clamp((slowTook - took) / (slowPixels - pixels), each / 4, each);
+        if (hidden || slowPixels == 0) {
+            slowPixels = pixels;
+            slowTook = took;
+        }
+        most = pixels + (0.95 * ROOM[turns - 1] - took) / each;
+        if (most < fewest && turns == 1) {
+            turns = 2;
+            most = pixels + (0.95 * ROOM[1] - took) / each;
+        }
+        most = Math.clamp(most, fewest, all);
+        if (hidden && tried < TRIES) {
             next();
             return;
         }
-        if (!fit) {
-            // Where the pixels are hardly to blame, the scene may as well have them all.
-            if (tried > 1) most = fitting > 0 ? fitting : took > 0.7 * tookFirst ? Double.MAX_VALUE : pixels;
-            resting = REST;
-        }
+        // It is likely to be right. If it is not, a few more late pictures are enough to tell.
         tried = 0;
-    }
-
-    private double fits(double took, double pixels, double each) {
-        return pixels + (0.95 * ROOM[turns - 1] - took) / each;
+        behind = TOO_MANY / 2;
     }
 }
