@@ -545,8 +545,9 @@ transparent all the way down to the last mip level.
   exact colour and keep it when scaling to the window. To decide when to
   start averaging, take the longer of the two steps on the map in dots
   per pixel. Its reciprocal gives pixels per dot. As this falls from 0.6
-  to 0.2, grow the filter smoothly from zero to the full pixel. At 0.4
-  it covers half a pixel. That keeps a rail sharp farther away in M.
+  to 0.4, grow the filter from zero to the full pixel. At 0.5 it covers
+  half a pixel across the road and about 0.71 along it. This keeps a
+  rail distinct while averaging the markings that pass under the eye.
   H filters the full pixel even when drawing at a reduced resolution.
   Eight mirrored dots around each stamp keep its neighbours out of the filter.
 * Farther away, the two derivatives of that ray give the length and width
@@ -555,8 +556,13 @@ transparent all the way down to the last mip level.
   takes one map lookup, four atlas samples and one sample for the
   transition to the distant floor.
 * From eight dots per texel, the mip levels come from a 512 × 512 picture
-  of the whole map. Three samples along the ray approximate a long strip.
-  A single square that long blurred the floor across the direction of travel.
+  of the whole map. H uses three samples along the ray. L and M use four,
+  spreading them out as the ray grows from 16 to 24 dots per pixel.
+  One square that long picked up colours from the other side of a rail.
+  Bilinear samples also reach beyond their patch, so L and M select a
+  finer mip by ¾ of a level on the stamps and ½ on the whole map.
+  They blend between the two over levels 2.5 to 3. At the join the
+  four samples still coincide, so a single read serves for all four.
 
 The floor has 224 or 448 lines in 3D (L) and (M). At full size 3D (H)
 draws straight to the screen, with no multisampling. The sky and sprites
