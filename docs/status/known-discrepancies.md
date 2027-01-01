@@ -1367,7 +1367,7 @@ Leave the camera's reachable X alone. Reducing its range by the extra width
 used to leave it short of triggers near the right wall. Bosses could fail to
 appear and their arenas could stay open.
 
-In **Sonic 1**, level limits follow the left edge of the central 320 pixels.
+In **Sonic 1**, height changes follow the left edge of the central 320 pixels.
 At 400 pixels in EDGE mode, that edge is 40 pixels ahead of the visible
 left edge. In NATIVE mode the simulation already runs at 320. Both modes
 keep the same 224-pixel height. In Green Hill Act 1, `DLE_GHZ1`
@@ -1376,7 +1376,12 @@ to `$400` at `$1780`. The live limit still takes time to catch up.
 With `FixBugs = 0`, `Sonic_LevelBound` (_incObj/01 Sonic.asm:1082-1096)
 can still kill Sonic if he reaches the bottom of the tunnel too quickly.
 
-The same camera conversion applies to the Angel Island Act 1 height table
+The signpost approach in Sonic 1 waits for the visible left edge to reach
+the new left wall. Setting that wall when the central window reaches it
+leaves the camera behind the wall. Turning back then pulls the view right
+in a single frame. The wall and the signpost art load share this check.
+
+The central window also controls the Angel Island Act 1 height table
 and Knuckles' descent in Act 2. Hosted runs, races, Time Attack ghosts,
 challenges and recording capture and playback keep their previous timing.
 Boss arenas and scripted pans keep their own framing rules.
@@ -1386,7 +1391,8 @@ Boss arenas and scripted pans keep their own framing rules.
 `TestRightBoundary` pins the pure-function math; `TestPlayableSpriteMovement.rightLevelBoundaryIsViewportIndependentAtWidescreen` drives `doLevelBoundary` with a 528px camera and asserts the clamp still lands at the native level edge.
 
 `TestSonic1LevelLimits` checks both sides of the Green Hill threshold and
-the timing of hosted runs and movies. `TestAngelIslandLevelLimits` checks
+the timing of hosted runs and movies. It also turns back at the Green Hill
+signpost approach with a 528-pixel view. `TestAngelIslandLevelLimits` checks
 that both drops end on solid ground at 800 pixels.
 
 ---

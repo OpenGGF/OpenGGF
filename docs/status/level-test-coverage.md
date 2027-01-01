@@ -3,8 +3,10 @@
 `TestSonic1LevelLimits` covers the Green Hill Act 1 tunnel threshold at 400
 pixels in EDGE mode, including hosted and recorded runs. The same conversion
 applies to the other Green Hill acts, Marble, Spring Yard 2, Star Light 3,
-Scrap Brain 1 and 2, and the signpost approach. `TestAngelIslandLevelLimits`
-covers the [Sonic](../architecture/validation/levels/s3k-aiz1-sonic.md#first-descent)
+and Scrap Brain 1 and 2. A separate 528-pixel check turns back when
+Green Hill's signpost approach locks the visible left edge.
+
+`TestAngelIslandLevelLimits` covers the [Sonic](../architecture/validation/levels/s3k-aiz1-sonic.md#first-descent)
 and [Knuckles](../architecture/validation/levels/s3k-aiz2.md#knuckles-descent)
 drops. Full routes across widths, donors and team combinations remain open.
 

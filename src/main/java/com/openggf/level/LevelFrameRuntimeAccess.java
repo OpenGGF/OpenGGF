@@ -93,8 +93,8 @@ public final class LevelFrameRuntimeAccess {
         return level != null && level.runway != null && level.runway.onStrip();
     }
 
-    /** Level limits follow the original 320px window. Only EDGE shifts the
-     * simulation camera left. The vertical window stays 224px tall. */
+    /** Height changes follow the original 320px window. Only EDGE shifts the
+     * simulation camera left. A wall clamping the visible edge still uses getX(). */
     public static short levelLimitX(Camera camera) {
         if (camera.getWidth() <= SimulationViewport.NATIVE_WIDTH || GameplayRunRouting.usesLegacyLevelLimits()) {
             return camera.getX();
