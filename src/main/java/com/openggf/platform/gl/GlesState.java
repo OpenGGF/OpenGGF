@@ -332,6 +332,7 @@ public final class GlesState implements GlDriver {
     }
 
     @Override public void initializeContext() { gl.initializeContext(); }
+    @Override public GlAside.Context aside() { return gl.aside(); }
     @Override public Object contextIdentity() { return gl.contextIdentity(); }
     @Override public boolean isEmbedded() { return gl.isEmbedded(); }
     @Override public int desktopGlslVersion() { return gl.desktopGlslVersion(); }

@@ -8,19 +8,21 @@ import com.openggf.game.specialstage.look.modern.Floats;
 import com.openggf.game.specialstage.look.modern.Lettering;
 import com.openggf.game.specialstage.look.modern.ModernScene;
 
+import java.io.IOException;
+
 import static com.openggf.platform.gl.GL.*;
 
 /** The two counters and both halves of a message, in the spaces the ROM gives them. */
 final class S3kSigns extends Lettering {
     private static final double[] BLUE_GREY = {0.31, 0.39, 0.58};
     private final Floats panels = new Floats();
-    private LookKit.Program program;
-    private Copies boxes;
+    private final LookKit.Program program;
+    private final Copies boxes;
 
-    S3kSigns(ModernScene scene) {
+    S3kSigns(ModernScene scene) throws IOException {
         super(scene);
-        scene.program("spheres/disc.vert", "spheres/counter.frag", made -> program = made);
-        scene.making.add(() -> boxes = new Copies(new int[0], new float[0], new int[] {4, 4}, 4));
+        program = new LookKit.Program("spheres/disc.vert", "spheres/counter.frag");
+        boxes = new Copies(new int[0], new float[0], new int[] {4, 4}, 4);
         scene.rehearse(false, () -> {
             program.use();
             boxes.rehearse(GL_TRIANGLE_STRIP);

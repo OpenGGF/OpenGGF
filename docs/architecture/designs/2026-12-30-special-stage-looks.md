@@ -96,32 +96,36 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
   back to one for each frame of the game. The original stays at 60, because it has
   nothing to show in between. So do phones, to save power. The setting that smooths
   levels plays no part in this.
-- **`StageLook`** has three methods: `open`, which queues up many small steps,
-  `draw` and `close`. It must draw the same picture for the same frame, so a replay,
-  a rewind or a swap can't upset it. `PlainLook` draws all three 3D displays; only the number of
-  track lines differs. `ModernLook` draws Modern.
+- **`StageLook`** opens, draws and closes a display. It must draw the same picture for
+  the same frame, so a replay, a rewind or a swap can't upset it. `PlainLook` draws all
+  three 3D displays; only the number of track lines differs. `ModernLook` draws Modern.
 - **Characters and counters come from the ROM** through the frame, so Knuckles, Miles and
   a mod's characters work in every display. No Sega art ships in the engine.
 - **A switch moves nothing.** Every display keeps the original's proportions and
   its places for the runners, rings, bombs and counters. A
   television showed the game's pixels a quarter wider than that.
 - **Switching doesn't interrupt play.** A new display needs shaders and textures. In the
-  middle of a stage the host makes those a few milliseconds at a time, some with each
-  picture, and the display before stays on the screen until everything is ready. Done all
-  at once, that stopped the game for 0.1 to 0.2 seconds. A driver can take 30 ms over one
-  large shader, so those are made in three steps, and loops in them get their length from
-  outside: a driver unrolls a loop of known length, and then one of Modern's took five
-  times as long to build. From then on the host keeps following the stage while the
-  original is showing. Stages load behind a white screen, and each kind of picture the
-  player has used is drawn there in turn, so a later switch costs one ordinary picture and
-  the movement carries straight on.
+  middle of a stage another thread makes those and draws with everything once, because a
+  driver may finish a program only when it draws. That thread has a graphics context of
+  its own, which shares what it makes with the game's (`GlAside`). Meanwhile the display
+  before stays on the screen. Then the game's thread draws one picture that nobody sees,
+  and the next one shows. Done all at once on the game's thread, it stopped the game for
+  0.1 to 0.2 seconds. Doing a little with each picture wasn't enough either: a phone took
+  up to 25 ms over a single shader and missed several pictures in a row. One picture can
+  still come late the first time a display is ever opened on a computer with Mesa: both
+  threads share a lock there, and the driver holds it while it makes its own shader for
+  copying a texture. Loops in our shaders get their length from outside: a driver unrolls
+  a loop of known length, and then one of Modern's took five times as long to build. From
+  then on the host keeps following the stage while the original is showing. Stages load
+  behind a white screen, and each kind of picture the player has used is drawn there in
+  turn, so a later switch costs one ordinary picture and the movement carries straight on.
 
 ### What is checked
 
 | Promise | Check |
 | --- | --- |
 | Physics and replays are identical | A checksum of the whole stage after every row of a recorded stage, with the original only and with the displays taking turns (`TestSonic2SpecialStageDisplays`, `look.sh check`) |
-| A display can start at any moment | Every tested frame is drawn by a look that has been running and by one just opened; the pictures must match (`TestHalfpipeLook`, `look.sh check`) |
+| A display can start at any moment | Every tested frame is drawn by a look that has been running and by one that another thread has just opened; the pictures must match (`TestHalfpipeLook`, `TestS3kLook`, `look.sh check`). A made-up display that takes as long as it likes to open must not hold the game up (`TestLookHost`, `TestGlAside`) |
 | Switching moves nothing | The counters are compared dot by dot between the displays, in both places the player can put them. Modern writes in letters of its own, which have to lie within a dot of the original's |
 | Low-end graphics | `look.sh check` repeats the test on an OpenGL ES 3.2 context, using ES 3.0 features only |
 | Nothing shows late | On screens of 60 to 144 Hz every jump, landing, touch and count has to be in the first picture after its update, and the scene within one update of the stage (`TestHalfpipeLook`) |

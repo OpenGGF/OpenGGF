@@ -37,11 +37,11 @@ import static com.openggf.game.sonic2.specialstage.Sonic2SpecialStageSlotPool.Re
  * between them. It never writes to the stage, so replays, rewinds and scores cannot differ from the
  * original's, and the choice may change for any picture.</p>
  *
- * <p>A player who has only seen the original pays for nothing else. What draws another display is made ready a little
- * with each picture when the player first chooses it, and the display before stays on the screen until then. From there
- * on this keeps following the stage even while the original is on the screen, and all that the player has used draw in
- * turn behind the white screen that a stage loads behind. Every later switch then costs one ordinary picture and
- * carries straight on.</p>
+ * <p>A player who has only seen the original pays for nothing else. What draws another display is made ready by another
+ * thread when the player first chooses it, and the display before stays on the screen until then. From there on this
+ * keeps following the stage even while the original is on the screen, and all that the player has used draw in turn
+ * behind the white screen that a stage loads behind. Every later switch then costs one ordinary picture and carries
+ * straight on.</p>
  */
 final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
     /** Obj5A_MapUnc_35E1E's pictures. 10 and 11 are half letters that the ROM never shows alone. */

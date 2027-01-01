@@ -6,10 +6,10 @@ import com.openggf.game.internal.SpecialStageDisplays.Shown;
 import com.openggf.graphics.GpuStopwatch;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.platform.gl.GL;
+import com.openggf.platform.gl.GlAside;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -21,16 +21,15 @@ import static com.openggf.game.specialstage.look.LookState.guarded;
 import static com.openggf.platform.gl.GL.*;
 
 /**
- * Presents one display at a time. The last one stays up while a new painter opens
- * in steps, with a first draw off screen. All three resolutions share one painter.
- * Only a game knows how to read a frame or the pictures behind it.
+ * Presents one display at a time. The last one stays up while another thread opens a new painter, and for that one's
+ * first picture. All three resolutions share one painter. Only a game knows how to read a frame or the pictures behind it.
  */
 public abstract class LookHost<F extends LookFrame> {
-    private static final long PATIENCE = 5_000_000;
     private final float pixelAspect;
     private final List<Painter> painters = new ArrayList<>();
     private final Map<String, Display> displays = new HashMap<>();
     private LongSupplier clock = System::nanoTime;
+    private boolean live = true;
     private LookArt art;
     private Object lookContext;
     private Display shown;
@@ -71,10 +70,10 @@ public abstract class LookHost<F extends LookFrame> {
     private final class Painter {
         final Supplier<StageLook<F>> maker;
         StageLook<F> look;
-        /** What is left to do before {@link #look} can draw. */
-        final ArrayDeque<StageLook.Step> steps = new ArrayDeque<>();
-        /** It has yet to draw. Its first picture takes longer than the rest, so it has one to itself that nobody sees. */
-        boolean rehearse;
+        /** Opens {@link #look} while the display before goes on, or null. */
+        GlAside opening;
+        /** It has yet to draw. Its first picture takes longer than the rest, so nobody sees that one. */
+        boolean untried;
         /** It has drawn a picture for the player in this stage. */
         boolean seen;
         /** The latest of its displays that the player has chosen, or null before the first. */
@@ -86,7 +85,7 @@ public abstract class LookHost<F extends LookFrame> {
 
         void forget() {
             look = null;
-            steps.clear();
+            opening = null;
         }
     }
 
@@ -100,9 +99,10 @@ public abstract class LookHost<F extends LookFrame> {
 
     protected final double now() { return clock.getAsLong() / 1e9; }
 
-    /** Nanoseconds that pace the smoothing. */
+    /** @param nanoseconds pace the smoothing, or null for real time. By any other clock a display opens at once. */
     public final void setClock(LongSupplier nanoseconds) {
-        clock = nanoseconds;
+        live = nanoseconds == null;
+        clock = live ? System::nanoTime : nanoseconds;
     }
 
     /** Whether the player has chosen anything but the original. */
@@ -167,14 +167,14 @@ public abstract class LookHost<F extends LookFrame> {
         Display next = next(visible), unseen = null;
         // Until the next one can draw, the one before stays.
         if (next == null || ready(graphics, next.painter, visible)) {
-            if (next != null && next.painter.rehearse) unseen = next;
+            if (next != null && next.painter.untried) unseen = next;
             else shown = next;
         }
         if (shown == null && unseen == null) return false;
         F frame = frame(graphics);
         graphics.flushPatternBatch();
         if (unseen != null) {
-            unseen.painter.rehearse = false;
+            unseen.painter.untried = false;
             render(graphics, unseen, frame, true, width);
         }
         if (shown == null) return false;
@@ -190,32 +190,34 @@ public abstract class LookHost<F extends LookFrame> {
     }
 
     /**
-     * Gets a look ready to draw, and says whether it is. Behind the white screen that is done all at once. In the
-     * middle of a stage every picture does a little of it.
+     * Gets a look ready to draw, and says whether it is. In the middle of a stage another thread does that. Behind the
+     * white screen it is done at once.
      */
     private boolean ready(GraphicsManager graphics, Painter painter, boolean visible) {
-        if (painter.look != null && painter.steps.isEmpty()) return true;
-        boolean begun = painter.look != null, atOnce = painter.seen || !visible;
-        guarded(graphics, () -> {
-            if (!begun) {
-                if (art == null) art = new LookArt(sky(graphics));
-                painter.look = painter.maker.get();
-                painter.look.open(art, painter.steps);
-            }
-            step(painter, atOnce ? Long.MAX_VALUE : clock.getAsLong() + PATIENCE);
-        });
-        painter.rehearse = begun && !atOnce;
-        return painter.steps.isEmpty() && !painter.rehearse;
+        if (painter.look != null && painter.opening == null) return true;
+        boolean atOnce = painter.seen || !visible || !live;
+        if (atOnce || painter.opening == null || painter.opening.finished()) guarded(graphics, () -> open(graphics, painter, atOnce));
+        painter.untried = !atOnce;
+        return atOnce;
     }
 
-    private void step(Painter painter, long until) {
+    /** Opens a look here or on another thread, or takes it over from there. */
+    private void open(GraphicsManager graphics, Painter painter, boolean atOnce) {
         try {
-            while (!painter.steps.isEmpty()) {
-                painter.steps.remove().run();
-                // Some drivers put work off to a thread of their own. Wait for that, so that the clock sees all of it.
-                glFlush();
-                glCheckFramebufferStatus(GL_FRAMEBUFFER);
-                if (clock.getAsLong() >= until) break;
+            if (painter.look == null) {
+                if (art == null) art = new LookArt(sky(graphics));
+                StageLook<F> look = painter.look = painter.maker.get();
+                LookArt pictures = art;
+                if (!atOnce) {
+                    painter.opening = GlAside.start(() -> {
+                        look.open(pictures);
+                        look.rehearse();
+                    });
+                }
+                if (painter.opening == null) look.open(pictures);
+            } else if (painter.opening != null) {
+                painter.opening.close();
+                painter.opening = null;
             }
         } catch (IOException e) {
             painter.forget();
@@ -277,12 +279,12 @@ public abstract class LookHost<F extends LookFrame> {
         for (Painter painter : painters) {
             if (painter.look != null && lookContext == GL.getCapabilities()) {
                 guarded(graphics, () -> {
-                    if (!painter.steps.isEmpty()) step(painter, Long.MAX_VALUE);
+                    open(graphics, painter, true);
                     painter.look.close();
                 });
             }
             painter.forget();
-            painter.rehearse = painter.seen = false;
+            painter.untried = painter.seen = false;
         }
         if (keptFrom != null && lookContext == GL.getCapabilities()) guarded(graphics, kept::close);
         shown = keptFrom = null;

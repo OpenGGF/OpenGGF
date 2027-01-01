@@ -7,9 +7,8 @@ import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.game.specialstage.look.StageLook;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.util.List;
-import java.util.Queue;
 
 import static com.openggf.platform.gl.GL.*;
 
@@ -35,23 +34,17 @@ public final class PlainLook implements StageLook<HalfpipeFrame> {
     private final HalfpipeTrack.Pose pose = new HalfpipeTrack.Pose();
     private final double[] at = new double[3], spot = new double[3];
 
-    @Override public void open(LookArt art, Queue<Step> steps) {
-        LookKit.Program[] pipes = new LookKit.Program[2];
-        steps.addAll(List.of(
-                () -> sky = new LookKit.Program("common/fullscreen.vert", "plain/sky.frag"),
-                () -> layer = new LookKit.Program("common/fullscreen.vert", "plain/layer.frag"),
-                () -> pipes[0] = PlainPipe.pipeProgram(),
-                () -> pipes[1] = PlainPipe.shapeProgram(),
-                () -> pipe = new PlainPipe(pipes[0], pipes[1]),
-                () -> sprites = new LookKit.Sprites(true),
-                () -> {
-                    screen = new LookKit.Screen();
-                    track = new LookKit.Canvas(true);
-                    skyTexture = LookKit.entries(art.sky());
-                    colours = glGenTextures();
-                    glBindTexture(GL_TEXTURE_2D, colours);
-                    LookKit.filter(GL_NEAREST, GL_CLAMP_TO_EDGE);
-                }));
+    @Override public void open(LookArt art) throws IOException {
+        sky = new LookKit.Program("common/fullscreen.vert", "plain/sky.frag");
+        layer = new LookKit.Program("common/fullscreen.vert", "plain/layer.frag");
+        pipe = new PlainPipe();
+        sprites = new LookKit.Sprites(true);
+        screen = new LookKit.Screen();
+        track = new LookKit.Canvas(true);
+        skyTexture = LookKit.entries(art.sky());
+        colours = glGenTextures();
+        glBindTexture(GL_TEXTURE_2D, colours);
+        LookKit.filter(GL_NEAREST, GL_CLAMP_TO_EDGE);
     }
 
     @Override public void draw(HalfpipeFrame frame, LookTarget target) {

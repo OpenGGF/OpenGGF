@@ -2,6 +2,7 @@ package com.openggf.android;
 
 import android.opengl.GLES30;
 
+import com.openggf.platform.gl.GlAside;
 import com.openggf.platform.gl.GlDriver;
 import com.openggf.platform.PerformanceReport;
 import static com.openggf.platform.FrameDiagnostics.Phase.*;
@@ -19,6 +20,7 @@ final class AndroidGlDriver implements GlDriver {
     private final boolean[] booleans = new boolean[4];
 
     @Override public Object contextIdentity() { return identity; }
+    @Override public GlAside.Context aside() { return AndroidAside.open(); }
     @Override public boolean isEmbedded() { return true; }
     @Override public boolean supportsPixelUnpackOffsets() { return false; }
 

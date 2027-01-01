@@ -169,24 +169,15 @@ class TestSonic2SpecialStageDisplays {
         return found;
     }
 
-    /** A display takes a while to get ready the first time. Until then the one before goes on, and nothing else is ever seen. */
+    /** Another thread gets a display ready the first time. Until then the one before goes on, and nothing else is ever seen. */
     @Test
     @RequiresRom(SonicGame.SONIC_2)
     void aDisplayStaysOnTheScreenUntilTheNextIsReady() throws Exception {
         play(RECORDING, 400, COUNTERS_FROM, (row, stage, recording) -> {
             if (row < COUNTERS_FROM) return;
-            byte[] original = picture(stage, ORIGINAL, 400, false);
             long[] now = {row * 1_000_000_000L / 60};
-            stage.displayClock(() -> now[0] += 1_000_000);
-            int waited = 0;
-            while (Arrays.equals(original, picture(stage, "3D_HIGH", 400, false))) assertTrue(++waited < 30, "3D never appears");
-            assertTrue(waited > 2, "ready after " + waited + " pictures, so one of them held the game up");
-            assertTrue(Arrays.equals(original, picture(stage, ORIGINAL, 400, false)), "the original comes back different");
-            byte[] low = picture(stage, "3D_LOW", 400, false), next;
-            assertFalse(Arrays.equals(original, low), "the next change waits as well");
-            for (waited = 0; Arrays.equals(low, next = picture(stage, "MODERN", 400, false)); waited++) assertTrue(waited < 150, "Modern never appears");
-            assertTrue(waited > 10, "ready after " + waited + " pictures, so one of them held the game up");
-            assertTrue(Arrays.equals(next, picture(stage, "MODERN", 400, false)), "something else came before Modern");
+            stage.displayClock(() -> now[0]);
+            picture(stage, "MODERN", 400, false);
             for (boolean paused : new boolean[] {false, true}) {
                 for (int i = 0; i < 6; i++) recording.step();
                 stage.displayPaused(paused);
@@ -194,6 +185,16 @@ class TestSonic2SpecialStageDisplays {
                 now[0] += 20_000_000;
                 assertEquals(paused, Arrays.equals(held, picture(stage, "MODERN", 400, false)), paused ? "it moves during a pause" : "it stands still between two updates");
             }
+            stage.displayClock(null);
+            byte[] modern = picture(stage, "MODERN", 400, false), next;
+            int waited = 0;
+            for (long began = System.nanoTime(); Arrays.equals(modern, next = picture(stage, "3D_HIGH", 400, false)); waited++) {
+                assertTrue(System.nanoTime() - began < 60_000_000_000L, "3D never appears");
+            }
+            assertTrue(waited > 1, "nobody saw Modern while 3D was being opened");
+            assertTrue(Arrays.equals(next, picture(stage, "3D_HIGH", 400, false)), "something else came before 3D");
+            assertFalse(Arrays.equals(next, picture(stage, "3D_LOW", 400, false)), "the next change waits as well");
+            assertTrue(Arrays.equals(modern, picture(stage, "MODERN", 400, false)), "Modern comes back different");
         });
     }
 

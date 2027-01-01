@@ -21,13 +21,10 @@ and are part of this branch too. Add entries under the matching area heading; se
   approach, and the yellow spheres are rubber with a spring moulded into
   them. The round Chaos Emerald and wider Super Emerald each have their own cut.
   **Original** is still the default. All five play the same.
-- **3D (H)** and **Modern** are quicker on phones in Sonic 2's special stage and
-  in Blue Spheres. If a phone still can't keep up, the scene loses a little
-  sharpness, and on the slowest ones it shows 30 pictures a second. The
-  counters stay sharp, and a phone that keeps up always shows everything.
-- Jumps, pick-ups and hits in Sonic 2's **3D** and **Modern** special stage now
-  show at the same moment as in **Original**. They used to be two or three
-  pictures late.
+- If a phone can't keep up with **3D (H)** or **Modern** in Sonic 2's special
+  stage or in Blue Spheres, the scene loses a little sharpness. The slowest
+  phones show 30 pictures a second. The counters stay sharp, and a phone that
+  keeps up always shows everything.
 - The **performance panel** (press P) now covers special stages in all three
   games. It names the display, shows the size it's drawn at and times the
   graphics chip.
@@ -37,8 +34,10 @@ and are part of this branch too. Add entries under the matching area heading; se
   **3D (H)** is sharp. **Modern** gives the whole stage a new look, with a
   shiny glass track, glowing lamps and solid rings and bombs. All of them can
   use the full speed of a 120 or 144 Hz screen. It plays exactly the same whichever you
-  choose. **Original** is still the default, and now fills the whole screen in
-  widescreen. Thanks to moomeow96 for asking!
+  choose, and jumps and pick-ups show at the same moment as in **Original**.
+  The stage carries on while a new display gets ready. **Original** is still
+  the default, and now fills the whole screen in widescreen. Thanks to
+  moomeow96 for asking!
 - **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.
   Linux now tries OpenGL ES 3.0 if it can’t open an OpenGL 3.3 core window.
   Thanks to MILES for asking about the Anbernic RG40XX H. We haven’t tested

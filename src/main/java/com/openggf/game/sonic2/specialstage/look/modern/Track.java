@@ -5,6 +5,7 @@ import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.modern.Copies;
 import com.openggf.game.specialstage.look.modern.Floats;
 
+import java.io.IOException;
 import java.util.List;
 
 import static com.openggf.game.sonic2.specialstage.look.modern.Scene.AHEAD;
@@ -26,32 +27,26 @@ final class Track implements AutoCloseable {
 
     private final Scene scene;
     private final Brush pipe, rail, metal, lamp;
-    private LookKit.Mesh pipeMesh;
-    private int row;
-    private Copies hoops, rails, brackets, arches, lamps;
+    private final LookKit.Mesh pipeMesh;
+    private final int row;
+    private final Copies hoops, rails, brackets, arches, lamps;
     private final Floats list = new Floats(), fittings = new Floats();
 
-    Track(Scene scene) {
+    Track(Scene scene) throws IOException {
         this.scene = scene;
         pipe = scene.brush("pipe", "pipe");
         rail = scene.brush("rail", "rail");
         metal = scene.brush("metal", "metal");
         lamp = scene.brush("lamp", "lamp");
-        scene.making.add(() -> {
-            float[] shape = Shapes.pipe(BEHIND, AHEAD, PER_PICTURE);
-            row = shape.length / 4 / ((BEHIND + AHEAD) * PER_PICTURE);
-            pipeMesh = new LookKit.Mesh(4).vertices(shape);
-        });
+        float[] shape = Shapes.pipe(BEHIND, AHEAD, PER_PICTURE);
+        row = shape.length / 4 / ((BEHIND + AHEAD) * PER_PICTURE);
+        pipeMesh = new LookKit.Mesh(4).vertices(shape);
         // Each has room for about twice as many as the seven stages ever show at once.
-        scene.making.add(() -> {
-            hoops = new Copies(new int[] {3}, Shapes.hoop(), new int[] {2}, 16);
-            rails = new Copies(new int[] {3, 2}, Shapes.rail(12, 16), new int[] {3}, 40);
-        });
-        scene.making.add(() -> {
-            brackets = new Copies(new int[] {3, 3}, Shapes.bracket(), new int[] {2}, 48);
-            arches = new Copies(new int[] {3, 3}, Shapes.arch(36, 6), new int[] {2}, 24);
-            lamps = new Copies(new int[] {2}, Shapes.disc(32), new int[] {4}, 160);
-        });
+        hoops = new Copies(new int[] {3}, Shapes.hoop(), new int[] {2}, 16);
+        rails = new Copies(new int[] {3, 2}, Shapes.rail(12, 16), new int[] {3}, 40);
+        brackets = new Copies(new int[] {3, 3}, Shapes.bracket(), new int[] {2}, 48);
+        arches = new Copies(new int[] {3, 3}, Shapes.arch(36, 6), new int[] {2}, 24);
+        lamps = new Copies(new int[] {2}, Shapes.disc(32), new int[] {4}, 160);
         scene.rehearse(true, pipe, () -> {
             pipe.program.set("uHoops", 0);
             pipeMesh.draw(GL_TRIANGLE_STRIP, 0, 4);

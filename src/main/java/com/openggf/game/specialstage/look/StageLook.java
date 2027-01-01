@@ -1,7 +1,6 @@
 package com.openggf.game.specialstage.look;
 
 import java.io.IOException;
-import java.util.Queue;
 
 /**
  * One way of drawing a special stage from pictures of type {@code F}.
@@ -19,16 +18,17 @@ import java.util.Queue;
  */
 public interface StageLook<F extends LookFrame> {
     /**
-     * Adds what creates the shaders, meshes and textures. Every step runs once, in this order, before the first picture,
-     * and may add more to the end. When a player changes the display in the middle of a stage they are spread over many
-     * pictures, and the game must not stop for any of them: a step makes one small shader program, or a part of a large
-     * one ({@link LookKit.Program#inSteps}), or takes no longer than that.
+     * Create the shaders, meshes and textures. When a player changes the display in the middle of a stage, a thread of
+     * its own does this while the display before goes on. So this may read nothing that the game changes, and it must
+     * leave no framebuffer behind, for that would work only on the thread that made it.
      */
-    void open(LookArt art, Queue<Step> steps);
+    void open(LookArt art) throws IOException;
 
-    interface Step {
-        void run() throws IOException;
-    }
+    /**
+     * Draw with everything once where nobody sees it, and leave no framebuffer behind. A driver may finish a program only
+     * when it first draws, so the thread that has opened a look on the side does this next.
+     */
+    default void rehearse() { }
 
     /**
      * Draw one picture covering the whole target. On entry the target's framebuffer and viewport
@@ -37,6 +37,6 @@ public interface StageLook<F extends LookFrame> {
      */
     void draw(F frame, LookTarget target);
 
-    /** Delete everything that the steps and {@link #draw} created. Every step has run by then. */
+    /** Delete everything that the other three created. */
     void close();
 }

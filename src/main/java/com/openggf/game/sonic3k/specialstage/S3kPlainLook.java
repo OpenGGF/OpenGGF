@@ -5,7 +5,7 @@ import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.game.specialstage.look.StageLook;
 
-import java.util.Queue;
+import java.io.IOException;
 
 import static com.openggf.game.sonic3k.specialstage.S3kSpecialStageBall.*;
 import static com.openggf.platform.gl.GL.*;
@@ -18,16 +18,14 @@ final class S3kPlainLook implements StageLook<S3kLookFrame> {
     private LookKit.Canvas dots;
     private int stars;
 
-    @Override public void open(LookArt art, Queue<Step> steps) {
-        steps.addAll(LookKit.Program.inSteps("common/fullscreen.vert", "spheres/ball.frag", made -> ball = made));
-        steps.add(() -> sky = new LookKit.Program("common/fullscreen.vert", "spheres/stars.frag"));
-        steps.add(() -> layer = new LookKit.Program("common/fullscreen.vert", "plain/layer.frag"));
-        steps.add(() -> sprites = new LookKit.Sprites(false));
-        steps.add(() -> {
-            screen = new LookKit.Screen();
-            dots = new LookKit.Canvas(false);
-            stars = LookKit.entries(art.sky());
-        });
+    @Override public void open(LookArt art) throws IOException {
+        ball = new LookKit.Program("common/fullscreen.vert", "spheres/ball.frag");
+        sky = new LookKit.Program("common/fullscreen.vert", "spheres/stars.frag");
+        layer = new LookKit.Program("common/fullscreen.vert", "plain/layer.frag");
+        sprites = new LookKit.Sprites(false);
+        screen = new LookKit.Screen();
+        dots = new LookKit.Canvas(false);
+        stars = LookKit.entries(art.sky());
     }
 
     @Override public void draw(S3kLookFrame frame, LookTarget target) {

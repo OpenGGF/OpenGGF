@@ -11,10 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Consumer;
 
 import static com.openggf.platform.gl.GL.*;
 
@@ -51,29 +49,18 @@ public final class LookKit {
 
         /** Paths are below {@code special-stage-looks/}, such as {@code "plain/pipe.vert"}. Both shaders see the given names as defined. */
         public Program(String vertex, String fragment, String... defined) throws IOException {
-            this(vertex + " + " + fragment, compile(vertex, GL_VERTEX_SHADER, defined), compile(fragment, GL_FRAGMENT_SHADER, defined));
-        }
-
-        private Program(String name, int vertex, int fragment) throws IOException {
+            int vertexShader = compile(vertex, GL_VERTEX_SHADER, defined), fragmentShader = compile(fragment, GL_FRAGMENT_SHADER, defined);
             id = glCreateProgram();
-            glAttachShader(id, vertex);
-            glAttachShader(id, fragment);
+            glAttachShader(id, vertexShader);
+            glAttachShader(id, fragmentShader);
             glLinkProgram(id);
-            glDeleteShader(vertex);
-            glDeleteShader(fragment);
+            glDeleteShader(vertexShader);
+            glDeleteShader(fragmentShader);
             if (glGetProgrami(id, GL_LINK_STATUS) == 0) {
                 String log = glGetProgramInfoLog(id);
                 glDeleteProgram(id);
-                throw new IOException(name + ": " + log);
+                throw new IOException(vertex + " + " + fragment + ": " + log);
             }
-        }
-
-        /** The same a third at a time, for programs that take long to make: one shader, the other, then the two together. */
-        public static List<StageLook.Step> inSteps(String vertex, String fragment, Consumer<Program> then, String... defined) {
-            int[] shaders = new int[2];
-            return List.of(() -> shaders[0] = compile(vertex, GL_VERTEX_SHADER, defined),
-                    () -> shaders[1] = compile(fragment, GL_FRAGMENT_SHADER, defined),
-                    () -> then.accept(new Program(vertex + " + " + fragment, shaders[0], shaders[1])));
         }
 
         private static int compile(String path, int type, String... defined) throws IOException {
@@ -185,9 +172,10 @@ public final class LookKit {
      * set that steps once per instance and takes the locations after them.
      */
     public static final class Mesh implements AutoCloseable {
-        private final int array = glGenVertexArrays();
+        private final int[] sizes, instanceSizes;
         private final int stride, instanceStride;
         private final int vertexBuffer, instanceBuffer;
+        private final Inputs inputs = new Inputs();
         private FloatBuffer scratch = floats(4096);
         private int vertices, instances;
 
@@ -196,26 +184,16 @@ public final class LookKit {
         }
 
         public Mesh(int[] sizes, int[] instanceSizes) {
-            glBindVertexArray(array);
+            this.sizes = sizes;
+            this.instanceSizes = instanceSizes;
             stride = Arrays.stream(sizes).sum();
             instanceStride = Arrays.stream(instanceSizes).sum();
-            vertexBuffer = attributes(sizes, stride, 0, 0);
-            instanceBuffer = attributes(instanceSizes, instanceStride, sizes.length, 1);
-            glBindVertexArray(0);
+            vertexBuffer = stride == 0 ? 0 : glGenBuffers();
+            instanceBuffer = instanceStride == 0 ? 0 : glGenBuffers();
         }
 
-        private static int attributes(int[] sizes, int stride, int first, int divisor) {
-            if (sizes.length == 0) return 0;
-            int buffer = glGenBuffers();
-            glBindBuffer(GL_ARRAY_BUFFER, buffer);
-            int offset = 0;
-            for (int i = 0; i < sizes.length; i++) {
-                glEnableVertexAttribArray(first + i);
-                glVertexAttribPointer(first + i, sizes[i], GL_FLOAT, false, stride * 4, offset * 4L);
-                if (divisor != 0) glVertexAttribDivisor(first + i, divisor);
-                offset += sizes[i];
-            }
-            return buffer;
+        private void bind() {
+            if (inputs.use()) inputs.from(vertexBuffer, sizes, 0, 0).from(instanceBuffer, instanceSizes, sizes.length, 1);
         }
 
         /** For geometry that stays the same. */
@@ -259,7 +237,7 @@ public final class LookKit {
 
         public void draw(int mode, int first, int count) {
             if (count <= 0) return;
-            glBindVertexArray(array);
+            bind();
             glDrawArrays(mode, first, count);
         }
 
@@ -270,14 +248,53 @@ public final class LookKit {
 
         public void drawInstances(int mode, int verticesEach) {
             if (instances == 0) return;
-            glBindVertexArray(array);
+            bind();
             glDrawArraysInstanced(mode, 0, verticesEach, instances);
         }
 
         @Override public void close() {
-            glDeleteVertexArrays(array);
+            inputs.close();
             if (vertexBuffer != 0) glDeleteBuffers(vertexBuffer);
             if (instanceBuffer != 0) glDeleteBuffers(instanceBuffer);
+        }
+    }
+
+    /**
+     * A vertex array: where a shader's inputs come from. It works only in the context that made it, and so for one
+     * thread. Another thread that draws gets a new one, and the old one goes with its context.
+     */
+    public static final class Inputs implements AutoCloseable {
+        private Thread maker;
+        private int array;
+
+        /** Makes it current. Returns whether it is a new one that knows no inputs yet. */
+        public boolean use() {
+            boolean fresh = maker != Thread.currentThread();
+            if (fresh) {
+                maker = Thread.currentThread();
+                array = glGenVertexArrays();
+            }
+            glBindVertexArray(array);
+            return fresh;
+        }
+
+        /** The buffer has {@code sizes} floats for each of the inputs from number {@code first} on. */
+        public Inputs from(int buffer, int[] sizes, int first, int divisor) {
+            if (sizes.length == 0) return this;
+            glBindBuffer(GL_ARRAY_BUFFER, buffer);
+            int stride = Arrays.stream(sizes).sum() * 4;
+            long offset = 0;
+            for (int i = 0; i < sizes.length; i++) {
+                glEnableVertexAttribArray(first + i);
+                glVertexAttribPointer(first + i, sizes[i], GL_FLOAT, false, stride, offset);
+                if (divisor != 0) glVertexAttribDivisor(first + i, divisor);
+                offset += sizes[i] * 4L;
+            }
+            return this;
+        }
+
+        @Override public void close() {
+            if (maker == Thread.currentThread()) glDeleteVertexArrays(array);
         }
     }
 
@@ -383,15 +400,15 @@ public final class LookKit {
 
     /** Covers the current viewport with one shader. Pair with {@code common/fullscreen.vert}. */
     public static final class Screen implements AutoCloseable {
-        private final int array = glGenVertexArrays();
+        private final Inputs none = new Inputs();
 
         public void draw() {
-            glBindVertexArray(array);
+            none.use();
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
         }
 
         @Override public void close() {
-            glDeleteVertexArrays(array);
+            none.close();
         }
     }
 

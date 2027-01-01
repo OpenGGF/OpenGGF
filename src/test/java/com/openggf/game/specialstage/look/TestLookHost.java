@@ -5,10 +5,14 @@ import com.openggf.graphics.GraphicsManager;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.List;
-import java.util.Queue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 import static com.openggf.platform.gl.GL.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -110,6 +114,91 @@ class TestLookHost {
         });
     }
 
+    /** In a stage another thread opens it, and until then the one before goes on. Behind the white screen nobody can tell. */
+    @Test
+    void theGameGoesOnWhileTheNextDisplayOpens() throws Exception {
+        on(0, (phone, unused) -> {
+            Slow three = new Slow(64), modern = new Slow(128);
+            Host host = new Host(() -> three, () -> modern, null);
+            host.choice = "3D_HIGH";
+            three.mayOpen.countDown();
+            assertTrue(host.draw(host.graphics, false, 400));
+            assertSame(Thread.currentThread(), three.openedOn, "opened behind the white screen");
+            assertNull(three.rehearsedOn);
+            assertEquals(64, seen(host));
+            host.choice = "MODERN";
+            for (int i = 0; i < 20; i++) assertEquals(64, seen(host), "the display before");
+            modern.mayOpen.countDown();
+            for (long began = System.nanoTime(); seen(host) != 128;) assertTrue(System.nanoTime() - began < 20_000_000_000L, "it never appears");
+            assertNotSame(Thread.currentThread(), modern.openedOn, "opened in the middle of a stage");
+            assertSame(modern.openedOn, modern.rehearsedOn);
+            assertEquals(2, modern.drawn, "one picture that nobody saw, and this one");
+            host.close(host.graphics);
+            assertTrue(three.closed && modern.closed);
+        });
+    }
+
+    @Test
+    void aStageThatEndsWhileADisplayOpensWaitsForIt() throws Exception {
+        on(0, (phone, unused) -> {
+            Slow three = new Slow(64);
+            Host host = new Host(() -> three, () -> three, null);
+            assertFalse(host.draw(host.graphics, true, 400), "the original");
+            new Thread(() -> {
+                LockSupport.parkNanos(50_000_000);
+                three.mayOpen.countDown();
+            }).start();
+            host.close(host.graphics);
+            assertTrue(three.closed);
+            assertEquals(0, three.drawn);
+        });
+    }
+
+    private static int seen(Host host) {
+        glViewport(0, 0, WIDTH, HEIGHT);
+        assertTrue(host.draw(host.graphics, true, 400));
+        host.graphics.flushWithCamera((short) 0, (short) 0, (short) 400, (short) 224);
+        return glReadPixelRed(0, 0);
+    }
+
+    /** Opens when it may, and then fills the screen with one shade. */
+    private static final class Slow implements StageLook<LookFrame> {
+        final CountDownLatch mayOpen = new CountDownLatch(1);
+        final int shade;
+        Thread openedOn, rehearsedOn;
+        int drawn;
+        boolean closed;
+
+        Slow(int shade) {
+            this.shade = shade;
+        }
+
+        @Override public void open(LookArt art) throws IOException {
+            try {
+                assertTrue(mayOpen.await(20, TimeUnit.SECONDS), "never opened");
+            } catch (InterruptedException e) {
+                throw new IOException(e);
+            }
+            openedOn = Thread.currentThread();
+        }
+
+        @Override public void rehearse() {
+            rehearsedOn = Thread.currentThread();
+        }
+
+        @Override public void draw(LookFrame frame, LookTarget target) {
+            drawn++;
+            LookKit.begin(target);
+            glClearColor(shade / 255f, 0, 0, 1);
+            glClear(GL_COLOR_BUFFER_BIT);
+        }
+
+        @Override public void close() {
+            assertNotNull(openedOn, "closed before it was open");
+            closed = true;
+        }
+    }
+
     /** From now on there is a new picture every so many turns of the screen, always with as many lines. */
     private static void keepsUp(Phone phone, Host host, int turns) {
         int drawn = phone.drawn, waits = phone.waits;
@@ -184,7 +273,7 @@ class TestLookHost {
 
         StageLook<LookFrame> look() {
             return new StageLook<>() {
-                @Override public void open(LookArt art, Queue<Step> steps) { }
+                @Override public void open(LookArt art) { }
 
                 @Override public void draw(LookFrame frame, LookTarget target) {
                     drawn++;
@@ -218,8 +307,13 @@ class TestLookHost {
         String choice = "MODERN";
 
         Host(Phone phone) {
-            super(1, 224, phone::look, phone::look);
-            setClock(phone);
+            this(phone::look, phone::look, phone);
+        }
+
+        /** @param clock null for real time */
+        Host(Supplier<StageLook<LookFrame>> plain, Supplier<StageLook<LookFrame>> modern, LongSupplier clock) {
+            super(1, 224, plain, modern);
+            setClock(clock);
             graphics.setHeadlessMode(false);
             graphics.setGlInitialized(true);
         }

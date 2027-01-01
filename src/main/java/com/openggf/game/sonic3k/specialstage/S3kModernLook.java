@@ -14,8 +14,8 @@ import com.openggf.game.specialstage.look.modern.Jewels;
 import com.openggf.game.specialstage.look.modern.ModernScene;
 import com.openggf.game.specialstage.look.modern.Sparks;
 
+import java.io.IOException;
 import java.util.List;
-import java.util.Queue;
 
 import static com.openggf.game.sonic3k.specialstage.S3kSpecialStageBall.*;
 import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.*;
@@ -44,28 +44,32 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
     private Copies discs, rings, glints;
     private LookKit.Mesh emerald, brilliant;
 
-    @Override public void open(LookArt art, Queue<Step> steps) {
-        scene = new ModernScene(steps);
-        steps.addAll(List.of(() -> sky = new S3kNight(art.sky()), this::openScene, () -> actors = new Actors(scene),
-                () -> signs = new S3kSigns(scene), () -> steps.addAll(scene.rehearsing)));
+    @Override public void open(LookArt art) throws IOException {
+        scene = new ModernScene();
+        sky = new S3kNight(art.sky());
+        openScene();
+        actors = new Actors(scene);
+        signs = new S3kSigns(scene);
     }
 
-    private void openScene() {
+    @Override public void rehearse() {
+        scene.rehearse();
+    }
+
+    private void openScene() throws IOException {
         glow = new Glow(scene);
-        scene.program("common/fullscreen.vert", "spheres/globe.frag", made -> floor = made);
-        scene.program("spheres/disc.vert", "spheres/night.frag", made -> night = made);
-        scene.program("spheres/bead.vert", "spheres/bead.frag", made -> sphere = made);
-        scene.program("spheres/bead.vert", "spheres/shade.frag", made -> shade = made);
-        scene.program("modern/ring.vert", "spheres/ring.frag", made -> ring = made);
-        scene.program("modern/gem.vert", "spheres/gem.frag", made -> gem = made);
-        scene.program("modern/glint.vert", "modern/glint.frag", made -> glint = made);
-        scene.making.add(() -> {
-            discs = new Copies(new int[0], new float[0], new int[] {4, 4}, 160);
-            glints = new Copies(new int[0], new float[0], new int[] {4, 4, 4, 1}, 48);
-        });
-        scene.making.add(() -> rings = Jewels.rings(80));
-        scene.making.add(() -> emerald = Jewels.roundCut());
-        scene.making.add(() -> brilliant = Jewels.brilliant());
+        floor = new LookKit.Program("common/fullscreen.vert", "spheres/globe.frag");
+        night = new LookKit.Program("spheres/disc.vert", "spheres/night.frag");
+        sphere = new LookKit.Program("spheres/bead.vert", "spheres/bead.frag");
+        shade = new LookKit.Program("spheres/bead.vert", "spheres/shade.frag");
+        ring = new LookKit.Program("modern/ring.vert", "spheres/ring.frag");
+        gem = new LookKit.Program("modern/gem.vert", "spheres/gem.frag");
+        glint = new LookKit.Program("modern/glint.vert", "modern/glint.frag");
+        discs = new Copies(new int[0], new float[0], new int[] {4, 4}, 160);
+        glints = new Copies(new int[0], new float[0], new int[] {4, 4, 4, 1}, 48);
+        rings = Jewels.rings(80);
+        emerald = Jewels.roundCut();
+        brilliant = Jewels.brilliant();
         scene.rehearse(true, () -> { floor.use(); scene.screen.draw(); });
         scene.rehearse(false, () -> {
             for (var program : List.of(night, shade, sphere)) {

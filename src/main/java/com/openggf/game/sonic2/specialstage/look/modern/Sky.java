@@ -5,6 +5,8 @@ import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.specialstage.look.LookArt;
 import com.openggf.game.specialstage.look.LookKit;
 
+import java.io.IOException;
+
 import static com.openggf.platform.gl.GL.*;
 
 /**
@@ -29,21 +31,18 @@ final class Sky implements AutoCloseable {
 
     private final Scene scene;
     private final Brush sky;
-    private Textures.Ramp lines;
-    private final int ramp = glGenTextures(), noise = glGenTextures();
+    private final Textures.Ramp lines;
+    private final int ramp = glGenTextures(), noise = Textures.noise();
     private final LookKit.Canvas beyond = new LookKit.Canvas(false);
     private double lean;
 
-    Sky(Scene scene, LookArt art) {
+    Sky(Scene scene, LookArt art) throws IOException {
         this.scene = scene;
         sky = scene.brush("sky", "sky");
-        Textures.noise(noise, scene.making);
-        scene.making.add(() -> {
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, ramp);
-            LookKit.filter(GL_LINEAR, GL_CLAMP_TO_EDGE);
-            lines = new Textures.Ramp(art.sky());
-        });
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, ramp);
+        LookKit.filter(GL_LINEAR, GL_CLAMP_TO_EDGE);
+        lines = new Textures.Ramp(art.sky());
         scene.rehearse(true, sky, scene.screen::draw);
     }
 
