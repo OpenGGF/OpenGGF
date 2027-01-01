@@ -250,6 +250,7 @@ public final class TouchControls implements GamepadStateSource {
 
     private static final class Contact {
         int buttons;
+        boolean carriedA;
     }
 
     private static final long IDLE_NANOS = 3_000_000_000L;
@@ -295,9 +296,10 @@ public final class TouchControls implements GamepadStateSource {
     /** A mode change can reuse the same layout, e.g. the title fade and title card. */
     public void context(TouchControlContext next, boolean modeChanged) {
         boolean changed = modeChanged || context != next;
-        if (changed && next.carriesA() && (context.titleControls() || context.carriesA())) {
+        if (changed && next.carriesAFrom(context)) {
             // Keep only live A fingers. Never replay a tap, Start or a direction in the new menu.
             contacts.values().removeIf(contact -> contact.buttons != JUMP);
+            for (Contact contact : contacts.values()) contact.carriedA = true;
             held = contacts.isEmpty() ? 0 : JUMP;
             latched = 0;
             secondaryPressed = false;
@@ -348,6 +350,12 @@ public final class TouchControls implements GamepadStateSource {
                     padPointer = pointer;
                     anchorX = x;
                     anchorY = y;
+                } else if (context == TouchControlContext.DEBUG_GAMEPLAY && padPointer == null
+                        && layout.pad().contains(x, y, layout.hitPadding())) {
+                    // A fixed pad uses its centre for both the initial tap and subsequent drags.
+                    padPointer = pointer;
+                    anchorX = layout.pad().x();
+                    anchorY = layout.pad().y();
                 }
                 Contact contact = new Contact();
                 contacts.put(pointer, contact);
@@ -355,17 +363,12 @@ public final class TouchControls implements GamepadStateSource {
             }
             case MOVE -> {
                 Contact contact = contacts.get(pointer);
-                if (contact == null || context == TouchControlContext.DEBUG_ENTRY) return false;
-                // A can move between title and select. Keep its original finger until lift.
+                // A carried finger can be over a different button after a layout change.
+                if (contact == null || contact.carriedA) return false;
                 if (context == TouchControlContext.DEBUG_SELECT && contact.buttons == JUMP) return false;
-                if (context == TouchControlContext.DEBUG_GAMEPLAY) {
-                    // Keep each button until lift. Only a pad finger can steer, even past the rim.
-                    if ((contact.buttons & ~DIRECTIONS) != 0) return false;
-                    var pad = layout.pad();
-                    contact.buttons = direction(x - pad.x(), y - pad.y(), pad.radius());
-                } else {
-                    contact.buttons = buttons(pointer, layout, x, y, floating);
-                }
+                if (context == TouchControlContext.DEBUG_GAMEPLAY
+                        && !java.util.Objects.equals(padPointer, pointer)) return false;
+                contact.buttons = buttons(pointer, layout, x, y, floating);
             }
             case UP -> {
                 contacts.remove(pointer);
@@ -401,7 +404,7 @@ public final class TouchControls implements GamepadStateSource {
             if (button != 0) return button;
         }
         if (layout.rewind().contains(x, y, layout.hitPadding())) return REWIND;
-        return context.pad && !floating && layout.pad().contains(x, y, layout.hitPadding())
+        return context.pad && !floating && padPointer == null && layout.pad().contains(x, y, layout.hitPadding())
                 ? direction(x - layout.pad().x(), y - layout.pad().y(), layout.pad().radius()) : 0;
     }
 
@@ -529,7 +532,7 @@ public final class TouchControls implements GamepadStateSource {
     public Appearance appearance(Layout layout) {
         Disc pad = layout.pad();
         Disc thumb = null;
-        if (padPointer != null) {
+        if (padPointer != null && context.floating()) {
             pad = layout.floatingPad(anchorX, anchorY);
             // The drawn plate can be clamped against the safe edge. Travel still
             // starts at the actual touch, just as it does for direction().

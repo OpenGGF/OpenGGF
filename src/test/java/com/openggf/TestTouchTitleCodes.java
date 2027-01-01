@@ -10,6 +10,7 @@ import com.openggf.game.GameServices;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.sonic1.titlescreen.Sonic1TitleScreenManager;
+import com.openggf.game.sonic2.levelselect.Sonic2LevelSelect;
 import com.openggf.game.sonic3k.Sonic3kCheatFlags;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdTestMedia;
@@ -144,9 +145,10 @@ class TestTouchTitleCodes {
         }
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
     @RequiresRom(SonicGame.SONIC_2)
-    void levelSelectOffersAAfterTheDebugSoundSequence() throws Exception {
+    void levelSelectOffersAAfterTheDebugSoundSequence(boolean carryThroughSoundTest) throws Exception {
         TestEnvironment.resetAll();
         try (var session = new GameplayCaptureSession(settings)) {
             session.startAtTitle();
@@ -159,11 +161,28 @@ class TestTouchTitleCodes {
             await(SOUND_TEST);
             tap("RCRRRRRRRRCC"); // 01, 09, 09
             tap("LLLLLLLCLCCRCRRC"); // 02, 01, 01, 02, 04
-            tap("D");
-            awaitMode(GameMode.LEVEL_SELECT);
-            assertNotNull(layout.scene(), "A and Start must be separate");
-            finger(2, DOWN, layout.jump(), 0, 0);
-            tap("S");
+            if (carryThroughSoundTest) {
+                var sound = (Sonic2LevelSelect) loop.getLevelSelectProvider();
+                finger(2, DOWN, layout.jump(), 0, 0);
+                int value = sound.getSoundTestValue();
+                tap("D");
+                await(DEBUG_SELECT);
+                assertTrue(controls.appearance(layout).jump(), "A stays held without confirming the level");
+                tap("U");
+                await(SOUND_TEST);
+                finger(2, MOVE, layout.scene().b(), 0, 0);
+                assertTrue(controls.appearance(layout).jump());
+                assertFalse(controls.appearance(layout).b());
+                assertEquals(value, sound.getSoundTestValue(), "held A must not advance the number again");
+                tap("D");
+                await(DEBUG_SELECT);
+                assertTrue(controls.appearance(layout).jump());
+                tap("S");
+            } else {
+                tap("D");
+                await(DEBUG_SELECT);
+                finger(2, DOWN, layout.jump(), 0, 0); // A alone confirms the highlighted level.
+            }
             awaitMode(GameMode.LEVEL);
             assertTrue(LevelDebugPlacement.of(GameServices.gameState()).capture().cheatEnabled());
         }
