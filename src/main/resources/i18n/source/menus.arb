@@ -1,5 +1,13 @@
 {
   "@@locale": "en",
+  "desktop.display.unavailable": "OpenGGF could not connect to X11 or Wayland. Start a desktop session and try again.",
+  "@desktop.display.unavailable": {
+    "description": "Linux startup error when GLFW cannot find a display server. Keep X11 and Wayland as names."
+  },
+  "desktop.display.stencil": "OpenGGF needs an 8-bit stencil buffer to draw sprites. Try another graphics driver or display mode.",
+  "@desktop.display.stencil": {
+    "description": "The game window lacks the stencil buffer required to draw overlapping sprites correctly."
+  },
   "menu.isolated.mods": "Mods",
   "@menu.isolated.mods": {
     "description": "Isolated mod library and player menu. Keep the label short for the 320-pixel display."

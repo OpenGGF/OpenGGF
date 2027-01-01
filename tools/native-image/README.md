@@ -4,7 +4,7 @@
 **GraalVM Community 25.4.4.1.1+1.1**, Python 3.12+ and the platform C toolchain.
 The builder checks the Community release identity and its actual runtime-loading
 option; unsupported toolchains fail instead of producing a closed-world image.
-Windows x64, Linux x64 and macOS ARM64 archives and SHA-256 digests are pinned in
+Windows x64, Linux x64, Linux ARM64 and macOS ARM64 archives and SHA-256 digests are pinned in
 `toolchain.py`, from the [official Community release](https://github.com/graalvm/graalvm-ce-builds/releases/tag/graal-25.4.4.1.1).
 Use `-Dnative.python=python` on Windows if `python3` is unavailable.
 
