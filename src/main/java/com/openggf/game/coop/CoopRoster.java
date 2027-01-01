@@ -1,5 +1,9 @@
 package com.openggf.game.coop;
 
+import com.openggf.control.CoopInputFrame;
+import com.openggf.control.CoopLocalInput;
+import com.openggf.control.InputHandler;
+import com.openggf.control.LogicalInputSnapshot;
 import com.openggf.control.PlayerInputState;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameplayLaunchTeam;
@@ -9,6 +13,7 @@ import com.openggf.game.timing.VIntRunCounter;
 import com.openggf.level.LevelManager;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.sprites.managers.SpriteManager;
@@ -21,7 +26,7 @@ import java.util.List;
 import java.util.Objects;
 
 /** World-owned human seats. Neither the camera nor a device change can reorder them. */
-public final class CoopRoster {
+public final class CoopRoster implements CoopLocalInput.Party {
     public record Seat(int slot, String bodyCode, CharacterKey character) { }
     public record Controls(long tick, CoopInputFrame previous, CoopInputFrame held) { }
 
@@ -32,7 +37,7 @@ public final class CoopRoster {
     private Controls controls;
     private int departed;
 
-    public boolean vacant(int seat) { return (departed & (1 << seat)) != 0; }
+    @Override public boolean vacant(int seat) { return (departed & (1 << seat)) != 0; }
     public int activeCount() { return seats.size() - Integer.bitCount(departed); }
     public int pilot() { return Integer.numberOfTrailingZeros(~departed); }
     int departed() { return departed; }
@@ -68,6 +73,19 @@ public final class CoopRoster {
         camera = new CoopCamera(this, rule);
         returns = new CoopReturns(this);
         resetControls();
+    }
+
+    public static void bindInput(InputHandler input, GameplayModeContext gameplay) {
+        CoopLocalInput.bind(input, gameplay == null ? null : from(gameplay.getWorldSession()));
+    }
+
+    @Override public int seatCount() { return seats.size(); }
+    @Override public CoopInputFrame restoredInput() { return controls.held(); }
+    @Override public CoopPause createMenu(java.util.function.LongSupplier pass) {
+        return new CoopPause(this, pass);
+    }
+    @Override public LogicalInputSnapshot project(CoopInputFrame row, CoopInputFrame previous) {
+        return LogicalInputSnapshot.ofPlayers(bodyInput(pilot(), row, previous), secondaryInput(row, previous));
     }
 
     public static CoopRoster from(WorldSession world) {

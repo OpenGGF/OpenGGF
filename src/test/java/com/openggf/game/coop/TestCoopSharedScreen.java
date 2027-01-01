@@ -1,5 +1,6 @@
 package com.openggf.game.coop;
 
+import com.openggf.control.CoopInputFrame;
 import com.openggf.control.CoopLocalInput;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameServices;

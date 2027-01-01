@@ -43,7 +43,7 @@ final class GameLoopWorldPolicyPresentation {
             canvas.text(label, x, canvas.height() - 43, 0xffffdf60);
         }
         var pause = com.openggf.control.CoopLocalInput.pause(loop.getInputHandler());
-        if (pause != null) pause.draw(canvas);
+        if (pause instanceof com.openggf.game.coop.CoopPause menu) menu.draw(canvas);
         graphics.flushScreenSpace();
     }
 

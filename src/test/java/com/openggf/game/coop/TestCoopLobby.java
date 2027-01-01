@@ -1,5 +1,6 @@
 package com.openggf.game.coop;
 
+import com.openggf.control.CoopInputFrame;
 import com.openggf.InputBindingFactory;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
@@ -197,7 +198,7 @@ class TestCoopLobby {
         var roster = new CoopRoster(lobby.result().team(), CoopSession.CameraRule.PACE);
         CoopLocalInput.bind(input, roster);
         CoopLocalInput.assign(input, lobby.devices());
-        var menu = CoopLocalInput.pause(input);
+        var menu = assertInstanceOf(CoopPause.class, CoopLocalInput.pause(input));
         play(-1, -1);
         play(-1, GLFW_GAMEPAD_BUTTON_START);
         assertTrue(menu.paused());
@@ -239,7 +240,7 @@ class TestCoopLobby {
         var roster = new CoopRoster(lobby.result().team(), CoopSession.CameraRule.PACE);
         CoopLocalInput.bind(input, roster);
         CoopLocalInput.assign(input, lobby.devices());
-        var menu = CoopLocalInput.pause(input);
+        var menu = assertInstanceOf(CoopPause.class, CoopLocalInput.pause(input));
         play(-1, -1);
         assertTrue(CoopLocalInput.windowActive(input, false));
         assertFalse(menu.paused(), "The host requests a pause between passes");
@@ -293,7 +294,7 @@ class TestCoopLobby {
         var roster = new CoopRoster(lobby.result().team(), CoopSession.CameraRule.PACE);
         CoopLocalInput.bind(input, roster);
         CoopLocalInput.assign(input, lobby.devices());
-        var menu = CoopLocalInput.pause(input);
+        var menu = assertInstanceOf(CoopPause.class, CoopLocalInput.pause(input));
         var rows = java.util.stream.IntStream.range(0, 5)
                 .mapToObj(i -> new CoopInputFrame(4, 8, 0, 0)).toList();
         assertTrue(CoopLocalInput.assemble(i -> i == 2 ? java.util.OptionalInt.empty()

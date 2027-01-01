@@ -256,7 +256,7 @@ public final class CoopLobby {
             } else tag(font, mid - tagWidth(status) / 2, y + 18, status, colour);
             String device = owner >= 0 ? UiMessages.text("coop.pad") + " " + (owner + 1) : input.action(owner);
             centred(font, device, mid, y + 31, card - 66, TEXT);
-            if (owner < 0) centred(font, input.directions(owner), mid, y + 41, card - 66, MUTED);
+            if (owner < 0) centred(font, input.directions(owner, UiMessages.text("coop.arrows")), mid, y + 41, card - 66, MUTED);
         }
         String camera = followFirst ? UiMessages.text("coop.p1") : UiMessages.text("coop.pace");
         compact(font, "P1  " + UiMessages.text("coop.camera"), x + 2, 143, TEXT);

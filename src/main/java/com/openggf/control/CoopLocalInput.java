@@ -1,8 +1,5 @@
 package com.openggf.control;
 
-import com.openggf.game.coop.CoopInputFrame;
-import com.openggf.game.coop.CoopRoster;
-
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -14,8 +11,26 @@ import java.util.OptionalInt;
  * a seat, unplugging it leaves that seat neutral without moving any other pad.
  */
 public final class CoopLocalInput {
+    /** The game maps seat rows to its native ports and owns rewind and pause decisions. */
+    public interface Party {
+        int seatCount();
+        boolean vacant(int seat);
+        CoopInputFrame restoredInput();
+        LogicalInputSnapshot project(CoopInputFrame row, CoopInputFrame previous);
+        Menu createMenu(java.util.function.LongSupplier pass);
+    }
+
+    public interface Menu {
+        boolean paused();
+        boolean ending();
+        int missing();
+        void requestPause();
+        void queue(int missing, int seat, int edge);
+        void betweenPasses(boolean active);
+    }
+
     private static final int UNASSIGNED = Integer.MIN_VALUE;
-    private final CoopRoster roster;
+    private final Party roster;
     private final int[] owners;
     private final PlayerInputState[] pads;
     private CoopInputFrame injected;
@@ -30,13 +45,13 @@ public final class CoopLocalInput {
     private boolean assigned;
     private final CoopDevices buttons = new CoopDevices();
     private final java.util.Map<Integer, Integer> menuHeld = new java.util.HashMap<>();
-    private final com.openggf.game.coop.CoopPause pause;
+    private final Menu pause;
 
     public static boolean local(InputHandler handler) {
         return handler != null && handler.coop != null && handler.coop.assigned;
     }
 
-    public static com.openggf.game.coop.CoopPause pause(InputHandler handler) {
+    public static Menu pause(InputHandler handler) {
         return local(handler) ? handler.coop.pause : null;
     }
 
@@ -121,20 +136,16 @@ public final class CoopLocalInput {
         return id == CoopDevices.KEYS_ONE ? one : id == CoopDevices.KEYS_TWO ? two : PlayerInputState.neutral();
     }
 
-    private CoopLocalInput(CoopRoster roster) {
+    private CoopLocalInput(Party roster) {
         this.roster = roster;
-        pause = new com.openggf.game.coop.CoopPause(roster, () -> pass);
-        owners = new int[roster.seats().size()];
+        pause = roster.createMenu(() -> pass);
+        owners = new int[roster.seatCount()];
         Arrays.fill(owners, UNASSIGNED);
         pads = new PlayerInputState[owners.length];
         Arrays.fill(pads, PlayerInputState.neutral());
     }
 
-    public static void bindGameplay(InputHandler handler, com.openggf.game.session.GameplayModeContext gameplay) {
-        bind(handler, gameplay == null ? null : CoopRoster.from(gameplay.getWorldSession()));
-    }
-
-    public static void bind(InputHandler handler, CoopRoster roster) {
+    public static void bind(InputHandler handler, Party roster) {
         if (handler == null || (handler.coop == null ? null : handler.coop.roster) == roster) return;
         handler.discardOrderedGameplayInput();
         handler.coop = roster == null ? null : new CoopLocalInput(roster);
@@ -227,8 +238,7 @@ public final class CoopLocalInput {
 
     private LogicalInputSnapshot project(CoopInputFrame row) {
         var prior = resume == null ? current : resume;
-        return LogicalInputSnapshot.ofPlayers(roster.bodyInput(roster.pilot(), row, prior),
-                roster.secondaryInput(row, prior));
+        return roster.project(row, prior);
     }
 
     public static void prepare(InputHandler handler, int legacyJump, int legacyPause) {
@@ -271,7 +281,7 @@ public final class CoopLocalInput {
     private CoopInputFrame resume;
 
     void afterRewind() {
-        resume = roster.controls().held();
+        resume = roster.restoredInput();
         if (!assigned) return;
         // The next menu poll holds play for any restored seat without a unique device.
         for (int i = 0; i < owners.length; i++) {

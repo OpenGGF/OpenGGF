@@ -3,7 +3,7 @@ package com.openggf.sprites.managers;
 import com.openggf.control.InputActionMasks;
 import com.openggf.control.CoopLocalInput;
 import com.openggf.game.coop.CoopRoster;
-import com.openggf.game.coop.CoopInputFrame;
+import com.openggf.control.CoopInputFrame;
 import com.openggf.level.LevelMotionOwners;
 
 import static org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL;
