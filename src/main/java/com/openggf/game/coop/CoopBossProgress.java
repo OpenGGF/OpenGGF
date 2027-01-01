@@ -4,12 +4,19 @@ import com.openggf.game.GameStateManager;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 
-/** A boss revival requires a hit after the loss, or the end of that encounter. */
+/** Each seat needs fresh team progress since entering the fight or last returning. */
 record CoopBossProgress(int encounter, int hits) {
     static final CoopBossProgress OPEN = new CoopBossProgress(0, 0);
 
-    static CoopBossProgress atLoss(LevelManager level, GameStateManager game) {
+    static CoopBossProgress sample(LevelManager level, GameStateManager game) {
         return game.isBossFightActive() ? new CoopBossProgress(game.getCurrentBossId(), remaining(level)) : OPEN;
+    }
+
+    CoopBossProgress track(LevelManager level, GameStateManager game) {
+        if (!game.isBossFightActive()) return OPEN;
+        if (encounter == game.getCurrentBossId() && hits > 0) return this;
+        // The arena can lock before a hittable boss is present.
+        return sample(level, game);
     }
 
     boolean canReturn(LevelManager level, GameStateManager game) {

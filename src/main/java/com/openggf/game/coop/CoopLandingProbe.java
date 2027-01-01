@@ -30,6 +30,15 @@ final class CoopLandingProbe {
     Spot visible(Support point) { return check(point, true); }
 
     Spot check(Support point, boolean requireVisible) {
+        return check(point, requireVisible, false);
+    }
+
+    // When the runner is pushing against a wall, a stationary arrival on
+    // their exact footprint needs the full body clear but no launch runway.
+    // Retain the enlarged clearance for all live contacts and solid objects.
+    Spot standing(Support point) { return check(point, true, true); }
+
+    private Spot check(Support point, boolean requireVisible, boolean stationary) {
         int x = point.x(), feet = point.feet();
         int w = returning.getStandXRadius(), h = returning.getStandYRadius();
         int sx = x - camera.getX();
@@ -60,11 +69,13 @@ final class CoopLandingProbe {
         int margin = Math.clamp(Math.abs(runner.getXSpeed()) >> 7, 4, 20);
         int left = x - w - (runner.getXSpeed() <= 0 ? margin : 2);
         int right = x + w + (runner.getXSpeed() >= 0 ? margin : 2);
-        for (int at = left; at <= right; at += 4) {
+        int far = stationary ? x + w : right;
+        for (int at = stationary ? x - w : left; ; at = Math.min(at + 4, far)) {
             for (int row = y - h; row <= y + h - 4; row += 8) {
                 var inside = ObjectTerrainUtils.checkPlayerFloorDistWithFlipAwareAngle(at, row, side, secondary);
                 if (inside.distance() <= 0) return null;
             }
+            if (at == far) break;
         }
         var objects = level.getObjectManager();
         if (objects == null) return null;
@@ -91,6 +102,8 @@ final class CoopLandingProbe {
                 return null;
             }
         }
+        // In an arena the nearest proven floor can be across the entire room.
+        if (stationary || runner.currentGameState().isBossFightActive()) speed = 0;
         return new Spot(point, y, angle, speed);
     }
 }
