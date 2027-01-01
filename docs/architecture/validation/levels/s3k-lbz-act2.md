@@ -38,8 +38,17 @@ four EggRobo mappings on Knuckles' route (sonic3k.asm:136253-136287).
 When it falls, the defeated head stays with it. The
 [Knuckles movie](s3k-icz-act2.md#knuckles-boss-comparison) checks the
 first fight and Big Arm separately. The latter already had its own
-EggRobo. Keep the two art requests independent. Turret and explosion
-overlap make whole cockpit crops unsuitable as a blanket equality test.
+EggRobo. Keep the two art requests independent.
+
+The rising ship draws in front of the ramp. Its pilot copies the high
+art bit (sonic3k.asm:136261-136267). Keep that plane separate from the
+individual sprite queue priorities in sonic3k.asm:153219-153265.
+`TestLbzFinalBoss1LaunchRewind.risingTurretAndPilotStayInFrontOfTheRampAfterRestore`
+checks both on the initial turret graph and on restore. In rows 910–1059
+of `lbz_2`, the 16×16 box centred on the native pilot matches on 111 of
+150 frames, up from none with the same pilot behind the ramp. Row 910
+went from 244 differing pixels to zero. The remaining 39 frames differ
+by 338 pixels in total. This check covers the head area only.
 
 ## Native owner and rejected shortcuts — 2026-10-13
 

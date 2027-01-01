@@ -348,7 +348,8 @@ player and camera replay checks. The comparison now covers the actual
 sign, pilot, ship and flying pieces separately.
 
 Marble Garden, IceCap, Launch Base's first fight and Mushroom Hill now
-show EggRobo on Knuckles' route. [Flying Battery](architecture/validation/levels/s3k-fbz-act2.md#knuckles-cockpit)
+show EggRobo on Knuckles' route. The [Launch Base turret](architecture/validation/levels/s3k-lbz-act2.md#knuckles-cockpit)
+also draws in front of the ramp as it rises. [Flying Battery](architecture/validation/levels/s3k-fbz-act2.md#knuckles-cockpit)
 still displays Robotnik on the cartridge. Pilot identity does not imply
 pixel equality. In one Hydrocity shot the same outline was black on the
 cartridge and dark grey in the standalone capture.

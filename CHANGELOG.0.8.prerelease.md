@@ -14,8 +14,9 @@ under the matching area heading; see the
 - In **Sonic 3 & Knuckles**, the Act 1 sign starts spinning on time. The
   base of the IceCap boss breaks into three pieces when the ship escapes.
 - **Knuckles** now faces EggRobo in Marble Garden, IceCap, the first
-  Launch Base fight and Mushroom Hill. Flying Battery keeps Robotnik’s
-  surprise appearance from the original game.
+  Launch Base fight and Mushroom Hill. The Launch Base turret rises
+  in front of the ramp. Flying Battery keeps Robotnik’s surprise
+  appearance from the original game.
 
 - In widescreen, the ripples on the water now reach both edges of the
   screen in **Labyrinth**, **Scrap Brain 3**, **Chemical Plant 2**,
