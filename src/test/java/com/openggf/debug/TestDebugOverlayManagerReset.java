@@ -1,5 +1,6 @@
 package com.openggf.debug;
 
+import com.openggf.DisplayDriverDiagnostics;
 import com.openggf.control.InputHandler;
 import com.openggf.configuration.KeyChord;
 import com.openggf.configuration.SonicConfiguration;
@@ -7,8 +8,11 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.platform.PerformanceReport;
 import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
+import com.openggf.version.AppVersion;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Path;
@@ -20,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.withSettings;
 
 public class TestDebugOverlayManagerReset {
@@ -270,8 +275,9 @@ public class TestDebugOverlayManagerReset {
      * the same treatment separately. Ctrl+P is the clipboard-copy chord and must
      * not also toggle the overlay -- a pre-existing double-fire.
      */
-    @Test
-    public void ctrlPCopiesStatsWithoutAlsoTogglingThePerformanceOverlay() {
+    @ParameterizedTest
+    @ValueSource(strings = {"Intel(R) HD Graphics 4000, 4.0.0 - Build 10.18.10.5161", ""})
+    public void ctrlPCopiesStatsWithoutAlsoTogglingThePerformanceOverlay(String card) {
         DebugOverlayManager manager = DebugOverlayManager.getInstance();
         manager.resetState();
         boolean before = manager.isEnabled(DebugOverlayToggle.PERFORMANCE);
@@ -279,14 +285,19 @@ public class TestDebugOverlayManagerReset {
         InputHandler handler = new InputHandler();
         handler.handleKeyEvent(GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_PRESS);
         handler.handleKeyEvent(GLFW.GLFW_KEY_P, GLFW.GLFW_PRESS);
-        try {
+        try (var diagnostics = mockStatic(DisplayDriverDiagnostics.class)) {
+            diagnostics.when(DisplayDriverDiagnostics::card).thenReturn(card);
             manager.setClipboardWriter(copied::append);
             manager.updateInput(handler, true, captureToggle());
         } finally {
             manager.setClipboardWriter(null);
         }
 
-        assertFalse(copied.isEmpty(), "Ctrl+P must copy the stats with debug shortcuts enabled");
+        String header = "Graphics: %s\nOpenGGF %s\nOS: %s %s (%s)\n\n".formatted(
+                card.isEmpty() ? "unknown" : card, AppVersion.get(), System.getProperty("os.name"),
+                System.getProperty("os.version"), System.getProperty("os.arch"));
+        assertTrue(copied.toString().startsWith(header), copied::toString);
+        assertTrue(copied.indexOf("=== Memory Stats ===") >= header.length());
         assertEquals(before, manager.isEnabled(DebugOverlayToggle.PERFORMANCE));
         manager.resetState();
     }

@@ -119,7 +119,6 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, com.openggf.g
     private Pattern[] hudHexDigits;
     private HudStaticArt hudStaticArt;
     private HudSatLayout hudSatLayout;
-    private boolean livesNameUsesIconPalette;
     /** Patch-supplied main-character life icon (HUD and 1-up monitor face), or null for stock. */
     private final java.util.function.Supplier<Pattern[]> mainCharacterLifeIcon;
     /** Patch-supplied tile overwrites applied after the zone's PLC loads. */
@@ -363,15 +362,13 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, com.openggf.g
         hudLivesPatterns = artData.getHudLivesPatterns();
         hudLivesNumbers = artData.getHudLivesNumbers();
         hudHexDigits = artData.getDebugFontPatterns();
-        livesNameUsesIconPalette = false;
 
-        // Game patch first (KiS2 lives counter), then the native Tails-alone
-        // counter, then cross-game donation.
-        if (!overrideLivesArtFromPatch() && !overrideLivesArtForNativeTails()) {
-            overrideLivesArtFromDonor();
-        }
+        // The lock-on cartridge supplies its own counter in line-zero colours.
+        boolean patched = overrideLivesArtFromPatch();
+        int facePalette = patched || overrideLivesArtForNativeTails() ? 0 : borrowedKnucklesLifeIcon();
         hudLivesPatterns = Sonic2CharacterPresentation.hud(GameServices.rom().getRom(), hudLivesPatterns, characterPresentation);
-        rebuildHudStaticArt();
+        hudStaticArt = Sonic2HudStaticArtFactory.create(
+                hudTextPatterns, hudLivesPatterns, patched || facePalette != 0, facePalette);
 
         // The 1-up monitor icon shares VRAM with the life counter, so it must show
         // the same main-character face the HUD does (Tails-alone / Knuckles lock-on).
@@ -813,7 +810,6 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, com.openggf.g
             return false;
         }
         hudLivesPatterns = icon;
-        livesNameUsesIconPalette = true;
         LOGGER.info("Overrode lives icon with patch-supplied main-character art (" + icon.length + " tiles)");
         return true;
     }
@@ -847,21 +843,17 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, com.openggf.g
                 GameServices.rom().getRom(), tailsLifeAddress());
     }
 
-    private void overrideLivesArtFromDonor() {
-        if (!CrossGameFeatureInternalAccess.usesS3kLeadArt()) {
-            return;
-        }
+    private int borrowedKnucklesLifeIcon() throws IOException {
+        if (!CrossGameFeatureInternalAccess.usesS3kLeadArt()) return 0;
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
-        if (!"knuckles".equalsIgnoreCase(mainChar)) {
-            return;
-        }
-        Pattern[] knuxLife = loadS3kKnucklesLivesPatterns();
-        if (knuxLife != null && knuxLife.length > 0) {
-            hudLivesPatterns = knuxLife;
-            livesNameUsesIconPalette = true;
-            rebuildHudStaticArt();
-            LOGGER.info("Overrode lives icon with Knuckles art from S3K donor (" + knuxLife.length + " tiles)");
-        }
+        if (!"knuckles".equalsIgnoreCase(mainChar)) return 0;
+        // As on a Heroes switch, keep the face in the donor's colour order.
+        // The host's line zero can contain Sonic's underwater blues. Only
+        // the K.T.E lettering needs the lock-on name conversion.
+        var donor = CrossGameFeatureInternalAccess.mainArt();
+        hudLivesPatterns = CrossGameFeatureInternalAccess.loadLifeArt(donor, "knuckles");
+        KnucklesLifeIconConversion.convertName(hudLivesPatterns);
+        return donor.getDonorRenderContext().getEffectivePaletteLine(0);
     }
 
     @Override
@@ -890,13 +882,6 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, com.openggf.g
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    private void rebuildHudStaticArt() {
-        hudStaticArt = Sonic2HudStaticArtFactory.create(
-                hudTextPatterns,
-                hudLivesPatterns,
-                livesNameUsesIconPalette);
     }
 
     /**
@@ -1001,7 +986,7 @@ public class Sonic2ObjectArtProvider implements ObjectArtProvider, com.openggf.g
 
     /**
      * Head: S3K line-0 layout to the S2-compatible line ({@link #S3K_TO_S2_PALETTE_REMAP}).
-     * Name: drawn on line 0 ({@code livesNameUsesIconPalette}, {@code Pal_KnuxEndPose}) like
+     * Name: drawn on line 0 ({@code Pal_KnuxEndPose}) like
      * KiS2's, so it takes KiS2's lives-name roles; the sprite table would send its strokes
      * to green index 4.
      */

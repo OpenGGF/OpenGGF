@@ -1,5 +1,10 @@
 # FBZ Act 2 coverage matrix
 
+**Death after post 6, 1 January 2027.** `TestS3kTitleCardEndsWithItsLevel` restarts
+Sonic from the saved post. The title must finish before the cloud and pillar
+loads begin, and the ten boss clouds must return. This positioned check
+leaves the boss fight to the existing checks.
+
 **Bonus return, 28 December 2026.** `TestS3kBonusPostReturn` positions Sonic with Tails and Knuckles at post 6
 after the approach art has loaded. At 320 pixels, a jump into the stars and
 a hands-off Gumball exit must restore post 6 and the ten boss clouds.

@@ -7,9 +7,13 @@ import com.openggf.control.TouchStageControls;
 import com.openggf.game.BonusStageType;
 import com.openggf.game.DataSelectProvider;
 import com.openggf.game.GameMode;
+import com.openggf.game.GameServices;
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.LevelSelectProvider;
+import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.TouchControlContexts;
 import com.openggf.game.dataselect.DataSelectPresentationProvider;
+import com.openggf.game.internal.LevelDebugPlacementProvider;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
@@ -45,10 +49,17 @@ final class GameLoopTouchMenus {
 
     TouchControlContext touchControlContext(boolean modal) {
         var currentGameMode = loop.getCurrentGameMode();
-        NativeTouchMenu menu = switch (currentGameMode) {
-            case TITLE_SCREEN, OPTIONS, LEVEL_SELECT -> touchMenuProvider() instanceof NativeTouchMenu m ? m : null;
+        Object provider = switch (currentGameMode) {
+            case TITLE_SCREEN, OPTIONS, LEVEL_SELECT -> touchMenuProvider();
             default -> null;
         };
+        NativeTouchMenu menu = provider instanceof NativeTouchMenu m ? m : null;
+        // A modal title owns its hit targets and Back just like an in-level configuration
+        // overlay. Leave taps as pointer clicks instead of synthesising Start.
+        if (currentGameMode == GameMode.TITLE_SCREEN && menu == null
+                && provider instanceof TitleScreenProvider title && title.ownsEscapeInput()) {
+            modal = true;
+        }
         var context = TouchControlContexts.resolve(currentGameMode, modal, menu, demoOwnsInput.getAsBoolean());
         Camera view = camera.get();
         if (context == TouchControlContext.GAMEPLAY && view != null && !view.isLevelStarted()) {
@@ -62,6 +73,32 @@ final class GameLoopTouchMenus {
         }
         if (!modal && currentGameMode == GameMode.SPECIAL_STAGE_RESULTS && specialStageLifecycle.ownsStartInput()) {
             return TouchControlContext.CONFIRM;
+        }
+        return placementControls(currentGameMode, context, provider instanceof TitleScreenProvider title && title.isExiting());
+    }
+
+    private TouchControlContext placementControls(GameMode mode, TouchControlContext context, boolean leavingTitle) {
+        if (loop.gameState == null || loop.hostedRuns.isActive()) return context;
+        if (context == TouchControlContext.GAMEPLAY) {
+            var placement = LevelDebugPlacement.of(loop.gameState);
+            if (!placement.isCheatEnabled()) return context;
+            var rules = LevelDebugPlacement.provider(loop.levelManager);
+            if (!LevelDebugPlacement.engineMode(loop.configService, rules) && rules.allowsPlacement(loop.levelManager)) {
+                return TouchControlContext.DEBUG_GAMEPLAY;
+            }
+        }
+        boolean select = context == TouchControlContext.MENU
+                && (mode == GameMode.LEVEL_SELECT || mode == GameMode.DATA_SELECT);
+        boolean loading = context == TouchControlContext.TRANSITION && mode == GameMode.TITLE_CARD
+                || context == TouchControlContext.TITLE && leavingTitle;
+        if (select || loading) {
+            // The title can hide its pad before LevelManager has bound the first level.
+            var rules = GameServices.module().getGameService(LevelDebugPlacementProvider.class);
+            var placement = LevelDebugPlacement.of(loop.gameState);
+            if (!LevelDebugPlacement.engineMode(loop.configService, rules)
+                    && rules.canArmWithA(placement)) {
+                return select ? TouchControlContext.DEBUG_SELECT : TouchControlContext.DEBUG_ENTRY;
+            }
         }
         return context;
     }

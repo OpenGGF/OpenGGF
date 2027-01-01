@@ -61,6 +61,7 @@ public class GLCommand implements GLCommandable {
 	private final int screenSpaceHeight;
 
 	// Static VAO/VBO for primitive rendering (shared across all instances)
+	private static Object bufferContext;
 	private static int vaoId = 0;
 	private static int vboId = 0;
 	private static FloatBuffer vertexBuffer;
@@ -307,32 +308,61 @@ public class GLCommand implements GLCommandable {
 				int displayHeight = screenDisplayHeight(graphics, logicalHeight);
 				int count = Math.multiplyExact(used / STRIDE, 6);
 				ensureBuffers(Math.multiplyExact(count, VERTEX_SIZE));
-				vertexBuffer.clear();
-				for (int i = 0; i < used; i += STRIDE) {
-					float left = rectangles[i], top = displayHeight - rectangles[i + 1];
-					float right = rectangles[i + 2], bottom = displayHeight - rectangles[i + 3];
-					int argb = rectangles[i + 4];
-					float r = (argb >>> 16 & 255) / 255f, g = (argb >>> 8 & 255) / 255f;
-					float b = (argb & 255) / 255f, a = (argb >>> 24) / 255f;
-					putVertex(left, top, r, g, b, a);
-					putVertex(right, top, r, g, b, a);
-					putVertex(right, bottom, r, g, b, a);
-					putVertex(left, top, r, g, b, a);
-					putVertex(right, bottom, r, g, b, a);
-					putVertex(left, bottom, r, g, b, a);
-				}
-				vertexBuffer.flip();
 				glEnable(GL_BLEND);
 				glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 				setupShaderAndUniforms(graphics, 0, 0);
-				drawVertices(GL_TRIANGLES, vertexBuffer, count);
+				glBindVertexArray(vaoId);
+				if (buffer == 0) buffer = glGenBuffers();
+				glBindBuffer(GL_ARRAY_BUFFER, buffer);
+				updateBuffer(displayHeight);
+				drawBoundVertices(GL_TRIANGLES, count);
 			} finally {
 				discard();
 			}
 		}
 
+		// One resident batch, separate from the scratch VBO used by other primitives.
+		// Only the clipped, faded geometry survives. The live queue still owns every
+		// draw, including its position in painter order and the current projection.
+		private static int buffer, previousUsed, previousHeight;
+		private static int[] previous;
+
+		private void updateBuffer(int displayHeight) {
+			if (previousHeight == displayHeight && previousUsed == used
+					&& Arrays.equals(rectangles, 0, used, previous, 0, used)) return;
+
+			vertexBuffer.clear();
+			for (int i = 0; i < used; i += STRIDE) {
+				float left = rectangles[i], top = displayHeight - rectangles[i + 1];
+				float right = rectangles[i + 2], bottom = displayHeight - rectangles[i + 3];
+				int argb = rectangles[i + 4];
+				float r = (argb >>> 16 & 255) / 255f, g = (argb >>> 8 & 255) / 255f;
+				float b = (argb & 255) / 255f, a = (argb >>> 24) / 255f;
+				putVertex(left, top, r, g, b, a);
+				putVertex(right, top, r, g, b, a);
+				putVertex(right, bottom, r, g, b, a);
+				putVertex(left, top, r, g, b, a);
+				putVertex(right, bottom, r, g, b, a);
+				putVertex(left, bottom, r, g, b, a);
+			}
+			vertexBuffer.flip();
+			// Replace the whole store. Earlier frames may still be reading it.
+			previousUsed = 0;
+			glBufferData(GL_ARRAY_BUFFER, vertexBuffer, GL_DYNAMIC_DRAW);
+			int[] spare = previous;
+			previous = rectangles;
+			rectangles = spare;
+			previousHeight = displayHeight;
+			previousUsed = used;
+		}
+
+		private static void reset() {
+			buffer = previousUsed = previousHeight = 0;
+			previous = null;
+		}
+
 		@Override public void discard() {
-			// Retain one array across frames, never a host, canvas or queued command.
+			// Recycle one staging array in addition to the resident comparison data.
 			if (rectangles != null && (spareScreenRects == null || spareScreenRects.length < rectangles.length)) {
 				spareScreenRects = rectangles;
 			}
@@ -376,7 +406,10 @@ public class GLCommand implements GLCommandable {
 	}
 
 	private static void ensureBuffers(int requiredFloats) {
+		Object current = getCapabilities();
+		if (bufferContext != null && bufferContext != current) cleanupHeadless();
 		if (vaoId == 0) {
+			bufferContext = current;
 			vaoId = glGenVertexArrays();
 			vboId = glGenBuffers();
 		}
@@ -527,7 +560,10 @@ public class GLCommand implements GLCommandable {
 		glBindVertexArray(vaoId);
 		glBindBuffer(GL_ARRAY_BUFFER, vboId);
 		glBufferData(GL_ARRAY_BUFFER, vertices, GL_DYNAMIC_DRAW);
+		drawBoundVertices(drawMode, vertexCount);
+	}
 
+	private static void drawBoundVertices(int drawMode, int vertexCount) {
 		// Position attribute (location 0)
 		glVertexAttribPointer(0, 2, GL_FLOAT, false, VERTEX_SIZE * 4, 0L);
 		glEnableVertexAttribArray(0);
@@ -574,6 +610,13 @@ public class GLCommand implements GLCommandable {
 	public static void cleanup() {
 		inGroup = false;
 		spareScreenRects = null;
+		if (bufferContext != null && bufferContext != getCapabilities()) {
+			cleanupHeadless();
+			return;
+		}
+		if (ScreenRectBatch.buffer != 0) glDeleteBuffers(ScreenRectBatch.buffer);
+		ScreenRectBatch.reset();
+		bufferContext = null;
 		if (vboId != 0) {
 			glDeleteBuffers(vboId);
 			vboId = 0;
@@ -595,6 +638,8 @@ public class GLCommand implements GLCommandable {
 	public static void cleanupHeadless() {
 		inGroup = false;
 		spareScreenRects = null;
+		ScreenRectBatch.reset();
+		bufferContext = null;
 		vaoId = 0;
 		vboId = 0;
 		if (vertexBuffer != null) {

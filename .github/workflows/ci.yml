@@ -260,7 +260,7 @@ jobs:
         if: steps.pr_state.outputs.skip != 'true'
         shell: bash
         env:
-          GLES_TESTS: TestSceneRenderer,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay,TestHalfpipeLook
+          GLES_TESTS: TestSceneRenderer,TestEncounterDissolve,TestLevelOverlayCanvas,TestLevelPriorityPass,TestSonic1SpecialStageBackgroundPass,TestTilemapGpuRendererAtlasPages,TestShaderPixelCentreSampling,TestHczPriorityOverlay,TestHalfpipeLook
         run: |
           env -u DISPLAY -u WAYLAND_DISPLAY mvn -Dmse=off -B surefire:test \
             -Dopenggf.headless.gl=surfaceless-egl -Dopenggf.headless.egl.api=es \

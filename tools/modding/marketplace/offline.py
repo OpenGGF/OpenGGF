@@ -7,9 +7,9 @@ The release workflow attaches it to each release while the checked-in marketplac
 It downloads the live list and packages, checks every signature and hash, and holds no secrets.
 Mods > Discover > Import reads the file. With empty settings this makes nothing.
 
-It must hold every mod in mods.json except those with "heldBack", and no other, in the version of this checkout
-or a newer one. So a mod which is new or changed goes into the marketplace before the release, and one which is
-taken away for good leaves mods.json and the pom's all-builtin-mods list too.
+It must hold every mod in mods.json except those with "heldBack", plus only those approved creator IDs
+still offered. A creator can withdraw at any time. Each listed version must be current or newer.
+Publish changed mods before the release. Remove retired OpenGGF mods from mods.json and the pom too.
 
     python3 tools/modding/marketplace/offline.py --check OpenGGF-mods.zip --engine 0.8.20261227
 
@@ -60,6 +60,11 @@ def held_back():
     return build.settings()[1]["heldBack"]
 
 
+def creators():
+    import build
+    return build.creators(build.settings()[1])
+
+
 def check(files, pins, engine=None):
     """All of it is signed by our keys, nothing is missing or extra, and this engine can run it. Returns the list."""
     index = market.verify(files, pins["listKeys"].split(","), pins["codeKeys"].split(","))
@@ -74,7 +79,13 @@ def check(files, pins, engine=None):
     for name, reason in held_back().items():
         market.require(name not in listed, f"{name} must not be in the marketplace yet. {reason}")
     expected = inventory()
-    market.require(set(listed) == set(expected), "The marketplace and mods.json name different mods: "
+    # The signed list cannot be trimmed. A new ID needs a checkout which knows it.
+    for name, mod in creators().items():
+        if name in listed:
+            market.require(listed[name][1]["whatsNew"] == "Player-made by " + mod["credit"],
+                           f"{name}: signed creator credit differs from the approved owner.")
+            expected[name] = mod["version"], set(mod.get("unavailable", {}))
+    market.require(set(listed) == set(expected), "The marketplace and this checkout name different mods: "
                   + ", ".join(sorted(set(listed) ^ set(expected))))
     for name, (version, unavailable) in expected.items():
         release, official = listed[name]

@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.titlecard;
 
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.sonic2.constants.Sonic2Constants;
 import com.openggf.game.sonic2.scroll.Sonic2Ripple;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
@@ -1075,7 +1076,8 @@ public class TitleCardManager implements TitleCardProvider, TitleCardLoopTail,
                 Sonic2PlcService.Operation[] transaction = {
                         Sonic2PlcService.appendOperation(Sonic2Constants.PLC_STD_WATER),
                         Sonic2PlcService.appendOperation(animalPlcForZone(currentZone))};
-                if (GameServices.module().getObjectArtProvider() instanceof Sonic2ObjectArtProvider artProvider
+                if (ObjectArtOverlayProvider.owner(GameServices.module().getObjectArtProvider())
+                        instanceof Sonic2ObjectArtProvider artProvider
                         && GameServices.levelOrNull() != null) {
                     Sonic2RuntimePlcPublisher.transact(artProvider, plcService,
                             GameServices.levelOrNull()::refreshObjectArtPatterns, transaction);
