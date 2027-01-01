@@ -36,6 +36,17 @@ offset in `ICZ1_Deform` (sonic3k.asm:110467-110480). It checks the top
 and bottom lines, a wrapped X and a return to Act 2. This is a camera
 and projection check. It does not cover a playthrough from the snowboard.
 
+## Super Tails at the Act 2 handoff
+
+[`TestS3kFormTransitions`](../../../../src/test/java/com/openggf/tools/TestS3kFormTransitions.java)
+starts a 320-pixel Heroes pair at `($68D3,$02DE)` with a checkpoint and
+triggers the monitor transformation. Hyper Sonic leads Super Tails through
+the camera gate. `ICZ1BGE_Transition` (sonic3k.asm:110349-110356) runs the
+ordinary object scan and the Super Tails scan. The four Flickies must keep
+their fractions as they move by `(-$6880,+$100)` plus their flight step.
+The Hyper stars must continue to orbit in a separate slot. This checks
+the handoff, leaving the full approach and other team orders open.
+
 ## Hosted rider on the snowboard
 
 The intro object draws Sonic and the board together while the ordinary

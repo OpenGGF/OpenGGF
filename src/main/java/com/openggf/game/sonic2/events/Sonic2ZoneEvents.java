@@ -10,6 +10,7 @@ import com.openggf.data.Rom;
 import com.openggf.data.RomManager;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.ObjectArtProvider;
 import com.openggf.game.mutation.ZoneLayoutMutationPipeline;
 import com.openggf.game.sonic2.Sonic2ObjectArtProvider;
@@ -265,7 +266,7 @@ public abstract class Sonic2ZoneEvents {
                 return true;
             }
             ObjectArtProvider provider = GameServices.module().getObjectArtProvider();
-            if (provider instanceof Sonic2ObjectArtProvider sonic2Provider) {
+            if (ObjectArtOverlayProvider.owner(provider) instanceof Sonic2ObjectArtProvider sonic2Provider) {
                 Sonic2PlcService plcService = GameServices.module().getGameService(Sonic2PlcService.class);
                 if (plcService == null) return true;
                 Sonic2RuntimePlcPublisher.append(

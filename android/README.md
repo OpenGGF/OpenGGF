@@ -408,7 +408,18 @@ swipe up or down to scroll and tap the option you want. In **Game Setup**, tap
 a value's left or right arrow to change it. Tap its label to select the row
 without changing it. Choose **Use global** or **Use stock** to reset an override.
 
-Tap the title to start. Native menus show a directional pad, a gold check to
+Tap the title picture to start. To enter a title code, tap the arrows on
+the pad and use **A**, **B** and **C**. To press **A** and **Start** together,
+hold **A** with one finger and tap the picture or the play button with another.
+On Sonic CD, enter the code at **PRESS START**, before opening the menu.
+
+In Sonic 2, choose **Options** and move to **Sound Test**. Use Left and Right
+to change the number, **A** to add 10 in hexadecimal and **B** or **C** to
+play it. For Level Select, play **19**, **65**, **09**, **17** in order. Tap
+**Start** to return to the title, then hold **A** and tap **Start** on
+**1 PLAYER**.
+
+Other native menus show a directional pad, a gold check to
 confirm, and Back where available. Tap a Data Select slot, a visible title
 choice, a level row or a Sonic 2 Competition card to select it, then tap the
 same choice again to confirm. On the Sonic CD title screen, tap either
@@ -427,6 +438,10 @@ button keeps steering. Hold rewind when its button is available.
 
 The controls fade when idle and brighten on touch. Touch still controls
 Player 1 when physical controllers are disabled or unassigned.
+
+To play with a friend using one controller, set **Settings → Controls →
+Player 1 controller** to **none**. Touch stays Player 1 and the controller
+becomes Player 2. On **auto**, using a controller takes over from touch.
 
 Tap Pause or use Android Back to open **Paused**. From there you
 can resume, open Settings, or return to the main menu. If OpenGGF can keep the

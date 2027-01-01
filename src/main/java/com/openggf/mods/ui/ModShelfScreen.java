@@ -202,8 +202,33 @@ final class ModShelfScreen implements AutoCloseable {
             }
             @Override public int size() { return items.size(); }
         };
-        view.render(font, header, false, rows, index, first, picture != null, "", text("menu.mods.discover.empty"),
+        var feed = selected() == null || selected().entry() == null ? null : snapshot.feed(selected().entry().source());
+        String notice = problem(feed != null ? feed : failedFeed(snapshot));
+        if (!notice.isEmpty()) notice += " " + text("hub.ui.more_caps") + " → " + text("menu.mods.catalogue.refresh");
+        view.render(font, header, false, rows, index, first, picture != null, notice, text("menu.mods.discover.empty"),
                 hints, input.controller(), ticks);
+    }
+
+    static ModShelf.Feed failedFeed(ModShelf.Snapshot snapshot) {
+        for (var source : ModShelf.Source.values()) {
+            var feed = snapshot.feed(source);
+            if (!feed.usable() && feed.check() != ModShelf.Check.UNCHECKED) return feed;
+        }
+        return null;
+    }
+
+    static String problem(ModShelf.Feed feed) {
+        if (feed == null) return "";
+        return switch (feed.check()) {
+            case CONNECTION -> text("menu.mods.catalogue.noFeed");
+            case TIMEOUT -> text("menu.mods.catalogue.timeout");
+            case TLS -> text("menu.mods.catalogue.secure");
+            case REFUSED -> text("menu.mods.catalogue.refused");
+            case STORAGE -> text("menu.mods.catalogue.inaccessible");
+            case BUSY -> text("menu.mods.catalogue.inUse");
+            case EXPIRED -> text("menu.mods.catalogue.checkClock");
+            case UNCHECKED, ONLINE -> feed.expired() ? text("menu.mods.catalogue.checkClock") : "";
+        };
     }
 
     /** Installed reads the saved list without going online, so it can't say whether the player is offline. */

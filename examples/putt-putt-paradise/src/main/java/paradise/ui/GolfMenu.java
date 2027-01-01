@@ -63,6 +63,7 @@ public final class GolfMenu implements TitleScreenProvider {
     private final GolfTitleArt titleArt;
     private final BiConsumer<AudioManager, Cue> cues;
     private final ModMessages messages;
+    private final GolfCanvas.Buffers buffers = new GolfCanvas.Buffers();
     private AudioManager audio;
     private boolean musicPending;
     private long animationTick;
@@ -161,7 +162,7 @@ public final class GolfMenu implements TitleScreenProvider {
     public String controlsHint() {
         return gamepadHint
                 ? messages.text("menu.controls.gamepad", Map.of("directions", dirLabel, "confirm", confirmLabel, "back", backLabel))
-                : messages.text("menu.controls.keyboard");
+                : messages.text(isAndroid() ? "menu.controls.touch" : "menu.controls.keyboard");
     }
     public Field focusedField() { return setup ? fields().get(row) : Field.MODE; }
 
@@ -408,8 +409,12 @@ public final class GolfMenu implements TitleScreenProvider {
         refreshMetrics();
         int width = Math.clamp(logicalWidth.getAsInt(), 320, 800);
         if (titleArt != null) titleArt.draw(graphics, width, animationTick);
-        else backdrop(width); // Geometry-only preview and input fixtures need no ROM.
-        var c = new GolfCanvas(graphics, width, 224, lettering);
+        drawMenu(buffers.canvas(graphics, width, 224, lettering));
+    }
+
+    void drawMenu(GolfCanvas c) {
+        int width = c.width();
+        if (titleArt == null) backdrop(c); // Geometry-only preview and input fixtures need no ROM.
         var layout = panelLayout();
         // The banner drops in and settles; the menu panel rises after it.
         float banner = GolfMotion.easeOutBack(GolfMotion.progress(animationTick, 22));
@@ -460,20 +465,21 @@ public final class GolfMenu implements TitleScreenProvider {
         return GolfMotion.lerp(first + fromRow * spacing, first + index * spacing, t);
     }
 
-    private void backdrop(int width) {
-        GolfText.panel(graphics, 0, 0, width, 224, GolfText.BLUE, 1);
+    private void backdrop(GolfCanvas c) {
+        int width = c.width();
+        c.rect(0, 0, width, 224, GolfText.BLUE, 1);
         for (int y = 52; y < 78; y++) {
             int rise = y - 52;
-            GolfText.panel(graphics, 0, y, width, 1, y < 62 ? 0x56A185 : 0x278B69, 1);
+            c.rect(0, y, width, 1, y < 62 ? 0x56A185 : 0x278B69, 1);
             int hillWidth = Math.min(width, 80 + rise * 9);
-            GolfText.panel(graphics, (width - hillWidth) / 2, y, hillWidth, 1, 0x33835D, 1);
+            c.rect((width - hillWidth) / 2, y, hillWidth, 1, 0x33835D, 1);
         }
-        GolfText.panel(graphics, 0, 204, width, 20, 0x1F654E, 1);
-        GolfText.panel(graphics, width - 29, 52, 2, 23, GolfText.CREAM, 1);
-        for (int i = 0; i < 10; i++) GolfText.panel(graphics, width - 27, 52 + i, 12 - i, 1, GolfText.GOLD, 1);
-        GolfText.panel(graphics, 23, 62, 7, 7, GolfText.CREAM, 1);
-        GolfText.panel(graphics, 25, 64, 1, 1, 0xB4C9BD, 1);
-        GolfText.panel(graphics, 28, 67, 1, 1, 0xB4C9BD, 1);
+        c.rect(0, 204, width, 20, 0x1F654E, 1);
+        c.rect(width - 29, 52, 2, 23, GolfText.CREAM, 1);
+        for (int i = 0; i < 10; i++) c.rect(width - 27, 52 + i, 12 - i, 1, GolfText.GOLD, 1);
+        c.rect(23, 62, 7, 7, GolfText.CREAM, 1);
+        c.rect(25, 64, 1, 1, 0xB4C9BD, 1);
+        c.rect(28, 67, 1, 1, 0xB4C9BD, 1);
     }
 
     private String modeLabel(Mode mode) {
@@ -575,11 +581,11 @@ public final class GolfMenu implements TitleScreenProvider {
 
     /** Host and Join need a typed address and give no message when nobody answers, so Android shows only Practice and Local. */
     private static int modeCount() {
-        return onlineModesShown(System.getProperty("java.vm.name")) ? Mode.values().length : 2;
+        return isAndroid() ? 2 : Mode.values().length;
     }
 
-    /** Only a runtime positively identified as Android (ART reports the Dalvik VM name) hides online play. */
-    static boolean onlineModesShown(String vmName) {
-        return !"Dalvik".equals(vmName);
+    /** Android's ART reports Dalvik. MenuInput exposes gamepad labels but no touch prompt. */
+    private static boolean isAndroid() {
+        return "Dalvik".equals(System.getProperty("java.vm.name"));
     }
 }

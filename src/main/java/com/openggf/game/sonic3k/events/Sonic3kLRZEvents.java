@@ -292,6 +292,8 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
     public void updateBossSpecialEvents() {
         var lrz = state();
         if (lrz == null || lrz.zoneIndex() != Sonic3kZoneIds.ZONE_LRZ_BOSS_HPZ || lrz.actIndex() != 0) return;
+        // loc_59E46 (sonic3k.asm:119749-119760) owns the delay as well as the scroll.
+        if (stockDeathHoldsSpecialEvents()) return;
         LrzBossAutoscroll.advance(lrz.bossAct(), camera(), spriteManager().getMainPlayable(),
                 spriteManager().getSidekicks());
     }

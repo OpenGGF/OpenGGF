@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261229.1](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261231](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 OpenGGF plays Sonic 1, Sonic 2, Sonic 3 & Knuckles and a preview of Sonic CD from

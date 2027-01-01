@@ -52,7 +52,7 @@ final class ModSceneNavigation {
                 }
                 return () -> loop.fadeOutTo(() -> {
                     loop.modSceneHost.close();
-                    loop.startLevelFromTitleScreenImmediate(zone, act);
+                    loop.startLevelDirectly(zone, act);
                 });
             }
 

@@ -37,6 +37,7 @@ class TestSeamlessLevelTransitionRequest {
                 .mutationKey("retained-mutation").musicOverrideId(113)
                 .objectSurvivalPolicy(SeamlessLevelTransitionRequest.ObjectSurvivalPolicy.ALL_LIVE_SST)
                 .romWorldObjectOffsetRange(4, 94)
+                .additionalRomWorldObjectOffsetRange(102, 106)
                 .preserveCheckpointUntilResults(true)
                 .omitSecondaryLevelPlc(true)
                 .suppressLevelLoadRewindBoundary(true)
@@ -49,6 +50,12 @@ class TestSeamlessLevelTransitionRequest {
         assertEquals(SeamlessLevelTransitionRequest.TransitionType.RELOAD_TARGET_LEVEL, retargeted.type());
         assertEquals(7, retargeted.targetZone());
         assertEquals(1, retargeted.targetAct());
+        for (int slot = 0; slot < 110; slot++) {
+            boolean scanned = (slot >= 4 && slot < 94) || (slot >= 102 && slot < 106);
+            assertEquals(scanned, retargeted.shouldApplyRomWorldOffset(slot, true, true), "slot " + slot);
+            assertFalse(retargeted.shouldApplyRomWorldOffset(slot, true, false));
+            assertFalse(retargeted.shouldApplyRomWorldOffset(slot, false, true));
+        }
         assertEquals(90, source.targetZone(), "retargeting must leave the queued source immutable");
         assertEquals(91, source.targetAct());
         // Enumerate the actual value fields so a future option cannot silently

@@ -238,6 +238,7 @@ class TestSonicCdRunChain {
         GameServices.configuration().setSessionOverride(SonicConfiguration.LOAD_TIME_SIMULATION, "PROFILED");
         var disc = DISC.borrow(discPath);
         try (var boot = new HeadlessGameBoot(320, 224)) {
+            boot.useOriginalRecordingForNextBoot();
             boot.setBootToTitle(true);
             var loop = boot.boot(disc, module, 0, 0);
             var screen = (CdTitleScreen) GameServices.module().getTitleScreenProvider();
@@ -622,6 +623,7 @@ class TestSonicCdRunChain {
         }
         var disc = DISC.borrow(discPath);
         try (var boot = new HeadlessGameBoot(320, 224)) {
+            boot.useOriginalRecordingForNextBoot();
             boot.setBootToTitle(recordedTitle || savedRun);
             if (!recordedTitle) {
                 boot.setModuleDecorator(host -> {

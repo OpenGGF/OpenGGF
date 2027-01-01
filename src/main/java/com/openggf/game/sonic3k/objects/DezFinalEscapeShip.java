@@ -1,16 +1,19 @@
 package com.openggf.game.sonic3k.objects;
 
-import com.openggf.game.sonic3k.runtime.DezFinalCamera;
-
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.camera.NativeViewportFraming;
+import com.openggf.configuration.SimulationViewport;
+import com.openggf.game.GameOverExit;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
-import com.openggf.game.GameOverExit;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic3k.S3kFullSaveGame;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
 import com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState;
+import com.openggf.game.sonic3k.runtime.DezFinalCamera;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.*;
 import java.io.IOException;
@@ -28,6 +31,11 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
                 || codePointer == 0x8030E || codePointer == 0x80382;
     }
 
+    private static final int CHASE_X = 0x100;
+    private static final int EXIT_X = 0x180;
+
+    private int retreatOffset;
+    private boolean retreating;
     private int routine;
     private int collision;
     private int savedCollision;
@@ -51,8 +59,8 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
             case 0x80160 -> { updateLive(vIntRunCount); damage(); visible=touchPublished=true; }
             case 0x8565E -> { waitCallback(); visible=true; } // Wait_Draw, no movement/damage.
             case 0x802C0 -> {
-                swing(); move(0);
-                if(getX()>((cameraX()+0x180)&0xFFFF)) {
+                swing();
+                if (moveEscape(true) > ((cameraX() + EXIT_X) & 0xFFFF)) {
                     codePointer=0x8030E; signal(0x20); control|=0x30;
                     spawnFreeChild(DezFinalArenaSignal::quake);
                     state().art().queueModule(services(),0xDB406,0x5A0);
@@ -102,18 +110,44 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
             }
             case 4 -> {
                 accelerateCamera(); swing(); move(0);
-                if(getX()>=((cameraX()+0x100)&0xFFFF)) { routine=6; xVelocity=0; timer=0x1F; callback=0x80250; }
+                if(getX()>=((cameraX()+CHASE_X)&0xFFFF)) { routine=6; xVelocity=0; timer=0x1F; callback=0x80250; }
             }
             case 6 -> { debris(vIntRunCount); swing(); move(0); waitCallback(); }
             case 8 -> {
                 accelerateCamera(); debris(vIntRunCount); swing();
                 if((xVelocity&0xFFFF)>0x280) xVelocity=(short)(xVelocity-0x10);
-                move(0);
-                if(getX()<((cameraX()+0x100)&0xFFFF)) writeX(cameraX()+0x100);
+                moveEscape(false);
             }
             default -> throw new IllegalStateException("DEZ escape routine "+routine);
         }
     }
+    // loc_80264 and loc_802C0 (sonic3k.asm:171480-171530). Integrate the ROM
+    // flight without feeding last frame's extra distance back into the next step.
+    // The resulting world X drives touch, the head, the flame and the emerald.
+    private int moveEscape(boolean finalFlight) {
+        writeX(getX() - retreatOffset);
+        move(0);
+        int nativeX = getX();
+        int chaseX = (cameraX() + CHASE_X) & 0xFFFF;
+        if (!finalFlight && nativeX <= chaseX) {
+            writeX(chaseX);
+            retreating = false;
+        }
+        retreatOffset = 0;
+        if ((retreating || finalFlight) && !GameplayRunRouting.usesPublishedRacingBehaviour(services())) {
+            var camera = services().camera();
+            int right = CameraPresentationAccess.width(camera) - CameraPresentationAccess.inset(camera)
+                    - NativeViewportFraming.inset(camera.getWidth());
+            int margin = Math.max(0, right - SimulationViewport.NATIVE_WIDTH);
+            // Cover the right margin by the frame the hull clears the original
+            // picture. The same curve on return reaches the chase clamp on time.
+            int travel = SimulationViewport.NATIVE_WIDTH + halfWidth - CHASE_X;
+            retreatOffset = margin * Math.clamp((short) (nativeX - chaseX), 0, travel) / travel;
+            writeX(getX() + retreatOffset);
+        }
+        return nativeX;
+    }
+
     private void accelerateCamera() {
         var state=state(); int next=state.escapeCameraSpeed()+0x1000;
         // sub_80F0E stores only values <= $40000 but uses the unstored $41000
@@ -177,7 +211,14 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
                         S3kPaletteOwners.PRIORITY_OBJECT_OVERRIDE,index/16,index%16,services().rom().readBytes(source+i*2,2));
             }
         } catch(IOException failure) { throw new UncheckedIOException(failure); }
-        if(--flash==0) { status&=~0x40; collision=savedCollision; if(routine>=8) xVelocity=0x800; }
+        if (--flash == 0) {
+            status &= ~0x40;
+            collision = savedCollision;
+            if (routine >= 8) {
+                xVelocity = 0x800;
+                retreating = true;
+            }
+        }
     }
     private void installForcedFade() {
         // loc_803B4 clears Dynamic_object_RAM + 61*$4A, absolute SST slot 64.
@@ -219,6 +260,9 @@ final class DezFinalEscapeShip extends DezFinalBossSprite
     private void registerDamage(boolean fromP2) {
         if(!touchPublished || collision==0 || collisionProperty==0) return;
         savedCollision=collision; collision=0; collisionProperty--;
+        // Touch_Enemy (sonic3k.asm:20952-20958) publishes defeat immediately,
+        // before Obj_RobotnikHead3Main reads the parent on its own dispatch.
+        if (collisionProperty == 0) status |= 0x80;
         hitByP2=fromP2;
     }
     @Override public int getCollisionFlags() { return touchPublished?collision:0; }

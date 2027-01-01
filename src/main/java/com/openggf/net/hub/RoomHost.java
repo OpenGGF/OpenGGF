@@ -1166,15 +1166,28 @@ public final class RoomHost {
         if (!member.appearance.isStock()) {
             broadcastLook(member, member);
         }
-        send(member, new ControlMessage.ReadyRule(readyRule.name(), readyRule.required(playerCount())));
-        for (Member other : members.values()) {
-            if (other.admitted() && other != member && other.ready) {
-                send(member, new ControlMessage.PlayerReady(other.slot, true));
+        publishJoinReadiness(member);
+    }
+
+    private void publishJoinReadiness(Member member) {
+        int present = playerCount();
+        boolean required = readyRule.required(present);
+        send(member, new ControlMessage.ReadyRule(readyRule.name(), required));
+        member.ready = !required;
+        // After a full set of looks, individual ready flags can overflow the joiner's queue.
+        // A reset covers the whole roster, but AUTO allows manual opt-outs and the switch
+        // to AUTO already sends a room-wide reset in announceReadyRule.
+        boolean alreadyAutomatic = !required && !readyRequiredAnnounced;
+        if (alreadyAutomatic && present > 1 && allPlayersReady()) {
+            send(member, new ControlMessage.ReadyReset(true));
+        } else {
+            for (Member other : members.values()) {
+                if (other.admitted() && other != member && other.ready) {
+                    send(member, new ControlMessage.PlayerReady(other.slot, true));
+                }
             }
         }
-        if (!readyRule.required(playerCount())) {
-            // Everyone counts as ready on joining a room that needs nobody to wait.
-            member.ready = true;
+        if (member.ready) {
             broadcast(new ControlMessage.PlayerReady(member.slot, true));
         }
         announceReadyRule();
@@ -1194,8 +1207,11 @@ public final class RoomHost {
 
     /** True when the owner may start a round: the rule does not wait, or everyone is ready. */
     public boolean readyToStart() {
-        return !readyRequired() || members.values().stream()
-                .filter(member -> member.admitted()).allMatch(member -> member.ready);
+        return !readyRequired() || allPlayersReady();
+    }
+
+    private boolean allPlayersReady() {
+        return members.values().stream().filter(Member::admitted).allMatch(member -> member.ready);
     }
 
     /** The room's ready rule. */

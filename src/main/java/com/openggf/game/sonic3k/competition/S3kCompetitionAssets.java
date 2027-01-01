@@ -203,7 +203,8 @@ public final class S3kCompetitionAssets {
             copyPalette(raw,0,0x39D282,32); copyPalette(raw,32,0x20A55E,96);
             if (phase==MenuPhase.ARENA_SELECT && selected!=null) {
                 int menuIndex=S3kCompetitionSession.GRAND_PRIX_ORDER.indexOf(selected);
-                copyPalette(raw,96,0x20A5BE+menuIndex*32,32);
+                // loc_AFA4 (sonic3k.asm:14057-14064) colours only the highlighted picture's line; the rest stay grey.
+                copyPalette(raw,64,0x20A5BE+menuIndex*32,32);
             }
             if (phase==MenuPhase.RESULTS) copyPalette(raw,96,0x20AD84,32);
             if (phase==MenuPhase.TIME_ATTACK_RESULTS) copyPalette(raw,96,0x20B26C,32);

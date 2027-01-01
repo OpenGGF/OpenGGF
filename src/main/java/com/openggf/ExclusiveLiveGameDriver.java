@@ -29,6 +29,7 @@ public final class ExclusiveLiveGameDriver implements AutoCloseable {
     private final GameLoop loop;
     private final EngineContext services;
     private final ExclusiveHeldInput input;
+    private final GameplayModeContext gameplay;
     private final RewindRegistry rewindRegistry;
     private final Thread ownerThread = Thread.currentThread();
     private boolean closed;
@@ -41,7 +42,8 @@ public final class ExclusiveLiveGameDriver implements AutoCloseable {
         this.loop = loop;
         this.services = services;
         this.input = input;
-        this.rewindRegistry = loop.resolveGameplayModeContext().getRewindRegistry();
+        this.gameplay = loop.resolveGameplayModeContext();
+        this.rewindRegistry = gameplay.getRewindRegistry();
     }
 
     public static ExclusiveLiveGameDriver acquire(GameLoop loop) {
@@ -59,6 +61,7 @@ public final class ExclusiveLiveGameDriver implements AutoCloseable {
                 driver.rewindRegistry.register(driver.new EndpointRewindAdapter());
                 registered = true;
                 loop.installExclusiveLiveDriver(driver);
+                driver.gameplay.setExclusiveLiveInput(true);
                 return driver;
             } catch (RuntimeException failure) {
                 if (registered) {
@@ -201,6 +204,7 @@ public final class ExclusiveLiveGameDriver implements AutoCloseable {
         requireOwner();
         if (stepping) throw new IllegalStateException("Cannot close a running production iteration");
         loop.installExclusiveLiveDriver(null);
+        gameplay.setExclusiveLiveInput(false);
         rewindRegistry.deregister(REWIND_KEY);
         input.close();
         ExternalFrameOrInputOwnership.release(services, this);

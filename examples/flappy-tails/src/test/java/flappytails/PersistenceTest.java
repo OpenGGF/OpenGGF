@@ -102,6 +102,31 @@ class PersistenceTest {
         call(scene, "exit", ctx);
     }
 
+    @Test void eggRoboKeepsItsArmAndLegsBehindTheFlickeringBody() throws Exception {
+        var scene = new FlappyScene();
+        var robo = new Course.Badnik(100, 80, 6, 0, 4);
+        var frames = java.util.stream.IntStream.range(0, 7)
+                .mapToObj(i -> SceneSprite.of(new SceneImage(1, 1, new int[]{i}))).toList();
+        var loader = getClass().getClassLoader();
+        ((SceneSpriteSet[]) field(scene, "badniks"))[4] = (SceneSpriteSet) Proxy.newProxyInstance(
+                loader, new Class<?>[]{SceneSpriteSet.class}, (p, m, a) -> frames.get((int) a[0]));
+        record Part(int frame, float x, float y, SceneDraw style) {}
+        var parts = new java.util.ArrayList<Part>();
+        var canvas = (SceneCanvas) Proxy.newProxyInstance(loader, new Class<?>[]{SceneCanvas.class}, (p, m, a) -> {
+            parts.add(new Part(frames.indexOf(a[0]), (float) a[1], (float) a[2], (SceneDraw) a[3]));
+            return null;
+        });
+        for (long tick : new long[]{0, 1, 32, 64}) {
+            parts.clear();
+            int y = robo.y(tick);
+            call(scene, "drawBadnik", canvas, robo, robo.x, y, tick);
+            int legs = tick == 64 ? 6 : tick == 32 ? 5 : 4;
+            assertEquals(List.of(new Part(2, 72, y - 4, SceneDraw.plain()),
+                    new Part(legs, 88, y + 28, SceneDraw.plain()),
+                    new Part(tick == 1 ? 3 : 1, 100, y, SceneDraw.plain())), parts, "tick " + tick);
+        }
+    }
+
     @Test void newFlightDropsPreviousSuperAnnouncement() throws Exception {
         var scene = new FlappyScene();
         var ctx = context(new MemoryStorage());

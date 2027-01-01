@@ -1,0 +1,3070 @@
+{
+  "formatVersion": 4,
+  "name": "A Seat for Everyone",
+  "mode": "S3K",
+  "ticksPerBeat": 24,
+  "tempo": 48,
+  "voices": [
+    {
+      "id": "bass",
+      "name": "Bass",
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "global-fm",
+          "slot": 19,
+          "sha256": "2ac98237c19d821e9dfabeb54f85603a32999fd3652b31c54609230c71614b70"
+        }
+      }
+    },
+    {
+      "id": "trumpet",
+      "name": "Trumpet",
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "global-fm",
+          "slot": 1,
+          "sha256": "4a31e141a6dee0effe51dadd2b2084170cd2f34401be92af4fe8de99da742b81"
+        }
+      }
+    },
+    {
+      "id": "celesta",
+      "name": "Celesta",
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "global-fm",
+          "slot": 18,
+          "sha256": "35908553a647d302b3e1786df105ddb6fab226b4d350b018c9bebfa0ec34c990"
+        }
+      }
+    },
+    {
+      "id": "reed",
+      "name": "Reed",
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "global-fm",
+          "slot": 7,
+          "sha256": "58ea895a2a5300ff912ab633ce83f5965ea9a59958d932f535c853268447f8e9"
+        }
+      }
+    },
+    {
+      "id": "brass",
+      "name": "Brass",
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "global-fm",
+          "slot": 6,
+          "sha256": "95100fe50e19c7f7aab0e725e16263580f4c5821ab4092f70c8f4102d2416f07"
+        }
+      }
+    },
+    {
+      "id": "tines",
+      "name": "Tines",
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "global-fm",
+          "slot": 14,
+          "sha256": "9931e6ed2794353923755e873696ca71b6c953088e493760e81978941a5145b8"
+        }
+      }
+    }
+  ],
+  "sequences": [
+    {
+      "id": "bass-1",
+      "name": "The long table · 1",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "bass",
+      "volume": 115,
+      "notes": [
+        {
+          "id": "bass-1-n1",
+          "tick": 0,
+          "duration": 17,
+          "pitch": 45
+        },
+        {
+          "id": "bass-1-n2",
+          "tick": 36,
+          "duration": 11,
+          "pitch": 52
+        },
+        {
+          "id": "bass-1-n3",
+          "tick": 72,
+          "duration": 17,
+          "pitch": 49
+        },
+        {
+          "id": "bass-1-n4",
+          "tick": 108,
+          "duration": 11,
+          "pitch": 56
+        },
+        {
+          "id": "bass-1-n5",
+          "tick": 144,
+          "duration": 17,
+          "pitch": 47
+        },
+        {
+          "id": "bass-1-n6",
+          "tick": 180,
+          "duration": 11,
+          "pitch": 54
+        },
+        {
+          "id": "bass-1-n7",
+          "tick": 216,
+          "duration": 17,
+          "pitch": 40
+        },
+        {
+          "id": "bass-1-n8",
+          "tick": 276,
+          "duration": 5,
+          "pitch": 39
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "bass-5",
+      "name": "The long table · 5",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "bass",
+      "volume": 115,
+      "notes": [
+        {
+          "id": "bass-5-n1",
+          "tick": 0,
+          "duration": 17,
+          "pitch": 40
+        },
+        {
+          "id": "bass-5-n2",
+          "tick": 36,
+          "duration": 11,
+          "pitch": 47
+        },
+        {
+          "id": "bass-5-n3",
+          "tick": 72,
+          "duration": 17,
+          "pitch": 45
+        },
+        {
+          "id": "bass-5-n4",
+          "tick": 108,
+          "duration": 11,
+          "pitch": 52
+        },
+        {
+          "id": "bass-5-n5",
+          "tick": 144,
+          "duration": 17,
+          "pitch": 42
+        },
+        {
+          "id": "bass-5-n6",
+          "tick": 180,
+          "duration": 11,
+          "pitch": 49
+        },
+        {
+          "id": "bass-5-n7",
+          "tick": 216,
+          "duration": 17,
+          "pitch": 47
+        },
+        {
+          "id": "bass-5-n8",
+          "tick": 252,
+          "duration": 11,
+          "pitch": 54
+        },
+        {
+          "id": "bass-5-n9",
+          "tick": 276,
+          "duration": 5,
+          "pitch": 48
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "bass-9",
+      "name": "The long table · 9",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "bass",
+      "volume": 115,
+      "notes": [
+        {
+          "id": "bass-9-n1",
+          "tick": 0,
+          "duration": 17,
+          "pitch": 49
+        },
+        {
+          "id": "bass-9-n2",
+          "tick": 36,
+          "duration": 11,
+          "pitch": 56
+        },
+        {
+          "id": "bass-9-n3",
+          "tick": 72,
+          "duration": 17,
+          "pitch": 45
+        },
+        {
+          "id": "bass-9-n4",
+          "tick": 108,
+          "duration": 11,
+          "pitch": 52
+        },
+        {
+          "id": "bass-9-n5",
+          "tick": 144,
+          "duration": 17,
+          "pitch": 47
+        },
+        {
+          "id": "bass-9-n6",
+          "tick": 180,
+          "duration": 11,
+          "pitch": 54
+        },
+        {
+          "id": "bass-9-n7",
+          "tick": 216,
+          "duration": 17,
+          "pitch": 40
+        },
+        {
+          "id": "bass-9-n8",
+          "tick": 252,
+          "duration": 11,
+          "pitch": 47
+        },
+        {
+          "id": "bass-9-n9",
+          "tick": 276,
+          "duration": 5,
+          "pitch": 41
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "bass-13",
+      "name": "The long table · 13",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "bass",
+      "volume": 115,
+      "notes": [
+        {
+          "id": "bass-13-n1",
+          "tick": 0,
+          "duration": 17,
+          "pitch": 42
+        },
+        {
+          "id": "bass-13-n2",
+          "tick": 36,
+          "duration": 11,
+          "pitch": 49
+        },
+        {
+          "id": "bass-13-n3",
+          "tick": 72,
+          "duration": 17,
+          "pitch": 38
+        },
+        {
+          "id": "bass-13-n4",
+          "tick": 108,
+          "duration": 11,
+          "pitch": 45
+        },
+        {
+          "id": "bass-13-n5",
+          "tick": 144,
+          "duration": 17,
+          "pitch": 44
+        },
+        {
+          "id": "bass-13-n6",
+          "tick": 180,
+          "duration": 11,
+          "pitch": 51
+        },
+        {
+          "id": "bass-13-n7",
+          "tick": 216,
+          "duration": 17,
+          "pitch": 40
+        },
+        {
+          "id": "bass-13-n8",
+          "tick": 252,
+          "duration": 11,
+          "pitch": 47
+        },
+        {
+          "id": "bass-13-n9",
+          "tick": 276,
+          "duration": 5,
+          "pitch": 44
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "bass-17",
+      "name": "The long table · 17",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "bass",
+      "volume": 115,
+      "notes": [
+        {
+          "id": "bass-17-n1",
+          "tick": 0,
+          "duration": 17,
+          "pitch": 45
+        },
+        {
+          "id": "bass-17-n2",
+          "tick": 36,
+          "duration": 11,
+          "pitch": 52
+        },
+        {
+          "id": "bass-17-n3",
+          "tick": 72,
+          "duration": 17,
+          "pitch": 42
+        },
+        {
+          "id": "bass-17-n4",
+          "tick": 108,
+          "duration": 11,
+          "pitch": 49
+        },
+        {
+          "id": "bass-17-n5",
+          "tick": 144,
+          "duration": 17,
+          "pitch": 47
+        },
+        {
+          "id": "bass-17-n6",
+          "tick": 180,
+          "duration": 11,
+          "pitch": 54
+        },
+        {
+          "id": "bass-17-n7",
+          "tick": 216,
+          "duration": 17,
+          "pitch": 40
+        },
+        {
+          "id": "bass-17-n8",
+          "tick": 252,
+          "duration": 11,
+          "pitch": 47
+        },
+        {
+          "id": "bass-17-n9",
+          "tick": 276,
+          "duration": 5,
+          "pitch": 44
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "clock-1",
+      "name": "The clock · 1",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "trumpet",
+      "volume": 111,
+      "notes": [
+        {
+          "id": "clock-1-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 81
+        },
+        {
+          "id": "clock-1-n2",
+          "tick": 12,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "clock-1-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "clock-1-n4",
+          "tick": 36,
+          "duration": 17,
+          "pitch": 76
+        },
+        {
+          "id": "clock-1-n5",
+          "tick": 60,
+          "duration": 11,
+          "pitch": 71
+        },
+        {
+          "id": "clock-1-n6",
+          "tick": 72,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "clock-1-n7",
+          "tick": 90,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "clock-1-n8",
+          "tick": 102,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "clock-1-n9",
+          "tick": 108,
+          "duration": 23,
+          "pitch": 73
+        },
+        {
+          "id": "clock-1-n10",
+          "tick": 144,
+          "duration": 11,
+          "pitch": 80
+        },
+        {
+          "id": "clock-1-n11",
+          "tick": 156,
+          "duration": 5,
+          "pitch": 81
+        },
+        {
+          "id": "clock-1-n12",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "clock-1-n13",
+          "tick": 180,
+          "duration": 17,
+          "pitch": 75
+        },
+        {
+          "id": "clock-1-n14",
+          "tick": 198,
+          "duration": 5,
+          "pitch": 71
+        },
+        {
+          "id": "clock-1-n15",
+          "tick": 204,
+          "duration": 11,
+          "pitch": 75
+        },
+        {
+          "id": "clock-1-n16",
+          "tick": 216,
+          "duration": 35,
+          "pitch": 76
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "party-5",
+      "name": "The guests · 5",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "celesta",
+      "volume": 116,
+      "notes": [
+        {
+          "id": "party-5-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 81
+        },
+        {
+          "id": "party-5-n2",
+          "tick": 12,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "party-5-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "party-5-n4",
+          "tick": 36,
+          "duration": 17,
+          "pitch": 76
+        },
+        {
+          "id": "party-5-n5",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "party-5-n6",
+          "tick": 132,
+          "duration": 11,
+          "pitch": 76
+        },
+        {
+          "id": "party-5-n7",
+          "tick": 144,
+          "duration": 11,
+          "pitch": 71
+        },
+        {
+          "id": "party-5-n8",
+          "tick": 156,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "party-5-n9",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "party-5-n10",
+          "tick": 180,
+          "duration": 11,
+          "pitch": 76
+        },
+        {
+          "id": "party-5-n11",
+          "tick": 198,
+          "duration": 11,
+          "pitch": 71
+        },
+        {
+          "id": "party-5-n12",
+          "tick": 216,
+          "duration": 17,
+          "pitch": 75
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "party-9",
+      "name": "The guests · 9",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "celesta",
+      "volume": 116,
+      "notes": [
+        {
+          "id": "party-9-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 81
+        },
+        {
+          "id": "party-9-n2",
+          "tick": 12,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "party-9-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "party-9-n4",
+          "tick": 36,
+          "duration": 17,
+          "pitch": 76
+        },
+        {
+          "id": "party-9-n5",
+          "tick": 126,
+          "duration": 5,
+          "pitch": 71
+        },
+        {
+          "id": "party-9-n6",
+          "tick": 132,
+          "duration": 11,
+          "pitch": 73
+        },
+        {
+          "id": "party-9-n7",
+          "tick": 144,
+          "duration": 11,
+          "pitch": 78
+        },
+        {
+          "id": "party-9-n8",
+          "tick": 156,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "party-9-n9",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "party-9-n10",
+          "tick": 180,
+          "duration": 17,
+          "pitch": 76
+        },
+        {
+          "id": "party-9-n11",
+          "tick": 216,
+          "duration": 23,
+          "pitch": 80
+        },
+        {
+          "id": "party-9-n12",
+          "tick": 264,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "party-9-n13",
+          "tick": 270,
+          "duration": 11,
+          "pitch": 76
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "party-13",
+      "name": "The guests · 13",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "celesta",
+      "volume": 116,
+      "notes": [
+        {
+          "id": "party-13-n1",
+          "tick": 72,
+          "duration": 5,
+          "pitch": 69
+        },
+        {
+          "id": "party-13-n2",
+          "tick": 90,
+          "duration": 5,
+          "pitch": 71
+        },
+        {
+          "id": "party-13-n3",
+          "tick": 102,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "party-13-n4",
+          "tick": 108,
+          "duration": 23,
+          "pitch": 78
+        },
+        {
+          "id": "party-13-n5",
+          "tick": 216,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "party-13-n6",
+          "tick": 234,
+          "duration": 5,
+          "pitch": 69
+        },
+        {
+          "id": "party-13-n7",
+          "tick": 246,
+          "duration": 5,
+          "pitch": 71
+        },
+        {
+          "id": "party-13-n8",
+          "tick": 252,
+          "duration": 23,
+          "pitch": 76
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "party-17",
+      "name": "The guests · 17",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "celesta",
+      "volume": 116,
+      "notes": [
+        {
+          "id": "party-17-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 81
+        },
+        {
+          "id": "party-17-n2",
+          "tick": 12,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "party-17-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 75
+        },
+        {
+          "id": "party-17-n4",
+          "tick": 36,
+          "duration": 17,
+          "pitch": 76
+        },
+        {
+          "id": "party-17-n5",
+          "tick": 60,
+          "duration": 11,
+          "pitch": 80
+        },
+        {
+          "id": "party-17-n6",
+          "tick": 72,
+          "duration": 17,
+          "pitch": 78
+        },
+        {
+          "id": "party-17-n7",
+          "tick": 96,
+          "duration": 5,
+          "pitch": 80
+        },
+        {
+          "id": "party-17-n8",
+          "tick": 102,
+          "duration": 5,
+          "pitch": 76
+        },
+        {
+          "id": "party-17-n9",
+          "tick": 108,
+          "duration": 23,
+          "pitch": 73
+        },
+        {
+          "id": "party-17-n10",
+          "tick": 144,
+          "duration": 11,
+          "pitch": 80
+        },
+        {
+          "id": "party-17-n11",
+          "tick": 156,
+          "duration": 5,
+          "pitch": 81
+        },
+        {
+          "id": "party-17-n12",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 78
+        },
+        {
+          "id": "party-17-n13",
+          "tick": 180,
+          "duration": 17,
+          "pitch": 75
+        },
+        {
+          "id": "party-17-n14",
+          "tick": 198,
+          "duration": 5,
+          "pitch": 71
+        },
+        {
+          "id": "party-17-n15",
+          "tick": 204,
+          "duration": 11,
+          "pitch": 75
+        },
+        {
+          "id": "party-17-n16",
+          "tick": 216,
+          "duration": 29,
+          "pitch": 76
+        },
+        {
+          "id": "party-17-n17",
+          "tick": 252,
+          "duration": 11,
+          "pitch": 71
+        },
+        {
+          "id": "party-17-n18",
+          "tick": 270,
+          "duration": 11,
+          "pitch": 76
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "porter-1",
+      "name": "Pip takes a bow · 1",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "reed",
+      "volume": 112,
+      "notes": [
+        {
+          "id": "porter-1-n1",
+          "tick": 144,
+          "duration": 5,
+          "pitch": 59
+        },
+        {
+          "id": "porter-1-n2",
+          "tick": 162,
+          "duration": 5,
+          "pitch": 61
+        },
+        {
+          "id": "porter-1-n3",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 63
+        },
+        {
+          "id": "porter-1-n4",
+          "tick": 180,
+          "duration": 17,
+          "pitch": 66
+        },
+        {
+          "id": "porter-1-n5",
+          "tick": 216,
+          "duration": 23,
+          "pitch": 68
+        },
+        {
+          "id": "porter-1-n6",
+          "tick": 252,
+          "duration": 11,
+          "pitch": 64
+        },
+        {
+          "id": "porter-1-n7",
+          "tick": 270,
+          "duration": 5,
+          "pitch": 66
+        },
+        {
+          "id": "porter-1-n8",
+          "tick": 276,
+          "duration": 11,
+          "pitch": 68
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "porter-5",
+      "name": "Pip takes a bow · 5",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "reed",
+      "volume": 112,
+      "notes": [
+        {
+          "id": "porter-5-n1",
+          "tick": 72,
+          "duration": 5,
+          "pitch": 64
+        },
+        {
+          "id": "porter-5-n2",
+          "tick": 90,
+          "duration": 5,
+          "pitch": 66
+        },
+        {
+          "id": "porter-5-n3",
+          "tick": 102,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "porter-5-n4",
+          "tick": 108,
+          "duration": 17,
+          "pitch": 73
+        },
+        {
+          "id": "porter-5-n5",
+          "tick": 246,
+          "duration": 5,
+          "pitch": 66
+        },
+        {
+          "id": "porter-5-n6",
+          "tick": 252,
+          "duration": 11,
+          "pitch": 69
+        },
+        {
+          "id": "porter-5-n7",
+          "tick": 270,
+          "duration": 11,
+          "pitch": 66
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "porter-9",
+      "name": "Pip takes a bow · 9",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "reed",
+      "volume": 112,
+      "notes": [
+        {
+          "id": "porter-9-n1",
+          "tick": 72,
+          "duration": 5,
+          "pitch": 64
+        },
+        {
+          "id": "porter-9-n2",
+          "tick": 90,
+          "duration": 5,
+          "pitch": 66
+        },
+        {
+          "id": "porter-9-n3",
+          "tick": 102,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "porter-9-n4",
+          "tick": 108,
+          "duration": 17,
+          "pitch": 73
+        },
+        {
+          "id": "porter-9-n5",
+          "tick": 216,
+          "duration": 17,
+          "pitch": 64
+        },
+        {
+          "id": "porter-9-n6",
+          "tick": 246,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "porter-9-n7",
+          "tick": 252,
+          "duration": 23,
+          "pitch": 71
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "porter-13",
+      "name": "Pip takes a bow · 13",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "reed",
+      "volume": 112,
+      "notes": [
+        {
+          "id": "porter-13-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 74
+        },
+        {
+          "id": "porter-13-n2",
+          "tick": 12,
+          "duration": 5,
+          "pitch": 73
+        },
+        {
+          "id": "porter-13-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 68
+        },
+        {
+          "id": "porter-13-n4",
+          "tick": 36,
+          "duration": 17,
+          "pitch": 69
+        },
+        {
+          "id": "porter-13-n5",
+          "tick": 144,
+          "duration": 11,
+          "pitch": 73
+        },
+        {
+          "id": "porter-13-n6",
+          "tick": 156,
+          "duration": 5,
+          "pitch": 71
+        },
+        {
+          "id": "porter-13-n7",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 66
+        },
+        {
+          "id": "porter-13-n8",
+          "tick": 180,
+          "duration": 17,
+          "pitch": 68
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "porter-17",
+      "name": "Pip takes a bow · 17",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "reed",
+      "volume": 112,
+      "notes": [
+        {
+          "id": "porter-17-n1",
+          "tick": 0,
+          "duration": 11,
+          "pitch": 64
+        },
+        {
+          "id": "porter-17-n2",
+          "tick": 12,
+          "duration": 5,
+          "pitch": 59
+        },
+        {
+          "id": "porter-17-n3",
+          "tick": 30,
+          "duration": 5,
+          "pitch": 59
+        },
+        {
+          "id": "porter-17-n4",
+          "tick": 36,
+          "duration": 17,
+          "pitch": 56
+        },
+        {
+          "id": "porter-17-n5",
+          "tick": 72,
+          "duration": 11,
+          "pitch": 57
+        },
+        {
+          "id": "porter-17-n6",
+          "tick": 90,
+          "duration": 5,
+          "pitch": 59
+        },
+        {
+          "id": "porter-17-n7",
+          "tick": 102,
+          "duration": 5,
+          "pitch": 61
+        },
+        {
+          "id": "porter-17-n8",
+          "tick": 108,
+          "duration": 17,
+          "pitch": 64
+        },
+        {
+          "id": "porter-17-n9",
+          "tick": 144,
+          "duration": 5,
+          "pitch": 59
+        },
+        {
+          "id": "porter-17-n10",
+          "tick": 162,
+          "duration": 5,
+          "pitch": 61
+        },
+        {
+          "id": "porter-17-n11",
+          "tick": 174,
+          "duration": 5,
+          "pitch": 63
+        },
+        {
+          "id": "porter-17-n12",
+          "tick": 180,
+          "duration": 17,
+          "pitch": 66
+        },
+        {
+          "id": "porter-17-n13",
+          "tick": 216,
+          "duration": 29,
+          "pitch": 68
+        },
+        {
+          "id": "porter-17-n14",
+          "tick": 252,
+          "duration": 29,
+          "pitch": 64
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "hands-1",
+      "name": "Left hands · 1",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "brass",
+      "volume": 101,
+      "notes": [
+        {
+          "id": "hands-1-n1",
+          "tick": 0,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "hands-1-n2",
+          "tick": 36,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "hands-1-n3",
+          "tick": 54,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "hands-1-n4",
+          "tick": 72,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "hands-1-n5",
+          "tick": 108,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "hands-1-n6",
+          "tick": 126,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "hands-1-n7",
+          "tick": 144,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-1-n8",
+          "tick": 180,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-1-n9",
+          "tick": 198,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-1-n10",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 56
+        },
+        {
+          "id": "hands-1-n11",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 56
+        }
+      ],
+      "commands": [
+        {
+          "id": "hands-1-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            128
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "hands-5",
+      "name": "Left hands · 5",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "brass",
+      "volume": 101,
+      "notes": [
+        {
+          "id": "hands-5-n1",
+          "tick": 18,
+          "duration": 10,
+          "pitch": 56
+        },
+        {
+          "id": "hands-5-n2",
+          "tick": 54,
+          "duration": 10,
+          "pitch": 56
+        },
+        {
+          "id": "hands-5-n3",
+          "tick": 90,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "hands-5-n4",
+          "tick": 126,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "hands-5-n5",
+          "tick": 162,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-5-n6",
+          "tick": 198,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-5-n7",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-5-n8",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 57
+        }
+      ],
+      "commands": [
+        {
+          "id": "hands-5-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            128
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "hands-9",
+      "name": "Left hands · 9",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "brass",
+      "volume": 101,
+      "notes": [
+        {
+          "id": "hands-9-n1",
+          "tick": 18,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "hands-9-n2",
+          "tick": 54,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "hands-9-n3",
+          "tick": 90,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "hands-9-n4",
+          "tick": 126,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "hands-9-n5",
+          "tick": 162,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-9-n6",
+          "tick": 198,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-9-n7",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 56
+        },
+        {
+          "id": "hands-9-n8",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 56
+        }
+      ],
+      "commands": [
+        {
+          "id": "hands-9-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            128
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "hands-13",
+      "name": "Left hands · 13",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "brass",
+      "volume": 101,
+      "notes": [
+        {
+          "id": "hands-13-n1",
+          "tick": 18,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-13-n2",
+          "tick": 54,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-13-n3",
+          "tick": 90,
+          "duration": 10,
+          "pitch": 54
+        },
+        {
+          "id": "hands-13-n4",
+          "tick": 126,
+          "duration": 10,
+          "pitch": 54
+        },
+        {
+          "id": "hands-13-n5",
+          "tick": 162,
+          "duration": 10,
+          "pitch": 59
+        },
+        {
+          "id": "hands-13-n6",
+          "tick": 198,
+          "duration": 10,
+          "pitch": 59
+        },
+        {
+          "id": "hands-13-n7",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 56
+        },
+        {
+          "id": "hands-13-n8",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 56
+        }
+      ],
+      "commands": [
+        {
+          "id": "hands-13-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            128
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "hands-17",
+      "name": "Left hands · 17",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "brass",
+      "volume": 101,
+      "notes": [
+        {
+          "id": "hands-17-n1",
+          "tick": 0,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "hands-17-n2",
+          "tick": 36,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "hands-17-n3",
+          "tick": 54,
+          "duration": 10,
+          "pitch": 61
+        },
+        {
+          "id": "hands-17-n4",
+          "tick": 72,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-17-n5",
+          "tick": 108,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-17-n6",
+          "tick": 126,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-17-n7",
+          "tick": 144,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-17-n8",
+          "tick": 180,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-17-n9",
+          "tick": 198,
+          "duration": 10,
+          "pitch": 57
+        },
+        {
+          "id": "hands-17-n10",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 56
+        },
+        {
+          "id": "hands-17-n11",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 56
+        },
+        {
+          "id": "hands-17-n12",
+          "tick": 270,
+          "duration": 10,
+          "pitch": 56
+        }
+      ],
+      "commands": [
+        {
+          "id": "hands-17-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            128
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "piano-1",
+      "name": "Right hands · 1",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "tines",
+      "volume": 104,
+      "notes": [
+        {
+          "id": "piano-1-n1",
+          "tick": 0,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-1-n2",
+          "tick": 36,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-1-n3",
+          "tick": 54,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-1-n4",
+          "tick": 72,
+          "duration": 10,
+          "pitch": 68
+        },
+        {
+          "id": "piano-1-n5",
+          "tick": 108,
+          "duration": 10,
+          "pitch": 68
+        },
+        {
+          "id": "piano-1-n6",
+          "tick": 126,
+          "duration": 10,
+          "pitch": 68
+        },
+        {
+          "id": "piano-1-n7",
+          "tick": 144,
+          "duration": 10,
+          "pitch": 63
+        },
+        {
+          "id": "piano-1-n8",
+          "tick": 180,
+          "duration": 10,
+          "pitch": 63
+        },
+        {
+          "id": "piano-1-n9",
+          "tick": 198,
+          "duration": 10,
+          "pitch": 63
+        },
+        {
+          "id": "piano-1-n10",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-1-n11",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 64
+        }
+      ],
+      "commands": [
+        {
+          "id": "piano-1-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            64
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "piano-5",
+      "name": "Right hands · 5",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "tines",
+      "volume": 104,
+      "notes": [
+        {
+          "id": "piano-5-n1",
+          "tick": 18,
+          "duration": 10,
+          "pitch": 59
+        },
+        {
+          "id": "piano-5-n2",
+          "tick": 54,
+          "duration": 10,
+          "pitch": 59
+        },
+        {
+          "id": "piano-5-n3",
+          "tick": 90,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-5-n4",
+          "tick": 126,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-5-n5",
+          "tick": 162,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-5-n6",
+          "tick": 198,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-5-n7",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 63
+        },
+        {
+          "id": "piano-5-n8",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 63
+        }
+      ],
+      "commands": [
+        {
+          "id": "piano-5-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            64
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "piano-9",
+      "name": "Right hands · 9",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "tines",
+      "volume": 104,
+      "notes": [
+        {
+          "id": "piano-9-n1",
+          "tick": 18,
+          "duration": 10,
+          "pitch": 71
+        },
+        {
+          "id": "piano-9-n2",
+          "tick": 54,
+          "duration": 10,
+          "pitch": 71
+        },
+        {
+          "id": "piano-9-n3",
+          "tick": 90,
+          "duration": 10,
+          "pitch": 68
+        },
+        {
+          "id": "piano-9-n4",
+          "tick": 126,
+          "duration": 10,
+          "pitch": 68
+        },
+        {
+          "id": "piano-9-n5",
+          "tick": 162,
+          "duration": 10,
+          "pitch": 66
+        },
+        {
+          "id": "piano-9-n6",
+          "tick": 198,
+          "duration": 10,
+          "pitch": 66
+        },
+        {
+          "id": "piano-9-n7",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-9-n8",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 64
+        }
+      ],
+      "commands": [
+        {
+          "id": "piano-9-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            64
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "piano-13",
+      "name": "Right hands · 13",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "tines",
+      "volume": 104,
+      "notes": [
+        {
+          "id": "piano-13-n1",
+          "tick": 18,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-13-n2",
+          "tick": 54,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-13-n3",
+          "tick": 90,
+          "duration": 10,
+          "pitch": 62
+        },
+        {
+          "id": "piano-13-n4",
+          "tick": 126,
+          "duration": 10,
+          "pitch": 62
+        },
+        {
+          "id": "piano-13-n5",
+          "tick": 162,
+          "duration": 10,
+          "pitch": 66
+        },
+        {
+          "id": "piano-13-n6",
+          "tick": 198,
+          "duration": 10,
+          "pitch": 66
+        },
+        {
+          "id": "piano-13-n7",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-13-n8",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 64
+        }
+      ],
+      "commands": [
+        {
+          "id": "piano-13-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            64
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "piano-17",
+      "name": "Right hands · 17",
+      "type": "FM",
+      "lengthTicks": 288,
+      "voiceId": "tines",
+      "volume": 104,
+      "notes": [
+        {
+          "id": "piano-17-n1",
+          "tick": 0,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-17-n2",
+          "tick": 36,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-17-n3",
+          "tick": 54,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-17-n4",
+          "tick": 72,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-17-n5",
+          "tick": 108,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-17-n6",
+          "tick": 126,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-17-n7",
+          "tick": 144,
+          "duration": 10,
+          "pitch": 63
+        },
+        {
+          "id": "piano-17-n8",
+          "tick": 180,
+          "duration": 10,
+          "pitch": 63
+        },
+        {
+          "id": "piano-17-n9",
+          "tick": 198,
+          "duration": 10,
+          "pitch": 63
+        },
+        {
+          "id": "piano-17-n10",
+          "tick": 216,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-17-n11",
+          "tick": 252,
+          "duration": 10,
+          "pitch": 64
+        },
+        {
+          "id": "piano-17-n12",
+          "tick": 270,
+          "duration": 10,
+          "pitch": 64
+        }
+      ],
+      "commands": [
+        {
+          "id": "piano-17-c1",
+          "tick": 0,
+          "command": "PAN",
+          "arguments": [
+            64
+          ]
+        }
+      ],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "fireflies-1",
+      "name": "Fireflies · 1",
+      "type": "PSG",
+      "lengthTicks": 288,
+      "voiceId": null,
+      "volume": 61,
+      "notes": [
+        {
+          "id": "fireflies-1-n1",
+          "tick": 264,
+          "duration": 2,
+          "pitch": 68
+        },
+        {
+          "id": "fireflies-1-n2",
+          "tick": 270,
+          "duration": 2,
+          "pitch": 76
+        },
+        {
+          "id": "fireflies-1-n3",
+          "tick": 276,
+          "duration": 2,
+          "pitch": 80
+        },
+        {
+          "id": "fireflies-1-n4",
+          "tick": 282,
+          "duration": 2,
+          "pitch": 88
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "fireflies-5",
+      "name": "Fireflies · 5",
+      "type": "PSG",
+      "lengthTicks": 288,
+      "voiceId": null,
+      "volume": 61,
+      "notes": [
+        {
+          "id": "fireflies-5-n1",
+          "tick": 264,
+          "duration": 2,
+          "pitch": 69
+        },
+        {
+          "id": "fireflies-5-n2",
+          "tick": 270,
+          "duration": 2,
+          "pitch": 75
+        },
+        {
+          "id": "fireflies-5-n3",
+          "tick": 276,
+          "duration": 2,
+          "pitch": 81
+        },
+        {
+          "id": "fireflies-5-n4",
+          "tick": 282,
+          "duration": 2,
+          "pitch": 87
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "fireflies-9",
+      "name": "Fireflies · 9",
+      "type": "PSG",
+      "lengthTicks": 288,
+      "voiceId": null,
+      "volume": 61,
+      "notes": [
+        {
+          "id": "fireflies-9-n1",
+          "tick": 264,
+          "duration": 2,
+          "pitch": 68
+        },
+        {
+          "id": "fireflies-9-n2",
+          "tick": 270,
+          "duration": 2,
+          "pitch": 76
+        },
+        {
+          "id": "fireflies-9-n3",
+          "tick": 276,
+          "duration": 2,
+          "pitch": 80
+        },
+        {
+          "id": "fireflies-9-n4",
+          "tick": 282,
+          "duration": 2,
+          "pitch": 88
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "fireflies-13",
+      "name": "Fireflies · 13",
+      "type": "PSG",
+      "lengthTicks": 288,
+      "voiceId": null,
+      "volume": 61,
+      "notes": [
+        {
+          "id": "fireflies-13-n1",
+          "tick": 264,
+          "duration": 2,
+          "pitch": 68
+        },
+        {
+          "id": "fireflies-13-n2",
+          "tick": 270,
+          "duration": 2,
+          "pitch": 76
+        },
+        {
+          "id": "fireflies-13-n3",
+          "tick": 276,
+          "duration": 2,
+          "pitch": 80
+        },
+        {
+          "id": "fireflies-13-n4",
+          "tick": 282,
+          "duration": 2,
+          "pitch": 88
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "fireflies-17",
+      "name": "Fireflies · 17",
+      "type": "PSG",
+      "lengthTicks": 288,
+      "voiceId": null,
+      "volume": 61,
+      "notes": [
+        {
+          "id": "fireflies-17-n1",
+          "tick": 264,
+          "duration": 2,
+          "pitch": 68
+        },
+        {
+          "id": "fireflies-17-n2",
+          "tick": 270,
+          "duration": 2,
+          "pitch": 76
+        },
+        {
+          "id": "fireflies-17-n3",
+          "tick": 276,
+          "duration": 2,
+          "pitch": 80
+        },
+        {
+          "id": "fireflies-17-n4",
+          "tick": 282,
+          "duration": 2,
+          "pitch": 88
+        }
+      ],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": []
+    },
+    {
+      "id": "kit-1",
+      "name": "Percussion · 1",
+      "type": "DAC",
+      "lengthTicks": 288,
+      "voiceId": null,
+      "volume": 127,
+      "notes": [],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": [
+        {
+          "id": "kit-1-p1",
+          "tick": 0,
+          "sampleId": "x"
+        },
+        {
+          "id": "kit-1-p2",
+          "tick": 18,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-1-p3",
+          "tick": 36,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-1-p4",
+          "tick": 54,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-1-p5",
+          "tick": 72,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-1-p6",
+          "tick": 90,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-1-p7",
+          "tick": 108,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-1-p8",
+          "tick": 126,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-1-p9",
+          "tick": 144,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-1-p10",
+          "tick": 156,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-1-p11",
+          "tick": 174,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-1-p12",
+          "tick": 180,
+          "sampleId": "h"
+        },
+        {
+          "id": "kit-1-p13",
+          "tick": 198,
+          "sampleId": "l"
+        },
+        {
+          "id": "kit-1-p14",
+          "tick": 204,
+          "sampleId": "l"
+        },
+        {
+          "id": "kit-1-p15",
+          "tick": 216,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-1-p16",
+          "tick": 252,
+          "sampleId": "c"
+        }
+      ]
+    },
+    {
+      "id": "kit-5",
+      "name": "Percussion · 5",
+      "type": "DAC",
+      "lengthTicks": 288,
+      "voiceId": null,
+      "volume": 127,
+      "notes": [],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": [
+        {
+          "id": "kit-5-p1",
+          "tick": 0,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p2",
+          "tick": 18,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p3",
+          "tick": 36,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-5-p4",
+          "tick": 54,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p5",
+          "tick": 72,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p6",
+          "tick": 90,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p7",
+          "tick": 102,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p8",
+          "tick": 120,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p9",
+          "tick": 126,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p10",
+          "tick": 144,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p11",
+          "tick": 162,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p12",
+          "tick": 180,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-5-p13",
+          "tick": 198,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p14",
+          "tick": 216,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-5-p15",
+          "tick": 234,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-5-p16",
+          "tick": 252,
+          "sampleId": "r"
+        }
+      ]
+    },
+    {
+      "id": "kit-9",
+      "name": "Percussion · 9",
+      "type": "DAC",
+      "lengthTicks": 288,
+      "voiceId": null,
+      "volume": 127,
+      "notes": [],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": [
+        {
+          "id": "kit-9-p1",
+          "tick": 0,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p2",
+          "tick": 18,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p3",
+          "tick": 36,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-9-p4",
+          "tick": 54,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p5",
+          "tick": 72,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p6",
+          "tick": 90,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p7",
+          "tick": 102,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p8",
+          "tick": 120,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p9",
+          "tick": 126,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p10",
+          "tick": 144,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p11",
+          "tick": 162,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p12",
+          "tick": 180,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-9-p13",
+          "tick": 198,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p14",
+          "tick": 216,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-9-p15",
+          "tick": 234,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-9-p16",
+          "tick": 252,
+          "sampleId": "r"
+        }
+      ]
+    },
+    {
+      "id": "kit-13",
+      "name": "Percussion · 13",
+      "type": "DAC",
+      "lengthTicks": 288,
+      "voiceId": null,
+      "volume": 127,
+      "notes": [],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": [
+        {
+          "id": "kit-13-p1",
+          "tick": 0,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p2",
+          "tick": 18,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p3",
+          "tick": 36,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-13-p4",
+          "tick": 54,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p5",
+          "tick": 72,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p6",
+          "tick": 90,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p7",
+          "tick": 102,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p8",
+          "tick": 120,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p9",
+          "tick": 126,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p10",
+          "tick": 144,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p11",
+          "tick": 162,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p12",
+          "tick": 180,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-13-p13",
+          "tick": 198,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p14",
+          "tick": 216,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-13-p15",
+          "tick": 234,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-13-p16",
+          "tick": 252,
+          "sampleId": "r"
+        }
+      ]
+    },
+    {
+      "id": "kit-17",
+      "name": "Percussion · 17",
+      "type": "DAC",
+      "lengthTicks": 288,
+      "voiceId": null,
+      "volume": 127,
+      "notes": [],
+      "commands": [],
+      "repeatState": "RESET",
+      "psgEnvelopeId": null,
+      "modulationEnvelopeId": null,
+      "triggers": [
+        {
+          "id": "kit-17-p1",
+          "tick": 0,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p2",
+          "tick": 18,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p3",
+          "tick": 36,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-17-p4",
+          "tick": 54,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p5",
+          "tick": 72,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p6",
+          "tick": 90,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p7",
+          "tick": 102,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p8",
+          "tick": 120,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p9",
+          "tick": 126,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p10",
+          "tick": 144,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p11",
+          "tick": 162,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p12",
+          "tick": 180,
+          "sampleId": "s"
+        },
+        {
+          "id": "kit-17-p13",
+          "tick": 198,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p14",
+          "tick": 216,
+          "sampleId": "k"
+        },
+        {
+          "id": "kit-17-p15",
+          "tick": 234,
+          "sampleId": "c"
+        },
+        {
+          "id": "kit-17-p16",
+          "tick": 252,
+          "sampleId": "r"
+        }
+      ]
+    }
+  ],
+  "clips": [
+    {
+      "id": "p-bass-1",
+      "sequenceId": "bass-1",
+      "lane": "FM1",
+      "startTick": 0,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-bass-5",
+      "sequenceId": "bass-5",
+      "lane": "FM1",
+      "startTick": 288,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-bass-9",
+      "sequenceId": "bass-9",
+      "lane": "FM1",
+      "startTick": 576,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-bass-13",
+      "sequenceId": "bass-13",
+      "lane": "FM1",
+      "startTick": 864,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-bass-17",
+      "sequenceId": "bass-17",
+      "lane": "FM1",
+      "startTick": 1152,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-clock-1",
+      "sequenceId": "clock-1",
+      "lane": "FM2",
+      "startTick": 0,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-party-5",
+      "sequenceId": "party-5",
+      "lane": "FM2",
+      "startTick": 288,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-party-9",
+      "sequenceId": "party-9",
+      "lane": "FM2",
+      "startTick": 576,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-party-13",
+      "sequenceId": "party-13",
+      "lane": "FM2",
+      "startTick": 864,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-party-17",
+      "sequenceId": "party-17",
+      "lane": "FM2",
+      "startTick": 1152,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-porter-1",
+      "sequenceId": "porter-1",
+      "lane": "FM3",
+      "startTick": 0,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-porter-5",
+      "sequenceId": "porter-5",
+      "lane": "FM3",
+      "startTick": 288,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-porter-9",
+      "sequenceId": "porter-9",
+      "lane": "FM3",
+      "startTick": 576,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-porter-13",
+      "sequenceId": "porter-13",
+      "lane": "FM3",
+      "startTick": 864,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-porter-17",
+      "sequenceId": "porter-17",
+      "lane": "FM3",
+      "startTick": 1152,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-hands-1",
+      "sequenceId": "hands-1",
+      "lane": "FM4",
+      "startTick": 0,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-hands-5",
+      "sequenceId": "hands-5",
+      "lane": "FM4",
+      "startTick": 288,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-hands-9",
+      "sequenceId": "hands-9",
+      "lane": "FM4",
+      "startTick": 576,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-hands-13",
+      "sequenceId": "hands-13",
+      "lane": "FM4",
+      "startTick": 864,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-hands-17",
+      "sequenceId": "hands-17",
+      "lane": "FM4",
+      "startTick": 1152,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-piano-1",
+      "sequenceId": "piano-1",
+      "lane": "FM5",
+      "startTick": 0,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-piano-5",
+      "sequenceId": "piano-5",
+      "lane": "FM5",
+      "startTick": 288,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-piano-9",
+      "sequenceId": "piano-9",
+      "lane": "FM5",
+      "startTick": 576,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-piano-13",
+      "sequenceId": "piano-13",
+      "lane": "FM5",
+      "startTick": 864,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-piano-17",
+      "sequenceId": "piano-17",
+      "lane": "FM5",
+      "startTick": 1152,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-fireflies-1",
+      "sequenceId": "fireflies-1",
+      "lane": "PSG1",
+      "startTick": 0,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-fireflies-5",
+      "sequenceId": "fireflies-5",
+      "lane": "PSG1",
+      "startTick": 288,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-fireflies-9",
+      "sequenceId": "fireflies-9",
+      "lane": "PSG1",
+      "startTick": 576,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-fireflies-13",
+      "sequenceId": "fireflies-13",
+      "lane": "PSG1",
+      "startTick": 864,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-fireflies-17",
+      "sequenceId": "fireflies-17",
+      "lane": "PSG1",
+      "startTick": 1152,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-kit-1",
+      "sequenceId": "kit-1",
+      "lane": "DAC",
+      "startTick": 0,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-kit-5",
+      "sequenceId": "kit-5",
+      "lane": "DAC",
+      "startTick": 288,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-kit-9",
+      "sequenceId": "kit-9",
+      "lane": "DAC",
+      "startTick": 576,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-kit-13",
+      "sequenceId": "kit-13",
+      "lane": "DAC",
+      "startTick": 864,
+      "lengthTicks": 288
+    },
+    {
+      "id": "p-kit-17",
+      "sequenceId": "kit-17",
+      "lane": "DAC",
+      "startTick": 1152,
+      "lengthTicks": 288
+    }
+  ],
+  "envelopes": [],
+  "samples": [
+    {
+      "id": "c",
+      "name": "Click",
+      "rate": 10,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 156,
+          "sha256": "9c9ceb8a9bd41aad4906e8fede194a3e27aecdaa25c7be4cf7b24724fc5df810"
+        }
+      }
+    },
+    {
+      "id": "h",
+      "name": "High tom",
+      "rate": 14,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 130,
+          "sha256": "36ba4d06e230036234e6b377d2ba01cdefe8f9f4c92348fc80e45564a396e388"
+        }
+      }
+    },
+    {
+      "id": "k",
+      "name": "Low kick",
+      "rate": 4,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 134,
+          "sha256": "0565c02299dba433faeb87d72c0814c002f792d28314a44684abb91287122160"
+        }
+      }
+    },
+    {
+      "id": "l",
+      "name": "Low tom",
+      "rate": 26,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 132,
+          "sha256": "36ba4d06e230036234e6b377d2ba01cdefe8f9f4c92348fc80e45564a396e388"
+        }
+      }
+    },
+    {
+      "id": "r",
+      "name": "Ride",
+      "rate": 10,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 137,
+          "sha256": "e9580666744ee7b1661b68507d74b12ecfdbda0faaccb173893af9222bfd8b9f"
+        }
+      }
+    },
+    {
+      "id": "s",
+      "name": "Muffled snare",
+      "rate": 4,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 135,
+          "sha256": "c0be4054940bd1b243734844f8e536666921c05d3658753e6591a5014048566d"
+        }
+      }
+    },
+    {
+      "id": "x",
+      "name": "Crash",
+      "rate": 6,
+      "origin": {
+        "type": "stock",
+        "ref": {
+          "game": "s3k",
+          "table": "dac",
+          "note": 136,
+          "sha256": "f3560fc3fe22fefe6ba4c4a30b2992e7b92cab18d53937f0657d59300103e73e"
+        }
+      }
+    }
+  ],
+  "loop": {
+    "startTick": 288,
+    "endTick": 1440
+  }
+}

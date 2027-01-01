@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.PlayableEntity;
 import com.openggf.camera.Camera;
@@ -549,6 +550,7 @@ public class Sonic3kSSEntryRingObjectInstance extends AbstractObjectInstance imp
             // loc_6173A does not select the byte through the touched character.
             art.vintDmaLedger().forcePlayerOneReload();
         }
+        CutsceneControl.takingMovement(player);
         directedHiddenPlayer = player;
         player.setHidden(true);
         lockCapturedPlayerAnimation(player);

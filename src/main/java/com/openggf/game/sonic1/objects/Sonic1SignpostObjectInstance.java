@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.audio.GameMusic;
 import com.openggf.game.PlayableEntity;
@@ -368,7 +369,7 @@ public class Sonic1SignpostObjectInstance extends AbstractObjectInstance
         // If player is in air, skip the control lock (original S1 behavior).
         if (!player.getAir()) {
             visualControlOwners.acquire(player).setForceInputRight(true);
-            visualControlOwners.acquire(player).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(player));
         }
 
         // Check if player has walked far enough off-screen

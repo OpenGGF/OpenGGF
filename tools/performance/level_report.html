@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenGGF · Frame timing</title>
+<style>
+:root{color-scheme:light dark;--fg:#173045;--muted:#526679;--bg:#f3f5f8;--sheet:#fff;
+ --line:#dce4ec;--ink:#135e72;--faint:#e7f5f4;--warn:#a63b15;--good:#117257}
+@media(prefers-color-scheme:dark){:root{--fg:#ebf3fb;--muted:#9fb4c8;--bg:#101820;--sheet:#18242e;
+ --line:#344654;--ink:#7cd4e6;--faint:#1a3741;--warn:#ffac82;--good:#75d8bb}}
+*{box-sizing:border-box}
+body{font:14px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg);margin:0;font-variant-numeric:tabular-nums}
+main{max-width:1440px;padding:26px clamp(12px,3vw,48px);margin:auto}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,36px);letter-spacing:-.04em}h2{font-size:17px;overflow-wrap:anywhere}
+a,.brand{color:var(--ink);font-weight:650}.brand{font-size:12px;letter-spacing:.14em}
+p,small{color:var(--muted)}small{font-size:12px}header,nav,.tools,.metrics{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.tools{justify-content:space-between}nav{gap:14px}header{margin-bottom:19px}
+section,.metrics>div{background:var(--sheet);border:1px solid var(--line);border-radius:12px}
+.metrics{margin-bottom:16px;align-items:stretch}.metrics>div{padding:12px 16px;flex:1;min-width:130px}
+summary{cursor:pointer;color:var(--ink);margin-top:10px}strong{display:block;font-size:24px;line-height:1.35;letter-spacing:-.03em}
+input,select,button{background:transparent;border:1px solid var(--line);border-radius:7px;font:inherit;color:inherit;padding:7px 10px}
+input{width:clamp(180px,30vw,310px)}button,select{cursor:pointer}select,option{background:var(--sheet)}
+.tools{padding:14px}.tools>div{display:flex;flex-wrap:wrap;gap:8px}
+.plots{margin:12px 0;padding:12px 0;border-block:1px solid var(--line)}
+.group{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.track{display:grid;grid-template-columns:46px minmax(0,1fr) 76px;align-items:center;gap:6px;margin:8px 0}
+.track span:last-child{text-align:right}.bars{display:flex;height:48px;gap:1px;align-items:flex-end;position:relative}
+.bars button{min-width:0;background:var(--ink);border:0;border-radius:1px;padding:0;min-height:1px;flex:1}
+.bars button.peak{background:var(--warn)}.bars button:hover,.bars button:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+.bars i{position:absolute;border-top:1px dashed var(--muted);inset-inline:0;pointer-events:none}
+.table{overflow:auto;max-height:408px;border-radius:0 0 12px 12px}
+table{font-size:13px;width:100%;white-space:nowrap;text-align:right;border-collapse:separate;border-spacing:0}
+th,td{border-top:1px solid var(--line);padding:9px 10px}th{position:sticky;top:0;color:var(--muted);background:var(--sheet);z-index:1;font-size:12px}
+th button,td button{padding:0;border:0;text-align:inherit;font-weight:600;color:var(--ink)}
+th:first-child,td:first-child{text-align:left;padding-left:14px;position:sticky;left:0;background:var(--sheet)}
+th:first-child{z-index:2}td:first-child{min-width:166px;max-width:250px;white-space:normal;overflow-wrap:anywhere}
+#detail td:first-child{min-width:100px}
+td:last-child,th:last-child{padding-right:16px}
+tr.active td,tr:hover td{background:var(--faint)}tbody tr{cursor:pointer}
+.good{color:var(--good)}.warn{color:var(--warn);font-weight:600}
+#detail{padding:16px;margin-top:14px}#detail p{margin-top:6px}#detail table{margin-top:12px}
+#detail .table{max-height:280px}footer{margin:14px 0;font-size:13px;max-width:100ch}
+@media(max-width:620px){.tools>div{width:100%}.tools input{width:100%}.tools select{flex:1 1 40%;min-width:0}.metrics>div{min-width:40%}th:first-child,td:first-child{min-width:139px;max-width:160px}main{padding-top:16px}}
+</style>
+<main>
+<header>
+  <div><div class="brand">OPENGGF &nbsp; / &nbsp; PERFORMANCE</div><h1>Frame timing by level</h1><p id="setup"></p></div>
+  <nav><a href="repeated.csv">Repeated events</a><a href="events.csv">All events</a><a href="report.json">Run data</a></nav>
+</header>
+<div class="metrics" id="metrics"></div>
+<section>
+  <div class="tools">
+    <div>
+      <input id="find" type="search" aria-label="Find a case" placeholder="Level name or case ID">
+      <select id="game" aria-label="Game">
+        <option value="">All games</option><option value="s1">Sonic 1</option><option value="s2">Sonic 2</option>
+        <option value="kis2">Knuckles in Sonic 2</option><option value="s3k">Sonic 3 &amp; Knuckles</option>
+        <option value="scd">Sonic CD</option>
+      </select>
+      <select id="group" aria-label="Case type">
+        <option value="">All cases</option><option value="opening">Openings</option>
+        <option value="trace">Recorded traces</option><option value="route">Input routes</option>
+      </select>
+      <select id="filter" aria-label="Filter results">
+        <option value="">All results</option><option value="work">Repeated misses</option>
+        <option value="level">In-level misses</option><option value="change">At scene changes</option>
+        <option value="title">After returning to title</option><option value="cadence">Repeated timing gaps</option>
+        <option value="transfer">Repeated uploads</option><option value="cpu">Repeated CPU jumps</option>
+        <option value="issues">Coverage warnings</option><option value="unmatched">Unmatched runs</option>
+      </select>
+    </div>
+    <small id="count"></small>
+  </div>
+  <div class="table"><table><thead id="cols"></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section id="detail" aria-live="polite"></section>
+<footer>
+  <p>Columns show the worst run after warm-up. Misses count frames over 16.67 ms. Repeats count clusters in two or more
+  matching runs within two frames. In play counts the subset during level, bonus or special-stage play,
+  excluding scene changes, level clock resets and everything after the title screen returns. CPU time covers the game thread. GL finish and upload timings overlap other work.
+  Client data counts texture and buffer writes once. PBO copies appear separately in the export.</p>
+  <p>Opening runs hold Right and may stop moving. Runs marked “jump” also press A periodically. An asterisk flags sustained position drift, a return to the title, long stationary stretches, absent players or a short sample. Check the selected run before
+  attributing an event to a route. Gap max is the longest interval between starts in ms. Uneven counts paced intervals more than 3 ms away from 60 Hz. Offscreen work and start intervals cannot establish input or display latency.</p>
+</footer>
+</main>
+<script id="data" type="application/json">/*REPORT*/</script>
+<script>
+"use strict";
+const report=JSON.parse(document.getElementById("data").textContent), settings=report.settings;
+const el=id=>document.getElementById(id), fmt=n=>n==null?"—":n.toLocaleString("en-GB",{maximumFractionDigits:2});
+const tag=(parent,name,text,cls="")=>{
+  const node=document.createElement(name);node.className=cls;node.textContent=text;parent.append(node);return node;
+};
+el("setup").textContent=[settings.revision.slice(0,10)+(settings.dirty?" + local changes":""),
+  settings.paced?"60 Hz pacing":"Unpaced",settings.jfr?"JFR sampling":"No JFR",settings.audio?"Audio on":"Audio off",settings.rewind?"Rewind on":"Rewind off",
+  fmt(report.warmup)+" warm-up frames"].join("  ·  ");
+// Search labels only. The suite ID remains the reproducible command argument.
+const places={
+  ghz:"Green Hill",mz:"Marble",syz:"Spring Yard",lz:"Labyrinth",slz:"Star Light",sbz:"Scrap Brain",fz:"Final Zone",
+  ehz:"Emerald Hill",cpz:"Chemical Plant",arz:"Aquatic Ruin",cnz:"Casino Night",htz:"Hill Top",mcz:"Mystic Cave",
+  ooz:"Oil Ocean",mtz:"Metropolis",scz:"Sky Chase",wfz:"Wing Fortress",dez:"Death Egg",
+  aiz:"Angel Island",hcz:"Hydrocity",mgz:"Marble Garden",fbz:"Flying Battery",icz:"IceCap",lbz:"Launch Base",
+  mhz:"Mushroom Hill",soz:"Sandopolis",lrz:"Lava Reef",ssz:"Sky Sanctuary",ddz:"The Doomsday",hpz:"Hidden Palace",
+  r1:"Palmtree Panic",ppz:"Palmtree Panic",r3:"Collision Chaos",r4:"Tidal Tempest",r5:"Quartz Quadrant",
+  r6:"Wacky Workbench",r7:"Stardust Speedway",r8:"Metallic Madness",special:"Special stage",
+  gumball:"Gumball",glowing:"Glowing Sphere",slot:"Slot Machine"
+};
+function place(id){
+  const [game,zone]=id.split("-"), key=zone?.match(/^r\d|^[a-z]+/)?.[0];
+  if(game==="s3k"&&key==="cnz")return "Carnival Night";
+  return places[key]||"";
+}
+const warn=c=>c.runs.some(r=>r.progress.diverged_at!=null||r.progress.absent_player||
+  r.progress.longest_still_in_level>=600||r.scenes["after-title"]);
+const data=report.cases.map(c=>{
+  const warm=c.runs.filter(r=>r.steady).map(r=>r.steady);
+  const peak=f=>warm.length?Math.max(...warm.map(f)):null;
+  return {...c, place:place(c.id),warnings:warn(c)||warm.length!==c.runs.length, misses:peak(d=>d.over60), p99:peak(d=>d.work_ms.p99),
+    live:c.status==="matched"&&warm.length?(c.by_scene.level||0)+(c.by_scene.stage||0):null,
+    worst:peak(d=>d.work_ms.max),cpu:peak(d=>d.thread_ms.max),wait:peak(d=>d.finish_ms.max),
+    upload:peak(d=>d.upload_ms.max),client:peak(d=>d.client_kib.max),repeats:c.status==="matched"&&warm.length?c.recurring.work||0:null};
+});
+const totals=[[data.length,"Cases"],[report.frames,"Measured frames"],[report.counts.matched||0,"Matching repeats"],
+  [data.filter(c=>c.repeats).length,"Cases with repeated misses"]];
+for(const [n,label] of totals){const div=tag(el("metrics"),"div","");tag(div,"strong",fmt(n));tag(div,"small",label)}
+const columns={id:"Case",live:"In play",repeats:"Repeats",misses:"Misses",p99:"p99 ms",worst:"Max ms",cpu:"CPU ms",wait:"Finish ms",
+  upload:"Upload ms",client:"Client KiB",status:"Control"};
+const status={matched:"Matched",different:"Changed",incomplete:"Incomplete",single:"One run"};
+const hints={live:"Repeated misses during level, special or bonus play",repeats:"All repeated 60 Hz misses",
+  misses:"Most 60 Hz misses in one run",p99:"Worst 99th percentile of frame time",worst:"Longest frame",
+  cpu:"Most game-thread CPU time in one frame",wait:"Longest combined wait inside glFinish",
+  upload:"Longest combined duration of GL upload calls",client:"Most client bytes submitted to GL in a frame",
+  status:"Game state, playback order and renderer across repeats"};
+let order="live",descending=true,chosen=null;
+function filter(c){
+  const name=el("find").value.toLowerCase().trim(), kind=el("group").value;
+  const game=el("game").value;
+  if((kind&&c.kind!==kind)||(game&&!c.id.startsWith(game+"-")))return false;
+  if(!c.id.includes(name)&&!c.place.toLowerCase().includes(name))return false;
+  const r=c.recurring;
+  switch(el("filter").value){
+    case "work":return !!r.work;
+    case "level":return c.by_scene.level||c.by_scene.stage;
+    case "change":return c.by_scene.change;
+    case "title":return c.by_scene["after-title"];
+    case "cadence":return r.cadence||r.between;
+    case "cpu":return r.thread||r.step_cpu;
+    case "transfer":return r.client||r.texture||r.buffer||r.unpack||r.upload;
+    case "issues":return c.warnings||c.status==="incomplete";
+    case "unmatched":return c.status!=="matched";
+    default:return true;
+  }
+}
+let metric="work";
+function chart(parent,c){
+  const runs=c.runs.filter(r=>r.steady);
+  if(!runs.length)return;
+  const panel=tag(parent,"div","","plots"),top=tag(panel,"div","","group");
+  tag(top,"b","Peak per "+fmt(runs[0].peaks.width)+" frames after warm-up");
+  const select=tag(top,"select","");select.setAttribute("aria-label","Graph metric");
+  const labels={work:"Frame time",thread:"CPU time",step_cpu:"Update CPU",paint:"Render time",
+    finish:"GL finish",upload:"Upload time",client:"Client data",gap:"Start interval"};
+  for(const [key,label] of Object.entries(labels))tag(select,"option",label).value=key;
+  select.value=metric;
+  const plot=tag(panel,"div",""),note=tag(panel,"small","");
+  select.onchange=()=>{
+    metric=select.value;plot.replaceChildren();
+    const unit=metric==="client"?" KiB":" ms", budget=metric==="work"?1000/60:0;
+    const limit=Math.max(.001,budget*1.1,...runs.flatMap(r=>r.peaks[metric].map(p=>p[1])));
+    const help=(budget?"Dashed line at 16.67 ms. ":metric==="gap"?"Time until the following step. ":"")+"Select a bar for the peak frame.";
+    note.textContent=help;
+    for(const r of runs){
+      const line=tag(plot,"div","","track");
+      tag(line,"span","Run "+r.run);
+      const bars=tag(line,"div","","bars");
+      if(budget)tag(bars,"i","").style.bottom=100*budget/limit+"%";
+      const points=r.peaks[metric];
+      for(const [frame,value] of points){
+        const bar=tag(bars,"button","",budget&&value>budget?"peak":"");
+        bar.style.height=100*value/limit+"%";
+        bar.title="Run "+r.run+" · frame "+fmt(frame)+" · "+labels[metric]+" "+fmt(value)+unit;
+        bar.setAttribute("aria-label",bar.title);
+        bar.onfocus=bar.onpointerenter=bar.onclick=()=>{note.textContent=bar.title};
+      }
+      tag(line,"span",points.length?fmt(Math.max(...points.map(p=>p[1])))+unit:"—");
+    }
+  };
+  select.onchange();
+}
+function details(c){
+  const box=el("detail");box.replaceChildren();
+  if(!c){tag(box,"p","No matching cases.");return}
+  tag(box,"h2",(c.place?c.place+" · ":"")+c.id+" · "+c.kind);
+  if(c.errors.length)tag(box,"p",c.errors.join(" · "),"warn");
+  if(c.status==="incomplete"&&!c.errors.length)tag(box,"p","Batch interrupted. Repeated events are suppressed.","warn");
+  if(c.status==="different")tag(box,"p","State, playback order or renderer differed. Repeated events are suppressed.","warn");
+  if(c.runs.length)tag(box,"p",c.runs[0].renderer);
+  chart(box,c);
+  if(Object.keys(c.recurring).length)tag(box,"p","Repeated after warm-up · "+Object.entries(c.recurring).map(([k,n])=>k+" "+n).join("   ·   "));
+  const table=tag(tag(box,"div","","table"),"table",""), header=tag(table,"tr","");
+  for(const label of ["Run · window","Frames","Misses","In a row","p50 ms","p99 ms","Max ms","Step p99","Paint p99","Gap max","Uneven","GC frames"])
+    tag(header,"th",label);
+  for(const r of c.runs){
+    for(const key of ["cold","steady"]){
+      const d=r[key];if(!d)continue;
+      const row=tag(table,"tr","");
+      const list=[r.run+" · "+key,d.frames,d.over60,d.longest_over60,d.work_ms.p50,d.work_ms.p99,d.work_ms.max,
+        d.step_ms.p99,d.paint_ms.p99,d.next_start_ms?.max,d.uneven,d.gc_frames];
+      list.forEach((value,i)=>tag(row,"td",i?fmt(value):value,i===2&&value?"warn":""));
+    }
+    const p=r.progress, notes=["Run "+r.run,...Object.entries(p.modes).map(([k,n])=>k+" "+fmt(n))];
+    if(r.scenes["after-title"])notes.push(fmt(r.scenes["after-title"].frames)+" after returning to title");
+    if(p.level_cells)notes.push(fmt(p.level_cells)+" distinct 16 px cells");
+    if(p.on_route_pct!=null)notes.push(fmt(p.exact_positions)+"/"+fmt(r.frames)+" exact positions",fmt(p.on_route_pct)+"% within 16 px");
+    if(p.diverged_at!=null)notes.push("Position divergence at frame "+fmt(p.diverged_at));
+    if(p.absent_player)notes.push(fmt(p.absent_player)+" rows without a leader");
+    if(p.longest_still_in_level)notes.push("Longest stationary spell in play "+fmt(p.longest_still_in_level)+" steps");
+    tag(box,"p",notes.join("  ·  "));
+  }
+  const examples=tag(box,"details","");
+  if(c.examples.length)tag(examples,"summary","Strongest repeated events · "+c.examples.length);
+  if(!c.examples.length)examples.remove();
+  for(const lead of c.examples){
+    tag(examples,"p",lead.signal+" · "+lead.scene+" · frame "+fmt(lead.frame)+" · "+(lead.previous_mode&&lead.previous_mode!==lead.mode?lead.previous_mode+" → ":"")+lead.mode+" ("+lead.main_x+", "+lead.main_y+") · "+
+        fmt(lead.low)+"–"+fmt(lead.high)+" "+lead.unit+" · "+lead.runs+" runs");
+    if(lead.signal==="work"){
+      tag(examples,"small","Run "+lead.run+" at this frame"+(lead.trace_index!=null?" · trace row "+lead.trace_index:"")+
+        " · "+fmt(lead.work_ms)+" ms total · update "+fmt(lead.step_ms)+" ms ("+fmt(lead.step_cpu_ms)+" ms CPU)"+
+        " · render "+fmt(lead.paint_ms)+" ms · GL finish "+fmt(lead.finish_ms)+" ms · uploads "+fmt(lead.upload_ms)+
+        " ms ("+fmt(lead.client_bytes/1024)+" KiB)"+(lead.top_section?" · largest section "+lead.top_section+" "+fmt(Number(lead.section_ms))+" ms":""));
+    }
+  }
+}
+function draw(){
+  const items=data.filter(filter).sort((a,b)=>{
+    const x=a[order],y=b[order];
+    if(x==null||y==null)return (x==null)-(y==null);
+    const d=typeof x==="string"?x.localeCompare(y):x-y;
+    return (descending?-d:d)||(b.repeated_work_ms||0)-(a.repeated_work_ms||0)||(b.worst||0)-(a.worst||0);
+  });
+  if(!items.includes(chosen))chosen=items[0];
+  el("count").textContent=items.length+" of "+data.length+" cases";
+  el("cols").replaceChildren();el("rows").replaceChildren();
+  const head=tag(el("cols"),"tr","");
+  for(const [k,label] of Object.entries(columns)){
+    const cell=tag(head,"th","");cell.title=hints[k]||"";
+    if(k===order)cell.setAttribute("aria-sort",descending?"descending":"ascending");
+    tag(cell,"button",label+(k===order?(descending?" ↓":" ↑"):"")).onclick=()=>{
+      descending=k===order?!descending:!["id","status"].includes(k);order=k;chosen=null;draw();
+    };
+  }
+  for(const c of items){
+    const row=tag(el("rows"),"tr","",chosen===c?"active":"");
+    row.onclick=()=>{
+      document.querySelector("#rows .active")?.classList.remove("active");row.classList.add("active");chosen=c;details(c);
+    };
+    const label=tag(row,"td","");
+    tag(label,"button",c.id+(c.warnings?" *":""));
+    if(c.place)tag(label,"small",c.place).style.display="block";
+    for(const k of Object.keys(columns).slice(1,-1))tag(row,"td",fmt(c[k]),(k==="live"||k==="repeats")&&c[k]?"warn":"");
+    tag(row,"td",status[c.status],c.status==="matched"?"good":c.status==="single"?"":"warn");
+  }
+  details(chosen);
+}
+for(const k of ["find","game","group","filter"])el(k).addEventListener("input",draw);
+draw();
+</script>
+</html>

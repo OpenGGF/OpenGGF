@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.sprites.playable.PlayableArchetype;
 
 import com.openggf.game.PlayableEntity;
@@ -37,7 +38,7 @@ public final class SozFallingIntroInstance extends AbstractObjectInstance
     public void arm() {
         armed = true;
         for (var player : players()) {
-            visualControlOwners.acquire(player).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(player));
             player.clearForcedInputMask();
             // Native clr.w Ctrl_1/2_logical bypasses the input publisher's
             // lock-latching rule; physical pad edges remain available.
@@ -56,7 +57,7 @@ public final class SozFallingIntroInstance extends AbstractObjectInstance
         }
         var players = players();
         for (var player : players) {
-            visualControlOwners.acquire(player).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(player));
             player.clearForcedInputMask();
             // Native clr.w Ctrl_1/2_logical bypasses the input publisher's
             // lock-latching rule; physical pad edges remain available.

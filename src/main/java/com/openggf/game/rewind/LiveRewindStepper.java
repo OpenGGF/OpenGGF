@@ -47,8 +47,16 @@ final class LiveRewindStepper implements RewindSeekAwareEngineStepper {
         var gameplayMode = owner;
         if (com.openggf.game.mode.ControlledFrameRuntime.controller(gameplayMode) != null) {
             var previous = inputs.read(Math.max(inputs.earliestFrame(), input.frameIndex() - 1));
-            return com.openggf.game.mode.ControlledFrameRuntime.step(gameplayMode, liveInput,
-                    RecordedInputSnapshots.fromBk2(input, previous), true);
+            var metadata = inputs.pacingFrame(input.frameIndex());
+            try {
+                if (metadata != null) metadata.restoreBeforeTick(owner, null);
+                var result = com.openggf.game.mode.ControlledFrameRuntime.step(gameplayMode, liveInput,
+                        RecordedInputSnapshots.fromBk2(input, previous), true);
+                if (metadata != null) metadata.restoreAfterTick(owner, null);
+                return result;
+            } finally {
+                if (metadata != null) metadata.endReplay(owner);
+            }
         }
         return gameplayMode.plcFrameLifecycle().runReplayedLogicalIteration(
                 gameplayMode.getFadeManager()::update,

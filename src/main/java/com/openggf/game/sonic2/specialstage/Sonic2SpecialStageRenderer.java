@@ -4,6 +4,7 @@ import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.sonic2.Sonic2TailsName;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.SpriteSatInternalAccess;
+import com.openggf.graphics.StripGrid;
 import com.openggf.level.Palette;
 import com.openggf.level.PatternDesc;
 
@@ -53,8 +54,14 @@ public class Sonic2SpecialStageRenderer {
         }
     }
 
+    /**
+     * Shadow/highlight mode halves a plane pixel only where both planes' tiles are low
+     * priority. SSTrack_Draw makes every track cell high priority, the empty ones over
+     * the sky included (s2.asm:7241-7489, 7502-7832), so only shadow sprites darken the
+     * planes.
+     */
     private void selectNativeTerrainIntensity(PatternDesc desc) {
-        if (nativeIntensityPaletteBase >= 0 && (allTerrainShadow || !desc.getPriority())) {
+        if (allTerrainShadow) {
             desc.setPaletteIndex(nativeIntensityPaletteBase + desc.getPaletteIndex());
         }
     }
@@ -148,6 +155,9 @@ public class Sonic2SpecialStageRenderer {
 
     private int backgroundPatternBase;
     private int trackPatternBase;
+    // Read once per owner so a device trial can compare the original path on the same build.
+    private final boolean stripGridEnabled = !Boolean.getBoolean("openggf.gl.disableStripGrid");
+    private StripGrid trackGrid;
     private boolean staticBackgroundDirty = true;
     private long staticBackgroundStageGeneration;
     private long cachedBackgroundStageGeneration = -1;
@@ -268,6 +278,7 @@ public class Sonic2SpecialStageRenderer {
 
     void beginStaticBackgroundStage(long stageGeneration) {
         if (staticBackgroundStageGeneration != stageGeneration) {
+            trackGrid = null;
             staticBackgroundStageGeneration = stageGeneration;
             invalidateStaticBackground();
         }
@@ -275,6 +286,7 @@ public class Sonic2SpecialStageRenderer {
 
     void onRenderContextGenerationChanged(Object contextGeneration) {
         if (staticBackgroundContextGeneration != contextGeneration) {
+            trackGrid = null;
             staticBackgroundContextGeneration = contextGeneration;
             invalidateStaticBackground();
         }
@@ -684,6 +696,21 @@ public class Sonic2SpecialStageRenderer {
         final int H32_WIDTH = 256;
         final int SCREEN_CENTER_OFFSET = specialStageViewport.innerH32OriginX();
 
+        // SSTrack_BeginDraw (s2.asm:7094-7114) selects the mapping and orientation.
+        // Compare the decoded words, since a frame number alone omits orientation.
+        if (stripGridEnabled && frameTiles.length == Sonic2TrackFrameDecoder.TOTAL_VDP_TILES
+                && DEBUG_STRIP_TO_RENDER < 0 && DEBUG_FORCE_DATA_FROM_STRIP < 0
+                && !DEBUG_FORCE_STRIP_ZERO && !DEBUG_STRIP_AS_FULL_HEIGHT
+                && DEBUG_STRIP_X_OFFSETS[0] == 0 && DEBUG_STRIP_X_OFFSETS[1] == 0
+                && DEBUG_STRIP_X_OFFSETS[2] == 0 && DEBUG_STRIP_X_OFFSETS[3] == 0) {
+            if (trackGrid == null) trackGrid = new StripGrid();
+            if (trackGrid.append(graphicsManager, frameTiles, H32_TILES_X, SCREEN_CENTER_OFFSET,
+                    trackPatternBase, allTerrainShadow ? nativeIntensityPaletteBase : 0)) {
+                graphicsManager.flushPatternBatch();
+                return;
+            }
+        }
+
         // Track Data Structure:
         // Decoded frameTiles represents the VRAM Plane A (28 rows * 128 cells).
         // Each VRAM row contains 4 strips of 32 cells (Strip 0, 1, 2, 3).
@@ -719,12 +746,8 @@ public class Sonic2SpecialStageRenderer {
                     if (tileIndex >= frameTiles.length)
                         break;
 
+                    // Pattern 0 is stud art; the empty tile is $1D (s2.asm:9141-9150).
                     int word = frameTiles[tileIndex];
-
-                    // Skip empty tiles (check pattern index)
-                    if ((word & 0x7FF) == 0) {
-                        continue;
-                    }
 
                     reusableDesc.set(word);
                     PatternDesc desc = reusableDesc;
@@ -789,7 +812,6 @@ public class Sonic2SpecialStageRenderer {
                     if (tileIndex >= frameTiles.length) break;
 
                     int word = frameTiles[tileIndex];
-                    if ((word & 0x7FF) == 0) continue;
 
                     reusableDesc.set(word);
                     PatternDesc desc = reusableDesc;

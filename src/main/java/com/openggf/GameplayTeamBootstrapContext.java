@@ -17,6 +17,7 @@ import com.openggf.game.soniccd.program.CdStageSelection;
 import com.openggf.game.StockGameDataSources;
 import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.EngineContext;
@@ -214,7 +215,10 @@ final class GameplayTeamBootstrapContext {
         // Recording and playback both replace the world. Publish its camera,
         // sprites and level to the host that draws them as well as the loop.
         openAndLoad(rootModule, module, engineServices, configuration, context.zone(), context.act(),
-                loop::publishNativeGameplayMode);
+                mode -> {
+                    GameplayRunRouting.beginUserRecording(mode.getWorldSession());
+                    loop.publishNativeGameplayMode(mode);
+                });
     }
 
     private void restartHostedRecording(GameLoop loop, EngineContext engineServices,
@@ -256,6 +260,7 @@ final class GameplayTeamBootstrapContext {
             ModSubsystem.disableCurrentSessionForDeterminism();
             openHostedAndLoad(loop, engineServices, module, module, launch,
                     session.level().zone(), session.level().act(), gameplay -> {
+                        com.openggf.game.session.GameplayRunRouting.beginOriginalRecordingReplay(gameplay.getWorldSession());
                         gameplay.getLevelManager().loadZoneAndAct(session.level().zone(), session.level().act());
                         session.validateLoadedStage();
                     });

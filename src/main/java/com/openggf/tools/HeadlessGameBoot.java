@@ -156,6 +156,12 @@ public final class HeadlessGameBoot implements AutoCloseable {
      * mod does in the launcher (used by {@code GameplayCaptureTool --mod}).
      */
     private boolean bootToTitle;
+    private boolean originalRecordingReplay;
+
+    /** The next world reproduces an original recording. A subsequent boot defaults to ordinary play. */
+    public void useOriginalRecordingForNextBoot() {
+        originalRecordingReplay = true;
+    }
 
     /** Capture the real title/launch flow before the first level assembly (Mutator Lab, 2026-10-07). */
     public void setBootToTitle(boolean enabled) { bootToTitle = enabled; }
@@ -572,6 +578,10 @@ public final class HeadlessGameBoot implements AutoCloseable {
         GameModule resolved = services.moduleResolutionService().resolveForLaunch(
                 moduleDecorator.apply(rootModule, request), request, ModuleResolutionService.LaunchPolicy.DETERMINISTIC);
         GameplayModeContext mode = SessionManager.openGameplaySession(rootModule, resolved, source, null);
+        if (originalRecordingReplay) {
+            originalRecordingReplay = false;
+            com.openggf.game.session.GameplayRunRouting.beginOriginalRecordingReplay(mode.getWorldSession());
+        }
         GameModule module = mode.getWorldSession().resolvedGameModule();
         GameplaySessionFactory.attachManagers(mode, services, createGameplayCamera(services));
         if (!mode.isGameplayRuntimeReady()) {

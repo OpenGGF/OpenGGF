@@ -6388,6 +6388,26 @@
   "@menu.mods.catalogue.expired": {
     "description": "Discover mod browser. Short category or status label on the 320-pixel menu."
   },
+  "menu.mods.catalogue.timeout": "The connection timed out.",
+  "@menu.mods.catalogue.timeout": {
+    "description": "Short reason shown in Discover when refreshing the Marketplace fails."
+  },
+  "menu.mods.catalogue.secure": "Secure connection failed.",
+  "@menu.mods.catalogue.secure": {
+    "description": "Short reason shown in Discover when refreshing the Marketplace fails."
+  },
+  "menu.mods.catalogue.refused": "Could not verify the mod list.",
+  "@menu.mods.catalogue.refused": {
+    "description": "Short reason shown in Discover when refreshing the Marketplace fails."
+  },
+  "menu.mods.catalogue.inaccessible": "Cannot access mod storage.",
+  "@menu.mods.catalogue.inaccessible": {
+    "description": "Short reason shown in Discover when refreshing the Marketplace fails."
+  },
+  "menu.mods.catalogue.checkClock": "Mod list expired. Check the date and time.",
+  "@menu.mods.catalogue.checkClock": {
+    "description": "Short reason shown in Discover when refreshing the Marketplace fails."
+  },
   "menu.mods.catalogue.offline": "Offline",
   "@menu.mods.catalogue.offline": {
     "description": "Discover mod browser. Short category or status label on the 320-pixel menu."

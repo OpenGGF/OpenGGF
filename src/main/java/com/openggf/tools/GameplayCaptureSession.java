@@ -294,13 +294,22 @@ public final class GameplayCaptureSession implements AutoCloseable {
         }
     }
 
+    void useOriginalRecordingForNextBoot() {
+        boot.useOriginalRecordingForNextBoot();
+    }
+
     void declareNativeLevelStart() {
         boot.setEntryProvenance(com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START);
     }
 
     /** Boots the level, consumes the title card, and optionally teleports the leader. */
     public void boot(Path romPath, int zone, int act, Settings settings) throws IOException {
-        boot(() -> boot.boot(romPath, zone, act), settings);
+        boot(romPath, zone, act, settings, null);
+    }
+
+    /** Keep the seed at the normal pre-level boot boundary for repeatable opening benchmarks. */
+    void boot(Path romPath, int zone, int act, Settings settings, Long seed) throws IOException {
+        boot(() -> boot.boot(romPath, zone, act, seed), settings);
     }
 
     /**

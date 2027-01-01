@@ -2,6 +2,7 @@ package paradise.ui;
 
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.mods.title.StockTitleArtwork;
+import com.openggf.mods.ui.LevelOverlayCanvas;
 
 /** Remixes the player's ROM title art in memory; no extracted artwork is shipped. */
 public final class GolfTitleArt {
@@ -29,7 +30,7 @@ public final class GolfTitleArt {
     public void draw(GraphicsManager graphics, int width, long tick) {
         if (graphics == null) return;
         int skyRgb = artwork.prepareAndGetSkyRgb();
-        GolfText.panel(graphics, 0, 0, width, 224, skyRgb, 1);
+        new LevelOverlayCanvas(graphics, width, 224).fill(0, 0, width, 224, 0xFF000000 | skyRgb);
         artwork.drawScrollingBackground(graphics, width, tick);
 
         float left = (width - 320 * HERO_SCALE) / 2;

@@ -296,12 +296,12 @@ runtime-loading checks and the native-only LWJGL JNI/Unsafe core selection.
 Every release needs filled-in [marketplace settings](../../src/main/resources/META-INF/openggf/marketplace.properties),
 because players get most of our mods from the marketplace. It also carries `OpenGGF-mods.zip`: every mod the
 marketplace offers, in one signed file for players without a connection. The workflow downloads it from the live
-marketplace, and `release_artifacts.py` stops a release without the settings or the file, with a mod missing from
-it, or with one which `mods.json` holds back. On every platform the workflow also runs the packaged game with
-`--check-marketplace`, which gets, runs and removes one mod from the live marketplace. Linux ARM64
-asks specifically for Hello Scene so the test runs a startup scene. If two tries
-fail, the Windows and Linux jobs stop. This costs only the optional ZIP on
-Linux ARM64. On a Mac the check gives a warning.
+marketplace, and `release_artifacts.py` stops a release without the settings or the file, with a required mod missing,
+or with an unknown or held-back ID. [Approved creator mods](marketplace-runbook.md#which-lists-can-go-with-a-release)
+may leave the list at any time. The native builds also run the packaged game with
+`--check-marketplace hello-scene`, which gets, runs and removes our own Hello Scene example.
+If two tries fail on Windows or Linux x64, the release stops. On Linux ARM64 the release goes ahead
+without the optional ZIP. On macOS the check gives a warning.
 
 The `all-builtin-mods` profile lists Time Attack, Boss Rush and the top-level projects
 under `examples/`. No release package uses it. The Marketplace and the local Android

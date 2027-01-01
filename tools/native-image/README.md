@@ -167,7 +167,7 @@ and checks them in a fresh temporary directory. A signed, current index with
 zero listings is valid. It rejects catalogue overrides and leaves player files
 alone. Startup, `--audit` and release CI do not contact that service.
 
-`--check-marketplace [--site https-url] [mod-id]` gets our smallest mod with code from the
+`--check-marketplace [--site https-url] [mod-id]` gets Hello Scene by default, or the named mod, from the
 [marketplace](../../docs/project/marketplace-runbook.md), starts again, runs its code and removes it,
 all in a temporary folder. It needs Internet access but no ROM. `--site` changes only the address:
 the keys are always the build's own. It gives up after 50 seconds. The Release workflow runs it on

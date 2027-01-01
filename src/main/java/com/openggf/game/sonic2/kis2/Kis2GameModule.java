@@ -508,6 +508,9 @@ final class Kis2GameModule extends DelegatingGameModule implements com.openggf.g
     }
 
     private Pattern[] loadTierOneLifeIcon() {
+        // Without the chip, a borrowed Knuckles already supplies the same
+        // S&K face. Let the host keep it on his private palette.
+        if (CrossGameFeatureInternalAccess.usesS3kLeadArt()) return null;
         try {
             return new Kis2PlayerArt(skReader(), skKnucklesArt()).loadLifeIcon();
         } catch (IOException | RuntimeException e) {

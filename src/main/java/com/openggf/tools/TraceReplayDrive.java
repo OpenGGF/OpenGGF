@@ -24,7 +24,7 @@ import com.openggf.trace.timing.TraceHardwareTimingBoundaryObserver;
 import static org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.glClear;
-import static org.lwjgl.opengl.GL11.glFinish;
+import static com.openggf.platform.gl.GL.glFinish;
 
 /**
  * The per-frame drive shared by the headless CLI replay drivers — trace capture

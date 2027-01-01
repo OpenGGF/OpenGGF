@@ -40,6 +40,21 @@ public final class GraphicsSceneInternalAccess {
         return graphics.ownedSceneViewport();
     }
 
+    /** Only the surface producer's own immediate tiles can share a draw, even inside a capture. */
+    public static void drawWaterSurface(GraphicsManager graphics, Runnable draw) {
+        if (graphics.getClass() != GraphicsManager.class || !graphics.isBatchingEnabled()
+                || graphics.isUseSpritePriorityShader() || graphics.isSpriteSatCollectionActive()
+                || graphics.spritePresentationBuilder != null || graphics.spritePresentationSubject != SpritePresentation.Subject.WORLD
+                || graphics.currentSpritePixelOperation != SpriteSatEntry.PixelOperation.NORMAL) {
+            draw.run();
+            return;
+        }
+        var queue = graphics.activeCommandQueue();
+        int start = queue.size();
+        draw.run();
+        PatternRenderCommand.groupWaterSurface(graphics, queue, start);
+    }
+
     /**
      * A captured tile draw that samples the same logical pixels as the visible
      * planes. Drawing it early retains its queue lease. Its ordinary turn must

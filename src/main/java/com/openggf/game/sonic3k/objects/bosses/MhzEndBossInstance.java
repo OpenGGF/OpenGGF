@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.game.LevelState;
@@ -769,7 +770,7 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
             sprite.setAnimationFrameIndex(0);
             sprite.setAnimationTick(0);
             sprite.setHighPriority(true);
-            visualControlOwners.acquire(sprite).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
             // loc_76270 (sonic3k.asm:157224-157228) writes $0101 to both
             // logical pad words after the player slots have already run.
             int up = AbstractPlayableSprite.INPUT_UP;
@@ -1244,6 +1245,7 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
                 sprite.clearRollingFlagPreserveRadii();
                 if (sprite.getAir()) return;
                 // loc_768D2 (sonic3k.asm:157755-157764) retains Ctrl_1_logical on acquisition.
+                CutsceneControl.takingInput(sprite);
                 PlayableSpriteInternalAccess.lockControllerCopy(visualControlOwners.acquire(sprite));
                 parent.signalEndBossWalkoffPrepEvent();
                 forcingWalkoff = true;

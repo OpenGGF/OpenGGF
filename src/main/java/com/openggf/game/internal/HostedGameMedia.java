@@ -120,6 +120,13 @@ public interface HostedGameMedia {
         return java.util.Optional.empty();
     }
 
+    /**
+     * A player or scene is starting a fresh campaign without the game's title menu.
+     * The module owns any program state the chosen stage needs to return to. Isolated
+     * acts, replays and stages already dispatched by a native menu skip this step.
+     */
+    default void prepareDirectCampaign(GameModule module, int zone, int act) { }
+
     /** The level a recorded trace's directory starts in, read from its {@code metadata.json}. */
     Level levelOfTrace(Path traceDir) throws IOException;
 
