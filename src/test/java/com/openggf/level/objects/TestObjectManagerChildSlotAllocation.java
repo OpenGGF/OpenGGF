@@ -1,6 +1,8 @@
 package com.openggf.level.objects;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
+import com.openggf.game.sonic2.objects.SlidingSpikeObjectInstance;
 import com.openggf.game.sonic2.objects.Sonic2ObjectRegistry;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GraphicsManager;
@@ -136,6 +138,22 @@ public class TestObjectManagerChildSlotAllocation {
                 "ROM allocation failure leaves no live child object");
         assertEquals(0, parent.child.updateCount,
                 "slotless overflow children must not execute through the fallback loop");
+    }
+
+    @Test
+    void slidingSpikeInTheLastSlotRewindsWithoutAChild() {
+        var manager = new StubObjectServices().withIsolatedObjectManager().objectManager();
+        var spike = new SlidingSpikeObjectInstance(new ObjectSpawn(
+                160, 96, Sonic2ObjectIds.SLIDING_SPIKE, 6, 0, false, 96), "SlidingSpike");
+        int last = manager.getLastDynamicSlotExclusive() - 1;
+        manager.addDynamicObjectAtSlot(spike, last);
+        spike.update(1, null);
+
+        var rewind = manager.rewindSnapshottable();
+        var before = rewind.capture();
+        manager.removeDynamicObject(spike);
+        rewind.restore(before);
+        assertEquals(java.util.Map.of(last, Sonic2ObjectIds.SLIDING_SPIKE), manager.occupiedDynamicSlotIds());
     }
 
     @Test
