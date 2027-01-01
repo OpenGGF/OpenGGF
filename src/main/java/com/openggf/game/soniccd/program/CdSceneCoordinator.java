@@ -249,7 +249,15 @@ public final class CdSceneCoordinator {
     }
 
     public CdStagePayload startFromDataSelect(com.openggf.game.dataselect.DataSelectActionType action) {
-        Stage stage = flow().startFromDataSelect(action);
+        return prepareCampaign(flow().startFromDataSelect(action));
+    }
+
+    /** No save slot was chosen when the player skipped the menus. */
+    public void startDirectCampaign(CdStagePayload payload) {
+        prepareCampaign(flow().startDirectCampaign(payload));
+    }
+
+    private CdStagePayload prepareCampaign(Stage stage) {
         titleRequest = stage;
         stageStartedByIpx(stage);
         return stage.payload();

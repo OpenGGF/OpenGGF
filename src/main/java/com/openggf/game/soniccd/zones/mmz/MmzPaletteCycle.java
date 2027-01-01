@@ -5,10 +5,10 @@ import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.zones.CdPaletteCycle;
 import com.openggf.game.soniccd.zones.CdPaletteCycleGate;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
-import com.openggf.level.animation.AnimatedPaletteManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,23 +33,19 @@ import java.util.List;
  * <p>Timer semantics as shipped ({@code FixBugs = 0}; there is no fixed-bug branch): timers and steps start at 0
  * (cleared with the variables), so every cycle fires on the first frame and shows its frame 1 first;
  * {@code subq.b #1,timer; bpl} makes a reload value of N a period of N+1 frames (palette_cycle_a.asm:42, 59).
- * Rewind of the timers is not registered yet, matching the other Sonic CD palette cyclers.
  */
-final class MmzPaletteCycle implements AnimatedPaletteManager {
+final class MmzPaletteCycle extends CdPaletteCycle {
     private static final String OWNER = "scd.mmz.paletteCycle";
     private static final int PRIORITY = 100;
 
     /** A CycleColor script: palette colour index, frame lengths and colour-table indices, colours. */
     private record Script(int colorIndex, int[] lengths, int[] picks, int[] colors) { }
 
-    private final Level level;
     private final PaletteOwnershipRegistry registry;
     private final List<Script> scripts = new ArrayList<>();
-    private final byte[] timers = new byte[8];                 // palCycleTimers (Level/_Definitions.inc)
-    private final byte[] steps = new byte[8];                  // palCycleSteps (Level/_Definitions.inc)
 
     MmzPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
-        this.level = level;
+        super(level, 8);
         // The gameplay session owns the registry and begins its frame (GameplayModeContext).
         this.registry = GameServices.paletteOwnershipRegistry();
         for (MmzCatalogue.Row row : MmzCatalogue.rows(payload, "script")) {

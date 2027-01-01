@@ -1,6 +1,8 @@
 package com.openggf.debug.playback;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -39,11 +41,19 @@ public final class Bk2SystemActions {
 
     static List<Bk2SystemAction> parse(String logKey, List<Bk2FrameInput> frames) {
         Decoder decoder = decoder(logKey);
-        List<Bk2SystemAction> actions = new ArrayList<>(frames.size());
+        // Validate every row, but only store individual actions after the first Reset or Power.
+        Bk2SystemAction[] actions = null;
+        int index = 0;
         for (Bk2FrameInput frame : frames) {
-            actions.add(decoder.read(frame.frameIndex(), frame.rawLine()));
+            Bk2SystemAction action = decoder.read(frame.frameIndex(), frame.rawLine());
+            if (actions == null && action != Bk2SystemAction.NONE) {
+                actions = new Bk2SystemAction[frames.size()];
+                Arrays.fill(actions, 0, index, Bk2SystemAction.NONE);
+            }
+            if (actions != null) actions[index] = action;
+            index++;
         }
-        return List.copyOf(actions);
+        return actions == null ? Collections.nCopies(index, Bk2SystemAction.NONE) : List.of(actions);
     }
 
     static Decoder decoder(String logKey) {

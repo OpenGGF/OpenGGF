@@ -238,7 +238,6 @@ final class AndroidWindow implements HostWindow {
     private final Events dispatch = new Events() {
         @Override public void focused(boolean next) { focused = next; events.focused(next); }
         @Override public void lifecycle(Lifecycle event) {
-            if (event == Lifecycle.RESUME) session.host.audioFocus.resume();
             events.lifecycle(event);
             // The engine pauses its own device first, retaining its queue. A hub preview
             // may still be open on its worker, even if its ROM only finishes loading now.
@@ -249,7 +248,7 @@ final class AndroidWindow implements HostWindow {
         @Override public void character(int cp) { events.character(cp); }
         @Override public void composition(com.openggf.platform.text.Composition value) { events.composition(value); }
         @Override public void malformedComposition() { events.malformedComposition(); }
-        @Override public void touch(int id, TouchAction action, double x, double y) { events.touch(id, action, x, y); }
+        @Override public boolean touch(int id, TouchAction action, double x, double y) { return events.touch(id, action, x, y); }
     };
 
     @Override public void waitWhileSuspended() {

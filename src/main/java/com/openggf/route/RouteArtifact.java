@@ -45,8 +45,6 @@ public record RouteArtifact(RouteManifest manifest, InputTape tape) {
 
     /** Whether a passed engine stamp exists for this exact content. */
     public boolean engineQualified() {
-        ContentHash content = content();
-        return !manifest.draft() && manifest.qualification().stream()
-                .anyMatch(s -> s.scope() == ReplayScope.ENGINE && s.passed() && s.content().equals(content));
+        return manifest.hasPassingEngineStamp(content());
     }
 }

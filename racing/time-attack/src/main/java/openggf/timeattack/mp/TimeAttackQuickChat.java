@@ -17,21 +17,26 @@ public final class TimeAttackQuickChat {
     }
 
     public static String format(QuickChatContent message, ModMessages messages) {
-        return text(message.phrase(), zoneName(message.gameId(), message.zone(), message.act(), messages), messages);
+        QuickChatPhrase phrase = message.phrase();
+        String zone = phrase == QuickChatPhrase.THIS_IS_ZONE
+                ? zoneName(message.gameId(), message.zone(), message.act(), messages) : null;
+        return text(phrase, zone, messages);
     }
 
     /** Localized text for a quick-chat phrase with its zone argument. */
     public static String text(QuickChatPhrase phrase, String zoneName, ModMessages messages) {
         if (messages == null) return EnglishQuickChat.text(phrase, zoneName);
-        String zone = zoneName == null || zoneName.isBlank()
-                ? messages.text("quick_chat.fallback_zone") : zoneName;
         return switch (phrase) {
             case BRUTAL -> messages.text("quick_chat.phrase.brutal");
             case TOO_SLOW -> messages.text("quick_chat.phrase.too_slow");
             case KNOW_THE_WAY -> messages.text("quick_chat.phrase.know_the_way");
             case THIS_IS_THE_WAY -> messages.text("quick_chat.phrase.this_is_the_way");
             case THATS_NO_GOOD -> messages.text("quick_chat.phrase.thats_no_good");
-            case THIS_IS_ZONE -> messages.text("quick_chat.phrase.this_is_zone", Map.of("zone", zone));
+            case THIS_IS_ZONE -> {
+                String zone = zoneName == null || zoneName.isBlank()
+                        ? messages.text("quick_chat.fallback_zone") : zoneName;
+                yield messages.text("quick_chat.phrase.this_is_zone", Map.of("zone", zone));
+            }
             case GOOD_LUCK -> messages.text("quick_chat.phrase.good_luck");
             case WELL_PLAYED -> messages.text("quick_chat.phrase.well_played");
         };

@@ -817,7 +817,8 @@ public final class TraceSessionLauncher {
 
     private void beginTitleCardPresentationAfterGameBootstrap() {
         GameLoop loop = Engine.currentGameLoop();
-        if (loop == null) {
+        var world = SessionManager.getCurrentWorldSession();
+        if (loop == null || world == null) {
             abortLaunchFailure(
                     null,
                     "visual trace title-card callback followed engine teardown",
@@ -825,6 +826,7 @@ public final class TraceSessionLauncher {
                     "Failed to abort trace after engine teardown");
             return;
         }
+        com.openggf.game.session.GameplayRunRouting.beginOriginalRecordingReplay(world);
         try {
             beginTitleCardPresentation(new TitleCardPresentation() {
                 @Override

@@ -15,11 +15,13 @@ final class RomSceneViewPresenter implements SceneViewPresenter {
     private final GraphicsManager graphics;
     private final int width, height;
     private final ScenePoseProjector poses;
+    private final SceneCompositor compositor = new SceneCompositor();
     private ScenePresentationFrame frame;
     private boolean closed;
     private TexturedQuadRenderer quad;
     private int texture;
     private ByteBuffer rgba;
+    private int[] cachedPixels;
     private SceneImage cachedImage;
     private ScenePlayerPose cachedPose;
     private int cachedX, cachedY;
@@ -42,24 +44,39 @@ final class RomSceneViewPresenter implements SceneViewPresenter {
         // Validate the complete locally resolved view before replacing the last good frame.
         for (var tile : value.tiles()) art.resolve(tile.art());
         frame = value;
-        cachedImage = null; cachedPose = null;
+        cachedPixels = null; cachedImage = null; cachedPose = null;
         return true;
     }
 
     @Override public long revision() { return frame == null ? -1 : frame.revision(); }
 
     @Override public SceneImage image(int offsetX, int offsetY) {
-        if (closed) throw new IllegalStateException("Scene presenter is closed");
-        if (frame == null) throw new IllegalStateException("No accepted scene");
-        if (cachedImage != null && cachedPose == null && cachedX == offsetX && cachedY == offsetY) return cachedImage;
-        return cache(SceneCompositor.compose(frame, art, offsetX, offsetY), offsetX, offsetY, null);
+        return snapshot(pixels(offsetX, offsetY));
     }
 
     @Override public SceneImage image(int offsetX, int offsetY, ScenePlayerPose player) {
-        if (player.pose().kind() == PlayerPresentationPose.Kind.NATIVE) return image(offsetX, offsetY);
+        return snapshot(pixels(offsetX, offsetY, player));
+    }
+
+    // Only public image requests need a defensive copy. Draw commands retain
+    // the original pixels, even if another frame is accepted before the flush.
+    private SceneImage snapshot(int[] pixels) {
+        if (cachedImage == null) cachedImage = new SceneImage(width, height, pixels);
+        return cachedImage;
+    }
+
+    private int[] pixels(int offsetX, int offsetY) {
+        if (closed) throw new IllegalStateException("Scene presenter is closed");
+        if (frame == null) throw new IllegalStateException("No accepted scene");
+        if (cachedPixels != null && cachedPose == null && cachedX == offsetX && cachedY == offsetY) return cachedPixels;
+        return cache(compositor.render(frame, art, offsetX, offsetY), offsetX, offsetY, null);
+    }
+
+    private int[] pixels(int offsetX, int offsetY, ScenePlayerPose player) {
+        if (player.pose().kind() == PlayerPresentationPose.Kind.NATIVE) return pixels(offsetX, offsetY);
         if (closed || frame == null) throw new IllegalStateException("No accepted scene");
         if (poses == null) throw new IllegalStateException("No local native pose resources");
-        if (cachedImage != null && player.equals(cachedPose) && cachedX == offsetX && cachedY == offsetY) return cachedImage;
+        if (cachedPixels != null && player.equals(cachedPose) && cachedX == offsetX && cachedY == offsetY) return cachedPixels;
         var tiles = new java.util.ArrayList<ScenePresentationFrame.Tile>();
         int[] insertions = new int[frame.tiles().size() + 1];
         boolean inserted = false;
@@ -78,28 +95,29 @@ final class RomSceneViewPresenter implements SceneViewPresenter {
                 insertions[value.beforeTile()], value.kind(), value.method(), value.vertices())).toList();
         var view = new ScenePresentationFrame(frame.revision(), frame.act(), frame.width(), frame.height(),
                 frame.cameraX(), frame.cameraY(), frame.backdropArgb(), frame.paletteArgb(), tiles, primitives);
-        return cache(SceneCompositor.compose(view, art, offsetX, offsetY), offsetX, offsetY, player);
+        return cache(compositor.render(view, art, offsetX, offsetY), offsetX, offsetY, player);
     }
 
-    private SceneImage cache(SceneImage image, int x, int y, ScenePlayerPose pose) {
-        cachedX = x; cachedY = y; cachedPose = pose; return cachedImage = image;
+    private int[] cache(int[] pixels, int x, int y, ScenePlayerPose pose) {
+        cachedX = x; cachedY = y; cachedPose = pose; cachedImage = null;
+        return cachedPixels = pixels;
     }
 
     @Override public void draw(int offsetX, int offsetY, ScenePlayerPose player) {
-        submit(image(offsetX, offsetY, player));
+        submit(pixels(offsetX, offsetY, player));
     }
 
     @Override public void draw(int offsetX, int offsetY) {
-        submit(image(offsetX, offsetY));
+        submit(pixels(offsetX, offsetY));
     }
 
-    private void submit(SceneImage image) {
+    private void submit(int[] pixels) {
         if (graphics.isHeadlessMode()) return;
         graphics.flushPatternBatch();
-        graphics.registerCommand((cameraX, cameraY, cameraWidth, cameraHeight) -> drawImage(image));
+        graphics.registerCommand((cameraX, cameraY, cameraWidth, cameraHeight) -> drawImage(pixels));
     }
 
-    private void drawImage(SceneImage image) {
+    private void drawImage(int[] pixels) {
         if (closed) return;
         int previousProgram = glGetInteger(GL_CURRENT_PROGRAM), previousVao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
         int previousActive = glGetInteger(GL_ACTIVE_TEXTURE);
@@ -111,7 +129,7 @@ final class RomSceneViewPresenter implements SceneViewPresenter {
             if (quad == null) {
                 quad = new TexturedQuadRenderer(); quad.init();
                 texture = glGenTextures();
-                rgba = MemoryUtil.memAlloc(width * height * 4);
+                rgba = MemoryUtil.memAlloc(width * height * 4).order(java.nio.ByteOrder.BIG_ENDIAN);
                 glBindTexture(GL_TEXTURE_2D, texture);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
@@ -120,9 +138,7 @@ final class RomSceneViewPresenter implements SceneViewPresenter {
                 glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
             }
             rgba.clear();
-            for (int color : image.argb()) {
-                rgba.put((byte) (color >>> 16)).put((byte) (color >>> 8)).put((byte) color).put((byte) (color >>> 24));
-            }
+            for (int color : pixels) rgba.putInt(Integer.rotateLeft(color, 8));
             rgba.flip(); glBindTexture(GL_TEXTURE_2D, texture);
             glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
             glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST);
@@ -144,7 +160,7 @@ final class RomSceneViewPresenter implements SceneViewPresenter {
 
     @Override public void close() {
         if (closed) return;
-        closed = true; frame = null; cachedImage = null; cachedPose = null;
+        closed = true; frame = null; cachedPixels = null; cachedImage = null; cachedPose = null;
         if (quad != null) { quad.cleanup(); quad = null; }
         if (texture != 0) { glDeleteTextures(texture); texture = 0; }
         if (rgba != null) { MemoryUtil.memFree(rgba); rgba = null; }

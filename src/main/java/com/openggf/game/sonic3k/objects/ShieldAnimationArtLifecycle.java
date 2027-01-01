@@ -31,11 +31,14 @@ final class ShieldAnimationArtLifecycle
         }
     }
 
-    record RewindState(int animationId, int previousAnimationId, int frameIndex, int delayCounter, int mappingFrame) implements CarriedShieldAnimation.Cursor {
+    record RewindState(int animationId, int previousAnimationId, int frameIndex, int delayCounter, int mappingFrame,
+                       boolean animationLoaded) implements CarriedShieldAnimation.Cursor {
     }
 
     private PlayerSpriteRenderer dplcRenderer;
     private SpriteAnimationSet animationSet;
+    // The renderer may still cache art from an attack later than the restored tick.
+    private boolean animationLoaded;
     private PlayerSpriteRenderer boundRenderer;
     private StreamedArtOverride override;
     /** {@link #override} for detached pictures, kept because they rebind whenever its identity changes. */
@@ -94,6 +97,7 @@ final class ShieldAnimationArtLifecycle
         if (animationSet == null && art.animationSet() != null) {
             animationSet = art.animationSet();
         }
+        animationLoaded = animationSet != null;
     }
 
     void refreshArtAfterRewindRestore() {
@@ -123,7 +127,7 @@ final class ShieldAnimationArtLifecycle
     }
 
     void stepAnimation() {
-        if (animationSet == null) {
+        if (!animationLoaded || animationSet == null) {
             return;
         }
         if (animationId != previousAnimationId) {
@@ -179,6 +183,7 @@ final class ShieldAnimationArtLifecycle
         var copy = new ShieldAnimationArtLifecycle(animationId);
         copy.restoreRewindStateValue(captureRewindStateValue());
         copy.animationSet = art.animationSet();
+        copy.animationLoaded = copy.animationSet != null;
         return facingLeft -> {
             copy.stepAnimation();
             return new CarriedShieldAnimation.Pose(art, copy.mappingFrame,
@@ -204,7 +209,7 @@ final class ShieldAnimationArtLifecycle
 
     @Override
     public RewindState captureRewindStateValue() {
-        return new RewindState(animationId, previousAnimationId, frameIndex, delayCounter, mappingFrame);
+        return new RewindState(animationId, previousAnimationId, frameIndex, delayCounter, mappingFrame, animationLoaded);
     }
 
     @Override
@@ -214,6 +219,7 @@ final class ShieldAnimationArtLifecycle
         frameIndex = state.frameIndex();
         delayCounter = state.delayCounter();
         mappingFrame = state.mappingFrame();
+        animationLoaded = state.animationLoaded();
     }
 
 }

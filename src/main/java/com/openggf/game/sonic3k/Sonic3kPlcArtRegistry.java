@@ -341,6 +341,16 @@ public final class Sonic3kPlcArtRegistry {
             )
     );
 
+    // ObjDat_BossExplosion1 (sonic3k.asm:176957-176961) uses palette 0. Bind the
+    // renderer to PLC_BossExplosion where the level owns the live $500 patterns.
+    private static final LevelArtEntry LEVEL_BOSS_EXPLOSION = new LevelArtEntry(
+            ObjectArtKeys.BOSS_EXPLOSION, Sonic3kConstants.MAP_BOSS_EXPLOSION_ADDR,
+            Sonic3kConstants.ART_TILE_BOSS_EXPLOSION, 0, null);
+    private static final StandaloneArtEntry BOSS_EXPLOSION = new StandaloneArtEntry(
+            ObjectArtKeys.BOSS_EXPLOSION, Sonic3kConstants.ART_NEM_BOSS_EXPLOSION_ADDR,
+            CompressionType.NEMESIS, Sonic3kConstants.ART_NEM_BOSS_EXPLOSION_SIZE,
+            Sonic3kConstants.MAP_BOSS_EXPLOSION_ADDR, 0, -1);
+
     // Obj_SuperSonicKnux_Stars (sonic3k.asm:34353-34366) and loc_8242A
     // (sonic3k.asm:174601-174609) DMA the same $1A0 raw words into ArtTile_Shield ($79C).
     // Map_SuperSonic_Stars supplies six mappings, with palette 0 and no PLC/DPLC indirection.
@@ -487,6 +497,8 @@ public final class Sonic3kPlcArtRegistry {
                         Sonic3kConstants.MAP_ROBOTNIK_SHIP_ADDR, 0x52E, 0, null, 13));
                 levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.DEZ_FINAL_EGGROBO_HEAD,
                         Sonic3kConstants.MAP_EGG_ROBO_HEAD_ADDR, 0x52E, 0, null, 4));
+                // loc_7FEC6 (sonic3k.asm:171146-171151) loads the art before the hands appear.
+                levelArt.add(LEVEL_BOSS_EXPLOSION);
                 // ObjDat3_812E0 differs from the Act 2 runner's $4A9 destination.
                 levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.DEZ_ROBOTNIK_RUN,
                         Sonic3kConstants.MAP_FBZ_ROBOTNIK_RUN_ADDR, 0x58C, 0, null, 7));
@@ -1851,6 +1863,8 @@ public final class Sonic3kPlcArtRegistry {
                                       List<StandaloneArtEntry> standalone,
                                       List<LevelArtEntry> levelArt) {
         if (actIndex == 0) {
+            // sub_8D0EA (sonic3k.asm:192761-192769) loads the same art for the two rigs.
+            standalone.add(BOSS_EXPLOSION);
             // PLC_60 / ObjDat3_6640E: ArtNem_LBZKnuxBomb + Map_LBZKnuxBomb,
             // make_art_tile(ArtTile_LBZKnuxBomb,1,1).
             standalone.add(new StandaloneArtEntry(
@@ -2615,8 +2629,7 @@ public final class Sonic3kPlcArtRegistry {
         if (actIndex == 0) {
             // ObjDat_BossExplosion1 reads tile $500. The crusher and miniboss
             // submit PLC_BossExplosion; bind its updates to the burst renderer.
-            levelArt.add(new LevelArtEntry(ObjectArtKeys.BOSS_EXPLOSION,
-                    Sonic3kConstants.MAP_BOSS_EXPLOSION_ADDR, 0x500, 0, null));
+            levelArt.add(LEVEL_BOSS_EXPLOSION);
         }
         if (actIndex == 1) {
             // loc_57130: screen-space Death Egg; loc_57156 queues art into level VRAM.
@@ -3055,6 +3068,8 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ART_NEM_ROBOTNIK_SHIP_ADDR, CompressionType.NEMESIS, 0,
                 Sonic3kConstants.MAP_ROBOTNIK_SHIP_ADDR, 0, -1));
         if (actIndex == 1) {
+            // loc_7B35A (sonic3k.asm:164308-164313) loads the bursts before Mecha's defeat.
+            standalone.add(BOSS_EXPLOSION);
             // Obj_KnuxFinalBossCrane / PLC_KnuxFinalBossCrane and loc_7CA78.
             // Obj_RobotnikHead3Init selects sub_67B14 for Knuckles: its head
             // uses a separate ROM sheet and animation, not Robotnik's frames.
@@ -3414,6 +3429,9 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ARTTILE_DEZ_MISC + 0xB2, 1, null, 4));
 
         if (actIndex == 1) {
+            // Obj_DEZEndBoss (sonic3k.asm:169639-169652) requests PLC $76. Level
+            // overlays can replace $500 before the escape debris explodes.
+            standalone.add(BOSS_EXPLOSION);
             levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.DEZ_FLOATING_PLATFORM,
                     Sonic3kConstants.MAP_DEZ_FLOATING_PLATFORM_ADDR,
                     Sonic3kConstants.ARTTILE_DEZ2_EXTRA + 8, 1, null, 2));
@@ -3526,6 +3544,8 @@ public final class Sonic3kPlcArtRegistry {
      */
     private static void addLrzBossEntries(List<StandaloneArtEntry> standalone,
                                           List<LevelArtEntry> levelArt) {
+        // Obj_LRZEndBoss (sonic3k.asm:161646-161658) reloads the autoscroll burst art.
+        levelArt.add(LEVEL_BOSS_EXPLOSION);
         // ObjDat3_795D2/79602; runtime queues load the same ROM payloads at $424/$3AB.
         standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.LRZ3_AUTOSCROLL,
                 0x17093C, CompressionType.KOSINSKI_MODULED, 0, 0x1876B2, 1, -1, 20));

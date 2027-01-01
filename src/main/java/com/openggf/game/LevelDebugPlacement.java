@@ -88,6 +88,10 @@ public final class LevelDebugPlacement implements RewindSnapshottable<LevelDebug
         if (nextMode == GameMode.TITLE_SCREEN && state != null) of(state).clearCheatForTitle();
     }
 
+    public boolean isCheatEnabled() {
+        return cheatEnabled;
+    }
+
     public void enableCheat() {
         cheatEnabled = true;
     }

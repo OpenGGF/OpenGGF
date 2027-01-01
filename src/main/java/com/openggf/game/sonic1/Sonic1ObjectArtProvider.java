@@ -3520,7 +3520,7 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
 
     @Override
     public int getHudFlashPaletteLine() {
-        return 0; // Sonic 1: life icon and flash both use palette line 0 (Sonic's palette)
+        return 0; // Sonic 1: the lives row stays on line 0; the red labels carry their own line 1
     }
 
     // ========================================================================

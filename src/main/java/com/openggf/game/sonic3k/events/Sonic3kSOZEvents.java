@@ -290,7 +290,8 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
 
     private void updateBossWall(SozZoneRuntimeState state) {
         var events = state.events();
-        if (spriteManager().getMainPlayable().getDead()) return;
+        // sub_56706 (sonic3k.asm:114785-114800) gates wall motion after the camera copies.
+        if (levelEventDying(spriteManager().getMainPlayable())) return;
         boolean defeat = state.sandCorkBackgroundFlag() != 0;
         int sounds = events.bossWall().tick(events, defeat, wallDelayTable);
         if ((sounds & 1) != 0) objectServices().playSfx(com.openggf.game.sonic3k.audio.Sonic3kSfx.BOSS_HIT.id);
@@ -381,8 +382,9 @@ public final class Sonic3kSOZEvents extends Sonic3kZoneEvents {
 
     /** SpecialEvents loc_569BA runs before player physics, with 16.16 sand movement. */
     public void updateSpecialEvents(int act) {
-        if (act != 1 || spriteManager().getMainPlayable() == null
-                || spriteManager().getMainPlayable().getDead()) return;
+        if (act != 1) return;
+        var primary = spriteManager().getMainPlayable();
+        if (primary == null || levelEventDying(primary)) return;
         var events = state().events();
         if (events.specialRoutine() == 0x10) {
             events.sandPosition(events.sandPosition() + 0xA000);

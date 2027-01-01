@@ -1,0 +1,1800 @@
+{
+  "@@locale": "es-419",
+  "@@name": "Español (Latinoamérica)",
+  "@@quality": "machine",
+  "@@parents": [
+    "en"
+  ],
+  "mod.name": "La mansión de Robotnik",
+  "mod.title_entry": "La mansión de Robotnik",
+  "mod.description": "Recorre la mansión con Sonic. Atrapa a los huéspedes, mejora tu equipo con Tails y descubre quién envió la invitación.",
+  "ui.continue": "Continuar",
+  "ui.new": "Nueva partida",
+  "ui.how": "Cómo atrapar",
+  "ui.exit": "Salir",
+  "ui.back": "Atrás",
+  "ui.choose": "Elegir",
+  "ui.more": "Seguir",
+  "ui.cancel": "Conservar",
+  "ui.replace": "Reiniciar",
+  "ui.retry": "Reintentar",
+  "ui.later": "Seguir jugando",
+  "ui.pause": "Pausa",
+  "ui.return": "Reanudar",
+  "ui.skip": "Omitir escena",
+  "ui.map": "Mapa",
+  "ui.book": "Álbum",
+  "ui.lab": "Cocina",
+  "ui.title": "Título",
+  "ui.fit": "Manguera",
+  "ui.reel": "Doble carrete",
+  "ui.wheel": "Volante",
+  "ui.fitted": "Todo listo",
+  "ui.photo": "Foto de grupo",
+  "ui.again": "Cena",
+  "ui.wing1": "Planta baja",
+  "ui.wing2": "Ala este",
+  "ui.wing3": "Hacia la torre",
+  "ui.family": "El turno de noche",
+  "ui.visit": "Ir",
+  "ui.lost": "Falta",
+  "ui.done": "¡A cenar!",
+  "ui.hunt": "Buscar una estampa",
+  "ui.practice": "Revancha",
+  "ui.found": "Estampas",
+  "save.recover": "Copia de reserva cargada",
+  "save.newer": "Una versión más nueva guardó esta partida. ¿Borrarla y empezar de nuevo?",
+  "save.damaged": "No se puede leer la partida. ¿Borrarla y empezar de nuevo?",
+  "save.replace": "Empezar de nuevo borrará todo el álbum y tus avances. ¿Seguro?",
+  "save.failed": "No se pudo guardar. Reinténtalo o sigue jugando. Al atrapar a otro se volverá a guardar.",
+  "save.warning": "Sin guardar",
+  "save.saved": "Guardado",
+  "place.hall": "Vestíbulo",
+  "place.cloak": "Guardarropa",
+  "place.parlour": "Salón de té",
+  "place.banquet": "Comedor",
+  "place.gallery": "Galería",
+  "place.library": "Biblioteca",
+  "place.music": "Sala de música",
+  "place.laundry": "Lavandería",
+  "place.boiler": "Calderas",
+  "place.tower": "Torre del reloj",
+  "cue.hold": "Mantén",
+  "cue.release": "¡Suelta!",
+  "cue.pull": "Tira",
+  "cue.brace": "Resiste",
+  "cue.switch": "Cambia",
+  "cue.tap": "¡Toca!",
+  "cue.lift": "Suelta",
+  "cue.still": "Suelta todo",
+  "cue.duck": "Agáchate",
+  "cue.open": "Entra",
+  "cue.search": "Busca",
+  "tip.look": "Sigue los ojos",
+  "tip.nearer": "Acércate a los ojos",
+  "tip.hold": "Oculta la luz",
+  "tip.wait": "Espera el brillo…",
+  "tip.gold": "¡Enciende la luz!",
+  "tip.left": "Mantén a la izquierda",
+  "tip.right": "Mantén a la derecha",
+  "tip.dig": "Resiste el tirón",
+  "tip.keep": "Dora todo el hilo",
+  "tip.tap": "¡Resiste y toca!",
+  "tip.turn": "¡Cambia de lado!",
+  "tip.again": "¡Presiona al ver dorado!",
+  "tip.secret": "¡Estampa encontrada!",
+  "tip.search": "Buscar",
+  "tip.sparkle": "Busca el destello",
+  "tip.next": "Puerta de la derecha",
+  "tip.lid": "¡Fuera tapa!",
+  "tip.up": "Pasa",
+  "tip.locked": "¡Quedan huéspedes!",
+  "tip.back": "Volver",
+  "tip.to_lab": "A la cocina",
+  "tip.caught": "¡Te atrapé!",
+  "tip.foil": "¡Estampa de oro!",
+  "tip.flee": "¡Se escapó!",
+  "tip.roll": "¡Buen tirón!",
+  "tip.still": "Suelta los controles",
+  "tip.duck": "Mantén abajo con el vapor",
+  "tip.charge": "Gira hasta ver oro",
+  "tip.both": "Espera a los dos",
+  "tip.help": "¡Tiren todos!",
+  "tip.glass": "Los ojos reales parpadean",
+  "tip.key": "¡Llave fuera!",
+  "who.robotnik": "Robotnik",
+  "who.sonic": "Sonic",
+  "who.tails": "Tails",
+  "who.call": "Tails (cocina)",
+  "who.porter": "Pip",
+  "who.scarf": "Zas",
+  "who.service": "Chef Kintor Robotnik",
+  "who.letter": "Invitación",
+  "who.folio": "Folio",
+  "who.duet": "Tic y Tac",
+  "who.mirror": "Pompas",
+  "who.stoker": "Chispa",
+  "story.aunt": "Tía Eugenia",
+  "story.invitation": "Sonic, ven a cenar con Tails. Si oyes tu nombre, no respondas.",
+  "story.whisper": "Sonic…",
+  "story.sonic": "¿Sí, Tails?",
+  "story.tails": "Yo no dije nada.",
+  "story.count": "Sonic… cuenta nuestras sombras.",
+  "story.three": "Tres.",
+  "story.idea": "¡No te detengas! ¡Tengo una idea!",
+  "story.catch": "¡Sonic! ¡Atrápalo!",
+  "story.bench": "Voy a estar en la cocina. Si suena la bocina, soy yo.",
+  "story.porter": "¿Su abrigo, señor? Su sombra ya la tengo.",
+  "story.scarf": "¿Dos colas? ¡Yo también! Las uso para quitar el polvo por ambos lados.",
+  "story.part": "¡Cinco tuercas de latón! Ya puedo alargar la manguera. Ven a la cocina.",
+  "story.hose": "¡Lista! Pruébala con la gran tapa de plata del comedor.",
+  "story.lid": "¡Mi mejor tapa! Si quieres repetir, tendrás que atraparme.",
+  "story.supper": "¡El reloj dio las trece! Con cada campanada, uno se vuelve transparente.",
+  "story.folio": "¡Chist! Este árbol genealógico está sin devolver. El de las lentes me debe un libro.",
+  "story.goggles": "Esos guantes me suenan… ¿Es un árbol genealógico o la lista de huéspedes?",
+  "story.second": "¡El órgano toca solo! Trae cinco tuercas a la cocina para el doble carrete.",
+  "story.reel": "¡Un carrete por cabeza! Espera a ver a los dos bailarines y suelta.",
+  "story.duet": "Nos dio cuerda para una hora. Y eso fue el martes pasado.",
+  "story.mirror": "Vi el mañana en su máquina del tiempo. La ropa seguía allí.",
+  "story.stoker": "¡Su máquina echa humo! Corre, lleva esas tuercas a la cocina.",
+  "story.wheel": "Una vuelta del volante sacará la llave. ¡Espera al brillo dorado!",
+  "story.key": "¡Le di cuerda al reloj y me la dio A MÍ! ¡Socorro!",
+  "story.doctor": "¡Claro que te invité yo! ¿Quién más podría sacarme de mi propio invento?",
+  "story.boast": "Una hora de cada huésped. ¡Imagínate qué haría con un día de 25 horas!",
+  "story.rebuke": "¿Robaste el tiempo a mis huéspedes, los volviste fantasmas Y firmaste por mí?",
+  "story.dishes": "Quédate con esa hora, cariño. Los platos te esperan.",
+  "story.kind": "Yo seco. ¡A ver quién acaba antes!",
+  "story.tea": "Toma un té. Los que atrapaste están a salvo. Volveremos a intentarlo.",
+  "desk.map": "Elige una sala abierta. Ya tienes anillos.",
+  "desk.buy": "Cinco tuercas por una manguera más larga.",
+  "desk.need": "Atrapa huéspedes. Necesitas cinco tuercas.",
+  "desk.ready": "Todo listo. ¡Se tragó una cuchara!",
+  "desk.reel": "Dos huéspedes. Doble carrete por cinco tuercas.",
+  "desk.wheel": "Cinco tuercas por un volante para la llave.",
+  "desk.hint_reel": "Monta el doble carrete en la cocina.",
+  "desk.hint_wheel": "Monta el volante en la cocina.",
+  "desk.key": "Gira hasta ver oro y saca la llave.",
+  "desk.meal": "Te guardamos un lugar en la cena.",
+  "desk.photo": "¡Estamos todos! Júntense y sonrían.",
+  "desk.book": "Los huéspedes firman el álbum. ¡Mira!",
+  "desk.title": "Vuelve cuando quieras. Prepararé té.",
+  "desk.hint": "Monta la manguera larga en la cocina.",
+  "desk.lid": "Usa la manguera larga en la tapa de plata.",
+  "desk.lock": "Busca huéspedes en la sala anterior.",
+  "desk.complete": "Luces encendidas. ¿Tienes todas las estampas?",
+  "help.hide": "A oscuras",
+  "help.hide_body": "Ve hacia los ojos. Mantén {key} para tapar la luz y suelta al ver al fantasma. Si esperas al brillo dorado, ganas tiempo. ¡Si tardas, se escapa!",
+  "help.pull": "Resiste",
+  "help.pull_body": "Tira en dirección contraria al fantasma. ¡Te arrastrará! Cuando todo el hilo brille en oro, toca {key}. Cambia de lado si pasa sobre ti.",
+  "help.seek": "Servicio de habitaciones",
+  "help.seek_body": "Con la luz encendida, busca los destellos con {key}. Arriba en la puerta, abajo para el mapa y pausa para la cocina y el álbum.",
+  "sticker.porter": "Pip",
+  "sticker.scarf": "Zas",
+  "sticker.service": "Chef Kintor Robotnik",
+  "sticker.folio": "Folio",
+  "sticker.duet": "Tic y Tac",
+  "sticker.mirror": "Pompas",
+  "sticker.stoker": "Chispa",
+  "sticker.clock": "Campanón",
+  "sticker.hall": "Llave de repuesto",
+  "sticker.cloak": "Sombrero de copa rojo",
+  "sticker.parlour": "Tetera",
+  "sticker.banquet": "Último trozo",
+  "sticker.gallery": "Un pariente muy viejo",
+  "sticker.library": "Brújula perdida",
+  "sticker.music": "Diapasón",
+  "sticker.laundry": "Calcetín suelto",
+  "sticker.boiler": "Hervidor de bolsillo",
+  "sticker.tower": "Estrella de la suerte",
+  "clue.porter": "¿Quién da la hora en el vestíbulo?",
+  "clue.scarf": "Una bufanda cambia de percha en el guardarropa.",
+  "clue.service": "Huele delicioso en el comedor.",
+  "clue.folio": "Suelta todo cuando se cierre el libro.",
+  "clue.duet": "Espera a los dos. ¡Fíjate en quién guía!",
+  "clue.mirror": "Los ojos de verdad parpadean. Prueba el otro espejo.",
+  "clue.stoker": "Mantén abajo cuando salga el vapor.",
+  "clue.clock": "Gira hasta ver oro. Ojo al vapor y al silencio.",
+  "clue.hall": "Mira tras las cortinas de la entrada.",
+  "clue.cloak": "Prueba los cajones del guardarropa.",
+  "clue.parlour": "Mira bajo el sillón del salón de té.",
+  "clue.banquet": "Mira bajo el pastel del comedor.",
+  "clue.gallery": "Busca en los cajones bajo el castillo.",
+  "clue.library": "Dale una vuelta al mundo en miniatura.",
+  "clue.music": "Prueba el atril izquierdo.",
+  "clue.laundry": "Mira en la tina bajo la ventana.",
+  "clue.boiler": "Mira el indicador de la derecha.",
+  "clue.tower": "Busca junto al planetita de la torre.",
+  "note.porter": "Lleva seis maletas a la vez. Ni un solo sombrero le dura puesto.",
+  "note.scarf": "Cambia de lado en un parpadeo. Juega genial a dobles.",
+  "note.service": "Sirve el desayuno en la cama. Cama incluida.",
+  "note.folio": "Pasa las páginas sin tocarlas. Aun así, se chupa el dedo.",
+  "note.duet": "Dos Badniks jubilados. Hasta discuten al compás.",
+  "note.mirror": "Antes lavaba autos. Ahora prepara baños.",
+  "note.stoker": "La primera máquina de vapor que hace una pausa para el té.",
+  "note.clock": "Suena cada hora. Los domingos te deja dormir hasta las doce.",
+  "note.hall": "Abre todo salvo la caja de llaves de repuesto.",
+  "note.cloak": "Sacas un conejo y te pide que le devuelvas su sombrero.",
+  "note.parlour": "Silba al hervir. Se sabe tres canciones y media.",
+  "note.banquet": "El último trozo. Ya llevamos catorce hoy.",
+  "note.gallery": "¿El primer Badnik? Le daban cuerda con una cuchara.",
+  "note.library": "Siempre señala la galleta más cercana.",
+  "note.music": "Suena afinadísimo, pero no sirve para comer sopa.",
+  "note.laundry": "Es el derecho. El otro se fue por su cuenta.",
+  "note.boiler": "Prepara justo el té que cabe en una tacita.",
+  "note.tower": "¡Pide un deseo! No, no puedes pedir otra hora.",
+  "@mod.name": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "348c04e2048f3b85f6c2e5a7271d81d20d97ed822121694d6ba7c52d7ecc54f0",
+      "reviewed": false
+    }
+  },
+  "@mod.title_entry": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "44ac86b6d50b7e792c487887fc8078a97b8d0f2b89c32e28eef0e27edac5abb2",
+      "reviewed": false
+    }
+  },
+  "@mod.description": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "53999c6482ac384bb4a0a36413d1cbd4860069a6f3a41b771b55b6a4d2a80ac8",
+      "reviewed": false
+    }
+  },
+  "@ui.continue": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "09f728e2a767452bb5e4552508bddbc1da3ed23bf74a3d77096f82f1258d5f3f",
+      "reviewed": false
+    }
+  },
+  "@ui.new": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "935c0458df666ebef67fda9fa0ff8937d8c02a9d4111a90d5d02ee7e17955511",
+      "reviewed": false
+    }
+  },
+  "@ui.how": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4476366a937ade6a13def9e17b51afc48bea870dbf4b1b6b3808dc88fc0aece3",
+      "reviewed": false
+    }
+  },
+  "@ui.exit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fe3c6d9ea158375e2ec62b9157efc80bbaaca9d07d2b095f4ef1245447c2ef85",
+      "reviewed": false
+    }
+  },
+  "@ui.back": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e0d34f3c7f85d6a91dcfb6543fbb11b20d6d6b466d0b114a34c826ca14006a0d",
+      "reviewed": false
+    }
+  },
+  "@ui.choose": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b2e451495234b996ff6e3481c4311fc6c3a9ef6aa44881a13cafde7fa995c60d",
+      "reviewed": false
+    }
+  },
+  "@ui.more": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6e343fd11bf4c67991ae2ab039b542e049ce4290589d1a46c601a4c315df0673",
+      "reviewed": false
+    }
+  },
+  "@ui.cancel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "913d13d460592d6bad957ca4b4b2ca2590fe5d4a99f945337c96b11d6ab4e269",
+      "reviewed": false
+    }
+  },
+  "@ui.replace": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "98d8d8335cd17a2c58c673e5db3c7c6e76e08ccdf59429df08b17988b64e47d7",
+      "reviewed": false
+    }
+  },
+  "@ui.retry": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "349e85dcf5405f39c8dd6504cae404c8ea8aaa416633461d113079ee046c9fb8",
+      "reviewed": false
+    }
+  },
+  "@ui.later": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2a1694c7ee11459e0d99515c9b1b44a7c5537d8192d53b6eae9c3b40c3bc0f5a",
+      "reviewed": false
+    }
+  },
+  "@ui.pause": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cd02c5ad2426c85479800f7770292e7526ac228073fdf80845730a0d49f10f0a",
+      "reviewed": false
+    }
+  },
+  "@ui.return": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "63298d69ec88ab3c49bb4ce672110aa8025a774b1be2abe38fa8508f81ce6cef",
+      "reviewed": false
+    }
+  },
+  "@ui.map": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f123cd2d64972b74e124399717854c08b168e9acf3526853525cdb73d2673242",
+      "reviewed": false
+    }
+  },
+  "@ui.book": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "341e14d136fa6483906cad397f979fb774d479a4cf8c4644339e18bbc77f346b",
+      "reviewed": false
+    }
+  },
+  "@ui.lab": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1cfec4cca1cc91333a8167f00abd55089d1ed9052e377edcfd3bcd2d00cd12c4",
+      "reviewed": false
+    }
+  },
+  "@ui.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0d7e930f6df39fbcb675f51247bbd2fcb4dd41bd59281d99546cc90905989f1a",
+      "reviewed": false
+    }
+  },
+  "@ui.fit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5818b663ee64ebd10efca4e2601d81ce09a54891af931069ffd520e6850787f6",
+      "reviewed": false
+    }
+  },
+  "@ui.reel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "627473179eba3bce809acaae078204652fe829b67fe7ab89f14db4b88a3ce36d",
+      "reviewed": false
+    }
+  },
+  "@ui.wheel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "65acaebb68338840088ba2d7e51414fda21216b6ca80f9b75de0fa1ed81eaa0c",
+      "reviewed": false
+    }
+  },
+  "@ui.fitted": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fffee04d2e99c2874780731dba2272d935f12a15aac405bfd7f886d942d41af0",
+      "reviewed": false
+    }
+  },
+  "@ui.photo": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4617183f5afa7ebe72213962ca5b37b1d74d191d5796afe4bc089ecb99f8e8ab",
+      "reviewed": false
+    }
+  },
+  "@ui.again": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b45e3dac70c72bc2b86bef7fe3bfa0323a614ff693e4840309892b390b10931e",
+      "reviewed": false
+    }
+  },
+  "@ui.wing1": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7728a92aedef92f89a0da89f81d4a032cc1efaa188f78ef383c584e379291835",
+      "reviewed": false
+    }
+  },
+  "@ui.wing2": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "65a7cb08f7f65d79a74e78e17152f9e629a8389e91275b745f213624f438d77a",
+      "reviewed": false
+    }
+  },
+  "@ui.wing3": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "131960a381c1c09d43e63d876df6fe57a5b999abd10df9562a6b2f9cfe383cdf",
+      "reviewed": false
+    }
+  },
+  "@ui.family": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "37a274b6d6c17e31be8646343e3ab0e93df9ba957cc862aa40d0b8a269fbbf5a",
+      "reviewed": false
+    }
+  },
+  "@ui.visit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8ef8aa1337d0c6665760969bcaf64995b25152ed1a9124f35542545ce29e448e",
+      "reviewed": false
+    }
+  },
+  "@ui.lost": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "78f28dc03fa72be7fb3858511860407ddb7e89cb287a26b1da9b3884e3c7dc38",
+      "reviewed": false
+    }
+  },
+  "@ui.done": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e036017129c2714c7914b32b662d818d0bb631c48ef6ee95b85297f185385824",
+      "reviewed": false
+    }
+  },
+  "@ui.hunt": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d0842316ad888cd5a12b22c17028db0776691fb5f0dd8e444de023dcea28d04a",
+      "reviewed": false
+    }
+  },
+  "@ui.practice": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fb0abc8caf332fb3dc5c850f7900ad6719b57237f3edd77f3bface3de535da43",
+      "reviewed": false
+    }
+  },
+  "@ui.found": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "281637c8fca5baf1707258bd5bbe5d74e4d3074ff17a7e917746ae4cd90638fd",
+      "reviewed": false
+    }
+  },
+  "@save.recover": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c465eacf8c6e939c4d906b689ea748b02e290c0a7fe42b51cdd8c2a0b5fb0891",
+      "reviewed": false
+    }
+  },
+  "@save.newer": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "333515b24f3a6a23cf95537562316e4d685a01805772b4303fb41af4fc56c96b",
+      "reviewed": false
+    }
+  },
+  "@save.damaged": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2b10ef622b5248e39edd6e029068759db83c80925488dc0f8592c2f777c167f7",
+      "reviewed": false
+    }
+  },
+  "@save.replace": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "312e2cbc9b97a2acb89b9b0f79ebdb10405294deac525f6180789c0113786983",
+      "reviewed": false
+    }
+  },
+  "@save.failed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4781578b443c59e17d2d274d9d4b53ab81011c1f5d27a51d40b64de514524497",
+      "reviewed": false
+    }
+  },
+  "@save.warning": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "44dc647839be9e41649a9487197ef9ab2eeba9bfec3e20db827417c7c6dcdff1",
+      "reviewed": false
+    }
+  },
+  "@save.saved": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "690d1fd13d4bf2192a64c2d973d2767f05fe4ce7017152d8ed902b1ad0ced80a",
+      "reviewed": false
+    }
+  },
+  "@place.hall": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e66aa853b0f38c13610e6bc2db4964ca10d137b252fd9a13aecd78904178cd6f",
+      "reviewed": false
+    }
+  },
+  "@place.cloak": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "853278c681b8999d74e4d79cb6fdc5b7fa975d8599d520179f6736f749a9942d",
+      "reviewed": false
+    }
+  },
+  "@place.parlour": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dceb138b2b328edb1aa0d46c9d6fb826ea67b80ed83ac14de8f07ea20999232b",
+      "reviewed": false
+    }
+  },
+  "@place.banquet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e87e92ee6a6443209efbf1ce256bac3ac1821288961d38a8a1110667d8c1af11",
+      "reviewed": false
+    }
+  },
+  "@place.gallery": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e796ab81a87c757b3bfddcc239fe3df6a9df5fd879ff5cd0ee526511e56f22ab",
+      "reviewed": false
+    }
+  },
+  "@place.library": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d0cb9d4fa960ed32914dabb7a6905204a0f4cc5f5dd42e7d44b2931372b8861f",
+      "reviewed": false
+    }
+  },
+  "@place.music": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "63df07b0cf665d24da194edf29e422425ca675154d7db7d8151a9e47e3b91662",
+      "reviewed": false
+    }
+  },
+  "@place.laundry": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c02a5c42b9e1bbbfd4671287149c3f50176efe5ff0f352ff52ef04095a5f9911",
+      "reviewed": false
+    }
+  },
+  "@place.boiler": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "046d780f756da8fba08876539fd0c1c106b1287858019bc6c71030bd41cfa221",
+      "reviewed": false
+    }
+  },
+  "@place.tower": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "907b9353001b3311661f02c1247fd82c52a5835333d3eb24c32ecb303fe36d6b",
+      "reviewed": false
+    }
+  },
+  "@cue.hold": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d138b971062aa737444e1cf7258724b575a0f7ffb69d859e6665d452934ce507",
+      "reviewed": false
+    }
+  },
+  "@cue.release": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "12ba0af965aa7372dbdbc22561342b2a9996ff0f7e0420ae656073fb3123a8f5",
+      "reviewed": false
+    }
+  },
+  "@cue.pull": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d14e821d8b1081b1b1c572351eb6cf59e4586533030cf22c9c58a8d1e435a54b",
+      "reviewed": false
+    }
+  },
+  "@cue.brace": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d138b971062aa737444e1cf7258724b575a0f7ffb69d859e6665d452934ce507",
+      "reviewed": false
+    }
+  },
+  "@cue.switch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "737af0909d2ab16229413a89d4e357cc7328808fa946f0e89edddb32a2e62c36",
+      "reviewed": false
+    }
+  },
+  "@cue.tap": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a9be73ad1b6eecdec42b23e815e9adca95f799322cdeeefa6d45539ec306de9a",
+      "reviewed": false
+    }
+  },
+  "@cue.lift": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8263dd9a9d8925fc4a297cbbec7448966a5774296eb0fafc38d33d85e016e48c",
+      "reviewed": false
+    }
+  },
+  "@cue.still": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5ee8c943c92071c2806bb29bd6f3b20d2230331fe1f28b3962403918db46e437",
+      "reviewed": false
+    }
+  },
+  "@cue.duck": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "02262ee696662bc9b4d921e770189d913d8c755855fbeb66b661d725173d3cd7",
+      "reviewed": false
+    }
+  },
+  "@cue.open": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "774db58c7012b6b16fd50defba56ceff12f76caaff7da8dc8ef073710ab489a4",
+      "reviewed": false
+    }
+  },
+  "@cue.search": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b1cd0606d7d6c27287449afeadda1697229efb065383d95ae6e93762fe8e6a0e",
+      "reviewed": false
+    }
+  },
+  "@tip.look": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5143b8f1f261bf5523693ec95238e69391feb3d86118288344d44bbe900fce83",
+      "reviewed": false
+    }
+  },
+  "@tip.nearer": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0c574b0c058d0c2dd65c10698195ca85b94b048afdf28db6c7223fa2a29aaf29",
+      "reviewed": false
+    }
+  },
+  "@tip.hold": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "91ec10606ac1a70120771e57eb31765de0a0546e136db94a26bc6fe883d181fb",
+      "reviewed": false
+    }
+  },
+  "@tip.wait": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7bfb7a5cfc7cc2bfcc4fdc64c033d55b35512c88833db0c5551ad9da504fdd1f",
+      "reviewed": false
+    }
+  },
+  "@tip.gold": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "19831eb68a7f2645eff3fdf990fa8f1d56f8a43a7c171c7a7605749351ff079d",
+      "reviewed": false
+    }
+  },
+  "@tip.left": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5419eb3a2804799f869d457de5737ea1eac3b893bcf1ffa4ca342e45512e3bd9",
+      "reviewed": false
+    }
+  },
+  "@tip.right": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "32cd366036b1cd2d5641a405704ddbf4df0442a3bfecedd6987c6fd65e297033",
+      "reviewed": false
+    }
+  },
+  "@tip.dig": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f04414bc6325e7735bb9e607e8f047d621cf14f3742941592cc7597c0985cb1f",
+      "reviewed": false
+    }
+  },
+  "@tip.keep": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ec583fff4e150b3ee7d7dbf7b4043c88a795c7338aa31470e809c15066431cd3",
+      "reviewed": false
+    }
+  },
+  "@tip.tap": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7c1eff555308ec8ed02dbae4ef410607d32b593e30a8640223ac6bd5a915e8ce",
+      "reviewed": false
+    }
+  },
+  "@tip.turn": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b45177503699a591bdfe90b331beae3ad38f8c7804618292ac46dd42e83d6b36",
+      "reviewed": false
+    }
+  },
+  "@tip.again": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "46eb28c26d59f8d384aa0d30e6633b0a22212074f440017a9b72345c4b0e9cae",
+      "reviewed": false
+    }
+  },
+  "@tip.secret": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4e00199b19479e9f7d06f2d27251798e359fd7590c17c196b564853abd1b8fae",
+      "reviewed": false
+    }
+  },
+  "@tip.search": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d0ac4521c71f7921a0cae5912543d3bb5f02fb61a8f3f904358e65059bf53cb8",
+      "reviewed": false
+    }
+  },
+  "@tip.sparkle": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d4cf6c69f773ddca58f4e738bcda46318564625a85485dc4d55a8f2da6fba4a2",
+      "reviewed": false
+    }
+  },
+  "@tip.next": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3f8e54ae6a2a96a26bafa122e76707253ebfaa1b30428127fc4cba7f008a7010",
+      "reviewed": false
+    }
+  },
+  "@tip.lid": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "42531862a13204f18718f0a81e91338d4bca56be22dafdafcb665dc41871627b",
+      "reviewed": false
+    }
+  },
+  "@tip.up": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b1416c04e5ffca4c9759c829b7b68376e9cdd88270fe5a5751f46624927a8bf7",
+      "reviewed": false
+    }
+  },
+  "@tip.locked": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dfead03fb118269a81b2fa2d778cc8ba2bc0186d33c446300996e08d6af712b8",
+      "reviewed": false
+    }
+  },
+  "@tip.back": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "359255ab1c0674bde1c81d8fe69ae1c6fa17ddf70eba6383ae42cffb9c22aabe",
+      "reviewed": false
+    }
+  },
+  "@tip.to_lab": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "325ad6ec2cb82380446aa2217c598bea1b9a08aeffef31dde5e44bcfec8e1913",
+      "reviewed": false
+    }
+  },
+  "@tip.caught": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "86b87d0281bea96d72e790f48cb5d90336d7f62e1d842b842828db650eb83f78",
+      "reviewed": false
+    }
+  },
+  "@tip.foil": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f130b5cdec70c25cc2f5d119ea62c99b9785a5bc9335247d0f99eaa01ca4793f",
+      "reviewed": false
+    }
+  },
+  "@tip.flee": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fd30f1be4b1457ed79135cf0be198c8c0ca1b482499d11531c8f12abcc819c61",
+      "reviewed": false
+    }
+  },
+  "@tip.roll": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c3d50aaaa104423f2148ad66ee19bf6748293d2d59388ba3859a38b390cc1ee0",
+      "reviewed": false
+    }
+  },
+  "@tip.still": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "28035ad63bb0c424d927932582ec9c34f3bff661b33c1f9b3f11322e46e400be",
+      "reviewed": false
+    }
+  },
+  "@tip.duck": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "030230ad3224b2d58f4510d38c55d8187da7010a5fa22100b802b34c4e49a08f",
+      "reviewed": false
+    }
+  },
+  "@tip.charge": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "265ba4ea48d70d277d6be22fcdb22f5d90ce2c576a73f3696fd07e98019189bb",
+      "reviewed": false
+    }
+  },
+  "@tip.both": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d804b323df668a9dbca6bd457552cfec4bfbc4686505b9c4530d3671a7adeb7c",
+      "reviewed": false
+    }
+  },
+  "@tip.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "859efcb44d3956b01069a628dbf4c326a3acd09e15dd09bbc471a718a3ef84d2",
+      "reviewed": false
+    }
+  },
+  "@tip.glass": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "edc8f8df3bd5d9dbdc0e6282a09db4e5d47b65e9d43c6b30bb6dcf97d9144d49",
+      "reviewed": false
+    }
+  },
+  "@tip.key": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d7d930bab55a7beeff3d89c56cf3106bf77f4b13455950ee6bc0ec1f4bbf7026",
+      "reviewed": false
+    }
+  },
+  "@who.robotnik": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4b6c247c73817637ed47772fa3b963286c9ac8feb285115c0a0b041b95c8a9cd",
+      "reviewed": false
+    }
+  },
+  "@who.sonic": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "aabf79d8671299f562e12be129e5e6bcee017df48814e1b08aab5fbbdf4fdc26",
+      "reviewed": false
+    }
+  },
+  "@who.tails": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "059a5eed59a1ecad6d65678d80f31377d71218912aed53250aa3e2f05a0bd21d",
+      "reviewed": false
+    }
+  },
+  "@who.porter": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "64af1d9d2e6d220879e489cb3b59d7c7ddf8aeba3b49fd1e97d6f6d49e309cc0",
+      "reviewed": false
+    }
+  },
+  "@who.scarf": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "366bec55e2096d8297e12a37785f81af4c4e3bf7bb24a2c4358eb1495977f2b8",
+      "reviewed": false
+    }
+  },
+  "@who.service": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bda59b7a6890b4df630be8bc3a0eefa50e9f0e291d4e7c4094317ff008d98c55",
+      "reviewed": false
+    }
+  },
+  "@who.letter": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "feed3fcfcb6fa86b54b4a5b53afc6e05ba2a2f1ab3500da6a1a4c50a8c5a512c",
+      "reviewed": false
+    }
+  },
+  "@who.folio": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5caf7c2dfcd623131d453094ab5f573c62e4463626744875b8859c9e5153aaeb",
+      "reviewed": false
+    }
+  },
+  "@who.duet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "520036261e03a94550c1c0590bbc92017531fc25af5d2cab92e90261a884ac36",
+      "reviewed": false
+    }
+  },
+  "@who.mirror": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "74f63ec9d2b5625608c89ff318155a340bf1d3968c70ab0a20320bcb41b8a41a",
+      "reviewed": false
+    }
+  },
+  "@who.stoker": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7a497a6c0b9862b42f7128a6d133c2cf7cbe82d10c9b6268cc68b141d8f398a1",
+      "reviewed": false
+    }
+  },
+  "@story.aunt": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4afab87387c0e2930731669b11bcc2e02b5e8305f52ebacdb259ac62dbf0b6aa",
+      "reviewed": false
+    }
+  },
+  "@story.invitation": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "35a2230b2ed183bf80bd5e845a0afc24dcde72d932390dfc7dcd9df18761fba9",
+      "reviewed": false
+    }
+  },
+  "@story.sonic": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "54987a5d509d71ea00e942cad33d753e94090de45d3b41a1112d57c95b6fad4f",
+      "reviewed": false
+    }
+  },
+  "@story.tails": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "542b06edb426208338ccb4cff0a2528092da2caed6e360028651c16dfbe0b50e",
+      "reviewed": false
+    }
+  },
+  "@story.porter": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8a8db88e19ad209c9344287f316196e8d060eaa6ecd26f7247599602800eb619",
+      "reviewed": false
+    }
+  },
+  "@story.scarf": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0b4ee30fe083f49a57025dc7e0c0e83e503c0645e6cf88e77c827b061952efce",
+      "reviewed": false
+    }
+  },
+  "@story.part": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4d4f5fc7413ba7352141ad3a441f44b2f5ea7551e5f203f7969667adda90f0cb",
+      "reviewed": false
+    }
+  },
+  "@story.hose": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "80ca2f9f540d9a2aab94af2b3c2d1b66e3a97beae801accedd7eb829e6c3697f",
+      "reviewed": false
+    }
+  },
+  "@story.lid": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e0ef86db12d76c107330c9ad38956673e613b6202b35967e1bf86581dbf842ec",
+      "reviewed": false
+    }
+  },
+  "@story.supper": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ba3e39a9356f3d4afa77eb07522d7d7ffe4939979697513c4ae48926d1c01bf4",
+      "reviewed": false
+    }
+  },
+  "@story.folio": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3f2d02c91645f37185211612291e664bd02b1d389a7733cf0a07c2a7bf47fc73",
+      "reviewed": false
+    }
+  },
+  "@story.goggles": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2796fe51cc8150a24d99ce8dcc9c33b26e19671931b3138ae8ef052eba441f5f",
+      "reviewed": false
+    }
+  },
+  "@story.second": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3b207cd141030a2fa5978eddcf0700460e816cb57a2f3646a13602dd9cbf4574",
+      "reviewed": false
+    }
+  },
+  "@story.reel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "322674148682eef4d06328add83177970d05e315d796ae1fe1c3be5c14675f15",
+      "reviewed": false
+    }
+  },
+  "@story.duet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dbda0d4617e957fc4b17bb54dc7101c0bfb9e2dbc092507197b52a9eda4251a4",
+      "reviewed": false
+    }
+  },
+  "@story.mirror": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e3e9c4b6fb7c9048167fd7192d3ac4c1b119c8b913cffd43e98200b6151ab224",
+      "reviewed": false
+    }
+  },
+  "@story.stoker": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "074617f6f5de39b0f9f11b132b77b984387bce8b1bdf02ac260da364b1c04468",
+      "reviewed": false
+    }
+  },
+  "@story.wheel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f09b89531a833fd8d5d985a3516f9b216dd0ba007662679d4809c315e811e9cc",
+      "reviewed": false
+    }
+  },
+  "@story.key": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f8e095f7bed162e81c12dfc4cb4bf2ee4c2131a6f1ab6ae2552b9eaa5ff705ce",
+      "reviewed": false
+    }
+  },
+  "@story.doctor": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8dd095680f7e6713e0bd22741343b85a674c465d1ae5b545e59f96e230b0a523",
+      "reviewed": false
+    }
+  },
+  "@story.boast": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f6e708917764e6938d519f80f63d9ea0b119e66406f6817869327c2202889d4e",
+      "reviewed": false
+    }
+  },
+  "@story.rebuke": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a50428a4bfa0a00f74e66eba28aec37118b01343860bd0a8ff4884c15984c9e8",
+      "reviewed": false
+    }
+  },
+  "@story.dishes": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b6e4e9bdc04cc02d9abadb7bd766647384e3f2769a23a7f3920fc8bfc484b6fd",
+      "reviewed": false
+    }
+  },
+  "@story.kind": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8e1f32032727ca4f77f9e4d59b5f901475091b8d97ca630e630104abbbc70a4c",
+      "reviewed": false
+    }
+  },
+  "@story.tea": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6a1cf5303c65c98f5a706ecd78fa6d6e5ede78ee5a6f48ac9ef0218f2b3e6dc5",
+      "reviewed": false
+    }
+  },
+  "@desk.map": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5fdec7e64d51134dc9cac1d998a9d34cc78be9c23d0ffdef6a186588d524e918",
+      "reviewed": false
+    }
+  },
+  "@desk.buy": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f574a2a93fbfe6d782fc717fed99c8579f475a38ddaf00b452e9419c38f45cac",
+      "reviewed": false
+    }
+  },
+  "@desk.need": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3e7983c44d7f36338e2e082a59ebd1b6b875877817d16270b2a24d8256c1c087",
+      "reviewed": false
+    }
+  },
+  "@desk.ready": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ad36900ef6b5c535690dfedae65f7cb1d145ab06df3910fe7d35d6f05f74360c",
+      "reviewed": false
+    }
+  },
+  "@desk.reel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "51da100e73fbe13a02ef80fac829eab960a8d56a36976cde24d0b8cf4f2ea50b",
+      "reviewed": false
+    }
+  },
+  "@desk.wheel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b5e76ce74f3db1ef3db53d59b6a2b8fcbf4f927f579bde8bab433b436c16c6c0",
+      "reviewed": false
+    }
+  },
+  "@desk.hint_reel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ee6815d9803a1f0e0ed5f36509255c08ddb1465c93539428600a4f6ac02f93c6",
+      "reviewed": false
+    }
+  },
+  "@desk.hint_wheel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "031b21c919c3f58a2387b964f9ed5b88ccc02244940b582275081aa307822cee",
+      "reviewed": false
+    }
+  },
+  "@desk.key": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b09641cfa1dcaed042fb7092b4e87965b4121530d88506f8984350048066bf6a",
+      "reviewed": false
+    }
+  },
+  "@desk.meal": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "18ad83e4053460720e1f491bcfa15f5fe061f5ce6fe73332f9d7491c6df9a4f3",
+      "reviewed": false
+    }
+  },
+  "@desk.photo": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f877a935817813c8ab56af448b961edfc53d3462130158edfba59e4218a29ebd",
+      "reviewed": false
+    }
+  },
+  "@desk.book": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "31d53b09e8108a96c3aea1b772e30907adaa4f3d636dc5bb78e5810ccbf3030e",
+      "reviewed": false
+    }
+  },
+  "@desk.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9324afc3914b7f5a6bcda823a27de74f039dea70aaca6303a0c6a9bc3fe64a62",
+      "reviewed": false
+    }
+  },
+  "@desk.hint": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "247ac15d5e9650571041844938cf77c9403adf794817f95254313c7b05a91b08",
+      "reviewed": false
+    }
+  },
+  "@desk.lid": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d8844fba1ded2c013c84c4c802597213785b0fe89aee67710da1698a163ce269",
+      "reviewed": false
+    }
+  },
+  "@desk.lock": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b7c36150c9ff042e8bd28d1093c5aa16ef7fdad96d4c33e557e30313c68db272",
+      "reviewed": false
+    }
+  },
+  "@desk.complete": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9f837d0c5e9ccd3dbf5b857113dde7f330d096e124233d8ec2846f61dce8909d",
+      "reviewed": false
+    }
+  },
+  "@help.hide": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "79f1e3dba09a34067995d131b2a71062b4508c0f08e9ee53d6538ceee6ddf33f",
+      "reviewed": false
+    }
+  },
+  "@help.hide_body": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1a376ecc447893fd143d025086b99a5d552950ae3837ab11c6574f5cd0cdbf18",
+      "reviewed": false
+    }
+  },
+  "@help.pull": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fedf7bcdcb3298a79f9fd716647168d5f68dcd4c5a73da96eb817c0bba1edcf3",
+      "reviewed": false
+    }
+  },
+  "@help.pull_body": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2fc1faab94cba1d2c3e3420faa208f40ae10b517d2e190805ddd32743c60de7a",
+      "reviewed": false
+    }
+  },
+  "@help.seek": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5b38937b57ac2059a6afccbd1115abcaa715ec061931c3b51712987b2a5b87cb",
+      "reviewed": false
+    }
+  },
+  "@help.seek_body": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6e8cdb30eeb98beba071d781bc6f1db6a799461bc40eea6fdca6a0e6d7872274",
+      "reviewed": false
+    }
+  },
+  "@sticker.porter": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "916292126b90e2c229ec05f3814f3a7101a9046a8d0197c01fb6906641d84c78",
+      "reviewed": false
+    }
+  },
+  "@sticker.scarf": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3bde8cf18f6975a781501f7017977ab80b5a07e00500fb00b29bbb741e915add",
+      "reviewed": false
+    }
+  },
+  "@sticker.service": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bda59b7a6890b4df630be8bc3a0eefa50e9f0e291d4e7c4094317ff008d98c55",
+      "reviewed": false
+    }
+  },
+  "@sticker.folio": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f65dd6f029359f391309196a2fbd840ad9e5cab0af74b6ec72118083e5e9e80d",
+      "reviewed": false
+    }
+  },
+  "@sticker.duet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0a56073a70e24d74133ecc878c9b3c5d66dd2f68f92785e47eafc4b923c15986",
+      "reviewed": false
+    }
+  },
+  "@sticker.mirror": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e6c638e1bde1d038e1a2f7e8484d7d6be952b6fce4d89ef9420a1c86bc3c030c",
+      "reviewed": false
+    }
+  },
+  "@sticker.stoker": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8e3c4d9d5feb6144d82763731e6d904c98ce19a63da0eec7f4ceaa08b3491092",
+      "reviewed": false
+    }
+  },
+  "@sticker.clock": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d566b13717fa3efb91fa4a1f64d16260a424e7d638f2beb520b48e3ff3090508",
+      "reviewed": false
+    }
+  },
+  "@sticker.hall": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0815069a70e7f4794773ee55ac89339305977566148ce4c20fe911b3452ccd2a",
+      "reviewed": false
+    }
+  },
+  "@sticker.cloak": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2ac4b44e69d0f1fc389f7f79095fdef490ecc68327504ed6297b0a9f6b4b7c7a",
+      "reviewed": false
+    }
+  },
+  "@sticker.parlour": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4e2ba200bb7198cb3ac241fbeceb2a9635cca828a580f78cbae1afab77ed970a",
+      "reviewed": false
+    }
+  },
+  "@sticker.banquet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "78cda4b3d36dffe259846b7521e5e1140d6e27351c6289a836531e66fa2047ac",
+      "reviewed": false
+    }
+  },
+  "@sticker.gallery": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "044596939377aa3dac64e304c26f4ea84eb039adcedd1cde1f6145c9a5cc2b5b",
+      "reviewed": false
+    }
+  },
+  "@sticker.library": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "57a5f8716a2ec55a3eab72c7153b81647ef09e0e68843fd12287097eedcbf6f0",
+      "reviewed": false
+    }
+  },
+  "@sticker.music": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "479c625a7ca2af2cfc4b72daffdcf87f433182e0b7d3dd079ab15ad1bac6329a",
+      "reviewed": false
+    }
+  },
+  "@sticker.laundry": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c0007371535787c8325f4da3586d427fab7d02fe552f26fc765b0aa8f88dede2",
+      "reviewed": false
+    }
+  },
+  "@sticker.boiler": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "54d071345f724427e69d7a9b8510a500b0b3ad147704ad12dcc5ac05b4188bce",
+      "reviewed": false
+    }
+  },
+  "@sticker.tower": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "59fe21134be84f440d2c2633a4d1ba4a1fecdb009410f651cd18bf58ffdc9ab0",
+      "reviewed": false
+    }
+  },
+  "@clue.porter": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4b5b3cb353ce4431c4aaf959dac6d9284e2a239071b65f76dfc6c5dcb9f98276",
+      "reviewed": false
+    }
+  },
+  "@clue.scarf": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4d80a64024b1848ca8f7040bee3c9ef5b8eb3cb33e73f6a30f109c465bfff770",
+      "reviewed": false
+    }
+  },
+  "@clue.service": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5c8f3555026cc4f2cb6d41e10f10ac545d1a47c33271a32360510f45ce32845a",
+      "reviewed": false
+    }
+  },
+  "@clue.folio": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fc81be85a1493197c26febf0c154430b4a13125124573e4b2c2491d76b7125b0",
+      "reviewed": false
+    }
+  },
+  "@clue.duet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "11e97570e0df7975307807bf6a5797d7bfe8882acf8a8d9dcbe8f24b860f59be",
+      "reviewed": false
+    }
+  },
+  "@clue.mirror": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f2dbcddef5223544083f77ac6caf1a87f9d3d4a8afe7d38208e2f05135687eff",
+      "reviewed": false
+    }
+  },
+  "@clue.stoker": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ff76d6f8092be94bdf22fbfe8226eb587d213630806d545890864b0b7b2f5470",
+      "reviewed": false
+    }
+  },
+  "@clue.clock": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9ce7abfed986b8660db4338cf30d7569d58e3f132ca1d833f1bb6ff01140658b",
+      "reviewed": false
+    }
+  },
+  "@clue.hall": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7bfeed371754172734fa043b4f41a1ada33be9f3f44bf636d1caccffeda644ad",
+      "reviewed": false
+    }
+  },
+  "@clue.cloak": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7fb694b73e9db6b4269dcb829cb5ab5fd638346bf0d7f930ddc18313c523cd41",
+      "reviewed": false
+    }
+  },
+  "@clue.parlour": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "090f998903e5434767e7044b132ef4e9d0bb4827d3c7cf9c5fcb176e56d046b1",
+      "reviewed": false
+    }
+  },
+  "@clue.banquet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "290bef09a8e10bed7f7541608a7b8e18eafab8129a789a62fc01975170f4043c",
+      "reviewed": false
+    }
+  },
+  "@clue.gallery": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "870d3bad275ca5fb8be4608c559b0a181bd9b2cb2a3f8f5ecd4f63da14312cd4",
+      "reviewed": false
+    }
+  },
+  "@clue.library": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dfb3ba6cc7c5fb808a780c008bbb5f05353da709942a3cc05d1ca78f46790d11",
+      "reviewed": false
+    }
+  },
+  "@clue.music": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "afdf3d2948395be569dfed57479fd3d4a479b7e093aed0ba317aae14ecde22ac",
+      "reviewed": false
+    }
+  },
+  "@clue.laundry": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "743693dbde629b4893e033efc1b6d417df197a2706c95091a4482caee53385bb",
+      "reviewed": false
+    }
+  },
+  "@clue.boiler": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e32176e438973305ff2ae7c249d0837662431718d6d2d639efcc1c184d270bd8",
+      "reviewed": false
+    }
+  },
+  "@clue.tower": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b249a6ab3dee45e5a0f465425beb5490749d827e3c42e45c6a7a380359b566ec",
+      "reviewed": false
+    }
+  },
+  "@note.porter": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "231fcb40e26b4f38448f6d2c8cfa83d27358215032f1e48be67de6478022d349",
+      "reviewed": false
+    }
+  },
+  "@note.scarf": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "530fc026df031f0ef3383b61fe37337bc0c05b513c9058e35af264b875bb5003",
+      "reviewed": false
+    }
+  },
+  "@note.service": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d4db03dec5c1f7ab7733bf117417f898d364fe563e2416435b87d83e7a1b8f1e",
+      "reviewed": false
+    }
+  },
+  "@note.folio": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a2c345180795676b6a3566e879df969d4b45aa8354473a168e9ed556abf5eb57",
+      "reviewed": false
+    }
+  },
+  "@note.duet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a2eea2c65eb87ab6daa0dd06935fcf9aa697f073dc456f7b8b4628f154ed5288",
+      "reviewed": false
+    }
+  },
+  "@note.mirror": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9b7de4c183758c7950ffd9fc726a462f423fedf472baeeaa5dd514b3edcd268f",
+      "reviewed": false
+    }
+  },
+  "@note.stoker": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6ca3882ebff43d066c3be71da81213d035429c7da6f71fc0ed8ba59a91ff13c0",
+      "reviewed": false
+    }
+  },
+  "@note.clock": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a8073cbca5b2dca285fde7a058493dcaf1cf276464ffe076a9f90eb29fd9ca89",
+      "reviewed": false
+    }
+  },
+  "@note.hall": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5c6b5359aa401aa7a94ab2478294f303a0163704115194dafc2d0a8bbd4edba5",
+      "reviewed": false
+    }
+  },
+  "@note.cloak": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d5553149c9db3a0890676e82fab81ea49832bfa1607353dd75f019d0bbb19de8",
+      "reviewed": false
+    }
+  },
+  "@note.parlour": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e2681dca39cf20c53c8e4bad9f5967100fa693f1a9ae9cce6dc20492a4be5ba7",
+      "reviewed": false
+    }
+  },
+  "@note.banquet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "68f2a4619d652105c3548ff075458a643b56a0095a0a077af2ca70e7efa9e81c",
+      "reviewed": false
+    }
+  },
+  "@note.gallery": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ad2034e721d8966a2720947f80973342ccb43ce8293c46e030dced7b3dfb1245",
+      "reviewed": false
+    }
+  },
+  "@note.library": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4260c03807e5ca6c4f57f7cd573acf1a4cbd21aa47e1597c15ea26dad117f431",
+      "reviewed": false
+    }
+  },
+  "@note.music": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a44d4ce0c72d090e1326747aa724dc637c337e95ecf46e19514c71530cb9d2ea",
+      "reviewed": false
+    }
+  },
+  "@note.laundry": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "06b8fccad4739c951a0eb0c972336a308316753164a3fa761efbb76e3736460e",
+      "reviewed": false
+    }
+  },
+  "@note.boiler": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4934a62baa54b00b0dda8091390e767f64b1b7470a7a2c0946586136fb20e3ba",
+      "reviewed": false
+    }
+  },
+  "@note.tower": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a5e40a0d4ee1670ea84efebf5edb2b8189af2ffca1b31ef12ed75b57d2b6ab36",
+      "reviewed": false
+    }
+  },
+  "title.service": "El rey de repetir plato",
+  "title.duet": "Los gemelos de cuerda",
+  "title.clock": "Guardián de la hora trece",
+  "tip.dodge": "¡Evita las cruces rojas!",
+  "tip.ring": "¡Recupera tu anillo!",
+  "help.incoming": "¡Cuidado!",
+  "help.incoming_body": "Si algo se pone rojo y tiembla, te está apuntando. Aléjate de las cruces de la alfombra. Si te golpea, ¡recoge tu anillo antes de que desaparezca!",
+  "@title.service": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bbe544d2f9fc7ffd4ab66a670f67aaf7386fbe99872bddbf46659024eed31cd0",
+      "reviewed": false
+    }
+  },
+  "@title.duet": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "02baa556bd85625cff0f623aac52b0b1199baab30e48faf34259b6063681f74f",
+      "reviewed": false
+    }
+  },
+  "@title.clock": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a3ff4906635c1a2cdf7239802783c3fbb0ff1a09ff9124c2db7ec8839c6a708d",
+      "reviewed": false
+    }
+  },
+  "@tip.dodge": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "762ec930aef10f03d9d231eca57e8e1709a127de4d9e54dfee8673c668897242",
+      "reviewed": false
+    }
+  },
+  "@tip.ring": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4aea2a11c1e7e832f231e9e77de1f76dfb6a69a1065dae3505876f023f12a822",
+      "reviewed": false
+    }
+  },
+  "@help.incoming": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "ccaf6499c1277c8f66babf7764a75313194a558583b4a626ca24107d351ec821",
+      "reviewed": false
+    }
+  },
+  "@help.incoming_body": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7e77356edf0766686fb9d854e30075db07cc61613a36062f0562b47e15e2908c",
+      "reviewed": false
+    }
+  },
+  "@ui.skip": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fabaec9160129ab0e39e9062e15d744915dd4c6d5448ccb46bc6a74269f6cb6f",
+      "reviewed": false
+    }
+  },
+  "@who.call": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6244afc79af8d517e05348df40cf80a3d777a90545e9a7726937924ef44fbdc1",
+      "reviewed": false
+    }
+  },
+  "@story.whisper": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d130b49ff53243d24f8272b87c7e04749f26f435c6dbe06ea02c627523f0b9fa",
+      "reviewed": false
+    }
+  },
+  "@story.count": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7da4e210964a5fee74e109244415d80167bd92688c9e52c2842da99da98451e6",
+      "reviewed": false
+    }
+  },
+  "@story.three": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "301963896d4c8b7e5cf17b22854ba7c23fc96bfe8e31c91cd4736ae159892d02",
+      "reviewed": false
+    }
+  },
+  "@story.idea": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5e4969c1f81b6a7b3a9c5af7e208a11913ff7675e1ab02d4bb77b3e0ec162c1a",
+      "reviewed": false
+    }
+  },
+  "@story.catch": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7b45e0e6c6f73ab1c9204468b51adde23f39b0ff822b971b6fe58021aa2134d8",
+      "reviewed": false
+    }
+  },
+  "@story.bench": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "48a51a0e278a3fe796d3081c77c9ee356f1c0538755836b608ead0fbf1cd48c0",
+      "reviewed": false
+    }
+  }
+}

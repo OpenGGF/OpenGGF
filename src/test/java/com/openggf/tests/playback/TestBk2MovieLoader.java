@@ -14,6 +14,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -99,6 +101,24 @@ public class TestBk2MovieLoader {
             assertEquals(i == 4 || i == 5 ? Bk2SystemAction.RESET : Bk2SystemAction.NONE,
                     Bk2SystemActions.at(movie, i));
         }
+    }
+
+    @Test
+    public void heldRowsShareOnlyTheFirstRawLineOfTheirRun() throws Exception {
+        String held = "|...R....|";
+        String resumed = new String(held);
+        var lines = new ArrayList<>(List.of("[Input]", held, "; still held"));
+        for (int i = 0; i < 64; i++) lines.add(new String(held));
+        lines.addAll(List.of("|........|", resumed, held, "[/Input]", "LogKey:|UDLRSABC|"));
+
+        Bk2Movie movie = loader.parseInputLogText(Path.of("input.txt"), lines);
+
+        assertEquals(68, movie.getFrameCount());
+        assertSame(held, movie.getFrame(64).rawLine());
+        assertEquals(0, movie.getFrame(65).p1InputMask());
+        assertSame(resumed, movie.getFrame(66).rawLine());
+        assertSame(resumed, movie.getFrame(67).rawLine());
+        assertEquals(AbstractPlayableSprite.INPUT_RIGHT, movie.getFrame(67).p1InputMask());
     }
 
     @Test
@@ -250,10 +270,12 @@ public class TestBk2MovieLoader {
 
     @Test
     public void limitsStillTakePrecedenceOverMalformedSystemFields() throws Exception {
-        Path bk2 = createBk2("[Input]\nLogKey:#Power|Reset|#P1 Up|\n|P|U|\n|..|.|\n[/Input]");
+        Path bk2 = createBk2("[Input]\nLogKey:#Power|Reset|#P1 Up|\n|P|U|\n|P|U|\n[/Input]");
         var limits = new Bk2MovieLoader.ReadLimits(256, 256, 128, 1);
-        var error = assertThrows(IOException.class, () -> loader.countFrames(bk2, limits));
-        assertEquals("BK2 input exceeds frame limit", error.getMessage());
+        var full = assertThrows(IOException.class, () -> loader.load(bk2, limits));
+        var count = assertThrows(IOException.class, () -> loader.countFrames(bk2, limits));
+        assertEquals("BK2 input exceeds frame limit", full.getMessage());
+        assertEquals(full.getMessage(), count.getMessage());
     }
 
     @Test

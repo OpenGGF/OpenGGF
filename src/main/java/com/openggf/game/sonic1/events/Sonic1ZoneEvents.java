@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.events;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.camera.Camera;
 import com.openggf.audio.AudioManager;
@@ -35,6 +36,10 @@ abstract class Sonic1ZoneEvents {
      */
     protected Camera camera() {
         return GameServices.camera();
+    }
+
+    protected int limitCameraX() {
+        return LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
     }
 
     /** Declare the final rectangle before a fast scroll can cross the trigger.
@@ -140,7 +145,7 @@ abstract class Sonic1ZoneEvents {
 
     static void lockPlayersForTransition(AbstractPlayableSprite progressionOwner) {
         for (AbstractPlayableSprite participant : participants(progressionOwner)) {
-            participant.setControlLocked(true);
+            CutsceneControl.lockInput(participant);
         }
     }
 

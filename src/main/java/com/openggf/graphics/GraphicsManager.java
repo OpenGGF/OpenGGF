@@ -79,7 +79,7 @@ public class GraphicsManager {
 	private static final String SHADOW_SHADER_PATH = "shaders/shader_shadow.glsl";
     private static final String NATIVE_SHADOW_SHADER_PATH = "shaders/shader_native_shadow15.glsl";
 	private static final String WATER_SHADER_PATH = "shaders/shader_water.glsl";
-	private static final String TILEMAP_SHADER_PATH = "shaders/shader_tilemap.glsl";
+	static final String TILEMAP_SHADER_PATH = "shaders/shader_tilemap.glsl";
 	private static final String BASIC_VERTEX_SHADER_PATH = "shaders/shader_basic.vert";
 	private static final String DEBUG_VERTEX_SHADER_PATH = "shaders/shader_debug_color.vert";
 	private static final String INSTANCED_VERTEX_SHADER_PATH = "shaders/shader_instanced.vert";
@@ -380,7 +380,8 @@ public class GraphicsManager {
 		}
 
 		PatternRenderCommand command = obtainPatternCommand(entry, paletteTextureId, desc, x, y, width, height);
-		registerCommand(command);
+		command.batchScaledPattern();
+		registerAdjacentPattern(command);
 		restartPatternBatch(restartInstanced, restartBatched, 0);
 	}
 
@@ -419,7 +420,7 @@ public class GraphicsManager {
         // The queue is the painter-order boundary, including captured commands.
         // Never merge across a primitive, normal instance batch, or state command.
         List<GLCommandable> target = activeCommandQueue();
-        if (!batchingEnabled || target.isEmpty()
+        if (!batchingEnabled || PreparedLevelGraphics.hasActiveBuild() || target.isEmpty()
                 || !(target.getLast() instanceof PatternRenderCommand previous)
                 || !previous.appendPresentation(command)) registerCommand(command);
 	}
@@ -1144,6 +1145,18 @@ public class GraphicsManager {
 		renderer.appendAdmittedPattern(entry, paletteIndex, desc.getHFlip(), desc.getVFlip(), desc.getPriority(), x, y);
 		return true;
 	}
+
+    // A whole grid has no callbacks between strips. Keep the ordinary admission
+    // path for custom managers, palette replay, and non-instanced batches.
+    InstancedPatternRenderer stripGridRenderer(int cells) {
+        if (getClass() != GraphicsManager.class || !presentationMaskIsPerInstance()
+                || spritePresentationSubject.paletteReplay() != null || spriteSatCollectionActive
+                || patternAtlas == null || PreparedLevelGraphics.hasActiveBuild()
+                || resolveEffectivePatternPaletteTextureId() == null
+                || !instancedPatternRenderer.acceptsStripGrid(cells)) return null;
+        ensurePatternAtlas();
+        return instancedPatternRenderer;
+    }
 
 	private boolean tryAddInstancedStrip(PatternAtlas.Entry entry, int paletteIndex, PatternDesc desc, int x, int y, int stripIndex) {
 		InstancedPatternRenderer renderer = instancedPatternRenderer;

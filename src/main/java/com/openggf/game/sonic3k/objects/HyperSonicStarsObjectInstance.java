@@ -14,6 +14,7 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.PerObjectRewindSnapshot;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
@@ -23,7 +24,7 @@ import java.util.List;
 
 /** Exact aggregate owner for the four consecutive ROM Hyper-star slots. */
 public final class HyperSonicStarsObjectInstance extends AbstractObjectInstance
-        implements PowerUpObject, RewindRecreatable {
+        implements PowerUpObject, RewindRecreatable, RomWorldPositionedObject {
     private AbstractPlayableSprite owner;
     private boolean artSubmitted;
     private long artOrdinal = -1;
@@ -88,6 +89,29 @@ public final class HyperSonicStarsObjectInstance extends AbstractObjectInstance
 
     public void triggerDashSparks() {
         sparkTriggerPending = true;
+    }
+
+    @Override
+    public boolean participatesInRomWorldTransitionOffset() {
+        // The orbit belongs to the fixed Invincibility_stars slots. loc_19458
+        // derives it from the player and local accumulators (sonic3k.asm:34564-34595).
+        // Only the dash sparks represent dynamically allocated world objects
+        // (Obj_LightningShield_CreateSpark_Part2, sonic3k.asm:34854-34877).
+        return sparksActive;
+    }
+
+    @Override
+    public void offsetNativePositionWordsPreserveSubpixel(int offsetX, int offsetY) {
+        int dx = offsetX << 8;
+        int dy = offsetY << 8;
+        sx0 += dx;
+        sx1 += dx;
+        sx2 += dx;
+        sx3 += dx;
+        sy0 += dy;
+        sy1 += dy;
+        sy2 += dy;
+        sy3 += dy;
     }
 
     private void startDashSparks() {
