@@ -52,14 +52,13 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
         public CharacterKey key() { return CharacterKey.parsePersisted(character); }
     }
 
-    public record WorldSettings(WidescreenAspect aspect, String view, String deadzone, String capacity,
+    /** Only the simulated width is shared. Extra scenery on a native-width run is local. */
+    public record WorldSettings(int width, String deadzone, String capacity,
                                 String region, boolean skipIntros, String loadTime, boolean skipModCards) {
-        public static final WorldSettings STOCK = new WorldSettings(WidescreenAspect.NATIVE_4_3,
-                "EDGE", "PROPORTIONAL", "AUTO", "NTSC", true, "FAST", true);
+        public static final WorldSettings STOCK = new WorldSettings(320, "PROPORTIONAL", "AUTO", "NTSC", true, "FAST", true);
 
         public WorldSettings {
-            Objects.requireNonNull(aspect);
-            if (!List.of("EDGE", "NATIVE").contains(view)
+            if ((width != 320 && width != 400)
                     || !List.of("PROPORTIONAL", "CENTER_SCALED").contains(deadzone)
                     || !List.of("AUTO", "ROM", "EXTENDED").contains(capacity)
                     || !List.of("NTSC", "PAL").contains(region)
@@ -100,8 +99,12 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
     }
 
     public void apply(SonicConfigurationService config) {
-        config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, settings.aspect().name());
-        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, settings.view());
+        // NATIVE keeps the extra columns as presentation-only margins.
+        // EDGE makes every visible column part of the shared world.
+        if (settings.width() == 400) {
+            config.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, WidescreenAspect.WIDE_16_9.name());
+        }
+        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, settings.width() == 400 ? "EDGE" : "NATIVE");
         config.setSessionOverride(SonicConfiguration.WIDESCREEN_DEADZONE_MODE, settings.deadzone());
         config.setSessionOverride(SonicConfiguration.OBJECT_SLOT_CAPACITY, settings.capacity());
         config.setSessionOverride(SonicConfiguration.REGION, settings.region());

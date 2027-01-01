@@ -769,7 +769,13 @@ for the act and confirm to return to the lobby. Back cancels. Everyone sees
 the chosen start before player 1 presses Start. Each game remembers the last
 confirmed choice until you quit OpenGGF.
 Two to four players can join. Choosing the same move set or design more than
-once is fine.
+once is fine. If player 1 leaves, the next player leads with their own
+character. A boss or scripted sequence can delay the change of leader.
+
+The lobby uses a 320-pixel play area and keeps your display aspect. On a
+wide display the extra scenery is outside the play area. The experimental
+400-pixel session uses the full 16:9 view for play. Returning to the main
+menu restores your display settings.
 
 With the Workshop preview enabled, **My levels** lists this game's saved
 editor projects. Select the row above the first zone, then choose a level

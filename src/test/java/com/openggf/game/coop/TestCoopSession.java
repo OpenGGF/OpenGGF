@@ -3,6 +3,7 @@ package com.openggf.game.coop;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openggf.control.CoopLocalInput;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.configuration.SimulationViewport;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
@@ -64,7 +65,7 @@ class TestCoopSession {
         var stock = session(null);
         var config = SonicConfigurationService.createStandalone(root);
         config.setConfigValue(DISPLAY_ASPECT, "SUPER_32_9");
-        config.setConfigValue(WIDESCREEN_DRAW_MODE, "NATIVE");
+        config.setConfigValue(WIDESCREEN_DRAW_MODE, "EDGE");
         config.setConfigValue(WIDESCREEN_DEADZONE_MODE, "CENTER_SCALED");
         config.setConfigValue(OBJECT_SLOT_CAPACITY, "EXTENDED");
         config.setConfigValue(REGION, "PAL");
@@ -77,14 +78,28 @@ class TestCoopSession {
         assertEquals(800, wide.getInt(SCREEN_WIDTH_PIXELS));
         assertEquals(play(stock, SonicConfigurationService.createStandalone(root.resolve("defaults"))), play(stock, wide));
         stock.apply(wide);
-        assertEquals(320, wide.getInt(SCREEN_WIDTH_PIXELS));
+        assertEquals(800, wide.getInt(SCREEN_WIDTH_PIXELS));
+        assertEquals("SUPER_32_9", wide.getString(DISPLAY_ASPECT));
+        assertEquals("NATIVE", wide.getString(WIDESCREEN_DRAW_MODE));
+        assertEquals(320, SimulationViewport.width(wide));
         assertFalse(wide.getBoolean(DEBUG_VIEW_ENABLED));
         assertFalse(wide.getBoolean(HEROES_MODE));
         assertEquals(17, wide.getInt(AUDIO_MUSIC_VOLUME));
         wide.clearSessionOverrides();
+        var edge = new CoopSession(stock.version(), stock.game(), stock.start(), stock.seats(), stock.camera(),
+                stock.spareRing(), new CoopSession.WorldSettings(400, "PROPORTIONAL", "AUTO", "NTSC", true, "FAST", true));
+        assertEquals(play(edge, SonicConfigurationService.createStandalone(root.resolve("native"))), play(edge, wide));
+        edge.apply(wide);
+        assertEquals("EDGE", wide.getString(WIDESCREEN_DRAW_MODE));
+        assertEquals(400, wide.getInt(SCREEN_WIDTH_PIXELS));
+        assertEquals(400, SimulationViewport.width(wide));
+        wide.clearSessionOverrides();
         wide.resolveDisplayAspect();
         assertEquals(800, wide.getInt(SCREEN_WIDTH_PIXELS));
         assertEquals("PAL", wide.getString(REGION));
+        assertEquals("EDGE", wide.getString(WIDESCREEN_DRAW_MODE));
+        assertThrows(IllegalArgumentException.class, () ->
+                new CoopSession.WorldSettings(800, "PROPORTIONAL", "AUTO", "NTSC", true, "FAST", true));
     }
 
     private static CoopSession session(String look) {
@@ -105,7 +120,7 @@ class TestCoopSession {
 
     private List<Pass> play(CoopSession description, SonicConfigurationService preferences, int menuPasses) throws Exception {
         var team = description.team();
-        var settings = new GameplayCaptureSession.Settings(320, team.main().persisted(),
+        var settings = new GameplayCaptureSession.Settings(description.settings().width(), team.main().persisted(),
                 team.sidekicks().getFirst().persisted(), "off", null, null, null);
         var passes = new ArrayList<Pass>();
         try (var game = new GameplayCaptureSession(settings)) {
@@ -127,6 +142,7 @@ class TestCoopSession {
                     description.start().zone(), description.start().act(), settings);
             var roster = CoopRoster.from(GameServices.level().getWorldSession());
             assertEquals(1, GameServices.level().getCurrentAct());
+            assertEquals(description.settings().width(), GameServices.camera().getWidth());
             for (int i = 0; i < 150; i++) {
                 CoopLocalInput.withFrame(game.loop().getInputHandler(),
                         new CoopInputFrame(8, i > 60 ? 24 : 8, 0, 0), game.loop()::step);
