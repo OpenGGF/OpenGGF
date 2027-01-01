@@ -20,6 +20,11 @@ under the matching area heading; see the
   music now use the original Sonic 3 handclaps. Thanks to Wafi for spotting this!
 - In **Sonic 3 & Knuckles**, music and palette changes during the
   Angel Island intro are less likely to hitch when console output is slow.
+- In **Boss Rush**, you now keep the moves of the game you're standing in until
+  you cross the bar. Sonic no longer gets the **Spin Dash** early on the way out
+  of Sonic 1, and Tails can keep flying right up to the edge of Sonic 3. Go back
+  over the bar and you get the old moves again. Thanks to Enixoy for
+  reporting this!
 - In **Boss Rush**, stop before the bar between games and your character
   now stands still, looks up, ducks or charges a Spin Dash in the previous
   game’s style. Thanks to Enixoy for reporting this!

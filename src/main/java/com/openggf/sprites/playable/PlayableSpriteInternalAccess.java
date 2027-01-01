@@ -87,6 +87,9 @@ public final class PlayableSpriteInternalAccess {
     public static final class DetachedAnimation {
         private final AbstractPlayableSprite copy;
         private int chargeFrame = -1;
+        // The outgoing sheet's own flight poses. The next game can number them differently.
+        private final java.util.Map<com.openggf.game.CanonicalAnimation, Integer> flight =
+                new java.util.EnumMap<>(com.openggf.game.CanonicalAnimation.class);
 
         public DetachedAnimation(PlayableCharacterRegistry registry, AbstractPlayableSprite source) {
             copy = registry.find(source.characterKey()).orElseThrow()
@@ -97,6 +100,11 @@ public final class PlayableSpriteInternalAccess {
             copy.setAnimationProfile(source.getAnimationProfile());
             copy.setAnimationFrameCount(source.getAnimationFrameCount());
             copy.setAnimationSet(source.getAnimationSet());
+            if (source.getSecondaryAbility() == SecondaryAbility.FLY) {
+                for (var pose : java.util.EnumSet.allOf(com.openggf.game.CanonicalAnimation.class)) {
+                    if (pose.name().startsWith("TAILS_")) flight.put(pose, source.resolveAnimationId(pose));
+                }
+            }
         }
 
         /** Sample again at publication, after the last outgoing movement step. */
@@ -128,6 +136,13 @@ public final class PlayableSpriteInternalAccess {
                     && copy.getAnimationProfile() instanceof ScriptedVelocityAnimationProfile profile
                     && profile.getSpindashAnimId() >= 0) {
                 copy.setAnimationId(profile.getSpindashAnimId());
+            }
+            if (!flight.isEmpty()) {
+                copy.setDoubleJumpFlag(live.getDoubleJumpFlag());
+                copy.setDoubleJumpProperty(live.getDoubleJumpProperty());
+                if (live.getTailsFlightController().isActive()) {
+                    copy.setAnimationId(flight.get(live.getTailsFlightController().selectAnimation(false)));
+                }
             }
             animation.update(frame);
             chargeFrame = ChargePose.frame(copy);

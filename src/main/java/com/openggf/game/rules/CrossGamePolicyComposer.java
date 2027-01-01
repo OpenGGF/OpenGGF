@@ -25,6 +25,14 @@ public final class CrossGamePolicyComposer {
     }
 
     /**
+     * The moves of a game a character has not left yet, in the world of the next.
+     * Terrain, camera, objects and the level's own edges stay with the host.
+     */
+    public static GameRules carryMoves(GameRules host, GameRules moves) {
+        return CrossGameRuleComposer.carryMoves(host, moves);
+    }
+
+    /**
      * Returns {@code host} with only the {@code capabilities}-listed player
      * capabilities taken from {@code donor}; returns {@code host} unchanged when
      * the donor declares no capabilities.

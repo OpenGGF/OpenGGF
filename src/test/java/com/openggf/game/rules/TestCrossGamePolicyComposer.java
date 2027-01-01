@@ -126,9 +126,23 @@ class TestCrossGamePolicyComposer {
                 () -> CrossGamePolicyComposer.donatePlayerCapabilities(host, null, capabilities));
     }
 
+    /** A character that has not left its game keeps its moves. The next game's world rules already apply. */
+    @Test
+    void carriedMovesKeepEveryWorldRuleOfTheHost() {
+        GamePolicies host = new Sonic2GameModule().getPolicies();
+        GamePolicies moves = new Sonic3kGameModule().getPolicies();
+        GameRules carried = CrossGamePolicyComposer.carryMoves(host.rules(), moves.rules());
+        assertSame(moves.rules().playerCapability(), carried.playerCapability());
+        assertSame(moves.rules().playerMovement().air(), carried.playerMovement().air());
+        assertSame(host.rules().playerMovement().levelBoundary(), carried.playerMovement().levelBoundary());
+        assertSame(host.rules().collision(), carried.collision());
+        assertSame(host.rules().camera(), carried.camera());
+        assertSame(host.rules().powerUp(), carried.powerUp());
+    }
+
     /**
      * A caller cannot express "the donor's collision (or camera, ring, audio...) under
-     * this host": both public entry points take only whole policies and
+     * this host": every public entry point takes only whole policies or rule sets and
      * the preset's capability declaration, and the aggregate has no category-replacement method.
      */
     @Test
@@ -136,12 +150,14 @@ class TestCrossGamePolicyComposer {
         List<Method> publicMethods = Arrays.stream(CrossGamePolicyComposer.class.getDeclaredMethods())
                 .filter(method -> Modifier.isPublic(method.getModifiers()))
                 .toList();
-        assertEquals(2, publicMethods.size(), "only a preset and a custom selection: " + publicMethods);
+        assertEquals(3, publicMethods.size(), "only a preset, a custom selection and carried moves: " + publicMethods);
         for (Method method : publicMethods) {
+            boolean carries = method.getName().equals("carryMoves");
             var expected = method.getName().equals("donateSelected") ? java.util.Collections.nCopies(6, GamePolicies.class)
+                    : carries ? List.of(GameRules.class, GameRules.class)
                     : List.of(GamePolicies.class, GamePolicies.class, DonorCapabilities.class);
             assertEquals(expected, List.of(method.getParameterTypes()));
-            assertEquals(GamePolicies.class, method.getReturnType());
+            assertEquals(carries ? GameRules.class : GamePolicies.class, method.getReturnType());
         }
         assertEquals(0, CrossGamePolicyComposer.class.getConstructors().length, "no instances");
 

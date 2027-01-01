@@ -95,6 +95,15 @@ public final class AudioManagerInternalAccess {
         Objects.requireNonNull(manager, "manager").installMatchedSource(rom, profile, rules);
     }
 
+    /** Capture before a cartridge change. Run afterwards to keep the outgoing effects playable. */
+    public static Runnable keepDepartingEffects(AudioManager manager) {
+        return manager.keepDepartingEffects();
+    }
+
+    public static void playDepartingEffect(AudioManager manager, int sfxId) {
+        manager.playDepartingEffect(sfxId);
+    }
+
     /** Captures output configuration on the presentation thread. Only the returned build runs off-thread. */
     public static DriverPreparation prepareHandoff(AudioManager manager, int blendTicks) {
         return manager.prepareHandoff(blendTicks);
