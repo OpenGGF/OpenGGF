@@ -289,11 +289,11 @@ final class SonicCdLevelInitProfile extends AbstractLevelInitProfile
             boolean titleCardAlreadyLoaded = arrival != null || !titleCard;
             byte[] file = null;
             int plc = -1;
-            var entry = demo == null ? com.openggf.game.soniccd.level.CdStageCatalogue.entry(payload)
-                    : com.openggf.game.soniccd.level.CdStageCatalogue.entry(demo);
+            var entry = demo == null ? com.openggf.game.soniccd.level.CdStageCatalogue.entry(payload, source.variant())
+                    : com.openggf.game.soniccd.level.CdStageCatalogue.entry(demo, source.variant());
             if (spawnModeSet || titleCardAlreadyLoaded) {
                 file = source.readFile(fileName);
-                plc = CdLoadTiming.levelStartPlc(file, entry, com.openggf.game.GameServices.camera().getX(),
+                plc = CdLoadTiming.levelStartPlc(file, entry, source.variant(), com.openggf.game.GameServices.camera().getX(),
                         spawnModeSet, titleCardAlreadyLoaded);
             }
             return CdLoadTiming.stageInitialization(source.assets().entry(fileName), file, entry, plc);

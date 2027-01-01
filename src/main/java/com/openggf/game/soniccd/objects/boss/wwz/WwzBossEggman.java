@@ -7,7 +7,6 @@ import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.soniccd.objects.common.CdFixedObjects;
 import com.openggf.level.LevelSpritePresentation;
 import com.openggf.game.soniccd.audio.CdSubCpuAudio;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -130,7 +129,7 @@ public final class WwzBossEggman extends WwzBossPiece
         }
         if (skipDraw || isDestroyed()) return;               // addq.l #4,sp: no flags, AnimateObject or DrawObject
         updateBossFlags(sonic, ram);
-        animate(WwzBossCatalogue.offset(payload(), "eggmanAnimations"));
+        animate(WwzBossCatalogue.offset(stageImage(), "eggmanAnimations"));
     }
 
     @Override protected boolean drawn() { return !skipDraw && routine != 0; }
@@ -260,7 +259,7 @@ public final class WwzBossEggman extends WwzBossPiece
     /** EggmanDescend / EggmanLand (objects/r6/boss.asm:172-200). */
     private void descend() {
         integrateVelocity();
-        int target = WwzBossCatalogue.word(stageImage(), payload(), "descentTargets", floor);
+        int target = WwzBossCatalogue.word(stageImage(), "descentTargets", floor);
         if (target > yWord()) return;
         setYWord(target);
         routine = 6;
@@ -306,7 +305,7 @@ public final class WwzBossEggman extends WwzBossPiece
     /** EggmanAscend / EggmanReachAscentTarget / EggmanResetAttackState (objects/r6/boss.asm:272-302). */
     private void ascend() {
         integrateVelocity();
-        int target = WwzBossCatalogue.word(stageImage(), payload(), "ascentTargets", floor);
+        int target = WwzBossCatalogue.word(stageImage(), "ascentTargets", floor);
         if (target < yWord()) return;
         setYWord(target);
         spikesState = 0;
@@ -474,7 +473,7 @@ public final class WwzBossEggman extends WwzBossPiece
         Camera camera = services().camera();
         CdStageImage image = stageImage();
         if (camera != null && image != null) {
-            camera.setMaxX((short) image.u16(WwzBossCatalogue.offset(payload(), "escapeRightBound")));
+            camera.setMaxX((short) image.u16(WwzBossCatalogue.offset(stageImage(), "escapeRightBound")));
         }
         subCpu(CdSubCpuAudio.commandId(flags().goodFuture ? "SCMD_R6CMUS" : "SCMD_R6DMUS"));
         var game = services().gameState();
@@ -557,7 +556,7 @@ public final class WwzBossEggman extends WwzBossPiece
 
     /** BossGetEggmanTargetY (objects/r6/boss.asm:1671-1678): the floor below Eggman's. */
     int targetY() {
-        return WwzBossCatalogue.word(stageImage(), payload(), "targetYTable", (floor - 1) & 0xFFFF);
+        return WwzBossCatalogue.word(stageImage(), "targetYTable", (floor - 1) & 0xFFFF);
     }
 
     // ---- allocations ---------------------------------------------------------------------------------
@@ -581,7 +580,7 @@ public final class WwzBossEggman extends WwzBossPiece
         int index = count / 0x14;
         if (index >= 4) return;
         int row = (floor - 1) & 0xFF;
-        int px = WwzBossCatalogue.word(stageImage(), payload(), "floorPieceXTable", row * 4 + index);
+        int px = WwzBossCatalogue.word(stageImage(), "floorPieceXTable", row * 4 + index);
         spawn(new WwzFloorPiece(this, px, targetY(), index, row));
     }
 
@@ -603,7 +602,7 @@ public final class WwzBossEggman extends WwzBossPiece
 
     /** BossSpawnSpikePair (objects/r6/boss.asm:1834-1862): electricity $40 at X $A10 and $B70 on the player's floor. */
     private void spawnElectricity(int band) {
-        int ey = WwzBossCatalogue.word(stageImage(), payload(), "electricityYTable", band);
+        int ey = WwzBossCatalogue.word(stageImage(), "electricityYTable", band);
         spawn(new WwzElectricity(0xA10, ey, 0));
         spawn(new WwzElectricity(0xB70, ey, 1));
     }
@@ -659,7 +658,7 @@ public final class WwzBossEggman extends WwzBossPiece
     private void loadFadeTarget() {
         CdStageImage image = stageImage();
         if (image == null) return;
-        var stage = CdStageCatalogue.entry(payload());
+        var stage = image.entry();
         int table = stage.paletteTable();
         int paletteBase = image.u16(table + 4);
         int stagePalette = image.u8(stage.levelDataIndex() + 15);
@@ -765,7 +764,7 @@ public final class WwzBossEggman extends WwzBossPiece
         }
         fadeIndex = index;
         CdStageImage image = stageImage();
-        int table = WwzBossCatalogue.offset(payload(), "fadeStagePalettes");
+        int table = WwzBossCatalogue.offset(stageImage(), "fadeStagePalettes");
         if (image == null || table < 0) return;
         int[] colors = good ? GOOD_FUTURE_COLORS : BAD_FUTURE_COLORS;
         int[] words = paletteWords();

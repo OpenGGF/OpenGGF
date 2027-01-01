@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.objects.boss.qqz;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.objects.boss.CdBossPart;
 import com.openggf.level.objects.ObjectSpawn;
 
@@ -119,7 +118,7 @@ public final class QqzBossTop extends QqzBossPiece {
         if (camera == null || level == null || image == null) return;
         // lea word_202856+2,a1; move.w (a1)+,d0; move.w (a1)+,d1: d1 is the stage's right boundary (CamBounds: unused,
         // left, right, top, bottom).
-        int stageRight = (short) image.u16(CdStageCatalogue.entry(level.payload()).camBounds() + 4);
+        int stageRight = (short) image.u16(level.objectImage().entry().camBounds() + 4);
         int right = (short) (camera.getMaxX() + 6);
         camera.setMaxX((short) right);                             // addq.w #6,right_bound and target_right_bound
         if (stageRight > right) return;                            // cmp.w right_bound,d1; ble.s

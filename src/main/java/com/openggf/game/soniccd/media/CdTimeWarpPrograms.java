@@ -4,7 +4,6 @@ import com.openggf.platform.HexBytes;
 import com.openggf.game.soniccd.CdNativeFile;
 import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.level.CdAssetBytes;
-import com.openggf.game.soniccd.release.CdRetailReleases;
 
 import java.io.IOException;
 import java.security.MessageDigest;
@@ -12,7 +11,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Objects;
 
 /**
- * Detached original USA WARP, R11B and R1PCM files from one authenticated disc owner.
+ * Detached retail WARP, R11B and R1PCM files from one authenticated disc owner.
  * Source pin1ecc5f3af7ccfbe26c6c58c96e6e5bcfdd15d6ff: Time Warp Cutscene/Main.asm:117-119,
  * Level/Palmtree Panic/Act 1 Past.asm and IPX.asm:1330-1340. Runtime reads only supplied media;
  * native source and research reports are never fallback assets.
@@ -36,7 +35,8 @@ public final class CdTimeWarpPrograms {
     }
 
     private static final String WARP_SHA256 = "a417c910f61e0d95b33f292b3e84206e1f71018c4478c83da86737b10d0ffe06";
-    private static final String R11B_SHA256 = "b7ebd9d362e91b213d53e984f737642f3e09cd2a511d3c5f1142c660e6aff265";
+    private static final String USA_R11B_SHA256 = "b7ebd9d362e91b213d53e984f737642f3e09cd2a511d3c5f1142c660e6aff265";
+    private static final String JP_EU_R11B_SHA256 = "08d1bef6beecd9852b2de21e0cf61a80d4ed2b13af282ad19a0aa2b2edb62682";
     private static final CdMmdHeader WARP_HEADER = new CdMmdHeader(0, 0, 0xFF2000, 0x0BFF, 0xFF2000, 0, 0);
     private static final CdMmdHeader R11B_HEADER = new CdMmdHeader(0, 0, 0, 0, 0x200100, 0x20010C, 0x200112);
 
@@ -51,21 +51,17 @@ public final class CdTimeWarpPrograms {
 
     /**
      * Borrow the existing complete-disc owner while open, then retain its WARP/R11B images and R1PCM source bytes.
-     * JP/EU, unknown complete-disc observations, wrong files and unresolved-byte substitution reject;
+     * Unknown complete-disc observations, wrong files and unresolved-byte substitution reject;
      * rejection never closes the caller's disc or installs a program/audio/presentation owner.
      */
     public static CdTimeWarpPrograms fromPrograms(CdProgramAssets programs) throws IOException {
         Objects.requireNonNull(programs, "actual CD program owner");
-        var release = CdRetailReleases.find(programs.identity())
-                .orElseThrow(() -> new IOException("Warp programs require an observed known retail content record"));
-        if (release.variant() != CdReleaseVariant.USA
-                || programs.header().observedVariant().orElse(null) != CdReleaseVariant.USA) {
-            throw new IOException("Only authenticated USA WARP and R11B program files are admitted");
-        }
+        var release = programs.requireRelease();
         var warp = programs.mmd(CdNativeFile.WARP);
         var warpHash = verifyProgram(warp, 7242, WARP_HEADER, 6986, 5302, WARP_SHA256, "WARP");
         var r11b = programs.mmd(CdNativeFile.R11B);
-        var pastHash = verifyProgram(r11b, 262144, R11B_HEADER, 0, 0, R11B_SHA256, "R11B");
+        var pastHash = verifyProgram(r11b, 262144, R11B_HEADER, 0, 0,
+                release.variant() == CdReleaseVariant.USA ? USA_R11B_SHA256 : JP_EU_R11B_SHA256, "R11B");
         var r1Pcm = CdPcmFileSource.read(programs, CdPcmFileSource.R1);
         return new CdTimeWarpPrograms(new Source(release.variant(), programs.identity().normalizedSha256(),
                 warpHash, pastHash), warp, r11b, r1Pcm);
@@ -84,11 +80,11 @@ public final class CdTimeWarpPrograms {
         Objects.requireNonNull(image, "detached " + name + " image");
         if (image.fileBytes() != fileBytes || !header.equals(image.header())
                 || image.fileBackedCopyBytes() != backedCopyBytes || image.unresolvedCopyBytes() != unresolvedCopyBytes) {
-            throw new IOException("USA " + name + " header or file extent does not match its authenticated source");
+            throw new IOException(name + " header or file extent does not match its authenticated source");
         }
         var observed = sha256(image.readFile(0, image.fileBytes()));
         if (!expected.equals(observed)) {
-            throw new IOException("USA " + name + " content does not match its authenticated source");
+            throw new IOException(name + " content does not match its authenticated source");
         }
         return observed;
     }

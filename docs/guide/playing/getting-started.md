@@ -127,7 +127,7 @@ guide from **Extras › Setup guide**.
 | Sonic 1 | The original cartridge ROM |
 | Sonic 2 | The original cartridge ROM |
 | Sonic 3 & Knuckles | One combined ROM, or separate Sonic 3 and Sonic & Knuckles ROMs in the same folder |
-| Sonic CD (preview) | The USA disc, as a `.chd`. On a computer you can also use the `.cue` with all 35 track files beside it |
+| Sonic CD (preview) | A retail disc from Japan, Europe or the USA as a `.chd`. On a computer you can also use the `.cue` with all 35 track files beside it |
 
 ROM files need to end in `.gen`, `.bin` or `.md`. On Android, Sonic CD needs about
 330 MB of free space for its copy. To make a `.chd` or check your disc, see

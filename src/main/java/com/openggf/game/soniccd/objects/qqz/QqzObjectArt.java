@@ -4,7 +4,6 @@ import com.openggf.game.soniccd.objects.common.CdAnimalArt;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
@@ -51,16 +50,18 @@ public final class QqzObjectArt {
     private static final String PREFIX = "cd.qqz.";
 
     private final CdStagePayload loaded;
+    private final CdStageImage image;
     private final List<CdStageVram> sectionVram = new ArrayList<>();
     private int[] sectionBounds = new int[0];
     private final Map<String, String> sheets = new HashMap<>();
 
-    private QqzObjectArt(CdStagePayload loaded) {
-        this.loaded = loaded;
+    private QqzObjectArt(CdStageImage image) {
+        this.image = image;
+        this.loaded = image.payload();
     }
 
     static void register(CdObjectArtProvider art) throws IOException {
-        art.zoneArt(QqzObjectArt.class, () -> new QqzObjectArt(art.payload())).registerAll(art, art.image(), art.image().reader());
+        art.zoneArt(QqzObjectArt.class, () -> new QqzObjectArt(art.image())).registerAll(art, art.image(), art.image().reader());
     }
 
     /** The renderer key of a sheet in the level's chosen section, or {@code null} when not loaded. */
@@ -77,17 +78,17 @@ public final class QqzObjectArt {
     /** An animator over one of the catalogue's script tables, or {@code null} when the stage has none. */
     public static CdAnimator animator(CdObjectArtProvider art, String column, int anim) {
         if (art == null) return null;
-        int table = QqzObjectCatalogue.offset(art.payload(), column);
+        int table = QqzObjectCatalogue.offset(art.image(), column);
         return table < 0 ? null : new CdAnimator(art.image(), table, anim);
     }
 
     private int table(String column) {
-        return QqzObjectCatalogue.offset(loaded, column);
+        return QqzObjectCatalogue.offset(image, column);
     }
 
     private void registerAll(CdObjectArtProvider art, CdStageImage stage, RomByteReader reader) throws IOException {
         if (table("bridgeMappings") < 0 && table("noroMappings1") < 0) return;     // not a Quartz Quadrant stage
-        var stageEntry = CdStageCatalogue.entry(loaded);
+        var stageEntry = image.entry();
         int ranges = table("sectionRanges");
         if (ranges >= 0 && CdLevel.nativeTimeZone(loaded.stage().period()) == 0) {
             // SectionGfxRanges, SectionGfxUpdateLists, SectionGfxInitLists: equal-length word lists, the first
@@ -114,10 +115,10 @@ public final class QqzObjectArt {
         }
         art.useSections(sectionVram, this::section);
         CdAnimalArt.register(art,
-                QqzObjectCatalogue.offset(loaded, "animalBaseTiles"),
-                QqzObjectCatalogue.offset(loaded, "flyingAnimalMappings"),
-                QqzObjectCatalogue.offset(loaded, "groundAnimalMappings"),
-                QqzObjectCatalogue.offset(loaded, "flyingAnimalAnimations"),
+                QqzObjectCatalogue.offset(image, "animalBaseTiles"),
+                QqzObjectCatalogue.offset(image, "flyingAnimalMappings"),
+                QqzObjectCatalogue.offset(image, "groundAnimalMappings"),
+                QqzObjectCatalogue.offset(image, "flyingAnimalAnimations"),
                 0x8000, 8, sectionVram);
         add(art, reader, NORO1, "noroMappings1", NORO_TILE);
         add(art, reader, NORO2, "noroMappings2", NORO_TILE);

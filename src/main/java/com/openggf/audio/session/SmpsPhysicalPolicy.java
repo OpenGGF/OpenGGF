@@ -15,6 +15,11 @@ public interface SmpsPhysicalPolicy {
 
     Identity identity();
 
+    /** The rate for the physical chips only. The sink and the sequencer keep the output sample rate. */
+    default SmpsHardwareFrameBudget.Rate synthesisRate(int sampleRate, int frameRate, boolean palRegion) {
+        return SmpsHardwareFrameBudget.exactSynthesisRate(sampleRate, frameRate, palRegion);
+    }
+
     SmpsWriteProgram boot();
 
     SmpsWriteProgram stopAll();

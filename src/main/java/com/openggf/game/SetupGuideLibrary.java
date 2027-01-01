@@ -24,6 +24,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -49,9 +50,14 @@ public final class SetupGuideLibrary {
 
     /** What a scan or a chosen file found for one game: its file, kind and exact English diagnostic. */
     public record Finding(String gameId, Path file, MediaKind kind, String detail, List<Path> paths,
-                          Map<SonicConfiguration, String> settings) {
-        Finding(String gameId, Path file, MediaKind kind, String detail) {
-            this(gameId, file, kind, detail, List.of(file), Map.of());
+                          Map<SonicConfiguration, String> settings, int scanOrder) {
+        public Finding(String gameId, Path file, MediaKind kind, String detail, List<Path> paths,
+                       Map<SonicConfiguration, String> settings) {
+            this(gameId, file, kind, detail, paths, settings, 0);
+        }
+
+        Finding(String gameId, Path file, HostedGameMedia.Inspection inspection) {
+            this(gameId, file, inspection.kind(), inspection.detail(), List.of(file), Map.of(), inspection.scanOrder());
         }
 
         public boolean usable() { return kind == MediaKind.READY; }
@@ -342,7 +348,9 @@ public final class SetupGuideLibrary {
                     }
                 });
             } else {
-                hosted.stream().filter(Finding::usable).filter(f -> f.gameId().equals(game.gameId)).findFirst()
+                hosted.stream().filter(Finding::usable).filter(f -> f.gameId().equals(game.gameId))
+                        .min(Comparator.comparingInt(Finding::scanOrder)
+                                .thenComparing(f -> f.file().toString(), String.CASE_INSENSITIVE_ORDER))
                         .map(Finding::file).ifPresent(path -> {
                     games.put(game, List.of(path));
                     settings.put(game.romConfigKey, path.toString());
@@ -501,7 +509,7 @@ public final class SetupGuideLibrary {
             if (media.isEmpty() || !media.get().candidate(file)) continue;
             var inspection = media.get().inspect(file);
             if (inspection.kind() != MediaKind.NOT_THIS_GAME)
-                found.add(new Finding(game.id(), file, inspection.kind(), inspection.detail()));
+                found.add(new Finding(game.id(), file, inspection));
         }
         return found;
     }

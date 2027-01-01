@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.ccz;
 
+import com.openggf.game.soniccd.objects.art.CdObjectCatalogue;
 import com.openggf.game.soniccd.objects.CdObjectRegistration;
 
 /**
@@ -40,7 +41,7 @@ public final class CczObjects implements CdObjectRegistration {
         // $39 is Collision Chaos' own animal (Animal/Main.asm), not the common ObjAnimal.
         registrar.object(0x39, "Animal", (spawn, r) -> new CczAnimal(spawn));
         // $13 is the checkpoint in Act 1 Present and ObjNull in the other indexes (ObjNull, Collision Chaos/Object Index (Act 1 Variant).asm:71-73).
-        registrar.object(0x13, "Null", p -> com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(p).offset("checkpointId") != 0x13,
+        registrar.object(0x13, "Null", p -> CdObjectCatalogue.registrationId(p, "checkpointId") != 0x13,
                 (spawn, r) -> new com.openggf.game.soniccd.objects.common.CdNullObject(spawn));
         // $36 is ObjNull outside Act 3 (r3/object_index_3.asm:57); the drain stands down there.
         registrar.object(0x36, "Drain", (spawn, r) -> CczDrain.create(spawn));

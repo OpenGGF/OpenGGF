@@ -28,7 +28,7 @@ public final class TtzBossObjects implements CdBossFragment {
     @Override
     public void registerArt(CdObjectArtProvider art) throws IOException {
         TtzBossArt.register(art);
-        if (TtzBossCatalogue.offset(art.payload(), "eggmanMappings") >= 0) {
+        if (TtzBossCatalogue.offset(art.image(), "eggmanMappings") >= 0) {
             CdCapsule.registerArt(art, TtzBossArt.capsuleVram(art));
         }
     }

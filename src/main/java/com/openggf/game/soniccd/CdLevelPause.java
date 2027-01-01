@@ -38,7 +38,8 @@ final class CdLevelPause implements NativeLevelInputOwner, RewindSnapshottable<B
         }
         var pad = input.logical().player1();
         boolean start = pad.startPressed();
-        boolean action = InputActionMasks.hasNativeAction(pad.actionPressedMask());
+        int buttons = pad.actionPressedMask() & InputActionMasks.ACTION_ABC;
+        boolean action = buttons != 0;
         boolean nativeStart = !hostPaused && start;
         if (hostPaused && (start || !action)) {
             return false;
@@ -49,7 +50,7 @@ final class CdLevelPause implements NativeLevelInputOwner, RewindSnapshottable<B
         var services = levels.getObjectManager().getObjectServices();
         var game = services.gameState();
         var player = services.camera().getFocusedSprite();
-        boolean canPause = !level.flags().ctrlLocked && player != null && !player.getDead();
+        boolean canPause = CdLevelLifePolicy.canTogglePause(level, player);
         boolean wasPaused = game.isGamePaused();
         boolean paused = nativeStart && canPause ? game.applyPauseToggle(true) : wasPaused;
         if (!hostPaused) {
@@ -65,6 +66,12 @@ final class CdLevelPause implements NativeLevelInputOwner, RewindSnapshottable<B
         if (CdSceneCoordinator.isTimeAttack(services.gameModule())) {
             NativeGameStateOps.restoreLives(game, 0);
         } else {
+            // Level_MainLoop (Level/Main.asm:355-368) compares the pressed bits with $70
+            // outside the USA. Time Attack takes .CheckReset (Level/Main.asm:381-386)
+            // above, where any action button works on every disc.
+            if (level.variant() != CdReleaseVariant.USA && buttons != InputActionMasks.ACTION_ABC) {
+                return nativeStart;
+            }
             game.loseLife();
             if (fragment.releasesHeldFmEffectsOnPauseRestart(payload)) {
                 CdSoundRequests.releaseHeldFmEffects(services.gameModule());

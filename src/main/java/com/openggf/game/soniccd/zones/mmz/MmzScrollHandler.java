@@ -174,14 +174,14 @@ public final class MmzScrollHandler extends AbstractZoneScrollHandler implements
             var game = GameServices.level().getGame();
             CdStageImage image = game instanceof SonicCdGame cd ? cd.currentImage() : null;
             if (image == null) throw new IllegalStateException("The Metallic Madness scroll needs the loaded stage file");
-            tables = readTables(payload, image);
+            tables = readTables(image);
         }
         return tables;
     }
 
     /** Reads the gradient segment-length tables from the stage file at the offsets the generator found. */
-    static int[][] readTables(CdStagePayload payload, CdStageImage image) {
-        var rows = MmzCatalogue.rows(payload, "grad");
+    static int[][] readTables(CdStageImage image) {
+        var rows = MmzCatalogue.rows(image, "grad");
         int[][] out = new int[rows.size()][TABLE_BYTES];
         for (var row : rows) {
             for (int i = 0; i < TABLE_BYTES; i++) out[row.slot()][i] = image.u8(row.a() + i);

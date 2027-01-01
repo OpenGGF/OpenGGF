@@ -29,6 +29,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -613,10 +615,6 @@ class TestMenuSetupGuide {
         assertEquals(SetupGuideLibrary.Status.UNREADABLE, guide.status(cd));
         assertEquals("", saved().getString(SonicConfiguration.SONIC_CD_DISC));
         assertEquals(2, guide.focus(), "Continue stays available without Sonic CD");
-        var europe = SyntheticProgramDisc.write(dir.resolve("eu"), CdReleaseVariant.EUROPE);
-        guide.acceptFindings(SetupGuideLibrary.locate(europe, SetupGuideLibrary.games()));
-        assertEquals(SetupGuideLibrary.Status.WRONG_RELEASE, guide.status(cd));
-        assertEquals(MediaKind.OTHER_RELEASE, SetupGuideLibrary.locate(europe, SetupGuideLibrary.games()).findings().getFirst().kind());
     }
 
     @Nested class DiscDiscovery {
@@ -980,7 +978,29 @@ class TestMenuSetupGuide {
             assertEquals(before + 1, probes.get(), "one background check for the whole page");
         }
 
-        @Test void anUnreadableSelectionCannotBeAddedOrReplaceAWorkingDisc() throws Exception {
+        @Test void mixedDiscImportsPreferUsaButKeepAnExplicitRegionalChoice() throws Exception {
+            Path japan = SyntheticProgramDisc.write(dir.resolve("imports/a"), CdReleaseVariant.JAPAN);
+            Path europe = SyntheticProgramDisc.write(dir.resolve("imports/b"), CdReleaseVariant.EUROPE);
+            Path usa = SyntheticProgramDisc.write(dir.resolve("imports/z"), CdReleaseVariant.USA);
+            var games = SetupGuideLibrary.games();
+            // A folder grant can deliver copies in any order. The choice should match a desktop scan.
+            var copies = SetupGuideLibrary.findCopies(List.of(europe, japan, usa), games, false);
+            assertEquals(usa, copies.best(cd.id()).orElseThrow().file());
+            assertEquals(usa, SetupGuideLibrary.scan(dir.resolve("imports"), games).best(cd.id()).orElseThrow().file());
+            assertEquals(japan, SetupGuideLibrary.findCopies(List.of(europe, japan), games, false)
+                    .best(cd.id()).orElseThrow().file());
+            open();
+            guide.acceptFindings(SetupGuideLibrary.locate(europe, games));
+            assertEquals(europe.toString(), saved().getString(cd.key()));
+            guide.acceptFindings(copies);
+            assertTrue(guide.promptOpen());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(europe.toString(), saved().getString(cd.key()), "Keep the selected disc by default");
+        }
+
+        @ParameterizedTest
+        @EnumSource(CdReleaseVariant.class)
+        void anUnreadableSelectionCannotBeAddedOrReplaceAWorkingDisc(CdReleaseVariant variant) throws Exception {
             open();
             Path cue = SyntheticProgramDisc.write(dir.resolve("chosen"), CdReleaseVariant.USA);
             var selected = SetupGuideLibrary.locate(cue, SetupGuideLibrary.games());
@@ -988,8 +1008,10 @@ class TestMenuSetupGuide {
             guide.acceptFindings(selected);
             assertEquals(SetupGuideLibrary.Status.UNREADABLE, guide.status(cd));
             assertEquals("", config.getString(cd.key()));
-            Path good = SyntheticProgramDisc.write(dir.resolve("good"), CdReleaseVariant.USA);
-            guide.acceptFindings(SetupGuideLibrary.locate(good, SetupGuideLibrary.games()));
+            Path good = SyntheticProgramDisc.write(dir.resolve("good"), variant);
+            var found = SetupGuideLibrary.locate(good, SetupGuideLibrary.games());
+            assertEquals(MediaKind.READY, found.findings().getFirst().kind());
+            guide.acceptFindings(found);
             assertEquals(SetupGuideLibrary.Status.FOUND, guide.status(cd));
             assertEquals(1, libraryChanges);
             SyntheticProgramDisc.write(cue.getParent(), CdReleaseVariant.USA);

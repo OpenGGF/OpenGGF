@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.title;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer.Sprite;
 import com.openggf.game.soniccd.title.CdTitleAssets.Piece;
 
@@ -26,7 +27,6 @@ public final class CdTitleProgram {
         MENU_B1, MENU_B2, FADE_OUT, DONE }
 
     // Main.asm variables and constants.
-    private static final int OBJECTS = 10;                      // object0-object9 outside Japan (Main.asm:51-62)
     private static final int USA_DELAY = 48;                    // move.w #48-1,d7 (Main.asm:209-214)
     private static final int FADE_FRAMES = 22;                  // move.w #(7*3),d4; dbf (Main.asm:929-937 and fades)
     private static final int MENU_TIMER = 0x3FC, MENU_TIMER_RESET = 0x1E0;   // ObjMenu (Menu/Main.asm:31-35, 72)
@@ -47,7 +47,9 @@ public final class CdTitleProgram {
     final int[] scrollB = new int[224];
     private final int[] scrollBuf = new int[WATER_LINES];
     final List<Sprite> sprites = new ArrayList<>();
-    private final TitleObject[] slots = new TitleObject[OBJECTS];
+    private final TitleObject[] slots;
+    private final boolean usa;
+    private final int trademarkAddress;
     private final List<SoundRequest> sounds = new ArrayList<>();
 
     private Phase phase = Phase.BOOT;
@@ -78,6 +80,10 @@ public final class CdTitleProgram {
     CdTitleProgram(CdTitleAssets assets, int titleFlags, boolean emblemPreview) {
         this.assets = Objects.requireNonNull(assets, "assets");
         this.clouds = new CdTitleClouds(assets);
+        this.usa = assets.variant == CdReleaseVariant.USA;
+        // Title Screen/Main.asm:51-63,172-186. Japan has no separate trademark object.
+        this.slots = new TitleObject[assets.variant == CdReleaseVariant.JAPAN ? 8 : 10];
+        this.trademarkAddress = usa ? 0xDFC0 : 0xDF20;
         this.titleFlags = titleFlags & 0xFF;
         this.emblemPreview = emblemPreview;
     }
@@ -97,7 +103,7 @@ public final class CdTitleProgram {
             case ENABLE -> {                                     // enableDisplay; vintRoutine 4 (Main.asm:203-206)
                 displayEnabled = true;
                 vintRoutine = 4;
-                phase = Phase.DELAY;
+                phase = usa ? Phase.DELAY : Phase.SONIC_INIT;
                 counter = 0;
             }
             case DELAY -> { if (++counter == USA_DELAY) phase = Phase.SONIC_INIT; }
@@ -134,8 +140,8 @@ public final class CdTitleProgram {
         drawTilemaps();
         loadArt(0xD800, assets.artPressStart);
         loadArt(0xDC00, assets.artMenuArrow);
-        loadArt(0xDE00, assets.artCopyright);                    // REGION=USA (Main.asm:175-181)
-        loadArt(0xDFC0, assets.artTm);
+        loadArt(0xDE00, assets.artCopyright);
+        loadArt(trademarkAddress, assets.artTm);
         loadArt(0xF000, assets.artBanner);
         loadArt(0x6D00, assets.artSonic);
         spawn(new Sonic());
@@ -179,7 +185,7 @@ public final class CdTitleProgram {
         spawn(new Planet());
         spawn(new Menu());
         spawn(new Copyright());
-        spawn(new Tm());
+        if (assets.variant != CdReleaseVariant.JAPAN) spawn(new Tm());
         menuA1();
     }
 
@@ -346,7 +352,7 @@ public final class CdTitleProgram {
     private void runObjects() {
         sprites.clear();
         for (TitleObject object : slots) if (object != null) object.run();
-        for (int i = OBJECTS - 1; i >= 0; i--) {
+        for (int i = slots.length - 1; i >= 0; i--) {
             TitleObject object = slots[i];
             if (object != null && object.visible && (!emblemPreview || isEmblemSprite(object))) object.draw();
         }
@@ -363,7 +369,7 @@ public final class CdTitleProgram {
     }
 
     private TitleObject spawn(TitleObject object) {
-        for (int i = 0; i < OBJECTS; i++) {
+        for (int i = 0; i < slots.length; i++) {
             if (slots[i] == null) {
                 slots[i] = object;
                 return object;
@@ -487,23 +493,23 @@ public final class CdTitleProgram {
         }
     }
 
-    /** ObjCopyright, USA (Copyright/Main.asm:7-26). */
+    /** ObjCopyright (Copyright/Main.asm:7-26). */
     private final class Copyright extends TitleObject {
         @Override void run() {
             map = assets.sprCopyright;
             tile = 0xE000 | (0xDE00 >> 5);
             visible = true;
             y = 208;
-            x = 80;
-            frame = 1;
+            x = usa ? 80 : 91;
+            frame = usa ? 1 : 0;
         }
     }
 
-    /** ObjTM, USA (Copyright/Main.asm:42-58). */
+    /** ObjTM (Copyright/Main.asm:42-58). */
     private final class Tm extends TitleObject {
         @Override void run() {
             map = assets.sprTm;
-            tile = 0xE000 | (0xDFC0 >> 5);
+            tile = 0xE000 | (trademarkAddress >> 5);
             visible = true;
             x = 194;
             y = 131;
@@ -526,7 +532,7 @@ public final class CdTitleProgram {
                     visible = true;
                     x = 83;
                     y = 180;
-                    timer = MENU_TIMER;                          // REGION=USA
+                    timer = usa ? MENU_TIMER : MENU_TIMER_RESET;
                     pressStart();
                 }
                 case PRESS_START -> pressStart();

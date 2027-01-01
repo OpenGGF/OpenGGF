@@ -33,7 +33,7 @@ final class MmzBossArt {
     /** Registers the sheets on R83C/R83D ({@link MmzBossObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
         CdStagePayload payload = art.payload();
-        if (MmzBossCatalogue.offset(payload, "eggmanMappings") < 0) return;   // not a Metallic Madness boss stage
+        if (MmzBossCatalogue.offset(art.image(), "eggmanMappings") < 0) return;   // not a Metallic Madness boss stage
         CdStageVram titleCard = CdBossArt.vramAfter(art, CdBossArt.TITLE_CARD_PLC);
         CdStageVram boss = CdBossArt.vramAfter(art, CdBossArt.TITLE_CARD_PLC, BOSS_PLC);
         CdStageVram amy = CdBossArt.vramAfter(art, CdBossArt.TITLE_CARD_PLC, BOSS_PLC, AMY_PLC);
@@ -51,7 +51,7 @@ final class MmzBossArt {
     }
 
     private static void sheet(CdObjectArtProvider art, String kind, String column, int tile, CdStageVram vram) {
-        CdBossArt.register(art, key(kind), MmzBossCatalogue.offset(art.payload(), column), tile, vram);
+        CdBossArt.register(art, key(kind), MmzBossCatalogue.offset(art.image(), column), tile, vram);
     }
 
     static String key(String kind) {

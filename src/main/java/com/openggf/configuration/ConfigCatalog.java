@@ -243,7 +243,7 @@ public final class ConfigCatalog {
         put(SONIC_2_ROM, of("roms", "sonic2", STRING, "Filename of the Sonic 2 ROM"));
         put(SONIC_3K_ROM, of("roms", "sonic3k", STRING, "Filename of the Sonic 3&K ROM"));
         put(SONIC_CD_DISC, of("roms", "soniccd", STRING,
-                "Path of the Sonic CD (USA) disc's .cue sheet or lossless .chd; blank finds the disc in roms.directory"));
+                "Path to a Japanese, European or USA Sonic CD .cue or lossless .chd. Leave blank to search roms.directory"));
         put(SONIC_3_ROM, of("roms", "sonic3", STRING, "Path to the Sonic 3 half of a split pair"));
         put(SONIC_KNUCKLES_ROM, of("roms", "sonicKnuckles", STRING, "Path to the Sonic & Knuckles half of a split pair"));
         put(KNUCKLES_IN_SONIC_2_ROM, of("roms", "knucklesInSonic2", STRING,

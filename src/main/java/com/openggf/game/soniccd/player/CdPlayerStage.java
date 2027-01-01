@@ -1,9 +1,10 @@
 package com.openggf.game.soniccd.player;
 
-import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.audio.GameSound;
 import com.openggf.game.GameServices;
 import com.openggf.game.internal.PlayerStageRoutines;
 import com.openggf.game.rewind.RewindSnapshottable;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.SonicCdGame;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.objects.common.CdLevelFlags;
@@ -17,6 +18,8 @@ import com.openggf.level.rings.LostRingObjectInstance;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.managers.PlayableSpriteMovement;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
+import com.openggf.sprites.playable.PlayerAbilityAudio;
 
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -382,7 +385,12 @@ public final class CdPlayerStage implements PlayerStageRoutines {
         if (chunks == null) return;
         if (chunks.apply(player, rawChunkAt(level, player))
                 && player.getMovementManager() instanceof PlayableSpriteMovement movement) {
-            movement.startRollFromStageChunk();                     // jmp ObjSonic_StartRoll
+            // .RollTunnel plays FM_9C only on entry, before jumping to ObjSonic_StartRoll
+            // (Level/_Objects/Sonic/Main.asm:2594-2603). The USA build omits the call.
+            if (level.variant() != CdReleaseVariant.USA && !player.getRolling()) {
+                PlayerAbilityAudio.play(player, GameSound.ROLLING);
+            }
+            movement.startRollFromStageChunk();
         }
     }
 

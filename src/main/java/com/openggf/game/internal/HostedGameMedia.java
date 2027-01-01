@@ -41,8 +41,12 @@ public interface HostedGameMedia {
         NOT_THIS_GAME
     }
 
-    /** One inspected file: its kind and its diagnostic, a catalog sentence with exact paths and values. */
-    record Inspection(MediaKind kind, String detail) {
+    /** Lower scan order wins among ready images of this game. An explicit selection stands alone. */
+    record Inspection(MediaKind kind, String detail, int scanOrder) {
+        public Inspection(MediaKind kind, String detail) {
+            this(kind, detail, 0);
+        }
+
         public Inspection {
             java.util.Objects.requireNonNull(kind, "kind");
             detail = detail == null ? "" : detail;
@@ -92,6 +96,13 @@ public interface HostedGameMedia {
     default GameDataSource openForPlayer(SonicConfigurationService config, MediaCheckProgress progress)
             throws IOException {
         return openConfiguredMedia(config, progress);
+    }
+
+    /** A release can require its own display and audio service cadence for the duration of play. */
+    enum VideoRegion { NTSC, PAL }
+
+    default java.util.Optional<VideoRegion> videoRegion(GameDataSource source) {
+        return java.util.Optional.empty();
     }
 
     /** Exact configured input path for isolated authoring workers. */

@@ -3,6 +3,7 @@ package com.openggf.game.soniccd;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.LevelGamestate;
+import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 
@@ -30,10 +31,9 @@ import java.util.function.Consumer;
  *       UpdateSectionArt}, {@code ProcessPLCs} and the global animations, all after {@code .NotPaused}
  *       (Level/Main.asm:397-430; r4/main.asm:381-411; r5/main.asm:355-390; common/main.asm:406-452).</li>
  * </ol>
- * {@code LevelScroll} begins with {@code RunLevelEvents} (Palmtree Panic/Scroll (Act 1 Present).asm:189;
- * {@code UpdateScroll}'s {@code StageEvents} in the other dialect, e.g. r7/scroll_3c.asm:124-138), so each of
- * the load's two calls runs the level events first: the zone's routine and the bottom boundary's 4-pixel step
- * toward its target (Level/_Events.asm:7-53).
+ * {@code LevelScroll} calls {@code RunLevelEvents} before the camera axes on USA and after them on
+ * Japan and Europe (Palmtree Panic/Scroll (Act 1 Present).asm:188-196). Both load calls retain the initial
+ * camera and each runs the zone routine and bottom boundary step once (Level/_Events.asm:7-53).
  * So after iteration 1 native has run {@code LevelScroll} twice, {@code PaletteCycle} once and
  * {@code AnimateStageGfx} twice. The engine's frame runs the zone scroll, the tile animator and the palette
  * cycle once each after the object pass. Its tile update stands for the next frame's {@code VInt_Level}
@@ -99,12 +99,13 @@ final class CdFirstMainLoopIteration {
      * is a distinct update for a handler that runs once per frame; the engine's first frame is 2.
      */
     private static void levelScroll(int frame) {
-        CdLevelEventProvider.runLevelEvents();           // LevelScroll: bsr.w RunLevelEvents first
         var level = GameServices.level();
         var parallax = GameServices.parallaxOrNull();
         var camera = GameServices.camera();
-        if (parallax == null || camera == null) return;
-        parallax.update(level.getCurrentZone(), level.getCurrentAct(), camera, frame, level.getCurrentLevel());
+        if (camera == null || !(level.getCurrentLevel() instanceof CdLevel cd)) return;
+        // Both setup calls use the initial camera. They do not advance the player's camera follow.
+        CdLevelEventProvider.runLevelEvents(cd, camera, level);
+        if (parallax != null) parallax.update(level.getCurrentZone(), level.getCurrentAct(), camera, frame, cd);
     }
 
     private static void animateTiles() {

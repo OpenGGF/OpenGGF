@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.objects.boss;
 
-import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.level.CdStageTables;
 import com.openggf.game.soniccd.objects.art.CdObjectTables;
 
 /**
@@ -10,12 +11,12 @@ import com.openggf.game.soniccd.objects.art.CdObjectTables;
  * stage-file offsets, -1 where the stage has none.
  */
 public final class CdBossCatalogue {
-    private static final CdObjectTables TABLES = CdObjectTables.load("boss");
+    private static final CdStageTables<CdObjectTables> TABLES = CdObjectTables.regional("boss");
 
     private CdBossCatalogue() { }
 
     /** The stage's value for {@code column}, or -1. */
-    public static int offset(CdStagePayload payload, String column) {
-        return TABLES.offset(payload, column);
+    public static int offset(CdStageImage image, String column) {
+        return image == null ? -1 : TABLES.forRelease(image.variant()).offset(image.payload(), column);
     }
 }

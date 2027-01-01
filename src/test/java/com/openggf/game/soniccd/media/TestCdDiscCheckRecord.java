@@ -157,23 +157,25 @@ class TestCdDiscCheckRecord {
         Path record = dir.resolve("check.json");
         assertThrows(IOException.class, () -> CdPlayerDiscCheck.open(chd, record, MediaCheckProgress.NONE));
         assertFalse(Files.exists(record), "a refused disc is never recorded");
-        checkAndRemember(chd, record); // a record naming an identity that is not the USA release
+        checkAndRemember(chd, record); // a record naming an unrecognised identity
         assertThrows(IOException.class, () -> CdPlayerDiscCheck.open(chd, record, MediaCheckProgress.NONE));
         assertFalse(Files.exists(record), "a recalled identity that is refused is forgotten");
     }
 
-    /** The USA CHD: the second player open reads almost nothing and gives the full check's identity. */
+    /** The second player open reads almost nothing and keeps the verified identity and release. */
     @Test
-    void theUsaChdOpensTheSecondTimeWithoutReadingTheDisc() throws Exception {
+    void theVerifiedChdKeepsItsReleaseOnASecondOpen() throws Exception {
         Optional<Path> disc = CdTestMedia.optionalUsaDisc();
         assumeTrue(disc.isPresent() && disc.get().toString().endsWith(".chd"), "no Sonic CD CHD configured");
         assumeTrue(Files.isReadable(Path.of("/proc/self/io")), "byte counts come from /proc/self/io");
         Path record = dir.resolve("check.json");
         String full;
+        CdReleaseVariant variant;
         long fullRead;
         long before = bytesRead();
         try (var source = CdPlayerDiscCheck.open(disc.get(), record, MediaCheckProgress.NONE)) {
             full = source.identity();
+            variant = source.variant();
             assertFalse(source.assets().identityRecalled());
         }
         fullRead = bytesRead() - before;
@@ -182,6 +184,7 @@ class TestCdDiscCheckRecord {
         try (var source = CdPlayerDiscCheck.open(disc.get(), record, MediaCheckProgress.NONE)) {
             assertTrue(source.assets().identityRecalled());
             assertEquals(full, source.identity());
+            assertEquals(variant, source.variant());
         }
         long recalledRead = bytesRead() - before;
         System.out.printf("full check read %d bytes, recalled open read %d bytes%n", fullRead, recalledRead);

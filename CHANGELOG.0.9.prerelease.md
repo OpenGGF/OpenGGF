@@ -7,6 +7,11 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- **Sonic CD** now plays the Japanese and European retail discs as well as
+  the USA release. Choose your disc in **Settings → Files → Sonic CD disc**.
+  Each release uses its own soundtrack and title screen. Europe runs at
+  50 Hz, Japan and the USA at 60 Hz. All three share your save.
+
 - **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.
   Linux now tries OpenGL ES 3.0 if it can’t open an OpenGL 3.3 core window.
   Thanks to MILES for asking about the Anbernic RG40XX H. We haven’t tested

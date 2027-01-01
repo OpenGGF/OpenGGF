@@ -673,6 +673,11 @@ check the ring bank, dynamic slot changes, nearby positions and the restored sco
 have repeated restore checks for rider contact, damage, beam and blade
 timing and the Scarab's links after defeat.
 
+[Japanese and European Sonic CD stages](../architecture/validation/levels/scd-stages.md#japanese-and-european-releases)
+have opening and rewind checks across 70 stage programs and five aspect
+ratios per release, plus Palmtree Panic campaign, time travel and attract
+mode checks. The USA route recordings cover only the USA release.
+
 Sonic CD stages (2026-11-13): the [Sonic CD stage matrix](../architecture/validation/levels/scd-stages.md)
 records, for all 70 USA stage programs, which are certified by a native full-act
 route to their end, which by a 14-second fixture only, and the boss recordings.

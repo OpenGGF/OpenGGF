@@ -226,9 +226,8 @@ public final class SonicCdObjectRegistry extends AbstractObjectRegistry implemen
         // Keep the first match in fragment registration order, shared before common.
         Map<Integer, ObjectFactory> index = new HashMap<>();
         sharedMapped.forEach((column, factory) ->
-                index.putIfAbsent(SharedObjectCatalogue.offset(payload, column), factory));
-        var catalogue = CdObjectCatalogue.entry(payload);
-        stageMapped.forEach((column, factory) -> index.putIfAbsent(catalogue.offset(column), factory));
+                index.putIfAbsent(SharedObjectCatalogue.constant(payload, column), factory));
+        stageMapped.forEach((column, factory) -> index.putIfAbsent(CdObjectCatalogue.registrationId(payload, column), factory));
         return Map.copyOf(index);
     }
 

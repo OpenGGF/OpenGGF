@@ -62,13 +62,13 @@ public final class CdProjectorHologram extends CdObject implements ObjectVisualF
             animId = anim;
             CdObjectArtProvider provider = artProvider();
             if (provider != null) {
-                animator = new CdAnimator(provider.image(), ProjectorObjectCatalogue.animations(provider.payload()), anim);
+                animator = new CdAnimator(provider.image(), ProjectorObjectCatalogue.animations(provider.image()), anim);
             }
         }
         if (animator == null && routine != 0) {                       // after a rewind restore
             CdObjectArtProvider provider = artProvider();
             if (provider != null) {
-                animator = new CdAnimator(provider.image(), ProjectorObjectCatalogue.animations(provider.payload()), animId);
+                animator = new CdAnimator(provider.image(), ProjectorObjectCatalogue.animations(provider.image()), animId);
                 animator.restoreScriptState(new int[] {prevAnim, animFrame, animTime, mapFrame, animFlip});
             }
         }

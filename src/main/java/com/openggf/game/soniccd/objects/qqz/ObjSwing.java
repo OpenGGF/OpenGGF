@@ -94,7 +94,7 @@ public final class ObjSwing extends QqzObject
         tileWord = QqzObjectArt.SWING_TILE;
         mapFrame = 0;
         initialised = true;
-        int table = QqzObjectCatalogue.offset(artProvider().payload(), "swingProperties");
+        int table = QqzObjectCatalogue.offset(artProvider().image(), "swingProperties");
         int entry = table + ((spawn.subtype() & 0xFE) << 1);                   // andi.w #$FFFE,d0; add.w d0,d0
         var image = artProvider().image();
         length = table < 0 ? 0 : image.u16(entry);                              // move.w (a1)+,swing.length(a0)

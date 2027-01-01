@@ -10,9 +10,9 @@ import java.util.Objects;
  * <p><b>Pacing.</b> Each loop pass starts one stage update ({@code UpdateStage}, Main.asm:
  * 2137-2156) and waits three V-blanks (routines 0/2, 1/3 and 4; Main.asm:179-194, 207-222)
  * before collecting the update's output ({@code GetSubCPUData}, scddisasm/src/Special Stage/Main.asm:3207-3233). The game
- * therefore runs at one update per three frames (20 per second), the reason the timer counts
- * 60 / 3 updates per second ({@code UpdateTimer}, scddisasm/src/Special Stage/Sub.asm:1724-1727). The wait for the graphics
- * operation ({@code .WaitGfx}, Sub.asm:305-307) completes inside those three frames.
+ * runs one update every three frames. The ordinary countdown reloads 20 on all three discs
+ * ({@code UpdateTimer}, scddisasm/src/Special Stage/Sub.asm:1724-1727), including Europe at 50 Hz.
+ * The graphics operation ({@code .WaitGfx}, Sub.asm:305-307) completes inside those three frames.
  *
  * <p><b>Input.</b> The controller is read in the first V-blank of each pass
  * ({@code VInt_CopyStage1_1}/{@code 2_1}, scddisasm/src/Special Stage/Main.asm:921-944), and the next pass's update reads
@@ -111,7 +111,7 @@ public final class CdSpecialStageSession {
     }
 
     /**
-     * Advances one 60 Hz frame with the pad state of this frame (held and newly pressed,
+     * Advances one video frame with the pad state of this frame (held and newly pressed,
      * Genesis bit order: Start, A, C, B, Right, Left, Down, Up from bit 7).
      */
     public void frame(int padHold) {

@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.special;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 
 import java.io.IOException;
@@ -59,7 +60,7 @@ final class CdSpecialStageResultsPicture {
         short[] pal = CdSpecialStageAssets.words(assets.raw("Pal_Results"));
         for (int i = 0; i < 64; i++) palette[i] = pal[i] & 0xFFFF;
         art("Art_Results", 0);
-        art("Art_ExtraPlayersText", 0x4000);
+        if (assets.variant() == CdReleaseVariant.USA) art("Art_ExtraPlayersText", 0x4000);
         drawResultsBase(header, timeStones);
         // PrepFadeFromWhite (Main.asm:2474-2487): the target saved, the palette all white.
         System.arraycopy(palette, 0, fadeTarget, 0, 64);

@@ -80,7 +80,7 @@ public final class ObjWwzPohMissile extends CdObject implements TouchResponsePro
     }
 
     private CdAnimator newAnimator() {
-        return new CdAnimator(artProvider().image(), SharedObjectCatalogue.offset(cdLevel().payload(), "wwzPohMissileAnims"), 0);
+        return new CdAnimator(artProvider().image(), SharedObjectCatalogue.offset(artProvider().image(), "wwzPohMissileAnims"), 0);
     }
 
     @Override

@@ -49,14 +49,14 @@ final class CczPaletteCycle extends CdPaletteCycle {
         super(level, 7);
         // The gameplay session owns the registry and begins its frame (GameplayModeContext).
         this.registry = GameServices.paletteOwnershipRegistry();
-        for (CczDiscTables.Row row : CczDiscTables.rows(payload, "script")) {
+        for (CczDiscTables.Row row : CczDiscTables.rows(image, "script")) {
             if (row.slot() != scripts.size()) throw new IllegalStateException(payload + ": script slots out of order");
             scripts.add(readScript(image, row.a(), row.b()));
         }
     }
 
-    static boolean hasCycle(CdStagePayload payload) {
-        return !CczDiscTables.rows(payload, "script").isEmpty();
+    static boolean hasCycle(CdStageImage image) {
+        return !CczDiscTables.rows(image, "script").isEmpty();
     }
 
     /** Script layout (Palette Cycle (Present).asm:36-39; read by CycleColor): index, count, then count {length, colour} pairs. */

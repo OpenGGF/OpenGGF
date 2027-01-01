@@ -55,7 +55,7 @@ public final class CdWarpCutscene {
         }
     }
 
-    /** The disc's authenticated USA WARP program. */
+    /** The disc's authenticated WARP program. */
     public static CdWarpAssets assets(CdDiscDataSource disc) {
         try {
             return CdWarpAssets.fromPrograms(CdTimeWarpPrograms.fromPrograms(disc.assets()));

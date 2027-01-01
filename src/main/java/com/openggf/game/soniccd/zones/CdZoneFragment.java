@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.zones;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.player.CdZonePlayerProfile;
@@ -14,8 +15,13 @@ import com.openggf.level.scroll.ZoneScrollHandler;
  * {@code zones/<zone>} class; the module never names a zone in its own logic.
  */
 public interface CdZoneFragment {
+    /** A scroll routine with work at the stage draw before the next object pass. */
+    interface StageDraw {
+        void beforeObjects();
+    }
+
     /** Scroll handler for one of this zone's stage payloads. */
-    default ZoneScrollHandler createScrollHandler(CdStagePayload payload) {
+    default ZoneScrollHandler createScrollHandler(CdStagePayload payload, CdReleaseVariant variant) {
         return new CdMinimalScroll();
     }
 

@@ -30,7 +30,7 @@ public final class PpzBossArt {
     /** Registers the sheets on R13C/R13D ({@link PpzBossObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
         CdStagePayload payload = art.payload();
-        if (PpzBossCatalogue.offset(payload, "eggmanMappings") < 0) return;   // not a Palmtree Panic boss stage
+        if (PpzBossCatalogue.offset(art.image(), "eggmanMappings") < 0) return;   // not a Palmtree Panic boss stage
         CdStageVram vram = bossVram(art);
         var reader = art.image().reader();
         sheet(art, reader, vram, EGGMAN, "eggmanMappings", EGGMAN_TILE);
@@ -47,7 +47,7 @@ public final class PpzBossArt {
 
     private static void sheet(CdObjectArtProvider art, com.openggf.data.RomByteReader reader, CdStageVram vram,
                               String kind, String column, int tile) {
-        CdBossArt.register(art, key(kind), PpzBossCatalogue.offset(art.payload(), column), tile, vram);
+        CdBossArt.register(art, key(kind), PpzBossCatalogue.offset(art.image(), column), tile, vram);
     }
 
     static String key(String kind) {
