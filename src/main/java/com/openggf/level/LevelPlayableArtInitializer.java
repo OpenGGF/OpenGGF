@@ -14,7 +14,9 @@ import com.openggf.game.CharacterKey;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
+import com.openggf.game.PlayerCharacter;
 import com.openggf.game.competition.NativeCompetitionRoster;
+import com.openggf.game.internal.CharacterWaterPolicy;
 import com.openggf.game.resources.DynamicArtDecisionOwner;
 import com.openggf.game.resources.DynamicArtLifecycleService;
 import com.openggf.game.rules.DynamicArtDmaServiceModel;
@@ -288,22 +290,48 @@ final class LevelPlayableArtInitializer {
 
     /** Art precedes InitWater on a fresh load and survives an in-place act change. */
     void bindTeamWater() {
-        if (CrossGameFeatureInternalAccess.customTeam() == null || levelManager.hasContributedZoneRuntime()
-                || levelManager.gameModule == null || spriteManager == null) return;
+        if (levelManager.gameModule == null || spriteManager == null) return;
+        boolean contributed = levelManager.hasContributedZoneRuntime();
+        boolean custom = CrossGameFeatureInternalAccess.customTeam() != null;
         int zone = levelManager.getFeatureZoneId();
         int act = levelManager.getFeatureActId();
-        var provider = levelManager.gameModule.getWaterDataProvider();
+        var provider = contributed ? levelManager.contributedZoneRuntime.waterProviderOrNull()
+                : levelManager.gameModule.getWaterDataProvider();
         // The host decides whether this act has water (including seamless entrances).
         // Only the palette lookup is per character, e.g. the Knuckles colour patch.
         var stage = levelManager.waterSystem.getUnderwaterPalette(zone, act);
+        var water = stage == null || stage.length == 0 ? null : stage[0];
+        var policy = provider instanceof CharacterWaterPolicy rule ? rule : null;
+        // Line zero can already contain Knuckles' reds or a Super cycle. Match
+        // against the original Sonic pair for this act, never the leader's colours.
+        Palette dry = null;
+        Palette wet = null;
+        if (water != null && provider != null && CrossGameFeatureInternalAccess.anyDonatedArt()
+                && levelManager.game instanceof PlayerSpriteArtProvider art) {
+            dry = art.loadCharacterPalette(CharacterKey.SONIC.persisted());
+            var rom = levelManager.worldDataSource().rom().orElse(null);
+            var stock = policy == null ? provider : policy.stockWaterProvider();
+            var rows = stock.getUnderwaterPalette(rom, zone, act, PlayerCharacter.SONIC_ALONE);
+            if (rows != null && rows.length > 0) wet = rows[0];
+        }
+        var replacements = new HashMap<RenderContext, Palette>();
         var main = SpriteManagerInternalAccess.builtInMainBody(spriteManager);
-        if (main != null && main.characterKey().isBuiltin() && !usesDonation(main)
-                && CrossGameFeatureInternalAccess.separateMoveArt(main)) {
-            SuperStateInternalAccess.bindTeamWater(main.getSuperStateController(),
-                    stage == null || stage.length == 0 ? null : stage[0]);
+        if (main != null && main.characterKey().isBuiltin()) {
+            if (usesDonation(main)) {
+                bindBorrowedWater(main, dry, wet, policy, replacements);
+            } else if (!contributed && custom && CrossGameFeatureInternalAccess.separateMoveArt(main)) {
+                SuperStateInternalAccess.bindTeamWater(main.getSuperStateController(), water);
+            }
         }
         for (var body : SpriteManagerInternalAccess.sidekicksInTeamOrder(spriteManager)) {
-            if (!body.characterKey().isBuiltin() || usesDonation(body)) continue;
+            if (!body.characterKey().isBuiltin()) continue;
+            if (usesDonation(body)) {
+                bindBorrowedWater(body, dry, wet, policy, replacements);
+                continue;
+            }
+            // Knuckles as a partner is an engine extension. Use the same character
+            // patch as a custom team without changing the leader's stage row.
+            if (contributed || (!custom && !CharacterKey.KNUCKLES.equals(body.characterKey()))) continue;
             var renderer = body.getSpriteRenderer();
             var context = renderer == null ? null : renderer.getRenderContext();
             if (context == null) continue;
@@ -314,6 +342,27 @@ final class LevelPlayableArtInitializer {
             context.setUnderwaterPalette(0, row);
             SuperStateInternalAccess.bindTeamWater(body.getSuperStateController(), row);
         }
+    }
+
+    private void bindBorrowedWater(AbstractPlayableSprite body, Palette dry, Palette water,
+                                   CharacterWaterPolicy policy, Map<RenderContext, Palette> replacements) {
+        var renderer = body.getSpriteRenderer();
+        var context = renderer == null ? null : renderer.getRenderContext();
+        if (context == null || context.getPalette(0) == null) return;
+        var existing = context.getUnderwaterPalette(0);
+        if (existing instanceof Palette) {
+            if (policy == null) return;
+            // A shared donor context must retain the row bound to its first controller.
+            var replacement = water == null ? null : replacements.computeIfAbsent(context, ignored ->
+                    policy.replaceDonorWater(levelManager.getFeatureZoneId(), levelManager.getFeatureActId(), water));
+            // Re-entering ordinary water after a replacement restores the donor's own row.
+            context.setUnderwaterPalette(0, replacement != null ? replacement
+                    : loadNativeDonorWater(body, body.characterKey().persisted()));
+            SuperStateInternalAccess.bindTeamWater(body.getSuperStateController(), replacement);
+            return;
+        }
+        context.setUnderwaterPalette(0, dry == null || water == null ? null
+                : new BorrowedCharacterWater(context, dry, water));
     }
 
     private static boolean sameNativeWater(Palette first, Palette second) {

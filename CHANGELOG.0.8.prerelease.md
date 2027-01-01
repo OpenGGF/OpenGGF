@@ -1,6 +1,6 @@
 # OpenGGF 0.8.prerelease — Development changelog
 
-Unreleased. Changes on `develop` since [0.8.20261230](CHANGELOG.0.8.md). Add entries
+Unreleased. Changes on `develop` since [0.8.20261231](CHANGELOG.0.8.md). Add entries
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
@@ -8,72 +8,58 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- In **Sonic 2**’s **Casino Night** boss fight, Eggman winces when you hit
-  him, laughs when you or a partner get hurt and looks singed as his ship
-  explodes. He still takes a while to notice the first hit, just like on
-  the Mega Drive. Thanks to MILES for spotting this!
-- We found a few more of Eggman’s missing reactions in **Sonic 2**.
-  Watch him grin when the drills catch you in **Mystic Cave**, or wince
-  when you hit him in **Metropolis**. He also notices when your partners
-  get hurt in **Emerald Hill**, **Chemical Plant** and **Aquatic Ruin**.
-  Races keep the old expressions in all six fights.
+- Borrowed characters now take the level’s underwater colours when they
+  don’t bring their own. The colours stay consistent when Knuckles leads
+  or Sonic turns Super. In **Chemical Plant**, even Sonic from **Sonic 1**
+  or **Sonic CD** takes on the pink tint. Thanks to Jayden for reporting both bugs!
+  Knuckles also gets the same underwater colours as a partner on ordinary
+  and custom teams. His borrowed lives icon in **Sonic 2** no longer
+  uses Sonic’s blues in Aquatic Ruin.
 - In **Hill Top**, the engine builds the cave background faster when the ground
   starts shaking. It prepares the tiles for each repeated block just once.
   This also speeds up background loading on restarts in **Sonic CD**, including
   stages with repeating strips such as **Collision Chaos**.
 
-- In **Sonic 3 & Knuckles**, you can now see the explosions when you break
-  the giant robot’s fingers in **Death Egg** and when you beat it. Thanks
-  to MILES for spotting the missing finger explosions! We also fixed missing
-  explosions in **Launch Base**, **Lava Reef**, **Sky Sanctuary** and the
-  earlier **Death Egg Act 2** fight.
-- In the chase after the giant robot, Eggman now looks beaten when you
-  land the last hit. On widescreen his ship flies all the way off screen
-  after each hit and comes back on time. Races keep the old flight path.
-  Thanks to MILES for reporting both problems!
-- **Sonic 1** now skips Special Stages you’ve already beaten. In **Sonic 1**
-  and **Sonic 2**, loading a save picks up at the right Special Stage again.
-  Your old saves still work too. Thanks to SuperSpongy for reporting this!
-- On **Sonic 1**’s TRY AGAIN screen, the words are back and Eggman juggles
-  the right Chaos Emeralds in their proper colours. Thanks to SuperSpongy!
-- The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
-  Thanks to MILES for spotting this!
-- In **Sonic 2**, rewinding to before the Death Egg Robot stomps or explodes
-  now stops the screen shaking. Rewind partway through and the shake lasts
-  just as long as it did the first time. Thanks to MILES for reporting this!
-- In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
-  The conveyor belts in **Scrap Brain Act 2** carry them as well.
-  Thanks to Wafi for reporting the fans!
-- In **Sonic 2**, Eggman’s window stays shut after you beat **Mecha Sonic**.
-  It used to disappear and leave a black hole in the wall. Thanks to MILES!
-- The boss music now carries on until you reach the **Death Egg Robot** in
-  **Sonic 2**. The stage music used to start up again partway through.
-  Thanks to MILES for spotting this!
-- In **Sonic 2**, the slot machine reels in **Casino Night** now fit inside
-  the red frame in widescreen and stay visible when you pause.
-  In two-player mode, you no longer see a second set of reels below the machine.
-  Thanks to Ralsei peluche for reporting this!
-- You and your partners now change back from **Super** or **Hyper** when a
-  cutscene takes over. You can't transform or use special moves until you get
-  control back. This fixes Sonic missing the Tornado or falling off it at the
-  end of **Wing Fortress**. It also stops Sonic staying yellow after the
-  **Angel Island** intro. Thanks to MILES and jesseeneh9-cell for the reports!
+- **Sonic 1** plays its ending music again. If you finish with fewer than six
+  Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
+  hands. Thanks to Jayden for reporting both bugs!
+
+- Borrow Sonic from **Sonic 3 & Knuckles** in **Sonic 2** or **Sonic CD**
+  and he now wobbles at a ledge instead of tumbling on the spot when he’s
+  facing away from the drop. Thanks to SuperSpongy for spotting this!
+
+- Borrow Sonic from **Sonic 1** or **Sonic CD** in **Sonic 2** and he now
+  hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
+  Thanks to Ralsei peluche for spotting this!
+
+- Rewinding just after destroying a Buzzer in **Sonic 2** keeps its flame
+  until the explosion clears. Star Pointer’s spikes in **Sonic 3 & Knuckles**
+  can also finish flying or breaking apart after you rewind.
+
+- Rewind past your first Insta-Shield attack in **Sonic 3 & Knuckles**
+  and its animation now waits until you use it again.
+
+- In **Heroes** mode, rewinding past a Super transformation now restores
+  your partners’ usual colours too.
 
 ## Mods
 
-- The hills and water on **Putt Putt Paradise**'s title screen now move
-  smoothly. They used to jump along eight pixels at a time. Thanks to
-  Raiscan for spotting this!
+- The **Marketplace** can now offer player-made Java mods alongside ours.
+  We build each one from source and check the approved file before packaging it.
+  Look for **PLAYER MOD** on the cover and the author names in Discover.
+- The first is **Sonic Air Dash & Boost** by PappyGD. It gives Sonic a boost
+  and a mid-air dash in all four games, and needs 0.8.20261231 or later.
+
+- With some mods enabled, Sonic 1’s level timer started four frames late and
+  Green Hill’s waterfalls and flowers were out of step. They now match the
+  unmodded game.
+- With some mods enabled in Sonic 3 & Knuckles, Super Sonic now changes
+  colour at the right time and the stars behind him appear again when
+  he runs at speed.
 
 ## Setup
 
 ## Android
-
-- Mod menus now fit the picture when the main menu is wider. In **Boss Rush**,
-  you can see the fight count and button hints on the right again.
-  Thanks to MILES for reporting this!
-- You can now enter title screen codes by touch, including Level Select in
-  **Sonic 1** and **Sonic 2**. Thanks to Jayden for reporting this!
 
 ## Multiplayer
 

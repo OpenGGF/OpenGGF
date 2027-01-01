@@ -672,14 +672,22 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             return ssz.endingPlane().descriptor(sourceX, sourceY);
         if (!(GameServices.zoneRuntimeState() instanceof
                 com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState state)) return 0;
-        // ROM Plane A is a 512px ring; native draw updates hide its stale cells offscreen.
-        // Wide views expose those cells as repeated bodies. Project just the original
-        // logical body window, retaining its old source bank until delayed refill ends.
+        // loc_80058 (sonic3k.asm:171312-171322) puts the chest $40 left of
+        // the camera. sub_5A76C (sonic3k.asm:120637-120656) therefore scrolls
+        // Plane A to $700. The 512px destination wraps at $800, but the source
+        // layout continues through the visible $840 and the leading column.
         int firstX = state.displayedWindowBase() & ~0x1FF;
-        if (sourceX < firstX || sourceX >= firstX + 512) return 0;
+        if (sourceX < firstX) return 0;
         int nativeLeft = state.retainedPlaneX() != 0 ? state.retainedPlaneX() : state.planeX();
-        if (presentationWidth() > 320
-                && (sourceX + 8 <= nativeLeft || sourceX >= nativeLeft + 320)) {
+        int width = presentationWidth();
+        boolean beyondBody = sourceX >= firstX + 512;
+        // Draw_TileColumn (sonic3k.asm:102654-102678) includes one leading
+        // block. Keep it beyond the right margin for sub-tile scrolling.
+        if (beyondBody && sourceX >= nativeLeft + DEZ_FINAL_BAND_DRAWN + NativeViewportFraming.inset(width)) {
+            return 0;
+        }
+        int descriptor;
+        if (width > 320 && (sourceX + 8 <= nativeLeft || sourceX >= nativeLeft + 320)) {
             // DrawBGAsYouMove only refreshes the ROM's 320px view plus its
             // leading column. Newly exposed widescreen margins otherwise show
             // stale/blank retained cells, cutting the body off at that view.
@@ -687,9 +695,14 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             // tiles still use the exact retained plane, including staged redraws.
             int y = sourceY & 0xFFF;
             if ((y >>> 7) == 4 || (y >>> 7) == 31) y &= 0x7F;
-            return GameServices.level().getForegroundTileDescriptorAtWorld(sourceX, y);
+            descriptor = GameServices.level().getForegroundTileDescriptorAtWorld(sourceX, y);
+        } else {
+            descriptor = state.plane().descriptor(sourceX, sourceY);
         }
-        return state.plane().descriptor(sourceX, sourceY);
+        // Only the four laser patterns from sub_5A79E (sonic3k.asm:120663-120674)
+        // continue past the body. Other retained cells can repeat the robot.
+        int tile = descriptor & 0x7FF;
+        return beyondBody && (tile < 0x208 || tile > 0x20B) ? 0 : descriptor;
     }
 
     @Override public com.openggf.game.internal.BackgroundBuildProjection captureBackgroundBuild() {

@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * Release check of a packaged game against the marketplace: gets the smallest mod with code, starts again, runs its
+ * Release check of a packaged game against the marketplace: gets Hello Scene by default, starts again, runs its
  * code and removes it. The native program calls it with {@code --check-marketplace [--site ADDRESS] [mod-id]}, and
  * Java with {@code java -cp OpenGGF-universal.jar com.openggf.MarketplaceCheck}. It needs no ROM and no window.
  *
@@ -60,7 +60,7 @@ public final class MarketplaceCheck {
 
     /**
      * @param site an HTTPS address to use instead of the built-in one, or null
-     * @param mod  the ID of the mod to get, or null for the smallest with code
+     * @param mod  the ID of the mod to get, or null for Hello Scene
      */
     static void run(String site, String mod, PrintStream log) throws Exception {
         Path temp = Files.createTempDirectory("openggf-marketplace-check-").toRealPath();
@@ -73,25 +73,20 @@ public final class MarketplaceCheck {
             require(!list.offline(), "no answer with a list which this build trusts");
             require(!list.expired(), "the list has expired");
             log.println("List: " + list.entries().size() + " mods");
-            var offers = list.entries().stream().filter(entry -> entry.state() == State.AVAILABLE)
-                    .filter(entry -> mod == null || entry.id().equals(mod))
-                    .sorted(Comparator.comparingLong(entry -> entry.offered().bytes())).toList();
-            String got = null;
-            for (var offer : offers) {
-                shelf.install(offer, new Transfer());
-                if (client.scanInstalled().getFirst() instanceof ModDescriptor item && item.containsCode()) {
-                    got = offer.id();
-                    log.println("Got: " + got + " " + offer.offered().number() + ", " + offer.offered().bytes() + " bytes");
-                    break;
-                }
-                shelf.remove(entry(shelf, offer.id()));
-            }
-            require(got != null, mod == null ? "no mod with code can be had here" : mod + " can't be had here, or has no code");
+            String got = mod == null ? "hello-scene" : mod;
+            var offer = list.entries().stream().filter(entry -> entry.state() == State.AVAILABLE && entry.id().equals(got))
+                    .findFirst().orElseThrow(() -> new IOException(got + " can't be had here"));
+            shelf.install(offer, new Transfer());
+            require(client.scanInstalled().getFirst() instanceof ModDescriptor item && item.containsCode(),
+                    got + " has no code");
+            log.println("Got: " + got + " " + offer.offered().number() + ", " + offer.offered().bytes() + " bytes");
 
             require(new ModStateStore(mods).save(new ModState(1, List.of(new ModState.Entry(got, true, 0))))
                     instanceof ModStateSaveResult.Saved, "could not switch " + got + " on");
             try (var game = start(mods); var runtime = game.createRuntime()) {
                 runtime.installStorageRoot(temp.resolve("saves"));
+                // As the game does. Startup scenes, such as Hello Scene's, are refused without it.
+                runtime.installFaultBoundary(game.createFaultBoundary(runtime));
                 require(runtime.owners().contains(got) && runtime.rejectedOwners().isEmpty(),
                         got + " did not load: " + runtime.rejectedOwners());
                 runtime.newRegistrationPlan();

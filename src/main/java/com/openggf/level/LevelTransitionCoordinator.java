@@ -733,15 +733,16 @@ public class LevelTransitionCoordinator {
     /** True once any engine-owned level-exit request has ended the main loop. */
     public boolean hasPendingLevelExit() {
         return sceneActExit != null || titleCardRequested
-                || respawnRequested
-                || nextActRequested
-                || nextZoneRequested
-                || specificZoneActRequested
-                || creditsRequested
-                || specialStageEntryRequest != null
-                || specialStageEntryRoutineArmed
-                || gameOverExitRequested != null
-                || bonusStageRequested != null;
+                || hasFadeRequest() || isSpecialStageRequested() || bonusStageRequested != null;
+    }
+
+    private boolean hasFadeRequest() {
+        return respawnRequested || gameOverExitRequested != null || nextActRequested
+                || nextZoneRequested || specificZoneActRequested || creditsRequested;
+    }
+
+    boolean needsHostDispatch() {
+        return hasFadeRequest() || hostReturnRequested || seamlessTransitionRequested;
     }
 
     /**

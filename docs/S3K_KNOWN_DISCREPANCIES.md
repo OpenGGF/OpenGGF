@@ -332,6 +332,7 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 35. [Detached poses and boss art](#detached-poses-and-boss-art) — Engine feature
 36. [Cutscene control](#cutscene-control) — Engine feature
 37. [Death Egg escape ship on widescreen](#death-egg-escape-ship-on-widescreen) — Engine feature
+38. [Death Egg chest laser on widescreen](#death-egg-chest-laser-on-widescreen) — Engine feature
 
 ---
 
@@ -1315,6 +1316,18 @@ Edge modes. Its hit box travels with it. The original motion still sets
 the return and departure times. Published races and their replays keep
 the original positions and removal point at every width for compatibility
 with the 0.8 racing build. The explosions and beaten face appear in all modes.
+
+## Death Egg chest laser on widescreen
+
+**Kind:** Engine feature
+
+The giant robot’s laser runs across the whole picture. On frame `$1E`,
+sub_80FA6 (sonic3k.asm:172742-172773) checks the players against
+word_80FF2 (sonic3k.asm:172776-172777). Its `$120`-pixel reach covers the
+original picture with room to spare. In wider Native and Edge views,
+`DezFinalBeam` extends the damage area to the right edge when the original
+range falls short. Published races and replays on `s3k:23:0` retain the
+original damage area even where the extra length is visible.
 
 ## SSZ Act 2 Widescreen Background Columns
 

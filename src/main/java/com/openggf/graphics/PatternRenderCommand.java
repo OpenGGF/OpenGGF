@@ -719,6 +719,9 @@ public final class PatternRenderCommand implements GLCommandable {
      */
     public static void cleanupFrameState(GraphicsManager graphicsManager) {
         if (stateInitialized) {
+            // Another renderer may have unbound this array since. Attribute switches belong to the bound
+            // array, and OpenGL 4.2 and later raise INVALID_OPERATION when there is none.
+            glBindVertexArray(vaoId);
             glDisableVertexAttribArray(ATTRIB_POSITION);
             glDisableVertexAttribArray(ATTRIB_TEXCOORD);
             glDisableVertexAttribArray(ATTRIB_PALETTE);
