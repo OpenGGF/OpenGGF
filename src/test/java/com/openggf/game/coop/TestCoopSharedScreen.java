@@ -171,6 +171,11 @@ class TestCoopSharedScreen {
             assertEquals(98, level.getLevelGamestate().getRings());
             session.player().addRings(2);
             assertEquals(lives + 1, GameServices.gameState().getLives());
+
+            // An in-level title card installs a fresh clock without respawning anyone.
+            level.resetLevelGamestate(GameServices.module().createLevelState());
+            session.player().addRings(1);
+            assertEquals(List.of(1, 0, 0, 0), roster.members().stream().map(p -> p.getRingCount()).toList());
         }
     }
 

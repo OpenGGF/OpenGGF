@@ -1794,6 +1794,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void resetLevelGamestate(LevelState newState) {
         this.levelGamestate = newState;
+        var coop = com.openggf.game.coop.CoopRoster.from(worldSession);
+        if (coop != null) coop.resetRingBalances();
         AuthoredRules.start(level, newState);
     }
 

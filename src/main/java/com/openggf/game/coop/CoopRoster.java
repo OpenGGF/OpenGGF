@@ -93,6 +93,11 @@ public final class CoopRoster {
         return total;
     }
 
+    /** Seamless act changes can replace the level clock without placing the party again. */
+    public void resetRingBalances() {
+        for (var bank : banks) bank.restore(0);
+    }
+
     List<Integer> captureRings() {
         return banks.stream().skip(1).map(CoopRingBank::capture).toList();
     }
@@ -117,7 +122,6 @@ public final class CoopRoster {
             player.setTopSolidBit(primary.getTopSolidBit());
             player.setLrbSolidBit(primary.getLrbSolidBit());
             player.resetPositionAndStatTableHistory();
-            banks.get(slot).restore(0);
         }
     }
 
