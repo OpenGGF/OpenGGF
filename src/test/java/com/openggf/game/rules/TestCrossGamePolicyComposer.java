@@ -105,7 +105,11 @@ class TestCrossGamePolicyComposer {
                                 field.getAccessor().invoke(rules.playerMovement()), field.getName());
                     }
                     for (var field : PlayerAirMovementRules.class.getRecordComponents()) {
-                        var expected = field.getName().equals("rollJumpKeepsAirControl") ? steering.rules() : original;
+                        var expected = switch (field.getName()) {
+                            case "rollJumpKeepsAirControl" -> steering.rules();
+                            case "airSuperspeedPreserved" -> speed.rules();
+                            default -> original;
+                        };
                         assertEquals(field.getAccessor().invoke(expected.playerMovement().air()),
                                 field.getAccessor().invoke(rules.playerMovement().air()), field.getName());
                     }
@@ -128,7 +132,7 @@ class TestCrossGamePolicyComposer {
 
     /**
      * A caller cannot express "the donor's collision (or camera, ring, audio...) under
-     * this host": both public entry points take only whole policies and
+     * this host": all public entry points take only whole policies and
      * the preset's capability declaration, and the aggregate has no category-replacement method.
      */
     @Test
@@ -136,10 +140,14 @@ class TestCrossGamePolicyComposer {
         List<Method> publicMethods = Arrays.stream(CrossGamePolicyComposer.class.getDeclaredMethods())
                 .filter(method -> Modifier.isPublic(method.getModifiers()))
                 .toList();
-        assertEquals(2, publicMethods.size(), "only a preset and a custom selection: " + publicMethods);
+        assertEquals(3, publicMethods.size(), publicMethods.toString());
         for (Method method : publicMethods) {
-            var expected = method.getName().equals("donateSelected") ? java.util.Collections.nCopies(6, GamePolicies.class)
-                    : List.of(GamePolicies.class, GamePolicies.class, DonorCapabilities.class);
+            var expected = switch (method.getName()) {
+                case "donateSelected" -> java.util.Collections.nCopies(6, GamePolicies.class);
+                case "donateGroundSpeed" -> List.of(GamePolicies.class, GamePolicies.class);
+                case "donatePlayerCapabilities" -> List.of(GamePolicies.class, GamePolicies.class, DonorCapabilities.class);
+                default -> throw new AssertionError(method);
+            };
             assertEquals(expected, List.of(method.getParameterTypes()));
             assertEquals(GamePolicies.class, method.getReturnType());
         }

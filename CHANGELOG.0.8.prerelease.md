@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Holding forward after a **Sonic CD** Peel-Out in **Sonic 1** now keeps
+  Sonic's extra speed on the ground. To keep it in the air too, set
+  **Game Setup → Team → Gameplay → Keep extra speed** to **Sonic 3 & Knuckles**.
+  Thanks to Flowery and Avery for reporting this!
 - In **Sonic CD**, when Tails lands on a spring, he bounces instead of
   launching Sonic across the screen. Partners can no longer pull Sonic
   onto a spinning disc or launcher from a distance either. Thanks to Jayden
