@@ -986,7 +986,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                         com.openggf.game.presentation.StageCharacterPresentation.sonicDefinition(), com.openggf.game.GameId.S2),
                 com.openggf.game.presentation.StageCharacterPresentation.presentation(
                         com.openggf.game.presentation.StageCharacterPresentation.tailsDefinition(), com.openggf.game.GameId.S2));
-        leaderName = names.leader() != null ? names.leader() : "SONIC";
+        leaderName = names.leader() != null ? names.leader() : dataLoader.showMainPlayerHudName() ? "SONIC" : "KNUCKLES";
         followerName = names.follower() != null ? names.follower()
                 : Sonic2TailsName.from(configuration()) == Sonic2TailsName.MILES ? "MILES" : "\"TAILS\"";
         Pattern[] hudPatterns = names.hud();

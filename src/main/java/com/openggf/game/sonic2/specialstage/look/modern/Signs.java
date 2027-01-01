@@ -22,7 +22,7 @@ final class Signs implements AutoCloseable {
     private static final int COUNTERS = 48;
     /** A figure or letter fills 7×14 of its 8×16 pixels. */
     private static final double LETTER = 14 / Drawings.TALL, INK = 3.5, PIXEL = HalfpipeTarget.H32_PIXEL_ASPECT;
-    private static final double[] WHITE = {1, 1, 1}, GREY = {0.72, 0.76, 0.86};
+    private static final double[] WHITE = {1, 1, 1}, GREY = {0.72, 0.76, 0.86}, RED = {1, 0.14, 0.14};
 
     private final Drawings drawings;
     private LookKit.Program program;
@@ -52,11 +52,17 @@ final class Signs implements AutoCloseable {
         };
     }
 
-    /** The name on a counter's plate, or nothing on one without a name. */
+    /** The name over a counter. The total has none, nor has Knuckles' counter if a mod's character there has a letter with no drawing. */
     private static String name(HalfpipeFrame frame, HalfpipeSprite plate) {
-        if (plate.image.height <= 16 || plate.image.height > 24) return "";
+        if (plate.image.height > 24) return "";
+        if (bare(plate)) return Drawings.has(frame.sonicName) ? frame.sonicName : "";
         boolean tails = side(plate) > 0 || frame.players.size() == 1 && frame.players.getFirst().role == TAILS;
         return tails ? frame.tailsName : frame.sonicName;
+    }
+
+    /** Knuckles' counter, which has nothing above RINGS in the ROM. Modern gives him his name as well. */
+    private static boolean bare(HalfpipeSprite plate) {
+        return plate.image.height <= 16;
     }
 
     /** @param newWiden as in {@link Scene#widen} */
@@ -165,7 +171,9 @@ final class Signs implements AutoCloseable {
             return;
         }
         String name = name(frame, sprite);
-        if (!name.isEmpty()) word(name, left + ink(image) * PIXEL, top + 4, true, 1, 1, 1.4, colour(image, 0, 8), 1.35);
+        // In the middle over RINGS and two figures.
+        if (!name.isEmpty() && bare(sprite)) word(name, left + 27.5 * PIXEL, top - 4, true, 0.92, 1, 1.2, RED, 1.35);
+        else if (!name.isEmpty()) word(name, left + ink(image) * PIXEL, top + 4, true, 1, 1, 1.4, colour(image, 0, 8), 1.35);
         word("RINGS", left + 19.5 * PIXEL, top + image.height - 8, false, LETTER, LETTER, 2.1, colour(image, image.height - 16, image.height), 1.35);
     }
 

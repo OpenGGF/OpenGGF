@@ -49,12 +49,8 @@ void main()
     ivec4 kinds = ivec4(entry(cell), entry(cell + ivec2(1, 0)), entry(cell + ivec2(0, 1)), entry(cell + 1)) >> 4;
     vec4 part = vec4(0.0), tone = vec4(0.0), about = vec4(0.0);
     float cover = 0.0, all = 0.0, filled = 0.0, ground = 0.0, reach = mix(0.5, uFlow, smoothstep(0.5, 0.9, sure));
-    #define NEAR(SHARP, REACH) \
-        ivec2 spot = here + ivec2(x, y); \
-        vec2 off = vec2(spot) + 0.5 - at, q = vec2(dot(off, across), dot(off, along) / REACH); \
-        int e = entry(spot); \
-        float w = exp(-SHARP * q.x * q.x - 0.5 * q.y * q.y), wide = max(1.0 - dot(off, off) / 9.0, 0.0); \
-        wide *= wide;
+    // On one line, because GLSL before 4.20 does not join lines. Apple's OpenGL stops at 4.10.
+    #define NEAR(SHARP, REACH) ivec2 spot = here + ivec2(x, y); vec2 off = vec2(spot) + 0.5 - at, q = vec2(dot(off, across), dot(off, along) / REACH); int e = entry(spot); float w = exp(-SHARP * q.x * q.x - 0.5 * q.y * q.y), wide = max(1.0 - dot(off, off) / 9.0, 0.0); wide *= wide;
     for (int y = -uReach; y <= uReach; y++) {
         for (int x = -uReach; x <= uReach; x++) {
             NEAR(2.4, reach)

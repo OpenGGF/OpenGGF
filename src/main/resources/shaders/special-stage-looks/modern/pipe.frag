@@ -15,6 +15,8 @@ out vec4 outColour;        // alpha: how much of it glows
 
 const float STRIPE = 23.05, STRIPE_WIDE = 7.75, RIM = 76.1, ARROW = 23.4, ARROW_WIDE = 5.2;    // in degrees
 const float HOOP = 0.145, BEVEL = 0.014, LAND = 0.007, NOTCH = 0.24;                            // in pipe radii
+const float RIM_CURVE = 0.095, STRIPE_CURVE = 0.035;   // the corners of a hoop under the rim and at the stripes, as in Shapes
+const vec2 PLATE = vec2(0.088, 0.094);                 // half the size of an arch's plate, along the track and up the rim
 const float CUT = 0.5;     // engraved diamonds to a picture, as in Track
 
 // Shallow four-sided cuts. How much lighter or darker they make this place, and which way the face here leans.
@@ -104,19 +106,29 @@ void main()
     // How far inside the frame this is, less than nothing on the glass, and which way that edge faces: round the pipe, or along it.
     vec3 edge = vec3((STRIPE_WIDE - abs(side - STRIPE)) * DEG, side > STRIPE ? way : -way, 0.0);
     if ((side - RIM) * DEG > edge.x) edge = vec3((side - RIM) * DEG, -way, 0.0);
-    bool onHoop = HOOP - abs(hoop) > edge.x;
-    if (onHoop) edge = vec3(HOOP - abs(hoop), 0.0, sign(hoop));
-    float in_ = edge.x, pixel = onHoop ? along : across, framed = cover(in_ + BEVEL, pixel), within = cover(in_ - LAND, pixel);
+    vec3 pillar = vec3(HOOP - abs(hoop), 0.0, sign(hoop));
+    bool onHoop = pillar.x > edge.x, wall = side > 50.0;
+    // Bars run into each other in a curve. It is widest where a hoop carries the rim.
+    float curve = wall ? RIM_CURVE : STRIPE_CURVE;
+    vec2 both = max(vec2(edge.x, pillar.x) + curve, 0.0);
+    if (min(both.x, both.y) > 0.0) {
+        float far = length(both);
+        edge = vec3(far - curve, (edge.yz * both.x + pillar.yz * both.y) / far);
+    } else if (onHoop) {
+        edge = pillar;
+    }
+    float in_ = edge.x, pixel = length(vec2(across, along) * edge.yz), framed = cover(in_ + BEVEL, pixel), within = cover(in_ - LAND, pixel);
     // Lines thinner than a few pixels are left out rather than let crawl.
     float fine = clamp(BEVEL * 2.2 / pixel - 0.6, 0.0, 1.0);
 
     // Every pane and every bar of the frame is engraved for itself, so that its diamonds end at its edges.
     vec2 lamp = 1.0 / (1.0 + away * away * 0.47);
-    float toLamp = clamp((lamp.y - lamp.x) * 1.6, -1.0, 1.0) * 0.6;
+    // Right under an arch its light comes straight down.
+    float toLamp = clamp((lamp.y - lamp.x) * 1.6, -1.0, 1.0) * 0.6 * smoothstep(0.0, 0.10, abs(hoop));
     vec2 field = side < 15.3 ? vec2(0.0, 30.6) : side < 30.8 ? vec2(STRIPE, 15.5) : side < RIM ? vec2(30.8, 22.65) : vec2(RIM, 15.2);
     vec2 cell = vec2((side - field.x) / field.y, s * CUT + uCut);
     float blur = across / (DEG * field.y) + along / UNITS * CUT;
-    if (onHoop && in_ > -BEVEL) {
+    if (onHoop && in_ > -BEVEL && side < RIM) {
         // Lozenges, two across the floor and three up each wall.
         float step_ = side < 15.3 ? 15.3 : 15.1;
         cell = vec2(hoop / (2.0 * HOOP), (side - (side < 15.3 ? 0.0 : 30.8)) / step_);
@@ -167,6 +179,30 @@ void main()
         vec3 shine = tint * (0.16 + 0.62 * lit * lit) + (tint * 0.75 + 0.18) * exp(-sq((down - 0.24) / 0.15)) * (0.45 + 0.55 * lit) * fine;
         shine = mix(shine, lin(uPipe1) * 0.30, 0.45 * smoothstep(0.55, 1.0, down));
         colour = mix(colour, shine * (0.70 + 0.35 * light) + tint * lamps.x * 0.4, bar);
+    }
+
+    if (wall && pillar.x > -curve) {
+        // The head of a pillar. The rim's bead runs on across it, thinning out where the corners take over.
+        float up = (side - RIM) * DEG, size = max(across, along), clear_ = clamp(0.045 / across - 0.6, 0.0, 1.0);
+        float thick = 0.0125 * smoothstep(-curve, -curve * 0.35, pillar.x), turned = clamp(up / max(thick, 0.001), -1.0, 1.0);
+        float lit = 0.5 + 0.5 * dot(inward * sqrt(1.0 - turned * turned) - round_ * way * turned, vec3(0.0, 0.94, -0.34));
+        vec3 shine = tint * (0.16 + 0.62 * lit * lit) + (tint * 0.75 + 0.18) * exp(-sq((turned - 0.25) / 0.30)) * (0.45 + 0.55 * lit);
+        colour *= 1.0 - 0.40 * exp(-max(-up - thick, 0.0) / 0.012) * step(up, 0.0) * within * clear_ * smoothstep(-curve, 0.0, pillar.x);
+        colour = mix(colour, shine * (0.70 + 0.35 * light) + tint * lamps.x * 0.4, cover(thick - abs(up), across) * within * clear_);
+
+        // Above it the arch stands on a plate of the same metal, cut like the diamonds in the glass.
+        vec2 q = vec2(hoop, up - 0.130) / PLATE, h = abs(q);
+        float plate = (1.0 - h.x - h.y) * PLATE.x * PLATE.y / length(PLATE), there = clamp(0.035 / size - 0.5, 0.0, 1.0);
+        colour *= 1.0 - 0.42 * exp(-sq(min(plate, 0.0) / 0.013)) * there * within;
+        vec2 face = vec2(sign(q.x), sign(q.y)) * 0.66;
+        float table = cover(0.52 - h.x - h.y, size / PLATE.x);
+        vec3 leans = normalize(mix(inward + vec3(0.0, 0.0, face.x) - round_ * way * face.y, inward, table));
+        float catches = 0.5 + 0.5 * dot(leans, vec3(0.0, 0.94, -0.34));
+        vec3 brass = tint * (0.12 + 0.60 * catches * catches) + 0.25 * metal(reflect(view, leans), tint, lin(uPipe0));
+        brass = mix(brass, (tint * 0.75 + 0.18) * (0.35 + 0.65 * catches), 0.8 * exp(-sq((plate - 0.006) / 0.0045)));
+        brass += (tint * 0.5 + 0.12) * exp(-sq((h.x + h.y - 0.52) / 0.05)) * 0.45;
+        brass *= 1.0 - 0.6 * exp(-sq(plate / 0.0025));
+        colour = mix(colour, brass * (0.70 + 0.35 * light) + tint * lamps.x * 0.3, cover(plate, size) * there);
     }
 
     // Arrows are lit from inside, in a dark setting.

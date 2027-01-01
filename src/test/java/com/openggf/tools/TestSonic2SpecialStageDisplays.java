@@ -92,7 +92,7 @@ class TestSonic2SpecialStageDisplays {
         countersStayInPlace(RECORDING, width, edges);
     }
 
-    /** He has a stage of his own from the lock-on cartridge, with one counter in the middle and no name on it. */
+    /** He has a stage of his own from the lock-on cartridge, with one counter in the middle. Only Modern puts his name on it. */
     @Test
     @RequiresRom(SonicGame.SONIC_2)
     void knucklesHasEveryDisplayToo() throws Exception {
@@ -119,8 +119,14 @@ class TestSonic2SpecialStageDisplays {
                 int reach = display.equals("MODERN") ? 1 : 0, least = reach == 0 ? 255 : 160;
                 long kept = IntStream.of(white).filter(i -> bright(seen, width, i, reach, least) > 0).count();
                 assertTrue(kept > white.length * 0.97, "row " + row + ", " + display + ": " + kept + " of " + white.length + " white dots");
+                if (run == KNUCKLES) assertEquals(display.equals("MODERN"), redAboveHisRings(seen, width) > 60, "row " + row + ", " + display + ": his name");
             }
         });
+    }
+
+    private static long redAboveHisRings(byte[] picture, int width) {
+        return IntStream.range((224 - 24) * width, (224 - 16) * width).filter(i -> Math.abs(i % width - width / 2) < 40)
+                .map(i -> colour(picture, i)).filter(c -> c >> 16 > 160 && (c >> 8 & 255) < 90 && (c & 255) < 90).count();
     }
 
     /** How many dots within {@code reach} of one have at least this much of every colour. */

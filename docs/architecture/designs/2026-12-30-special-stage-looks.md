@@ -181,9 +181,10 @@ its own geometry, shaders and lettering in `look/modern`.
 
 - **The track** (`Track`, `Path`) is one mesh that bends along `HalfpipeTrack` in the
   graphics card. It is lit, and lets the sky through a little. The hoops are set into the
-  floor instead of lying on it, and stand where the original's striped rings are. Tubes of light
-  run along both rims on brackets, and arches of lamps stand over the pipe where the ROM
-  has its own.
+  floor instead of lying on it, and stand where the original's striped rings are. They widen
+  in a curve where they meet the floor's stripes and the rims. Tubes of light run along both
+  rims on brackets, and arches of lamps stand over the pipe where the ROM has its own, each
+  foot on a brass plate in the rim.
 - **Colours** come from the stage's palette. So every stage keeps its own, and fades and
   flashes follow the ROM's. Rings, bombs and emeralds are solid shapes.
 - **Runners** (`Actors`) are the ROM's pictures painted again at several times their size,
@@ -192,7 +193,8 @@ its own geometry, shaders and lettering in `look/modern`.
 - **Counters and messages** (`Signs`, `Drawings`) are drawn as shapes, so they are sharp at
   any size. The ROM still decides where every letter is, its colour and how it flies off. The letters,
   flags, wings and hand are our own drawings. A name with a letter that has none is
-  painted from the ROM's picture instead.
+  painted from the ROM's picture instead. Knuckles has his name over his counter, which the
+  ROM leaves empty.
 - **The sky** (`Sky`) moves as the ROM's does: sideways with the bends, and up or down only
   on a hill, where it rolls round twice.
 - **Slow devices.** When pictures fall behind, Modern times the next four and, if they

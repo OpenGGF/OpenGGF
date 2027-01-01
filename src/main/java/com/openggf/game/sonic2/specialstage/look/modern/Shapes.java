@@ -13,8 +13,9 @@ final class Shapes {
     // Sizes the shaders know too, in pipe radii.
     /** The slope of the frame's edge and how far the frame stands off the glass, as in pipe.frag and pipe.glsl. */
     private static final double BEVEL = 0.014, RAISED = 0.013;
-    /** Half a hoop's width, as in pipe.frag. */
-    private static final double HOOP = 0.145;
+    /** Half a hoop's width, and the radius of its corners under the rim and at the stripes, as in pipe.frag. */
+    private static final double HOOP = 0.145, RIM_CURVE = 0.095, STRIPE_CURVE = 0.035;
+    private static final int CURVE = 7;
     /** The middle of a rail and half its width and height, as in rail.vert. */
     private static final double RAIL_OUT = 0.920, RAIL_UP = 0.058, RAIL_WIDE = 0.034, RAIL_HIGH = 0.040;
     /** The arches' rods run through the caps of the lamps and stand on the rim's rolled lip. */
@@ -73,19 +74,29 @@ final class Shapes {
 
     /**
      * A hoop, let into the stripes and the rims: pipe radii past its middle, degrees around, how far up the frame's edge.
-     * Its ends and its feet run a little into what they meet, so that no gap opens in a bend.
+     * It grows wider in a curve where it meets them, the most under a rim. Its ends and its feet run a little into what
+     * they meet, so that no gap opens in a bend.
      */
     static float[] hoop() {
-        double[][] profile = {{-HOOP - BEVEL * 1.25, -0.25}, {-HOOP, 1}, {HOOP, 1}, {HOOP + BEVEL * 1.25, -0.25}};
-        double[][] arcs = {{-RIM_BAND, -STRIPE_OUTER}, {-STRIPE_INNER, STRIPE_INNER}, {STRIPE_OUTER, RIM_BAND}};
         Floats v = new Floats();
-        for (double[] arc : arcs) {
-            List<double[]> places = round(new double[][] {{arc[0] - 0.4, 0.7}, {arc[0], 1}, {arc[1], 1}, {arc[1] + 0.4, 0.7}});
-            double[][][] sections = new double[profile.length][places.size()][];
-            for (int i = 0; i < profile.length; i++) {
-                for (int j = 0; j < places.size(); j++) {
-                    double[] at = places.get(j);
-                    sections[i][j] = new double[] {profile[i][0], at[0], profile[i][1] * at[1]};
+        for (double[][] ends : new double[][][] {{{-RIM_BAND, RIM_CURVE}, {-STRIPE_OUTER, STRIPE_CURVE}},
+                {{-STRIPE_INNER, STRIPE_CURVE}, {STRIPE_INNER, STRIPE_CURVE}}, {{STRIPE_OUTER, STRIPE_CURVE}, {RIM_BAND, RIM_CURVE}}}) {
+            double from = ends[0][0], to = ends[1][0], r0 = ends[0][1], r1 = ends[1][1];
+            // Each place: degrees, how high the bar is there, the radius of the curve, how far round it this is, and which way the end lies.
+            List<double[]> places = new ArrayList<>();
+            places.add(new double[] {from - 0.4, 0.7, r0, Math.PI / 2, -1});
+            for (int i = CURVE; i > 0; i--) places.add(new double[] {from, 1, r0, Math.PI / 2 * i / CURVE, -1});
+            for (double[] each : round(new double[][] {{from + Math.toDegrees(r0), 1}, {to - Math.toDegrees(r1), 1}})) places.add(new double[] {each[0], 1, 0, 0, 0});
+            for (int i = 1; i <= CURVE; i++) places.add(new double[] {to, 1, r1, Math.PI / 2 * i / CURVE, 1});
+            places.add(new double[] {to + 0.4, 0.7, r1, Math.PI / 2, 1});
+            double[][][] sections = new double[4][places.size()][];
+            for (int j = 0; j < places.size(); j++) {
+                double[] at = places.get(j);
+                for (int i = 0; i < 4; i++) {
+                    // The outer two are the feet of the slope, straight out from the edge wherever that bends.
+                    double foot = i == 0 || i == 3 ? BEVEL * 1.25 : 0, r = at[2] - foot;
+                    double wide = HOOP + at[2] - r * Math.cos(at[3]), short_ = at[4] * Math.toDegrees(at[2] - (at[2] == 0 ? 0 : r * Math.sin(at[3])));
+                    sections[i][j] = new double[] {i < 2 ? -wide : wide, at[0] - short_, foot > 0 ? -0.25 * at[1] : at[1]};
                 }
             }
             loft(v, sections);
