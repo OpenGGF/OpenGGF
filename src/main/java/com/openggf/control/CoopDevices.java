@@ -10,6 +10,13 @@ public final class CoopDevices {
     public static final int KEYS_ONE = -101, KEYS_TWO = -102;
     public static final int UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8, ACCEPT = 16, BACK = 32, START = 64;
     private Map<Integer, Integer> previous;
+    private final Map<Integer, Integer> gameplayButtons = new LinkedHashMap<>();
+
+    /** Physical controls that also have a meaning in the pause menu. */
+    void blockHeldButtons(Map<Integer, Integer> blocked) {
+        blocked.putAll(gameplayButtons);
+    }
+
     private ControllerPromptStyle style;
     private String key = "Enter";
     private InputBindings bindings;
@@ -45,18 +52,26 @@ public final class CoopDevices {
     public Map<Integer, Integer> sample(InputHandler input) {
         var now = new LinkedHashMap<Integer, Integer>();
         var edges = new LinkedHashMap<Integer, Integer>();
+        gameplayButtons.clear();
         bindings = input.currentBindings();
         for (var pad : input.coopDevices()) {
             if (!pad.connected() || pad.joystickId() < 0 || !bindings.controllerEnabled()) continue;
-            int mask = GamepadInputManager.mapDevice(pad, bindings.controllerDeadzone(), PlayerInputState.neutral()).heldMask() & 15;
+            var state = GamepadInputManager.mapDevice(pad, bindings.controllerDeadzone(), PlayerInputState.neutral());
+            // D-pad, A and B (native B and C), Start.
+            gameplayButtons.put(pad.joystickId(), com.openggf.game.coop.CoopInputFrame.encode(state) & 0xbf);
+            int mask = state.heldMask() & 15;
             if (pad.buttonDown(GLFW_GAMEPAD_BUTTON_A)) mask |= ACCEPT;
             if (pad.buttonDown(GLFW_GAMEPAD_BUTTON_B)) mask |= BACK;
             if (pad.buttonDown(GLFW_GAMEPAD_BUTTON_START)) mask |= START;
             if (record(now, edges, pad.joystickId(), mask)) style = ControllerPromptStyle.forName(pad.name());
         }
         var keys = new KeyboardInputMapper();
-        int one = keyboard(keys.mapPlayer1(input, bindings), input.isPhysicalKeyDown(GLFW_KEY_ESCAPE));
-        int two = keyboard(keys.mapPlayer2(input, bindings), input.isPhysicalKeyDown(GLFW_KEY_DELETE));
+        var first = keys.mapPlayer1(input, bindings);
+        var second = keys.mapPlayer2(input, bindings);
+        gameplayButtons.put(KEYS_ONE, com.openggf.game.coop.CoopInputFrame.encode(first));
+        gameplayButtons.put(KEYS_TWO, com.openggf.game.coop.CoopInputFrame.encode(second));
+        int one = keyboard(first, input.isPhysicalKeyDown(GLFW_KEY_ESCAPE));
+        int two = keyboard(second, input.isPhysicalKeyDown(GLFW_KEY_DELETE));
         if (input.isPhysicalKeyDown(GLFW_KEY_ENTER)) one |= ACCEPT;
         if (record(now, edges, KEYS_ONE, one)) { style = null; key = "Enter"; }
         if (record(now, edges, KEYS_TWO, two)) {

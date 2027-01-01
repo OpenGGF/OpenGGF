@@ -29,6 +29,7 @@ public final class CoopLocalInput {
     private CoopInputFrame current = CoopInputFrame.NEUTRAL;
     private boolean assigned;
     private final CoopDevices buttons = new CoopDevices();
+    private final java.util.Map<Integer, Integer> menuHeld = new java.util.HashMap<>();
     private final com.openggf.game.coop.CoopPause pause;
 
     public static boolean local(InputHandler handler) {
@@ -64,6 +65,8 @@ public final class CoopLocalInput {
 
     private void pollMenu(InputHandler handler, boolean continueScreen) {
         var edges = buttons.sample(handler);
+        // Capture by physical device before a reconnect can transfer a seat.
+        if (pause.paused()) buttons.blockHeldButtons(menuHeld);
         int missing = -1, seat = -1, edge = 0;
         for (int i = 0; i < owners.length; i++) {
             if (roster.vacant(i)) continue;
@@ -201,7 +204,12 @@ public final class CoopLocalInput {
                     default -> OptionalInt.empty();
                 };
                 var pad = muted ? PlayerInputState.neutral() : admission == null ? pads[slot] : admission.player(slot);
-                return OptionalInt.of(CoopInputFrame.encode(pad.merge(keyboard(slot))));
+                int raw = CoopInputFrame.encode(pad.merge(keyboard(slot)));
+                int device = owners[slot];
+                int blocked = raw & menuHeld.getOrDefault(device, 0);
+                if (blocked == 0) menuHeld.remove(device);
+                else menuHeld.put(device, blocked);
+                return OptionalInt.of(raw & ~blocked);
             }).orElse(null);
         }
         return candidate == null ? LogicalInputSnapshot.neutral() : project(candidate);
