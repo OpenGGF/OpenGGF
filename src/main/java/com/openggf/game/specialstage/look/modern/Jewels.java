@@ -4,6 +4,8 @@ import com.openggf.game.specialstage.look.LookKit;
 
 /** Gold wire and cut stones. Both displays use the same meshes, facets and light. */
 public final class Jewels {
+    private static final double TABLE = 0.58, CROWN = 0.34, RIM = 0.04, POINT = 0.94;
+
     private Jewels() { }
 
     public static Copies rings(int room) {
@@ -11,7 +13,20 @@ public final class Jewels {
     }
 
     public static LookKit.Mesh emerald() {
-        return new LookKit.Mesh(3, 3, 3).vertices(gem());
+        return gem(6, 0.89, 0.62);
+    }
+
+    /** A brilliant seen from the side, with a wider girdle and a deep point. */
+    public static LookKit.Mesh brilliant() {
+        return gem(8, 0.96, POINT);
+    }
+
+    /** Lift the brilliant so its silhouette, from the table to the point, stays centred as the eye rises. */
+    public static double brilliantCentre(double sine, double cosine) {
+        double rim = sine + RIM * cosine;
+        double top = Math.max(rim, TABLE * sine + CROWN * cosine);
+        double bottom = Math.max(rim, POINT * cosine);
+        return (bottom - top) / 2;
     }
 
     /** Strips between neighbouring cross-sections; every vertex of {@code sections[i]} meets its fellow in the next. */
@@ -46,30 +61,31 @@ public final class Jewels {
         return v.trimmed();
     }
 
-    /** A six-sided cut stone that faces +z: a flat table, a crown of facets, and a point behind. */
-    private static float[] gem() {
-        double[][] table = new double[6][], girdle = new double[12][], under = new double[12][];
-        for (int i = 0; i < 12; i++) {
-            double a = Math.PI / 2 + i * Math.PI / 6, r = i % 2 == 0 ? 1 : 0.89;
-            girdle[i] = new double[] {Math.cos(a) * r, Math.sin(a) * r, 0.04};
-            under[i] = new double[] {Math.cos(a) * r, Math.sin(a) * r, -0.04};
-            if (i % 2 == 0) table[i / 2] = new double[] {Math.cos(a) * 0.58, Math.sin(a) * 0.58, 0.34};
+    /** A cut stone facing +z with a flat table, a crown of facets and a point behind. */
+    private static LookKit.Mesh gem(int sides, double shoulder, double depth) {
+        int cuts = 2 * sides;
+        double[][] table = new double[sides][], girdle = new double[cuts][], under = new double[cuts][];
+        for (int i = 0; i < cuts; i++) {
+            double a = Math.PI / 2 + i * Math.PI / sides, r = i % 2 == 0 ? 1 : shoulder;
+            girdle[i] = new double[] {Math.cos(a) * r, Math.sin(a) * r, RIM};
+            under[i] = new double[] {Math.cos(a) * r, Math.sin(a) * r, -RIM};
+            if (i % 2 == 0) table[i / 2] = new double[] {Math.cos(a) * TABLE, Math.sin(a) * TABLE, CROWN};
         }
         Floats v = new Floats();
-        for (int i = 0; i < 6; i++) {
-            double[] here = table[i], next = table[(i + 1) % 6];
-            facet(v, new double[] {0, 0, 0.34}, here, next, 1);
-            facet(v, here, girdle[(i * 2 + 11) % 12], girdle[i * 2], 7);
+        for (int i = 0; i < sides; i++) {
+            double[] here = table[i], next = table[(i + 1) % sides];
+            facet(v, new double[] {0, 0, CROWN}, here, next, 1);
+            facet(v, here, girdle[(i * 2 + cuts - 1) % cuts], girdle[i * 2], 7);
             facet(v, here, girdle[i * 2], girdle[i * 2 + 1], 7);
             facet(v, here, girdle[i * 2 + 1], next, 7);
         }
-        for (int i = 0; i < 12; i++) {
-            int j = (i + 1) % 12;
+        for (int i = 0; i < cuts; i++) {
+            int j = (i + 1) % cuts;
             facet(v, girdle[i], under[i], girdle[j], 0);
             facet(v, girdle[j], under[i], under[j], 0);
-            facet(v, under[i], new double[] {0, 0, -0.62}, under[j], 7);
+            facet(v, under[i], new double[] {0, 0, -depth}, under[j], 7);
         }
-        return v.trimmed();
+        return new LookKit.Mesh(3, 3, 3).vertices(v.trimmed());
     }
 
     /**

@@ -134,8 +134,11 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
                 double age = stage.sparkleAge(index) + motion.fraction();
                 sparkle = (float) Math.clamp(age / (4 * (RING_ANIM_TIMER + 1)), 0, 1);
             }
+            // Map_SStageSuperEmerald (sonic3k.asm:13472-13473). Undoing perspective
+            // at the middle of each size range gives a half-width of about 38 world units.
+            double radius = type == CELL_SUPER_EMERALD ? 38 * S3kSpecialStageBall.FOCAL / p.depth() : radius(p.depth());
             frame.cells.add(new S3kLookFrame.Cell(index, type, (float) sx, (float) sy,
-                    scale(type, p.depth(), size), p.facing(), image, (float) radius(p.depth()), sparkle));
+                    scale(type, p.depth(), size), p.facing(), image, (float) radius, sparkle));
         }
         frame.cells.sort(Comparator.comparingDouble(S3kLookFrame.Cell::facing));
     }

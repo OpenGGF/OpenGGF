@@ -15,7 +15,7 @@ void main()
     vec2 per = max(fwidth(grid), vec2(0.00001));
 
     float high = smoothstep(0.0, 90.0, -inside);
-    vec3 sky = lin(uSky) * mix(0.68, 0.24, high) + vec3(0.003, 0.006, 0.020);
+    vec3 sky = lin(uSky) * mix(1.0, 0.60, high) + vec3(0.003, 0.006, 0.020);
     sky += (lin(uDawn) * 0.13 + vec3(0.015, 0.023, 0.046)) * exp(-abs(inside) / 14.0);
 
     // Use the same one-pixel coverage as 3D High. Lose the seam before the tile itself.
@@ -28,9 +28,12 @@ void main()
     float light = 0.75 + 0.28 * top + 0.14 * exp(-sq(across));
     vec3 colour = paint * light + (0.011 + 0.022 * top) * vec3(0.55, 0.67, 1.0);
 
-    float detail = 1.0 - smoothstep(0.015, 0.050, max(per.x, per.y));
-    float cut = abs(abs(local.x) + abs(local.y) - 0.315);
-    colour *= 1.0 - detail * (0.055 * (1.0 - smoothstep(0.0, 0.016, cut)) + 0.045 * smoothstep(0.27, 0.33, local.x + local.y));
+    // A lighter panel. The two parallel cuts are a single even rim at every angle.
+    float panel = 0.315 - abs(local.x) - abs(local.y);
+    float w = max(0.0001, fwidth(panel));
+    float inlay = cover(panel, w), lip = inlay - cover(panel - 0.012, w);
+    float detail = 1.0 - smoothstep(0.012, 0.036, max(per.x, per.y));
+    colour *= 1.0 + detail * (0.085 * inlay + 0.075 * lip);
     vec2 seam = (1.0 - smoothstep(vec2(0.0), vec2(0.019) + per * 0.65, edge)) * min(vec2(1.0), 0.014 / per);
     vec2 bevel = (1.0 - smoothstep(vec2(0.0), vec2(0.010) + per * 0.55, abs(edge - 0.016))) * min(vec2(1.0), 0.011 / per);
     float cutIn = max(seam.x, seam.y);

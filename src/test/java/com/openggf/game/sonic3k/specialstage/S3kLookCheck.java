@@ -81,8 +81,9 @@ final class S3kLookCheck {
                 for (int type : new int[]{2, 1}) {
                     frame.cells.clear();
                     float x = 160 - width / 2f + 26;
+                    int bumper = type == 2 ? 6 : 16;
                     for (int kind : new int[]{type, 3, 4, 5, 6, 13}) {
-                        frame.cells.add(new S3kLookFrame.Cell(kind, kind, x, 132, 1, 2380, tile, 14, 0.2f));
+                        frame.cells.add(new S3kLookFrame.Cell(kind, kind, x, 132, 1, 2380, tile, kind == 3 ? bumper : 14, 0.2f));
                         x += 48;
                     }
                     byte[] seen = check.draw("Modern " + width + " cell " + type, frame, target, true);
@@ -90,13 +91,37 @@ final class S3kLookCheck {
                     int planet = 4 * ((223 - 14) * width + width / 2 + 119);
                     if ((seen[planet] & 255) < 90) throw new AssertionError("Planet split at a tile boundary");
                     int at = 4 * ((223 - 132) * width + 26);
-                    int red = seen[at] & 255, blue = seen[at + 2] & 255;
-                    if ((type == 2 ? blue - red : red - blue) < 80) {
-                        throw new AssertionError("Wrong sphere at left edge, cell " + type + ", red " + red + " blue " + blue);
+                    int red = seen[at] & 255, green = seen[at + 1] & 255, blue = seen[at + 2] & 255;
+                    if ((type == 2 ? blue - Math.max(red, green) : red - blue) < 100) {
+                        throw new AssertionError("Wrong sphere at left edge, cell " + type + ", RGB " + red + " " + green + " " + blue);
+                    }
+                    checkStar(seen, width, bumper);
+                    if (width == 400 && type == 1) {
+                        // The first stone on the far side is still wholly below the horizon.
+                        frame.cells.add(new S3kLookFrame.Cell(7, 13, 160, 35, 1, 1700, tile, 6, 0));
+                        byte[] hidden = check.draw("Emerald behind the ball", frame, target, true);
+                        if (!Arrays.equals(seen, hidden)) throw new AssertionError("Emerald visible through the ball");
                     }
                     if (width == 800 && type == 1) checkCounter(check, pace, frame, target, seen);
                 }
             }
+        }
+    }
+
+    /** Follow the centre of the red paint inside the second sphere as it approaches. */
+    private static void checkStar(byte[] pixels, int width, int radius) {
+        double total = 0;
+        int count = 0;
+        for (int y = -radius; y < radius; y++) for (int x = -radius; x < radius; x++) {
+            if (Math.hypot(x + 0.5, y + 0.5) > 0.94 * radius) continue;
+            int at = 4 * ((223 - 132 - y) * width + 74 + x);
+            if ((pixels[at] & 255) - (pixels[at + 2] & 255) > 80) {
+                total += y + 0.5;
+                count++;
+            }
+        }
+        if (count == 0 || (radius == 6 ? total >= 0 : total / count < 5)) {
+            throw new AssertionError("Bumper star at radius " + radius + " centred at " + total / count);
         }
     }
 

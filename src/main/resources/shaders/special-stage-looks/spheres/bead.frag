@@ -13,5 +13,5 @@ void main()
     float past = 1.0 - smoothstep(-0.20, 0.20, insideBall(vAt));
     seen *= mix(vDetail.y, 1.0, past);
     if (seen <= 0.001) discard;
-    outColour = vec4(orb(p, vDetail.x, w), 1.0) * seen;
+    outColour = vec4(orb(p, vDetail.x, w, vDetail.w), 1.0) * seen;
 }

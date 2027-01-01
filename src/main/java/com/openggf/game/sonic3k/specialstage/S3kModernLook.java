@@ -18,7 +18,7 @@ import com.openggf.game.specialstage.look.modern.Sparks;
 import java.util.List;
 import java.util.Queue;
 
-import static com.openggf.game.sonic3k.specialstage.S3kSpecialStageBall.RADIUS;
+import static com.openggf.game.sonic3k.specialstage.S3kSpecialStageBall.*;
 import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.*;
 import static com.openggf.platform.gl.GL.*;
 
@@ -42,7 +42,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
     private S3kSigns signs;
     private LookKit.Program floor, night, sphere, shade, ring, gem, glint;
     private Copies discs, rings, glints;
-    private LookKit.Mesh emerald;
+    private LookKit.Mesh emerald, brilliant;
 
     S3kModernLook(LookPace pace) {
         this.pace = pace;
@@ -61,7 +61,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         scene.program("spheres/disc.vert", "spheres/bead.frag", made -> sphere = made);
         scene.program("spheres/disc.vert", "spheres/shade.frag", made -> shade = made);
         scene.program("modern/ring.vert", "spheres/ring.frag", made -> ring = made);
-        scene.program("modern/gem.vert", "modern/gem.frag", made -> gem = made);
+        scene.program("modern/gem.vert", "spheres/gem.frag", made -> gem = made);
         scene.program("modern/glint.vert", "modern/glint.frag", made -> glint = made);
         scene.making.add(() -> {
             discs = new Copies(new int[0], new float[0], new int[] {4, 4}, 160);
@@ -69,6 +69,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         });
         scene.making.add(() -> rings = Jewels.rings(80));
         scene.making.add(() -> emerald = Jewels.emerald());
+        scene.making.add(() -> brilliant = Jewels.brilliant());
         scene.rehearse(true, () -> { floor.use(); scene.screen.draw(); });
         scene.rehearse(false, () -> {
             for (var program : List.of(night, shade, sphere)) {
@@ -119,12 +120,17 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         glEnable(GL_DEPTH_TEST);
         scene.solid();
         if (!gold.empty()) {
-            frame.surface(camera(ring), target).set("uPictureSize", (float) target.width, target.height)
-                    .set("uOver", 2 * DEPTH).set("uFlash", 1, 1, 0, 0);
+            // A second wire just inside the first gives an even edge through a whole turn.
+            solid(ring, frame, target).set("uFlash", 1, 1, 0, 0).set("uInset", 0f);
             rings.of(gold).draw(GL_TRIANGLE_STRIP);
+            ring.set("uInset", 0.052f);
+            rings.draw(GL_TRIANGLE_STRIP);
         }
         for (var cell : frame.cells) {
-            if (cell.type() == CELL_CHAOS_EMERALD || cell.type() == CELL_SUPER_EMERALD) jewel(frame, cell);
+            if (cell.type() == CELL_CHAOS_EMERALD || cell.type() == CELL_SUPER_EMERALD) {
+                solid(gem, frame, target);
+                jewel(frame, cell);
+            }
         }
         scene.clear();
         glDepthMask(true);
@@ -145,6 +151,11 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
                 .set("uRight", 1, 0, 0).set("uUp", 0, 1, 0).set("uForward", 0, 0, -1);
     }
 
+    private LookKit.Program solid(LookKit.Program program, S3kLookFrame frame, LookTarget target) {
+        return frame.surface(camera(program), target).set("uPictureSize", (float) target.width, target.height)
+                .set("uOver", 2 * DEPTH);
+    }
+
     private void gather(S3kLookFrame frame, LookTarget target) {
         sky.place(lights.clear(), frame.view, target);
         beads.clear();
@@ -159,38 +170,61 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
                 continue;
             }
             // Nothing on the far side has a shadow here, nor do the spheres flying away on a clear.
-            double seen = Sparks.ease(1 + z / S3kSpecialStageBall.HALF_CELL);
+            double seen = Sparks.ease(1 + z / HALF_CELL);
             if (type == CELL_RING) {
                 r *= 0.74;
                 gold.add(x, -y, z - DEPTH, r, frame.ringTurn, 0.08, 1);
             } else if (type < CELL_CHAOS_EMERALD) {
-                beads.add(x, y, r * 1.12, r * 1.12, type, seen, -z / DEPTH, 0);
+                beads.add(x, y, r * 1.12, r * 1.12, type, seen, -z / DEPTH, tilt(r));
             }
-            double contact = Sparks.ease(z / S3kSpecialStageBall.HALF_CELL) * Sparks.ease(1 - frame.view.clear() / 13);
+            double contact = Sparks.ease(z / HALF_CELL) * Sparks.ease(1 - frame.view.clear() / 13);
             if (contact > 0) {
                 shadows.add(x, y + r * 0.83, r * 1.54, r * 1.23, type, contact, 0, 0);
             }
         }
         if (frame.shadows != null) {
-            for (var p : frame.people) {
-                double ground = ground(p), high = height(p, ground);
-                shadows.add(0, ground - 112, 28 + 6 * high, 32, 0, 1 - 0.57 * high, 0, 0);
-            }
+            // word_94FC (sonic3k.asm:11896-11898). Each 32-square sprite has a 32 by 27
+            // oval at its top. Paint their union once, at the same height throughout a jump.
+            var pair = frame.shadows;
+            double apart = (pair.height - 32) * 0.5;
+            shadows.add(0, -pair.originY + 13.5 + apart - 112, 20, 17 + apart, 0, 1, 0, apart);
         }
+    }
+
+    // In the sixteen drawings of Map_SStageSphere (sonic3k.asm:13466-13467) the
+    // star's centre descends from about a pixel above centre to 6.7 below.
+    // Its descent steepens over the last six radii. Turn the paint continuously.
+    private static double tilt(double radius) {
+        double r = Math.min(16, radius), near = Math.max(0, r - 10);
+        return 0.05 * (r - 11) + 0.0085 * near * near;
     }
 
     private void jewel(S3kLookFrame frame, S3kLookFrame.Cell cell) {
         boolean big = cell.type() == CELL_SUPER_EMERALD;
-        double r = cell.radius() * (big ? 1.65 : 1.05);
+        double r = cell.radius() * (big ? 1 : 1.05);
         point[0] = cell.x() - 160;
         point[1] = 112 - cell.y();
         point[2] = cell.facing() - RADIUS - DEPTH;
         double[] colour = stone.colour(frame, new int[] {50, 51, 52, 53});
-        stone.place(camera(gem), frame.time, point, r, RIGHT, UP, FORWARD);
-        emerald.draw(GL_TRIANGLES);
-        // Effects are in the same units as the half-pipe. Convert from stage dots.
-        sparks.facets(frame.time, point, r / 120, big ? 0.36 : 0);
-        sparks.glint(Sparks.GLOW, point, 0, 0, r / 35, r / 35, 0, 0, colour, big ? 0.61 : 0.33, 0);
+        if (big) {
+            // The table lies parallel to the ground. The eye sees it edge-on at
+            // the horizon and looks down onto it as the stone comes closer.
+            double normal = cell.facing(), height = Math.max(0, normal - CENTRES);
+            double along = Math.sqrt(Math.max(0, DOWN * DOWN + AHEAD * AHEAD - normal * normal));
+            double distance = Math.hypot(height, along), s = height / distance, c = along / distance;
+            point[1] += r * Jewels.brilliantCentre(s, c);
+            stone.orient(gem, point, r, RIGHT, new double[]{0, s, -c}, new double[]{0, c, s});
+            brilliant.draw(GL_TRIANGLES);
+        } else {
+            stone.place(gem, frame.time, point, r, RIGHT, UP, FORWARD);
+            emerald.draw(GL_TRIANGLES);
+        }
+        // Bring up the light only as the stone crests the ball.
+        double seen = Sparks.ease(1 + (cell.facing() - RADIUS) / HALF_CELL);
+        if (seen > 0) {
+            sparks.facets(frame.time, point, seen * r / 120, big ? 0.36 : 0);
+            sparks.glint(Sparks.GLOW, point, 0, 0, r / 35, r / 35, 0, 0, colour, seen * (big ? 0.61 : 0.33), 0);
+        }
     }
 
     private void drawSparks(S3kLookFrame frame, Floats group) {
@@ -232,6 +266,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         for (var program : List.of(floor, night, sphere, shade, ring, gem, glint)) program.close();
         for (var shape : List.of(discs, rings, glints)) shape.close();
         emerald.close();
+        brilliant.close();
         actors.close();
         signs.close();
     }

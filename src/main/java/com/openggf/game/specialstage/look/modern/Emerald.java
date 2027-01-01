@@ -40,6 +40,11 @@ public final class Emerald {
             f[i] = front * Math.cos(tip) + up[i] * Math.sin(tip);
             u[i] = up[i] * Math.cos(tip) - front * Math.sin(tip);
         }
+        orient(program, point, size, r, u, f);
+    }
+
+    /** The third axis is the normal to the flat table. */
+    public void orient(LookKit.Program program, double[] point, double size, double[] r, double[] u, double[] f) {
         for (int i = 0; i < 4; i++) program.set("uTone" + i, (float) stone[i][0], (float) stone[i][1], (float) stone[i][2]);
         program.set("uGemPlace", (float) point[0], (float) point[1], (float) point[2], (float) size)
                 .set("uGemRight", (float) r[0], (float) r[1], (float) r[2]).set("uGemUp", (float) u[0], (float) u[1], (float) u[2])

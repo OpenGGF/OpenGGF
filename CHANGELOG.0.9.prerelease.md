@@ -14,7 +14,9 @@ and are part of this branch too. Add entries under the matching area heading; se
   Settings → Display to make the ball roll and turn smoothly, even at
   120 or 144 Hz. Pick **3D (L)** for the original dots, **3D (M)** for finer
   detail or **3D (H)** for the sharpest picture. **Modern** gives the ball
-  enamel tiles, bright blue glass spheres and gold rings under a starry sky.
+  enamel tiles, deep blue glass spheres and gold rings under a starry sky.
+  Stars roll down the bumpers as they get closer. You can see the flat top
+  of a Super Emerald as you reach it.
   **Original** is still the default. All five play the same.
 - **Sonic 2**’s special stage can now move smoothly. Pick **S2 Special Stage
   display** in Settings → Display, or press H during a stage to switch at any

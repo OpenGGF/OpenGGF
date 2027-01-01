@@ -43,14 +43,20 @@ void main()
     float cover = inside(c.a);
     vec3 rgb = c.rgb;
     float seen = clamp(vSeen.y, 0.0, 1.0);
+    float room = 1.0;
     if (vLight.z > 0.0) {
         // The outline's slope says which way the edge faces: up to the lamps, or down to the pipe.
         vec2 t = vec2(0.8 * uPixel, 0.0);
-        float edge = dot(vec2(look(at - t.xy).a - look(at + t.xy).a, look(at - t.yx).a - look(at + t.yx).a), vLight.xy);
+        vec2 before = vec2(look(at - t.xy).a, look(at - t.yx).a);
+        vec2 after = vec2(look(at + t.xy).a, look(at + t.yx).a);
+        float edge = dot(before - after, vLight.xy);
+        // Where both sides are fur there is no room for ink between the tufts.
+        vec2 both = min(before, after);
+        room = 1.0 - smoothstep(0.45, 0.72, max(both.x, both.y));
         rgb *= 1.0 + 0.10 * dot(vPart, vLight.xy);
         rgb += (edge > 0.0 ? LAMP * edge * (0.35 + rgb) : uBounce * -edge * 0.45) * vLight.z;
         rgb *= 1.0 - 0.35 * max(-edge, 0.0);
     }
     float halo = clamp((c.a - 0.13) / max(fwidth(c.a), 0.012) + 0.5, 0.0, 1.0) * vLight.w * (1.0 - cover);
-    outColour = vec4(min(rgb, 1.0) * cover, cover + halo) * vSeen.x * seen * seen;
+    outColour = vec4(min(rgb, 1.0) * cover, cover + halo * room) * vSeen.x * seen * seen;
 }

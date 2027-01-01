@@ -15,7 +15,7 @@ void main()
     float visible = 1.0 - smoothstep(-1.0, 0.0, insideBall(vAt));
     if (vDetail.x < 0.5) {
         vec3 light = starLight(vPart * 5.0, vDetail.y, uTime, seed, fract(seed * 11.0), fract(seed * 17.0));
-        outColour = vec4(light * mix(uDawn, uBright, 0.72) * visible * 0.78, 0.0);
+        outColour = vec4(light * mix(uDawn, uBright, 0.72) * visible * 1.04, 0.0);
     } else {
         vec3 n = vec3(vPart.x, -vPart.y, sqrt(max(0.0, 1.0 - r * r)));
         float key = dot(n, normalize(vec3(-0.75, 0.65, 0.18)));

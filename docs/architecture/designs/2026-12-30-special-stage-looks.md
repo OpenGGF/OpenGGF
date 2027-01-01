@@ -311,8 +311,15 @@ palettes and any character pictures supplied by a mod for every display.
 `S3kPlainLook`. Both use `spheres/surface.glsl`. Here the distance to the
 nearest edge of a square sets the width of its bevel. The change in grid
 coordinates across one output pixel tells the shader when to lose the
-engraving and then the bevel. The distance to the horizon determines how
-much of a far sphere or ring can show. Only the near ones cast shadows.
+inlaid diamond and then the bevel. The distance to the horizon determines
+how much of a far sphere, ring or stone can show. Only the near ones cast
+shadows.
+
+The bumper's star travels down the sphere as it approaches. Its angle
+comes from the position of the red paint in the sixteen ROM drawings.
+The runners keep their shadows on the ground during a jump. Both ovals
+are drawn together, using the nearer centre at each pixel so their
+overlap gets the same shade as the rest.
 
 The grid still decides a sphere's colour. The ring timer sets its angle
 and the collision queue tells us how far a sparkle has got. Neither needs
@@ -324,7 +331,11 @@ The runners, lettering, rings, emeralds, sparks and glow live in
 `game/specialstage/look/modern`. Each game supplies its own camera and
 layout. In Blue Spheres the frame already holds projected coordinates,
 so the rings and emerald use an orthographic projection with depth
-measured from the crest of the ball.
+measured from the crest of the ball. A ring has a dark outer wire with
+the gold wire just inside. This keeps its edge even as it turns.
+The Super Emerald is a wider cut.
+Its flat top lies parallel to the ground. The camera sees the stone from
+the side at the horizon and looks down on the top as the player approaches.
 
 ## Try it
 

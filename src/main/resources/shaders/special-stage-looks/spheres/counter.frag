@@ -35,7 +35,7 @@ void main()
         c = mix(c, iconRing(p, w), cover(0.194 - edge, w));
     } else {
         if (seal) alpha = cover(1.0 - length(p), w);
-        c = mix(c, orb(p, seal ? 1.0 : 2.0, w), seal ? 1.0 : cover(1.0 - length(p), w));
+        c = mix(c, orb(p, seal ? 1.0 : 2.0, w, 0.0), seal ? 1.0 : cover(1.0 - length(p), w));
     }
     outColour = vec4(romFade(c), 1.0) * alpha;
 }
