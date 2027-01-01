@@ -39,7 +39,6 @@ import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.dataselect.DataSelectPresentationProvider;
 import com.openggf.game.save.SavePaths;
 import com.openggf.game.save.SaveManager;
-import com.openggf.game.coop.CoopLaunch;
 import com.openggf.game.coop.CoopRoster;
 import com.openggf.game.coop.CoopSession;
 import com.openggf.game.soniccd.backupram.CdBackupRam;
@@ -509,9 +508,10 @@ class TestEngineConfiguredHeadlessStartup {
         byte[] original = Files.exists(file) ? Files.readAllBytes(file) : null;
         var oldRoot = System.setProperty(SavePaths.ROOT_PROPERTY, root.toString());
         var oldTeam = System.getProperty("openggf.coop");
+        var oldPreview = System.setProperty("openggf.sharedScreen", "true");
         try {
             var seat = new CoopSession.Seat("sonic", null);
-            var lobby = CoopSession.campaign(GameId.SCD, java.util.List.of(seat, seat), CoopLaunch.CameraRule.PACE);
+            var lobby = CoopSession.campaign(GameId.SCD, java.util.List.of(seat, seat), CoopSession.CameraRule.PACE);
             System.clearProperty("openggf.coop");
             visitCd(lobby, false, root, original);
             visitCd(lobby, true, root, original);
@@ -530,6 +530,8 @@ class TestEngineConfiguredHeadlessStartup {
         } finally {
             if (oldRoot == null) System.clearProperty(SavePaths.ROOT_PROPERTY);
             else System.setProperty(SavePaths.ROOT_PROPERTY, oldRoot);
+            if (oldPreview == null) System.clearProperty("openggf.sharedScreen");
+            else System.setProperty("openggf.sharedScreen", oldPreview);
             if (oldTeam == null) System.clearProperty("openggf.coop");
             else System.setProperty("openggf.coop", oldTeam);
         }

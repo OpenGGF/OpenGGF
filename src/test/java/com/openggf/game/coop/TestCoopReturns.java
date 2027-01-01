@@ -26,7 +26,7 @@ class TestCoopReturns {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails,sonic", "off", null, 0x3EC1, 0x1EC);
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS, CharacterKey.SONIC));
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.PACE).decorate(module));
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(),
                     com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_LBZ, 0, settings);
             var level = GameServices.level();
@@ -79,7 +79,7 @@ class TestCoopReturns {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.PACE).decorate(module));
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 3, 0, settings);
             var level = GameServices.level();
             var leader = session.player();
@@ -116,7 +116,7 @@ class TestCoopReturns {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.P1)::decorate);
+            session.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.P1).decorate(module));
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 3, 0, settings);
             var roster = CoopRoster.from(GameServices.level().getWorldSession());
             var friend = roster.members().getLast();
@@ -149,7 +149,7 @@ class TestCoopReturns {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.PACE).decorate(module));
             session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
             var level = GameServices.level();
             var roster = CoopRoster.from(level.getWorldSession());
@@ -189,7 +189,7 @@ class TestCoopReturns {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.PACE).decorate(module));
             session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
             var roster = CoopRoster.from(GameServices.level().getWorldSession());
             for (int i = 0; i < 30; i++) TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
@@ -229,7 +229,7 @@ class TestCoopReturns {
                 "1111111", false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS, CharacterKey.KNUCKLES));
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.PACE).decorate(module));
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 12, 0, settings);
             var roster = CoopRoster.from(GameServices.level().getWorldSession());
             for (int i = 0; i < 180; i++) TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
@@ -254,7 +254,7 @@ class TestCoopReturns {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
         try (var session = new GameplayCaptureSession(settings)) {
-            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.PACE).decorate(module));
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 5, 0, settings);
             var roster = CoopRoster.from(GameServices.level().getWorldSession());
             int tracked = 0;

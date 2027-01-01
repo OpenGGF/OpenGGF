@@ -31,7 +31,7 @@ class TestCoopCdContact {
 
     private static CoopRoster boot(GameplayCaptureSession game) throws Exception {
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.SONIC));
-        game.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+        game.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.PACE).decorate(module));
         game.boot(DISC.borrow(), new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(CdStagePayload.R11A),
                 SonicCdZoneRegistry.actIndex(CdStagePayload.R11A), SETTINGS);
         return CoopRoster.from(GameServices.level().getWorldSession());

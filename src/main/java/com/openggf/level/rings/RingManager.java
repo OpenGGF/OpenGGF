@@ -2788,10 +2788,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             if (!deferRingCountClear && (nativeSlot < 0 || spawned > 0)) {
                 // S3K Obj_Bouncing_Ring clears Ring_count and Extra_life_flags in
                 // the owner init (sonic3k.asm:35657-35661).
-                LevelState levelState = nativeSlot >= 0 ? nativeRoster.levelState(nativeSlot)
-                        : levelManager == null ? null
-                        : com.openggf.game.coop.CoopRoster.from(levelManager.getWorldSession()) != null
-                                ? player.currentLevelState() : levelManager.getLevelGamestate();
+                LevelState levelState = nativeSlot >= 0 ? nativeRoster.levelState(nativeSlot) : player.currentLevelState();
                 if (levelState != null) {
                     levelState.resetRingsForLoss();
                 } else {

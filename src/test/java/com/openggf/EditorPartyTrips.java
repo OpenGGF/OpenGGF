@@ -29,6 +29,22 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
 
 final class EditorPartyTrips {
+    static void playStockProject(LiveEngineScript live, Path home) throws Exception {
+        var storage = StorageLocations.rootedAt(home);
+        Files.createDirectories(storage.projects());
+        WorkshopVisits.join(live, GameId.S2);
+        makeLevels(live, GameId.S2, storage);
+        returnToHub(live);
+        WorkshopVisits.join(live, GameId.S2);
+        join(live, GameId.S2, 1, true, 2);
+        level(live);
+        var world = GameServices.level().getWorldSession();
+        assertEquals(2, CoopRoster.from(world).activeCount());
+        var selected = world.resolvedGameModule().getGameService(CoopSession.class);
+        assertEquals(new CoopProjects().list(GameId.S2, storage).getLast().start(), selected.start());
+        assertNull(world.resolvedGameModule().getGameService(WorkshopLaunch.class));
+    }
+
     static void visit(LiveEngineScript live, GameId game, Path home, List<CharacterLibrary.Entry> saved) throws Exception {
         var storage = StorageLocations.rootedAt(home);
         Files.createDirectories(storage.projects());

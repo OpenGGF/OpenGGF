@@ -1830,7 +1830,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var coop = local;
 		if (hostedGame.isPresent()) {
 			// Opening the durable host can initialize a slot before campaign policy is installed.
-			if (readTeam) coop = com.openggf.game.coop.CoopLaunch.requested(hostedGame.get(), configService);
+			if (readTeam) coop = com.openggf.game.coop.CoopSession.requested(hostedGame.get(), configService);
 			try (var check = mediaCheckPresentation()) {
 				var opened = coop == null
 						? hostedMediaLaunch.open(hostedGame.get(), configService, com.openggf.game.save.SavePaths.root(), check)
@@ -1849,7 +1849,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				return;
 			}
 			rootModule = detectedModule.orElseThrow();
-			if (readTeam) coop = com.openggf.game.coop.CoopLaunch.requested(rootModule.getGameId(), configService);
+			if (readTeam) coop = com.openggf.game.coop.CoopSession.requested(rootModule.getGameId(), configService);
 			dataSource = StockGameDataSources.pinned(rom, rootModule);
 		} catch (IOException e) {
 			showStartupRomError("Failed to load ROM during game initialization: " + e.getMessage());

@@ -54,11 +54,7 @@ public final class CoopRoster {
     private SpriteManager sprites;
     private List<List<AbstractPlayableSprite>> partnersByLeader = List.of();
 
-    public CoopRoster(GameplayLaunchTeam team) {
-        this(team, CoopLaunch.CameraRule.PACE);
-    }
-
-    CoopRoster(GameplayLaunchTeam team, CoopLaunch.CameraRule rule) {
+    public CoopRoster(GameplayLaunchTeam team, CoopSession.CameraRule rule) {
         int size = 1 + team.sidekicks().size();
         if (size < 2 || size > 4) throw new IllegalArgumentException("Co-op needs two to four players");
         var members = new ArrayList<Seat>(size);
@@ -196,6 +192,11 @@ public final class CoopRoster {
         }
     }
 
+    /** A co-op finish counts all banks. Native competition scores each runner separately. */
+    public static int resultsRings(WorldSession world, LevelState level, AbstractPlayableSprite finisher) {
+        return from(world) != null && level != null ? level.getRings() : finisher.getRingCount();
+    }
+
     public int slotOf(Object actor) {
         for (int i = 0; i < members.size(); i++) if (members.get(i) == actor) return i;
         return -1;
@@ -232,10 +233,6 @@ public final class CoopRoster {
     public PlayerInputState input(int slot) { return inputs[slot]; }
 
     /** Commit one complete row, once per actual tick. Never called for assembly or waiting. */
-    public void admit(CoopInputFrame frame) {
-        admit(frame, controls.held());
-    }
-
     void admit(CoopInputFrame frame, CoopInputFrame previous) {
         restoreControls(new Controls(controls.tick() + 1, previous, Objects.requireNonNull(frame)));
     }

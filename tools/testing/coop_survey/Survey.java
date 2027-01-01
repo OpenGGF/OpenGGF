@@ -72,7 +72,7 @@ public final class Survey {
                 new GameplayCaptureSession.Settings(320, hero, solo ? "" : other, "off", null, null, null);
             boolean cd = g.equals("scd");
             var media = Path.of(System.getenv(g));
-            var rule = test.equals("p1") ? CoopLaunch.CameraRule.P1 : CoopLaunch.CameraRule.PACE;
+            var rule = test.equals("p1") ? CoopSession.CameraRule.P1 : CoopSession.CameraRule.PACE;
             var desc = new CoopSession(1, GameId.fromCode(g), new CoopSession.Start(z, a),
                 List.of(new CoopSession.Seat(hero, null), new CoopSession.Seat(other, null)), rule,
                 CoopSession.WorldSettings.STOCK);

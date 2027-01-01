@@ -3,7 +3,7 @@ package com.openggf.game.soniccd.objects.boss.qqz;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
-import com.openggf.game.coop.CoopLaunch;
+import com.openggf.game.coop.CoopSession;
 import com.openggf.game.coop.CoopRoster;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdGameModule;
@@ -30,7 +30,7 @@ class TestCoopBossBelt {
         var sonic = CharacterKey.SONIC;
         var team = new GameplayLaunchTeam(sonic, List.of(sonic, sonic, sonic));
         try (var game = new GameplayCaptureSession(settings)) {
-            game.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            game.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.PACE).decorate(module));
             var stage = CdStagePayload.R53C;
             game.boot(DISC.borrow(), new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(stage),
                     SonicCdZoneRegistry.actIndex(stage), settings);

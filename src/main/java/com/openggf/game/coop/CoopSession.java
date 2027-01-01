@@ -14,13 +14,35 @@ import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.WorldSessionPolicyProvider;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /** Immutable campaign agreement. Seat order survives a departure. No paths, devices or loaded assets. */
 public record CoopSession(int version, GameId game, Start start, List<Seat> seats,
-                          CoopLaunch.CameraRule camera, WorldSettings settings) {
+                          CameraRule camera, WorldSettings settings) {
     public static final int VERSION = 1;
+    public enum CameraRule { PACE, P1 }
+
+    public static boolean enabled(SonicConfigurationService config) {
+        return Boolean.getBoolean("openggf.sharedScreen") && !config.getBoolean(SonicConfiguration.TEST_MODE_ENABLED);
+    }
+
+    public static CoopSession requested(GameId game, SonicConfigurationService config) {
+        String request = System.getProperty("openggf.coop", "").strip();
+        if (request.isEmpty() || !enabled(config)) return null;
+        var seats = Arrays.stream(request.split(",", -1)).map(s -> new Seat(s.strip(), null)).toList();
+        return CoopSession.campaign(game, seats,
+                CameraRule.valueOf(System.getProperty("openggf.coop.camera", "pace").toUpperCase(Locale.ROOT)));
+    }
+
+    public static CoopSession campaign(GameId game, GameplayLaunchTeam team, CameraRule camera) {
+        var seats = Stream.concat(Stream.of(team.main()), team.sidekicks().stream())
+                .map(key -> new Seat(key.persisted(), null)).toList();
+        return campaign(game, seats, camera);
+    }
 
     public record Start(int zone, int act, String contentDigest) {
         public static final Start BEGINNING = new Start(0, 0);
@@ -77,12 +99,12 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
         if (seats.size() < 2 || seats.size() > 4) throw new IllegalArgumentException("Expected two to four seats");
     }
 
-    public static CoopSession campaign(GameId game, List<Seat> seats, CoopLaunch.CameraRule camera) {
+    public static CoopSession campaign(GameId game, List<Seat> seats, CameraRule camera) {
         return campaign(game, Start.BEGINNING, seats, camera);
     }
 
     public static CoopSession campaign(GameId game, Start start, List<Seat> seats,
-                                       CoopLaunch.CameraRule camera) {
+                                       CameraRule camera) {
         return new CoopSession(VERSION, game, start, seats, camera, WorldSettings.STOCK);
     }
 

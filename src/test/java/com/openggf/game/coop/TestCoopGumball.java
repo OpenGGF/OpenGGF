@@ -42,7 +42,7 @@ class TestCoopGumball {
         var sonic = CharacterKey.SONIC;
         var team = new GameplayLaunchTeam(sonic, List.of(sonic, sonic, sonic));
         try (var game = new GameplayCaptureSession(settings)) {
-            game.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.P1)::decorate);
+            game.decorateModule(module -> CoopSession.campaign(module.getGameId(), team, CoopSession.CameraRule.P1).decorate(module));
             game.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 3, 0, settings);
             var level = GameServices.level();
             var players = CoopRoster.from(level.getWorldSession()).members();

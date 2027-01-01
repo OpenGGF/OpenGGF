@@ -1982,9 +1982,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     }
 
     private boolean isBossTransitionTails(AbstractPlayableSprite sidekick) {
-        // A story carry can use its own temporary actor, never a human's body.
-        var coop = com.openggf.sprites.managers.SpriteManagerInternalAccess.coop(spriteManager());
-        if (coop != null && coop.slotOf(sidekick) >= 0) return false;
+        if (com.openggf.sprites.managers.SpriteManagerInternalAccess.isCoopPlayer(spriteManager(), sidekick)) return false;
         String characterName = spriteManager().getSidekickCharacterName(sidekick);
         return "tails".equalsIgnoreCase(characterName)
                 || PlayableArchetype.isTails(sidekick)

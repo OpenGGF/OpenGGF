@@ -30,16 +30,20 @@ import static org.lwjgl.glfw.GLFW.*;
 class WorkshopInGame {
     private final com.openggf.graphics.GraphicsManager graphics = com.openggf.graphics.GraphicsManager.getInstance();
     private boolean previousHeadless;
+    private String previousCoop;
 
     @org.junit.jupiter.api.BeforeEach void enableLiveDrawing() {
         // A previous physics fixture may have disabled GL initialization in this JVM.
         // A live return to the hub needs it to rebuild the game catalogue.
+        previousCoop = System.setProperty("openggf.sharedScreen", "true");
         previousHeadless = graphics.isHeadlessMode();
         graphics.setHeadlessMode(false);
     }
 
     @org.junit.jupiter.api.AfterEach void restoreDrawingMode() {
         graphics.setHeadlessMode(previousHeadless);
+        if (previousCoop == null) System.clearProperty("openggf.sharedScreen");
+        else System.setProperty("openggf.sharedScreen", previousCoop);
     }
 
     @Test void theSameEngineCanLaunchTwoDesignsThenOneThenAnEditThenAnOrdinaryGame(@TempDir Path home)
@@ -172,6 +176,13 @@ class WorkshopInGame {
         withParty(home, game == GameId.S3K, (live, saved) -> {
             WorkshopVisits.join(live, game);
             EditorPartyTrips.visit(live, game, home, saved);
+        });
+    }
+
+    @Test void savedProjectWithWorkshopOff(@TempDir Path home) throws Exception {
+        withParty(home, false, (live, saved) -> {
+            System.clearProperty("openggf.characterWorkshop");
+            EditorPartyTrips.playStockProject(live, home);
         });
     }
 
