@@ -45,6 +45,9 @@ under the matching area heading; see the
 - When you borrow Sonic from **Sonic 3 & Knuckles**, his shield now stays
   visible after you rewind. Thanks to SuperSpongy for spotting this!
 
+- Rewind in **Sonic CD** and the background colours now cycle in time
+  with the action again, including in Palmtree Panic.
+
 ## Mods
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.
