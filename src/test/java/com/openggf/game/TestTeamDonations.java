@@ -789,6 +789,72 @@ class TestTeamDonations {
         }
     }
 
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void borrowedTailsUsesAngelIslandsWaterColoursEvenWhenTheSlotsDiffer() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic", "tails"), "s3k,s2");
+        fixture.stepIdleFrames(60);
+        var tails = fixture.gameplayMode().getHeroesMode().team().getLast();
+        var context = tails.getSpriteRenderer().getRenderContext();
+        var host = GameServices.level().getCurrentLevel().getPalette(0);
+        var water = GameServices.water().getUnderwaterPalette(Sonic3kZoneIds.ZONE_AIZ, 0);
+        var graphics = new GraphicsManager();
+        graphics.initHeadless();
+        var upload = RecordingUnderwaterPaletteUploadOps.install(graphics);
+        graphics.cacheUnderwaterPaletteTexture(water, host);
+
+        // Sonic 2 stores Tails' two oranges at 14-15. Angel Island stores them at 8-9.
+        assertArrayEquals(java.util.Arrays.copyOfRange(upload.paletteLine(0), 8 * 4, 10 * 4),
+                java.util.Arrays.copyOfRange(upload.paletteLine(context.getEffectivePaletteLine(0)), 14 * 4, 16 * 4));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void aquaticRuinKeepsKnucklesRedsAndTailsOrangesWithBorrowedKnucklesLeading() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("knuckles", "tails"), "s3k,s3k",
+                Sonic2ZoneConstants.ZONE_ARZ, 0);
+        var team = fixture.gameplayMode().getHeroesMode().team();
+        var knuckles = team.getFirst().getSpriteRenderer().getRenderContext().getUnderwaterPalette(0);
+        var tails = team.getLast().getSpriteRenderer().getRenderContext().getUnderwaterPalette(0);
+        var stage = GameServices.water().getUnderwaterPalette(Sonic2ZoneConstants.ROM_ZONE_ARZ, 0)[0];
+        assertTrue(Byte.toUnsignedInt(knuckles.red(2)) > Byte.toUnsignedInt(knuckles.blue(2)));
+        assertEquals(stage.red(14), tails.red(8));
+        assertEquals(stage.green(14), tails.green(8));
+        assertEquals(stage.blue(14), tails.blue(8));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void superSonicsCycleLeavesBorrowedTailsWaterColoursAlone() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic", "tails"), "s2,s3k",
+                Sonic2ZoneConstants.ZONE_ARZ, 0);
+        var tails = fixture.gameplayMode().getHeroesMode().team().getLast().getSpriteRenderer().getRenderContext();
+        var host = GameServices.level().getCurrentLevel().getPalette(0);
+        var normal = host.deepCopy();
+        var white = tails.getUnderwaterPalette(0).red(1);
+        fixture.sprite().setRingCount(100);
+        fixture.sprite().getSuperStateController().debugActivate();
+        fixture.stepIdleFrames(50);
+        assertFalse(normal.dataEquals(host));
+        assertEquals(white, tails.getUnderwaterPalette(0).red(1));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void chemicalPlantReplacesLabyrinthColoursAndKeepsTheFourBlueSteps() {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s1",
+                Sonic2ZoneConstants.ZONE_CPZ, 1);
+        var stage = GameServices.water().getUnderwaterPalette(Sonic2ZoneConstants.ROM_ZONE_CPZ, 1)[0];
+        var context = fixture.sprite().getSpriteRenderer().getRenderContext();
+        var row = assertInstanceOf(Palette.class, context.getUnderwaterPalette(0));
+        assertNotSame(stage, row);
+        for (int i = 2; i <= 5; i++) {
+            assertEquals(PaletteWriteSupport.segaWordFromColor(stage.getColor(i)),
+                    PaletteWriteSupport.segaWordFromColor(row.getColor(i)));
+        }
+        assertEquals(stage.green(13), row.green(14), "dark shoe, not Tails' fur");
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {Sonic3kZoneIds.ZONE_CNZ, Sonic3kZoneIds.ZONE_ICZ})
     void nativeKnucklesFollowsTheHostsWaterDecisionAcrossLoads(int zone) throws Exception {

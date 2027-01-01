@@ -8,6 +8,14 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Borrowed characters now take the level’s underwater colours when they
+  don’t bring their own. The colours stay consistent when Knuckles leads
+  or Sonic turns Super. In **Chemical Plant**, even Sonic from **Sonic 1**
+  or **Sonic CD** takes on the pink tint. Thanks to Jayden for reporting both bugs!
+  Knuckles also gets the same underwater colours as a partner on ordinary
+  and custom teams. His borrowed lives icon in **Sonic 2** no longer
+  uses Sonic’s blues in Aquatic Ruin.
+
 - **Sonic 1** plays its ending music again. If you finish with fewer than six
   Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
   hands. Thanks to Jayden for reporting both bugs!
