@@ -18,7 +18,8 @@ your own copies of the games. To get going:
 
 | Device | Needs |
 |---|---|
-| Windows or Linux PC | 64-bit Intel or AMD processor, and a graphics driver with OpenGL 3.3 or later |
+| Windows PC | 64-bit Intel or AMD processor and OpenGL 3.3 or later |
+| Linux PC | Intel or AMD x64 and OpenGL 3.3 or later. From 0.9, ARM64 and OpenGL ES 3.0 via EGL also work on Linux desktops |
 | Mac | OpenGL 4.1. Intel Macs also need Java 25 |
 | Android | Android 10 or later, with OpenGL ES 3.0 |
 
@@ -42,6 +43,10 @@ On 64-bit ARM Linux (`uname -m` prints `aarch64`), look for
 `OpenGGF-linux-arm64.zip` on the 0.9 release. Run `unzip OpenGGF-linux-arm64.zip`,
 then `cd OpenGGF` and `./OpenGGF`. If the ZIP is missing, use the
 [universal JAR](#universal-jar) with an ARM64 Java 25 runtime.
+
+The desktop game needs X11 or Wayland. On handheld firmware with only a
+framebuffer or DRM/KMS, you’ll need a display server or compositor with
+EGL support first. The RG40XX H hasn’t been tested.
 
 On Intel or AMD, download `OpenGGF-linux.tar.gz` and run
 

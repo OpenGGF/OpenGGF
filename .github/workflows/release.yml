@@ -600,7 +600,9 @@ jobs:
           sudo apt-get install -y xvfb xauth libgl1-mesa-dri libgles2 libegl1
           unzip -q target/OpenGGF-linux-arm64.zip -d "$RUNNER_TEMP/arm-smoke"
           cd "$RUNNER_TEMP/arm-smoke/OpenGGF"
-          xvfb-run -a ./OpenGGF --check-graphics
+          xvfb-run -a ./OpenGGF --check-graphics desktop
+          xvfb-run -a ./OpenGGF -Dopenggf.desktop.gl=es --check-graphics es
+          MESA_GL_VERSION_OVERRIDE=3.1 xvfb-run -a ./OpenGGF --check-graphics es
 
       - name: Upload artifacts
         id: native-upload
@@ -782,6 +784,10 @@ jobs:
           for classifier, (prefix, suffix) in required_native_payloads.items():
               if not any(name.startswith(prefix) and name.endswith(suffix) for name in names):
                   fail(f"{jar} is missing LWJGL {classifier} payload entries under {prefix} ending in {suffix}")
+
+              if classifier.startswith("natives-linux") and not any(
+                      name.startswith(prefix) and name.endswith("/liblwjgl_opengles.so") for name in names):
+                  fail(f"{jar} is missing the Linux ES binding for {classifier}")
 
           # Bundled first-party mods: the engine's pinned manifest must list exactly the
           # embedded jars, each matching its recorded size and SHA-256.

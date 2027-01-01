@@ -5,6 +5,8 @@ import com.openggf.platform.HostWindow;
 import org.lwjgl.glfw.GLFWDropCallback;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
+import org.lwjgl.system.NativeResource;
+import org.lwjgl.system.Platform;
 
 import java.util.ArrayList;
 import java.util.function.Supplier;
@@ -14,6 +16,7 @@ import static org.lwjgl.glfw.GLFW.*;
 
 final class GlfwHostWindow implements HostWindow {
     private long handle;
+    private NativeResource esBinding;
     private boolean initialized;
     private DisplayWindowController display;
     private GlfwDisplay monitor;
@@ -41,11 +44,12 @@ final class GlfwHostWindow implements HostWindow {
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
         glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
         WindowIconLoader.applyWindowClassHints();
-        handle = DesktopGlProfile.createCoreWindow(width, height, title);
+        handle = DesktopGlProfile.createGameWindow(width, height, title);
         if (handle == 0) {
             DesktopGlProfile minimum = DesktopGlProfile.MINIMUM;
             throw new IllegalStateException("Failed to create the game window. OpenGGF requires OpenGL "
-                    + minimum.major() + "." + minimum.minor() + " core or later.");
+                    + minimum.major() + "." + minimum.minor() + " core or later"
+                    + (Platform.get() == Platform.LINUX ? " or OpenGL ES 3.0 via EGL." : "."));
         }
         WindowIconLoader.apply(handle);
         glfwSetDropCallback(handle, (window, count, names) -> {
@@ -84,7 +88,11 @@ final class GlfwHostWindow implements HostWindow {
 
     @Override public void show() {
         glfwShowWindow(handle);
-        GL.createCapabilities();
+        if (glfwGetWindowAttrib(handle, GLFW_CLIENT_API) == GLFW_OPENGL_ES_API) {
+            if (esBinding == null) esBinding = LwjglGlesDriver.bindCurrent();
+        } else {
+            GL.createCapabilities();
+        }
     }
 
     @Override public boolean visibleOnDisplay() {
@@ -163,6 +171,10 @@ final class GlfwHostWindow implements HostWindow {
     }
 
     @Override public void close() {
+        if (esBinding != null) {
+            esBinding.free();
+            esBinding = null;
+        }
         if (handle != 0) {
             // The experimental preedit callback is outside GLFW's standard callback list.
             if (org.lwjgl.glfw.GLFW.Functions.SetPreeditCallback != 0) {

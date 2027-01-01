@@ -72,8 +72,8 @@ public final class NativeEngine {
                     java.util.Arrays.copyOfRange(args, 1, args.length));
             return;
         }
-        if (args.length == 1 && args[0].equals("--check-graphics")) {
-            checkGraphics();
+        if (args.length == 2 && args[0].equals("--check-graphics")) {
+            checkGraphics(args[1]);
             return;
         }
         if (args.length == 2 && args[0].equals("--check-engine")) {
@@ -92,7 +92,7 @@ public final class NativeEngine {
             return;
         }
         if (args.length != 0) throw new IllegalArgumentException(
-                "Expected: [--audit | --check-graphics | --check-mods [owner-id] | --check-engine owner-id | --check-gameplay ..."
+                "Expected: [--audit | --check-graphics desktop|es | --check-mods [owner-id] | --check-engine owner-id | --check-gameplay ..."
                         + " | --check-rewind game media [input.bk2] | --benchmark-gameplay ..."
                         + " | --check-marketplace [--site https-url] [mod-id]"
                         + " | --check-online-mods | --check-catalogue directory-or-https-url public-key.der"
@@ -101,7 +101,7 @@ public final class NativeEngine {
     }
 
     /** Open the game's window from the extracted package. No media, sound or online services. */
-    private static void checkGraphics() {
+    private static void checkGraphics(String expected) {
         try (var window = new com.openggf.desktop.DesktopHost().openWindow("OpenGGF", 640, 480,
                 new com.openggf.platform.HostWindow.Events() {})) {
             window.show();
@@ -109,6 +109,8 @@ public final class NativeEngine {
             System.out.println("Graphics: " + gl.glGetString(GL_VERSION) + " / " + gl.glGetString(GL_RENDERER));
             gl.glClearColor(1, 0, 1, 1);
             gl.glClear(GL_COLOR_BUFFER_BIT);
+            if (!expected.equals(gl.isEmbedded() ? "es" : "desktop"))
+                throw new IllegalStateException("Expected graphics API " + expected);
             var pixel = java.nio.ByteBuffer.allocateDirect(4);
             gl.glReadPixels(0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
             if (gl.glGetError() != 0 || pixel.get(0) != -1 || pixel.get(1) != 0 || pixel.get(2) != -1)

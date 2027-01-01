@@ -8,6 +8,7 @@ and are part of this branch too. Add entries under the matching area heading; se
 ## Playing
 
 - **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.
+  Linux now tries OpenGL ES 3.0 if it can’t open an OpenGL 3.3 core window.
   Thanks to MILES for asking about the Anbernic RG40XX H. We haven’t tested
   the handheld itself yet.
 

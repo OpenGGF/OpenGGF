@@ -48,7 +48,11 @@ On macOS, add `-XstartOnFirstThread` before `-jar`.
 on Windows and Linux, and 4.1 core on macOS. The 0.7 release requires 4.1 on
 all platforms. Check which driver is active, especially on remote or virtual
 displays. On Windows, check for the GPU manufacturer's driver. On Linux,
-check your Mesa or proprietary driver installation.
+check your Mesa or proprietary driver installation. From 0.9 the Linux game
+tries OpenGL ES 3.0 through EGL if no supported core context is available.
+To request ES directly, run `./OpenGGF -Dopenggf.desktop.gl=es` or
+`java -Dopenggf.desktop.gl=es -jar OpenGGF-universal.jar`. Look for
+`shader target #version 300 es` in the log.
 
 Once a development build opens a window, the startup log lists the OpenGL
 version, renderer and shader target. On a 4.0 driver, look for
