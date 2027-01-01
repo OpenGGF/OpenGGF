@@ -113,6 +113,10 @@ and are part of this branch too. Add entries under the matching area heading; se
 - Mod API `0.9.0` is the candidate for this branch. Mods built for the published `0.8.0`
   still load.
 
+- Starting a data pack in a chosen act with `ggfmod run --zone … --act …` no longer
+  stays on the title card in Sonic 3 & Knuckles. In Sonic 1, Sonic 2 and Sonic CD
+  the first lost life no longer stops the game, and rewind works.
+
 ## Maintenance and release preparation
 
 - Brought `next` up to 0.8.20261229.1 and the fixes on `develop` after it. The entries
