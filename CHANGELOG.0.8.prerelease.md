@@ -8,6 +8,9 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- The SEGA logo in **Sonic 3 & Knuckles** no longer flashes before it fades in,
+  and its white background now darkens smoothly. Thanks to Raiscan for
+  reporting this!
 - In widescreen, the ripples on the water now reach both edges of the
   screen in **Labyrinth**, **Scrap Brain 3**, **Chemical Plant 2**,
   **Aquatic Ruin**, **Hydrocity** and **Tidal Tempest**. Thanks to Raiscan
