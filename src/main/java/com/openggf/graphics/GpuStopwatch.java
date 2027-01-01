@@ -29,9 +29,11 @@ public final class GpuStopwatch {
         awaitIdle();
         long begun = nanoseconds.getAsLong();
         drawing.run();
-        long told = nanoseconds.getAsLong();
-        for (int i = 1; i < times; i++) drawing.run();
-        long last = nanoseconds.getAsLong();
+        long told = nanoseconds.getAsLong(), last = told;
+        if (times > 1) {
+            for (int i = 1; i < times; i++) drawing.run();
+            last = nanoseconds.getAsLong();
+        }
         awaitIdle();
         long done = nanoseconds.getAsLong();
         // The chip began somewhere between the first command of the first picture and the last.
