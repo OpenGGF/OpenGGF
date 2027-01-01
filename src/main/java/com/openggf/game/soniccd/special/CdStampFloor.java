@@ -34,8 +34,8 @@ public final class CdStampFloor {
     static final int MAP_STAMPS = 128;
     private static final int STAMP_SPACE_BYTES = 0x1C000;
     private static final int STAMP_BYTES = 0x80;
-    private static final int STAMP_EDGE = 32;
-    private static final int MAP_PIXELS = MAP_STAMPS * STAMP_EDGE;
+    static final int STAMP_EDGE = 32;
+    static final int MAP_PIXELS = MAP_STAMPS * STAMP_EDGE;
     private static final int POSITION_MASK = 0xFFFFFF;
     /** Stamp numbers from here read cleared, never-written Word RAM above the map (see above). */
     private static final int FIRST_UNWRITTEN_STAMP = 0x500;
@@ -138,12 +138,21 @@ public final class CdStampFloor {
     private int colourAt(int px, int py) {
         if (px >= MAP_PIXELS || py >= MAP_PIXELS) return 0;
         int entry = map[(px >>> 5) + (py >>> 5) * MAP_STAMPS] & 0xFFFF;
+        return stampColour(stampSpace, entry, px, py);
+    }
+
+    static int stampColour(byte[] stampSpace, int entry, int px, int py) {
         int number = CdStampGeometry.stampNumber(entry, STAMP_EDGE);
         if (number == 0 || number >= FIRST_UNWRITTEN_STAMP) return 0;
         int nibble = (number << 8) + CdStampGeometry.artNibble(STAMP_EDGE, entry >>> 13, px & (STAMP_EDGE - 1),
                 py & (STAMP_EDGE - 1));
         int pair = stampSpace[nibble >>> 1] & 0xFF;
         return (nibble & 1) == 0 ? pair >>> 4 : pair & 0x0F;
+    }
+
+    /** Read-only art and a private copy of the changing cells. No display can edit the live map. */
+    CdLookMap pictures() {
+        return new CdLookMap(stampSpace, stampTypes, map, hazardAnim, fanAnim);
     }
 
     int hazardAnimDelay() { return hazardAnimDelay; }

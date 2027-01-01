@@ -27927,6 +27927,22 @@
       "reviewed": false
     }
   },
+  "settings.key.scd_special_stage_display.label": "Sonic CD スペシャルステージの表示",
+  "@settings.key.scd_special_stage_display.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fee7e029007a7dcab14403d180cfaeee6f9c716fa8cedebe9d4fd432c83967d6",
+      "reviewed": false
+    }
+  },
+  "settings.key.scd_special_stage_display.help": "「オリジナル」はゲーム本来の画像を使います。3D では地面が滑らかに回転します。L は元のドットサイズ、M はその半分、H は画面の最大解像度で表示します。現在「モダン」の見た目は H と同じです。",
+  "@settings.key.scd_special_stage_display.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "スペシャルステージ表示のショートカット",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

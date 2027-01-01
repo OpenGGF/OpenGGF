@@ -27927,6 +27927,22 @@
       "reviewed": false
     }
   },
+  "settings.key.scd_special_stage_display.label": "Sonic CD اسپیشل اسٹیج ڈسپلے",
+  "@settings.key.scd_special_stage_display.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fee7e029007a7dcab14403d180cfaeee6f9c716fa8cedebe9d4fd432c83967d6",
+      "reviewed": false
+    }
+  },
+  "settings.key.scd_special_stage_display.help": "’اصل‘ گیم کی اپنی تصویریں استعمال کرتا ہے۔ 3D میں زمین روانی سے گھومتی ہے۔ L پکسل کا اصل سائز برقرار رکھتا ہے، M اسے آدھا کر دیتا ہے اور H اسکرین کی پوری ریزولیوشن استعمال کرتا ہے۔ فی الحال ’جدید‘ بھی H جیسا دکھتا ہے۔",
+  "@settings.key.scd_special_stage_display.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "اسپیشل اسٹیج ڈسپلے شارٹ کٹ",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

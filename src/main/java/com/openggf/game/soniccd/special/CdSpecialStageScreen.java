@@ -244,6 +244,36 @@ public final class CdSpecialStageScreen {
         }
     }
 
+    /** The disc sets the priority of a whole band at once. In stages 3, 4
+     * and 7 that puts the nearer part of plane B in front of plane A. */
+    boolean bInFront(int tileRow) {
+        return (planeB[tileRow * 64] & 0x8000) != 0;
+    }
+
+    /**
+     * Read the completed turn for a smooth picture, nearer plane first. On the second wait all three
+     * sections of a line-scroll have been written, before the mixed copy reaches
+     * the screen. A row-scroll has instead taken two of its three identical steps.
+     * GetScrollSpeed and CopyHScroll (scddisasm/src/Special Stage/Main.asm:1510-1693).
+     */
+    float[] sceneryScroll(float[] start) {
+        float[] out = new float[256];
+        for (int i = 0; i < out.length; i++) {
+            int dest = bInFront(i >> 4) ? i ^ 1 : i;
+            if (lineScroll) {
+                // ApplyBGScroll_SS5 stores the whole A offset in both words.
+                out[dest] = (short) bgHScroll[i] + ((i & 1) == 0 ? 0 : bgHScrollFrac[i] / 65536f);
+            } else {
+                int y = i >> 1;
+                float at = (short) ((i & 1) == 0 ? scrollA[y] : scrollB[y]);
+                // Only SS7's front bands take half-dot steps.
+                if (stage == 6 && (i & 1) == 0 && y >= 24) at += (scrollOffset[y < 112 ? 2 : 4] & 65535) / 65536f;
+                out[dest] = start == null ? at : at + (float) Math.IEEEremainder(at - start[dest], 512) * .5f;
+            }
+        }
+        return out;
+    }
+
     /** Special stage 8's Eggman backdrop is one screen wide and never scrolls ({@code CopyHScroll_SS8}: rts). */
     boolean fixedScenery() { return stage == 7; }
 

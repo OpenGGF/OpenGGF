@@ -65,6 +65,12 @@ final class CdSpecialSprites {
     private final List<List<Sprite>> zBuffer = new ArrayList<>();
     // Present only while producing an update for a wide screen. It never takes a native slot.
     private Sides sides;
+    // A smooth display also sees complete mappings behind the clipping edges.
+    private CdLookPictures pictures;
+
+    void observe(CdLookPictures pictures) {
+        this.pictures = pictures;
+    }
 
     static final class Sides {
         private final List<CdProgramScreenRenderer.Sprite> pieces = new ArrayList<>();
@@ -102,6 +108,7 @@ final class CdSpecialSprites {
     /** The old shadow flag can hide a UFO at the sides or show one that has passed behind us. */
     void projected(Sprite s, int depth, boolean delayed) {
         if (sides != null) sides.inFront.put(s, depth > 0 && !delayed);
+        if (pictures != null && delayed) pictures.delay(s);
     }
 
     CdSpecialSprites(byte[] program) {
@@ -133,18 +140,24 @@ final class CdSpecialSprites {
         CdSpecialAnimationScripts.Script script = s.scripts.script(s.anim.anim);
         if ((s.flags & NO_ANIMATE) == 0) s.anim.step(script);
         boolean visible = (s.flags & NO_DRAW) == 0;
+        if (pictures != null) pictures.drawn(s, script.frames()[s.anim.frame], visible);
         if (!visible && (sides == null || !sides.inFront.getOrDefault(s, false))) return;
-        pieces(s, script, s.x, visible, sides);
+        pieces(s, script.frames()[s.anim.frame], s.x, visible, sides, null);
     }
 
     /** Read an existing mapping without stepping its animation or touching the object's flag. */
     void title(Sides output, Sprite text, int x) {
-        pieces(text, text.scripts.script(text.anim.anim), x + 128, false, output);
+        pieces(text, text.scripts.script(text.anim.anim).frames()[text.anim.frame], x + 128, false, output, null);
     }
 
-    private void pieces(Sprite s, CdSpecialAnimationScripts.Script script, int origin,
-                        boolean visible, Sides output) {
-        int pointer = script.frames()[s.anim.frame];
+    List<CdProgramScreenRenderer.Sprite> mapping(Sprite sprite, int pointer) {
+        List<CdProgramScreenRenderer.Sprite> result = new ArrayList<>();
+        pieces(sprite, pointer, 0, false, null, result);
+        return result;
+    }
+
+    private void pieces(Sprite s, int pointer, int origin, boolean visible, Sides output,
+                        List<CdProgramScreenRenderer.Sprite> mapping) {
         int flip = (pointer >>> 24) & 0xFF;
         int at = (pointer & 0xFFFFFF) - ORIGIN;
         int count = program[at];
@@ -152,7 +165,7 @@ final class CdSpecialSprites {
         if (visible) s.spriteFlag = program[at + 1] & 0xFF;
         at += 5;
         for (int i = 0; i <= count; i++, at += 5) {
-            if (entries.size() >= 0x50 && output == null) return;
+            if (entries.size() >= 0x50 && output == null && mapping == null) return;
             int yOff = program[at];
             int size = program[at + 1] & 0xFF;
             int tile = ((((program[at + 2] & 0xFF) << 8) | (program[at + 3] & 0xFF)) + s.tile) & 0xFFFF;
@@ -176,6 +189,10 @@ final class CdSpecialSprites {
                     x = -xOff - (((size << 1) & 0x18) + 8);
                 }
                 default -> { y = yOff; x = xOff; }
+            }
+            if (mapping != null) {
+                mapping.add(new CdProgramScreenRenderer.Sprite(x, y, size, tile));
+                continue;
             }
             y = (short) (y + s.y);
             if (y <= -32 + 128 || y >= 256 + 128) continue;

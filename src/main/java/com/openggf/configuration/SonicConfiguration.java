@@ -814,6 +814,8 @@ public enum SonicConfiguration {
 	/** Key that changes how the special stage on the screen is drawn. */
 	@EngineOnly SPECIAL_STAGE_DISPLAY_TOGGLE_KEY,
 	/** How the ball is drawn in the special stages and the Blue Spheres game. */
-	@EngineOnly S3K_SPECIAL_STAGE_DISPLAY;
+	@EngineOnly S3K_SPECIAL_STAGE_DISPLAY,
+	/** How Sonic CD's UFO stage is drawn. */
+	@EngineOnly SCD_SPECIAL_STAGE_DISPLAY;
 
 }

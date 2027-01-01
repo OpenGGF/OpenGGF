@@ -323,6 +323,15 @@ public final class CdSpecialStageUfos {
         return true;
     }
 
+    /** The time UFO follows the regular slots in a display's flight list. */
+    int slotOf(CdSpecialSprites.Sprite sprite) {
+        for (int i = 0; i < ufos.size(); i++) {
+            Ufo u = ufos.get(i);
+            if (u.sprite == sprite || u.shadow == sprite) return i;
+        }
+        return ufos.size();
+    }
+
     public List<Ufo> ufos() { return List.copyOf(ufos); }
     public Ufo timeUfo() { return timeUfo; }
 

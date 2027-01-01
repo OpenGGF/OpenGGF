@@ -200,6 +200,14 @@
   "@settings.key.s3k_special_stage_display.help": {
     "description": "Settings help for S3K_SPECIAL_STAGE_DISPLAY, which draws the chequered ball in Blue Spheres. Original, L, M, H and Modern correspond to settings.value.ORIGINAL, 3D_LOW, 3D_MEDIUM, 3D_HIGH and MODERN."
   },
+  "settings.key.scd_special_stage_display.label": "Sonic CD Special Stage display",
+  "@settings.key.scd_special_stage_display.label": {
+    "description": "Settings label for stable configuration key SCD_SPECIAL_STAGE_DISPLAY (display.scdSpecialStage)."
+  },
+  "settings.key.scd_special_stage_display.help": "Original uses the game's own pictures. In 3D the floor turns smoothly. L keeps the original pixels, M makes them half as big and H uses the full screen resolution. Modern currently looks like H.",
+  "@settings.key.scd_special_stage_display.help": {
+    "description": "Settings help for SCD_SPECIAL_STAGE_DISPLAY in the UFO stage. Original, L, M, H and Modern correspond to settings.value.ORIGINAL, 3D_LOW, 3D_MEDIUM, 3D_HIGH and MODERN."
+  },
   "settings.key.special_stage_display_toggle_key.label": "Special stage display shortcut",
   "@settings.key.special_stage_display_toggle_key.label": {
     "description": "Settings label for stable configuration key SPECIAL_STAGE_DISPLAY_TOGGLE_KEY (display.specialStageToggleKey)."

@@ -1,0 +1,143 @@
+package com.openggf.game.soniccd.special;
+
+import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookTarget;
+import com.openggf.tools.PresentationOffscreenTestContext;
+import com.openggf.tools.StageLookCheck;
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.List;
+
+import static com.openggf.game.soniccd.special.CdLookFrame.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Exercises the actual look and its clock without disc art, a disc image or a window. */
+class TestCdLook {
+    @Test
+    void evenMotionWithBurstsOfUpdatesAndLatePictures() {
+        double[] drawLate = {0, .0031, .0004, .0018, .0034};
+        double[] updateLate = {0, 0, .008, 0, .004, 0, 0, 0, .020, 0, .004, 0, 0};
+        for (int hz : new int[]{60, 120, 144}) {
+            var motion = new CdLookMotion();
+            int row = 0;
+            double step = 20.0 / hz;
+            CdLookFrame last = null;
+            for (int n = 0; n < 10 * hz; n++) {
+                double now = n / (double) hz + drawLate[n % drawLate.length];
+                while (row / 60.0 + updateLate[row % updateLate.length] <= now) {
+                    wait(motion, row++, now);
+                }
+                var f = motion.show(now, List.of());
+                if (n > 2 * hz) {
+                    String label = hz + " Hz, picture " + n;
+                    assertEquals(step, f.eye.x() - last.eye.x(), step * .05, label);
+                    assertEquals(6 * step, Math.IEEEremainder(f.eye.yaw() - last.eye.yaw(), 512), step * .3, label);
+                    assertEquals(8 * step, Math.IEEEremainder(f.scroll[0] - last.scroll[0], 512), step * .41, label);
+                    assertEquals(n * step, f.eye.x(), .2, label);
+                }
+                last = f;
+            }
+        }
+    }
+
+    @Test
+    void followsTheSpriteCopyOnEveryBeatAndHoldsOnPause() {
+        for (int hz : new int[]{60, 144}) {
+            var motion = new CdLookMotion();
+            int row = 0;
+            for (int n = 0; n < hz * 2; n++) {
+                while (row * hz <= n * 60) {
+                    wait(motion, row, row / 60.0);
+                    row++;
+                }
+                var f = motion.show(n / (double) hz, List.of());
+                assertEquals(n * 20.0 / hz, f.eye.x(), 1e-5);
+                assertEquals(n * 20 / hz, f.tick.update());
+            }
+            motion.paused(true);
+            assertEquals(motion.show(2, List.of()).eye, motion.show(8, List.of()).eye);
+            wait(motion, row, 9);
+            assertEquals(row / 3.0, motion.show(9, List.of()).eye.x());
+            wait(motion, 3, 10);
+            assertEquals(1, motion.show(10, List.of()).eye.x());
+        }
+    }
+
+    // The first row in this test is a CopySprites wait.
+    private static void wait(CdLookMotion motion, int row, double time) {
+        motion.accept(row, pose(row / 3), pose(row / 3 + 1), row % 3, time);
+    }
+
+    private static Tick pose(int n) {
+        return new Tick(n, new Eye(n, 0, 352, n * 6 % 512, 352), 1, 0, 100, 6,
+                null, List.of(), List.of(), new float[]{n * 8 % 512, -n * 4 % 512});
+    }
+
+    @Test
+    void fliesOutPastTheEdgeBeforeGoingBehindTheEye() {
+        Tick a = passing(1, 54, -105, 174), b = passing(2, 84, 244, 103);
+        Actor first = CdLookMotion.between(a, b, 0, List.of()).actors.getFirst();
+        assertEquals(-105, first.x(), 1e-6);
+        assertEquals(174, first.y(), 1e-6);
+        var next = CdLookMotion.between(a, b, .15, List.of()).actors.getFirst();
+        assertTrue(next.x() < -200 && next.y() > first.y());
+        assertEquals(49.8, next.scaleX() * first.size().width(), 1e-6);
+        assertEquals(41.05, next.scaleY() * first.size().height(), 1e-6);
+        for (double t : new double[]{.34, .5, .8, 1}) {
+            assertTrue(CdLookMotion.between(a, b, t, List.of()).actors.isEmpty());
+        }
+    }
+
+    private static Tick passing(int tick, int y, int xOnScreen, int yOnScreen) {
+        var actor = new Actor(Kind.UFO, 0, 0, 0, null, xOnScreen, yOnScreen,
+                tick == 1 ? new Size(48, 40) : new Size(60, 47));
+        var ufo = new Flight(0, false, 1, 1, 0, tick, 18, y);
+        return new Tick(tick, new Eye(0, 0, 352, 0, 352), 1, 0, 100, 1, null,
+                List.of(ufo), List.of(actor), new float[256]);
+    }
+
+    @Test
+    void filtersAcrossStampsAndKeepsTheCountersSharp() throws Exception {
+        int width = 800, height = 448;
+        var sky = new LookImage(0, 512, 352, 0, 0, new byte[512 * 352]);
+        var badge = new LookImage(1, 8, 8, 0, 0, new byte[64]);
+        Arrays.fill(badge.pixels, (byte) 33);
+        var map = striped();
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(width, height,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
+             var check = new StageLookCheck<>("CD", () -> new CdPlainLook(map, false), sky, false)) {
+            for (int lines : new int[]{224, 448, 0, -1}) {
+                var target = new LookTarget(0, 0, 0, width, height, 400, Math.max(lines, 0), 1, lines < 0 ? 224 : height);
+                for (int step = 0; step < 3; step++) {
+                    var view = new Eye(2048.5 + step * .3, 2048.5, 352, step * 3, 352);
+                    var tick = new Tick(step, view, 1, 0, 100, 6, map.at(0, step), List.of(), List.of(), new float[256]);
+                    var f = CdLookMotion.between(tick, tick, 0,
+                            List.of(new Actor(Kind.HUD, 0, 0, 0, badge, -70, 10, Size.UNIT)));
+                    f.palette[17 * 3] = 1;
+                    f.palette[18 * 3 + (step == 2 ? 1 : 2)] = 1;
+                    f.palette[33 * 3 + 1] = 1;
+                    byte[] pixels = check.draw(lines + " lines, " + step, f, target, true);
+                    // A one-dot stripe must average to half brightness on the far floor.
+                    for (int x = 300; x <= 500; x += 5) {
+                        int at = 4 * ((height - 1 - 2 * 139) * width + x);
+                        assertEquals(128, pixels[at] & 255, 2, "sparkle at " + x);
+                        assertEquals(128, pixels[at + (step == 2 ? 1 : 2)] & 255, 2);
+                    }
+                    for (int x = 0; x < 24; x++) {
+                        int at = 4 * ((height - 1 - 22) * width + x);
+                        assertEquals(x >= 4 && x < 20 ? 255 : 0, pixels[at + 1] & 255, "counter at " + x);
+                    }
+                }
+            }
+        }
+    }
+
+    private static CdLookMap striped() {
+        var art = new byte[CdStampFloor.stampSpaceBytes()];
+        Arrays.fill(art, 512, 1024, (byte) 0x12);
+        var map = new short[128 * 128];
+        Arrays.fill(map, (short) 4);
+        return new CdLookMap(art, new byte[512], map, new int[0][], new int[][]{{2 * (64 * 128 + 64), 4, 0, 0x2004}});
+    }
+}

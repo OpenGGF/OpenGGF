@@ -27925,6 +27925,22 @@
       "reviewed": false
     }
   },
+  "settings.key.scd_special_stage_display.label": "Sonic CD 特殊关卡画面",
+  "@settings.key.scd_special_stage_display.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fee7e029007a7dcab14403d180cfaeee6f9c716fa8cedebe9d4fd432c83967d6",
+      "reviewed": false
+    }
+  },
+  "settings.key.scd_special_stage_display.help": "“原版”使用游戏自带的画面。在 3D 模式下，地面会平滑旋转。L 保持原版的像素大小，M 将像素边长减半，H 使用屏幕的完整分辨率。目前“现代”的画面与 H 相同。",
+  "@settings.key.scd_special_stage_display.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "特殊关卡画面快捷键",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

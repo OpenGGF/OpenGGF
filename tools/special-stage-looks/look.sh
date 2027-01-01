@@ -10,13 +10,13 @@
 #   look.sh film OPTIONS                   film a stage; SpecialStageLookCaptureTool lists the options
 #   look.sh cameras                        after a change to the pipe: the table that joins the wide original's sides on
 #
-# DISPLAY is a value of display.s2SpecialStage or display.s3kSpecialStage. For Blue Spheres use:
+# DISPLAY is a value of display.s2SpecialStage, display.s3kSpecialStage or display.scdSpecialStage. For Blue Spheres use:
 #   look.sh film --recording src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/ss \
 #     --rows 160-540 --size 800x448 --out target/look-spheres
 # That compares the original's 320 columns with the wide picture from the same run.
 # Add --display 3D_HIGH to compare the wide original with the smooth ball.
 # For Sonic CD, give --recording a special stage directory, or use --scd-stage 1 to 8:
-#   look.sh film --scd-stage 6 --rows 240-719 --size 1056x448 --out target/look-cd
+#   look.sh film --scd-stage 6 --rows 1440-1799 --size 1056x448 --display 3D_HIGH --fps 144 --out target/look-cd
 OUT=${LOOK_CLASSES:-target/look-classes}; CP=target/look-cp.txt; TRACES=src/test/resources/traces/s2
 RUN=$TRACES/runs/s2-sonic-tails-complete-emeralds; STAGE1=$TRACES/special_stage
 [ -d target/classes/com/openggf ] || { echo "Compile once first: python3 tools/testing/maven_queue.py -Dmse=off compile"; exit 1; }
@@ -28,8 +28,11 @@ CLASSPATH_="$OUT:src/main/resources:target/classes:$(cat $CP)"
 # A check uses one reservation. The probes run one after another, so the
 # measurements never include another display check competing for the GPU.
 if [ "$1" = check ]; then
-  resources=(--cores 4 --mem 640M --vram 384M --est 2m)
-  if [ "$2" = scd ]; then resources=(--cores 3 --mem 576M --vram 128M --est 45s); fi
+  case "${2:-s2}" in
+    scd) resources=(--cores 3 --mem 640M --vram 192M --est 2m) ;;
+    s3k) resources=(--cores 3 --mem 704M --vram 384M --est 1m) ;;
+    *)   resources=(--cores 4 --mem 768M --vram 576M --est 1m) ;;
+  esac
   exec agent-run "${resources[@]}" --label "Check special stage displays" -- \
     bash "$0" check-in-reservation "${2:-s2}"
 fi
@@ -104,27 +107,27 @@ case "$1" in
   check-in-reservation)
     set -o pipefail
     rows=2200-3100
+    timingSize=2560x1440
+    displays=(ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH MODERN)
     summary=12
     second=(--size 640x360 --swap 45)
-    comparison="with the displays taking turns every 45 rows"
     case "$2" in
       s2)
         work=target/look-check; recording=$STAGE1
         checker=com.openggf.tools.HalfpipeLookCheck
-        displays=(ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH MODERN) ;;
+        ;;
       s3k)
         work=target/look-check-s3k; recording=src/test/resources/traces/s3k/runs/s3k-sonic-tails-complete-emeralds/ss_13
         CLASSPATH_="$CLASSPATH_:src/test/resources"  # vertex check for the ball
         checker=com.openggf.game.sonic3k.specialstage.S3kLookCheck
-        displays=(ORIGINAL 3D_LOW 3D_MEDIUM 3D_HIGH MODERN) ;;
+        ;;
       scd)
         work=target/look-check-scd; recording=src/test/resources/traces/scd/runs/special-won-full/001-special
         checker=com.openggf.game.soniccd.special.CdLookCheck
-        displays=(ORIGINAL)
         rows=380-1280
-        summary=22
-        second=(--size 800x224)
-        comparison="at native and wide widths" ;;
+        timingSize=3200x1440
+        summary=25
+        second=(--size 800x224 --swap 45) ;;
       *) echo "Use look.sh check s2, s3k or scd"; exit 1 ;;
     esac
     mkdir -p "$work"; bad=0
@@ -140,18 +143,17 @@ case "$1" in
     done
     if [ -s "$work/original/states.csv" ] && cmp -s "$work/original/states.csv" "$work/swapped/states.csv" && grep -q "stage finished" "$work/swapped.txt" \
       && ! grep -q ", 0 pictures" "$work/original.txt" "$work/swapped.txt"; then
-      echo "The whole stage plays the same $comparison"
+      echo "The whole stage plays the same with the displays taking turns every 45 rows"
     else
       echo "FAILED, the stage changed or the film stopped"; tail -12 "$work/swapped.txt"; bad=1
     fi
     for name in "${displays[@]}"; do
-      times=$(film --recording "$recording" --display "$name" --view display --size 2560x1440 --no-video --timings --rows "$rows" \
+      times=$(film --recording "$recording" --display "$name" --view display --size "$timingSize" --no-video --timings --rows "$rows" \
         --out "$work/time" | grep "processor median") || bad=1
       echo "$name: $times"
     done
-    if [ "${#displays[@]}" -gt 1 ]; then
-      film --recording "$recording" --display 3D_HIGH --view display --size 2560x1440 --no-video --timings --rows "$rows" --swap 45 --out "$work/time" | grep "switches" || bad=1
-    fi
+    film --recording "$recording" "${choices[@]}" --view display --size "$timingSize" --no-video --timings \
+      --rows "$rows" --swap 45 --out "$work/time" | grep "switches" || bad=1
     exit $bad ;;
   *) sed -n 2,16p "$0"; exit 1 ;;
 esac

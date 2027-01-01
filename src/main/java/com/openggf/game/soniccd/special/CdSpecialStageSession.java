@@ -37,6 +37,7 @@ import static com.openggf.game.soniccd.special.CdSpecialStageTitleCard.TEXT_STEP
 public final class CdSpecialStageSession {
     /** Frames per update: the three V-blanks of one {@code MainLoop} pass. */
     public static final int FRAMES_PER_UPDATE = 3;
+    static final int TEXT_EXIT = WidescreenAspect.SUPER_32_9.pixelWidth() / 2 + 256;
     /** {@code FadeFromWhite}: three channels of eight steps, one V-blank each (scddisasm/src/Special Stage/Main.asm:2493-2525). */
     static final int FADE_IN_FRAMES = 1 + 3 * 8;
 
@@ -226,7 +227,7 @@ public final class CdSpecialStageSession {
         boolean writingText = title.textAlive;
         // Keep the deleted text moving in its old place in the draw order. No object lives
         // longer in the stage. Even a signed byte's largest left offset is then out of sight.
-        if (!writingText && textX < WidescreenAspect.SUPER_32_9.pixelWidth() / 2 + 256) {
+        if (!writingText && textX < TEXT_EXIT) {
             textX += TEXT_STEP;
             if (wide) stage.sprites().title(sides, title.textSprite, textX);
         }
@@ -240,6 +241,8 @@ public final class CdSpecialStageSession {
         projectedSides = CdSpecialStageFloorSides.project(stage, width);
         projectedWide = wide ? sides.picture() : List.of();
     }
+
+    int titleX() { return textX; }
 
     List<Sprite> wideSprites(int width) {
         if (pass != 0 && !(pass == 1 && phase == 1)) return shownWide;

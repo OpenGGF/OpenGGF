@@ -1,8 +1,8 @@
 # Special stage displays
 
-Issue [#1718](https://github.com/OpenGGF/OpenGGF/issues/1718). Sonic 2 and
-[Blue Spheres](#blue-spheres-on-a-wide-screen) each have a choice of five
-displays. Here is what they do in Sonic 2.
+[Sonic 2 and Blue Spheres](https://github.com/OpenGGF/OpenGGF/issues/1718)
+and [Sonic CD](https://github.com/OpenGGF/OpenGGF/issues/1926) each have a
+choice of five displays. Here is what they do in Sonic 2.
 
 | Setting | What it shows |
 | --- | --- |
@@ -23,9 +23,10 @@ screen, run fast on weak devices and still look like the original.
 | --- | --- |
 | Sonic 1 maze | Turns in 64 steps a circle, about 4 a second at its starting speed |
 | Sonic 2 half-pipe | 56 ready-drawn pictures. The game asks for 12 a second at normal speed; the recorded stage 1 shows about 8, because a third of its frames are lag |
+| Sonic CD UFO stage | A new floor and sprite table 20 times a second, shown at different times |
 | Sonic 3 & Knuckles spheres | Nine ready-drawn floor pictures, with spheres placed from 16 forward and 7 turning tables |
 
-The stage itself updates more often than its picture: about 39 times a second
+Sonic 2 updates the stage more often than its picture, about 39 times a second
 in the recorded stage 1. So most of the smoothness is already there, unseen.
 
 ## What the official remakes did
@@ -176,7 +177,7 @@ console's 320-dot modes make of 256 columns.
 - **Very wide screens.** The walls fill the bottom corners at every width up to 32:9.
   Their rims stay in sight, with sky above.
 
-## What the two stages share
+## What the three stages share
 
 `game.specialstage.look` owns the GL kit, sprite pictures, palette, target and
 display clock. `LookHost` opens a `StageLook` a few steps at a time and keeps
@@ -189,7 +190,7 @@ with the half-pipe.
 ## On slow devices
 
 A phone's screen can have more pixels than its graphics chip can fill in time. So 3D (H)
-and Modern look after themselves in both games. `LookPace` decides and `LookHost` does it.
+and Modern look after themselves in all three games. `LookPace` decides and `LookHost` does it.
 
 - **A device that keeps up is left alone.** Nothing is timed there, and it draws every
   pixel. Films never adapt either, because they tell the time by their own pictures.
@@ -474,6 +475,69 @@ difference is larger on a tight turn in the pilot's run of stage 2.
 Using the floor on screen misses by up to 102 dots there. Following
 the program's order of reads keeps the largest miss below 4.5 dots.
 
+## Sonic CD in 3D
+
+The choice of clock matters most on a turn. Show the pose of update n
+when the original first shows its sprites, four frames after that update.
+The next update has already happened. We know where a UFO will change
+course or get hit, when Sonic will hit the rail, and which way the stage
+will turn. The information needed to draw between the two poses is there
+without waiting another frame.
+
+`CdLookHost` reads the mappings at `DrawObject` before clipping and the
+finished poses on the second wait. `CdLookMotion` gives the shared clock
+all three 60 Hz waits, including the ones between copies. A picture on a
+copy is at the start of a leg of the interpolation, the next two a third
+and two thirds of the way along it. A faster screen sees more steps.
+The clock follows the average when two updates arrive together. A
+rewind discards that history. On a first choice during play the previous
+display stays up while two poses arrive. A first choice while paused
+or just after a rewind uses the camera in the saved stage, with the
+pieces and Sonic tiles already copied to the screen. The live objects
+may have moved a whole UFO width farther on.
+
+Move the eye and the flying UFOs in map coordinates. Interpolate the
+disc's rounding error multiplied by depth and divide by the new depth.
+That keeps the original anchors on the copy and lets a UFO fly out of
+sight before it crosses behind the eye. Connecting two screen positions
+would send it flying back across the screen in stage 4. Measure the
+painted width and height of each distance drawing separately and scale
+about the anchor. The drawings, hits, items and effects change on their
+own copy. The counters still read the program's current tiles.
+
+Both planes follow the same clock as the floor. Take the completed
+line scroll from the three sections of the turn. For a row scroll,
+`CopyHScrollSects` (scddisasm/src/Special Stage/Main.asm:1528-1537)
+has applied two of three identical steps. Add half that distance to
+get the end of the turn. Keep the fractions and interpolate through
+the wrap at 512 columns. Each band keeps its plane priority.
+
+### What a floor pixel covers
+
+`CdLookMap` supplies stamp numbers, direction, type and colour numbers
+for the four hazard and three fan steps. `CdPlainLook` packs the distinct
+oriented stamps into an atlas. A texel of the lookup map names all four
+drawings at a join. Changing a fan changes those entries. A change of
+palette paints the atlas again before filtering. The blank dots stay
+transparent all the way down to the last mip level.
+
+* Close up, one ray through the pixel locates a dot. Only a pixel that
+  straddles an edge mixes colours. Eight mirrored dots around each stamp
+  keep its neighbours out of the filter.
+* Farther away, the two derivatives of that ray give the length and width
+  of the patch on the floor. Split a long patch along the ray. At a
+  corner use one patch covering up to four stamps. The busiest pixel
+  takes one map lookup, four atlas samples and one sample for the
+  transition to the distant floor.
+* From eight dots per texel, the mip levels come from a 512 × 512 picture
+  of the whole map. Three samples along the ray approximate a long strip.
+  A single square that long blurred the floor across the direction of travel.
+
+The floor has 224 or 448 lines in 3D (L) and (M). At full size 3D (H)
+draws straight to the screen, with no multisampling. The sky and sprites
+keep the screen's resolution. Modern has a separate clock for slow
+devices and currently uses the same pictures as 3D (H).
+
 ## Try it
 
 Choose **S2 Special Stage display** or **S3K Special Stage display** under
@@ -500,8 +564,16 @@ For Sonic CD use the player's disc and a recorded win or loss in the
 first stage. Or give a stage number from 1 to 8. The disc plays its demos
 of 1 and 6. Elsewhere a pilot steers towards the nearest UFO and jumps.
 The left picture is the original 256 columns and the right one includes
-the sides. `check scd` measures both recordings and all eight stages
-on desktop GL and OpenGL ES and compares gameplay at 320 and 800 columns.
+the sides. With a 3D display the left picture is the wide original and
+the right one is the smooth view of that run. `--fps 144` draws 144 pictures
+per second from the same 60 Hz input. `check scd` measures both recordings
+and all eight stages on desktop GL and OpenGL ES. It compares gameplay
+in the recorded win at 320 columns with the same run at 800 switching
+displays every 45 rows. It also times each choice at 3200 × 1440.
+The separate switch benchmark runs at 60 Hz with a live clock so that
+the host can spread work over several pictures. Each switch contributes
+its slowest draw through the first picture in the requested display,
+including the wait for the graphics chip.
 
 ```bash
 tools/special-stage-looks/look.sh film \
@@ -509,6 +581,8 @@ tools/special-stage-looks/look.sh film \
   --size 1280x720 --out target/look-cd-win
 tools/special-stage-looks/look.sh film --scd-stage 8 --rows 1160-1699 \
   --hud-edge --draw-mode native --size 1600x448 --out target/look-cd-secret
+tools/special-stage-looks/look.sh film --scd-stage 2 --rows 1650-2009 \
+  --display 3D_HIGH --fps 144 --size 1056x672 --out target/look-cd-turn
 tools/special-stage-looks/look.sh check scd
 ```
 

@@ -74,11 +74,11 @@ final class CdLookMeasurements {
         }
     }
 
-    private record Update(int row, CdSpecialStageView.State pose, byte[] image, byte[] art,
-                          List<CdSpecialSprites.Entry> sprites, List<Anchor> expected) {
+    private record Update(int row, int number, CdSpecialStageView.State pose, byte[] image, byte[] art,
+                          List<CdSpecialSprites.Entry> sprites, List<Anchor> expected, List<Anchor> targets) {
         Update(CdSpecialStageSession game) {
-            this(game.frameCount(), game.stage().view().capture(), game.stage().image().clone(),
-                    game.stage().sonicArt.clone(), List.copyOf(game.stage().spriteEntries()), new ArrayList<>());
+            this(game.frameCount(), game.stage().updates(), game.stage().view().capture(), game.stage().image().clone(),
+                    game.stage().sonicArt.clone(), List.copyOf(game.stage().spriteEntries()), new ArrayList<>(), new ArrayList<>());
         }
         CdSpecialStageCamera camera() {
             return CdSpecialStageCamera.at(pose.cameraX(), pose.cameraY(), pose.cameraZ(), pose.yaw());
@@ -159,6 +159,28 @@ final class CdLookMeasurements {
         }
     }
 
+    /** Called on the sprite copy, after checking the age of the actual table in display(). */
+    int smooth(CdLookFrame picture) {
+        var eye = picture.eye;
+        var pose = previous.pose();
+        if (picture.tick.update() != previous.number() || Math.abs(picture.time * 20 - previous.number()) > 1e-5
+                || (int) eye.x() != pose.cameraX() || (int) eye.y() != pose.cameraY()
+                || eye.z() != pose.cameraZ() || eye.yaw() != older.pose().yaw()) {
+            throw new AssertionError("Camera on sprite copy at " + game.frameCount() + " expected update " + previous.number()
+                    + " at " + pose + " yaw " + older.pose().yaw() + ", got " + picture.time * 20 + " at " + eye);
+        }
+        int matched = 0;
+        for (var anchor : previous.targets()) {
+            if (game.wideSprites(WIDE).stream().noneMatch(anchor::present)) continue;
+            if (picture.actors.stream().noneMatch(a -> a.kind() == CdLookFrame.Kind.UFO
+                    && Math.hypot(a.x() - anchor.x(), a.y() - anchor.y()) < .01)) {
+                throw new AssertionError("UFO moved on sprite copy at " + game.frameCount() + ": " + anchor);
+            }
+            matched++;
+        }
+        return matched;
+    }
+
     private static int right(Sprite p) { return p.x() + 8 * ((p.size() >> 2 & 3) + 1); }
     private static int bottom(Sprite p) { return p.y() + 8 * ((p.size() & 3) + 1); }
 
@@ -208,6 +230,7 @@ final class CdLookMeasurements {
                 last.expected().add(new Anchor(sx, sy, false));
             }
             if (projected.depth() <= 0 || sy < 0 || sy >= 224) continue;
+            if (sx > -MARGIN && sx < WIDTH + MARGIN) last.targets().add(new Anchor(sx, sy, true));
             if (suppressed.contains(target)) {
                 for (int i = 0; i < MARGINS.length; i++) {
                     if (sx >= -MARGINS[i] && sx < WIDTH + MARGINS[i] && (sx < 0 || sx >= WIDTH)) hidden[i]++;

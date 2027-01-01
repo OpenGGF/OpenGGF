@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.locks.LockSupport;
 
 import static com.openggf.platform.gl.GL.GL_SCISSOR_TEST;
 import static com.openggf.platform.gl.GL.glDisable;
@@ -68,7 +69,8 @@ import static org.lwjgl.opengl.GL33.glGetQueryObjecti64;
  * --size WxH        each picture; default 1280x720
  * --rows A-B        film these rows only; default the whole stage. 60 rows are one second
  * --stills A,B,C    also save these rows as PNG
- * --slow N          draw N pictures for each row, so the film is N times slower and the 3D displays still move on every one
+ * --fps N           output pictures per second (60 by default), independent of the 60 Hz stage clock
+ * --slow N          film N times slower and keep the 3D displays moving on every picture
  * --swap N          switch every N rows, as a player would: between several displays, or one and the original
  * --audio           include the game's sound
  * --no-music        leave the music out of it
@@ -81,7 +83,8 @@ import static org.lwjgl.opengl.GL33.glGetQueryObjecti64;
  * --team CODES      play it as someone else, such as knuckles or tails,sonic. The run goes its own way then
  * --mod JAR         with a mod, whose characters --team can name, such as mica-and-talon:mica
  * --japanese        with Japanese graphics, where Tails is called Miles
- * --timings         report the processor and graphics time of the pictures, and of switches by themselves
+ * --timings         report processor and graphics time. With --swap --no-video --view display at 60 Hz,
+ *                   pace the switches in real time and report each switch's slowest picture
  * </pre>
  */
 public final class SpecialStageLookCaptureTool {
@@ -96,7 +99,7 @@ public final class SpecialStageLookCaptureTool {
     private final List<String> displays = new ArrayList<>();
     private String view = "both";
     private int width = 1280, height = 720;
-    private int from = -1, to = Integer.MAX_VALUE, swap, slow = 1, crf = 16;
+    private int from = -1, to = Integer.MAX_VALUE, swap, slow = 1, fps = FPS, crf = 16;
     private final Set<Integer> stills = new TreeSet<>();
     private boolean audio, music = true, sfx = true, video = true, states, timings, hudAtEdge, japanese;
     private String team;
@@ -110,7 +113,8 @@ public final class SpecialStageLookCaptureTool {
     private Integer cdStage;
     private String drawMode = "EDGE";
     private final List<Long> processor = new ArrayList<>(), graphicsTime = new ArrayList<>(), switches = new ArrayList<>();
-    private String shown;
+    private String requested;
+    private boolean switching;
     private int query;
 
     public static void main(String[] args) throws Exception {
@@ -136,6 +140,7 @@ public final class SpecialStageLookCaptureTool {
                     to = Integer.parseInt(rows[1]);
                 }
                 case "--stills" -> Arrays.stream(args[++i].split(",")).map(Integer::valueOf).forEach(stills::add);
+                case "--fps" -> fps = Integer.parseInt(args[++i]);
                 case "--slow" -> slow = Integer.parseInt(args[++i]);
                 case "--swap" -> swap = Integer.parseInt(args[++i]);
                 case "--crf" -> crf = Integer.parseInt(args[++i]);
@@ -169,10 +174,12 @@ public final class SpecialStageLookCaptureTool {
         }
         if (!Set.of("EDGE", "NATIVE").contains(drawMode)) throw new IllegalArgumentException("Use --draw-mode edge or native");
         if (displays.isEmpty()) displays.add(spheres || cd ? ORIGINAL : "3D_HIGH");
-        List<String> choices = cd ? List.of(ORIGINAL) : ConfigCatalog.meta(spheres ? SonicConfiguration.S3K_SPECIAL_STAGE_DISPLAY
+        List<String> choices = ConfigCatalog.meta(cd ? SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY
+                : spheres ? SonicConfiguration.S3K_SPECIAL_STAGE_DISPLAY
                 : SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY).choices();
         if (!choices.containsAll(displays)) throw new IllegalArgumentException("The displays are " + choices);
         if (displays.size() > 1 && swap == 0) throw new IllegalArgumentException("Several displays need --swap");
+        if (fps < FPS || slow < 1) throw new IllegalArgumentException("Use --fps 60 or more and --slow 1 or more");
         if (slow > 1 && audio) throw new IllegalArgumentException("A slowed film has no sound");
         Files.createDirectories(out);
         // The nearest supported screen shape decides what the original shows at the sides.
@@ -231,9 +238,13 @@ public final class SpecialStageLookCaptureTool {
         int filmWidth = pair ? width * 2 : width;
         byte[] film = new byte[filmWidth * height * 4], other = new byte[width * height * 4];
         Path silent = out.resolve("silent.mp4"), pcm = out.resolve("audio.pcm");
-        int[] row = {0}, part = {0};
+        long[] clock = {0};
+        // A film clock is still during a draw. That defeats the host's time
+        // budget and makes it build all the shaders on a single refresh.
+        boolean live = timings && swap > 0 && !video && stills.isEmpty()
+                && view.equals("display") && fps == FPS && slow == 1;
         if (stage instanceof SpecialStageDisplays selectable) {
-            selectable.displayClock(() -> (row[0] * slow + part[0]) * 1_000_000_000L / (FPS * slow));
+            selectable.displayClock(live ? System::nanoTime : () -> clock[0]);
         }
         List<String> turns = displays.size() > 1 ? displays : List.of(displays.getFirst(), ORIGINAL);
         int last = Math.min(to, run.finishRow() + (spheres || cd ? 0 : EXIT_FADE));
@@ -251,8 +262,18 @@ public final class SpecialStageLookCaptureTool {
                 if (sound != null) GameServices.audio().playMusic(stage.getStageMusic());
             };
             entry.begin(stage, false, fade, music);
-            for (; row[0] <= last; row[0]++) {
-                int r = row[0];
+            int start = Math.max(0, from - WARM_UP);
+            long beganLive = 0;
+            for (int r = 0; r <= last; r++) {
+                if (live && r >= start) {
+                    if (r == start) beganLive = System.nanoTime();
+                    long due = beganLive + (r - start) * 1_000_000_000L / FPS;
+                    LockSupport.parkNanos(due - System.nanoTime());
+                }
+                // Run each update on its own beat. At 144 Hz the screen gets
+                // two or three pictures per row, still exactly 1/144 s apart.
+                clock[0] = r * 1_000_000_000L / FPS;
+                long first = firstPicture(r), end = firstPicture(r + 1);
                 if (r <= run.finishRow()) {
                     updates += run.step();
                     if (sums != null) sums.write(r + "," + Long.toHexString(run.state()) + "\n");
@@ -278,9 +299,11 @@ public final class SpecialStageLookCaptureTool {
                     if (r >= from - WARM_UP) {
                         // Warm Blue Spheres at the film rate. Changing from 60 Hz on the first
                         // filmed row can repeat a picture. Keep Sonic 2's capture sequence.
-                        int pictures = spheres || cd ? slow : 1;
-                        for (part[0] = 0; part[0] < pictures; part[0]++) picture(chosen);
-                        part[0] = 0;
+                        long until = spheres || cd || fps != FPS ? end : first + 1;
+                        for (long i = first; i < until; i++) {
+                            clock[0] = pictureTime(i);
+                            picture(chosen);
+                        }
                     } else if (!stage.isEntryPresentationReady()) {
                         // The displays get ready behind the white screen.
                         picture(chosen);
@@ -288,20 +311,21 @@ public final class SpecialStageLookCaptureTool {
                     continue;
                 }
                 if (encoder == null && !timings && !states && !nearStill(r) && stage.isEntryPresentationReady()) continue;
-                for (part[0] = 0; part[0] < slow; part[0]++) {
+                for (long i = first; i < end; i++) {
+                    clock[0] = pictureTime(i);
                     if (pair || view.equals("difference")) {
                         picture(ORIGINAL, (spheres || cd) && displays.size() == 1 && ORIGINAL.equals(displays.getFirst()));
                         grabber.grabInto(other);
                         if (pair) place(other, film, 0);
                     }
                     timed(chosen);
+                    filmed++;
+                    if (live) continue; // The query already waited for the GPU. No readback or encoding.
                     byte[] seen = grabber.grab();
                     if (view.equals("difference")) difference(seen, other);
                     place(seen, film, pair ? width : 0);
-                    filmed++;
                     if (encoder != null) encoder.getOutputStream().write(film);
                 }
-                part[0] = 0;
                 if (stills.contains(r)) still(film, filmWidth, out.resolve(String.format(Locale.ROOT, "%05d.png", r)));
             }
             if (encoder != null) {
@@ -321,8 +345,13 @@ public final class SpecialStageLookCaptureTool {
                 updates, filmed, (System.nanoTime() - began) / 1e9, stage.isFinished() ? "finished" : "not finished",
                 glGetString(GL_RENDERER));
         if (timings) System.out.println(report("processor", processor) + "; " + report("graphics", graphicsTime));
-        if (timings && swap > 0) System.out.println(report("the " + switches.size() + " switches", switches));
+        if (timings && swap > 0) System.out.println(report("slowest picture of each of the " + switches.size()
+                + " switches" + (live ? " at 60 Hz" : ""), switches));
     }
+
+    private long firstPicture(int row) { return Math.ceilDiv((long) row * fps * slow, FPS); }
+
+    private long pictureTime(long index) { return index * 1_000_000_000L / ((long) fps * slow); }
 
     /** Nothing else is worth drawing when only stills are wanted. */
     private boolean nearStill(int row) {
@@ -391,10 +420,19 @@ public final class SpecialStageLookCaptureTool {
         picture(display);
         long took = System.nanoTime() - before;
         processor.add(took);
-        if (shown != null && !shown.equals(display)) switches.add(took);
-        shown = display;
         glEndQuery(GL_TIME_ELAPSED);
         graphicsTime.add(glGetQueryObjecti64(query, GL_QUERY_RESULT));
+        if (requested != null && !requested.equals(display)) {
+            switches.add(0L);
+            switching = true;
+        }
+        requested = display;
+        if (switching) {
+            // Include the offscreen rehearsal and the first visible picture.
+            int i = switches.size() - 1;
+            switches.set(i, Math.max(switches.get(i), System.nanoTime() - before));
+            switching = stage instanceof SpecialStageDisplays s && !s.shown().display().equals(display);
+        }
     }
 
     private static String report(String name, List<Long> nanos) {
@@ -429,7 +467,7 @@ public final class SpecialStageLookCaptureTool {
     private Process encoder(int wide, Path file) throws IOException {
         String ffmpeg = FfmpegEncoder.findFfmpeg().orElseThrow(() -> new IOException("ffmpeg is not on the path")).toString();
         return new ProcessBuilder(ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba",
-                "-s", wide + "x" + height, "-r", String.valueOf(FPS), "-i", "pipe:0",
+                "-s", wide + "x" + height, "-r", String.valueOf(fps), "-i", "pipe:0",
                 "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-c:v", "libx264", "-preset", "veryfast", "-crf", String.valueOf(crf),
                 "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
                 "-threads", "4", "-g", "60", file.toString())

@@ -90,6 +90,11 @@ public final class ConfigCatalog {
                 + "MODERN draws a globe of cut glass, spheres of crystal, steel and rubber, and a new score display. "
                 + "Changing the display during a stage leaves play unchanged",
                 List.of("ORIGINAL", "3D_LOW", "3D_MEDIUM", "3D_HIGH", "MODERN")));
+        put(SCD_SPECIAL_STAGE_DISPLAY, ofEnum("display", "scdSpecialStage",
+                "How Sonic CD draws the UFO stage. ORIGINAL uses the game's pictures. "
+                + "3D_LOW moves the floor smoothly at 224 lines, 3D_MEDIUM at 448 and 3D_HIGH at the window's resolution. "
+                + "MODERN currently shares the 3D_HIGH artwork. The choice leaves play unchanged",
+                List.of("ORIGINAL", "3D_LOW", "3D_MEDIUM", "3D_HIGH", "MODERN")));
         put(SPECIAL_STAGE_DISPLAY_TOGGLE_KEY, of("display", "specialStageToggleKey", KEY,
                 "Runtime key to change how a special stage is drawn while it is on the screen"));
         put(DISPLAY_WINDOW_AUTOSIZE, of("display", "windowAutosize", BOOL,

@@ -27927,6 +27927,22 @@
       "reviewed": false
     }
   },
+  "settings.key.scd_special_stage_display.label": "Tampilan tahap khusus Sonic CD",
+  "@settings.key.scd_special_stage_display.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fee7e029007a7dcab14403d180cfaeee6f9c716fa8cedebe9d4fd432c83967d6",
+      "reviewed": false
+    }
+  },
+  "settings.key.scd_special_stage_display.help": "Asli memakai gambar dari game. Dalam 3D, lantai berputar dengan mulus. L mempertahankan ukuran piksel asli, M memperkecilnya menjadi separuh, dan H memakai resolusi penuh layar. Saat ini Modern tampak seperti H.",
+  "@settings.key.scd_special_stage_display.help": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "reviewed": false
+    }
+  },
   "settings.key.special_stage_display_toggle_key.label": "Pintasan tampilan tahap khusus",
   "@settings.key.special_stage_display_toggle_key.label": {
     "x-openggf": {

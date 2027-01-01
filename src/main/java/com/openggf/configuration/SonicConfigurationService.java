@@ -932,6 +932,7 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.DISPLAY_HUB_SCREENSAVER, true);
 		putDefault(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
 		putDefault(SonicConfiguration.S3K_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+		putDefault(SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
 		putDefaultKey(SonicConfiguration.SPECIAL_STAGE_DISPLAY_TOGGLE_KEY, GLFW_KEY_H);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE, true);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_MODE, "WINDOWED");

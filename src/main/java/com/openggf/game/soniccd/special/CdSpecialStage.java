@@ -309,6 +309,9 @@ public final class CdSpecialStage {
     CdSpecialSprites sprites() { return sprites; }
     java.util.List<CdSpecialSprites.Entry> spriteEntries() { return sprites.entries; }
     CdSpecialEffects effects() { return effects; }
+    CdSpecialTimeStone timeStone() { return timeStone; }
+    CdSpecialSplash splash() { return splash; }
+    CdSpecialSprites.Sprite sonicShadow() { return sonicShadow; }
     CdSpecialAnimationScripts ufoRingScripts() { return ufoRingScripts; }
     CdSpecialAnimationScripts ufoShoeScripts() { return ufoShoeScripts; }
     CdSpecialAnimationScripts shadowScripts() { return shadowScripts; }
