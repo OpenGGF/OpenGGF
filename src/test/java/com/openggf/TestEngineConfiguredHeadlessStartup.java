@@ -38,6 +38,15 @@ import com.openggf.game.RomDataSource;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.dataselect.DataSelectPresentationProvider;
 import com.openggf.game.save.SavePaths;
+import com.openggf.game.save.SaveManager;
+import com.openggf.game.coop.CoopLaunch;
+import com.openggf.game.coop.CoopRoster;
+import com.openggf.game.coop.CoopSession;
+import com.openggf.game.soniccd.backupram.CdBackupRam;
+import com.openggf.game.soniccd.backupram.CdBackupRamHost;
+import com.openggf.game.soniccd.backupram.CdSaveRecord;
+import com.openggf.game.soniccd.backupram.CdSaveVariables;
+import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.titlescreen.Sonic3kTitleScreenManager;
 import com.openggf.game.session.EngineContext;
@@ -479,6 +488,109 @@ class TestEngineConfiguredHeadlessStartup {
         assertFalse(input.hasLogicalOverride());
         assertNull(SessionManager.getCurrentGameplayMode());
         assertNull(SessionManager.getCurrentWorldSession());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"absent", "empty", "existing", "damaged"})
+    void cdCoopNeverOpensTheCampaignSlot(String initial) throws Exception {
+        CdTestMedia.usaCue();
+        var root = temporaryDirectory.resolve("campaign");
+        var file = root.resolve("soniccd/slot0.json");
+        if ("existing".equals(initial)) {
+            var ram = CdBackupRam.open(new byte[CdSaveRecord.FILE_BYTES], CdBackupRamHost.durable(root), 0);
+            assertEquals(CdBackupRam.Init.READY, ram.initialize());
+            ram.writeVariables(new CdSaveVariables(0x0401, 0x15, 2, 1, 0, 3, 7));
+            new SaveManager(root).flushPendingWrites();
+            assertTrue(Files.exists(file));
+        } else if (!"absent".equals(initial)) {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, "empty".equals(initial) ? "" : "{damaged");
+        }
+        byte[] original = Files.exists(file) ? Files.readAllBytes(file) : null;
+        var oldRoot = System.setProperty(SavePaths.ROOT_PROPERTY, root.toString());
+        var oldTeam = System.getProperty("openggf.coop");
+        try {
+            var seat = new CoopSession.Seat("sonic", null);
+            var lobby = CoopSession.campaign(GameId.SCD, java.util.List.of(seat, seat), CoopLaunch.CameraRule.PACE, false);
+            System.clearProperty("openggf.coop");
+            visitCd(lobby, false, root, original);
+            visitCd(lobby, true, root, original);
+            System.setProperty("openggf.coop", "sonic,sonic");
+            visitCd(null, false, root, original);
+            visitCd(null, true, root, original);
+            System.clearProperty("openggf.coop");
+            // A later solo launch in this JVM must have a real writable host.
+            var solo = temporaryDirectory.resolve("solo");
+            System.setProperty(SavePaths.ROOT_PROPERTY, solo.toString());
+            visitCd(null, false, solo, null);
+            var check = CdBackupRam.open(new byte[CdSaveRecord.FILE_BYTES], CdBackupRamHost.durable(solo), 0);
+            assertEquals(CdBackupRam.Init.READY, check.initialize());
+            assertEquals(new CdSaveVariables(0x0100, 1, 0, 0, 0, 1, 1), check.readVariables());
+            assertSlotUnchanged(root, original);
+        } finally {
+            if (oldRoot == null) System.clearProperty(SavePaths.ROOT_PROPERTY);
+            else System.setProperty(SavePaths.ROOT_PROPERTY, oldRoot);
+            if (oldTeam == null) System.clearProperty("openggf.coop");
+            else System.setProperty("openggf.coop", oldTeam);
+        }
+    }
+
+    private void visitCd(CoopSession lobby, boolean fail, Path root, byte[] original) throws Exception {
+        boolean party = lobby != null || System.getProperty("openggf.coop") != null;
+        config.clearSessionOverrides();
+        config.setConfigValue(SonicConfiguration.DEFAULT_ROM, "scd");
+        config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
+        config.setConfigValue(SonicConfiguration.TITLE_SCREEN_ON_STARTUP, false);
+        config.setConfigValue(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
+        config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
+        var services = context();
+        services.graphics().initHeadless();
+        var engine = new Engine(services) {
+            @Override public void initializeGame() {
+                if (lobby == null) super.initializeGame();
+                else {
+                    lobby.apply(config);
+                    initializeGame(null, lobby);
+                }
+                if (fail) throw new IllegalStateException("failure after media and world setup");
+            }
+        };
+        try {
+            if (fail) {
+                var error = assertThrows(IllegalStateException.class, () ->
+                        engine.initializeConfiguredHeadlessSession(new InputHandler(), new NullAudioBackend()));
+                assertEquals("failure after media and world setup", error.getMessage());
+                assertSlotUnchanged(root, original);
+            } else {
+                engine.initializeConfiguredHeadlessSession(new InputHandler(), new NullAudioBackend());
+                assertEquals(party, CoopRoster.from(GameServices.level().getWorldSession()) != null);
+                if (party) assertSlotUnchanged(root, original);
+                var loop = engine.getGameLoop();
+                awaitCdStage(loop, CdStagePayload.R11A);
+                for (int pass = 0; pass < 60; pass++) loop.step();
+                var ram = GameServices.module().getGameService(CdSceneCoordinator.class).flow().backupRam();
+                // Exercise the device directly even if campaign writes have already been disabled.
+                ram.writeVariables(new CdSaveVariables(0x0100, 1, 0, 0, 0, 1, 1));
+                if (party) assertSlotUnchanged(root, original);
+            }
+        } finally {
+            engine.closeConfiguredHeadlessSession();
+            services.graphics().cleanup();
+            new SaveManager(root).flushPendingWrites();
+        }
+        if (party) assertSlotUnchanged(root, original);
+    }
+
+    private static void assertSlotUnchanged(Path root, byte[] original) throws Exception {
+        new SaveManager(root).flushPendingWrites();
+        var slot = root.resolve("soniccd/slot0.json");
+        if (original == null) assertFalse(Files.exists(slot));
+        else org.junit.jupiter.api.Assertions.assertArrayEquals(original, Files.readAllBytes(slot));
+        if (Files.isDirectory(slot.getParent())) {
+            try (var files = Files.list(slot.getParent())) {
+                assertEquals(original == null ? 0 : 1, files.count(), "unexpected quarantine or new slot");
+            }
+        }
     }
 
     @Test

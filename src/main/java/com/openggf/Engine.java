@@ -1791,7 +1791,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		initializeGame(levelMod, null);
 	}
 
-	private void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local) {
+	void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local) {
 		boolean previousLaunch = gameplayLaunchInProgress;
 		gameplayLaunchInProgress = true;
 		try {
@@ -1807,10 +1807,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		GameDataSource dataSource;
 		String gameCode = configService.getString(SonicConfiguration.DEFAULT_ROM);
 		var hostedGame = com.openggf.game.launch.HostedMediaLaunch.hostedGame(gameCode);
+		boolean readTeam = local == null && levelMod == null && playingCard == null
+				&& !(PlatformRuntime.host() instanceof WorkerHost) && ModSubsystem.current().developmentBaseGame().isEmpty();
+		var coop = local;
 		if (hostedGame.isPresent()) {
+			// Opening the durable host can initialize a slot before campaign policy is installed.
+			if (readTeam) coop = com.openggf.game.coop.CoopLaunch.requested(hostedGame.get(), configService);
 			try (var check = mediaCheckPresentation()) {
-				var opened = hostedMediaLaunch.open(hostedGame.get(), configService,
-						com.openggf.game.save.SavePaths.root(), check);
+				var opened = coop == null || coop.solo()
+						? hostedMediaLaunch.open(hostedGame.get(), configService, com.openggf.game.save.SavePaths.root(), check)
+						: hostedMediaLaunch.openSession(hostedGame.get(), configService, check);
 				rootModule = opened.module();
 				dataSource = opened.source();
 			} catch (IOException e) {
@@ -1825,6 +1831,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				return;
 			}
 			rootModule = detectedModule.orElseThrow();
+			if (readTeam) coop = com.openggf.game.coop.CoopLaunch.requested(rootModule.getGameId(), configService);
 			dataSource = StockGameDataSources.pinned(rom, rootModule);
 		} catch (IOException e) {
 			showStartupRomError("Failed to load ROM during game initialization: " + e.getMessage());
@@ -1833,9 +1840,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (local != null && local.game() != rootModule.getGameId()) {
 			throw new IllegalStateException("Co-op campaign does not match selected game");
 		}
-		var coop = local != null ? local : levelMod == null && playingCard == null && !(PlatformRuntime.host() instanceof WorkerHost)
-				&& ModSubsystem.current().developmentBaseGame().isEmpty()
-				? com.openggf.game.coop.CoopLaunch.requested(rootModule.getGameId(), configService) : null;
 		if (coop != null && local == null) coop.apply(configService);
 		GameModule module = resolveInitialModuleForLaunch(rootModule);
 		if (module == null) {
