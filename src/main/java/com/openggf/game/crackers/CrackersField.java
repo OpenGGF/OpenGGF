@@ -1,6 +1,7 @@
 package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
+import com.openggf.game.common.LinkedCartridge;
 import com.openggf.game.competition.NativeMenuRaster;
 import com.openggf.graphics.SpriteSatEntry;
 import com.openggf.graphics.color.DisplayColorExpansion;

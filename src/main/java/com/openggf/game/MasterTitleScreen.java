@@ -318,8 +318,8 @@ public class MasterTitleScreen {
     private SetupGuideSession setupGuideSession;
     private boolean fixedLibrary;
     private PlatformHost.CartridgeFiles cartridgeFiles;
-    private CrackersExtra cartridge;
-    private Path cartridgePath;
+    private CartridgeExtra cartridge;
+    private final Map<CartridgeExtra.Title, Path> cartridgePaths = new EnumMap<>(CartridgeExtra.Title.class);
     private MenuSetupGuide setupGuide;
     /** Open-source licences page opened from Extras; null when closed. */
     private MenuDetailsScreen licences;
@@ -366,6 +366,7 @@ public class MasterTitleScreen {
     private boolean extrasOpen;
     private boolean extrasIncludeBuiltIns;
     private int extrasIndex;
+    private int extrasFirst;
     private int standaloneActionIndex;
 
     /** The game suspended with a held Escape: first on the shelf until it is resumed or ended. */
@@ -615,7 +616,8 @@ public class MasterTitleScreen {
         }
         if (cartridge != null) {
             if (cartridge.update(inputHandler, pointer)) {
-                cartridgePath = cartridge.selected();
+                if (cartridge.selected() == null) cartridgePaths.remove(cartridge.title());
+                else cartridgePaths.put(cartridge.title(), cartridge.selected());
                 cartridge.close();
                 cartridge = null;
                 extrasOpen = childInputPending = true;
@@ -884,11 +886,13 @@ public class MasterTitleScreen {
         navigation.setExtrasVisible(!extrasRows().isEmpty());
     }
 
-    /** Keep the host cartridge after registered entries so their indices remain stable. */
+    /** Keep the host cartridges after registered entries so their indices remain stable. */
     private List<String> extrasRows() {
         if (cartridgeFiles == null && setupGuideSession == null && !OpenSourceLicences.available()) return titleEntries;
         List<String> rows = new ArrayList<>(titleEntries);
-        if (cartridgeFiles != null) rows.add(UiMessages.text("menu.crackers.title"));
+        if (cartridgeFiles != null) {
+            for (var title : CartridgeExtra.Title.values()) rows.add(title.label());
+        }
         if (setupGuideSession != null) rows.add(UiMessages.text("menu.setup.extras.entry"));
         if (OpenSourceLicences.available()) rows.add(UiMessages.text("menu.licences.entry"));
         return rows;
@@ -899,12 +903,15 @@ public class MasterTitleScreen {
         playConfirmSound();
         int row = index - titleEntries.size();
         if (cartridgeFiles != null) {
-            if (row == 0) {
-                cartridge = new CrackersExtra(configService, cartridgeFiles, menuInput, cartridgePath, viewportWidth);
+            var titles = CartridgeExtra.Title.values();
+            if (row < titles.length) {
+                var title = titles[row];
+                cartridge = new CartridgeExtra(title, configService, cartridgeFiles, menuInput,
+                        cartridgePaths.get(title), viewportWidth);
                 childInputPending = true;
                 return;
             }
-            row--;
+            row -= titles.length;
         }
         if (setupGuideSession != null && row == 0) openSetupGuide(true);
         else {
@@ -1007,7 +1014,7 @@ public class MasterTitleScreen {
             showActionError(UiMessages.text("hub.ui.extras"));
         } else {
             extrasOpen = true;
-            extrasIndex = 0;
+            extrasIndex = extrasFirst = 0;
             playConfirmSound();
         }
     }
@@ -1032,14 +1039,17 @@ public class MasterTitleScreen {
         if (navigation.up()) extrasIndex = Math.max(0, extrasIndex - 1);
         int rows = extrasRows().size();
         if (navigation.down()) extrasIndex = Math.min(rows - 1, extrasIndex + 1);
-        boolean clicked = false;
-        int start = chooserStart(rows, extrasIndex);
-        for (int i = start; pointer != null && i < Math.min(rows, start + chooserVisible()); i++) {
-            if (pointer.over(viewportWidth / 2 - 90, 76 + (i - start) * chooserStep(), 180, chooserStep() - 5) && (pointer.moved() || pointer.click())) {
-                extrasIndex = i;
-                clicked |= pointer.click();
-            }
+        var layout = chooserRows(rows, extrasIndex, extrasFirst);
+        if (pointer != null && pointer.wheel() != 0) {
+            int next = Math.clamp((long) layout.first - pointer.wheel(), 0, rows - layout.visible);
+            // Keep focus on the same screen row as the list moves under the pointer.
+            extrasIndex += next - layout.first;
+            layout = chooserRows(rows, extrasIndex, next);
         }
+        extrasFirst = layout.first;
+        int hovered = layout.hovered(pointer, viewportWidth);
+        if (hovered >= 0) extrasIndex = hovered;
+        boolean clicked = hovered >= 0 && pointer.click();
         if (extrasIndex != previous) playNavigateSound();
         if (navigation.accept() || clicked) {
             extrasOpen = false;
@@ -1789,14 +1799,9 @@ public class MasterTitleScreen {
         int previous = standaloneActionIndex;
         if (navigation.up()) standaloneActionIndex = Math.max(0, standaloneActionIndex - 1);
         if (navigation.down()) standaloneActionIndex = Math.min(actions.size() - 1, standaloneActionIndex + 1);
-        boolean clickedAction = false;
-        int start = chooserStart(actions.size(), standaloneActionIndex);
-        for (int i = start; pointer != null && i < Math.min(actions.size(), start + chooserVisible()); i++) {
-            if (pointer.over(viewportWidth / 2 - 90, 76 + (i - start) * chooserStep(), 180, chooserStep() - 5) && (pointer.moved() || pointer.click())) {
-                standaloneActionIndex = i;
-                clickedAction |= pointer.click();
-            }
-        }
+        int hovered = chooserRows(actions.size(), standaloneActionIndex, 0).hovered(pointer, viewportWidth);
+        if (hovered >= 0) standaloneActionIndex = hovered;
+        boolean clickedAction = hovered >= 0 && pointer.click();
         if (standaloneActionIndex != previous) playNavigateSound();
         if (navigation.accept() || clickedAction) {
             confirmLaunch(new MasterTitleEntry.Launch(selectedEntry(), actions.get(standaloneActionIndex)), false);
@@ -2208,12 +2213,33 @@ public class MasterTitleScreen {
     /** Fit inactive labels; the focused control pages through every measured part of a long label. */
     private String hubPageCompact(String value, int width) { return MenuStyle.pageText(value, width, MenuStyle.COMPACT, frameCounter); }
     private String hubPageLabel(String value, int width) { return MenuStyle.pageText(value, width, 1, frameCounter); }
-    private static int chooserStep() { return Math.max(28, MenuChrome.labelLineHeight() + 12); }
-    private static int chooserVisible() { return Math.max(1, (MenuChrome.FOOTER_Y - 76) / chooserStep()); }
-    private static int chooserStart(int count, int selected) {
-        return Math.max(0, Math.min(selected - chooserVisible() + 1, count - chooserVisible()));
+
+    /** Drawing and hit testing use the same visible rows, even after scrolling past the first page. */
+    private record ChooserRows(int top, int step, int first, int visible) {
+        int y(int index) { return top + (index - first) * step; }
+        int height() { return step - 5; }
+
+        int hovered(MasterTitlePointer pointer, int width) {
+            if (pointer == null || !(pointer.moved() || pointer.click())) return -1;
+            for (int i = first; i < first + visible; i++) {
+                if (pointer.over(width / 2 - 90, y(i), 180, height())) return i;
+            }
+            return -1;
+        }
     }
 
+    private static ChooserRows chooserRows(int count, int selected, int previousFirst) {
+        int step = Math.max(28, MenuChrome.labelLineHeight() + 12);
+        // Reclaim the space below the subtitle before pushing a fifth entry off screen.
+        int top = count <= (MenuChrome.FOOTER_Y - 76) / step
+                ? 76 : Math.max(56, 44 + MenuChrome.compactLineHeight());
+        int visible = Math.min(count, Math.max(1, (MenuChrome.FOOTER_Y - top) / step));
+        int first = Math.clamp(previousFirst, 0, count - visible);
+        // Hovering another visible row must not move it out from under a subsequent click.
+        if (selected >= first + visible) first = Math.min(count - visible, selected - visible + 1);
+        else if (selected < first) first = selected;
+        return new ChooserRows(top, step, first, visible);
+    }
 
     private String hubControlText(String value, int width, boolean focused, boolean labelFace) {
         if (!focused) return labelFace ? hubPageLabel(value, width) : hubPageCompact(value, width);
@@ -2347,14 +2373,14 @@ public class MasterTitleScreen {
         }
         if (extrasOpen) {
             drawChooser(UiMessages.text("hub.ui.extras_caps"), UiMessages.text(extrasIncludeBuiltIns || setupGuideSession != null || cartridgeFiles != null
-                    ? "hub.ui.extra_modes" : "hub.ui.modes_added_by_your_mods"), extrasRows().stream()
-                    .toList(), extrasIndex, UiMessages.text("hub.ui.open_caps"));
+                    ? "hub.ui.extra_modes" : "hub.ui.modes_added_by_your_mods"), extrasRows(),
+                    extrasIndex, extrasFirst, UiMessages.text("hub.ui.open_caps"));
             return;
         }
         if (standaloneActionOpen) {
             drawChooser(UiMessages.text("hub.ui.start_game_caps"), localizedMenuLabel(selectedEntry()), standaloneActionsForTest().stream()
                     .map(a -> a == MasterTitleEntry.Action.NEW_GAME ? UiMessages.text("hub.ui.new_game_caps") : UiMessages.text("hub.ui.continue_caps")).toList(),
-                    standaloneActionIndex, UiMessages.text("hub.ui.start_caps"));
+                    standaloneActionIndex, 0, UiMessages.text("hub.ui.start_caps"));
             return;
         }
         // Darken the sky slightly so cards and text keep their contrast over bright clouds.
@@ -3039,17 +3065,19 @@ public class MasterTitleScreen {
     }
 
     /** Shared list page for Extras and the standalone New Game / Continue chooser. */
-    private void drawChooser(String title, String subtitle, List<String> rows, int selected, String verb) {
+    private void drawChooser(String title, String subtitle, List<String> rows, int selected, int previousFirst, String verb) {
         int w = viewportWidth;
         font.beginMegaBatch();
         MenuChrome.background(font, w);
         MenuChrome.header(font, w, title, null);
         MenuChrome.compact(font, hubPageCompact(subtitle, w - 18), 9, 36, MenuChrome.MUTED);
-        int start = chooserStart(rows.size(), selected);
-        for (int i = start; i < Math.min(rows.size(), start + chooserVisible()); i++) {
-            int y = 76 + (i - start) * chooserStep();
-            if (i == selected) MenuChrome.focus(font, w / 2 - 90, y, 180, chooserStep() - 5, frameCounter);
-            else MenuChrome.panel(font, w / 2 - 90, y, 180, chooserStep() - 5);
+        var layout = chooserRows(rows.size(), selected, previousFirst);
+        MenuChrome.scrollbar(font, w / 2 + 96, layout.top, layout.visible * layout.step - 5,
+                layout.first, layout.visible, rows.size());
+        for (int i = layout.first; i < layout.first + layout.visible; i++) {
+            int y = layout.y(i);
+            if (i == selected) MenuChrome.focus(font, w / 2 - 90, y, 180, layout.height(), frameCounter);
+            else MenuChrome.panel(font, w / 2 - 90, y, 180, layout.height());
             String label = hubPageLabel(rows.get(i), 170);
             MenuChrome.label(font, label, (w - MenuChrome.labelWidth(label)) / 2, y + 7,
                     i == selected ? MenuChrome.WHITE : MenuChrome.TEXT);

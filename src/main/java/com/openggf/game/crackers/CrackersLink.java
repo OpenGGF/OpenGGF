@@ -1,6 +1,7 @@
 package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
+import com.openggf.game.common.LinkedCartridge;
 import com.openggf.game.common.TetherAngle;
 
 /** Tether update before either character moves (sub_CCCA). Coordinates are centre positions. */

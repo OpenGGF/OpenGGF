@@ -31,7 +31,7 @@ final class ChaotixMap {
             return attraction * 56 + level * 8 + time;
         }
 
-        private int entry(RomByteReader rom, int table) {
+        int entry(RomByteReader rom, int table) {
             int slot = table + offset();
             return slot + rom.readS16BE(slot);
         }
@@ -39,14 +39,16 @@ final class ChaotixMap {
 
     // InitStageCamera and the two non-default entries in off_887FCA
     // (main.asm:13033-13047, 14251-14256, 14424-14427, 15030-15046).
-    // The tutorial wraps vertically. Both axes wrap in the last two intro slots.
-    record View(int x, int y, int wrapWidth, int wrapHeight) {
+    // Isolated Island 1 wraps vertically. Both axes wrap in the last two intro slots.
+    record View(int x, int y, int wrapWidth, int wrapHeight, int left, int right, int top, int bottom) {
         static View read(RomByteReader rom, int bounds, Stage stage) {
             boolean both = stage.attraction == 6 && stage.level >= 5;
             boolean vertical = both || (stage.attraction == 5 && stage.level == 1);
             return new View(rom.readS16BE(bounds), rom.readS16BE(bounds + 2) - 8,
                     both ? rom.readU8(bounds + 4) << 7 : 0,
-                    vertical ? rom.readU8(bounds + 5) << 7 : 0);
+                    vertical ? rom.readU8(bounds + 5) << 7 : 0,
+                    rom.readU16BE(bounds + 8), rom.readU16BE(bounds + 6),
+                    rom.readU16BE(bounds + 12), rom.readU16BE(bounds + 10));
         }
     }
 
@@ -123,13 +125,26 @@ final class ChaotixMap {
         }
     }
 
-    private static int pointer(RomByteReader rom, int slot) throws IOException {
+    static int pointer(RomByteReader rom, int slot) throws IOException {
         // $900000..$9FFFFF in bank 2 is at file offsets $200000..$2FFFFF.
         int address = rom.readU32BE(slot) & 0xFFFFFF;
         if (address < 0x900000 || address >= 0xA00000 || address - 0x700000 >= rom.size()) {
             throw new IOException("No mapped stage data at $" + Integer.toHexString(slot));
         }
         return address - 0x700000;
+    }
+
+    record Visuals(RomByteReader patterns, RomByteReader background, int width, int height) {}
+
+    // The island shares the 16x16 patterns and 128x128 blocks between
+    // both planes. The background has its own small, repeating layout.
+    static Visuals visuals(RomByteReader rom, Stage stage) throws IOException {
+        int table = stage.entry(rom, LAYOUT_INDEX);
+        int layoutTable = nextLayer(rom, nextLayer(rom, table));
+        int bounds = pointer(rom, stage.entry(rom, BOUNDS_INDEX));
+        return new Visuals(RomByteReader.fromBytes(decode(rom, table)),
+                RomByteReader.fromBytes(decode(rom, layoutTable + 4)),
+                rom.readU8(bounds + 18), rom.readU8(bounds + 19));
     }
 
     View view() {
@@ -141,17 +156,29 @@ final class ChaotixMap {
         return RomFingerprint.of(data.slice(0, data.size())).sha1Hex();
     }
 
+    // sub_8F5458 (main.asm:115817-115838). The foreground is shared with the tether.
+    int descriptor(int x, int y) {
+        int cell = ((y >> 7) & rowMask) * columns + ((x >> 7) & (columns - 1));
+        if (cell >= layout.size()) return 0;
+        return cell(layout.readU8(cell), x, y);
+    }
+
+    int cell(int block, int x, int y) {
+        int offset = block * BYTES_PER_BLOCK + (y & 0x70) + ((x >> 3) & 0xE);
+        return blocks.readU16BE(offset);
+    }
+
+    int shape(int descriptor, boolean alternate) {
+        return shapes.readU8((alternate ? 1024 : 0) + (descriptor & 0x3FF));
+    }
+
     // sub_928B3E (main.asm:122458-122494). Only full solidity on the selected path
     // can catch the band. A set bit in byte_928B8E specifically excludes that shape.
     boolean catches(int x, int y, boolean alternate) {
-        int cell = ((y >> 7) & rowMask) * columns + ((x >> 7) & (columns - 1));
-        if (cell >= layout.size()) return false;
-        int block = layout.readU8(cell);
-        int offset = block * BYTES_PER_BLOCK + (y & 0x70) + ((x >> 3) & 0xE);
-        int descriptor = blocks.readU16BE(offset);
+        int descriptor = descriptor(x, y);
         int mask = alternate ? 0x3000 : 0xC000;
         if ((descriptor & mask) != mask) return false;
-        int shape = shapes.readU8((alternate ? 1024 : 0) + (descriptor & 0x3FF));
+        int shape = shape(descriptor, alternate);
         return (excluded.readU8(shape >>> 3) & (1 << (shape & 7))) == 0;
     }
 }

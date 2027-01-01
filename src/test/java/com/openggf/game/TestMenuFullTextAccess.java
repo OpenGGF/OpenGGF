@@ -216,16 +216,47 @@ class TestMenuFullTextAccess {
         }
     }
 
-    @Test void longExtrasAndLargeListsRemainVisibleWithoutActivatingAnEntry() throws Exception {
+    @Test void bothCartridgesLeaveTheSetupGuideVisibleAndClickable() throws Exception {
+        UiMessages.selectLanguage("en");
+        var hub = new MasterTitleScreen(SonicConfigurationService.createStandalone(directory));
+        hub.setStateForTest(MasterTitleScreen.State.ACTIVE);
+        hub.setTitleEntries(List.of("Time Attack", "Boss Rush"), (games, index) -> fail("Wrong row"));
+        hub.setCartridgeFiles(path -> fail("Wrong row"));
+        hub.setSetupGuideSession(new SetupGuideSession(false), -1);
+        var font = new Font();
+        set(hub, "font", font);
+        set(hub, "renderer", mock(TexturedQuadRenderer.class));
+        set(hub, "extrasOpen", true);
+        hub.drawForRecording();
+        var entries = hub.extrasRowsForTest();
+        assertEquals(entries, font.draws.stream().map(Draw::text).filter(entries::contains).toList());
+        assertBounds(font.draws, 320);
+        var guide = font.draws.stream().filter(d -> d.text().equals(UiMessages.text("menu.setup.extras.entry")))
+                .findFirst().orElseThrow();
+        clickLabel(hub, new InputHandler(), guide);
+        assertNotNull(hub.setupGuideForTest());
+    }
+
+    private static void clickLabel(MasterTitleScreen hub, InputHandler input, Draw draw) {
+        hub.setPointerMapperForTest((x, y) -> new int[]{x.intValue(), y.intValue(), 1});
+        input.handleMouseMove(draw.x() + 1, draw.y() + 1);
+        hub.update(input);
+        input.update();
+        input.handleMouseButton(GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS);
+        hub.update(input);
+        input.update();
+    }
+
+    @Test void longExtrasCanBeReadAndScrolledBeforeChoosingARow() throws Exception {
         UiMessages.selectLanguage("en");
         var config = SonicConfigurationService.createStandalone(directory);
         var title = new MasterTitleScreen(config, new com.openggf.game.launch.LaunchProfileStore(config),
                 List.of(new MasterTitleEntry.Stock(MasterTitleScreen.GameEntry.SONIC_2)));
         title.setStateForTest(MasterTitleScreen.State.ACTIVE);
         title.setRomAvailableForTest(MasterTitleScreen.GameEntry.SONIC_2, true);
-        var calls = new AtomicInteger();
+        var opened = new ArrayList<Integer>();
         title.setTitleEntries(java.util.stream.IntStream.range(0, 8).mapToObj(i -> i == 7 ? longText("EXTRAEND") : "Extra " + i).toList(),
-                (games, index) -> calls.incrementAndGet());
+                (games, index) -> opened.add(index));
         var font = new Font(); set(title, "font", font); set(title, "renderer", mock(TexturedQuadRenderer.class));
         set(title, "extrasOpen", true); set(title, "extrasIndex", 7);
         boolean tail = false;
@@ -234,7 +265,28 @@ class TestMenuFullTextAccess {
             tail |= font.draws.stream().anyMatch(d -> d.text().contains("EXTRAEND"));
             assertBounds(font.draws, 320);
         }
-        assertTrue(tail); assertEquals(0, calls.get());
+        assertTrue(tail);
+        assertTrue(opened.isEmpty());
+
+        var input = new InputHandler();
+        title.setPointerMapperForTest((x, y) -> new int[]{x.intValue(), y.intValue(), 1});
+        input.handleMouseMove(4, 60);
+        com.openggf.control.MouseWheel.of(input).scroll(100);
+        title.update(input);
+        input.update();
+        font.draws.clear();
+        title.drawForRecording();
+        assertTrue(font.draws.stream().anyMatch(d -> d.text().equals("Extra 0")), "Wheel back to the first row");
+        com.openggf.control.MouseWheel.of(input).scroll(-2);
+        title.update(input);
+        input.update();
+        font.draws.clear();
+        title.drawForRecording();
+        assertFalse(font.draws.stream().anyMatch(d -> d.text().equals("Extra 1")));
+        var target = font.draws.stream().filter(d -> d.text().equals("Extra 3")).findFirst().orElseThrow();
+        assertTrue(opened.isEmpty());
+        clickLabel(title, input, target);
+        assertEquals(List.of(3), opened, "Moving the pointer must not scroll the row away before the click");
     }
 
     @Test void centeredLaunchErrorPagesReachTheTailWithoutMovingTheLocateButton() throws Exception {

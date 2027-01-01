@@ -19,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestChaotixTerrain {
     private static final ChaotixMap.Stage STAGE = new ChaotixMap.Stage(1, 2, 4);
-    private static final int SLOT = 56 + 2 * 8 + 4;
     private static final int BLOCKS = 0x211000;
     private static final int LAYOUT = 0x212000;
 
@@ -125,12 +124,17 @@ class TestChaotixTerrain {
     // The foreground and background share definitions and blocks here. The
     // Enigma payloads are a repeated descriptor (64 words) and two layout cells.
     private static ByteBuffer cartridge() {
+        return cartridge(STAGE);
+    }
+
+    static ByteBuffer cartridge(ChaotixMap.Stage stage) {
+        int slot = stage.offset();
         ByteBuffer rom = ByteBuffer.allocate(0x2B5200);
-        int table = 0x22E974 + SLOT + 0x400;
-        rom.putShort(0x22E974 + SLOT, (short) 0x400);
+        int table = 0x22E974 + slot + 0x400;
+        rom.putShort(0x22E974 + slot, (short) 0x400);
         rom.putInt(table, 0x03910000).putInt(table + 4, 0x03911000).putInt(table + 8, 0x01912000);
-        rom.putShort(0x22F1AC + SLOT, (short) -0x400).putInt(0x22F1AC + SLOT - 0x400, 0x930000);
-        rom.putShort(0x2B4B74 + SLOT, (short) 0x300).putInt(0x2B4B74 + SLOT + 0x300, 0x940000);
+        rom.putShort(0x22F1AC + slot, (short) -0x400).putInt(0x22F1AC + slot - 0x400, 0x930000);
+        rom.putShort(0x2B4B74 + slot, (short) 0x300).putInt(0x2B4B74 + slot + 0x300, 0x940000);
         rom.putShort(0x240002, (short) 8).putShort(0x240004, (short) 0x0201);
         rom.put(0x230003, (byte) 2).put(0x230403, (byte) 4).put(0x228B8E, (byte) 4);
         rom.position(BLOCKS).put(HexFormat.of().parseHex("01000000F0037DF7DFFE00"));

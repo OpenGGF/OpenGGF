@@ -38,7 +38,7 @@ internal static class ChaotixLinkProbe
         public string GetUserPath(string sysID, bool temp) => throw new NotSupportedException();
     }
 
-    internal static void Run(byte[] rom, string hash, string path, bool stages, bool pictures, bool island)
+    internal static void Run(byte[] rom, string hash, string path, bool stages, bool pictures, string route, string play)
     {
         if (rom.Length != 0x300000 || (hash != "0C2FFF7BC79ED26507C08AC47464C3AF19F7CED7" &&
             hash != "5C1A2E327A656217604D4BAE7E141764A7E59922"))
@@ -53,6 +53,18 @@ internal static class ChaotixLinkProbe
             if (!core.DeterministicEmulation || !core.Is32XActive)
                 throw new InvalidOperationException("Expected deterministic 32X mode");
             Console.WriteLine("Chaotix {0} deterministic 32X, SHA-1={1}", core.Region, hash);
+            if (route == "chaotix-intro")
+            {
+                ObserveIntro(core);
+                return;
+            }
+            bool island = route == "chaotix-island";
+            if (play != null)
+            {
+                output.WriteLine("chaotix-play-v1 " + hash);
+                ObservePlay(core, output, play);
+                return;
+            }
             if (pictures)
             {
                 output.WriteLine("chaotix-sprites-v1 " + hash);
@@ -70,9 +82,111 @@ internal static class ChaotixLinkProbe
         }
     }
 
+    // Scenario Quest, No Save (loc_8BEF6C). Use the same buttons in both
+    // regions. Leave the lesson with Start then A (loc_8B0470). All memory
+    // reads below are observations, including the return to PracticeStage.
+    private static void ObserveIntro(PicoDrive core)
+    {
+        var pad = new MutableController(core.ControllerDefinition);
+        var ram = core.ServiceProvider.GetService<IMemoryDomains>()["68K RAM"];
+        int Word(int a) => ram.PeekByte(a) * 256 + ram.PeekByte(a + 1);
+        int display = 0, level = -1, rings = 0, time = 0;
+        bool sawMenu = false, solo = false, together = false, moving = false;
+        int firstX = -1, secondX = -1;
+        bool Press(int start) => display >= start && display < start + 3;
+
+        void OnPoll()
+        {
+            if (Word(0xDFDE) != 0x58 || Word(0xDFF2) != 6 || ram.PeekByte(0xFDC0) == 0) return;
+            int a = Word(0xE034), b = Word(0xE036);
+            if (a < 0x8000 || b < 0x8000 || a > 0xFFC0 || b > 0xFFC0) return;
+            int state = ram.PeekByte(b + 7);
+            if (Word(0xDFF4) == 0)
+            {
+                if (!solo && state == 0x14)
+                {
+                    Console.WriteLine("Chaotix solo display={0} Knuckles=({1},{2})", display, Word(a + 8), Word(a + 12));
+                    solo = true;
+                }
+                if (solo && !together && state == 2)
+                {
+                    Console.WriteLine("Chaotix rescue display={0} Espio=({1},{2})", display, Word(b + 8), Word(b + 12));
+                    together = true;
+                }
+            }
+            else if (level == 1 && Word(0xDFF4) == 1 && state == 2 && ram.PeekByte(a + 7) == 2)
+            {
+                if (firstX >= 0)
+                {
+                    moving |= Word(a + 8) > firstX && Word(b + 8) > secondX;
+                    return;
+                }
+                firstX = Word(a + 8);
+                secondX = Word(b + 8);
+                Console.WriteLine("Chaotix grounded display={0} Knuckles=({1},{2}) Espio=({3},{4})",
+                    display, firstX, Word(a + 12), secondX, Word(b + 12));
+            }
+        }
+
+        var poll = core.ServiceProvider.GetService<IInputPollable>();
+        poll.InputCallbacks.Add(OnPoll);
+        try
+        {
+            for (display = 0; display < 6000; display++)
+            {
+                pad.Clear();
+                if (Press(100) || Press(1240) || Press(1340) || Press(1480) || Press(1640) || Press(4900))
+                    pad.Set("P1 Start", true);
+                if ((display >= 1645 && display < 4360) || display >= 5520) pad.Set("P1 Right", true);
+                if (display >= 1860 && display < 4350 && (display - 1860) % 160 < 80) pad.Set("P1 C", true);
+                if (Press(5000)) pad.Set("P1 A", true);
+                core.FrameAdvance(pad, false, false);
+                int scene = Word(0xDFDE);
+                if (scene == 0x60) sawMenu = true;
+                if (scene != 0x58)
+                {
+                    if (level >= 0) throw new InvalidDataException("Left Scenario Quest early");
+                    continue;
+                }
+                int next = Word(0xDFF4);
+                if (level != next)
+                {
+                    if (!sawMenu || Word(0xE01C) != 0xFFFF || Word(0xDFF2) != 6 || Word(0xDFF6) != 0 ||
+                        Word(0xE038) != 8 || Word(0xE03A) != 0x1C)
+                        throw new InvalidDataException("Expected No Save, Knuckles and Espio");
+                    int balance = (short)Word(0xE008), clock = Word(0xE010);
+                    if (level == 0 && next == 5 && together)
+                    {
+                        rings = balance;
+                        time = clock;
+                    }
+                    else if (level == 5 && next == 1)
+                    {
+                        if (balance != rings || clock != time)
+                            throw new InvalidDataException("Lost rings or time on leaving the lesson");
+                    }
+                    else if (level != -1 || next != 0)
+                        throw new InvalidDataException("Unexpected introduction stage " + next);
+                    level = next;
+                    Console.WriteLine("Chaotix intro display={0} stage=6/{1}/0 rings={2} time={3}", display, level, balance, clock);
+                }
+                if (moving)
+                {
+                    Console.WriteLine("Chaotix both moving after the lesson display={0}", display);
+                    return;
+                }
+            }
+            throw new InvalidDataException("Did not resume Scenario Quest with both players");
+        }
+        finally
+        {
+            poll.InputCallbacks.Remove(OnPoll);
+        }
+    }
+
     // Controller input only. Enter the colour test from Options and set the
     // first two colours to the values checked in loc_887A46. Return to the title,
-    // choose Level Select and move right to Isolated Island's first tutorial.
+    // choose Level Select and move right to Isolated Island 1.
     private static void IslandInput(MutableController pad, int frame)
     {
         bool Press(int start) => frame >= start && frame < start + 3;
@@ -106,7 +220,169 @@ internal static class ChaotixLinkProbe
             pad.Set("P1 Right", true);
     }
 
-    private static void RunStages(PicoDrive core, bool island, bool render, Action<int, int> record, Action finish)
+    // From the ordinary title choose Training, first slot and default pair.
+    // The poll overlap at launch differs from Level Select. These display
+    // numbers author button presses only. The game never sees the route.
+    private static void TrainingInput(MutableController pad, int frame)
+    {
+        bool Press(int start) => frame >= start && frame < start + 3;
+        if (Press(1240) || Press(1340) || Press(1480) || Press(1640) ||
+            Press(1733) || Press(1826) || Press(1919))
+            pad.Set("P1 Start", true);
+        if (Press(1440)) pad.Set("P1 Down", true);
+        if (frame >= 1925) pad.Set("P1 Right", true);
+    }
+
+    private static bool RunsToTitle(string route) => route == "goal" || route == "training";
+
+    private static int EndDisplay(string route)
+    {
+        if (RunsToTitle(route)) return -1;
+        switch (route)
+        {
+            case "run": return 4200;
+            case "brace": case "glide": return 4650;
+            case "throw": return 4100;
+            case "charge": return 4580;
+            case "up": return 4540;
+            case "shoes": return 5280;
+            case "jump": return 5750;
+            case "rail": return 6850;
+            case "hop": return 6190;
+            case "post": return 6200;
+            default: throw new ArgumentException(
+                "Expected run, brace, glide, throw, charge, up, jump, rail, hop, post, shoes, goal or training");
+        }
+    }
+
+    private static void PlayInput(MutableController pad, int frame, string route, bool ntsc)
+    {
+        bool training = route == "training";
+        if (frame < (training ? 1925 : 2760)) return;
+        bool Hold(int from, int until) => frame >= from && frame < until;
+        int elapsed = frame - (training ? (ntsc ? 2357 : 2328) : (ntsc ? 3176 : 3151));
+        switch (route)
+        {
+            case "brace":
+            case "glide":
+                pad.Set("P1 Right", Hold(3310, 3585) || frame >= 3750);
+                pad.Set("P1 Left", Hold(3600, 3700));
+                pad.Set(route == "brace" ? "P1 B" : "P1 C",
+                    Hold(3360, 3388) || Hold(3565, 3576) || Hold(3880, 3900));
+                break;
+            case "throw":
+                pad.Set("P1 B", Hold(3210, 3270) || Hold(3370, 3400));
+                pad.Set("P1 C", Hold(3260, 3280) || Hold(3450, 3465));
+                pad.Set("P1 A", Hold(3590, 3601));
+                break;
+            case "charge":
+                pad.Set("P1 Right", frame >= 3330);
+                pad.Set("P1 Down", Hold(3210, 3330) || Hold(3440, 3500));
+                pad.Set("P1 C", (Hold(3240, 3320) && frame % 13 < 5) || Hold(3530, 3550));
+                break;
+            case "up":
+                pad.Set("P1 Right", frame >= 3280);
+                pad.Set("P1 B", Hold(3190, 3260) || Hold(3610, 3660));
+                pad.Set("P1 Up", Hold(3190, 3261));
+                pad.Set("P1 C", Hold(3240, 3255) || Hold(3640, 3680) || Hold(3690, 3760));
+                break;
+            case "jump":
+                pad.Set("P1 C", Hold(3870, 3890) || Hold(3905, 4020) || Hold(4150, 4180) || Hold(4200, 4330));
+                break;
+            case "rail":
+            case "hop":
+            case "post":
+                int start = route == "post" && elapsed >= 1407 ? 1407 : 440;
+                pad.Set("P1 C", elapsed >= start && (elapsed - start) % 112 < (route == "rail" ? 16 : 10));
+                break;
+            case "shoes":
+                // Reverse at the vertical spring, then jump and glide back
+                // across the seam to the monitor over the first loop.
+                int reverse = ntsc ? 3529 : 3504;
+                pad.Set("P1 Right", frame < reverse);
+                pad.Set("P1 Left", frame >= reverse);
+                pad.Set("P1 C", Hold(reverse + 98, reverse + 103) || Hold(reverse + 109, reverse + 236));
+                break;
+            case "training":
+            case "goal":
+                int gate = ntsc ? 1281 : 1302;
+                pad.Set("P1 C", elapsed < gate ? elapsed >= 440 && (elapsed - 440) % 112 < 10
+                    : (elapsed - gate) % (ntsc ? 65 : 112) < (ntsc ? 28 : 16));
+                break;
+        }
+    }
+
+    private static int PhysicalButtons(MutableController pad)
+    {
+        return (pad.IsPressed("P1 Up") ? 1 : 0) | (pad.IsPressed("P1 Down") ? 2 : 0)
+            | (pad.IsPressed("P1 Left") ? 4 : 0) | (pad.IsPressed("P1 Right") ? 8 : 0)
+            | (pad.IsPressed("P1 B") ? 16 : 0) | (pad.IsPressed("P1 C") ? 32 : 0)
+            | (pad.IsPressed("P1 A") ? 64 : 0);
+    }
+
+    private static void ObservePlay(PicoDrive core, TextWriter output, string route)
+    {
+        var ram = core.ServiceProvider.GetService<IMemoryDomains>()["68K RAM"];
+        int Byte(int a) => ram.PeekByte(a);
+        int Word(int a) => Byte(a) * 256 + Byte(a + 1);
+        int Long(int a) => Word(a) << 16 | Word(a + 2);
+        string Player(int q, int pad)
+        {
+            int body = Word(q + 58);
+            if (body < 0x8000 || body > 0xFFC0) throw new InvalidDataException("Invalid player body");
+            return string.Join(" ", new[] {
+                Byte(q + 7), Long(q + 8), Long(q + 12), Long(q + 24), Long(q + 28),
+                (short)Word(q + 44), Word(q + 46), Byte(q + 42), Byte(q + 43), Word(q + 36),
+                Word(q + 38), Word(q + 40), Word(q + 32), Word(q + 34), Word(q + 60),
+                Word(q + 62), Long(q + 16), Byte(pad + 2), Byte(pad + 3), Word(pad + 6), Word(body + 52)
+            });
+        }
+
+        int inputs = 0, updates = 0;
+        bool playing = false, reached = false;
+        void Record(int input, int tick, int buttons)
+        {
+            // The poll observes the result of the *preceding* physical
+            // input. Neither locked controllers nor delayed CPU buttons
+            // are ever used as that input. Count the opening spin from
+            // the first controller poll with an allocated pair.
+            int a = Word(0xE034), b = Word(0xE036);
+            if (a < 0x8000 || b < 0x8000 || a > 0xFFC0 || b > 0xFFC0)
+                throw new InvalidDataException("Invalid player pair");
+            if (!playing)
+            {
+                if (Word(0xFCEE) != 0) throw new InvalidDataException("Missed the opening");
+                if (Byte(0xFDC0) != 0)
+                {
+                    playing = true;
+                    output.WriteLine("start {0} {1} {2}", input, tick, buttons);
+                }
+                else
+                {
+                    output.WriteLine("spin {0} {1}", input, tick);
+                }
+            }
+            else
+            {
+                if (Word(0xFCEE) == 0) throw new InvalidDataException("Lost the stage");
+                reached |= Word(0xFDE0) != 0;
+                output.WriteLine(string.Join(" ", new[] {
+                    input, tick, buttons, Word(0xDFE8), Word(0xDFEA), (short)Word(0xE008),
+                    Word(0xE010), Word(0xFDE0)
+                }) + " " + Player(a, 0xE04C) + " " + Player(b, 0xE05C));
+                updates++;
+            }
+            inputs++;
+        }
+
+        RunStages(core, true, false, null, () => {}, route, Record);
+        if (updates == 0 || RunsToTitle(route) && !reached) throw new InvalidDataException("Incomplete run");
+        output.WriteLine("end {0} {1}", inputs, updates);
+        Console.WriteLine("Chaotix {0} inputs={1} updates={2} sign={3}", route, inputs, updates, reached);
+    }
+
+    private static void RunStages(PicoDrive core, bool island, bool render, Action<int, int> record, Action finish,
+        string play = null, Action<int, int, int> movement = null)
     {
         var pad = new MutableController(core.ControllerDefinition);
         var ram = core.ServiceProvider.GetService<IMemoryDomains>()["68K RAM"];
@@ -114,16 +390,35 @@ internal static class ChaotixLinkProbe
         int input = 0, demos = 0, last = -1;
         int scene = island ? 0x18 : 0x38;
         bool switched = false;
+        int previous = 0;
+        int end = play == null ? 4200 : EndDisplay(play);
+        bool ntsc = core.Region.ToString() == "NTSC";
 
         void OnPoll()
         {
-            if (Word(0xDFDE) != scene || Word(0xFCEE) == 0) return;
+            if (Word(0xDFDE) != scene) return;
+            if (play == null ? Word(0xFCEE) == 0 :
+                Word(0xDFF2) != 5 || Word(0xDFF4) != 1 || Word(0xE034) < 0x8000 || Word(0xE036) < 0x8000) return;
+            if (last < 0 && RunsToTitle(play))
+            {
+                // loc_8BF472 marks Training as 'TA'. Level Select leaves
+                // the no-save slot $FFFF. Both here use Knuckles and Mighty.
+                if (Word(0xE01C) != (play == "training" ? 0x5441 : 0xFFFF)
+                    || Word(0xE038) != 8 || Word(0xE03A) != 0)
+                    throw new InvalidDataException("Unexpected Island entry or team");
+                Console.WriteLine("Chaotix {0} entry display={1} time_of_day={2}", play, input, Word(0xDFF6));
+            }
             if (island && Word(0xFCEE) == 0x3000) switched = true;
             int tick = Word(0xE004);
             if (last == tick) return;
             if (last < 0) demos++;
             else if (tick != ((last + 1) & 0xFFFF)) throw new InvalidDataException("Missing poll after " + last);
-            record(input, tick);
+            if (play == null) record(input, tick);
+            else
+            {
+                movement(input, tick, previous);
+                previous = PhysicalButtons(pad);
+            }
             last = tick;
         }
 
@@ -135,22 +430,31 @@ internal static class ChaotixLinkProbe
             {
                 pad.Clear();
                 if (input >= 100 && input <= 102) pad.Set("P1 Start", true);
-                if (island) IslandInput(pad, input);
+                if (play == "training") TrainingInput(pad, input);
+                else if (island) IslandInput(pad, input);
+                if (play != null) PlayInput(pad, input, play, ntsc);
                 core.FrameAdvance(pad, render, false);
-                if (island && input == 4200)
+                if (island && input == end)
                 {
-                    if (last < 0 || !switched || Word(0xDFF2) != 5 || Word(0xDFF4) != 1)
+                    if (last < 0 || (play == null && !switched) || Word(0xDFF2) != 5 || Word(0xDFF4) != 1)
                         throw new InvalidDataException("Missed the Isolated Island path switch");
                     finish();
                     return;
                 }
                 if (last < 0 || Word(0xDFDE) == scene) continue;
-                if (island) throw new InvalidDataException("Left the tutorial early");
+                if (RunsToTitle(play))
+                {
+                    // sub_888D00 ends the run by requesting TitleScreen.
+                    if (Word(0xDFDE) != 8) throw new InvalidDataException("Expected return to title");
+                    Console.WriteLine("Chaotix {0} title display={1}", play, input);
+                    return;
+                }
+                if (island) throw new InvalidDataException("Left Isolated Island early");
                 finish();
                 last = -1;
                 if (demos == 5) return;
             }
-            throw new InvalidDataException("Did not finish the five attract demos");
+            throw new InvalidDataException(island ? "Did not finish the Island run" : "Did not finish the five attract demos");
         }
         finally
         {

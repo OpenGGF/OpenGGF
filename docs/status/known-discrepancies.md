@@ -331,8 +331,26 @@ no discrepancy entry was added or reclassified by the cutover.
 63. [Sonic 1 Japanese level select](#sonic-1-japanese-level-select) — Engine feature
 64. [Cutscene control and powered forms](#cutscene-control-and-powered-forms) — Engine feature
 65. [Sonic Crackers preview](#sonic-crackers-preview) — Hardware limit / Other
+66. [Chaotix island practice](#chaotix-island-practice) — Engine feature / Hardware limit
 
 ---
+
+## Chaotix island practice
+
+**Engine feature.** [The desktop Extra](../architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-knuckles-chaotix)
+plays Isolated Island 1 on one controller. Start
+ends the opening spin manually. The session shows a retry prompt after
+the sign, ten minutes on the game clock or a ring debt over 99. It
+omits the original startup, pause screen, scene changes, sound and saves.
+The Europe cartridge uses five updates per six launcher ticks. Both
+cartridges use a fixed 320-pixel view. There is no rewind in this session.
+
+**Hardware limit.** The HUD flash, tether beads and skid dust use clocks
+that have been running since before entry in the original. The Extra
+starts them locally. The [picture comparisons](../architecture/validation/levels/chaotix-isolated-island.md#pictures)
+separate the effect of that phase from errors in the terrain and objects.
+Live play never reads a recording. It draws whole pictures and stops
+before the original [fade to the title](../architecture/validation/levels/chaotix-isolated-island.md#training-and-the-title).
 
 ## Sonic Crackers preview
 

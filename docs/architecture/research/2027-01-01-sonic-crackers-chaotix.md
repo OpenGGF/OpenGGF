@@ -7,9 +7,10 @@ Techno Tower tests linked movement and Speed Slider tests collision paths.
 Both games need finer motion precision than our main games use, and
 Chaotix adds a segmented link. Crackers and Chaotix now share an angle
 calculation. The [retail checks](#both-corners-and-the-path-change)
-also reproduce two-corner bends and the indexed 32X picture. This is
-enough to justify a separate playable test. It doesn't establish a common
-source history with Sonic 1–3 or CD.
+also reproduce two-corner bends and the indexed 32X picture. We can now
+[play Isolated Island 1](#play-knuckles-chaotix) from the
+controller alone. This doesn't establish a common source history with
+Sonic 1–3 or CD.
 
 ## Play Sonic Crackers
 
@@ -109,6 +110,40 @@ at `$18000`. The driver's effect lookup at offset `$063A` points to
 `$1C000`, which has no usable table here. The game leaves those slots
 silent. The sound checks cover playback, stopping and rewind. We haven't
 compared the audio waveform against the original hardware.
+
+## Play Knuckles' Chaotix
+
+On desktop, open **Extras → Knuckles' Chaotix → Choose file**. Choose
+the Japan/USA or Europe version as a raw 32X image, ZIP or 7z. The
+same [reader](../../../src/main/java/com/openggf/game/common/LinkedCartridge.java)
+checks both Extras. It keeps the cartridges separate. The launcher
+needs no 32X firmware. The [reference recorder](../../../tools/bizhawk/README.md#check-the-32x-link)
+does.
+
+This starts **Isolated Island 1** with Knuckles and Mighty, the default
+pair in Training. Press Start to drop in. Move right and use jumps to
+get past the first vertical spring and the rails. You can climb a wall
+by gliding into it, then pressing Up or Down. Either character can
+touch the sign.
+
+| Default keyboard | Button | Action |
+| --- | --- | --- |
+| Enter | Start | Drop in, pause or resume. After the sign, start another attempt. |
+| C | C | Jump. Press again in the air and hold to glide. |
+| X | B | Hold Mighty nearby, aim and release to throw. At a distance, have him brace. |
+| Space | A | Call Mighty back for ten rings. |
+| Space + Enter | A + Start | Restart a run. |
+| Esc | Back | Return to Extras. |
+
+Both Extras show your [configured buttons](../../guide/playing/controls.md#cartridge-extras)
+before you play. The keyboard gets local alternatives for any missing
+A, B or C actions. There's no change to the saved settings.
+
+At the sign, the desktop game offers another attempt. The original
+returns to the title. The practice run is silent and has no rewind,
+save data or second controller. See
+the [routes and limits](../validation/levels/chaotix-isolated-island.md)
+for the two cartridges.
 
 ## Run the check
 
@@ -420,9 +455,9 @@ paths.
 
 The [stage check](../../../tools/bizhawk/README.md#check-the-32x-link)
 starts at power-on. `chaotix` follows five attract demos. `chaotix-island`
-uses the [colour test](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L12362-L12382) and level select to enter the first
-Isolated Island tutorial and hold Right. Both routes use controller
-input alone. The tutorial reaches a vertical wrap and a change of path
+uses the [colour test](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L12362-L12382) and Level Select to enter
+Isolated Island 1 and hold Right. Both routes use controller input
+alone. The island run reaches a vertical wrap and a change of path
 that the five demos miss.
 
 [ReadControllers](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L7042-L7060)
@@ -514,7 +549,7 @@ The five demos visit Techno Tower, Botanic Base, the Isolated Island
 intro, Amazing Arena and Marina Madness. They exercise both span
 encodings, scaling and reflection, the HUD and item strips, disappearing
 monitors, solid lines and polygons, rotating hands and the striped sky.
-The island route checks the separate tutorial.
+The island route checks the separate Training stage.
 
 | Route | Region | New pictures matched | Polls without a new picture | Size |
 | --- | --- | ---: | ---: | --- |
@@ -533,8 +568,9 @@ picture. Reading the last poll for each draw avoided that race. At
 preserved that picture.
 
 These 21,274 comparisons cover palette indices, including transparent
-pixels. The changing colours, Mega Drive background and final priorities
-still need a composite picture check.
+pixels. The [island picture check](../validation/levels/chaotix-isolated-island.md#pictures)
+also covers the scrolling planes, palette changes and priorities on two
+routes. It separates the animation phase from the composite itself.
 
 ## What the playable check adds
 
@@ -608,15 +644,58 @@ The longer decoder matches in the other games start at `$0DFE` and
 two routines do the same work. The lengths tell us where to compare
 the code. They don't measure how much of an engine we can reuse.
 
+## Scenario Quest
+
+I followed **Scenario Quest → No Save** separately on both cartridges.
+[The input script](../../../tools/bizhawk/README.md#check-the-scenario-quest-opening)
+starts a new game, runs to the rescue, pauses the lesson and chooses
+**A → Leave**. This is a reference for the campaign opening. The desktop
+Extra starts at the spin on the first stage of [Training](../validation/levels/chaotix-isolated-island.md#training-and-the-title).
+
+[No Save](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L111312-L111340)
+selects scene `$58` with [Knuckles and Espio](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L16152-L16160).
+[PracticeStage](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L6966-L6974)
+reads the level from [a word cleared on entry](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L110293-L110304).
+The first map is therefore 6/0/0 (attraction, level, time of day).
+Knuckles starts alone. Espio has a player slot but stays off screen
+until the rescue.
+
+| Event | Japan/USA display | Europe display |
+| --- | ---: | ---: |
+| First active poll with Knuckles at (184, 841) | 1,810 | 1,800 |
+| Espio first reaches the ground at (3,248, 819) | 3,363 | 2,942 |
+| Lesson starts in 6/5/0 | 4,267 | 3,845 |
+| After leaving, the game selects 6/1/0 | 5,001 | 5,001 |
+| Both players on the ground after the spin | 5,192 | 5,185 |
+| Both have moved to the right | 5,551 | 5,551 |
+
+Those are displays from power-on with the same buttons in both regions.
+The script presses Start on display 4,900 and A on 5,000. The
+[lesson](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L83425-L83447)
+keeps a copy of the rings. [Leave](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L85131-L85151)
+[restores the balance and sets level 1](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L85079-L85088).
+Japan/USA went in and came out with 19 rings and 2,409 on the time
+counter. Europe kept 18 and 1,970. After the spin both runs put Knuckles
+at (4,024, 813) and Espio at (3,976, 815) before the next Right input.
+I repeated the run from power-on. Each region gave the same report
+on both attempts. As a control, I tried C (Skip) in place of A. Both
+runs failed the check for the return to 6/1/0. These measurements
+come from the original game only.
+
 ## What to try next
 
 The April prototype now covers the full circuit. The remaining
 [map and display limits](../../status/known-discrepancies.md#sonic-crackers-preview)
 matter most at the edge of a stage and when a spike scatters all 32 rings.
 
-For [#1741](https://github.com/OpenGGF/OpenGGF/issues/1741), the next
-gameplay check should start at the first controllable input in Isolated
-Island. Derive the two centres from the pads and test them against the
-same route. The inspector still runs outside the launcher. A full game
-also needs palette changes, plane composition, object behaviour, audio
-including PWM, and the special stages.
+For [#1741](https://github.com/OpenGGF/OpenGGF/issues/1741), the
+[Isolated Island runs](../validation/levels/chaotix-isolated-island.md)
+now take both players from the opening spin to the sign. We can share
+the ROM readers, decoders, angle calculation and launcher. The movement
+and the way the two players pull one another still need their own code.
+
+For [Scenario Quest](#scenario-quest), start with Knuckles on 6/0/0.
+Check the solo movement, the rescue and Espio joining the pair before
+attempting the lesson or the return to 6/1/0. Training ends at the title
+and skips all three maps. Music, sound effects, other teams, the world
+entrance, attractions and special stages are still open.

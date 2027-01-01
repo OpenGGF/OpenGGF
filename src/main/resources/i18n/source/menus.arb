@@ -1352,6 +1352,54 @@
   "@menu.setup.games.unreadable": {
     "description": "First-run setup guide: status of a Sonic CD image that could not be read or uses an unsupported container (for example an older CHD)."
   },
+  "menu.chaotix.title": "Knuckles' Chaotix",
+  "@menu.chaotix.title": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the original name."
+  },
+  "menu.chaotix.intro": "Isolated Island (silent)",
+  "@menu.chaotix.intro": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the original name."
+  },
+  "menu.chaotix.how": "Press Start to drop in. Grab Mighty up close and release to throw. Press Start with recall to retry.",
+  "@menu.chaotix.how": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.chaotix.formats": "Choose the .32x file, ZIP or 7z archive.",
+  "@menu.chaotix.formats": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.chaotix.jump": "Jump or glide",
+  "@menu.chaotix.jump": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.chaotix.hold": "Hold, brace or throw",
+  "@menu.chaotix.hold": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.chaotix.recall": "Call back for 10 rings",
+  "@menu.chaotix.recall": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.chaotix.failure": "Couldn’t start Chaotix",
+  "@menu.chaotix.failure": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.chaotix.retry": "Choose the Japan/USA or Europe cartridge. An archive must contain one image.",
+  "@menu.chaotix.retry": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.chaotix.paused": "Paused. Start to resume.",
+  "@menu.chaotix.paused": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.chaotix.restart": "Start to retry.",
+  "@menu.chaotix.restart": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the text short for the 320-pixel launcher."
+  },
+  "menu.chaotix.clear": "Island clear! Start to retry.",
+  "@menu.chaotix.clear": {
+    "description": "Knuckles' Chaotix island practice in desktop Extras. Keep the text short for the 320-pixel launcher."
+  },
   "menu.crackers.title": "Sonic Crackers",
   "@menu.crackers.title": {
     "description": "Sonic Crackers cartridge in Extras. Keep the original name."

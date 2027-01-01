@@ -48,18 +48,24 @@ goes back to following about 10 seconds after Player 2's last input.
 
 ## Cartridge Extras
 
-On desktop, open **Extras → Sonic Crackers → Choose file** and select
-the April prototype ROM, ZIP or 7z. The game uses the configured pads
-and supplies temporary keys for unbound actions.
+On desktop, open **Extras** and choose a game, then **Choose file**.
+If mods add more entries than fit, use Up and Down or the mouse wheel
+to scroll the list. Select your ROM, ZIP or 7z. The game shows temporary
+keys for unbound buttons before launch. With the default keyboard layout,
+use the arrow keys to move and Enter for Start.
 
-With the default keyboard layout, move with the arrows and use Enter
-for Start. Press it at the title and again on the stage card. Use
-Space, X or C to jump. Hold a jump button near your partner, aim and
-release to throw. In Level Select, X returns to the title. On a field,
-pause and press a jump button to enter the attraction.
+| Key | Pad | [Sonic Crackers](../../architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-sonic-crackers) | [Knuckles' Chaotix](../../architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-knuckles-chaotix) |
+| --- | --- | --- | --- |
+| Space | A | Jump or hold a nearby partner. Release to throw. | Recall Mighty for ten rings. |
+| X | B | Jump or return from Level Select. | Hold Mighty nearby or have him brace further away. Aim and release to throw. |
+| C | C | Jump. | Jump. Press again in the air and hold to glide. |
+| Enter | Start | Confirm at the title and on the stage card. Pause or resume. | Drop in, pause, resume or retry after the sign. |
+| Esc | Back | Return to Extras. | Return to Extras. |
 
-Hold Space, X and C and press Enter to reset the prototype. Esc returns
-to Extras. See [the full controls](../../architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-sonic-crackers).
+In Crackers, pause on a field and press a jump button to enter the next
+stage. To reset the prototype, hold A, B and C and press Start
+(Space + X + C + Enter). In Chaotix, press A + Start (Space + Enter)
+to retry Isolated Island.
 
 ## Continue screens
 
