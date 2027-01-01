@@ -78,6 +78,8 @@ under the matching area heading; see the
 
 - In **Heroes** mode, rewinding past a Super transformation now restores
   your partners’ usual colours too.
+- In **Sonic 3 & Knuckles**, loading an act with **Tails** or **Knuckles**
+  now uses less memory. Neither needs a copy of Super Sonic’s sprites.
 
 - In **Casino Night Act 2**, you can now reach the capsule after rewinding
   during the boss fight or just after the last hit. Thanks to SuperSpongy
