@@ -8,6 +8,18 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Boss Rush**, stop before the bar between games and your character
+  now stands still, looks up, ducks or charges a Spin Dash in the previous
+  game’s style. Thanks to Enixoy for reporting this!
+- Sinking in **Oil Ocean** or running out of time now plays the normal death
+  sound. Thanks to SuperSpongy for reporting this!
+
+- Fixed a rewind crash in **Oil Ocean** when there was no room for the
+  second sliding spike.
+- **Flying Battery 2** no longer crashes when you lose a life after the last
+  star post, just before the boss. The title card now appears as usual and
+  you pick up from that post.
+
 - Borrowed characters now take the level’s underwater colours when they
   don’t bring their own. The colours stay consistent when Knuckles leads
   or Sonic turns Super. In **Chemical Plant**, even Sonic from **Sonic 1**
@@ -15,6 +27,18 @@ under the matching area heading; see the
   Knuckles also gets the same underwater colours as a partner on ordinary
   and custom teams. His borrowed lives icon in **Sonic 2** no longer
   uses Sonic’s blues in Aquatic Ruin.
+
+- **Sonic 1** now warns you when you’re out of rings: RINGS flashes red, just
+  like on the original cartridge. TIME flashes too once you pass nine minutes
+  without any rings. Thanks to Avery for spotting this!
+- In the first release of **Sonic 1** (REV00), a strip of sky no longer
+  appears below the water when the camera is high in **Green Hill**.
+  Thanks to Avery for reporting this!
+- Widescreen no longer makes it easier to die in the S-shaped tunnel in
+  **Green Hill Act 1**. You can still outrun the bottom of the level at
+  very high speeds, just as on the cartridge. Thanks to Avery for reporting it!
+  The same fix keeps Sonic in **Angel Island Act 1** and Knuckles in
+  **Act 2** alive on the way down to solid ground.
 
 - Restarting an act in **Sonic 1**, **Sonic 2** and **Knuckles in Sonic 2**
   has less to load when the screen goes black. The game starts reading the act
@@ -30,7 +54,8 @@ under the matching area heading; see the
 
 - Borrow Sonic from **Sonic 1** or **Sonic CD** in **Sonic 2** and he now
   hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
-  Thanks to Ralsei peluche for spotting this!
+  He stays upright when he takes a hit, too. Thanks to Ralsei peluche
+  for spotting this!
 
 - Rewinding just after destroying a Buzzer in **Sonic 2** keeps its flame
   until the explosion clears. Star Pointer’s spikes in **Sonic 3 & Knuckles**
@@ -42,13 +67,34 @@ under the matching area heading; see the
 - In **Heroes** mode, rewinding past a Super transformation now restores
   your partners’ usual colours too.
 
+- In **Casino Night Act 2**, you can now reach the capsule after rewinding
+  during the boss fight or just after the last hit. Thanks to SuperSpongy
+  for reporting the blocked exit!
+
+- When you borrow Sonic from **Sonic 3 & Knuckles**, his shield now stays
+  visible after you rewind. Thanks to SuperSpongy for spotting this!
+
+- Rewind in **Sonic CD** and the background colours now cycle in time
+  with the action again, including in Palmtree Panic. Animated tiles in
+  Tidal Tempest and Metallic Madness also return to the right frame.
+
 ## Mods
+
+- Mods that add zones no longer break the original levels. The fire starts
+  in Angel Island, Sonic stays on the oil in Oil Ocean, and Wing Fortress
+  and Death Egg no longer crash at the Tornado or after Mecha Sonic.
+  Knuckles can finish Sky Sanctuary with a mod that adds object art.
+  Mods that add objects also keep the water effects in Hydrocity and
+  the energy trap in the Glowing Spheres bonus stage.
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.
   We build each one from source and check the approved file before packaging it.
   Look for **PLAYER MOD** on the cover and the author names in Discover.
 - The first is **Sonic Air Dash & Boost** by PappyGD. It gives Sonic a boost
   and a mid-air dash in all four games, and needs 0.8.20261231 or later.
+- Mods that draw over a level now keep Android’s faster terrain drawing.
+  The renderer can reuse the last batch of overlay rectangles when it
+  stays the same. Drawing another batch replaces it in one upload.
 
 - With some mods enabled, Sonic 1’s level timer started four frames late and
   Green Hill’s waterfalls and flowers were out of step. They now match the
@@ -60,6 +106,12 @@ under the matching area heading; see the
 ## Setup
 
 ## Android
+
+- You can now use the original games’ debug mode by touch. The
+  [controls guide](docs/guide/playing/controls.md#using-touch-controls-on-android)
+  has the steps for each game. **B** switches between playing and placing
+  objects, **A** changes the object and **C** places it. Thanks to Ralsei
+  peluche for reporting this!
 
 ## Multiplayer
 

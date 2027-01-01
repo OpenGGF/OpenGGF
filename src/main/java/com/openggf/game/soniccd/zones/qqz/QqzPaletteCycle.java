@@ -6,10 +6,10 @@ import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.zones.CdPaletteCycle;
 import com.openggf.game.soniccd.zones.CdPaletteCycleGate;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
-import com.openggf.level.animation.AnimatedPaletteManager;
 
 import java.util.List;
 
@@ -32,24 +32,20 @@ import java.util.List;
  * <p>Timer semantics as shipped ({@code FixBugs = 0}): timers and steps start at 0, so every cycle fires
  * on its first frame and shows frame 1 first; a reload of N is a period of N+1 frames. The cycle writes
  * the working palette only, never water. A background swap reloads the palette from the disc table
- * (background_swap_1a.asm:40-45) and is not modelled here (see QqzScrollHandler). Rewind of the timers is
- * not registered: no CD frame owner carries RewindSnapshottable palette managers yet.
+ * (background_swap_1a.asm:40-45) and is not modelled here (see QqzScrollHandler).
  */
-final class QqzPaletteCycle implements AnimatedPaletteManager {
+final class QqzPaletteCycle extends CdPaletteCycle {
     private static final String OWNER = "scd.qqz.paletteCycle";
     private static final int PRIORITY = 100;
     private static final int SLOTS = 3;
 
-    private final Level level;
     private final CdStageImage image;
     private final int zoneIndex;
     private final PaletteOwnershipRegistry registry;
     private final List<QqzCycleCatalogue.Row> rows;
-    private final byte[] timers = new byte[SLOTS];             // palette_cycle_timers
-    private final byte[] steps = new byte[SLOTS];              // palette_cycle_steps
 
     QqzPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
-        this.level = level;
+        super(level, SLOTS);
         this.image = image;
         this.zoneIndex = SonicCdZoneRegistry.zoneIndex(payload);
         // The gameplay session owns the registry and begins its frame (GameplayModeContext).

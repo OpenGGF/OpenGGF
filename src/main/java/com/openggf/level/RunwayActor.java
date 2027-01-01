@@ -9,7 +9,9 @@ import com.openggf.level.render.DynamicPatternBank;
 import com.openggf.level.render.PlaneRasterizer;
 import com.openggf.level.render.SpriteMappingRasterizer;
 import com.openggf.level.render.ZonePictureSource;
+import com.openggf.physics.Direction;
 import com.openggf.sprites.art.SpriteArtSet;
+import com.openggf.sprites.managers.TailsTailPose;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess.DetachedAnimation;
 import com.openggf.sprites.render.PlayerResidentBanks;
@@ -22,6 +24,10 @@ final class RunwayActor {
     private static final int SIZE = 80;
     private final DetachedAnimation animation;
     private final FrameBank body;
+    private final FrameBank tails;
+    private final boolean separateTailArt;
+    private int tailAnimation, tailStart;
+    private TailsTailPose.Pose tailPose;
     // Keep palette indices through mapping composition. The waterline can
     // cut through an individual mapping (and its carried shield) in flight.
     private static final int[] INDICES = new int[64];
@@ -51,6 +57,10 @@ final class RunwayActor {
     RunwayActor(LevelManager level, ObjectSpriteSheet sheet) {
         var source = level.camera.getFocusedSprite();
         body = new FrameBank(PlayerResidentBanks.presentationArt(source.getSpriteRenderer()));
+        var controller = source.getTailsTailsController();
+        tails = controller == null || controller.getRenderer() == null ? null
+                : new FrameBank(PlayerResidentBanks.presentationArt(controller.getRenderer()));
+        separateTailArt = level.gameModule.hasSeparateTailsTailArt();
         shield = sheet;
         shieldFrames = new SpriteMappingRasterizer.RasterizedFrame[sheet == null ? 0 : sheet.getFrameCount()];
         var graphics = level.graphicsManager;
@@ -120,7 +130,8 @@ final class RunwayActor {
         // The nearer queue draws last. Obj01_Init (s2.asm:36179-36185)
         // puts the player in bucket 2 and Obj38_Main (s2.asm:42394-42401)
         // puts the plain shield in bucket 1.
-        draw(pixels, runner, animation.horizontalFlip(), animation.verticalFlip());
+        if (tails != null) drawTails(pixels, live);
+        draw(pixels, runner, animation.horizontalFlip(), animation.verticalFlip(), animation.bodyOffsetY());
         if (power != null && !power.behind()) drawPower(pixels, power);
         if (shieldSequence != null) {
             int index = shieldSequence.applyAsInt(age);
@@ -128,15 +139,32 @@ final class RunwayActor {
                 shieldFrames[index] = SpriteMappingRasterizer.rasterize(shield.getFrame(index), shield.getPatterns(),
                         INDICES, shield.getPaletteIndex(), 0);
             }
-            draw(pixels, shieldFrames[index], false, false);
+            draw(pixels, shieldFrames[index], false, false, 0);
         }
         return new Pose(picture, live.getCentreX(), live.getCentreY());
+    }
+
+    // Obj05 is a separate sprite even when its mappings share the body sheet.
+    // Sample the outgoing scripts without running a second controller or queuing live art.
+    private void drawTails(int[] pixels, AbstractPlayableSprite live) {
+        if (age == 0 || tailAnimation != animation.animationId()) {
+            tailAnimation = animation.animationId();
+            tailStart = age;
+        }
+        int tick = age - tailStart;
+        if (TailsTailPose.sampleTick(separateTailArt, tailAnimation, tick) == tick) {
+            tailPose = TailsTailPose.sample(separateTailArt, tailAnimation, tick,
+                    live.getDirection() == Direction.LEFT, live.getXSpeed() / 256.0, live.getYSpeed() / 256.0);
+        }
+        if (tailPose != null) {
+            draw(pixels, tails.frame(tailPose.mappingFrame()), tailPose.flipX(), tailPose.flipY(), 0);
+        }
     }
 
     /** Use the shield's own script and priority, but the outgoing display colours. */
     private void drawPower(int[] pixels, CarriedShieldAnimation.Pose power) {
         if (powerBank.art != power.art()) powerBank.bind(power.art());
-        draw(pixels, powerBank.frame(power.mappingFrame()), power.hFlip(), power.vFlip());
+        draw(pixels, powerBank.frame(power.mappingFrame()), power.hFlip(), power.vFlip(), 0);
     }
 
     private final class FrameBank {
@@ -173,10 +201,10 @@ final class RunwayActor {
     }
 
     private void draw(int[] pixels, SpriteMappingRasterizer.RasterizedFrame sprite,
-                             boolean reverse, boolean inverted) {
+                             boolean reverse, boolean inverted, int offsetY) {
         for (int j = 0; j < sprite.height(); j++) {
             int v = j - sprite.originY();
-            int y = SIZE / 2 + (inverted ? -v - 1 : v);
+            int y = SIZE / 2 + offsetY + (inverted ? -v - 1 : v);
             if (y < 0 || y >= SIZE) continue;
             int[] row = y < surfaceInPicture ? colours : submerged;
             for (int i = 0; i < sprite.width(); i++) {

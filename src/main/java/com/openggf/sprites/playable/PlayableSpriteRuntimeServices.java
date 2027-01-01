@@ -228,9 +228,14 @@ final class PlayableSpriteRuntimeServices {
                         return requestedFrame;
                 }
                 var frames = PlayerResidentBanks.presentationArt(renderer).mappingFrames();
+                if (!UprightHangArt.hasScriptedGrip(frames)) return requestedFrame;
+                // TouchResponse changes the animation and the vine releases the player
+                // in the same tick. The last script still owns the mapping until the next tick.
                 int animation = sprite.getAnimationId();
-                if (!UprightHangArt.hasScriptedGrip(frames)
-                                || animation != donation.resolveDonatedAnimation(CanonicalAnimation.HANG2)
+                if (sprite.isHurt() && sprite.getAnimationManager() != null) {
+                        animation = sprite.getAnimationManager().captureRewindState().lastAnimationId();
+                }
+                if (animation != donation.resolveDonatedAnimation(CanonicalAnimation.HANG2)
                                 || animation == donation.resolveDonatedAnimation(CanonicalAnimation.HANG)) {
                         return requestedFrame;
                 }

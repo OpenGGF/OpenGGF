@@ -1,5 +1,8 @@
 package com.openggf.mods.code;
 
+import com.openggf.game.GameModule;
+import com.openggf.game.LevelEventProvider;
+import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.io.ModAssetRoot;
 import com.openggf.mods.scene.ModSceneFactory;
 
@@ -10,6 +13,15 @@ public final class ModContextTestAccess {
         ModContext context = new ModContext(owner, baseGame, ModAssetRoot.forTests(owner));
         context.registerObject(name, factory);
         return context.freeze();
+    }
+
+    /** Exercise the inherited-zone path without packaging a mod or loading its assets. */
+    public static GameModule wrapZoneEvents(GameModule module) {
+        var events = new ModZoneEventProvider(module.getLevelEventProvider(),
+                module.getZoneRegistry().getZoneCount(), java.util.List.of(), null);
+        return new DelegatingGameModule(module, "test-zone") {
+            @Override public LevelEventProvider getLevelEventProvider() { return events; }
+        };
     }
 
     private ModContextTestAccess() {

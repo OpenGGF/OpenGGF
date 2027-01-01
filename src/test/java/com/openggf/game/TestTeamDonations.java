@@ -20,6 +20,7 @@ import com.openggf.game.session.HeroesModeRuntime;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
 import com.openggf.game.sonic2.audio.Sonic2Music;
+import com.openggf.game.sonic2.audio.Sonic2Sfx;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.badniks.BuzzerBadnikInstance;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
@@ -209,6 +210,36 @@ class TestTeamDonations {
         NativeDataSelectLaunchFlow.loadAvailableTeams(menu, "sonic,tails");
         assertEquals(new SelectedTeam("tails", List.of("knuckles")), menu.noSaveTeam());
         fixture.stepIdleFrames(12);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"oil", "time over"})
+    @RequiresRom(SonicGame.SONIC_2)
+    void borrowedSonicUsesTheNormalSonic2DeathSound(String cause) {
+        var fixture = boot(MasterTitleScreen.GameEntry.SONIC_2, List.of("sonic"), "s3k",
+                Sonic2ZoneConstants.ZONE_OOZ, 0);
+        fixture.stepIdleFrames(10);
+        var player = fixture.sprite();
+        if (cause.equals("oil")) {
+            player.setCentreX((short) 0x200);
+            player.setCentreY((short) 0x700);
+            player.setAir(true);
+            fixture.camera().updatePosition(true);
+        } else {
+            GameServices.level().getLevelGamestate().setTimerFrames(10 * 3600 - 65);
+        }
+        var timeline = GameServices.audio().commandTimeline();
+        int start = timeline.entryCount();
+        for (int i = 0; i < 150 && !player.getDead(); i++) fixture.stepIdleFrames(1);
+        assertTrue(player.getDead());
+        assertEquals(cause.equals("time over"), GameServices.level().getLevelGamestate().isTimeOver());
+        fixture.stepIdleFrames(5);
+        var sounds = new java.util.ArrayList<Integer>();
+        for (int i = start; i < timeline.entryCount(); i++) {
+            if (timeline.entryAt(i).command() instanceof AudioCommand.PlaySfx sfx) sounds.add(sfx.sfxId());
+        }
+        assertTrue(sounds.contains(Sonic2Sfx.HURT.id), sounds::toString);
+        assertFalse(sounds.contains(Sonic2Sfx.DROWN.id), sounds::toString);
     }
 
     @Test
