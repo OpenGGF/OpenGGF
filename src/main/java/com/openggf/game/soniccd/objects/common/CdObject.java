@@ -345,21 +345,47 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
      * bottom contact, false for none or a side contact.
      */
     protected boolean solidObject(com.openggf.level.objects.ReevaluatingSolidObject.Entry entry) {
+        var batch = solidBatch(entry);
+        var coop = com.openggf.game.coop.CoopRoster.from(services().worldSession());
+        // Legacy one-recipient calls act on the story player. Never transfer a teammate's contact.
+        if (coop != null) return verticalContact(batch.perPlayer().get(coop.members().getFirst()));
+        return anyVerticalContact(batch);
+    }
+
+    private static boolean anyVerticalContact(com.openggf.game.solid.SolidCheckpointBatch batch) {
+        for (var result : batch.perPlayer().values()) if (verticalContact(result)) return true;
+        return false;
+    }
+
+    private static boolean verticalContact(com.openggf.game.solid.PlayerSolidContactResult result) {
+        return result != null && (result.kind() == com.openggf.game.solid.ContactKind.TOP
+                || result.kind() == com.openggf.game.solid.ContactKind.BOTTOM);
+    }
+
+    /** Resolve the object once, then deliver each result to the actual participant in seat order. */
+    protected void visitSolidContacts(com.openggf.level.objects.ReevaluatingSolidObject.Entry entry,
+            AbstractPlayableSprite primary, java.util.function.BiConsumer<AbstractPlayableSprite, Boolean> visitor) {
+        var batch = solidBatch(entry);
+        var coop = com.openggf.game.coop.CoopRoster.from(services().worldSession());
+        if (coop == null) {
+            visitor.accept(primary, anyVerticalContact(batch));
+            return;
+        }
+        for (var player : coop.members()) {
+            if (!player.getDead()) visitor.accept(player, verticalContact(batch.perPlayer().get(player)));
+        }
+    }
+
+    private com.openggf.game.solid.SolidCheckpointBatch solidBatch(
+            com.openggf.level.objects.ReevaluatingSolidObject.Entry entry) {
         solidEntry = entry;
         try {
             var context = services().solidExecution();
             // TwinWalkerObject_0_Routine2/Routine6 switch a0 to the right platform for their helper calls
             // (objects/r8/twin_walker.asm:60-65, 98-104). Its own slot only checks that the controller is alive.
-            var batch = context.isInert() || context.object() == this
+            return context.isInert() || context.object() == this
                     ? context.resolveSolidNowAll()
                     : SolidExecutionFrames.resolveNativeReceiver(services().solidExecutionRegistry(), this);
-            for (var result : batch.perPlayer().values()) {
-                if (result != null && (result.kind() == com.openggf.game.solid.ContactKind.TOP
-                        || result.kind() == com.openggf.game.solid.ContactKind.BOTTOM)) {
-                    return true;
-                }
-            }
-            return false;
         } finally {
             solidEntry = com.openggf.level.objects.ReevaluatingSolidObject.Entry.SOLID;
         }

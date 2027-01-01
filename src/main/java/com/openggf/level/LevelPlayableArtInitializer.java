@@ -970,6 +970,11 @@ final class LevelPlayableArtInitializer {
             int slot = roster.slotOf(playable);
             return slot < 0 ? -1 : rules.fixedDustSlotIndex(slot == 1);
         }
+        var coop = com.openggf.game.coop.CoopRoster.from(levelManager.getWorldSession());
+        if (coop != null) {
+            int seat = coop.slotOf(playable);
+            return seat == 0 || seat == 1 ? rules.fixedDustSlotIndex(seat == 1) : -1;
+        }
         if (!playable.isCpuControlled()) {
             return rules.fixedDustSlotIndex(false);
         }
