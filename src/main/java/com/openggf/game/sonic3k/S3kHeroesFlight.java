@@ -50,7 +50,29 @@ public final class S3kHeroesFlight {
         if (sonic != null) select(sprites, sonic);
     }
 
+    private static HeroesRescue admitWings(com.openggf.game.coop.CoopRoster roster) {
+        // The seat driving the campaign body can change. Never rotate the
+        // roster or detach a human from the session to change the pilot.
+        CharacterKey grounded = null;
+        boolean tails = false;
+        for (var member : roster.members()) {
+            if (roster.returning(member)) continue;
+            var form = member.getSuperStateController();
+            SuperStateInternalAccess.setTeamFormMember(form, true);
+            if (roster.slotOf(member) > 0 && !CharacterKey.SONIC.equals(member.characterKey())
+                    && !SuperStateInternalAccess.hasTeamForm(form)) {
+                if (grounded == null) grounded = member.characterKey();
+                roster.sitOutFlight(member);
+            } else if (CharacterKey.TAILS.equals(member.characterKey())) {
+                tails = true;
+            }
+        }
+        return grounded == null ? new HeroesRescue(CharacterKey.TAILS, tails) : new HeroesRescue(grounded, false);
+    }
+
     public static HeroesRescue enter(SpriteManager sprites) {
+        var coop = SpriteManagerInternalAccess.coop(sprites);
+        if (coop != null) return admitWings(coop);
         var team = team(sprites);
         var sonic = sonic(team);
         if (sonic == null) return null;

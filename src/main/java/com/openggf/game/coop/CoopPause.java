@@ -72,6 +72,7 @@ public final class CoopPause {
                 roster.leave(event);
                 hold = null;
             }
+            case TEAM_WIPE, FREE_RESTART -> throw new IllegalArgumentException("Simulation event");
             case END -> { ending = true; hold = null; }
         }
         confirm = false;

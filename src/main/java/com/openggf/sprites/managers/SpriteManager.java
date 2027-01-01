@@ -1141,7 +1141,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 						continue;
 					}
 
-                    if (playable.isCpuControlled() && GameServices.hasRuntime()
+                    if ((playable.isCpuControlled() || coop != null && coop.slotOf(playable) > 0) && GameServices.hasRuntime()
                             && GameServices.zoneRuntimeState() instanceof com.openggf.game.internal.ScriptedTeamFlight flight
                             && flight.teamInFlight()) {
                         playable.getAnimationManager().update(cadence);

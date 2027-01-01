@@ -23,6 +23,7 @@ final class CoopLanding {
     }
 
     record Spot(Support support, int y, byte angle, short speed) { }
+    private static final int HISTORY = 48;
     private List<Support> trail = List.of();
 
     List<Support> capture() { return trail; }
@@ -33,7 +34,7 @@ final class CoopLanding {
         var probe = new CoopLandingProbe(level, camera, runner, returning);
         for (var point : trail) {
             if (point.feet() >= camera.getMinY() && point.feet() < camera.getMaxY() + camera.getHeight()
-                    && probe.check(point, false) != null) return point;
+                    && probe.standing(point, false) != null) return point;
         }
         return null;
     }
@@ -61,7 +62,7 @@ final class CoopLanding {
 
     private static boolean entryFloor(AbstractPlayableSprite main, int x, int feet) {
         int top = main.getTopSolidBit();
-        var floor = ObjectTerrainUtils.checkPlayerFloorDistWithFlipAwareAngle(x, feet, top, top != 0x0c);
+        var floor = ObjectTerrainUtils.checkPlayerEntryFloor(main.currentLevelManagerIfAvailable(), x, feet, top);
         return floor.foundSurface() && Math.abs(floor.distance()) <= 12 && Math.abs(floor.angle()) < 32;
     }
 
@@ -77,9 +78,9 @@ final class CoopLanding {
             if (dx > 1024 || dy > 512) trail = List.of();
             else if (last.samePlane(runner) && dx < 6 && dy < 6) return;
         }
-        var next = new ArrayList<Support>(16);
+        var next = new ArrayList<Support>(HISTORY);
         next.add(sample);
-        next.addAll(trail.subList(0, Math.min(15, trail.size())));
+        next.addAll(trail.subList(0, Math.min(HISTORY - 1, trail.size())));
         trail = List.copyOf(next);
     }
 
@@ -99,7 +100,7 @@ final class CoopLanding {
             if (arena) gap = Math.abs(gap);
             if (!stranded && (!point.samePlane(runner) || gap < 16 || gap > (arena ? camera.getWidth() : 80)
                     || Math.abs(runner.getCentreY() - point.feet()) > 104)) continue;
-            var spot = probe.visible(point);
+            var spot = stranded ? probe.standing(point) : probe.visible(point);
             if (spot != null) return spot;
         }
         if (!stranded && Math.abs(runner.getXSpeed()) < 0x100 && stable(runner)) {

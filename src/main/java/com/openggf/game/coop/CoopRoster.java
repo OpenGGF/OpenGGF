@@ -172,8 +172,16 @@ public final class CoopRoster {
     CoopSpareRings.State giftState() { return spare == null ? CoopSpareRings.State.EMPTY : spare.capture(); }
     void restoreGifts(CoopSpareRings.State state) { if (spare != null) spare.restore(state); }
 
+    /** Keep the seat and its inputs. Only its body sits out this scripted sequence. */
+    public void sitOutFlight(AbstractPlayableSprite member) {
+        int slot = slotOf(member);
+        if (slot <= 0) throw new IllegalArgumentException("Expected a co-op wing");
+        returns.retire(slot);
+    }
+
     public CoopCamera camera() { return camera; }
     CoopReturns returns() { return returns; }
+    public CoopEvent recoveryEvent() { return returns.recovery(); }
     public boolean wipe() { return returns.wipe(); }
 
     public boolean returning(Object actor) {

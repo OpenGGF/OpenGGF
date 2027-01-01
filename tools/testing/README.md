@@ -390,3 +390,30 @@ changes stay confined to declared regions and native remnants are flagged:
 ```bash
 python3 -m unittest discover -s tools/testing -p "test_compare_frame_regions.py"
 ```
+
+### Shared-screen campaign survey
+
+[The survey](coop_survey/survey.sh) compares a fresh solo start to a second
+pad trailing by six passes or standing still. The optional `seed` mode varies
+the second pad deterministically. Use a new results directory and the same
+recordings for each comparison. A failed movie is a lead for investigation.
+The solo control must reach the relevant section before it can establish a
+co-op regression.
+
+From the checkout root with Java 25, the usual verified media, the private
+co-op study directory (`inputs/emerald-hill-2.pads` and
+`inputs/angel-island-1.pads`), and the local CD native recording library
+(`rehost-long` and `rehost-boss-*`), run
+
+```bash
+export COOP_ART=/path/to/shared-screen CD_NATIVE=/path/to/native
+agent-run --cores 5 --mem 4096M --est 430 --java-cores --label "OpenGGF co-op survey" -- \
+  bash tools/testing/coop_survey/survey.sh "$COOP_ART/survey/new"
+```
+
+The script runs focused tests via the Maven queue, then replays P1 buttons
+from cartridge fixtures, route recordings, and the local files. It reads
+recording spans and identities from metadata. It never imports trace state,
+saved games, object positions or timing. It writes a table, a compact TSV of
+outcomes, and an input index. No frames or audio are recorded. Set
+`MODES=solo,copy,idle,seed` to add a fourth attempt per act.

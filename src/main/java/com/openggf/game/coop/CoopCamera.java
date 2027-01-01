@@ -41,6 +41,13 @@ public final class CoopCamera {
     /** Called once, after the last actor and object slot, before the ordinary camera pass. */
     void advance(Camera camera) {
         if (roster.members().isEmpty() || camera.getFrozen()) return;
+        // A script may draw the protagonist through a proxy while moving
+        // the real body (e.g. a snowboard). Let the native camera track it.
+        var primary = roster.members().getFirst();
+        if (primary.isHidden() && primary.isObjectControlled() && !primary.getDead() && !roster.returning(primary)) {
+            state = State.START;
+            return;
+        }
         int incumbent = rule == CoopLaunch.CameraRule.P1 && roster.canLead(0) ? 0
                 : roster.canLead(runner()) ? runner() : nearestLive(subject());
         if (incumbent < 0) return;
@@ -82,15 +89,17 @@ public final class CoopCamera {
     }
 
     private int direction(int seat, int fallback) {
-        int buttons = roster.controls().held().held(seat) & 12;
+        int buttons = roster.input(seat).heldMask() & 12;
         return buttons == 8 ? 1 : buttons == 4 ? -1 : fallback;
     }
 
     private int leadingChallenger(int incumbent, int direction, AbstractPlayableSprite leader, Camera camera) {
         if (onTurn(leader)) return -1;
+        // A recalled player inherits velocity. Coasting past the runner on a
+        // slope with an idle pad must not pull the picture away from them.
         int best = -1, farthest = PASS_DISTANCE - 1;
         for (int seat = 0; seat < roster.members().size(); seat++) {
-            if (seat == incumbent || !roster.canLead(seat) || direction(seat, direction) != direction) continue;
+            if (seat == incumbent || !roster.canLead(seat) || direction(seat, 0) != direction) continue;
             var player = roster.members().get(seat);
             // Different collision paths, loop crests and distinct floors at a fork
             // are ambiguous. Keep the current runner until the paths converge.

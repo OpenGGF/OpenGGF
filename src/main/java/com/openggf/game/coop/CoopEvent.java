@@ -1,6 +1,7 @@
 package com.openggf.game.coop;
 
-/** Applied at the boundary before simulation on the indicated session pass. A pause advances no world ticks. */
+/** Menu commands precede their session pass. Recovery events are deterministic
+ * outcomes of the indicated world tick, after all objects have run (seat -1). */
 public record CoopEvent(long pass, Kind kind, int seat) {
-    public enum Kind { PAUSE, DISCONNECTED, RESUME, LEAVE, END }
+    public enum Kind { PAUSE, DISCONNECTED, RESUME, LEAVE, END, TEAM_WIPE, FREE_RESTART }
 }

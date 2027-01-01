@@ -36,7 +36,8 @@ final class CoopLandingProbe {
     // When the runner is pushing against a wall, a stationary arrival on
     // their exact footprint needs the full body clear but no launch runway.
     // Retain the enlarged clearance for all live contacts and solid objects.
-    Spot standing(Support point) { return check(point, true, true); }
+    Spot standing(Support point) { return standing(point, true); }
+    Spot standing(Support point, boolean visible) { return check(point, visible, true); }
 
     private Spot check(Support point, boolean requireVisible, boolean stationary) {
         int x = point.x(), feet = point.feet();

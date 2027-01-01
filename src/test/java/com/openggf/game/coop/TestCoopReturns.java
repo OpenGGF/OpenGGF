@@ -48,4 +48,93 @@ class TestCoopReturns {
             assertEquals(CoopReturns.FLIGHT_TICKS, returned - recalled);
         }
     }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(ints = {-1, 0, 1})
+    @RequiresRom(SonicGame.SONIC_2)
+    void strandedTeamRestartsOnceWithOnlyAnActualDeathCharged(int victim) throws Exception {
+        boolean death = victim >= 0;
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var roster = CoopRoster.from(GameServices.level().getWorldSession());
+            for (int i = 0; i < 30; i++) TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
+            int lives = GameServices.gameState().getLives();
+            // Model a lost trail after a warp. No supported point exists in this snapshot.
+            var away = new CoopReturns.Return(CoopReturns.Phase.CATCH_UP, 0, 0, 10, 10, CoopBossProgress.OPEN, false);
+            if (death) assertTrue(roster.members().get(victim).applyPitDeath());
+            for (var actor : roster.members()) actor.setHidden(true);
+            roster.returns().restore(new CoopReturns.State(List.of(
+                    victim == 0 ? CoopReturns.Return.PLAYING : away, victim == 1 ? CoopReturns.Return.PLAYING : away),
+                    false, 0, null, List.of()));
+            for (int i = 1; i < CoopReturns.RECOVERY_TICKS; i++) {
+                TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
+                assertNull(roster.recoveryEvent());
+            }
+            var registry = com.openggf.game.session.SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var before = registry.capture();
+            TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
+            var event = roster.recoveryEvent();
+            assertNotNull(event);
+            assertEquals(death ? CoopEvent.Kind.TEAM_WIPE : CoopEvent.Kind.FREE_RESTART, event.kind());
+            registry.restore(before);
+            assertNull(roster.recoveryEvent());
+            TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
+            assertEquals(event, roster.recoveryEvent());
+            for (int i = 0; i < 260; i++) TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
+            assertNull(roster.recoveryEvent());
+            assertEquals(lives - (death ? 1 : 0), GameServices.gameState().getLives());
+            assertTrue(roster.members().stream().noneMatch(p -> p.isHidden() || p.getDead() || roster.returning(p)));
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void scriptedWingsStayInFormationWhenPilotLeaves() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails,knuckles", "off", null, null, null,
+                "1111111", false, false, null, null, false, null, false, false, "NATIVE", "NORMAL");
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS, CharacterKey.KNUCKLES));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 12, 0, settings);
+            var roster = CoopRoster.from(GameServices.level().getWorldSession());
+            for (int i = 0; i < 180; i++) TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
+            assertTrue(roster.members().stream().allMatch(p -> p.isSuperSonic() && !p.isHidden()));
+            var wing = roster.members().get(2);
+            assertEquals(24, wing.getCentreY() - session.player().getCentreY());
+            roster.leave(new CoopEvent(roster.controls().tick(), CoopEvent.Kind.LEAVE, 0));
+            int y = session.player().getCentreY();
+            for (int i = 0; i < 20; i++) TestCoopSharedScreen.step(session, new CoopInputFrame(1, 2, 1, 0));
+            assertTrue(session.player().getCentreY() > y);
+            assertTrue(roster.members().get(1).isHidden());
+            assertEquals(-24, wing.getCentreY() - session.player().getCentreY());
+            assertEquals(-32, wing.getCentreX() - session.player().getCentreX());
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void snowboardProxyStillMovesTheCameraWhileThePartnerIsReturning() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 5, 0, settings);
+            var roster = CoopRoster.from(GameServices.level().getWorldSession());
+            int tracked = 0;
+            for (int pass = 0; pass < 260; pass++) {
+                TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
+                var main = session.player();
+                if (main.isHidden() && main.isObjectControlled() && roster.returning(roster.members().getLast())) {
+                    assertFalse(roster.returning(main));
+                    int screenX = main.getCentreX() - GameServices.camera().getX();
+                    assertTrue(screenX >= 0 && screenX < GameServices.camera().getWidth());
+                    tracked++;
+                }
+            }
+            assertTrue(tracked > 40);
+        }
+    }
 }
