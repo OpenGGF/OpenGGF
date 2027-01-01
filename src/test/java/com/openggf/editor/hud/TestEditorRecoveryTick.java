@@ -15,21 +15,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class TestEditorRecoveryTick extends EditorCanvasTestBase {
     @Test
     void unsavedWorkIsKeptWhileAnotherFrontEndOwnsEveryTick(@TempDir Path folder) {
+        // setUp's first tick can still be writing a recovery under home.
+        // finishCopies closes only the workspace currently installed here.
+        projects.close();
         projects = new EditorProjectWorkspace(new Host(controller), folder);
         controller.setProjects(projects);
-        try {
-            projects.openProject(document);
-            editor.setFrontEnd(new EditorInputHandler.FrontEnd() {
-                public boolean update(InputHandler in) { return true; }
-                public void finishPendingEdits() { }
-            });
-            place(MONITOR, 128, 128);
-            tick();
-            projects.safety().flush();
-            assertEquals(1, projects.safety().listRecoveries().size());
-        } finally {
-            projects.close();
-        }
+        projects.openProject(document);
+        editor.setFrontEnd(new EditorInputHandler.FrontEnd() {
+            public boolean update(InputHandler in) { return true; }
+            public void finishPendingEdits() { }
+        });
+        assertEquals(0, projects.safety().listRecoveries().size());
+        place(MONITOR, 128, 128);
+        tick();
+        projects.safety().flush();
+        assertEquals(1, projects.safety().listRecoveries().size());
     }
 
     /** The copy is written on another thread, so it can finish while a creator is reading why something was refused. */
