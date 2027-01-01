@@ -30,6 +30,12 @@ public final class CdMonitorItem extends CdObject implements ObjectVisualFacing.
     private int ySub;
     private int yVel;
     private int deleteTimer;
+    private int breakerSeat = -1;
+
+    CdMonitorItem(int x, int y, int item, int layer, int breakerSeat) {
+        this(x, y, item, layer);
+        this.breakerSeat = breakerSeat;
+    }
 
     public CdMonitorItem(int x, int y, int item, int layer) {
         super(new ObjectSpawn(x, y, 0x1A, item, 0, false, 0), "MonitorItem");
@@ -72,7 +78,14 @@ public final class CdMonitorItem extends CdObject implements ObjectVisualFacing.
         }
         routine = 4;
         deleteTimer = 30 - 1;
-        give(player instanceof AbstractPlayableSprite sprite ? sprite : null);
+        if (breakerSeat >= 0) {
+            // Rewind can reconstruct both the item and its owner. Never hold an actor reference here.
+            var party = com.openggf.game.coop.CoopRoster.from(services().worldSession());
+            var owner = party.members().get(breakerSeat);
+            give(owner.getDead() ? null : owner);
+        } else {
+            give(player instanceof AbstractPlayableSprite sprite ? sprite : null);
+        }
     }
 
     private void give(AbstractPlayableSprite player) {
@@ -81,7 +94,12 @@ public final class CdMonitorItem extends CdObject implements ObjectVisualFacing.
             case 0 -> oneUp();
             case 1 -> {
                 if (state == null || !com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())) return;
-                state.setRings(state.getRings() + 10);
+                if (breakerSeat < 0) {
+                    state.setRings(state.getRings() + 10);
+                } else {
+                    if (player == null) return;
+                    player.setRingCount(player.getRingCount() + 10);
+                }
                 if (CdLevelGamestate.claimRingExtraLife(state)) {
                     oneUp();
                 } else {

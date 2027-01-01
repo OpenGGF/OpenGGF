@@ -3,10 +3,13 @@ package com.openggf.game.coop;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
+import com.openggf.game.session.SessionManager;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.media.CdTestDisc;
+import com.openggf.game.soniccd.objects.common.CdMonitor;
+import com.openggf.game.soniccd.objects.common.CdMonitorItem;
 import com.openggf.game.soniccd.objects.common.CdSpikes;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.tools.GameplayCaptureSession;
@@ -58,6 +61,41 @@ class TestCoopCdContact {
             }
             assertTrue(p1 >= 0 && p2 >= 0, "both players should launch up the ramp");
             assertNotEquals(p1, p2, "a shared trigger would launch both on the same tick");
+        }
+    }
+
+    @Test
+    void delayedMonitorKeepsTheBreakerThroughDestructiveRestore() throws Exception {
+        try (var game = new GameplayCaptureSession(SETTINGS)) {
+            var roster = boot(game);
+            for (int i = 0; i < 160; i++) TestCoopSharedScreen.step(game, CoopInputFrame.NEUTRAL);
+            var first = game.player();
+            var second = roster.members().get(1);
+            var spawn = new ObjectSpawn(first.getCentreX() + 64, first.getCentreY() - 20,
+                    0x19, CdMonitor.TEN_RING_SUBTYPE, 0, false, 0);
+            var objects = GameServices.level().getObjectManager();
+            var box = objects.createDynamicObject(() -> new CdMonitor(spawn));
+            second.setAir(true);
+            second.setRolling(true);
+            second.setJumping(true);
+            second.setCentreX((short) spawn.x());
+            second.setCentreY((short) (spawn.y() - 64));
+            second.setYSpeed((short) 0x200);
+            for (int i = 0; i < 22; i++) TestCoopSharedScreen.step(game, CoopInputFrame.NEUTRAL);
+            assertTrue(objects.getActiveObjects().stream().anyMatch(CdMonitorItem.class::isInstance));
+            box.setDestroyed(true);
+            TestCoopSharedScreen.step(game, CoopInputFrame.NEUTRAL);
+
+            var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            objects.setRewindInPlaceRestoreEnabledForTest(false);
+            var snapshot = rewind.capture();
+            for (int pass = 0; pass < 2; pass++) {
+                if (pass == 1) rewind.restore(snapshot);
+                assertEquals(0, second.getRingCount());
+                for (int i = 0; i < 65; i++) TestCoopSharedScreen.step(game, CoopInputFrame.NEUTRAL);
+                assertEquals(0, first.getRingCount());
+                assertEquals(10, second.getRingCount());
+            }
         }
     }
 
