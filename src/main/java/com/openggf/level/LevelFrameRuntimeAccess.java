@@ -1,9 +1,12 @@
 package com.openggf.level;
 
+import com.openggf.camera.Camera;
 import com.openggf.camera.NativeViewportFraming;
+import com.openggf.configuration.SimulationViewport;
 import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.rewind.RewindRegistry;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSession;
 import com.openggf.level.objects.ObjectManager;
@@ -88,6 +91,15 @@ public final class LevelFrameRuntimeAccess {
 
     public static boolean onRunwayStrip(LevelManager level) {
         return level != null && level.runway != null && level.runway.onStrip();
+    }
+
+    /** Level limits follow the original 320px window. Only EDGE shifts the
+     * simulation camera left. The vertical window stays 224px tall. */
+    public static short levelLimitX(Camera camera) {
+        if (camera.getWidth() <= SimulationViewport.NATIVE_WIDTH || GameplayRunRouting.usesLegacyLevelLimits()) {
+            return camera.getX();
+        }
+        return (short) NativeViewportFraming.nativeLeft(camera.getX(), camera.getWidth());
     }
 
     /** A running strip owns the full viewport. Ordinary approaches use the native centre window. */

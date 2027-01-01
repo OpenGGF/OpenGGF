@@ -1,5 +1,13 @@
 # Level test coverage backlog
 
+`TestSonic1LevelLimits` covers the Green Hill Act 1 tunnel threshold at 400
+pixels in EDGE mode, including hosted and recorded runs. The same conversion
+applies to the other Green Hill acts, Marble, Spring Yard 2, Star Light 3,
+Scrap Brain 1 and 2, and the signpost approach. `TestAngelIslandLevelLimits`
+covers the [Sonic](../architecture/validation/levels/s3k-aiz1-sonic.md#first-descent)
+and [Knuckles](../architecture/validation/levels/s3k-aiz2.md#knuckles-descent)
+drops. Full routes across widths, donors and team combinations remain open.
+
 `TestSolidObjectManager.s1PushesEachEligiblePlayerOnce` checks Star Light
 fans and Scrap Brain Act 2 belts with a leader and three partners. It covers
 each rider's height before a staircase moves them, airborne belt exclusion

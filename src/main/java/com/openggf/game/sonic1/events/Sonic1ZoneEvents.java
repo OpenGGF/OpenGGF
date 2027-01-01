@@ -38,6 +38,10 @@ abstract class Sonic1ZoneEvents {
         return GameServices.camera();
     }
 
+    protected int limitCameraX() {
+        return LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF;
+    }
+
     /** Declare the final rectangle before a fast scroll can cross the trigger.
      * The existing level limit supplies the right edge, even when the ship
      * appears a little before it (Marble). */

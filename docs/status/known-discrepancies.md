@@ -1363,11 +1363,31 @@ This is a presentation difference for a running exit only. Scripted victory
 poses stay in place. Native-width pictures, hosted runs (including Time Attack
 and races), ghosts and trace replays keep their original positions.
 
-**Do not "fix" this by clamping the camera's reachable X.** Capping the camera's right edge at the level edge (effective top-left max `maxX − (viewportWidth − 320)`) was tried and reverted: level events trigger on `camera.getX() >= threshold` where the threshold sits near `maxX` (e.g. `Sonic2EHZEvents` spawns the boss at `camera.getX() >= 0x28F0` with `maxX = 0x2940`). Reducing the camera's reachable X by the widescreen inset (208px at ULTRA) stops the camera short of those thresholds, so bosses never spawn and arena locks never engage. A real fix would have to make the event thresholds themselves viewport-aware, which is a larger, ROM-state-sensitive change deferred for now.
+Leave the camera's reachable X alone. Reducing its range by the extra width
+used to leave it short of triggers near the right wall. Bosses could fail to
+appear and their arenas could stay open.
+
+In **Sonic 1**, level limits follow the left edge of the central 320 pixels.
+At 400 pixels in EDGE mode, that edge is 40 pixels ahead of the visible
+left edge. In NATIVE mode the simulation already runs at 320. Both modes
+keep the same 224-pixel height. In Green Hill Act 1, `DLE_GHZ1`
+(_inc/DynamicLevelEvents.asm:91-95) changes the bottom target from `$300`
+to `$400` at `$1780`. The live limit still takes time to catch up.
+With `FixBugs = 0`, `Sonic_LevelBound` (_incObj/01 Sonic.asm:1082-1096)
+can still kill Sonic if he reaches the bottom of the tunnel too quickly.
+
+The same camera conversion applies to the Angel Island Act 1 height table
+and Knuckles' descent in Act 2. Hosted runs, races, Time Attack ghosts,
+challenges and recording capture and playback keep their previous timing.
+Boss arenas and scripted pans keep their own framing rules.
 
 ### Verification
 
 `TestRightBoundary` pins the pure-function math; `TestPlayableSpriteMovement.rightLevelBoundaryIsViewportIndependentAtWidescreen` drives `doLevelBoundary` with a 528px camera and asserts the clamp still lands at the native level edge.
+
+`TestSonic1LevelLimits` checks both sides of the Green Hill threshold and
+the timing of hosted runs and movies. `TestAngelIslandLevelLimits` checks
+that both drops end on solid ground at 800 pixels.
 
 ---
 

@@ -7,6 +7,7 @@ import com.openggf.game.sonic1.Sonic1LoopManager;
 import com.openggf.game.sonic1.Sonic1StomperDoorSingletonRewindAdapter;
 import com.openggf.game.sonic1.resources.Sonic1PlcService;
 import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -217,7 +218,7 @@ public class Sonic1LevelEventManager extends AbstractLevelEventManager implement
         }
         // move.w (v_limitright2).w,d1 / subi.w #$100,d1 / cmp.w d1,d0 / blt.s .return
         int threshold = (camera.getMaxX() & 0xFFFF) - SIGNPOST_ART_PRELOAD_DISTANCE;
-        if ((camera.getX() & 0xFFFF) < threshold) {
+        if ((LevelFrameRuntimeAccess.levelLimitX(camera) & 0xFFFF) < threshold) {
             return;
         }
         // tst.b (f_timecount).w / beq.s .return -- signpost already touched.

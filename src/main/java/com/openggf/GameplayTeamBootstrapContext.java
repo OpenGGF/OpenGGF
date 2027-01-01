@@ -17,6 +17,7 @@ import com.openggf.game.soniccd.program.CdStageSelection;
 import com.openggf.game.StockGameDataSources;
 import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.EngineContext;
@@ -212,7 +213,10 @@ final class GameplayTeamBootstrapContext {
         loop.resetModuleScopedProviders();
 
         openAndLoad(rootModule, module, engineServices, configuration, context.zone(), context.act(),
-                loop::setGameplayMode);
+                mode -> {
+                    GameplayRunRouting.beginUserRecording(mode.getWorldSession());
+                    loop.setGameplayMode(mode);
+                });
     }
 
     private void restartHostedRecording(GameLoop loop, EngineContext engineServices,

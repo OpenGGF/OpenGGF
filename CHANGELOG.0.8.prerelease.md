@@ -16,6 +16,12 @@ under the matching area heading; see the
   and custom teams. His borrowed lives icon in **Sonic 2** no longer
   uses Sonic’s blues in Aquatic Ruin.
 
+- Widescreen no longer makes it easier to die in the S-shaped tunnel in
+  **Green Hill Act 1**. You can still outrun the bottom of the level at
+  very high speeds, just as on the cartridge. Thanks to Avery for reporting it!
+  The same fix keeps Sonic in **Angel Island Act 1** and Knuckles in
+  **Act 2** alive on the way down to solid ground.
+
 - **Sonic 1** plays its ending music again. If you finish with fewer than six
   Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
   hands. Thanks to Jayden for reporting both bugs!

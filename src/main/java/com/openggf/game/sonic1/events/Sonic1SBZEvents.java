@@ -80,7 +80,7 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
      * Default 0x720, drops to 0x620 at X >= 0x1880, then 0x2A0 at X >= 0x2000.
      */
     private void updateAct1() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
 
         // v_limitbtm1 = 0x720
         camera().setMaxYTarget((short) 0x720);
@@ -119,7 +119,7 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
      * Advances to routine 2 when X >= 0x1E00.
      */
     private void updateSBZ2Main() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
 
         // v_limitbtm1 = 0x800
         camera().setMaxYTarget((short) 0x800);
@@ -127,9 +127,9 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
             return; // locret_727A
         }
 
-        // v_limitbtm1 = boss_sbz2_y (0x510)
+        // Only the bottom limit moves here. Keep the collapsing floor sequence on its own camera timing.
         camera().setMaxYTarget((short) BOSS_SBZ2_Y);
-        if (camX < 0x1E00) {
+        if ((camera().getX() & 0xFFFF) < 0x1E00) {
             return; // locret_727A
         }
 
