@@ -532,9 +532,11 @@ public final class GameplayModeContext implements ModeContext {
 
     private static Collection<RenderContext> rewindPaletteContexts() {
         var donors = RenderContext.getDonorContexts();
-        if (com.openggf.game.CrossGameFeatureInternalAccess.customTeam() == null) return donors;
+        // Native Heroes partners also own private rows changed by team transformations.
+        var partners = RenderContext.getSidekickContexts();
+        if (partners.isEmpty()) return donors;
         var team = new ArrayList<>(donors);
-        team.addAll(RenderContext.getSidekickContexts());
+        team.addAll(partners);
         return team;
     }
 

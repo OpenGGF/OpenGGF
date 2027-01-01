@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
@@ -688,7 +689,7 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
             services().camera().setMaxYTarget((short) 0x0200);
             S3kCnzEventWriteSupport.requestSidekickBoundsPublishAfterCameraEasing(
                     services());
-            visualControlOwners.acquire(sprite).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(sprite));
             return;
         }
         if (cannonArmed && !cannonLaunched) {

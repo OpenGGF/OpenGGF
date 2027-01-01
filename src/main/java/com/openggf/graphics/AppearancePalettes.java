@@ -150,14 +150,13 @@ public final class AppearancePalettes {
         }
 
         /**
-         * The underwater row for logical {@code line}. With the level's own water lines the
-         * stock entries take the zone's water colours and each override is shifted the way
-         * the water palette shifts that entry; otherwise the whole row takes the water palette's
-         * average shift (as donor rows do).
+         * Stock entries follow the source character's water row. Overrides take the
+         * same per-entry shift, falling back to the average when no row is available.
          */
         PaletteView underwater(int line, PaletteView[] water, int[] ratio) {
             Line out = waterRows[line];
-            PaletteView waterLine = sourceBase == 0 && water != null && line < water.length ? water[line] : null;
+            PaletteView waterLine = source != null ? source.getUnderwaterPalette(line)
+                    : water != null && line < water.length ? water[line] : null;
             for (int i = 0; i < 16; i++) {
                 if (waterLine == null || line == characterLine && !liveSource) {
                     shift(out, i, rows[line], ratio);

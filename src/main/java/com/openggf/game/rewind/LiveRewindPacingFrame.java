@@ -32,8 +32,10 @@ record LiveRewindPacingFrame(GameplayModeContext context, WorldSession world, Le
         if (context == null || !context.isGameplayRuntimeReady()) return null;
         var world = context.getWorldSession();
         var pacing = WorldSessionPolicyAccess.getService(world, GameplayMutatorPacing.class);
-        if ((pacing == null && mode != GameMode.LEVEL)
-                || world.getGameModule().gameplayFrameController() != null) return null;
+        if (pacing == null && mode != GameMode.LEVEL) return null;
+        // Controllers own their pad mapping, but still share the world's policy journal.
+        if (!WorldSessionPolicyAccess.hasPolicies(world) && world.getGameModule().gameplayFrameController() != null)
+            return null;
         var specialOwner = NativeStagePacingOwners.special(special);
         var bonus = mode == GameMode.BONUS_STAGE ? context.getActiveBonusStageProvider() : null;
         var bonusOwner = NativeStagePacingOwners.bonus(bonus);

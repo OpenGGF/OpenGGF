@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.common;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.graphics.GLCommand;
@@ -79,6 +80,7 @@ public final class CdBigRing extends CdObject implements ObjectVisualFacing.NonD
             routine = 4;
             var camera = services().camera();
             if (camera != null) NativePositionOps.writeXPosPreserveSubpixel(player, camera.getX() + OFFSCREEN_X);
+            CutsceneControl.takingInput(player);
             flags.ctrlLocked = true;
             flags.playerCtrlHold = 0x808;
             player.setXSpeed((short) 0);

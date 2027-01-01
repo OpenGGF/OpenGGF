@@ -2,8 +2,10 @@ package com.openggf.tools;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
+import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.objects.HyperSonicStarsObjectInstance;
+import com.openggf.game.sonic3k.objects.SuperStarsObjectInstance;
 import com.openggf.game.sonic3k.objects.SuperTailsFlickyFlockObjectInstance;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
@@ -16,6 +18,30 @@ import static org.junit.jupiter.api.Assertions.*;
 @Isolated
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kFormTransitions {
+    @Test
+    void wrappedActKeepsTheSuperStarsSlotAndAdvancesTheFadeBeforeMovement() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(base -> new DelegatingGameModule(base, "test:wrapped") {});
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 0, 1, settings);
+            for (int i = 0; i < 120; i++) session.step(null);
+
+            var player = session.player();
+            player.addRings(50);
+            var state = player.currentGameState();
+            for (int i = 0; i < state.getChaosEmeraldCount(); i++) state.markEmeraldCollected(i);
+            var form = player.getSuperStateController();
+            assertTrue(form.activateFromAirAbility());
+
+            var stars = GameServices.level().getObjectManager().activeObjectsOfType(SuperStarsObjectInstance.class);
+            int timer = form.captureRewindState().paletteTimer();
+            GameServices.module().getLevelEventProvider().updatePrePhysics();
+            assertAll(
+                    () -> assertTrue(stars.stream().anyMatch(star -> star.getSlotIndex() == 96), "Super stars slot"),
+                    () -> assertEquals(timer - 1, form.captureRewindState().paletteTimer(), "Pre-movement fade"));
+        }
+    }
+
     @Test
     void angelIslandFireCarriesTheFlockIntoTheNewRewindHistory() throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "tails", "", "off", null, 0x2FB8, 0x36B);
@@ -51,6 +77,9 @@ class TestS3kFormTransitions {
                 null, false, false, null, null, true);
         try (var session = new GameplayCaptureSession(settings)) {
             GameServices.configuration().setSessionOverride(SonicConfiguration.HEROES_MODE, true);
+            // This positioned boot inherits the snowboard lock before applying the checkpoint.
+            // Use original recording rules so the flock and stars can form before the reload.
+            session.useOriginalRecordingForNextBoot();
             // Positioned checkpoint on the approach to ICZ1BGE_Normal's $6900
             // camera gate (sonic3k.asm:110304-110310). Let the game cross it.
             session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 5, 0, settings);
@@ -75,7 +104,6 @@ class TestS3kFormTransitions {
         player.addRings(100);
         var state = player.currentGameState();
         for (int i = 0; i < state.getChaosEmeraldCount(); i++) state.markSuperEmeraldCollected(i);
-        // The monitor entry also works while the IceCap approach controls Sonic.
         assertTrue(player.getSuperStateController().activateFromMonitor());
         for (int i = 0; i < 20; i++) session.step(null);
     }

@@ -9,6 +9,8 @@ import com.openggf.graphics.ShaderProgram;
 
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.GLCommandable;
+import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
@@ -246,11 +248,12 @@ public class CNZSlotMachineRenderer implements ZoneFeatureRenderer {
                 offset0, offset1, offset2);
     }
 
-    private final class SlotRenderCommand implements GLCommandable {
+    private final class SlotRenderCommand implements GraphicsSceneInternalAccess.TerrainOverlay {
         private int screenX, screenY, paletteTextureId;
         private int face0, face1, face2, nextFace0, nextFace1, nextFace2;
         private float offset0, offset1, offset2;
-        private boolean leased;
+        private boolean leased, drawn;
+        private int terrainWidth, terrainHeight;
 
         private SlotRenderCommand configure(int screenX, int screenY, int paletteTextureId,
                 int face0, int face1, int face2, int nextFace0, int nextFace1, int nextFace2,
@@ -259,16 +262,43 @@ public class CNZSlotMachineRenderer implements ZoneFeatureRenderer {
             this.face0 = face0; this.face1 = face1; this.face2 = face2;
             this.nextFace0 = nextFace0; this.nextFace1 = nextFace1; this.nextFace2 = nextFace2;
             this.offset0 = offset0; this.offset1 = offset1; this.offset2 = offset2;
+            drawn = false;
             leased = true;
             return this;
+        }
+
+        private static boolean wholeRow(float offset) {
+            float row = offset * FACE_HEIGHT;
+            return row == (int) row;
+        }
+
+        @Override
+        public boolean canDrawInTerrain(GraphicsManager graphics, int width, int height) {
+            // A spinning face can move by eighths of a row. Only whole texels at
+            // integral scales have identical samples in the logical colour target.
+            int[] view = GraphicsSceneInternalAccess.ownedSceneViewport(graphics);
+            if (!leased || drawn || view == null || view[2] % width != 0 || view[3] % height != 0
+                    || !wholeRow(offset0) || !wholeRow(offset1) || !wholeRow(offset2)) return false;
+            terrainWidth = width;
+            terrainHeight = height;
+            return true;
+        }
+
+        @Override
+        public void drawInTerrain() {
+            draw(terrainWidth, terrainHeight);
+            drawn = true;
+        }
+
+        private void draw(int width, int height) {
+            executeRender(screenX, screenY, width, height, paletteTextureId,
+                    face0, face1, face2, nextFace0, nextFace1, nextFace2, offset0, offset1, offset2);
         }
 
         @Override
         public void execute(int cameraX, int cameraY, int cameraWidth, int cameraHeight) {
             try {
-                executeRender(screenX, screenY, cameraWidth, cameraHeight, paletteTextureId,
-                        face0, face1, face2, nextFace0, nextFace1, nextFace2,
-                        offset0, offset1, offset2);
+                if (!drawn) draw(cameraWidth, cameraHeight);
             } finally {
                 release();
             }

@@ -1,19 +1,31 @@
 package com.openggf.game.save;
 
+import com.openggf.game.EmeraldRewardKind;
+import com.openggf.game.GameModule;
+import com.openggf.game.GameStateManager;
+import com.openggf.game.ZoneKey;
+import com.openggf.game.dataselect.NativeDataSelectLaunchFlow;
+import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.WorldSession;
+import com.openggf.game.sonic1.Sonic1GameModule;
 import com.openggf.game.sonic1.dataselect.S1SaveSnapshotProvider;
+import com.openggf.game.sonic2.Sonic2GameModule;
+import com.openggf.game.sonic2.dataselect.S2DataSelectProfile;
 import com.openggf.game.sonic2.dataselect.S2SaveSnapshotProvider;
 import com.openggf.game.sonic2.dataselect.S2SavedZone;
-import com.openggf.game.sonic2.dataselect.S2DataSelectProfile;
-import com.openggf.game.ZoneKey;
+import com.openggf.level.LevelManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Verifies that donated S1 and S2 saves on the S3K data select screen
@@ -24,6 +36,76 @@ class TestDonatedSaveSession {
 
     @TempDir
     Path root;
+
+    @Test
+    void sonic1SkipsWinsAcrossWrapButRevisitsLossesAndAdvancesEvenWithAllSix() {
+        var stages = new Sonic1GameModule().getSpecialStageProvider();
+        var state = new GameStateManager();
+        state.configureSpecialStageProgress(6, 6);
+        for (int i = 0; i < 6; i++) {
+            assertEquals(i, stages.consumeStageIndexForEntry(state));
+            if (i != 1) state.markEmeraldCollected(i);
+        }
+        var beforeEntry = state.capture();
+        assertEquals(1, stages.consumeStageIndexForEntry(state));
+        assertEquals(2, state.getCurrentSpecialStageIndex());
+        state.markEmeraldCollected(1);
+        assertEquals(2, stages.consumeStageIndexForEntry(state));
+        assertEquals(3, state.getCurrentSpecialStageIndex());
+        state.restore(beforeEntry);
+        assertEquals(1, stages.consumeStageIndexForEntry(state));
+    }
+
+    @Test
+    void sonic1ResumesAfterTheLostStage() throws Exception {
+        checkStageAfterLoad(new Sonic1GameModule(), 2, 0);
+    }
+
+    @Test
+    void sonic2RetriesTheUnwonStageAfterLoad() throws Exception {
+        checkStageAfterLoad(new Sonic2GameModule(), 1, 1);
+    }
+
+    private void checkStageAfterLoad(GameModule module, int expected, int legacyExpected) throws Exception {
+        var profile = module.getDataSelectHostProfile();
+        String game = profile.gameCode();
+        var slot = SaveSessionContext.forSlot(game, 1, new SelectedTeam("sonic", List.of()), 0, 0);
+        var mode = mock(GameplayModeContext.class);
+        var state = new GameStateManager();
+        state.configureSpecialStageProgress(module.getSpecialStageCycleCount(), module.getChaosEmeraldCount());
+        when(mode.getGameStateManager()).thenReturn(state);
+        when(mode.getWorldSession()).thenReturn(new WorldSession(module, slot));
+        when(mode.getLevelManager()).thenReturn(mock(LevelManager.class));
+        var stages = module.getSpecialStageProvider();
+        int won = stages.consumeStageIndexForEntry(state);
+        stages.publishEmeraldReward(state, won, EmeraldRewardKind.CHAOS_EMERALD);
+        stages.consumeStageIndexForEntry(state); // lose stage 2
+
+        var manager = new SaveManager(root);
+        slot.requestSave(SaveReason.PROGRESSION_SAVE, RuntimeSaveCapture.capture(mode, slot),
+                module.getSaveSnapshotProvider(), manager);
+        var summary = manager.readSlotSummary(game, 1);
+        assertEquals(SaveSlotState.VALID, summary.state());
+        assertTrue(profile.isPayloadValid(summary.payload()));
+        assertEquals(expected, summary.payload().get("currentSpecialStageIndex"));
+        state.resetSession();
+        NativeDataSelectLaunchFlow.restoreProgress(mode, summary.payload());
+        assertEquals(List.of(0), state.getCollectedChaosEmeraldIndices());
+        assertEquals(expected, stages.consumeStageIndexForEntry(state));
+
+        // Earlier slots stored the emeralds but no cursor. A gap matters more than the count.
+        var legacy = new LinkedHashMap<>(summary.payload());
+        legacy.remove("currentSpecialStageIndex");
+        legacy.put("chaosEmeralds", List.of(0, 2));
+        legacy.put("lives", 5);
+        manager.writeSlot(game, 2, legacy);
+        state.resetSession();
+        NativeDataSelectLaunchFlow.restoreProgress(mode, manager.readSlotSummary(game, 2).payload());
+        assertEquals(5, state.getLives());
+        assertEquals(List.of(0, 2), state.getCollectedChaosEmeraldIndices());
+        assertEquals(legacyExpected, state.getCurrentSpecialStageIndex());
+        assertEquals(1, stages.consumeStageIndexForEntry(state));
+    }
 
     @Test
     void donatedS1NewSlotWritesIntoS1SaveRoot() throws Exception {

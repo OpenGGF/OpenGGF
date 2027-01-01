@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
@@ -463,7 +464,7 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
             S3kBossDefeatSignpostFlow.restoreNativePlayerControl(main);
             main.clearLogicalInputState();
             main.setForcedInputMask(0);
-            visualControlOwners.acquire(main).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(main));
         }
     }
 
