@@ -21,6 +21,7 @@ import com.openggf.game.sonic1.scroll.SwScrlGhz;
 import com.openggf.game.titlescreen.SegaPaletteFade;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.PatternAtlasRange;
+import com.openggf.graphics.PresentationGraphicsAccess;
 import com.openggf.level.Palette;
 import com.openggf.level.PatternDesc;
 import com.openggf.level.objects.ObjectSpriteSheet;
@@ -222,6 +223,9 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
     private int bgDeformFrames;
     private com.openggf.level.scroll.ZoneScrollHandler scrollHandler;
     private final int[] horizScrollBuf = new int[M68KMath.VISIBLE_LINES];
+    private static final int HILL_PLANE_Y = 112;
+    private static final int WHOLE_LAYOUT = -1;
+    private PresentationGraphicsAccess.Batch backgroundRows;
 
     // Palette cycling (water animation)
     private int palCycleTimer = 0;
@@ -711,13 +715,13 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
     }
 
     /**
-     * Renders Plane B (GHZ background) with per-row parallax scroll from SwScrlGhz.
-     * Uses horizScrollBuf (populated by the scroll handler) for per-scanline BG scroll.
-     * Each tile row uses the scroll value from its first scanline.
+     * Renders Plane B (GHZ background) with the scroll handler's own value for every scanline.
+     * Neighbouring lines of a tile row that share a value are drawn together, so the sky,
+     * mountains and hills stay whole tiles and only the water below them is cut into lines.
      *
-     * <p>Applies VDP vertical scroll (vscrollFactorBG) to offset which rows of the
-     * 256-pixel tall nametable are visible. Without this, the wrong portion of the
-     * GHZ background is shown (e.g. water instead of mountains on the title screen).
+     * <p>At native width this is the 512 px plane GM_Title leaves in VRAM. A wider picture
+     * would show that plane's repeat seam and its columns being redrawn, so it reads straight
+     * on through the level's background layout.
      *
      * <p>Caller must call {@code gm.beginPatternBatch()} before and
      * {@code gm.flushPatternBatch()} after, matching the S2 title screen pattern.
@@ -727,67 +731,82 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
         if (map == null || map.length == 0) {
             return;
         }
+        if (backgroundRows == null || !backgroundRows.boundTo(gm)) {
+            backgroundRows = PresentationGraphicsAccess.batch(gm);
+        }
 
         int mapWidth = dataLoader.getPlaneBWidth();
         int mapHeight = dataLoader.getPlaneBHeight();
-        if (mapWidth == 0 || mapHeight == 0) {
-            return;
-        }
+        int width = viewportWidth();
+        boolean nativePlane = width <= SCREEN_WIDTH;
+        boolean rev00Plane = rev00.getAsBoolean();
 
-        // Apply VDP vertical scroll: vscrollFactorBG determines which row of the
-        // nametable appears at the top of the screen. In the VDP, nametable_row =
-        // (screen_row + vscroll) mod nametable_height.
         int vscroll = scrollHandler.getVscrollFactorBG() & 0xFFFF;
-        int subTileY = vscroll & 7;
-        int startTileY = vscroll >> 3;
+        int skyX = backgroundX(0);
+        int hillX = backgroundX(HILL_PLANE_Y - vscroll);
 
-        // Render visible tile rows: 29 rows (28 + 1 for sub-tile Y offset at top/bottom)
-        int visibleRows = Math.min(29, mapHeight);
-        int tileColumns = bgTileColumns(viewportWidth());
+        // At the title's camera height (background Y 8 or 14) the 256 px tall plane
+        // covers all 224 lines, so the VDP's vertical wrap is never on screen.
+        for (int drawY = -(vscroll & 7); drawY < SCREEN_HEIGHT; drawY += 8) {
+            int mapTileY = ((drawY + vscroll) >> 3) % mapHeight;
+            int streamX = nativePlane ? planeStreamX(mapTileY, rev00Plane, skyX, hillX) : WHOLE_LAYOUT;
+            int firstLine = Math.max(0, drawY);
+            int endLine = Math.min(SCREEN_HEIGHT, drawY + 8);
+            for (int line = firstLine; line < endLine; ) {
+                int bgX = backgroundX(line);
+                int runEnd = line + 1;
+                while (runEnd < endLine && backgroundX(runEnd) == bgX) runEnd++;
+                boolean wholeRow = line == firstLine && runEnd == endLine;
 
-        for (int ty = 0; ty < visibleRows; ty++) {
-            // At the title's camera height (background Y 8 or 14) the 256 px tall plane
-            // covers all 224 lines, so the VDP's vertical wrap is never on screen.
-            int mapTileY = (startTileY + ty) % mapHeight;
-
-            // Screen Y for this tile row, offset by sub-tile V-scroll
-            int drawY = ty * 8 - subTileY;
-            if (drawY >= SCREEN_HEIGHT) {
-                break;
-            }
-
-            // Extract BG scroll for this tile row from horizScrollBuf.
-            // BG scroll is in the low 16 bits (signed short, negated camera position).
-            // Use the screen scanline (not nametable row) for H-scroll lookup.
-            int scanline = Math.max(0, drawY);
-            if (scanline >= M68KMath.VISIBLE_LINES) {
-                break;
-            }
-            int packed = horizScrollBuf[scanline];
-            short bgScroll = (short) (packed & 0xFFFF);
-            // Convert from VDP scroll (negative = scroll right) to pixel position
-            int bgPixelPos = -(int) bgScroll;
-
-            int subTileX = bgPixelPos & 7;
-            int mapTileX = Math.floorMod(bgPixelPos >> 3, mapWidth);
-            int rowStart = mapTileY * mapWidth;
-            for (int screenTile = 0; screenTile < tileColumns; screenTile++) {
-                int idx = rowStart + mapTileX;
-                if (++mapTileX == mapWidth) mapTileX = 0;
-                if (idx < 0 || idx >= map.length) {
-                    continue;
+                int tile = bgX >> 3;
+                for (int drawX = -(bgX & 7); drawX < width; drawX += 8, tile++) {
+                    int source = streamX == WHOLE_LAYOUT ? tile : planeSourceTile(tile, streamX);
+                    int word = map[mapTileY * mapWidth + Math.floorMod(source, mapWidth)];
+                    if (word == 0) {
+                        continue;
+                    }
+                    reusableDesc.set(word);
+                    int patternId = Sonic1TitleScreenDataLoader.GHZ_PATTERN_BASE + reusableDesc.getPatternIndex();
+                    if (wholeRow) {
+                        gm.renderPatternWithId(patternId, reusableDesc, drawX, drawY);
+                    } else {
+                        backgroundRows.renderTileRows(patternId, reusableDesc, reusableDesc.getPaletteIndex(),
+                                reusableDesc.getHFlip(), reusableDesc.getVFlip(), reusableDesc.getPriority(),
+                                drawX, drawY, line - drawY, runEnd - drawY);
+                    }
                 }
-                int word = map[idx];
-                if (word == 0) {
-                    continue;
-                }
-
-                reusableDesc.set(word);
-                int patternId = Sonic1TitleScreenDataLoader.GHZ_PATTERN_BASE + reusableDesc.getPatternIndex();
-                int drawX = screenTile * 8 - subTileX;
-                gm.renderPatternWithId(patternId, reusableDesc, drawX, drawY);
+                line = runEnd;
             }
         }
+    }
+
+    /** Background X shown at the left of a scanline: the low word of H-scroll, negated. */
+    private int backgroundX(int line) {
+        return -(short) horizScrollBuf[line];
+    }
+
+    /**
+     * The X whose right-hand columns VBlank_Title's LoadTilesAsYouMove_BGOnly keeps drawing
+     * into a plane row. REV01 (_inc/Level Drawing (REV01).asm, DrawBG_Bottom) draws three
+     * blocks at Y 112 from the hills' X and leaves the rest as DrawChunks first drew it.
+     * REV00 (_inc/Level Drawing (REV00).asm, DrawBG_Top and DrawBG_Bottom) draws eight blocks
+     * from Y -16 at the mountains' X and eight from Y 112 at the hills' X.
+     */
+    private static int planeStreamX(int planeRow, boolean rev00, int skyX, int hillX) {
+        int y = planeRow * 8;
+        if (rev00) return y >= HILL_PLANE_Y && y < 240 ? hillX : skyX;
+        return y >= HILL_PLANE_Y && y < 160 ? hillX : 0;
+    }
+
+    /**
+     * Layout column held by a plane column. DrawChunks fills the plane from layout X 0, and
+     * each 16 px step of {@code streamX} then replaces the block column 320 px to its right.
+     */
+    private static int planeSourceTile(int tile, int streamX) {
+        int block = (tile & 63) >> 1;
+        int newest = (streamX + SCREEN_WIDTH) >> 4;
+        int source = newest - ((newest - block) & 31);
+        return (source < 0 ? block : source) * 2 + (tile & 1);
     }
 
     /**
@@ -800,15 +819,15 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
             return;
         }
 
-        palCycleTimer++;
-        if (palCycleTimer < PAL_CYCLE_SPEED) {
+        // PCycGHZ_Go (_inc/PaletteCycle.asm:50): the timer starts at 0, so the first pass writes frame 0.
+        if (--palCycleTimer >= 0) {
             return;
         }
-        palCycleTimer = 0;
-        palCycleFrame = (palCycleFrame + 1) % PAL_CYCLE_FRAMES;
+        palCycleTimer = PAL_CYCLE_SPEED - 1;
 
         // Each cycle frame is 4 colors × 2 bytes/color = 8 bytes
         int offset = palCycleFrame * 8;
+        palCycleFrame = (palCycleFrame + 1) % PAL_CYCLE_FRAMES;
         if (offset + 8 > cycleData.length) {
             return;
         }
