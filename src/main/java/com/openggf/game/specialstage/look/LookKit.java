@@ -529,13 +529,23 @@ public final class LookKit {
         /** Draw the batch, first added furthest back. Turns blending on. */
         public void flush() {
             if (queued == 0) return;
+            bind();
+            if (!raw) program.fade(frame);
+            quads.instances(queue, queued).drawInstances(GL_TRIANGLE_STRIP, 4);
+            queued = 0;
+        }
+
+        /** One that has no size. See {@link StageLook#rehearse}. */
+        public void rehearse() {
+            bind();
+            quads.instances(new float[FLOATS], FLOATS).drawInstances(GL_TRIANGLE_STRIP, 4);
+        }
+
+        private void bind() {
             glEnable(GL_BLEND);
             glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
             glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
             program.use().texture("uAtlas", 0, atlas).texture("uPalette", 1, palette);
-            if (!raw) program.fade(frame);
-            quads.instances(queue, queued).drawInstances(GL_TRIANGLE_STRIP, 4);
-            queued = 0;
         }
 
         private int[] place(LookImage image) {

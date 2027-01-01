@@ -192,9 +192,9 @@ console's 320-dot modes make of 256 columns.
 ## What the two stages share
 
 `game.specialstage.look` owns the GL kit, sprite pictures, palette, target and
-display clock. `LookHost` opens a `StageLook` a few steps at a time and keeps
-the previous display on screen while it does so. Its three 3D resolutions
-share one painter. `LookMotion` follows the average rate of the last twenty
+display clock. In the middle of a stage `LookHost` has another thread open a
+`StageLook` and keeps the previous display on screen meanwhile. Its three 3D
+resolutions share one painter. `LookMotion` follows the average rate of the last twenty
 updates on the beat of the screen. Each game supplies its own rate and tells
 the clock about resets. The half-pipe's camera, track and `TrackSpace` stay
 with the half-pipe.
@@ -489,8 +489,9 @@ display from the best parts of all six:
   original's code did it in about one start of five, until it became a method of
   its own. Test a new look with the compiler's `StressIGVN` and `RepeatCompilation`
   options.
-- On a Galaxy S21 Ultra at its full 3200x1440, the prototypes took 10 to 13 ms a
-  picture, of the 16.7 ms that 60 a second allows, and the plain 3D track 12. Drawing at
-  75% of the width and height takes 6 to 8. Modern has yet to be timed on a phone.
+- Every display holds 60 pictures a second on a Galaxy S21 Ultra at its full 3200x1440.
+  Of the 16.7 ms that allows, Modern's blue spheres take 11 on the graphics chip, Modern's
+  half-pipe takes 9, and everything else takes less than 4. Slower phones have only been
+  tried by giving this one more work.
 - Competition's special stage has a renderer of its own for its split screen, and always
   shows the original pictures. Sonic 1's maze still has only the original display.

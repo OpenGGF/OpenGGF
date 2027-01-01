@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.specialstage.look;
 
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
+import com.openggf.game.specialstage.look.StageLook;
 
 import java.io.IOException;
 
@@ -119,6 +120,15 @@ final class PlainPipe implements AutoCloseable {
             }
         }
         shapeMesh.instances(shapeData, n).drawInstances(GL_TRIANGLE_STRIP, 4);
+    }
+
+    /** See {@link StageLook#rehearse}. */
+    void rehearse() {
+        glEnable(GL_DEPTH_TEST);
+        pipe.use();
+        pipeMesh.draw(GL_TRIANGLES, 0, 3);
+        shapes.use();
+        shapeMesh.instances(new float[4], 4).drawInstances(GL_TRIANGLE_STRIP, 4);
     }
 
     private int shape(int n, double x, double y, double s, double radius) {

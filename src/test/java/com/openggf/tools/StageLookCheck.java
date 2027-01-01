@@ -69,7 +69,9 @@ public final class StageLookCheck<F extends LookFrame> implements AutoCloseable 
         GlAside opening = !aside ? null : GlAside.start(() -> {
             int framebuffers = leftovers()[FRAMEBUFFERS];
             look.open(art);
+            error(name + ", opening on another thread");
             look.rehearse();
+            error(name + ", rehearsing");
             // Only this thread could delete them. To the game's context the same name may be one of its own.
             if (leftovers()[FRAMEBUFFERS] != framebuffers) throw new AssertionError(name + " left a framebuffer in the other context");
         });

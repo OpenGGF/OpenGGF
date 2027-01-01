@@ -47,6 +47,20 @@ public final class PlainLook implements StageLook<HalfpipeFrame> {
         LookKit.filter(GL_NEAREST, GL_CLAMP_TO_EDGE);
     }
 
+    @Override public void rehearse() {
+        track.begin(16, 16);
+        pipe.rehearse();
+        glDisable(GL_DEPTH_TEST);
+        sky.use().texture("uSky", 0, skyTexture).texture("uColours", 1, colours);
+        screen.draw();
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        layer.use().texture("uPicture", 0, skyTexture);
+        screen.draw();
+        sprites.rehearse();
+        track.close();
+    }
+
     @Override public void draw(HalfpipeFrame frame, LookTarget target) {
         boolean smooth = target.trackLines == 0;
         LookTarget scene = target.scene();

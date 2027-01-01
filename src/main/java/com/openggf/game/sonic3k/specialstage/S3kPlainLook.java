@@ -28,6 +28,20 @@ final class S3kPlainLook implements StageLook<S3kLookFrame> {
         stars = LookKit.entries(art.sky());
     }
 
+    @Override public void rehearse() {
+        dots.begin(16, 16);
+        ball.use().texture("uPalette", 0, sprites.palette());
+        screen.draw();
+        sky.use().texture("uSky", 0, stars).texture("uPalette", 1, sprites.palette());
+        screen.draw();
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        layer.use().texture("uPicture", 0, stars);
+        screen.draw();
+        sprites.rehearse();
+        dots.close();
+    }
+
     @Override public void draw(S3kLookFrame frame, LookTarget target) {
         sprites.begin(frame, target);
         var view = frame.view;

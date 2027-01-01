@@ -60,9 +60,10 @@ class TestGlAside {
 
     @Test
     void whoeverTakesItOverHearsWhatWentWrong() {
-        IOException wrong = new IOException("no shader");
-        GlAside aside = GlAside.start(() -> { throw wrong; });
-        assertSame(wrong, assertThrows(IOException.class, aside::close));
+        IOException unread = new IOException("no file");
+        assertSame(unread, assertThrows(IOException.class, GlAside.start(() -> { throw unread; })::close));
+        IllegalStateException wrong = new IllegalStateException("no shader");
+        assertSame(wrong, assertThrows(IllegalStateException.class, GlAside.start(() -> { throw wrong; })::close));
     }
 
     /** Otherwise the driver could be gone while the other thread still draws with it. */

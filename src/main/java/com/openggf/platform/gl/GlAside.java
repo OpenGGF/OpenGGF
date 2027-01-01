@@ -56,22 +56,22 @@ public final class GlAside {
         private Worker(Context context, Work work) {
             super("graphics-aside");
             setDaemon(true);
+            // It ends this thread. Whoever closes this hears of it.
+            setUncaughtExceptionHandler((thread, failed) -> failure = failed);
             this.context = context;
             this.work = work;
         }
 
         @Override public void run() {
+            driver = context.enter();
             try {
-                driver = context.enter();
-                try {
-                    work.run();
-                    // Only what is finished is sure to be there for another context.
-                    driver.glFinish();
-                } finally {
-                    context.leave();
-                }
-            } catch (Throwable failed) {
+                work.run();
+                // Only what is finished is sure to be there for another context.
+                driver.glFinish();
+            } catch (IOException failed) {
                 failure = failed;
+            } finally {
+                context.leave();
             }
         }
     }
