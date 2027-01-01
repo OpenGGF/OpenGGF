@@ -54,6 +54,7 @@ public class SmpsSequencer implements CoordFlagContext {
     private final SmpsSequencerHost host;
     private final SmpsSequencerConfig config;
     private final DacData dacData;
+    private final int dacNoteOffset;
     private final int tempoModBase;
     private final List<Track> tracks = new ArrayList<>();
     // Derived from the immutable SFX program when the sequencer is constructed.
@@ -755,6 +756,7 @@ public class SmpsSequencer implements CoordFlagContext {
         this.config = Objects.requireNonNull(config, "config");
         this.tempoModBase = this.config.getTempoModBase();
         this.dacData = dacData;
+        this.dacNoteOffset = SmpsDacBank.offsetOf(smpsData);
         dividingTiming = smpsData.getDividingTiming();
         if (dividingTiming == 0 && !usesS3kZ80Rules()) {
             dividingTiming = 1;
@@ -3260,7 +3262,7 @@ public class SmpsSequencer implements CoordFlagContext {
 
         boolean validDacAttack = false;
         if (t.type == TrackType.DAC && dacData != null) {
-            DacData.DacEntry entry = dacData.mappingForNote(t.note);
+            DacData.DacEntry entry = dacData.mappingForNote(dacNoteOffset + t.note);
             validDacAttack = entry != null && dacData.hasSample(entry.sampleId())
                     && dacData.sample(entry.sampleId()) != null && dacData.sample(entry.sampleId()).length() > 0;
         }
@@ -3292,7 +3294,7 @@ public class SmpsSequencer implements CoordFlagContext {
             }
             // Skip DAC playback if muted during fade-in
             if (!t.dacMuted) {
-                synth.playDac(this, t.note);
+                playDac(t.note);
             }
             return;
         }
@@ -4924,7 +4926,7 @@ public class SmpsSequencer implements CoordFlagContext {
 
     @Override
     public void playDac(int noteId) {
-        synth.playDac(this, noteId);
+        synth.playDac(this, dacNoteOffset + noteId);
     }
 
     @Override

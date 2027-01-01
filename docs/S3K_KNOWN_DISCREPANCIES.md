@@ -356,6 +356,20 @@ Focused tests cover three cartridge profiles, byte-wrapped durations, HOLD
 and note fill, FM6 pan, PSG envelope placement and signed frequency changes.
 Whole-song bus timing and PCM comparisons remain separate from these tests.
 
+### Sonic 3 soundtrack on the locked-on cartridge
+
+The **Sonic 3** soundtrack option and explicit Sonic 3 songs use the
+attached cartridge’s `DAC_Banks` (Sound/Z80 Sound Driver.asm:630-648).
+Both drivers use `DAC_B2_B3_Data` for two pitches of the same clap, but
+the recordings differ (s3.asm:118196 and sonic3k.asm:201342). A clap
+already playing keeps its recording when the next song starts.
+
+The locked-on driver still supplies the PSG envelopes. They account for
+the remaining difference in the mini-boss mix compared with standalone
+Sonic 3. The soundtrack option maps the mini-boss request to `$2E`.
+An explicit `$118` follows Sonic 3’s `z80_MusicPointers` slot `$18`
+(Sound/Z80 Sound Driver.asm:4585-4608), the Sonic & Knuckles arrangement.
+
 ### 1-up at a Gumball exit
 
 In 0.7, the stage fade could cut off a 1-up and the next song could
