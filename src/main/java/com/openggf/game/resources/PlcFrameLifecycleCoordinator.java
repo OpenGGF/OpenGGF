@@ -3,6 +3,7 @@ package com.openggf.game.resources;
 import com.openggf.game.GameModule;
 import com.openggf.game.rules.GameRules;
 import com.openggf.game.rules.DynamicArtDmaServiceModel;
+import com.openggf.graphics.FadeManagerInternalAccess;
 
 import java.util.Objects;
 import java.util.function.Function;
@@ -787,10 +788,10 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
         @Override
         public Runnable wrapCompletion(Runnable completion) {
             Runnable callback = completion != null ? completion : () -> { };
-            return () -> {
-                close();
-                callback.run();
-            };
+            // Another fade may replace this one before it ends, as when a launch straight
+            // into an act is followed by the launcher's own reveal. The VBlanks must go
+            // back to the level either way. Only a fade that ran to its end continues.
+            return new FadeManagerInternalAccess.ScopedCompletion(this::close, callback, () -> { });
         }
 
         @Override
