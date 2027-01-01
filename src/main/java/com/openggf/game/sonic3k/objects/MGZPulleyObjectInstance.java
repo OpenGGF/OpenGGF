@@ -17,6 +17,9 @@ import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreateObjectLinks;
 import com.openggf.level.objects.RewindRecreatable;
+import com.openggf.level.objects.observe.Attachment;
+import com.openggf.level.objects.observe.AttachmentKind;
+import com.openggf.level.objects.observe.AttachmentSource;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.Direction;
 import com.openggf.sprites.NativePositionOps;
@@ -26,6 +29,7 @@ import com.openggf.sprites.playable.ObjectControlState;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Object 0x5A - MGZ Pulley.
@@ -37,7 +41,7 @@ import java.util.Map;
  * with the ROM's fixed launch speeds.
  */
 public class MGZPulleyObjectInstance extends AbstractObjectInstance
-        implements RewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements RewindRecreatable, ObjectVisualFacing.NonDirectional, AttachmentSource {
 
     // Obj_MGZPulley flips wheel/chain mounting geometry; player release direction is not pulley facing.
 
@@ -76,6 +80,10 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
     private static final int HANDLE_Y_OFFSET = 0x2E;
     private static final int HANDLE_HALF_RANGE = 0x0C;
     private static final int HANDLE_RELEASE_BONUS = 0x08;
+
+    /** Centre of the chain's ring from the held player's centre, in the direction he faces. */
+    private static final int RING_AHEAD = 8;
+    private static final int RING_ABOVE = 15;
 
     private static final int PLAYER_SLOT_COUNT = 2;
     /**
@@ -448,6 +456,20 @@ public class MGZPulleyObjectInstance extends AbstractObjectInstance
         }
 
         controlGeneration[slot] = holdPlayer(player);
+    }
+
+    @Override
+    public Optional<Attachment> attachmentOf(PlayableEntity player) {
+        boolean held = false;
+        for (int i = 0; i < PLAYER_SLOT_COUNT; i++) {
+            held |= grabbed[i] && grabbedPlayers[i] == player;
+        }
+        ExtensionGrabState extension = extensionGrabStates.get(player);
+        if (player == null || !held && (extension == null || !extension.grabbed)) {
+            return Optional.empty();
+        }
+        return Optional.of(new Attachment(AttachmentKind.HANG,
+                computeHandleX() + (flipped ? -RING_AHEAD : RING_AHEAD), computeHandleY() - RING_ABOVE, false));
     }
 
     private boolean isPlayerOffScreen(AbstractPlayableSprite player) {

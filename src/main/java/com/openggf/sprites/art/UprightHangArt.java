@@ -23,6 +23,8 @@ public final class UprightHangArt {
     private static final int BASE = 0x100;
     private static final int PHASES = 2;
     private static final int SWING = BASE + PHASES;
+    /** How far ahead of the rider Marble Garden's pulley ring hangs (Obj_MGZPulley, sub_349BA). */
+    private static final int AHEAD_SHIFT = 8;
     /** Centres his hands on the handle; fr_Hang1's sit below his middle, beside the pole. */
     private static final int GRIP_SHIFT = -6;
     /**
@@ -66,6 +68,7 @@ public final class UprightHangArt {
                 int[] reach = HANDLE[quarter * 2];
                 poseList.add(quarters[quarter].shifted(HANDLE[step][0] - reach[0], HANDLE[step][1] - reach[1]));
             }
+            for (int phase = 0; phase < PHASES; phase++) poseList.add(poseList.get(phase).shifted(AHEAD_SHIFT, 0));
         }
         for (Pose pose : poseList) {
             frames.add(pose.mapping());
@@ -76,8 +79,8 @@ public final class UprightHangArt {
                 art.animationProfile(), art.animationSet());
     }
 
-    /** Only the script-driven sheet has the two grips without the eight raw swing poses. */
-    public static boolean hasScriptedGrip(List<SpriteMappingFrame> frames) {
+    /** Only the script-driven sheet has the two grips without the swing and reaching poses. */
+    private static boolean hasScriptedGrip(List<SpriteMappingFrame> frames) {
         return frames.size() == BASE + PHASES;
     }
 
@@ -86,13 +89,18 @@ public final class UprightHangArt {
         return hasScriptedGrip(frames) || added(frames) ? BASE + Math.floorMod(phase, PHASES) : -1;
     }
 
+    /** Straight down from a handle ahead of him, or -1 when the sheet has no such frames. */
+    public static int hangingAhead(List<SpriteMappingFrame> frames, int phase) {
+        return added(frames) ? SWING + HANDLE.length + Math.floorMod(phase, PHASES) : -1;
+    }
+
     /** One of the eight angles of a full swing, or -1 when the sheet has no such frames. */
     public static int swinging(List<SpriteMappingFrame> frames, int step) {
         return added(frames) ? SWING + Math.floorMod(step, HANDLE.length) : -1;
     }
 
     private static boolean added(List<SpriteMappingFrame> frames) {
-        return frames.size() == SWING + HANDLE.length;
+        return frames.size() == SWING + HANDLE.length + PHASES;
     }
 
     private record Pose(SpriteMappingFrame mapping, SpriteDplcFrame cues) {
