@@ -52,7 +52,7 @@ public final class CoopLocalInput {
         }
         if (missing >= 0 && missing == pause.missing()) {
             for (var entry : edges.entrySet()) {
-                if (entry.getKey() >= 0 && !claimed(entry.getKey())
+                if (!claimed(entry.getKey())
                         && (entry.getValue() & (CoopDevices.ACCEPT | CoopDevices.START)) != 0) {
                     owners[missing] = entry.getKey();
                     return;
@@ -138,7 +138,7 @@ public final class CoopLocalInput {
     }
 
     private boolean claimed(int id) {
-        for (int owner : owners) if (owner == id) return true;
+        for (int i = 0; i < owners.length; i++) if (!roster.vacant(i) && owners[i] == id) return true;
         return false;
     }
 

@@ -127,6 +127,11 @@ public final class CoopLobby {
         ready[owners.size()] = false;
     }
 
+    private static void centred(PixelFont font, String label, int mid, int y, int maxWidth, float[] colour) {
+        String visible = fitCompact(label, maxWidth);
+        compact(font, visible, mid - compactWidth(visible) / 2, y, colour);
+    }
+
     public void draw(PixelFont font, int width, int frame) {
         background(font, width);
         header(font, width, text("title"), title);
@@ -160,10 +165,14 @@ public final class CoopLobby {
                 icon(font, Icon.RIGHT, left + card - 11, y + 6, colour);
             }
             String status = text(ready[i] ? "ready" : "choose");
-            tag(font, mid - tagWidth(status) / 2, y + 18, status, ready[i] ? GREEN : colour);
+            if (ready[i]) {
+                int size = labelWidth(status);
+                fill(font, mid - size / 2 - 5, y + 16, size + 10, 13, GREEN);
+                label(font, status, mid - size / 2, y + 18, INK);
+            } else tag(font, mid - tagWidth(status) / 2, y + 18, status, colour);
             String device = owner >= 0 ? text("pad") + " " + (owner + 1) : input.action(owner);
-            compact(font, fitCompact(device, card - 66), left + 62, y + 31, TEXT);
-            if (owner < 0) compact(font, fitCompact(input.directions(owner), card - 66), left + 62, y + 41, MUTED);
+            centred(font, device, mid, y + 31, card - 66, TEXT);
+            if (owner < 0) centred(font, input.directions(owner), mid, y + 41, card - 66, MUTED);
         }
         String camera = text(followFirst ? "p1" : "pace");
         compact(font, "P1  " + text("camera"), x + 2, 143, TEXT);
@@ -177,7 +186,11 @@ public final class CoopLobby {
         button(font, x, 167, w, 20, play, canStart(), canStart(), frame);
         String note = text("note");
         compact(font, note, (width - compactWidth(note)) / 2, 193, MUTED);
-        footer(font, width, "", List.of(leftRight(text("character")), hint(ARROWS_UD, "P1 " + text("camera")),
-                hint(input.confirm(), text("confirm")), hint(input.back(), text("back"))), input.style() != null);
+        var hints = new ArrayList<com.openggf.game.MenuChrome.Hint>();
+        hints.add(leftRight(text("character")));
+        if (width >= 390 || input.confirm().length() < 6) hints.add(hint(ARROWS_UD, "P1 " + text("camera")));
+        hints.add(hint(input.confirm(), text("confirm")));
+        hints.add(hint(input.back(), text("back")));
+        footer(font, width, "", hints, input.style() != null);
     }
 }

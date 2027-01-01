@@ -364,4 +364,35 @@ class TestMasterTitleHub {
         input.update();
         screen.update(input);
     }
+
+    @Test void twoKeyboardPlayersCanLaunchFromEachStockCardAndTheHostedDisc() {
+        for (var game : MasterTitleScreen.GameEntry.values()) {
+            var config = SonicConfigurationService.createStandalone(directory.resolve(game.gameId));
+            config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, false);
+            MasterTitleEntry entry = game == MasterTitleScreen.GameEntry.SONIC_CD
+                    ? MasterTitleEntry.Hosted.of(GameId.SCD) : new MasterTitleEntry.Stock(game);
+            var screen = new MasterTitleScreen(config, new LaunchProfileStore(config), List.of(entry));
+            screen.setStateForTest(MasterTitleScreen.State.ACTIVE);
+            screen.setRomAvailableForTest(game, true);
+            if (entry instanceof MasterTitleEntry.Hosted)
+                screen.setHostedAvailabilityForTest(GameId.SCD, true, "");
+            assertNull(screen.selectedCoop());
+            press(screen, GLFW_KEY_DOWN);
+            press(screen, GLFW_KEY_RIGHT);
+            press(screen, GLFW_KEY_RIGHT);
+            if (entry instanceof MasterTitleEntry.Stock) press(screen, GLFW_KEY_RIGHT);
+            press(screen, GLFW_KEY_ENTER);
+            if (screen.supportNoticeForTest() != null) press(screen, GLFW_KEY_ENTER);
+            for (int i = 0; i < 2; i++) {
+                press(screen, GLFW_KEY_SPACE);
+                press(screen, GLFW_KEY_RIGHT_SHIFT);
+            }
+            assertFalse(screen.isGameSelected());
+            press(screen, GLFW_KEY_ENTER);
+            assertTrue(screen.isGameSelected(), game.gameId);
+            assertEquals(entry, screen.getSelectedLaunch().entry());
+            assertEquals(game.gameId, screen.selectedCoop().game().code());
+            assertEquals(1, screen.selectedCoop().launch().team().sidekicks().size());
+        }
+    }
 }

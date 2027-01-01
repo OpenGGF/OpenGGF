@@ -34,7 +34,8 @@ public record TeamPreview(GameRules rules, boolean supportsSidekick, PortraitLoa
             var reader = catalogue.open(game.romGame().identity());
             return new com.openggf.game.coop.CoopPortrait(
                     provider.createPlayerArtProvider(reader).loadPlayerSpriteArt(character),
-                    provider.loadCharacterPalette(reader, character), provider.getDonorCapabilities());
+                    provider.loadCharacterPalette(reader, character), provider.getDonorCapabilities(),
+                    "tails".equals(character) ? provider.loadTailsTailArt(reader) : null);
         });
     }
 }

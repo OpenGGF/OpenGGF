@@ -849,11 +849,10 @@ public class MasterTitleScreen {
             case SETUP -> { if (!openLaunchOptions(null)) showActionError(UiMessages.text("hub.ui.game_setup")); }
             case RECORDINGS -> openRecordings();
             case COOP -> {
-                if (selectedEntry() instanceof MasterTitleEntry.Stock stock) {
-                    if (!isEntryAvailable(stock)) openRomLocator(stock);
-                    else if (openSupportNotice(stock)) coopNotice = true;
-                    else openCoop(stock);
-                }
+                var card = selectedEntry();
+                if (!isEntryAvailable(card)) startSelectedEntry();
+                else if (card instanceof MasterTitleEntry.Stock stock && openSupportNotice(stock)) coopNotice = true;
+                else openCoop(stockOf(card));
             }
             case RESUME -> requestResume();
             case END -> askToEndSuspended(UiMessages.text("hub.ui.its_progress_will_be_lost"), () -> { });
@@ -1722,7 +1721,7 @@ public class MasterTitleScreen {
     private void openCoop(MasterTitleEntry.Stock stock) {
         var preview = GameModuleRegistry.stockTeamPreview(GameId.fromCode(stock.gameId()));
         coopLobby = new com.openggf.game.coop.CoopLobby(stock.gameId(), localizedMenuLabel(stock));
-        coopLobby.loadPortraits(preview.sprites(), configService, romCatalogue);
+        if (romCatalogue != null) coopLobby.loadPortraits(preview.sprites(), configService, romCatalogue);
     }
 
     private void updateSupportNotice(InputHandler input) {
@@ -2157,7 +2156,7 @@ public class MasterTitleScreen {
                 || selectedEntry() instanceof MasterTitleEntry.ModGame || selectedEntry() instanceof MasterTitleEntry.Library
                 ? List.of(TitleHubNavigation.Action.START)
                 : selectedEntry() instanceof MasterTitleEntry.Hosted
-                        ? List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP)
+                        ? List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP, TitleHubNavigation.Action.COOP)
                 : List.of(TitleHubNavigation.Action.START, TitleHubNavigation.Action.SETUP,
                         TitleHubNavigation.Action.RECORDINGS, TitleHubNavigation.Action.COOP);
     }

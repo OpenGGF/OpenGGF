@@ -1830,6 +1830,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			showStartupRomError("Failed to load ROM during game initialization: " + e.getMessage());
 			return;
 		}
+		if (local != null && local.game() != rootModule.getGameId()) {
+			throw new IllegalStateException("Co-op campaign does not match selected game");
+		}
 		var coop = local != null ? local.launch() : levelMod == null && playingCard == null && !(PlatformRuntime.host() instanceof WorkerHost)
 				&& ModSubsystem.current().developmentBaseGame().isEmpty()
 				? com.openggf.game.coop.CoopLaunch.requested(configService) : null;

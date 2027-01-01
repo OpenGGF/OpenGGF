@@ -27,6 +27,9 @@ public final class CoopDevices {
 
     public String directions(int device) {
         if (bindings == null) return "";
+        if (device == KEYS_ONE && bindings.p1Up() == GLFW_KEY_UP && bindings.p1Left() == GLFW_KEY_LEFT
+                && bindings.p1Down() == GLFW_KEY_DOWN && bindings.p1Right() == GLFW_KEY_RIGHT)
+            return com.openggf.i18n.UiMessages.text("coop.arrows");
         return device == KEYS_ONE
                 ? name(bindings.p1Up()) + " " + name(bindings.p1Left()) + " " + name(bindings.p1Down()) + " " + name(bindings.p1Right())
                 : name(bindings.p2Up()) + " " + name(bindings.p2Left()) + " " + name(bindings.p2Down()) + " " + name(bindings.p2Right());

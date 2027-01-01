@@ -7119,5 +7119,9 @@
   "coop.handoff": "Next player takes P1",
   "@coop.handoff": {
     "description": "Local co-op pause menu. Up to 28 characters."
+  },
+  "coop.arrows": "Arrow keys",
+  "@coop.arrows": {
+    "description": "The four arrow keys move this keyboard player."
   }
 }
