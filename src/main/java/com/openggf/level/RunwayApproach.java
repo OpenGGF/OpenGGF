@@ -405,6 +405,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             }
         }
         if (actor != null) actor.advance(camera.getFocusedSprite(), level.frameCounter);
+        if (arenaOwnsRoom()) releaseMoves();
         int left = CameraPresentationAccess.leftWithShake(camera);
         int pastExtension = extensionEnd + MARGIN + CELL;
         // A centred lock can keep the last cell of overscan resident for
@@ -416,6 +417,16 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             // crossing samples the same world-space join in both directions.
             if (camera.getMinX() < extensionEnd) camera.setMinX((short) extensionEnd);
             level.runway.approach = null;
+            releaseMoves();
+        }
+    }
+
+    /** A later warp to the left of the bar's old position must not bring the last game back. */
+    private void releaseMoves() {
+        for (var sprite : level.spriteManager.getAllSprites()) {
+            if (sprite instanceof com.openggf.sprites.playable.AbstractPlayableSprite player) {
+                com.openggf.sprites.playable.CrossingMoves.release(player);
+            }
         }
     }
 

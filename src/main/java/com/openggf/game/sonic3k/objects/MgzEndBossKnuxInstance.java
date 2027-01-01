@@ -174,7 +174,6 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
 
     private void updateAttack() {
         if (nativeRoutine == ROUTINE_INIT) {
-            initializePilotArt();
             enter(ROUTINE_OPENING_WAIT, INITIAL_TIMER);
             return;
         }
@@ -510,7 +509,10 @@ public final class MgzEndBossKnuxInstance extends MgzDrillingRobotnikInstance {
 
     @Override
     public boolean isHighPriority() {
-        return true;
+        // loc_6C72A keeps ObjDat_MGZDrillBoss's low art priority, so the
+        // cockpit passes behind the turf. Only loc_6C354 raises it on the
+        // flying route (sonic3k.asm:143111-143129,144612-144616,142813-142816).
+        return false;
     }
 
     @Override

@@ -62,6 +62,11 @@ public final class GameplayRunRouting {
     /** Keep the published camera timing for hosted attempts (including Boss Rush
      * and ghosts), their verifier, the challenge worker and stored movies. */
     public static boolean usesLegacyLevelLimits() {
+        return usesPublishedRunRules();
+    }
+
+    /** Hosted runs, their verifiers and movies must keep the simulation they were recorded with. */
+    public static boolean usesPublishedRunRules() {
         var mode = SessionManager.getCurrentGameplayMode();
         if (mode == null) return false;
         var world = mode.getWorldSession();

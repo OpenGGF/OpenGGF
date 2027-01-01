@@ -1051,6 +1051,25 @@ public class AudioManager implements MusicRestoreSink {
         sourcePublication.installMatchedSource(rom, audioProfile, rules);
     }
 
+    /** The cartridge the run came from. The suffix keeps it apart from a donor of the same game. */
+    private String departingGame;
+
+    synchronized Runnable keepDepartingEffects() {
+        awaitPresentation();
+        var source = sourcePublication.base();
+        return () -> {
+            if (source.loader() == null || source.dac() == null || source.profile() == null) return;
+            departingGame = baseGameId(source) + ":departing";
+            registerDonorLoader(departingGame, source.loader(), source.dac(), source.config(),
+                    source.profile(), source.rules());
+        };
+    }
+
+    void playDepartingEffect(int sfxId) {
+        awaitPresentation();
+        if (departingGame != null) playDonorSfx(departingGame, sfxId);
+    }
+
     /** Configuration belongs to the frame owner. The worker receives no live audio graphs or device sink. */
     synchronized AudioManagerInternalAccess.DriverPreparation prepareHandoff(int blendTicks) {
         awaitPresentation();

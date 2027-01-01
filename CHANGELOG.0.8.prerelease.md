@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Holding forward after a **Sonic CD** Peel-Out in **Sonic 1** now keeps
+  Sonic's extra speed on the ground. To keep it in the air too, set
+  **Game Setup → Team → Gameplay → Keep extra speed** to **Sonic 3 & Knuckles**.
+  Thanks to Flowery and Avery for reporting this!
 - In **Sonic CD**, when Tails lands on a spring, he bounces instead of
   launching Sonic across the screen. Partners can no longer pull Sonic
   onto a spinning disc or launcher from a distance either. Thanks to Jayden
@@ -17,6 +21,9 @@ under the matching area heading; see the
   no longer costs you your rings. In **Sonic CD**, bumpers and breakable walls
   now throw or slow the player who touched them, and a partner can’t get Sonic
   grabbed by a Scarab from across the screen. Thanks to Jayden for reporting this!
+- In **Sonic 1**, Sonic borrowed from **Sonic 3 & Knuckles** no longer
+  looks scrambled after a quick restart or when you skip the title card.
+  Thanks to Raiscan for spotting this!
 
 - The SEGA logo in **Sonic 3 & Knuckles** no longer flashes before it fades in,
   and its white background now darkens smoothly. Thanks to Raiscan for
@@ -27,13 +34,23 @@ under the matching area heading; see the
   screen in **Labyrinth**, **Scrap Brain 3**, **Chemical Plant 2**,
   **Aquatic Ruin**, **Hydrocity** and **Tidal Tempest**. Thanks to Raiscan
   for spotting this!
-
 - The sea and clouds on the **Sonic 3** and **Sonic 3 & Knuckles** title
   screens now reach both edges in widescreen.
 - With **Soundtrack** set to **Sonic 3**, Knuckles’ theme and the mini-boss
   music now use the original Sonic 3 handclaps. Thanks to Wafi for spotting this!
 - In **Sonic 3 & Knuckles**, music and palette changes during the
   Angel Island intro are less likely to hitch when console output is slow.
+- In **Sonic 3 & Knuckles**, the Act 1 sign starts spinning on time. The
+  base of the IceCap boss breaks into three pieces when the ship escapes.
+- **Knuckles** now faces EggRobo in Marble Garden, IceCap, the first
+  Launch Base fight and Mushroom Hill. The Launch Base turret rises
+  in front of the ramp. The Hydrocity boss gets its black outline back.
+  Flying Battery keeps Robotnik’s surprise appearance from the original game.
+- In **Boss Rush**, you now keep the moves of the game you're standing in until
+  you cross the bar. Sonic no longer gets the **Spin Dash** early on the way out
+  of Sonic 1, and Tails can keep flying right up to the edge of Sonic 3. Go back
+  over the bar and you get the old moves again. Thanks to Enixoy for
+  reporting this!
 - In **Boss Rush**, stop before the bar between games and your character
   now stands still, looks up, ducks or charges a Spin Dash in the previous
   game’s style. Thanks to Enixoy for reporting this!

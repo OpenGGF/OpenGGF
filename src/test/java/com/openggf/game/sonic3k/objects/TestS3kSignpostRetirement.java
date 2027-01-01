@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.Camera;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
@@ -22,6 +23,8 @@ import com.openggf.tests.TestEnvironment;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.List;
 
@@ -41,7 +44,7 @@ class TestS3kSignpostRetirement {
     private S3kSignpostStubChild stub;
 
     @BeforeEach
-    void reachResults() {
+    void setUp() {
         var module = new Sonic3kGameModule();
         TestEnvironment.configureGameModuleFixture(module);
         camera.setFocusedSprite(sonic);
@@ -60,6 +63,29 @@ class TestS3kSignpostRetirement {
                 objects.firstFreeDynamicSlot() + 1);
         sonic.setAir(false);
         tails.setAir(true);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"sonic,1,0", "knuckles,2,1"})
+    void firstFallingPassTurnsTheSignAndRestartShowsTheFirstFace(String character, int face, int restart) {
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, character);
+        var board = mock(PatternSpriteRenderer.class);
+        when(art.getRenderer(Sonic3kObjectArtKeys.END_SIGN)).thenReturn(board);
+        when(board.isReady()).thenReturn(true);
+        // ObjSlot_EndSigns starts at mapping 0. Animate_Raw then increments
+        // the cursor before looking up the next picture and holds it twice.
+        int[] spin = {4, 5, 6, face, 4, 5, 6, 3, 4, 5, 6, restart, 4};
+        for (int pass = 0; pass <= 2 * spin.length; pass++) {
+            tick();
+            sign.appendRenderCommands(List.of());
+            int expected = pass == 0 ? 0 : spin[(pass - 1) / 2];
+            verify(board, description(character + " sign at update " + pass))
+                    .drawFrameIndex(expected, sign.getWorldX(), sign.getWorldY(), false, false);
+            clearInvocations(board);
+        }
+    }
+
+    private void reachResults() {
         try (var terrain = mockStatic(ObjectTerrainUtils.class)) {
             terrain.when(() -> ObjectTerrainUtils.checkFloorDist(anyInt(), anyInt(), anyInt()))
                     .thenReturn(new TerrainCheckResult(-1, (byte) 0, 0));
@@ -83,6 +109,7 @@ class TestS3kSignpostRetirement {
 
     @Test
     void onlyTheSignDrawsOnWithdrawalAndBothSlotsClearOnNextDispatch() {
+        reachResults();
         var face = mock(PatternSpriteRenderer.class);
         var post = mock(PatternSpriteRenderer.class);
         when(art.getRenderer(Sonic3kObjectArtKeys.END_SIGN)).thenReturn(face);
@@ -138,6 +165,7 @@ class TestS3kSignpostRetirement {
 
     @Test
     void carriedSignAndStubMoveWithTheWorldBeforeTheirNextDispatch() {
+        reachResults();
         int x = sign.getX(), y = sign.getY();
         // MGZ and CNZ carry persistent objects through the offset-only callback.
         sign.onCarriedAcrossSeamlessTransition(-64, 512);
@@ -154,6 +182,7 @@ class TestS3kSignpostRetirement {
 
     @Test
     void deathEggSignFallsWithTheOpeningFloorThenStopsAtTheNextSurface() {
+        reachResults();
         int start = sign.getY();
         state.setEndOfLevelActive(false);
         try (var terrain = mockStatic(ObjectTerrainUtils.class)) {
@@ -178,6 +207,7 @@ class TestS3kSignpostRetirement {
 
     @Test
     void outOfRangeSignLeavesTheGroundedSidekickAloneEvenDuringResults() {
+        reachResults();
         tails.setAir(false);
         tails.setXSpeed((short) 0x180);
         camera.setX((short) (sign.getX() + 0x100));
@@ -191,6 +221,7 @@ class TestS3kSignpostRetirement {
 
     @Test
     void groundedSidekickStillReceivesTheEndingPoseInRangeDuringResults() {
+        reachResults();
         tails.setAir(false);
         tails.setXSpeed((short) 0x180);
         tick();

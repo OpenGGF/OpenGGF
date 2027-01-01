@@ -803,9 +803,10 @@ public final class MhzEndBossInstance extends AbstractBossInstance implements Sp
     }
 
     boolean showsDefeatedHead() {
-        // loc_76318 clears status bit 7 (sonic3k.asm:157247-157257). The fight
-        // stays over: state.defeated still drives the ship and walk-off sequence.
-        return state.defeated && finalDefeatPhase < FINAL_PHASE_ROBOTNIK_SHIP_ESCAPE;
+        // The last hit starts the dash. Only at $44D0 does loc_76164 set
+        // status bit 7, retiring the touch children. loc_76318 clears the
+        // bit for escape (sonic3k.asm:157133-157144,157247-157257).
+        return touchChildrenRetired && finalDefeatPhase < FINAL_PHASE_ROBOTNIK_SHIP_ESCAPE;
     }
 
     void startRobotnikShipEscape() {

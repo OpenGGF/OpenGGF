@@ -2044,7 +2044,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// after Bubble Shield sets x_vel to zero (AIZ trace F9661).
 		sprite.setRollingJump(false);
 
-		ShieldType shield = sprite.getShieldType();
+		ShieldType shield = com.openggf.sprites.playable.CrossingMoves.shieldMove(sprite);
 		// ROM (sonic3k.asm:23439-23443): Super Sonic suppresses all abilities.
 		// With all Super Emeralds this path becomes Sonic_HyperDash instead.
 		if (sprite.isSuperSonic()) {
@@ -5404,7 +5404,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		if (capabilityRules != null && capabilityRules.elementalShieldsEnabled() && savedDoubleJumpFlag != 0
 				&& !CutsceneControl.active(sprite)
 				&& sprite.getSecondaryAbility() == SecondaryAbility.INSTA_SHIELD) {
-			if (sprite.hasShield() && sprite.getShieldType() == ShieldType.BUBBLE) {
+			if (sprite.hasShield()
+					&& com.openggf.sprites.playable.CrossingMoves.shieldMove(sprite) == ShieldType.BUBBLE) {
 				applyBubbleShieldBounce(sprite);
 			}
 			// Flag already cleared by resetOnFloor→setAir(false), no extra clear needed
