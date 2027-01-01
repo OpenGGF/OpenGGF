@@ -787,10 +787,11 @@ public final class PlcFrameLifecycleCoordinator implements NativeFadeLifecycle {
         @Override
         public Runnable wrapCompletion(Runnable completion) {
             Runnable callback = completion != null ? completion : () -> { };
-            return () -> {
-                close();
-                callback.run();
-            };
+            // The hub may replace the reveal started by a direct level launch.
+            // Either outcome releases VBlank ownership. Only normal completion
+            // enters the destination, otherwise the title art can wait forever.
+            return new com.openggf.graphics.FadeManagerInternalAccess.ScopedCompletion(
+                    this::close, callback, () -> { });
         }
 
         @Override
