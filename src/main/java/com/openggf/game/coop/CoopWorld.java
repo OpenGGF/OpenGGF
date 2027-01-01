@@ -37,8 +37,7 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
         gameplay = context;
         roster.bindLevel(context.getLevelManager());
         com.openggf.camera.CameraMotionInternalAccess.bindCoop(context.getCamera(), roster.camera());
-        context.beginGameplayRun(new GameplayRunPolicy(false, false, GameplayRunPolicy.ActCompletion.CONTINUE,
-                true, false, GameplayRunPolicy.DeathRestart.STOCK, true, false), 0, 0);
+        context.beginGameplayRun(CoopSession.rules(), 0, 0);
     }
 
     @Override public void bindRoster(SpriteManager sprites) {

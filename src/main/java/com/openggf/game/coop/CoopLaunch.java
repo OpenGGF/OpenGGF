@@ -38,10 +38,14 @@ public record CoopLaunch(GameplayLaunchTeam team, CameraRule camera, boolean spa
         var launch = new CoopLaunch(new GameplayLaunchTeam(players.getFirst(), players.subList(1, players.size())),
                 CameraRule.valueOf(System.getProperty("openggf.coop.camera", "pace").toUpperCase(Locale.ROOT)),
                 Boolean.getBoolean("openggf.coop.spareRing"));
-        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, launch.team.main().persisted());
-        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
-                String.join(",", launch.team.sidekicks().stream().map(CharacterKey::persisted).toList()));
+        launch.apply(config);
         return launch;
+    }
+
+    public void apply(SonicConfigurationService config) {
+        config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, team.main().persisted());
+        config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
+                String.join(",", team.sidekicks().stream().map(CharacterKey::persisted).toList()));
     }
 
     public GameModule decorate(GameModule module) {

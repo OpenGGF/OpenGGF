@@ -1788,17 +1788,21 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * startup mode when that is {@code null}.
 	 */
 	void initializeGame(String levelMod) {
+		initializeGame(levelMod, null);
+	}
+
+	private void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local) {
 		boolean previousLaunch = gameplayLaunchInProgress;
 		gameplayLaunchInProgress = true;
 		try {
 			restoreGameplayProjectionWidth();
-			initializeGameBody(levelMod);
+			initializeGameBody(levelMod, local);
 		} finally {
 			gameplayLaunchInProgress = previousLaunch;
 		}
 	}
 
-	private void initializeGameBody(String levelMod) {
+	private void initializeGameBody(String levelMod, com.openggf.game.coop.CoopSession local) {
 		GameModule rootModule;
 		GameDataSource dataSource;
 		String gameCode = configService.getString(SonicConfiguration.DEFAULT_ROM);
@@ -1826,7 +1830,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			showStartupRomError("Failed to load ROM during game initialization: " + e.getMessage());
 			return;
 		}
-		var coop = levelMod == null && playingCard == null && !(PlatformRuntime.host() instanceof WorkerHost)
+		var coop = local != null ? local.launch() : levelMod == null && playingCard == null && !(PlatformRuntime.host() instanceof WorkerHost)
 				&& ModSubsystem.current().developmentBaseGame().isEmpty()
 				? com.openggf.game.coop.CoopLaunch.requested(configService) : null;
 		GameModule module = resolveInitialModuleForLaunch(rootModule);
@@ -2223,8 +2227,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		// Set the DEFAULT_ROM config to the selected game
 		configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameId);
 
+		var local = masterTitleScreen == null ? null : masterTitleScreen.selectedCoop();
+		var controls = local == null ? null : masterTitleScreen.localControls();
 		retireMasterTitleForLaunch();
-		initializeGame();
+		initializeGame(null, local);
+		if (controls != null && gameLoop != null) controls.accept(gameLoop.getInputHandler());
 	}
 
 	private void exitMasterTitleForNativeExtra(NativeExtra extra) {

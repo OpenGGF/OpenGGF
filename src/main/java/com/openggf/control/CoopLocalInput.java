@@ -17,6 +17,29 @@ public final class CoopLocalInput {
     private final int[] owners;
     private final PlayerInputState[] pads;
     private CoopInputFrame injected;
+    private boolean assigned;
+    private PlayerInputState one = PlayerInputState.neutral(), two = PlayerInputState.neutral();
+
+    public static void assign(InputHandler handler, List<Integer> devices) {
+        var host = handler.coop;
+        if (host == null) return;
+        if (host.owners.length != devices.size() || devices.stream().distinct().count() != devices.size())
+            throw new IllegalArgumentException("Each co-op player needs a different device");
+        for (int i = 0; i < devices.size(); i++) host.owners[i] = devices.get(i);
+        host.assigned = true;
+        Arrays.fill(host.pads, PlayerInputState.neutral());
+        handler.discardOrderedGameplayInput();
+    }
+
+    void keyboards(PlayerInputState first, PlayerInputState second) {
+        one = first;
+        two = second;
+    }
+
+    PlayerInputState keyboard(int seat) {
+        int id = assigned ? owners[seat] : seat == 0 ? CoopDevices.KEYS_ONE : seat == 1 ? CoopDevices.KEYS_TWO : UNASSIGNED;
+        return id == CoopDevices.KEYS_ONE ? one : id == CoopDevices.KEYS_TWO ? two : PlayerInputState.neutral();
+    }
 
     private CoopLocalInput(CoopRoster roster) {
         this.roster = roster;
@@ -49,6 +72,10 @@ public final class CoopLocalInput {
                                                        InputBindings bindings) {
         for (var device : devices) {
             int id = device.joystickId();
+            if (assigned) {
+                if (device.connected() && owners[slot] == id) return device;
+                continue;
+            }
             if (id == TouchControls.DEVICE_ID) {
                 if (slot != 0) continue;
             } else if (!bindings.controllerEnabled()
@@ -97,6 +124,6 @@ public final class CoopLocalInput {
 
     int held(int slot, OrderedGameplayInput.Sample admission) {
         if (slot >= pads.length) return 0;
-        return CoopInputFrame.encode(admission == null ? pads[slot] : admission.player(slot));
+        return CoopInputFrame.encode((admission == null ? pads[slot] : admission.player(slot)).merge(keyboard(slot)));
     }
 }

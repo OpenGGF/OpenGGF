@@ -856,6 +856,11 @@ public class InputHandler {
 		menuGamepadSnapshot = gamepadSnapshot;
 		physicalGamepadSnapshot = gamepadSuppressed ? LogicalInputSnapshot.neutral()
 				: inputPass == null ? gamepadSnapshot : inputPass.physicalGamepad;
+        if (coop != null) {
+            coop.keyboards(keyboardP1, keyboardP2);
+            keyboardP1 = coop.keyboard(0);
+            keyboardP2 = coop.keyboard(1);
+        }
 		notePlayerDevice(0, keyboardP1, gamepadSnapshot.player1());
 		notePlayerDevice(1, keyboardP2, gamepadSnapshot.player2());
 		if (logicalOverride != null) {
@@ -1001,6 +1006,7 @@ public class InputHandler {
 		return known != null ? known : controllerPresentation;
 	}
 
+    List<GamepadStateSource.DeviceState> coopDevices() { return gamepadInputManager.physicalDevices(); }
 	InputBindings currentBindings() { return inputBindings; }
 
 	ControllerPromptStyle playerControllerStyle(int player) { return gamepadInputManager.playerStyle(player); }

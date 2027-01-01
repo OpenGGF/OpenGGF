@@ -9,7 +9,13 @@ import com.openggf.game.rules.GameRules;
 import java.io.IOException;
 
 /** Detached menu data. Reading a portrait must not construct a playable session or its managers. */
-public record TeamPreview(GameRules rules, boolean supportsSidekick, PortraitLoader portraits) {
+public record TeamPreview(GameRules rules, boolean supportsSidekick, PortraitLoader portraits, SpriteLoader sprites) {
+    @FunctionalInterface
+    public interface SpriteLoader {
+        com.openggf.game.coop.CoopPortrait load(SonicConfigurationService config, RomImageCatalogue catalogue,
+                                               String character) throws IOException;
+    }
+
     @FunctionalInterface
     public interface PortraitLoader {
         DonorLifeArt.Portrait load(SonicConfigurationService config, RomImageCatalogue catalogue,
@@ -24,6 +30,11 @@ public record TeamPreview(GameRules rules, boolean supportsSidekick, PortraitLoa
             var palette = provider.loadCharacterPalette(reader, character);
             if (tiles.length < 4 || palette == null) throw new IOException("Missing life icon for " + character);
             return new DonorLifeArt.Portrait(tiles, palette);
+        }, (config, catalogue, character) -> {
+            var reader = catalogue.open(game.romGame().identity());
+            return new com.openggf.game.coop.CoopPortrait(
+                    provider.createPlayerArtProvider(reader).loadPlayerSpriteArt(character),
+                    provider.loadCharacterPalette(reader, character), provider.getDonorCapabilities());
         });
     }
 }
