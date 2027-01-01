@@ -1,4 +1,4 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.graphics.SpriteSatEntry;
@@ -31,11 +31,12 @@ final class CrackersSprites {
         }
     }
 
-    void append(CrackersSession session, List<SpriteSatEntry> out, boolean entering) {
-        var tether = Tether.from(session, entering);
+    void append(CrackersSession session, List<SpriteSatEntry> out) {
+        var tether = Tether.from(session);
         player(session, session.first, tether, out);
         player(session, session.second, tether, out);
-        tether(session, tether, out);
+        int flags = (tether.stagger ? session.second.arm : session.first.arm).flips();
+        tether(tether, session.tetherPhase, (flags & 0x80) != 0, session.cameraX, session.cameraY, out);
     }
 
     private void player(CrackersSession s, CrackersPlayer p, Tether tether, List<SpriteSatEntry> out) {
@@ -144,6 +145,15 @@ final class CrackersSprites {
                 y + ((anchor & 16) == 0 ? dy : -dy), flips, 1);
     }
 
+    // sub_8736 uses the same list format. Both field characters carry
+    // their final pattern base in the list and in the sprite mapping.
+    void field(List<SpriteSatEntry> out, int who, int frame, int x, int y, int flips) {
+        int base = 0x87BC + 4 * who;
+        var sheet = new Sheet(rom.readU32BE(base + 0x20), rom.readU32BE(base + 0x60),
+                rom.readU32BE(base + 0x40));
+        append(out, sheet, frame * 4, x, y, flips, 0);
+    }
+
     // loc_C7E0 and sub_CA3C. Each list gives a little-endian word count,
     // source word address, destination byte offset and continuation word.
     private void append(List<SpriteSatEntry> out, Sheet sheet, int index, int x, int y, int flips, int who) {
@@ -179,9 +189,14 @@ final class CrackersSprites {
             int word = (rom.readU16BE(map + 2) + shift) ^ (flips << 8);
             // loc_1828 keeps off-screen pieces off the sprite mask coordinate.
             int screenX = ((x + dx + 128) & 0x1FF) - 128;
-            out.add(piece(screenX == -128 ? -127 : screenX, y + dy, size, word));
+            out.add(piece(screenX == -128 ? -127 : screenX, wrap(y + dy), size, word));
             map += 6;
         } while (rom.readU8(map - 1) == 0);
+    }
+
+    // loc_17FC submits signed centres in the native nine-bit sprite range.
+    private static int wrap(int value) {
+        return ((value + 128) & 0x1FF) - 128;
     }
 
     static SpriteSatEntry piece(int x, int y, int size, int word) {
@@ -189,16 +204,17 @@ final class CrackersSprites {
                 (word >> 13) & 3, (word & 0x800) != 0, (word & 0x1000) != 0, (word & 0x8000) != 0, false);
     }
 
-    // loc_CEF2 sets up the entry pose before sub_9514 waits for the
-    // stage card (loc_9720 / loc_991E). Both enter on a half-step.
-    // After the card the free-running clock resumes on opposite phases
-    // for the two stages. Waiting on a real title can change that phase.
+    // loc_CEF2 tests the display parity before sub_9514 waits on
+    // the stage card (loc_9720 / loc_991E). Preserve that pose until
+    // the next tether update, however long the card stays up.
     record Tether(int x, int y, int dx, int dy, boolean stagger) {
-        static Tether from(CrackersSession s, boolean entering) {
-            int dx = (s.endX - s.startX) >> 3, dy = (s.endY - s.startY) >> 3;
-            boolean stagger = entering || (s.ticks & 1) == (s.stage == CrackersStage.TECHNO_TOWER ? 0 : 1);
-            return new Tether(s.startX + (stagger ? dx >> 1 : 0),
-                    s.startY + (stagger ? dy >> 1 : 0), dx, dy, stagger);
+        static Tether from(CrackersSession s) {
+            return between(s.startX, s.startY, s.endX, s.endY, s.stagger);
+        }
+
+        static Tether between(int x, int y, int endX, int endY, boolean stagger) {
+            int dx = (endX - x) >> 3, dy = (endY - y) >> 3;
+            return new Tether(x + (stagger ? dx >> 1 : 0), y + (stagger ? dy >> 1 : 0), dx, dy, stagger);
         }
 
         // loc_B4A2 jumps straight to loc_CA8A. Unlike loc_B8A2 it never
@@ -210,14 +226,15 @@ final class CrackersSprites {
         }
     }
 
-    private void tether(CrackersSession s, Tether line, List<SpriteSatEntry> out) {
+    void tether(Tether line, int phase, boolean high, int cameraX, int cameraY, List<SpriteSatEntry> out) {
         int x = line.x, y = line.y;
         for (int i = 0; i < 8; i++) {
-            int word = rom.readU16BE(0xCF90 + ((s.ticks + i) % 14) * 2);
-            if (((line.stagger ? s.second.arm : s.first.arm).flips() & 0x80) != 0) word |= 0x8000;
+            int word = rom.readU16BE(0xCF90 + ((phase + i) % 14) * 2);
+            if (high) word |= 0x8000;
             // loc_CF7E still submits the transparent phases. They count
             // against the sprite limit on lines crossed by scattered rings.
-            out.add(piece((x >> 16) - s.cameraX - 4, (y >> 16) - s.cameraY - 4, 0, word));
+            int screenX = wrap((x >> 16) - cameraX - 4);
+            out.add(piece(screenX == -128 ? -127 : screenX, wrap((y >> 16) - cameraY - 4), 0, word));
             x += line.dx;
             y += line.dy;
         }

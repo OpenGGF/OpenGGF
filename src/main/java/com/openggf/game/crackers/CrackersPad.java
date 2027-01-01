@@ -1,4 +1,4 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 /** One sample after loc_8A3A has combined the action buttons. */
 record CrackersPad(int held, int pressed, boolean following, boolean leaderAction) {
@@ -13,6 +13,11 @@ record CrackersPad(int held, int pressed, boolean following, boolean leaderActio
     int horizontal() {
         if ((held & LEFT) != 0) return -1;
         return (held & RIGHT) != 0 ? 1 : 0;
+    }
+
+    int vertical() {
+        if ((held & UP) != 0) return -1;
+        return (held & DOWN) != 0 ? 1 : 0;
     }
 
     boolean action() {

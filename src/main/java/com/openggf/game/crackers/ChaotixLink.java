@@ -1,4 +1,4 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 import java.io.BufferedReader;
 import java.io.IOException;

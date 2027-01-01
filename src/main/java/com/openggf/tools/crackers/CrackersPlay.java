@@ -1,19 +1,22 @@
 package com.openggf.tools.crackers;
 
+import com.openggf.game.crackers.CrackersGame;
+import com.openggf.platform.PlatformRuntime;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * Standalone, silent side-stage preview for a user-supplied April prototype (#1866).
- * Accepts one raw image or a stream. No emulator, save directory or launcher entry.
- */
+/** Desktop entry point or display-free side-stage comparison for the April prototype. */
 public final class CrackersPlay {
     private static final String USAGE = """
-            Usage: CrackersPlay <crackers.gen | -> [techno-tower | speed-slider] [--two-player]
-                   CrackersPlay <crackers.gen | -> [techno-tower | speed-slider] [--two-player] --check <observations>
-            Arrows and Z control player one. WASD and Space control player two.
-            P pauses, R restarts, Tab changes stage, T restarts in the other player mode, Esc exits.
+            Usage: CrackersPlay <cartridge | .zip | .7z | -> [techno-tower | speed-slider] [--two-player] [--silent]
+                   CrackersPlay <cartridge | .zip | .7z | -> [stage] [--two-player] --check <observations>
+            With no stage, start at the logo. Enter is Start, including on the stage card.
+            Arrows and Z/X/C control player one. WASD and Space control player two.
+            In a field press Start, then an action button, to enter its side stage.
+            Backspace rewinds. P freezes the window, R retries, Tab changes stage, T changes players.
+            Home resets to the logo. Esc exits.
             """;
 
     private CrackersPlay() {}
@@ -37,40 +40,41 @@ public final class CrackersPlay {
         }
         if (args.length == 0) throw new IllegalArgumentException(USAGE);
         int i = 1;
-        var stage = CrackersStage.TECHNO_TOWER;
+        CrackersGame.Stage stage = null;
         if (i < args.length && !args[i].startsWith("--")) {
             stage = switch (args[i++]) {
-                case "techno-tower" -> CrackersStage.TECHNO_TOWER;
-                case "speed-slider" -> CrackersStage.SPEED_SLIDER;
+                case "techno-tower" -> CrackersGame.Stage.TECHNO_TOWER;
+                case "speed-slider" -> CrackersGame.Stage.SPEED_SLIDER;
                 default -> throw new IllegalArgumentException(USAGE);
             };
         }
-        boolean following = i == args.length || !args[i].equals("--two-player");
-        if (!following) i++;
+        boolean two = false, silent = false;
+        while (i < args.length) {
+            if (args[i].equals("--two-player")) two = true;
+            else if (args[i].equals("--silent")) silent = true;
+            else break;
+            i++;
+        }
+        if (stage == null && two) stage = CrackersGame.Stage.TECHNO_TOWER;
         Path check = null;
         if (i != args.length) {
             if (i + 2 != args.length || !args[i].equals("--check")) throw new IllegalArgumentException(USAGE);
             check = Path.of(args[i + 1]);
         }
 
-        LinkedCartridge image;
-        if (args[0].equals("-")) {
-            image = LinkedCartridge.read(System.in);
-        } else {
-            try (var stream = Files.newInputStream(Path.of(args[0]))) {
-                image = LinkedCartridge.read(stream);
-            }
+        CrackersGame game;
+        try (var source = args[0].equals("-") ? System.in
+                : PlatformRuntime.hostOrDesktop().localCartridges().open(Path.of(args[0]))) {
+            game = CrackersGame.open(source);
         }
-        var session = new CrackersSession(image, stage, following);
         if (check != null) {
             try (var in = Files.newBufferedReader(check)) {
-                int steps = CrackersComparison.verify(session, in);
-                System.out.printf("Matched %d updates and RGB checksums for %s (%s)%n",
-                        steps, stage.title, session.result.label);
+                System.out.println(game.check(stage == null ? CrackersGame.Stage.TECHNO_TOWER : stage, two, in));
             }
             return;
         }
+        if (stage != null) game.start(stage, two);
         System.out.print(USAGE);
-        new CrackersWindow(session).run();
+        new CrackersWindow(game, silent).run();
     }
 }

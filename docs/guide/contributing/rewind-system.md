@@ -213,6 +213,22 @@ playback.stepForwardOnce();
 playback.play();
 ```
 
+### Isolated cartridge sessions
+
+[The Sonic Crackers extra](../../architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-sonic-crackers)
+can run while the hub holds a suspended game. Its input, stage and audio
+are independent of that game. `GameplayModeContext.IsolatedHistory`
+binds the cartridge and its optional sound stream to a separate registry,
+controller and live input buffer. It keeps a keyframe every ten updates and
+prunes both inputs and keyframes to the requested history in whole intervals.
+
+`CrackersPlayback` records both pads after each successful update. Rewinding
+can cross the title, a field, a card, the result and the next stage. Replay
+advances the private synthesizer without sending packets to the device.
+Changing course after a rewind discards future inputs and snapshots. A
+window restart opens a new history at frame zero. Returning to Extras drops
+the cartridge history and leaves the suspended game alone.
+
 ### Audio And Visual Presentation
 
 Rewind has two state layers:

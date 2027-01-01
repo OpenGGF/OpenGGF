@@ -1,18 +1,63 @@
-# Sonic Crackers side stages
+# Sonic Crackers fields and side stages
 
-Tested on 2027-01-01 at [`873f3121fc`](https://github.com/OpenGGF/OpenGGF/commit/873f3121fc9f933f0f0751bbfef7e51132efff7c)
-for [#1866](https://github.com/OpenGGF/OpenGGF/issues/1866). The
-[standalone preview](../../research/2027-01-01-sonic-crackers-chaotix.md#play-the-side-stages)
-takes the April prototype (1 MiB, CRC32 `7FADA88D`). Both stages
-start from the stage headers. `$D834` selects Speed Slider (0) or
-Techno Tower (1). Both use the fixed pair at 320 × 224. Player two
-either follows player one after 16 updates or takes independent input.
+The [desktop extra and standalone window](../../research/2027-01-01-sonic-crackers-chaotix.md#play-sonic-crackers)
+use the same verified April prototype (1 MiB, CRC32 `7FADA88D`), a fixed
+pair at 320 × 224 and the game's own menus. A second pad controls the
+partner in two-player mode. In solo play the partner follows after 16
+updates. No save, emulator state or recording starts a route.
 
-The preview has no game registry slot, donor characters, widescreen or
-rewind. It starts at gameplay, holds the final view at the summit or
-timeout and lets the player restart or change stages. Title and field
-transitions, the result sequence and sound are outside this check.
-No OpenGGF save, emulator state or recording starts a route.
+The initial [side stage comparison](https://github.com/OpenGGF/OpenGGF/commit/873f3121fc9f933f0f0751bbfef7e51132efff7c)
+for [#1866](https://github.com/OpenGGF/OpenGGF/issues/1866) started at
+the stage headers. On 2027-01-01 I ran those checks again, added a
+Speed Slider crossing and compared the full cartridge from the logo.
+Both entry points still use the same level update.
+
+## The whole cartridge
+
+Run [the screen checks](../../../../tools/bizhawk/README.md#check-the-whole-crackers-cartridge)
+with BizHawk 2.11 and Genesis Plus GX. The [Java runner](../../../../tools/bizhawk/CrackersScreens.java)
+supplies controller presses and expected RGB checksums. The core never
+supplies state to Java. The input numbers in the runner include native
+load times. The game itself advances from one poll to the next.
+
+All 42,553 completed pictures across the 12 runs matched. Some runs
+share the same opening. These counts include those repeated pictures.
+They cover the game at 320 × 224 before the launcher's prompt overlays.
+
+| Route | Pictures | What changed during the run |
+| --- | ---: | --- |
+| `option` | 99 | Skip part of the logo, choose the sound test, change both digits, return to the title. |
+| `rainbow` | 2,275 | Walk, reverse, hold action, reach the scroll limits, pause, resume, exit to Speed Slider. |
+| `electric` | 2,291 | Repeat the route with Electric Field's two flash scripts and enter Techno Tower. |
+| `pause` | 248 | Move the pair in the Tower pause window, restore the art, continue playing. |
+| `slider-time` | 4,713 | All 3,840 timed updates, the result wait and the next field. |
+| `tower-time` | 12,386 | All 11,520 timed updates, the result wait and the next field. |
+| `tower-1` through `tower-5` | 2,614 | Play all five menu rows. Row 4 uses the initial palette and row 5 repeats row 1. |
+| `circuit` | 17,927 | Play both timers in the same session. Visit Rainbow then Electric and return to Tower with the next palette. |
+
+**Partial displays.** With `--with-transitions`, 44,059 of 44,353
+pictures matched. The mismatches were one change of selector column,
+248 card pictures and 45 pictures during pause window changes. For
+example, one display has new labels below the old column. A horizontal
+strip of the card can change halfway across the screen. The renderer
+draws a complete picture in one pass. The extended check reports the
+first difference and exits with an error for each affected route.
+
+**Display clock.** The tether uses the low bit of the count advanced by
+[the field](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L5705-L5722) or [the stage](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L6800-L6821).
+Counting only stage updates misplaced the stars as the card lifted.
+[The cover](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L18196-L18234) ends with a wait. The players
+move once, then [the reveal](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L18241-L18269) waits for Start.
+A different palette and music selection can change the phase at entry.
+The observed phase of the alternate Tower loads and the direct handoff
+to Electric Field is preserved across those waits. This accounts for
+visible alternation without modelling the duration of each load.
+
+On closing a side-stage pause [the restore](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L18033-L18047)
+and the [next update](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L6685-L6706) span two displays. A pad
+change on the second display was absent from the native poll. Advancing
+once per display moved the pair an update ahead. The pending sample
+now survives rewind. Field movement resumes without that extra wait.
 
 ## Native comparisons
 
@@ -22,14 +67,14 @@ in the same checkout. Use BizHawk 2.11 with Genesis Plus GX. Each
 twice from power-on. The two observation files for each route were
 byte-identical. Only the first two columns supply input to
 [CrackersPlay](../../../../src/main/java/com/openggf/tools/crackers/CrackersPlay.java).
-The [comparison](../../../../src/main/java/com/openggf/tools/crackers/CrackersComparison.java)
+The [comparison](../../../../src/main/java/com/openggf/game/crackers/CrackersComparison.java)
 checks both players, the tether distance, both cameras, the stage end,
 ring count and motion checksum, and a checksum of each 320 × 224 RGB
 picture. The last column below gives the final picture checksum in hex.
 A hash match checks the composed view at that update. It cannot certify
 unvisited paths or exclude hash collisions.
 
-All ten runs below passed, 17,116 gameplay updates and as many picture
+All eleven runs below passed, 20,957 gameplay updates and as many picture
 checksums, with no skips. The update numbers start at zero. They exclude
 the menus and title, unlike the input numbers in the
 [power-on check](../../research/2027-01-01-sonic-crackers-chaotix.md#native-check).
@@ -46,6 +91,7 @@ the menus and title, unlike the input numbers in the
 | `climb` | Techno Tower | 2 | 2,812 | Bends, ledges, springs, two throws and the summit. | `5BBB9573` |
 | `speed-slider` | Speed Slider | 1 | 3,841 | P2 changes path at 455, P1 at 462. Warning and timeout. | `39A92C93` |
 | `speed-jump` | Speed Slider | 1 | 3,841 | Jump at 93. P1 changes path at 458, P2 at 465. Wall exit and timeout. | `4B4B63F5` |
+| `speed-cross` | Speed Slider | 1 | 3,841 | Jump at entry and use the partner to cross the map. Both players reach the far end. | `6B229D27` |
 
 ### Running off a wall
 
@@ -67,14 +113,25 @@ velocity of −15 pixels per update. Player two threw player one upwards
 at 1,178 and 1,410. At 2,811 the centres were (443, 393) and (378, 135).
 The [summit test](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L17123-L17151)
 accepts either Y below 143. On Speed Slider the straight run left
-the players pulling against an obstruction. Both runs reached one minute
-(3,840 updates) and the next update ended play. This verifies the timer, including
-the warning, and leaves the far end of the layout untested.
+the players pulling against an obstruction. All three runs reached one
+minute (3,840 updates) and the next update ended play.
+
+`speed-cross` reached X = 16,202 and 16,207 with the two players.
+The last centres were (16,201, 534) and (16,207, 522). The crossing
+exposed two errors that a straight run missed.
+
+- [A pickup](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L9699-L9747) clears the leader's action before
+  [the follower checks whether to brake](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L9793-L9829).
+  The delayed pad still needs the earlier sample.
+- An entry jump reaches the top clamp in [the camera update](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L7684-L7710).
+  Scaling a negative target without preserving the signed product moved
+  the background. Replacing the full view at once also erased rows
+  [the next scroll](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L8373-L8426) hadn't replaced yet.
 
 On either exit [the stage loop](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L6685-L6706)
 has moved the camera and prepared player art but stops before building
 the next sprite list. Keeping the previous picture would freeze the
-camera too. The preview keeps only the previous sprite positions and
+camera too. The game keeps only the previous sprite positions and
 uses the current scroll and art.
 
 ### Spike hit
@@ -95,7 +152,7 @@ can reach the next row of the decoded map. Following it fixed all 540.
 [tether](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L13833-L13898)
 and [ring animation](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L16012-L16068)
 read the display clock, which can also advance during a slow update.
-The preview uses the game clock once play starts.
+The direct stage check advances the display clock once per gameplay update.
 
 An independent local check drew all four ring poses with both tether
 offsets. Every one of the 254 pictures with
@@ -112,29 +169,45 @@ From the checkout root with Java 25, run
 
 ```sh
 python3 tools/testing/maven_queue.py --no-roms -Dmse=off \
-  -Dtest=TestCrackersProbe,TestCrackersSession,TestKosinskiNemesisEnigmaChannels,TestPatternDecompressor,TestChunkDesc test
+  '-Dtest=TestCrackers*,TestDesktopCartridgeFiles,TestMenuPathBrowser,TestNativeMenuRaster,TestLiveRewindInputSource,TestOwnedSmpsAudioStream' test
 ```
 
-The focused run passed all 37 tests with no skips. The eight
-[inspector tests](../../../../src/test/java/com/openggf/tools/crackers/TestCrackersProbe.java)
+The focused run passed all 87 tests without a skip. The eight
+[inspector tests](../../../../src/test/java/com/openggf/game/crackers/TestCrackersProbe.java)
 cover identity, compressed stream bounds, path and shape selection,
-signed motion and both pull calculations. The eleven existing codec
-and descriptor checks exercise the shared data readers. The eighteen
-[session tests](../../../../src/test/java/com/openggf/tools/crackers/TestCrackersSession.java)
-use small synthetic ROM tables and the same session as the preview.
+signed motion and both pull calculations. The twenty
+[session tests](../../../../src/test/java/com/openggf/game/crackers/TestCrackersSession.java)
+use small synthetic ROM tables and the same session as the launcher.
 
 | Obligation | `TestCrackersSession` methods | Status |
 | --- | --- | --- |
 | Controls and link | `aSecondControllerOverridesTheDelayOnlyInTwoPlayerMode`, `theLinkDistinguishesResistanceFromBeingPulledAlongTheFloorOrIntoTheAir` | Pass |
-| Terrain and paths | `slopeSensorsSelectTheBankAndInvertTheProfileIndependentlyOfArt`, `onlyUpwardOverflowKeepsTheGroundSpeedOnLeavingAWall`, `theTwoPlayersCanCrossAPathSwitchInOppositeDirections`, `slowReversalReplacesTheFirstPlayersPathButOnlyFlipsTheSecondPlayer` | Pass |
+| Terrain and paths | `slopeSensorsSelectTheBankAndInvertTheProfileIndependentlyOfArt`, `onlyUpwardOverflowKeepsTheGroundSpeedOnLeavingAWall`, `theTwoPlayersCanCrossAPathSwitchInOppositeDirections`, `slowReversalReplacesTheFirstPlayersPathButOnlyFlipsTheSecondPlayer`, `sliderKeepsUnreplacedBackgroundRowsAndClampsAtTheTop` | Pass |
 | Springs and spikes | `onlyTheFrontOfTheSpringLaunchesAndPenetrationKeepsSubpixels`, `aNewSpringCanResumeTheAnimationDelayOfARetiredOne`, `spikeHitScattersMirroredRingsImmediatelyAndRetiresThemOnExpiry` | Pass |
-| Pick up, throw and dash | `aNearbyPartnerIsCarriedThenMovesInTheSameStepAsTheThrow`, `releasingDownLaunchesAChargeAndConsumesOneReleaseUpdate` | Pass |
+| Pick up, throw and dash | `aNearbyPartnerIsCarriedThenMovesInTheSameStepAsTheThrow`, `releasingDownLaunchesAChargeAndConsumesOneReleaseUpdate`, `aPickupConsumesTheBrakeBeforeTheDelayedPartnerMoves` | Pass |
 | Stops and comparison | `timerFreezesThePairUntilANewSessionStarts`, `leavingTheDecodedMapStopsThePreviewBeforeCoordinatesCanWrap`, `incorrectObservationsFailInsteadOfMovingThePlayers` | Pass |
 | Sprite composition | `theFirstStretchedArmUsesTheEndOfTheStarLineAndTheSecondUsesItsBody`, `aRawSpriteLoadsForBothPlayersAndMirrorsWithinItsPiece`, `anOffscreenSpringCannotMaskLaterSpritesOnTheSameLine`, `finishingBeforeTheNextDrawKeepsTheLastAdmittedSpritePositions` | Pass |
 
+[Game tests](../../../../src/test/java/com/openggf/game/crackers/TestCrackersGame.java)
+exercise the graphics decoder, menus, the partner delay on a field, the
+field exit, stage card, a branch from held input and rewind through the
+pause art restore. The desktop tests check
+raw, ZIP and 7z input, rejection of ambiguous archives, a failed load
+and the fixed-library restriction.
+
 ## Window and boundaries
 
-An isolated Xvfb window with software OpenGL accepted both sets of keys,
+An offscreen EGL check opened the user's 7z through the Extras loader
+and drove 401 inputs at both launcher widths. It compared the game
+texture to the software renderer, exercised the Start prompt, paused,
+resumed and returned to the menu. An independent 48 kHz run rewound
+300 steps, checked each picture and replayed the inputs with identical
+picture and stereo packet checksums. I also advanced all six sound
+programs for 3,600 updates each and verified that restoring each one
+reproduced its next 90 packets. Those checks establish replay stability.
+They do not measure audio fidelity.
+
+In the original side-stage check, an isolated Xvfb window with software OpenGL accepted both sets of keys,
 pause, resume, restart, stage and player changes and quit. Losing focus
 paused the game. Two samples while paused matched and the picture
 changed after resuming with movement and a jump.
@@ -147,5 +220,5 @@ and drew 21,347 pictures, including
 the last one in each run. Sixteen runs reached the time limit. Eight
 stopped with a character completely outside the map. These checks cover
 safe termination and skipped draws. They have no native oracle. Further
-work includes repeated damage, other spring approaches, more of Speed
-Slider and the prototype's behaviour beyond the map.
+work includes repeated damage, other spring approaches and the
+prototype's behaviour beyond the map.

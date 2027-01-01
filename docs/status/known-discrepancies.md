@@ -305,17 +305,25 @@ no discrepancy entry was added or reclassified by the cutover.
 **Hardware limit.** The prototype reads its display clock to place the
 [tether stars](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L13833-L13901)
 and turn the [scattered rings](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L16012-L16068).
-The standalone preview advances these animations on gameplay updates. Waiting
-on the title card or a slow update after a spike hit can change their phase
-on hardware. The [spike comparison](../architecture/validation/levels/crackers-side-stages.md#spike-hit)
+The game counts the displays spent on the card and in pause. It advances
+once per normal update, even when the original needs a second display
+to process a large ring scatter. The [spike comparison](../architecture/validation/levels/crackers-side-stages.md#spike-hit)
 checks the ring trajectories separately and still reports a picture mismatch.
+The [screen checks](../architecture/validation/levels/crackers-side-stages.md#the-whole-cartridge)
+also find partial updates while changing a selection, sliding a pause
+window and drawing or clearing a card. OpenGGF draws whole pictures.
 
-**Other.** The preview stops if a character leaves the decoded level completely.
+**Other.** The game stops if a character leaves the decoded level completely.
 Near an edge, a sensor or ring can still look up a block in the next row
 when [the calculated index](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L2731-L2749)
-falls inside the layout. Beyond its end the preview returns no contact.
-It also stops at the summit or time limit, before the prototype waits and
-changes stage.
+falls inside the layout. Beyond its end the sensor returns no contact.
+Start retries the stage after this stop. Only the summit and the time limit
+start the result music and lead to the other field.
+
+Level Select marks empty prototype slots and allows B to return to the title.
+The game skips cartridge load delays and keeps responding on menu paths
+that can stall in Genesis Plus GX. The [sound test](../architecture/research/2027-01-01-sonic-crackers-chaotix.md#sound-and-cartridge-data)
+only plays commands with an active program in this image.
 
 ## Sonic 1 Japanese level select
 

@@ -1,4 +1,4 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomChannel;

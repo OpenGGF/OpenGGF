@@ -23,6 +23,7 @@ public final class MenuPathBrowser {
     private final Path previousDirectory = lastDirectory;
     private final boolean filesOnly;
     private final boolean foldersOnly;
+    private final boolean archives;
     private final String title;
     private final String instruction;
     private MasterTitlePointer pointer;
@@ -45,12 +46,18 @@ public final class MenuPathBrowser {
         this(initial, false, UiMessages.text("menu.path.browse_path_caps"), UiMessages.text("menu.path.choose_a_file_or_folder"));
     }
     public MenuPathBrowser(String initial, boolean filesOnly, String title, String instruction) {
-        this(initial, filesOnly, false, title, instruction);
+        this(initial, filesOnly, false, false, title, instruction);
     }
     public static MenuPathBrowser folder(String initial, String title, String instruction) {
-        return new MenuPathBrowser(initial, false, true, title, instruction);
+        return new MenuPathBrowser(initial, false, true, false, title, instruction);
     }
-    private MenuPathBrowser(String initial, boolean filesOnly, boolean foldersOnly, String title, String instruction) {
+    /** Only readers that can open an archive should mark it as a possible ROM. */
+    static MenuPathBrowser cartridge(String initial, String title, String instruction) {
+        return new MenuPathBrowser(initial, true, false, true, title, instruction);
+    }
+    private MenuPathBrowser(String initial, boolean filesOnly, boolean foldersOnly, boolean archives,
+                            String title, String instruction) {
+        this.archives = archives;
         this.filesOnly = filesOnly;
         this.foldersOnly = foldersOnly;
         this.title = title;
@@ -72,6 +79,12 @@ public final class MenuPathBrowser {
     private static boolean likelyRom(String fileName) {
         String name = fileName.toLowerCase(Locale.ROOT);
         return name.endsWith(".gen") || name.endsWith(".bin") || name.endsWith(".md") || name.endsWith(".smd");
+    }
+    private boolean candidate(String fileName) {
+        if (likelyRom(fileName)) return true;
+        if (!archives) return false;
+        String name = fileName.toLowerCase(Locale.ROOT);
+        return name.endsWith(".zip") || name.endsWith(".7z");
     }
     static String friendlyPath(Path path) {
         if (path == null) return "";
@@ -133,7 +146,7 @@ public final class MenuPathBrowser {
                     .filter(entry -> !foldersOnly || entry.directory())
                     .map(entry -> {
                         String name = entry.path().getFileName().toString();
-                        return new Ranked(entry, name, filesOnly && likelyRom(name) ? 0 : 1);
+                        return new Ranked(entry, name, filesOnly && candidate(name) ? 0 : 1);
                     })
                     .sorted(Comparator.comparing((Ranked item) -> item.entry().directory()).reversed()
                             .thenComparingInt(Ranked::romRank)
@@ -314,7 +327,7 @@ public final class MenuPathBrowser {
         boolean parent = index == prefixRows() - 1;
         Entry entry = index < prefixRows() ? null : entries.get(index - prefixRows());
         boolean folder = entry != null && entry.directory();
-        boolean rom = filesOnly && entry != null && !folder && likelyRom(entry.path());
+        boolean rom = filesOnly && entry != null && !folder && candidate(entry.path().getFileName().toString());
         float[] color = focused ? MenuChrome.WHITE : entry == null || folder || rom ? MenuChrome.TEXT : MenuChrome.MUTED;
         String name = useFolder ? UiMessages.text("menu.path.use_this_folder") : parent ? UiMessages.text("menu.path.parent_folder") : entry.path().getFileName().toString();
         if (parent) MenuChrome.triangle(font, 15, y + 4, 4, 'U', MenuChrome.CYAN, 1);
@@ -338,7 +351,7 @@ public final class MenuPathBrowser {
         for (int i = Math.max(first, prefixRows()); i < end; i++) {
             Entry entry = entries.get(i - prefixRows());
             if (entry.directory()) continue;
-            if (likelyRom(entry.path())) roms = true; else others = true;
+            if (candidate(entry.path().getFileName().toString())) roms = true; else others = true;
         }
         return roms && others;
     }

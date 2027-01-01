@@ -2,6 +2,7 @@ package com.openggf.audio.session;
 
 import com.openggf.audio.AudioStream;
 import com.openggf.audio.driver.SmpsDriver;
+import com.openggf.audio.rewind.SmpsDriverSnapshot;
 import com.openggf.audio.synth.ChipWriteObserver;
 import com.openggf.audio.synth.VirtualSynthesizer;
 import com.openggf.audio.smps.DacData;
@@ -55,6 +56,26 @@ public final class OwnedSmpsAudioStream
 
     public SmpsDriver logicalDriver() {
         return session.logicalDriverForTesting();
+    }
+
+    /** A direct-read scene can rewind its sequencer and chip state as a single unit. */
+    public static final class Checkpoint {
+        private final SmpsDriverSessionSnapshot physical;
+        private final SmpsDriverSnapshot logical;
+
+        private Checkpoint(SmpsDriverSession session) {
+            physical = session.captureSnapshot();
+            logical = session.captureLogicalSnapshot();
+        }
+    }
+
+    public Checkpoint checkpoint() {
+        return new Checkpoint(session);
+    }
+
+    /** Resolve DAC banks through the owner that created the scene. */
+    public void restore(Checkpoint checkpoint, SmpsDriverSession.DacDependencyResolver resolver) {
+        session.commitRestore(session.prepareRestore(checkpoint.physical, checkpoint.logical, resolver));
     }
 
     public void applyChannelMasks(int fmMask, int psgMask) {

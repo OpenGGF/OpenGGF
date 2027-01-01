@@ -5,9 +5,12 @@ import com.openggf.audio.synth.ChipWriteObserver;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -54,6 +57,28 @@ class TestOwnedSmpsAudioStream {
             assertEquals(64, session.renderedStereoFramesForTesting());
             assertEquals(1, session.renderInvocationCountForTesting(),
                     "a safe 64-frame direct-read span stays batched");
+        }
+    }
+
+    @Test
+    void checkpointRestoresTheActiveToneAndItsSamplePhaseAcrossBranches() {
+        try (var stream = stream(new AtomicInteger())) {
+            var driver = stream.logicalDriver();
+            driver.writePsg(null, 0x84);
+            driver.writePsg(null, 0x12);
+            driver.writePsg(null, 0x90);
+            stream.serviceAndRenderFrame(new short[1470], 735);
+            var checkpoint = stream.checkpoint();
+            var expected = new short[1470];
+            stream.serviceAndRenderFrame(expected, 735);
+            assertFalse(Arrays.equals(new short[1470], expected));
+            for (int branch = 0; branch < 2; branch++) {
+                stream.stopAll();
+                stream.restore(checkpoint, ignored -> null);
+                var actual = new short[1470];
+                stream.serviceAndRenderFrame(actual, 735);
+                assertArrayEquals(expected, actual);
+            }
         }
     }
 

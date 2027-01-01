@@ -1,4 +1,4 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomFingerprint;
@@ -10,7 +10,7 @@ import com.openggf.level.ChunkDesc;
 import com.openggf.level.LevelConstants;
 import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
-import com.openggf.tools.crackers.CrackersTerrain.Side;
+import com.openggf.game.crackers.CrackersTerrain.Side;
 import org.junit.jupiter.api.Test;
 
 import java.io.BufferedReader;
@@ -19,7 +19,7 @@ import java.io.StringReader;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 
-import static com.openggf.tools.crackers.CrackersPad.*;
+import static com.openggf.game.crackers.CrackersPad.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Run the production session, placement and sensor paths on small, synthetic data. */
@@ -296,6 +296,27 @@ class TestCrackersSession {
     }
 
     @Test
+    void sliderKeepsUnreplacedBackgroundRowsAndClampsAtTheTop() throws IOException {
+        var rom = example();
+        rom.putShort(0x9C4A + 2, (short) 84).putShort(0x9C4A + 14, (short) 544);
+        var session = stage(rom, false);
+        session.first.y = 313 << 16;
+        session.finishUpdate(1);
+        assertEquals(74, session.backY);
+        assertEquals(41, session.backgroundTileY(9), "opening jump reveals the original bottom row");
+        var snapshot = new CrackersSession(session);
+        session.first.y = 335 << 16;
+        session.finishUpdate(2);
+        session.first.y = 313 << 16;
+        session.finishUpdate(3);
+        assertEquals(9, session.backgroundTileY(9), "scrolling back up replaces the top row");
+        assertEquals(41, snapshot.backgroundTileY(9), "the history still owns the opening row");
+        snapshot.first.y = 127 << 16;
+        snapshot.finishUpdate(4);
+        assertEquals(0, snapshot.backY);
+    }
+
+    @Test
     void timerFreezesThePairUntilANewSessionStarts() throws IOException {
         var session = stage(example(), false);
         session.ticks = 0xEFF;
@@ -387,7 +408,7 @@ class TestCrackersSession {
         assertFalse(java.util.Arrays.equals(last, new CrackersScene(session).pixels(DisplayColorExpansion.FULL)));
     }
 
-    private static ByteBuffer dotImage() {
+    static ByteBuffer dotImage() {
         var rom = example();
         // Body, second player's tail and both arms share one synthetic
         // frame. A single red dot identifies the top-left pixel of the tile.
@@ -403,8 +424,25 @@ class TestCrackersSession {
         return rom;
     }
 
+    @Test
+    void aPickupConsumesTheBrakeBeforeTheDelayedPartnerMoves() throws IOException {
+        for (boolean near : new boolean[]{true, false}) {
+            var session = flatStage(true);
+            session.second.x = session.first.x - ((near ? 19 : 40) << 16);
+            session.second.speed = 0x500;
+            session.step(RIGHT | ACTION, 0);
+            assertEquals(near ? CrackersPlayer.State.CARRY : CrackersPlayer.State.JUMP, session.first.state);
+            assertEquals(near ? 0x4F0 : 0, session.second.speed,
+                    "Only an unconsumed action stops the following partner");
+        }
+    }
+
     private static CrackersSession flatStage() throws IOException {
-        var session = stage(example(), false);
+        return flatStage(false);
+    }
+
+    private static CrackersSession flatStage(boolean following) throws IOException {
+        var session = stage(example(), following);
         // A flat, fully solid top at Y 96 on both paths.
         for (var block : session.layers.foreground().blocks()) {
             block.fromSegaFormat(new byte[LevelConstants.BLOCK_SIZE_IN_ROM]);
@@ -428,7 +466,7 @@ class TestCrackersSession {
         return new CrackersSession(image(rom), CrackersStage.SPEED_SLIDER, following);
     }
 
-    private static LinkedCartridge image(ByteBuffer rom) {
+    static LinkedCartridge image(ByteBuffer rom) {
         return new LinkedCartridge(LinkedCartridge.Revision.CRACKERS,
                 RomByteReader.fromBytes(rom.array()), RomFingerprint.of(rom.array()), false);
     }

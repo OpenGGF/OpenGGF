@@ -1,4 +1,4 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.graphics.SpriteSatEntry;
@@ -30,6 +30,19 @@ final class CrackersObjects {
         for (int pos = start; rom.readU16BE(pos) != 0xFFFF; pos += 8) {
             placements.add(new Placement(rom, pos));
         }
+    }
+
+    CrackersObjects(CrackersObjects source) {
+        rom = source.rom;
+        motion = source.motion;
+        terrain = source.terrain;
+        capacity = source.capacity;
+        for (var obj : source.placements) placements.add(new Placement(obj));
+        // Preserve activation order independently of placement order, and
+        // the retired cursors in the exact order sub_1980 will reuse them.
+        for (var obj : source.active) active.add(placements.get(obj.ordinal));
+        for (var cursor : source.free) free.addLast(new SpringCursor(cursor));
+        for (var ring : source.rings) rings.add(new Ring(ring));
     }
 
     // sub_F1CA / sub_F136 activate an inclusive two-screen rectangle
@@ -107,6 +120,12 @@ final class CrackersObjects {
             this.vy = vy;
         }
 
+        Ring(Ring source) {
+            this(source.x, source.y, source.vx, source.vy);
+            life = source.life;
+            visible = source.visible;
+        }
+
         void advance(CrackersTerrain terrain) {
             if (vy >= 0 && terrain.ringFloor(x >> 16, y >> 16)) {
                 y = (y & ~(15 << 16)) - (1 << 16);
@@ -136,9 +155,8 @@ final class CrackersObjects {
     }
 
     void appendRings(CrackersSession session, CrackersSprites sprites, List<SpriteSatEntry> out) {
-        // word_E334 uses a free-running four-frame animation. Use the
-        // stage clock here. Native display stalls can change its phase.
-        int map = 0xE334 + (session.ticks & 12) * 2;
+        // loc_E2BE selects word_E334 with the free-running display clock.
+        int map = 0xE334 + (session.displayTick & 12) * 2;
         for (var ring : rings) {
             if (ring.visible) {
                 sprites.mapping(out, map, (ring.x >> 16) - session.cameraX,
@@ -153,14 +171,36 @@ final class CrackersObjects {
     // in its own script. Neither the old map nor the trigger survives.
     private static final class SpringCursor {
         int remaining, offset;
+
+        SpringCursor() {}
+
+        SpringCursor(SpringCursor source) {
+            remaining = source.remaining;
+            offset = source.offset;
+        }
     }
 
     private final class Placement {
+        final int ordinal = placements.size();
         final int x, y, kind, subtype, halfWidth, halfHeight;
         final int initialMap, attributes;
         int map;
         SpringCursor cursor;
         boolean animating;
+
+        Placement(Placement source) {
+            x = source.x;
+            y = source.y;
+            kind = source.kind;
+            subtype = source.subtype;
+            halfWidth = source.halfWidth;
+            halfHeight = source.halfHeight;
+            initialMap = source.initialMap;
+            attributes = source.attributes;
+            map = source.map;
+            animating = source.animating;
+            if (source.cursor != null) cursor = new SpringCursor(source.cursor);
+        }
 
         Placement(RomByteReader rom, int row) {
             x = rom.readU16BE(row);

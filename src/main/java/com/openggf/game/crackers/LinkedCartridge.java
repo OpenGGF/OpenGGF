@@ -1,4 +1,4 @@
-package com.openggf.tools.crackers;
+package com.openggf.game.crackers;
 
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomFingerprint;
@@ -7,7 +7,7 @@ import com.openggf.data.RomIdentityTable.KnownImage;
 import java.io.IOException;
 import java.io.InputStream;
 
-/** A verified ROM window shared by the inspector, movement check and interactive stage preview. */
+/** A verified ROM window shared by the inspector, movement check and interactive game. */
 record LinkedCartridge(Revision revision, RomByteReader rom, RomFingerprint fingerprint, boolean overdump) {
     // Fingerprints and pinned disassembly labels are in the #1866 research note.
     // Chaotix's word_8F575C and unk_891B06 are in the fixed bank at $880000.
