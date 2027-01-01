@@ -31,7 +31,7 @@ public record WorkshopLaunch(GameId game, List<Optional<CharacterRecipe>> looks)
 
     public static CoopSession.Seat seat(CharacterRecipe design) throws IOException {
         return new CoopSession.Seat(design.moves().character().persisted(),
-                new String(CharacterFile.encode(design), StandardCharsets.UTF_8));
+                design.hasUnavailableParts() ? null : new String(CharacterFile.encodeLook(design), StandardCharsets.UTF_8));
     }
 
     /** A recipe can only dress the chosen native body. It cannot select a body,
@@ -40,8 +40,8 @@ public record WorkshopLaunch(GameId game, List<Optional<CharacterRecipe>> looks)
         if (seat.look() == null || seat.donor() != null || !seat.key().isBuiltin()
                 || !StandardCharsets.UTF_8.newEncoder().canEncode(seat.look())) return Optional.empty();
         try {
-            var recipe = CharacterFile.decode(seat.look().getBytes(StandardCharsets.UTF_8));
-            if (recipe.moves().character().equals(seat.key())) return Optional.of(recipe);
+            var recipe = CharacterFile.decodeLook(seat.look().getBytes(StandardCharsets.UTF_8));
+            if (!recipe.hasUnavailableParts() && recipe.moves().character().equals(seat.key())) return Optional.of(recipe);
         } catch (IOException refused) {
             // Keep this seat's ordinary art. Other seats are independent.
         }
@@ -49,18 +49,29 @@ public record WorkshopLaunch(GameId game, List<Optional<CharacterRecipe>> looks)
     }
 
     public static GameModule present(CoopSession session, GameModule module) {
-        return present(session.game(), session.seats(), module);
+        return present(session, module, List.of());
+    }
+
+    public static GameModule present(CoopSession session, GameModule module, List<String> localNames) {
+        return present(session.game(), session.seats(), module, localNames);
     }
 
     public static GameModule present(WorkshopSolo draft, GameModule module) {
-        return present(draft.game(), List.of(draft.player()), module);
+        return present(draft.game(), List.of(draft.player()), module, List.of(draft.name()));
     }
 
-    private static GameModule present(GameId game, List<CoopSession.Seat> seats, GameModule module) {
+    private static GameModule present(GameId game, List<CoopSession.Seat> seats, GameModule module,
+                                      List<String> names) {
         if (seats.stream().noneMatch(seat -> seat.look() != null)) return module;
         var supported = module.getStockRunCharacters();
-        var looks = seats.stream().map(seat -> supported.contains(seat.character())
-                ? read(seat) : Optional.<CharacterRecipe>empty()).toList();
+        var looks = new java.util.ArrayList<Optional<CharacterRecipe>>();
+        for (var seat : seats) {
+            int slot = looks.size();
+            var recipe = supported.contains(seat.character()) ? read(seat) : Optional.<CharacterRecipe>empty();
+            if (slot < names.size() && !names.get(slot).isBlank())
+                recipe = recipe.map(value -> value.renamed(names.get(slot)));
+            looks.add(recipe);
+        }
         if (looks.stream().allMatch(Optional::isEmpty)) return module;
         return new CharacterPresentationModule(module, new WorkshopLaunch(game, looks));
     }

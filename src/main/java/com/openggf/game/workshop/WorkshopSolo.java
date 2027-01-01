@@ -12,7 +12,9 @@ import java.util.List;
 import java.util.Objects;
 
 /** Play the Workshop draft with the ordinary single-player world and save host. */
-public record WorkshopSolo(GameId game, CoopSession.Seat player) {
+public record WorkshopSolo(GameId game, CoopSession.Seat player, String name) {
+    public WorkshopSolo(GameId game, CoopSession.Seat player) { this(game, player, ""); }
+
     public WorkshopSolo {
         Objects.requireNonNull(game);
         if (!player.key().isBuiltin() || player.donor() != null)

@@ -362,6 +362,8 @@ public class MasterTitleScreen {
     private com.openggf.game.coop.CoopSession coopSetup;
     private com.openggf.game.workshop.WorkshopSolo soloSetup;
     private boolean coopNotice;
+    private List<String> coopNames = List.of();
+    public List<String> localNames() { return coopNames; }
     private List<Integer> coopDevices = List.of();
 
     public java.util.function.Consumer<InputHandler> localControls() {
@@ -539,6 +541,7 @@ public class MasterTitleScreen {
             if (coopLobby.closed()) {
                 var setup = coopLobby.result();
                 var devices = coopLobby.devices();
+                var names = coopLobby.names();
                 coopLobby = null;
                 childInputPending = true;
                 if (setup != null) {
@@ -547,6 +550,7 @@ public class MasterTitleScreen {
                         confirmLaunch(new MasterTitleEntry.Launch(entry, MasterTitleEntry.Action.NEW_GAME), false);
                         coopSetup = setup;
                         coopDevices = devices;
+                        coopNames = names;
                     };
                     if (!askToEndSuspended(UiMessages.text("hub.starting_ends_game",
                             java.util.Map.of("game", localizedMenuLabel(entry))), start)) start.run();
@@ -1879,6 +1883,7 @@ public class MasterTitleScreen {
         if (!programmatic) rememberPlayed(launch.entry());
         else hubProgress.flush();
         coopSetup = null;
+        coopNames = List.of();
         soloSetup = null;
         selectedLaunch = launch;
         state = State.CONFIRMING;

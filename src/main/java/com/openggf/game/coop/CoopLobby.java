@@ -88,6 +88,16 @@ public final class CoopLobby {
 
     public boolean closed() { return closed; }
     public List<Integer> devices() { return List.copyOf(owners); }
+    /** Local HUD labels in the same order as the device assignments. */
+    public List<String> names() {
+        var names = new ArrayList<String>();
+        for (int i = 0; i < owners.size(); i++) {
+            var choice = characters.get(selection[i]);
+            names.add(choice.look() == null ? "" : choice.label());
+        }
+        return List.copyOf(names);
+    }
+
     public CoopSession result() { return result; }
 
     public void update(InputHandler handler) {

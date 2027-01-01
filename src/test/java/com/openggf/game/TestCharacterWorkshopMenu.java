@@ -68,6 +68,16 @@ class TestCharacterWorkshopMenu {
     @Test void refusedOrMismatchedLooksNeverReplaceTheAgreedBody() throws Exception {
         var sky = CharacterRecipe.create("Sky", CharacterRecipe.Moves.SONIC).painted(3, 62);
         var good = WorkshopLaunch.seat(sky);
+        assertFalse(good.look().contains("Sky"));
+        assertFalse(good.look().contains("name"));
+        assertEquals(good, WorkshopLaunch.seat(sky.renamed("Other")));
+        for (var field : List.of("name", "unknown")) {
+            var injected = "{\"" + field + "\":\"Sky\"," + good.look().substring(1);
+            var seat = new com.openggf.game.coop.CoopSession.Seat("sonic", injected);
+            var base = GameModuleRegistry.createStockModule(GameId.S2);
+            assertSame(base, WorkshopLaunch.present(new com.openggf.game.workshop.WorkshopSolo(
+                    GameId.S2, seat, "Sky"), base));
+        }
         var session = com.openggf.game.coop.CoopSession.campaign(GameId.S2, List.of(
                 new com.openggf.game.coop.CoopSession.Seat("tails", good.look()),
                 new com.openggf.game.coop.CoopSession.Seat("sonic", "{"),
@@ -76,7 +86,7 @@ class TestCharacterWorkshopMenu {
         var json = new com.fasterxml.jackson.databind.ObjectMapper();
         var copy = json.readValue(json.writeValueAsBytes(session), com.openggf.game.coop.CoopSession.class);
         var nativeTeam = copy.decorate(GameModuleRegistry.createStockModule(GameId.S2));
-        var presented = WorkshopLaunch.present(copy, nativeTeam);
+        var presented = WorkshopLaunch.present(copy, nativeTeam, List.of("", "", "", sky.name()));
         assertEquals(CharacterKey.TAILS, copy.team().main());
         assertEquals(List.of(java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.of(sky)),
                 presented.getGameService(WorkshopLaunch.class).looks());

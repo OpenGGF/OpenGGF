@@ -49,14 +49,23 @@ public final class CharacterFile {
     }
 
     public static CharacterRecipe decode(byte[] bytes) throws IOException {
-        if (bytes.length > MAX_BYTES) throw new IOException("Character file is too large");
+        return decode(bytes, false);
+    }
+
+    static CharacterRecipe decodeLook(byte[] bytes) throws IOException {
+        return decode(bytes, true);
+    }
+
+    private static CharacterRecipe decode(byte[] bytes, boolean look) throws IOException {
+        if (bytes.length > (look ? MAX_RECIPE_BYTES : MAX_BYTES)) throw new IOException("Character file is too large");
         // Supplying characters also prevents JSON's byte-source BOM/UTF-16 auto-detection.
         String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
         try (var parser = JSON.createParser(text)) {
             JsonNode root = JSON.readTree(parser);
             require(root != null && root.isObject() && parser.nextToken() == null);
             if (root.has("badges")) throw new IOException("Drawings are unsupported");
-            fields(root, "v", "name", "moves", "rig", "fit", "packs", "parts", "colors", "inks");
+            if (look) fields(root, "v", "moves", "rig", "fit", "packs", "parts", "colors", "inks");
+            else fields(root, "v", "name", "moves", "rig", "fit", "packs", "parts", "colors", "inks");
             require(integer(root.get("v")) == 1 && CharacterRecipe.RIG.equals(string(root.get("rig")))
                     && CharacterRecipe.FIT.equals(string(root.get("fit"))));
             List<Pack> packs = new ArrayList<>();
@@ -86,7 +95,7 @@ public final class CharacterFile {
                 array(item, 3, 3);
                 inks.add(new Ink(Slot.from(string(item.get(0))), integer(item.get(1)), integer(item.get(2))));
             }
-            return new CharacterRecipe(string(root.get("name")), Moves.from(string(root.get("moves"))),
+            return new CharacterRecipe(look ? "Player" : string(root.get("name")), Moves.from(string(root.get("moves"))),
                     packs, parts, colors, inks);
         } catch (IllegalArgumentException invalid) {
             throw new IOException("Invalid character file", invalid);
@@ -118,8 +127,18 @@ public final class CharacterFile {
     }
 
     public static byte[] encode(CharacterRecipe recipe) throws IOException {
+        return encode(recipe, false);
+    }
+
+    static byte[] encodeLook(CharacterRecipe recipe) throws IOException {
+        return encode(recipe, true);
+    }
+
+    private static byte[] encode(CharacterRecipe recipe, boolean look) throws IOException {
         var root = JSON.createObjectNode();
-        root.put("v", 1).put("name", recipe.name()).put("moves", recipe.moves().id())
+        root.put("v", 1);
+        if (!look) root.put("name", recipe.name());
+        root.put("moves", recipe.moves().id())
                 .put("rig", CharacterRecipe.RIG).put("fit", CharacterRecipe.FIT);
         var packs = root.putArray("packs");
         for (var pin : recipe.packs()) {

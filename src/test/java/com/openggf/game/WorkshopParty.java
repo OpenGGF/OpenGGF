@@ -27,7 +27,7 @@ public record WorkshopParty(GameId game, List<CharacterRecipe> seats) {
 
     public WorkshopSolo solo(boolean dressed) {
         if (seats.size() != 1) throw new IllegalStateException("Expected a solo draft");
-        return new WorkshopSolo(game, cast(dressed).getFirst());
+        return new WorkshopSolo(game, cast(dressed).getFirst(), seats.getFirst().name());
     }
 
     public CoopSession selection(boolean dressed) {

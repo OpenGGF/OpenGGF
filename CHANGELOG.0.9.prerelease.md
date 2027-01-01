@@ -13,7 +13,8 @@ and are part of this branch too. Add entries under the matching area heading; se
   The life counter wears the first player’s helmet. Save a private design
   or share an `.ogfoc` file. Play solo in the Workshop or pick a saved look
   when joining **Co-op**. The same design works in any game that offers
-  its moves, including Knuckles in Sonic 3 & Knuckles.
+  its moves, including Knuckles in Sonic 3 & Knuckles. The name stays in
+  the saved file and on this machine’s display.
 - Fixed a stall on the Angel Island title card when starting a game directly
   from the hub.
 - An opt-in shared-screen co-op prototype lets two to four people control

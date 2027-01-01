@@ -784,7 +784,9 @@ their own artwork.
 **My characters** can rename, copy, delete, import and export designs. The library
 lives in the host's private machine state under `characters/`. Import makes a new
 copy. Export writes a fresh `.ogfoc` file to the chosen folder. Files contain
-choices and colour edits. External packs and unsupported attachments are kept as
+the name, choices and colour edits. The session carries only the appearance
+and move set. The life counter reads the name separately on this machine.
+External packs and unsupported attachments are kept as
 unavailable references. The preview makes no downloads and rejects badges.
 
 ---

@@ -1792,23 +1792,23 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local) {
-		initializeGame(levelMod, local, null);
+		initializeGame(levelMod, local, null, List.of());
 	}
 
 	private void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local,
-			com.openggf.game.workshop.WorkshopSolo solo) {
+			com.openggf.game.workshop.WorkshopSolo solo, List<String> names) {
 		boolean previousLaunch = gameplayLaunchInProgress;
 		gameplayLaunchInProgress = true;
 		try {
 			restoreGameplayProjectionWidth();
-			initializeGameBody(levelMod, local, solo);
+			initializeGameBody(levelMod, local, solo, names);
 		} finally {
 			gameplayLaunchInProgress = previousLaunch;
 		}
 	}
 
 	private void initializeGameBody(String levelMod, com.openggf.game.coop.CoopSession local,
-			com.openggf.game.workshop.WorkshopSolo solo) {
+			com.openggf.game.workshop.WorkshopSolo solo, List<String> names) {
 		GameModule rootModule;
 		GameDataSource dataSource;
 		String gameCode = configService.getString(SonicConfiguration.DEFAULT_ROM);
@@ -1851,7 +1851,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (module == null) {
 			return;
 		}
-		if (coop != null) module = com.openggf.game.workshop.WorkshopLaunch.present(coop, coop.decorate(module));
+		if (coop != null) module = com.openggf.game.workshop.WorkshopLaunch.present(coop, coop.decorate(module), names);
 		else if (solo != null) module = solo.decorate(module);
 		if (levelMod != null && SharedLevelLauncher.firstZone(module, levelMod).isEmpty()) {
 			showSharedLevelLaunchError(gameCode, levelMod);
@@ -2246,8 +2246,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		var local = masterTitleScreen == null ? null : masterTitleScreen.selectedCoop();
 		var solo = masterTitleScreen == null ? null : masterTitleScreen.selectedWorkshopSolo();
 		var controls = local == null ? null : masterTitleScreen.localControls();
+		var names = local == null ? List.<String>of() : masterTitleScreen.localNames();
 		retireMasterTitleForLaunch();
-		initializeGame(null, local, solo);
+		initializeGame(null, local, solo, names);
 		if (controls != null && gameLoop != null) controls.accept(gameLoop.getInputHandler());
 	}
 
