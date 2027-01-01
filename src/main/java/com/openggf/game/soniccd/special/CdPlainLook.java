@@ -166,7 +166,7 @@ final class CdPlainLook implements StageLook<CdLookFrame> {
         if (!full || lines < target.height) {
             int width = full ? scene.width : Math.round(target.logicalWidth * lines / 224);
             dots.begin(width, lines);
-            drawFloor(frame, target.logicalWidth);
+            drawFloor(frame, target);
             reduced = dots.finish();
         }
         LookKit.begin(target);
@@ -180,9 +180,11 @@ final class CdPlainLook implements StageLook<CdLookFrame> {
         glEnable(GL_SCISSOR_TEST);
         glScissor(target.x, target.y, target.width, (target.height * IMAGE_HEIGHT + 223) / 224);
         if (reduced == 0) {
-            drawFloor(frame, target.logicalWidth);
+            drawFloor(frame, target);
         } else {
             layer.use().texture("uPicture", 0, reduced).set("uSmooth", full ? 1f : 0f);
+            // Fractional window scales must not mix the palette dots again.
+            LookKit.filter(full ? GL_LINEAR : GL_NEAREST, GL_CLAMP_TO_EDGE);
             screen.draw();
         }
         glDisable(GL_SCISSOR_TEST);
@@ -194,12 +196,13 @@ final class CdPlainLook implements StageLook<CdLookFrame> {
         sprites.flush();
     }
 
-    private void drawFloor(CdLookFrame frame, float width) {
+    private void drawFloor(CdLookFrame frame, LookTarget target) {
         var eye = frame.eye.camera();
         floor.use().texture("uGrid", 0, grid).texture("uAtlas", 1, near).texture("uDistant", 2, far)
                 .set("uOrigin", (float) eye.x(), (float) eye.y(), (float) eye.height())
                 .set("uAngle", (float) eye.sin(), (float) eye.cos())
-                .set("uCamera", FOCAL, HORIZON, BEHIND, (float) STEP).set("uWidth", width);
+                .set("uCamera", FOCAL, HORIZON, BEHIND, (float) STEP)
+                .set("uWidth", target.logicalWidth).set("uLines", target.trackLines);
         screen.draw();
     }
 

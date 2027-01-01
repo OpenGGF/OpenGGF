@@ -6,13 +6,19 @@ uniform vec3 uOrigin;        // Sonic's X, Y and the height of the eye
 uniform vec2 uAngle;         // yaw sine and cosine
 uniform vec4 uCamera;        // focal length, horizon, distance behind Sonic, horizontal step
 uniform float uWidth;
+uniform int uLines;          // L or M; zero for H even at reduced resolution
 in vec2 vScreen;
 out vec4 outColour;
 
-vec4 stamp(float slot, vec2 p, float level)
+vec2 origin(float slot)
 {
     vec2 tile = vec2(mod(slot, 16.0), floor(slot / 16.0));
-    vec2 uv = (tile * 48.0 + 8.0 + clamp(p, 0.0, 32.0)) / vec2(textureSize(uAtlas, 0));
+    return tile * 48.0 + 8.0;
+}
+
+vec4 stamp(float slot, vec2 p, float level)
+{
+    vec2 uv = (origin(slot) + clamp(p, 0.0, 32.0)) / vec2(textureSize(uAtlas, 0));
     return textureLod(uAtlas, uv, level);
 }
 
@@ -72,6 +78,22 @@ void main()
     vec2 dx = pixel.x * uCamera.w * scale * side;
     vec2 dy = pixel.y * scale / y * ray;
     float across = length(dx), along = length(dy);
+    if (uLines > 0) {
+        // In L and M a dot covering at least 0.6 pixels keeps its exact
+        // palette colour. Widen the filter as the dot shrinks, reaching
+        // a half-pixel footprint at 0.4 and a full pixel at 0.2.
+        float coverage = 1.0 - smoothstep(0.2, 0.6, 1.0 / max(across, along));
+        if (coverage == 0.0) {
+            ivec2 dotAt = ivec2(p);
+            float slot = texelFetch(uGrid, dotAt / 32, 0).a;
+            outColour = texelFetch(uAtlas, ivec2(origin(slot)) + dotAt % 32, 0);
+            return;
+        }
+        dx *= coverage;
+        dy *= coverage;
+        across *= coverage;
+        along *= coverage;
+    }
     float level = max(0.0, log2(max(across, 0.5 * along)));
     vec4 colour = vec4(0.0);
     if (level < 3.0) colour = nearby(p, dx, dy, level, along);

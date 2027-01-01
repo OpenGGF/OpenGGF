@@ -521,9 +521,14 @@ drawings at a join. Changing a fan changes those entries. A change of
 palette paints the atlas again before filtering. The blank dots stay
 transparent all the way down to the last mip level.
 
-* Close up, one ray through the pixel locates a dot. Only a pixel that
-  straddles an edge mixes colours. Eight mirrored dots around each stamp
-  keep its neighbours out of the filter.
+* Close up, one ray through the pixel locates a dot. In L and M fetch its
+  exact colour and keep it when scaling to the window. To decide when to
+  start averaging, take the longer of the two steps on the map in dots
+  per pixel. Its reciprocal gives pixels per dot. As this falls from 0.6
+  to 0.2, grow the filter smoothly from zero to the full pixel. At 0.4
+  it covers half a pixel. That keeps a rail sharp farther away in M.
+  H filters the full pixel even when drawing at a reduced resolution.
+  Eight mirrored dots around each stamp keep its neighbours out of the filter.
 * Farther away, the two derivatives of that ray give the length and width
   of the patch on the floor. Split a long patch along the ray. At a
   corner use one patch covering up to four stamps. The busiest pixel

@@ -99,7 +99,8 @@ class TestCdLook {
 
     @Test
     void filtersAcrossStampsAndKeepsTheCountersSharp() throws Exception {
-        int width = 800, height = 448;
+        // M has to scale its 448 lines up by a non-integer factor.
+        int scale = 3, width = 400 * scale, height = 224 * scale;
         var sky = new LookImage(0, 512, 352, 0, 0, new byte[512 * 352]);
         var badge = new LookImage(1, 8, 8, 0, 0, new byte[64]);
         Arrays.fill(badge.pixels, (byte) 33);
@@ -119,14 +120,31 @@ class TestCdLook {
                     f.palette[33 * 3 + 1] = 1;
                     byte[] pixels = check.draw(lines + " lines, " + step, f, target, true);
                     // A one-dot stripe must average to half brightness on the far floor.
-                    for (int x = 300; x <= 500; x += 5) {
-                        int at = 4 * ((height - 1 - 2 * 139) * width + x);
+                    int second = step == 2 ? 1 : 2;
+                    for (int x = 150 * scale; x <= 250 * scale; x += 5) {
+                        int at = 4 * ((height - 1 - scale * 139) * width + x);
                         assertEquals(128, pixels[at] & 255, 2, "sparkle at " + x);
-                        assertEquals(128, pixels[at + (step == 2 ? 1 : 2)] & 255, 2);
+                        assertEquals(128, pixels[at + second] & 255, 2);
                     }
-                    for (int x = 0; x < 24; x++) {
-                        int at = 4 * ((height - 1 - 22) * width + x);
-                        assertEquals(x >= 4 && x < 20 ? 255 : 0, pixels[at + 1] & 255, "counter at " + x);
+                    // Close stripes keep both palette colours in L and M. H still
+                    // averages dot edges, even when its scene drops to 224 lines.
+                    boolean red = false, other = false, gap = false, mixed = false;
+                    for (int y = scale * (lines == 448 ? 176 : 196); y < height; y++) {
+                        for (int x = 100 * scale; x < 300 * scale; x++) {
+                            int at = 4 * ((height - 1 - y) * width + x);
+                            int a = pixels[at] & 255, b = pixels[at + second] & 255;
+                            if (a == 255 && b == 0) red = true;
+                            else if (a == 0 && b == 255) other = true;
+                            else if (a == 0 && b == 0) gap = true;
+                            else mixed = true;
+                        }
+                    }
+                    assertTrue(red && other, "missing stripe at " + lines);
+                    assertEquals(step == 1, gap, "transparent fan stamp at " + lines);
+                    assertEquals(lines <= 0, mixed, "near stripe filtering at " + lines);
+                    for (int x = 0; x < 12 * scale; x++) {
+                        int at = 4 * ((height - 1 - 11 * scale) * width + x);
+                        assertEquals(x >= 2 * scale && x < 10 * scale ? 255 : 0, pixels[at + 1] & 255, "counter at " + x);
                     }
                 }
             }

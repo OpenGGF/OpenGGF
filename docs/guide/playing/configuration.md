@@ -582,8 +582,8 @@ saves this choice separately from Sonic 2 and Blue Spheres.
 | Choice | What you see | `display.scdSpecialStage` in `config.yaml` |
 |--------|--------------|-----------------------------------------|
 | **Original** | The game’s own pictures, extended on wide screens. This is the default. | `"ORIGINAL"` |
-| **3D (L)** | The floor turns smoothly with the original 224 lines of detail | `"3D_LOW"` |
-| **3D (M)** | The same floor with 448 lines of detail | `"3D_MEDIUM"` |
+| **3D (L)** | The floor turns smoothly and keeps its chunky 224-line pixels | `"3D_LOW"` |
+| **3D (M)** | Smaller pixels with the same sharp edges at 448 lines | `"3D_MEDIUM"` |
 | **3D (H)** | The floor at the full resolution of your window | `"3D_HIGH"` |
 | **Modern** | Currently uses the same artwork as 3D (H) | `"MODERN"` |
 
