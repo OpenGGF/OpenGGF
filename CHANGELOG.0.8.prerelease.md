@@ -74,6 +74,10 @@ under the matching area heading; see the
   with the action again, including in Palmtree Panic. Animated tiles in
   Tidal Tempest and Metallic Madness also return to the right frame.
 
+- If you turn off the title screen so **Sonic CD** opens straight in
+  Palmtree Panic, losing your first life no longer closes OpenGGF.
+  Rewind works there too. Before, holding the button did nothing.
+
 ## Mods
 
 - Mods that add zones no longer break the original levels. The fire starts
@@ -98,6 +102,10 @@ under the matching area heading; see the
 - With some mods enabled in Sonic 3 & Knuckles, Super Sonic now changes
   colour at the right time and the stars behind him appear again when
   he runs at speed.
+- Trying out a data pack with `ggfmod run --zone … --act …` no longer gets
+  stuck on the title card in **Sonic 3 & Knuckles**. In **Sonic 1**,
+  **Sonic 2** and **Sonic CD** it no longer closes when you lose a life,
+  and you can rewind.
 
 ## Setup
 
