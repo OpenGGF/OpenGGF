@@ -110,7 +110,29 @@ final class CoopHud {
             canvas.fill(left + 1, top + 1, 46, 11, MenuTheme.HEAD);
             canvas.fill(left + 1, top + 1, 11, 11, COLOURS[slot]);
             digit(canvas, slot + 1, left + 4, top + 3, MenuTheme.INK);
-            status(canvas, slot, left + 16, top + 3, roster.returns().at(slot));
+            var state = roster.returns().at(slot);
+            if (state.flightTick() >= CoopReturns.FLIGHT_TICKS) {
+                // Replace only this seat's counter. Never draw over the stage or score.
+                var leader = roster.camera().subject();
+                String cue = state.needsHit() ? "HIT!" : leader.isObjectControlled() || leader.isControlLocked()
+                        ? "RIDE" : leader.isHurt() ? "HURT" : "UNSAFE";
+                int start = left + 12 + (6 - cue.length()) * MenuGlyphs.ADVANCE / 2;
+                if (state.needsHit()) {
+                    // Angry face beside the prompt points to the boss.
+                    int faceX = left + 13;
+                    start = left + 23;
+                    canvas.fill(faceX + 1, top + 3, 6, 7, MenuTheme.RED);
+                    canvas.fill(faceX, top + 5, 8, 4, MenuTheme.RED);
+                    for (int eye : new int[]{faceX + 1, faceX + 5}) canvas.fill(eye, top + 5, 2, 2, MenuTheme.INK);
+                    canvas.fill(faceX + 2, top + 8, 4, 1, MenuTheme.TEXT);
+                }
+                for (int i = 0; i < cue.length(); i++) {
+                    glyph(canvas, MenuGlyphs.rows(MenuGlyphs.index(cue.charAt(i))), start + i * MenuGlyphs.ADVANCE,
+                            top + 3, state.needsHit() ? MenuTheme.GOLD : MenuTheme.RED);
+                }
+                continue;
+            }
+            status(canvas, slot, left + 16, top + 3, state);
             int count = roster.members().get(slot).getRingCount(), right = left + 39;
             int colour = count == 0 ? MenuTheme.RED : MenuTheme.TEXT;
             do {
@@ -126,10 +148,6 @@ final class CoopHud {
             canvas.fill(x + 1, y, 4, 7, MenuTheme.GOLD);
             canvas.fill(x, y + 1, 6, 5, MenuTheme.GOLD);
             canvas.fill(x + 2, y + 2, 2, 3, MenuTheme.HEAD);
-        } else if (state.flightTick() >= CoopReturns.FLIGHT_TICKS) {
-            canvas.fill(x + 1, y, 4, 4, MenuTheme.GOLD);
-            canvas.fill(x + 2, y + 1, 2, 3, MenuTheme.HEAD);
-            canvas.fill(x, y + 3, 6, 4, MenuTheme.GOLD);
         } else if (state.phase() == CoopReturns.Phase.LOST) {
             for (int i = 0; i < 4; i++) {
                 canvas.fill(x + i, y + i, 7 - 2 * i, 1, COLOURS[slot]);
@@ -170,7 +188,10 @@ final class CoopHud {
     }
 
     private static void digit(PixelCanvas canvas, int digit, int x, int y, int colour) {
-        byte[] rows = DIGITS[digit];
+        glyph(canvas, DIGITS[digit], x, y, colour);
+    }
+
+    private static void glyph(PixelCanvas canvas, byte[] rows, int x, int y, int colour) {
         for (int r = 0; r < rows.length; r++) {
             int first = -1;
             for (int col = 0; col <= 5; col++) {
