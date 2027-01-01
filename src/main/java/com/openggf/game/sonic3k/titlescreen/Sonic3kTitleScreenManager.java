@@ -196,7 +196,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     /** Colours of {@code Pal_TitleSonic1}, the logo palette faded in on line 0 (32 bytes, sonic3k.asm:5986). */
     private static final int SEGA_LOGO_COLOURS = 16;
 
-    /** {@code Normal_palette} line 0 during the SEGA fade, as {@code Pal_FromBlack} steps it. */
+    /** {@code Normal_palette} line 0 while the logo is up, as {@code Pal_FromBlack} and {@code Pal_Title} step it. */
     private final int[] segaNormalPalette = new int[SEGA_LOGO_COLOURS];
     /** The line 0 colours in CRAM: {@code Normal_palette} as last uploaded at a VSync. */
     private final int[] segaCram = new int[SEGA_LOGO_COLOURS];
@@ -673,8 +673,7 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         // On the Mega Drive, palette line 0 color 0 is the background color —
         // it fills the screen behind everything. Transparent pixels (color 0)
         // in tile patterns show this background color.
-        byte[] palData = phase == Phase.SEGA_FADE_TO_BLACK || phase == Phase.SEGA_FADE_IN
-                || phase == Phase.SEGA_HOLD
+        byte[] palData = segaPictureShown()
                 ? segaCramBytes() : dataLoader.getAnimPaletteData(displayedAnimFrame);
         if (palData != null && palData.length >= 2) {
             // Read color 0 from palette line 0 (first 2 bytes, big-endian)
@@ -837,6 +836,11 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         return line;
     }
 
+    /** The logo picture takes its backdrop and its colours from {@link #segaCram}, never from frame 1's palette. */
+    private boolean segaPictureShown() {
+        return displayedAnimFrame == 1;
+    }
+
     /** Test observation: line 0 as in CRAM. */
     int[] segaCramForTest() {
         return segaCram.clone();
@@ -864,20 +868,22 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
     }
 
     /**
-     * Updates the palette transition phase.
-     *
-     * <p>From the disassembly (sonic3k.asm lines 5533-5544): each VSync, reads
-     * 14 bytes from {@code Pal_Title} and writes them to palette line 0 colors 0-6.
-     * This gradually changes the SEGA screen background to black while leaving
-     * the SEGA text (colors 7+) unchanged. Completes when color 0 becomes $0000.
+     * One {@code loc_3FF0} iteration (sonic3k.asm:5533-5544): {@code Wait_VSync}, which uploads the
+     * palette as the last iteration left it, then the next seven {@code Pal_Title} colours into
+     * {@code Normal_palette} 0-6. Each block therefore shows one VSync after it is written. Colour 0,
+     * the backdrop, goes $EEE, $CCC, $AAA, $888, $666, $444, $222, 0 while the logo's outline
+     * colours darken with it; colours 7 up, including the logo's fill, never change. The loop ends
+     * on the block whose colour 0 is black, and reads no input.
      */
     private void updatePalTransition(InputHandler input) {
-        // loc_3FF0 (sonic3k.asm:5533-5544) waits for the backdrop to reach black and reads no input.
-        // Apply one palette transition step per frame (matching the disassembly's
-        // VSync loop that writes 14 bytes per iteration)
+        uploadSegaCram();
         byte[] transitionData = dataLoader.getPalTransitionData();
         if (transitionData != null && palTransitionStep < PAL_TRANSITION_STEPS) {
-            applyPalTransitionStep(transitionData, palTransitionStep);
+            int offset = palTransitionStep * PAL_TRANSITION_BYTES_PER_STEP;
+            for (int colour = 0; colour < PAL_TRANSITION_BYTES_PER_STEP / 2; colour++) {
+                segaNormalPalette[colour] = (transitionData[offset + 2 * colour] & 0xFF) << 8
+                        | transitionData[offset + 2 * colour + 1] & 0xFF;
+            }
             palTransitionStep++;
         }
 
@@ -895,8 +901,9 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         animFrameTimer = 0;
         state = State.FADE_IN;
 
-        // Cache the first animation frame art/palette
-        presentAnimationFrame(currentAnimFrame);
+        // The logo picture stays up with the palette Pal_Title left; initialize() cached its art.
+        dataLoader.publishNativeAnimationFrame(currentAnimFrame);
+        displayedAnimFrame = currentAnimFrame;
         beginTitleLoopKosWork();
 
         // Play title music
@@ -1021,38 +1028,8 @@ public class Sonic3kTitleScreenManager implements TitleScreenProvider, com.openg
         enterSonicAnimation();
     }
 
-    /**
-     * Applies one step of the Pal_Title transition to palette line 0.
-     * Each step overwrites colors 0-6 (14 bytes) with data from the transition table.
-     */
-    private void applyPalTransitionStep(byte[] transitionData, int step) {
-        GraphicsManager gm = GameServices.graphics();
-        if (gm == null || gm.isHeadlessMode()) {
-            return;
-        }
-
-        int offset = step * PAL_TRANSITION_BYTES_PER_STEP;
-        if (offset + PAL_TRANSITION_BYTES_PER_STEP > transitionData.length) {
-            return;
-        }
-
-        // Get the current palette line 0 from the frame 1 palette
-        byte[] frame1Pal = dataLoader.getAnimPaletteData(1);
-        if (frame1Pal == null || frame1Pal.length < Palette.PALETTE_SIZE_IN_ROM) {
-            return;
-        }
-
-        // Copy full palette line 0 (32 bytes) then overwrite colors 0-6
-        byte[] line0Data = new byte[Palette.PALETTE_SIZE_IN_ROM];
-        System.arraycopy(frame1Pal, 0, line0Data, 0, Palette.PALETTE_SIZE_IN_ROM);
-
-        // Overwrite colors 0-6 (14 bytes) with transition data
-        System.arraycopy(transitionData, offset, line0Data, 0, PAL_TRANSITION_BYTES_PER_STEP);
-
-        S3kFrontendPaletteUploader.cacheLineFromBytes(gm, line0Data, 0);
-    }
-
     private void updateSonicAnimation(InputHandler input) {
+        if (segaPictureShown()) uploadSegaCram();
         // Process_Kos_Queue at the top of every Wait_TitleS3K iteration
         // (sonic3k.asm:5563): the one service point of the title loop.
         serviceTitleLoopKosWork();
