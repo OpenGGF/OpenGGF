@@ -27,6 +27,9 @@ under the matching area heading; see the
 - Rewind past your first Insta-Shield attack in **Sonic 3 & Knuckles**
   and its animation now waits until you use it again.
 
+- In **Heroes** mode, rewinding past a Super transformation now restores
+  your partners’ usual colours too.
+
 ## Mods
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.
