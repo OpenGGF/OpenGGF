@@ -218,6 +218,8 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
 
     // Background scroll using GHZ parallax scroll handler
     private int bgCameraX = 0;
+    private int hiddenPlayerX;
+    private int bgDeformFrames;
     private com.openggf.level.scroll.ZoneScrollHandler scrollHandler;
     private final int[] horizScrollBuf = new int[M68KMath.VISIBLE_LINES];
 
@@ -596,6 +598,8 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
         fadeTimer = 0;
         introTextTimer = 0;
         bgCameraX = 0;
+        hiddenPlayerX = dataLoader.getTitleScrollStartX();
+        bgDeformFrames = 0;
         palCycleTimer = 0;
         palCycleFrame = 0;
         scrollHandler = com.openggf.game.sonic1.scroll.Sonic1ScrollHandlerProvider.createGreenHillHandler(
@@ -611,7 +615,7 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
         // TSon_Main advances to TSon_Delay and falls straight through into its first
         // delay tick, and the GHZ deformation is seeded at background X 0.
         updateTitleSonic();
-        scrollHandler.update(horizScrollBuf, bgCameraX, 0, frameCounter, 0);
+        deformBackground();
 
         // GM_Title (sonic.asm:2050-2054): ExecuteObjects/DeformLayers/BuildSprites
         // and QueueSound2 precede NewPLC(Main). Keep this operation distinct
@@ -626,12 +630,9 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
      * Updates the main title screen objects (Sonic animation, BG scroll, palette cycling).
      */
     private void updateMainScreen(boolean preDelay) {
-        // Scroll background right at 2 pixels/frame (from disassembly: addq.w #2,obX)
-        bgCameraX += 2;
-
-        // Update parallax scroll handler with current camera position
-        // cameraY=0 (no vertical scroll on title screen), actId=0
-        scrollHandler.update(horizScrollBuf, bgCameraX, 0, frameCounter, 0);
+        // Tit_MainLoop (sonic.asm:2068) runs DeformLayers before it moves the hidden player.
+        deformBackground();
+        hiddenPlayerX += 2;
         if (backgroundOverride != null) {
             backgroundOverride.update(frameCounter);
         }
@@ -645,6 +646,16 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
         // Note: PSB ("PRESS START BUTTON") flash is disabled - that text is from the
         // Sonic 1 beta and not present in the final game. Mappings are kept in
         // Sonic1TitleScreenMappings for potential future use.
+    }
+
+    /**
+     * DeformLayers on the title. MoveScreenHoriz (_inc/ScrollHoriz & ScrollVertical.asm:34)
+     * follows the hidden player only once it is 160 px into the screen, so the background
+     * stands still at first. Clouds drift once per call, not during PaletteFadeIn.
+     */
+    private void deformBackground() {
+        bgCameraX += Math.clamp(hiddenPlayerX - bgCameraX - SCREEN_WIDTH / 2, 0, 16);
+        scrollHandler.update(horizScrollBuf, bgCameraX, dataLoader.getTitleCameraY(), ++bgDeformFrames, 0);
     }
 
     /**
@@ -735,16 +746,9 @@ public class Sonic1TitleScreenManager implements TitleScreenProvider, TitleAttra
         int tileColumns = bgTileColumns(viewportWidth());
 
         for (int ty = 0; ty < visibleRows; ty++) {
-            // Stop before the nametable wraps vertically. Without this, the bottom
-            // of the screen shows a few rows from the top of the block (sky/clouds)
-            // due to VDP torus wrapping. The clear color (palette line 2, color 0)
-            // fills the remaining scanlines instead, matching the water/ground below.
-            // This wrap also occurs on real hardware but is only ~6 pixels and usually
-            // obscured by the foreground logo.
-            if (startTileY + ty >= mapHeight) {
-                break;
-            }
-            int mapTileY = startTileY + ty;
+            // At the title's camera height (background Y 8 or 14) the 256 px tall plane
+            // covers all 224 lines, so the VDP's vertical wrap is never on screen.
+            int mapTileY = (startTileY + ty) % mapHeight;
 
             // Screen Y for this tile row, offset by sub-tile V-scroll
             int drawY = ty * 8 - subTileY;

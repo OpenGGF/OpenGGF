@@ -14,6 +14,7 @@ import com.openggf.game.CharacterKey;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServices;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.competition.NativeCompetitionRoster;
 import com.openggf.game.internal.CharacterWaterPolicy;
@@ -354,7 +355,8 @@ final class LevelPlayableArtInitializer {
             if (policy == null) return;
             // A shared donor context must retain the row bound to its first controller.
             var replacement = water == null ? null : replacements.computeIfAbsent(context, ignored ->
-                    policy.replaceDonorWater(levelManager.getFeatureZoneId(), levelManager.getFeatureActId(), water));
+                    policy.replaceDonorWater(levelManager.getFeatureZoneId(), levelManager.getFeatureActId(),
+                            artSource(body).getDonorGameId(), water));
             // Re-entering ordinary water after a replacement restores the donor's own row.
             context.setUnderwaterPalette(0, replacement != null ? replacement
                     : loadNativeDonorWater(body, body.characterKey().persisted()));
@@ -1118,7 +1120,7 @@ final class LevelPlayableArtInitializer {
                               AbstractPlayableSprite main, List<AbstractPlayableSprite> sidekicks,
                               boolean[] mayShare, GameModule module) {
         List<com.openggf.sprites.render.ShieldOwnerBankSource> shieldSources = new ArrayList<>(2);
-        if (module != null && module.getObjectArtProvider()
+        if (module != null && ObjectArtOverlayProvider.owner(module.getObjectArtProvider())
                 instanceof com.openggf.sprites.render.ShieldOwnerBankSource source) {
             shieldSources.add(source);
         }

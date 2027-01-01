@@ -68,6 +68,11 @@ public interface LevelDebugPlacementProvider {
         };
     }
 
+    /** Whether holding A into the next level can enable placement. */
+    default boolean canArmWithA(LevelDebugPlacement placement) { return placement.isCheatUnlocked(); }
+
+    default boolean allowsPlacement(LevelManager level) { return true; }
+
     default void onLevelLoad(LevelDebugPlacement placement, PlayerInputState input) { }
 
     /** Whether the armed cheat skips the level timer update. */

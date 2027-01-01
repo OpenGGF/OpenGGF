@@ -1,5 +1,14 @@
 # S3K AIZ act 1 — Sonic route matrix
 
+## First descent
+
+`TestAngelIslandLevelLimits` drops Sonic from `($1BB0, $410)` in an
+800-pixel EDGE view. The height table at `word_1C60A` (sonic3k.asm:39048-39054)
+must give him room to land at centre Y `$4DC`. This checks a solo drop
+after the intro. The approach with partners remains open.
+
+## Recorded route
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 The drawbridge has two display groups. The group with eight logs must
 allocate before the group with four. A range exit clears both references,

@@ -29,6 +29,33 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 @Isolated
 class TestBorrowedS3kFormEffects {
     @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void borrowedSonicKeepsHisBasicShieldSeparateFromTheInstaShieldOnRewind() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "s3k", donorRom().toPath(), null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            advance(session, 120);
+            var sonic = session.player();
+            sonic.addRings(10);
+            sonic.giveShield(ShieldType.BASIC);
+            advance(session, 2);
+            var rewind = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var withShield = rewind.capture();
+            sonic.removeShield();
+            advance(session, 2);
+            rewind.restore(withShield);
+            assertNotNull(sonic.getInstaShieldObject());
+            assertNotSame(sonic.getInstaShieldObject(), sonic.getShieldObject());
+            assertTrue(sonic.getShieldObject().isShieldFor(sonic, ShieldType.BASIC));
+            int rings = sonic.getRingCount();
+            sonic.applyHurtIgnoringIFrames(sonic.getCentreX() - 32, false);
+            assertFalse(sonic.hasShield());
+            assertFalse(sonic.getDead());
+            assertEquals(rings, sonic.getRingCount());
+        }
+    }
+
+    @Test
     @RequiresRom(SonicGame.SONIC_3K)
     void rewindingANativeHeroesTransformationRestoresKnucklesColours() throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "knuckles", "off", null, null, null);

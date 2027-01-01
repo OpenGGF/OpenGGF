@@ -1,9 +1,11 @@
 package com.openggf;
 
 import com.openggf.control.InputHandler;
+import com.openggf.game.CheckpointState;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
+import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -34,6 +36,27 @@ class TestS3kTitleCardEndsWithItsLevel {
         assertEquals(GameMode.TITLE_CARD, loop.getCurrentGameMode());
         for (int i = 0; i < 400 && loop.getCurrentGameMode() == GameMode.TITLE_CARD; i++) loop.step();
         assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+    }
+
+    @Test
+    void deathAfterTheLastFlyingBatteryPostShowsTheTitleBeforeTheBossArtLoads() throws Exception {
+        HeadlessTestFixture.builder().withZoneAndAct(4, 1).build();
+        var loop = new GameLoop(new InputHandler());
+        loop.setGameMode(GameMode.LEVEL);
+        var level = GameServices.level();
+        // Post 6 restarts the camera past $2C40, where the act's setup loads two more archives.
+        ((CheckpointState) level.getCheckpointState()).restoreFromSaved(0x2D20, 0x66C, 0x2C80, 0x60C, 6);
+
+        level.restartCurrentLevelAfterDeath();
+        loop.step();
+        assertEquals(GameMode.TITLE_CARD, loop.getCurrentGameMode());
+        for (int i = 0; i < 400 && loop.getCurrentGameMode() == GameMode.TITLE_CARD; i++) loop.step();
+        assertEquals(GameMode.LEVEL, loop.getCurrentGameMode());
+        var boss = ((Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider()).getFbzEvents();
+        assertEquals(10, boss.getCloudRewindIds().stream().filter(java.util.Objects::nonNull).count());
+        var art = S3kRuntimeArtCoordinator.current().moduleQueue();
+        for (int i = 0; i < 60 && art.modulesLeft(); i++) loop.step();
+        assertFalse(art.modulesLeft(), "the boss clouds and pillar finish loading");
     }
 
     @Test
