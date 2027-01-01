@@ -1,10 +1,14 @@
 #include "modern/light.glsl"
-#include "spheres/horizon.glsl"
+#include "spheres/around.glsl"
 in vec2 vPart, vAt;
 flat in vec4 vDetail;
+flat in vec3 vCentre;
+flat in vec4 vStands;
+flat in vec3 vSize;
+uniform vec3 uStone;
 out vec4 outColour;
 
-// Contact, then the first few lines of the reflected sphere before the glaze blurs them away.
+// What a ball does to the glazed ground below it: shade, the lamp's shadow, and its own image upside down.
 void main()
 {
     float type = vDetail.x;
@@ -17,13 +21,53 @@ void main()
         outColour = vec4(0.0, 0.0, 0.0, 0.5 * (1.0 - smoothstep(0.78, 1.22, r)));
         return;
     }
-    vec2 p = vPart * vec2(1.54, 1.23);
-    float shadow = exp(-sq(p.x) * 1.8 - sq(p.y * 2.95));
-    float dark = shadow * (0.43 + 0.23 * exp(-sq(p.x) * 3.0 - sq(p.y * 4.0)));
-    vec3 tint = type == 2.0 ? vec3(0.10, 0.28, 1.0) : type == 1.0 ? vec3(0.82, 0.04, 0.08)
-              : type == 3.0 ? vec3(0.82, 0.87, 0.99) : vec3(1.0, 0.77, 0.08);
-    float reflection = 1.0 - smoothstep(0.78, 1.12, length(p - vec2(0.0, 0.97)));
-    reflection *= 0.23 * (1.0 - smoothstep(0.0, 1.1, abs(p.y)));
-    float floor_ = smoothstep(0.0, 2.0, insideBall(vAt));
-    outColour = vec4(tint * reflection, dark + reflection) * vDetail.y * floor_;
+    // Where this pixel looks at the ground. Put the ground just under the ball.
+    vec2 ray = vAt / uEye.z, yz = vec2(1.0 + ray.y, 1.0 - ray.y) * sqrt(0.5);
+    float tall = vStands.w - vSize.x;
+    float b = dot(yz, uEye.xy), c = dot(uEye.xy, uEye.xy) - tall * tall;
+    float d = b * b - (1.0 + dot(ray, ray)) * c;
+    vec3 way = vec3(ray.x, -yz.x, yz.y);
+    vec3 look = way * (c / (b + sqrt(max(0.0, d))));   // from the camera to the ground
+    vec3 q = (look - vCentre) / vSize.x;
+    float dark = 1.0 - daylight(q);
+    dark *= 1.0 - smoothstep(1.9, 2.3, length(vPart) * 2.3);
+
+    float ground = smoothstep(0.0, 2.0, insideBall(vAt)) * vDetail.y;
+    if (type == 4.0) {
+        // A ring stands on one point of its rim.
+        float foot = exp(-1.9 * max(0.0, dot(q, q) - 1.0));
+        outColour = vec4(vec3(0.95, 0.66, 0.07) * 0.14, 0.52) * foot * ground;
+        return;
+    }
+
+    if (type > 10.0) {
+        // The ground picks up the light through the stone. The Super Emerald
+        // rests on its point, so its contact shadow is tighter.
+        vec3 foot = q + vStands.xyz;
+        float pool = exp(-(type == 13.0 ? 4.5 : 2.1) * dot(foot, foot));
+        float spill = 0.17 * dark * (1.0 - pool);
+        outColour = vec4(uStone * spill, 0.66 * dark + 0.40 * pool) * ground;
+        return;
+    }
+
+    // Glass bundles the lamp's light into the middle of its shadow, in its own colour. The milky bumper does so less.
+    float below = -dot(q, LAMP), spot = exp(-9.0 * max(0.0, dot(q, q) - below * below)) * smoothstep(0.7, 1.2, below);
+    spot *= type == 3.0 ? 0.22 : 0.68;
+
+    // The line of sight after the glaze. The image is sharp at the foot and fades with height.
+    vec3 up = normalize(look + vec3(0.0, uEye.x, -uEye.y));
+    vec3 sight = reflect(normalize(way), up);
+    float along = -dot(q, sight);
+    float miss = length(q + sight * along);
+    float soft = 0.03 + 0.10 * max(0.0, along);
+    float image = (1.0 - smoothstep(1.0 - soft, 1.0 + soft, miss)) * step(0.0, along);
+    float grazing = 1.0 + dot(normalize(way), up);
+    float mirror = image * (0.20 + 0.45 * grazing * grazing) * (1.0 - smoothstep(0.6, 2.6, along));
+    vec3 tint = type == 2.0 ? vec3(0.07, 0.20, 0.86) : type == 1.0 ? vec3(0.72, 0.03, 0.05)
+              : type == 3.0 ? vec3(0.78, 0.81, 0.90) : vec3(0.95, 0.62, 0.05);
+    dark *= ground;
+    mirror *= ground;
+    spot *= ground * (1.0 - mirror);
+    float reflection = mirror * (0.55 + 0.45 * smoothstep(-1.0, -0.2, -miss));
+    outColour = vec4(tint * (reflection + spot), 1.0 - (1.0 - dark) * (1.0 - mirror));
 }

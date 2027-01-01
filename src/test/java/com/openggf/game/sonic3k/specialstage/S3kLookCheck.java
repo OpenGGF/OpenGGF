@@ -1,17 +1,21 @@
 package com.openggf.game.sonic3k.specialstage;
 
 import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookPace;
 import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
+import com.openggf.game.specialstage.look.modern.Copies;
+import com.openggf.game.specialstage.look.modern.Floats;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.tools.StageLookCheck;
 
+import java.nio.ByteBuffer;
 import java.util.Arrays;
 
+import static com.openggf.game.sonic3k.specialstage.S3kSpecialStageBall.*;
 import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.CELL_CHAOS_EMERALD;
-import static com.openggf.platform.gl.GL.GL_VERSION;
-import static com.openggf.platform.gl.GL.glGetString;
+import static com.openggf.platform.gl.GL.*;
 
 /** Run the ball and its shader on either GL API without needing a ROM. */
 final class S3kLookCheck {
@@ -59,7 +63,48 @@ final class S3kLookCheck {
                 }
             }
         }
+        checkBeads();
         modern(stars, tile);
+    }
+
+    /** Check the actual bead vertices, straight, halfway round a corner, and flying up after the last blue. */
+    private static void checkBeads() throws Exception {
+        var target = new LookTarget(0, 0, 0, 800, 224, 800, 0, 1);
+        LookKit.begin(target);
+        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_BLEND);
+        glClearColor(0, 0, 0, 0);
+        var dot = ByteBuffer.allocateDirect(4);
+        try (var program = new LookKit.Program("spheres/bead.vert", "spheres/check-bead.frag");
+             var discs = new Copies(new int[0], new float[0], new int[]{4, 4}, 1)) {
+            for (double[] sample : new double[][]{{2, 1.25, 0, 0}, {-4, 4, 0, 0}, {-2, 3, 32, 0}, {2, 1, 0, 46}}) {
+                double angle = sample[2], rise = sample[3];
+                var view = new S3kLookMotion.View(0, 0, 0, angle, 0, 0, 0, rise, 0);
+                var cell = S3kSpecialStageBall.at(angle).cell(sample[0], sample[1]);
+                double x = cell.x() - 160, y = cell.y() - 112, scale = cell.depth() / FOCAL;
+                double r = S3kLookHost.radius(cell.depth());
+
+                // We know the depth, so we can go straight back along the ray to the original cell.
+                double right = x * scale, up = -(FOCAL + y) * scale * PITCH, ahead = (FOCAL - y) * scale * PITCH;
+                double nx = right / CENTRES, ny = (DOWN + up) / CENTRES, nz = (ahead - AHEAD) / CENTRES;
+                double lift = rise * scale * PITCH, out = right * (view.spread() - 1);
+                double height = CENTRES + Math.max(0, out * nx + lift * (ny + nz));
+                S3kModernLook.balls(program, new S3kLookFrame(view, 56), target)
+                        .set("uCentre", (float) (right + out), (float) (up + lift), (float) (ahead + lift), (float) cell.depth())
+                        .set("uNormal", (float) nx, (float) ny, (float) nz, (float) height);
+
+                // The shader gets only the projected drawing and its order relative to the horizon.
+                glClear(GL_COLOR_BUFFER_BIT);
+                x *= view.spread();
+                y -= rise;
+                discs.of(new Floats().add(x, y, r, r, 2, 1, RADIUS - cell.facing(), r)).draw(GL_TRIANGLE_STRIP);
+                glReadPixels((int) (400 + x), (int) (112 - y), 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, dot);
+                for (int i = 0; i < 3; i++) {
+                    if ((dot.get(i) & 255) < 128) throw new AssertionError("Wrong sphere " +
+                            new String[]{"centre", "normal", "depth"}[i] + " at " + Arrays.toString(sample));
+                }
+            }
+        }
     }
 
     /** A blue sphere outside the original picture turns red on the very next picture. */
@@ -116,32 +161,37 @@ final class S3kLookCheck {
         var frame = new S3kLookFrame(view, 56);
         for (int i = 0; i < 4; i++) frame.plainPalette[(50 + i) * 3 + 1] = 1 - i * .15f;
         frame.plainPalette[50 * 3 + 2] = 1;
-        for (double ahead : new double[]{4.2, 1.7}) {
+        for (double ahead : new double[]{4.2, 1.7, .38}) {
             var p = S3kSpecialStageBall.at(0).project(0, ahead);
             float r = (float) S3kLookHost.radius(CELL_CHAOS_EMERALD, p.depth());
             frame.cells.clear();
             frame.cells.add(new S3kLookFrame.Cell(0, CELL_CHAOS_EMERALD, 160, 100, 1, p.facing(), tile, r, 0));
             byte[] seen = check.draw("Chaos Emerald at " + ahead, frame, target, true);
-            int width = 0, height = 0, above = 0, below = 0;
+            int width = 0, height = 0, above = 0, below = 0, white = 0, rim = 0;
             for (int y = -14; y < 14; y++) for (int x = -14; x < 14; x++) {
                 int at = 4 * ((223 - 100 - y) * target.width + target.width / 2 + x);
                 if ((seen[at + 1] & 255) > 100) {
                     if (y == 0) width++;
                     if (x == 0) height++;
                 }
-                if (x >= -4 && x < 4 && y >= -4 && y < 4 && (seen[at + 2] & 255) - (seen[at] & 255) > 70) {
+                if (x < -4 || x >= 4) continue;
+                int red = seen[at] & 255, blue = seen[at + 2] & 255;
+                if (y >= -4 && y < 4 && blue - red > 70) {
                     if (y < 0) above++;
                     else below++;
                 }
+                // At its closest only the table catches white. The narrow rim below it stays pale blue.
+                if (y >= .2 * r && y < .74 * r && red > 210) white++;
+                if (y >= .77 * r && y < .95 * r && red < 150 && blue > 94) rim++;
             }
             // The corresponding drawings in Map_SStageChaosEmerald (sonic3k.asm:13470-13471)
-            // are 8 and 20 dots across. Leave room for the bevel and glints.
-            boolean far = ahead > 2;
-            int size = far ? 8 : 20;
-            boolean tipped = far ? below > above + 5 : Math.min(above, below) >= 12;
+            // are 8, 20 and 26 dots across. Leave room for the bevel and glints.
+            boolean far = ahead > 2, close = ahead < 1;
+            int size = far ? 8 : close ? 26 : 20;
+            boolean tipped = far ? below > above + 5 : close ? white >= 20 && rim >= 8 : Math.min(above, below) >= 12;
             if (Math.abs(width - size) > 2 || Math.abs(height - size) > 2 || !tipped) {
                 throw new AssertionError("Chaos Emerald at " + ahead + " is " + width + "x" + height
-                        + ", pale dots above " + above + ", below " + below);
+                        + ", pale dots above " + above + ", below " + below + ", white " + white + ", rim " + rim);
             }
         }
     }

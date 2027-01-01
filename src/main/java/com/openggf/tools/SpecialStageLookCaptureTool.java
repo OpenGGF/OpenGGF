@@ -257,9 +257,16 @@ public final class SpecialStageLookCaptureTool {
                 }
                 String chosen = turns.get(swap > 0 ? r / swap % turns.size() : 0);
                 if (r < from) {
-                    // The game draws behind the white screen too, which is when the displays get ready.
-                    // Later on, keep the smoothing warm, so the first filmed picture is already in motion.
-                    if (!stage.isEntryPresentationReady() || r >= from - WARM_UP) picture(chosen);
+                    if (r >= from - WARM_UP) {
+                        // Warm Blue Spheres at the film rate. Changing from 60 Hz on the first
+                        // filmed row can repeat a picture. Keep Sonic 2's capture sequence.
+                        int pictures = spheres ? slow : 1;
+                        for (part[0] = 0; part[0] < pictures; part[0]++) picture(chosen);
+                        part[0] = 0;
+                    } else if (!stage.isEntryPresentationReady()) {
+                        // The displays get ready behind the white screen.
+                        picture(chosen);
+                    }
                     continue;
                 }
                 if (encoder == null && !timings && !states && !nearStill(r) && stage.isEntryPresentationReady()) continue;

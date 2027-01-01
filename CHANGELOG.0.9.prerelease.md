@@ -11,13 +11,14 @@ and are part of this branch too. Add entries under the matching area heading; se
   the **Blue Spheres** game now fill a wide screen. You can see the chequered
   ball curving away beneath the stars, with more spheres and rings on either
   side. Press H during a stage or choose **S3K Special Stage display** in
-  Settings → Display to make the ball roll and turn smoothly, even at
-  120 or 144 Hz. Pick **3D (L)** for the original dots, **3D (M)** for finer
-  detail or **3D (H)** for the sharpest picture. **Modern** gives the ball
-  enamel tiles, deep blue glass spheres and gold rings under a starry sky.
-  Stars roll down the bumpers as they get closer. As you reach a round
-  Chaos Emerald or a wider Super Emerald, its flat top comes into view.
-  **Original** is still the default. All five play the same.
+  Settings → Display → Picture to make the ball roll and turn smoothly,
+  even at 120 or 144 Hz. Pick **3D (L)** for the original 224 lines,
+  **3D (M)** for 448 or **3D (H)** for the full resolution of the window.
+  In **Modern**, the glass spheres catch the light and you can see the
+  chequered floor reflected in them. Stars roll down the bumpers as they
+  approach, gold rings spin above the enamel tiles and the round Chaos
+  Emerald and wider Super Emerald each have their own cut. **Original**
+  is still the default. All five play the same.
 - **Sonic 2**’s special stage can now move smoothly. Pick **S2 Special Stage
   display** in Settings → Display, or press H during a stage to switch at any
   time. **3D (L)** is as blocky as the original, **3D (M)** is finer and

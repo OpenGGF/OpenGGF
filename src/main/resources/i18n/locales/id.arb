@@ -27919,10 +27919,10 @@
       "reviewed": false
     }
   },
-  "settings.key.s3k_special_stage_display.help": "Asli memakai gambar dari gamenya sendiri. Dalam 3D, bola bergulir dengan mulus. L sama kotak-kotaknya dengan aslinya, M lebih halus, dan H tajam. Modern adalah tampilan yang benar-benar baru.",
+  "settings.key.s3k_special_stage_display.help": "Asli memakai gambar dari gamenya sendiri. Dalam 3D, bola bergulir dengan mulus. L sama kotak-kotaknya dengan aslinya, M lebih halus, dan H tajam. Modern menampilkan bola kaca dan cincin emas.",
   "@settings.key.s3k_special_stage_display.help": {
     "x-openggf": {
-      "sourceHash": "93d903ca331e9e19b0110a9d6ba02c8cc07b9b1396a5d97cfced352a11610151",
+      "sourceHash": "4cc9ed904b4e8b59515617ee9dcfb0a8c5276ef0b2a1d7ea1664e4dad909a876",
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }

@@ -58,8 +58,8 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         glow = new Glow(scene, SAMPLES);
         scene.program("common/fullscreen.vert", "spheres/enamel.frag", made -> floor = made);
         scene.program("spheres/disc.vert", "spheres/night.frag", made -> night = made);
-        scene.program("spheres/disc.vert", "spheres/bead.frag", made -> sphere = made);
-        scene.program("spheres/disc.vert", "spheres/shade.frag", made -> shade = made);
+        scene.program("spheres/bead.vert", "spheres/bead.frag", made -> sphere = made);
+        scene.program("spheres/bead.vert", "spheres/shade.frag", made -> shade = made);
         scene.program("modern/ring.vert", "spheres/ring.frag", made -> ring = made);
         scene.program("modern/gem.vert", "spheres/gem.frag", made -> gem = made);
         scene.program("modern/glint.vert", "modern/glint.frag", made -> glint = made);
@@ -105,15 +105,14 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         glow.begin(target);
         glDisable(GL_DEPTH_TEST);
         glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
-        frame.surface(floor.use(), target).colour("uTileA", frame, first).colour("uTileB", frame, first ^ 4)
-                .colour("uSky", frame, 40).colour("uDawn", frame, 41);
+        tiles(frame.surface(floor.use(), target), frame, first);
         scene.screen.draw();
 
         scene.clear();
         frame.surface(night.use(), target).set("uScale", projection[0], -projection[5])
                 .set("uTime", (float) frame.time).colour("uDawn", frame, 41).colour("uBright", frame, 42);
         discs.of(lights).draw(GL_TRIANGLE_STRIP);
-        frame.surface(shade.use(), target).set("uScale", projection[0], -projection[5]);
+        balls(shade, frame, target).colour("uStone", frame, 50);
         discs.of(shadows).draw(GL_TRIANGLE_STRIP);
         runners(frame, target, true);
 
@@ -134,7 +133,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         }
         scene.clear();
         glDepthMask(true);
-        frame.surface(sphere.use(), target).set("uScale", projection[0], -projection[5]);
+        tiles(balls(sphere, frame, target), frame, first);
         discs.of(beads).draw(GL_TRIANGLE_STRIP);
         glDisable(GL_DEPTH_TEST);
         drawSparks(frame, sparks.behind);
@@ -144,6 +143,17 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         scene.solid();
         glow.finish(frame, target, whole, true);
         signs.draw(frame, whole);
+    }
+
+    private static void tiles(LookKit.Program program, S3kLookFrame frame, int first) {
+        program.colour("uTileA", frame, first).colour("uTileB", frame, first ^ 4)
+                .colour("uSky", frame, 40).colour("uDawn", frame, 41);
+    }
+
+    static LookKit.Program balls(LookKit.Program program, S3kLookFrame frame, LookTarget target) {
+        return frame.surface(program.use(), target).set("uScale", 2 / target.logicalWidth, -2 / 224f)
+                .set("uShell", (float) CENTRES, DEPTH)
+                .set("uClear", (float) frame.view.spread(), (float) frame.view.clear());
     }
 
     private LookKit.Program camera(LookKit.Program program) {
@@ -175,11 +185,11 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
                 r *= 0.74;
                 gold.add(x, -y, z - DEPTH, r, frame.ringTurn, 0.08, 1);
             } else if (type < CELL_CHAOS_EMERALD) {
-                beads.add(x, y, r * 1.12, r * 1.12, type, seen, -z / DEPTH, tilt(r));
+                beads.add(x, y, r * 1.12, r * 1.12, type, seen, -z, r);
             }
             double contact = Sparks.ease(z / HALF_CELL) * Sparks.ease(1 - frame.view.clear() / 13);
             if (contact > 0) {
-                shadows.add(x, y + r * 0.83, r * 1.54, r * 1.23, type, contact, 0, 0);
+                shadows.add(x, y, r * 2.3, r * 2.3, type, contact, -z, r);
             }
         }
         if (frame.shadows != null) {
@@ -189,14 +199,6 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
             double apart = (pair.height - 32) * 0.5;
             shadows.add(0, -pair.originY + 13.5 + apart - 112, 20, 17 + apart, 0, 1, 0, apart);
         }
-    }
-
-    // In the sixteen drawings of Map_SStageSphere (sonic3k.asm:13466-13467) the
-    // star's centre descends from about a pixel above centre to 6.7 below.
-    // Its descent steepens over the last six radii. Turn the paint continuously.
-    private static double tilt(double radius) {
-        double r = Math.min(16, radius), near = Math.max(0, r - 10);
-        return 0.05 * (r - 11) + 0.0085 * near * near;
     }
 
     private void jewel(S3kLookFrame frame, S3kLookFrame.Cell cell) {
@@ -218,11 +220,14 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
             point[1] += r * Jewels.brilliantCentre(s, c);
         } else {
             // ArtKosM_SStageChaosEmerald (sonic3k.asm:200864-200866). The pale
-            // face rises from below the waist. It faces us in drawing 3, when
-            // the eye is about 30° above the ground (s = 1/2), then tips past.
+            // face rises from below the waist until the eye is about 30° above
+            // the ground (s = 1/2). In the last three drawings it catches the
+            // light and falls back a little. Round off the change of direction.
             double tip = 2 * Math.atan(2 * s);
-            s = Math.sin(tip);
-            c = -Math.cos(tip);
+            double tilt = -Math.cos(tip);
+            gem.set("uTilt", (float) tilt);
+            c = -Math.hypot(tilt > 0 ? 0.78 * tilt : tilt, 0.1 * Math.sin(tip));
+            s = Math.sqrt(1 - c * c);
             reach = Jewels.roundHeight(s, c);
         }
         stone.orient(gem, point, r, RIGHT, new double[]{0, s / reach, -c}, new double[]{0, c / reach, s});

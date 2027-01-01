@@ -1,68 +1,116 @@
-// A five-pointed mark on a bumper, upright even when the ground turns.
-float badge(vec2 p)
+// A glass ball and what's drawn on it, on the ground and in the counter.
+// Needs modern/light.glsl, spheres/ball.glsl, around() and behind().
+
+// The ROM draws each ball in four shades. Run through them from the dark side to the lamp.
+struct Shades { vec3 deep, dim, body, bright; };
+const Shades BLUE = Shades(vec3(0, 0, 73), vec3(0, 30, 150), vec3(28, 73, 255), vec3(73, 160, 255));
+const Shades RED = Shades(vec3(62, 0, 8), vec3(146, 0, 8), vec3(250, 10, 14), vec3(255, 92, 73));
+const Shades WHITE = Shades(vec3(62, 66, 104), vec3(140, 146, 186), vec3(232, 235, 250), vec3(255, 255, 255));
+const Shades YELLOW = Shades(vec3(104, 34, 0), vec3(196, 104, 0), vec3(255, 190, 8), vec3(255, 236, 96));
+const Shades CREAM = Shades(vec3(120, 62, 10), vec3(206, 150, 70), vec3(255, 244, 206), vec3(255, 255, 246));
+const Shades BROWN = Shades(vec3(30, 4, 0), vec3(77, 22, 0), vec3(131, 46, 0), vec3(163, 71, 7));
+vec3 lit(Shades s, float k)
 {
-    float a = abs(mod(atan(p.x, -p.y + 0.00001) + PI / 5.0, 2.0 * PI / 5.0) - PI / 5.0);
-    return 0.72 - length(p) * (cos(a) + 2.64 * sin(a));
+    vec3 c = mix(s.deep, s.dim, smoothstep(0.00, 0.32, k));
+    c = mix(c, s.body, smoothstep(0.20, 0.60, k));
+    return lin(mix(c, s.bright, smoothstep(0.74, 1.02, k)) / 255.0);
 }
 
-// Undo the tilt and project from the back of the ball onto the face of the mark.
-vec2 onBall(vec3 n, float tilt)
+// Undo the tilt and project from the back of the ball onto the face of the mark. y runs down.
+vec2 onBall(vec3 m, float tilt)
 {
     float c = cos(tilt), s = sin(tilt);
-    return vec2(n.x, -n.y * c - n.z * s) * (1.74 / (1.0 + n.z * c - n.y * s));
+    return vec2(m.x, -m.y * c - m.z * s) * (1.74 / (1.0 + m.z * c - m.y * s));
 }
 
-vec3 spring(vec3 c, vec3 n, float w, float tilt)
+// The bumper's star, upright even when the ground turns. Both marks give a colour and how much it covers.
+vec4 star(vec2 p, float k, float w)
 {
-    vec2 q = onBall(n, tilt * 0.5);
-    float chevron = q.y - abs(q.x) * 0.68;
-    float lines = min(abs(chevron + 0.30), abs(chevron - 0.02));
-    float arrow = cover(min(0.51 - abs(q.x), 0.088 - lines), w * 1.4);
-    return mix(c, vec3(0.50, 0.135, 0.016), arrow);
+    float a = abs(mod(atan(p.x, -p.y + 0.00001) + PI / 5.0, 2.0 * PI / 5.0) - PI / 5.0);
+    float d = 0.72 - length(p) * (cos(a) + 2.64 * sin(a)), pixel = max(w, fwidth(d));
+    vec3 c = lit(RED, k);
+    return mix(vec4(0.55 * c, 1.0) * cover(d + 0.05, pixel), vec4(c, 1.0), cover(d, pixel));
 }
 
-// The same glass bead in the counter and on the ground. Type numbers are the stage's grid cells.
-vec3 orb(vec2 p, float type, float w, float tilt)
+float oval(vec2 p, vec2 r) { float a = length(p / r); return a * (1.0 - a) / max(length(p / (r * r)), 0.0001); }
+
+// The near side of one winding, seen from a little above.
+float winding(vec2 p)
+{
+    float x = clamp(p.x, -0.29, 0.29), slope = 0.16 - 2.38 * x;
+    return 0.056 - length(vec2(p.x - x, (p.y - 0.10 - 0.16 * x + 1.19 * x * x) / sqrt(1.0 + slope * slope)));
+}
+
+// A yellow ball throws the player. The ROM leaves it plain. Show a spring, a red pad on its windings.
+vec4 spring(vec2 p, float k, float w)
+{
+    const vec2 PAD = vec2(0.48, 0.15);
+    float wire = max(winding(p + vec2(0.0, 0.18)), max(winding(p - vec2(0.0, 0.02)), winding(p - vec2(0.0, 0.22))));
+    float top = oval(p + vec2(0.0, 0.44), PAD);
+    float pad = max(max(top, oval(p + vec2(0.0, 0.31), PAD)), min(PAD.x - abs(p.x), 0.065 - abs(p.y + 0.375)));
+    w *= 1.5;
+    vec4 rim = vec4(lit(BROWN, k), 1.0), drawn = rim * cover(wire + 0.05, w);
+    drawn = mix(drawn, vec4(lit(CREAM, k + 0.08), 1.0), cover(wire, w));
+    drawn = mix(drawn, rim, cover(pad + 0.045, w));
+    drawn = mix(drawn, vec4(lit(RED, k * 0.62), 1.0), cover(pad, w));
+    return mix(drawn, vec4(lit(RED, k + 0.16), 1.0), cover(top, w));
+}
+
+float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return r - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0); }
+
+// p runs from -1 to 1 with y down. Type numbers are the stage's cells. w is a pixel.
+vec3 orb(Ball b, vec2 p, float type, float w, float tilt)
 {
     float r = length(p);
-    vec3 n = vec3(p.x, -p.y, sqrt(max(0.0, 1.0 - dot(p, p))));
-    vec3 lamp = normalize(vec3(-0.38, 0.68, 0.61));
-    float lit = max(0.0, dot(lamp, n));
-    float rim = 1.0 - n.z;
-    float rimLight = smoothstep(0.20, 0.54, rim) * (1.0 - smoothstep(0.63, 0.90, rim));
-    float reflected = exp(-sq((n.y + 0.68 + 0.17 * p.x) / 0.115));
-    vec3 c;
-    if (type == 2.0) {
-        // Palette entries 36 and 35 under glass. Light gathers opposite the lamp.
-        float focus = exp(-dot(p - vec2(0.18, 0.43), p - vec2(0.18, 0.43)) * 5.6);
-        c = mix(vec3(0.0, 36.0, 146.0), vec3(36.0, 73.0, 255.0), lit) / 255.0;
-        c += vec3(0.005, 0.032, 0.19) * n.z * (0.60 + 0.40 * lit);
-        c += vec3(0.055, 0.235, 0.21) * focus;
-        c += vec3(0.18, 0.41, 0.66) * (0.42 * rimLight + 0.27 * reflected);
-    } else if (type == 1.0) {
-        c = mix(vec3(0.31, 0.012, 0.060), vec3(1.0, 0.072, 0.083), 0.08 + 0.92 * lit);
-        c += vec3(0.42, 0.048, 0.045) * (0.45 * reflected + 0.57 * rimLight);
+    vec3 m = vec3(p.x, -p.y, sqrt(max(0.0, 1.0 - dot(p, p))));   // right, up, towards us
+    vec3 n = b.right * m.x + b.top * m.y + b.back * m.z;
+    vec3 mirror = 2.0 * m.z * n - b.back;
+    float k = pow(max(0.0, 0.5 + 0.5 * dot(n, LAMP)), 1.25), graze = 1.0 - m.z;
+
+    vec4 drawn = type == 3.0 ? star(onBall(m, tilt), k, w) : type == 5.0 ? spring(onBall(m, 0.8 * tilt), k, w) : vec4(0.0);
+
+    // Follow the line of sight through the glass and out at the far side, where the ground stands on its head. Only
+    // its light and dark come through, in the ball's own shades, so that a red one stays red on every floor. The
+    // lamp's light gathers on the side away from it.
+    vec3 inside = refract(-b.back, n, 1.0 / 1.45), far = n - 2.0 * dot(inside, n) * inside;
+    float light = dot(around(b, far, refract(inside, -far, 1.45), 0.05), vec3(0.30, 0.55, 0.15));
+    float gathers = smoothstep(0.30, 1.0, -dot(n, LAMP)) * smoothstep(-1.0, -0.84, -r);
+    Shades shades = BLUE;
+    vec3 tint = vec3(0.10, 0.28, 1.0), ink = vec3(0.002, 0.004, 0.035), glass = vec3(0.15, 0.71, 0.80);   // darkest, lightest, how clear
+    if (type == 1.0) {
+        shades = RED;
+        tint = vec3(1.0, 0.10, 0.08);
+        ink = vec3(0.05, 0.0, 0.004);
     } else if (type == 3.0) {
-        c = mix(vec3(0.41, 0.46, 0.57), vec3(1.0, 1.0, 1.0), 0.13 + 0.87 * lit);
-        c += vec3(0.11, 0.16, 0.25) * rimLight;
-    } else {
-        c = mix(vec3(0.62, 0.22, 0.015), vec3(1.0, 0.94, 0.06), 0.17 + 0.83 * lit);
-        c += vec3(0.27, 0.31, 0.015) * (0.53 * reflected + 0.76 * rimLight);
-        c = spring(c, n, w, tilt);
+        shades = WHITE;
+        tint = vec3(1.0);
+        glass = vec3(0.55, 0.90, 0.60);
+    } else if (type == 5.0) {
+        shades = YELLOW;
+        tint = vec3(1.0, 0.70, 0.16);
+        ink = vec3(0.07, 0.018, 0.0);
+        glass = vec3(0.34, 0.72, 0.55);
+    }
+    vec3 through = lit(shades, mix(glass.x, glass.y, clamp(0.10 + 1.5 * light, 0.0, 1.0)));
+    vec3 c = mix(lit(shades, k), mix(through, lit(shades, 1.0), 0.85 * gathers), glass.z);
+
+    // It mirrors its surroundings too, in its own colour head on.
+    vec3 seen = around(b, n, mirror, 0.035);
+    float gloss = 0.04 + 0.50 * graze * graze * graze;
+    c = c * (1.0 - gloss) + seen * gloss * mix(tint, vec3(1.0), smoothstep(0.35, 0.95, graze));
+    c = c * (1.0 - drawn.a) + drawn.rgb * (1.0 - 0.4 * gloss) + 0.4 * seen * gloss * drawn.a;
+
+    // The lamp is a soft box. Its reflection bends with the ball, and what's drawn there stays readable through it.
+    float toward = dot(mirror, LAMP);
+    vec2 at = vec2(dot(mirror, ACROSS), dot(mirror, ALONG)) / max(toward, 0.08);
+    float shine = smoothstep(-0.05, 0.09, box(at, vec2(0.46, 0.33), 0.25)) * (1.0 - 0.72 * drawn.a);
+    if (toward > 0.0) {
+        c += 0.22 * mix(tint, vec3(1.0), 0.35) * exp(-1.1 * dot(at, at));
+        c = mix(c, vec3(1.25), 0.90 * shine);
     }
 
-    // A soft window, a bright core and a sliver of light along the lower rim.
-    vec2 off = (p + (type == 3.0 ? vec2(0.37, 0.68) : vec2(0.24, 0.46))) * vec2(0.84, 1.2);
-    float sparkle = cover((type == 3.0 ? 0.10 : 0.154) - length(off), w * 1.1);
-    float window = exp(-dot(off, off) * 10.0);
-    c = mix(c, vec3(1.0, 1.0, 1.0), 0.34 * window + 0.65 * sparkle);
-    c += vec3(0.26, 0.29, 0.32) * rimLight * smoothstep(0.22, 0.82, -n.y);
-    if (type == 3.0) {
-        float d = badge(onBall(n, tilt));
-        float pixel = max(w, fwidth(d));
-        c = mix(c, vec3(0.45, 0.025, 0.055), cover(d + 0.045, pixel));
-        c = mix(c, vec3(0.71 + 0.27 * lit, 0.05, 0.11), cover(d, pixel));
-    }
-    vec3 edge = type == 1.0 ? vec3(0.20, 0.006, 0.045) : type == 5.0 ? vec3(0.27, 0.10, 0.01) : vec3(0.009, 0.031, 0.145);
-    return mix(edge, min(c, 1.0), cover(0.94 - r, max(0.045, w)));
+    // A little light from behind on the far side of the lamp, then the dark turn of the edge.
+    float side = smoothstep(0.1, 0.9, dot(m.xy, vec2(0.80, -0.38)));
+    c += behind() * side * smoothstep(0.62, 0.90, r) * (1.0 - smoothstep(0.90, 0.985, r));
+    return shown(mix(ink, c, cover(0.955 - r, max(0.05, w))));
 }

@@ -559,11 +559,14 @@ Sonic & Knuckles and the separate Blue Spheres game.
 | **3D (L)** | Smooth movement with the original 224 lines of detail | `"3D_LOW"` |
 | **3D (M)** | A finer chequered pattern with 448 lines of detail | `"3D_MEDIUM"` |
 | **3D (H)** | A sharp picture at your window's full resolution | `"3D_HIGH"` |
-| **Modern** | Glass spheres, gold rings and enamel tiles in the stage's own colours | `"MODERN"` |
+| **Modern** | Glass spheres, gold rings and cut emeralds on enamel tiles in the stage's own colours | `"MODERN"` |
 
 Try pressing `H` while you play, or pause and press it to compare the same
-scene. The game saves your choice separately from Sonic 2's. In 3D and
-Modern the ball moves at your screen's refresh rate, even at 120 or 144 Hz.
+scene. In Modern you can see the tiles reflected in the spheres and the
+little springs on the yellow ones that launch you into the air.
+
+The game saves your choice separately from Sonic 2's. In 3D and Modern
+the ball moves at your screen's refresh rate, even at 120 or 144 Hz.
 Phones and tablets show 60 pictures a second. On slower devices Modern
 can reduce the resolution of the scene while keeping the counters and
 messages sharp. Jumps, turns and pickups work the same in all five displays.

@@ -27919,10 +27919,10 @@
       "reviewed": false
     }
   },
-  "settings.key.s3k_special_stage_display.help": "오리지널은 게임 본래의 그림을 씁니다. 3D에서는 공이 부드럽게 굴러갑니다. L은 원작만큼 거칠고, M은 더 세밀하며, H는 선명합니다. 모던은 완전히 새로운 모습입니다.",
+  "settings.key.s3k_special_stage_display.help": "오리지널은 게임 본래의 그림을 씁니다. 3D에서는 공이 부드럽게 굴러갑니다. L은 원작만큼 거칠고, M은 더 세밀하며, H는 선명합니다. 모던에서는 유리구슬과 금빛 링이 보입니다.",
   "@settings.key.s3k_special_stage_display.help": {
     "x-openggf": {
-      "sourceHash": "93d903ca331e9e19b0110a9d6ba02c8cc07b9b1396a5d97cfced352a11610151",
+      "sourceHash": "4cc9ed904b4e8b59515617ee9dcfb0a8c5276ef0b2a1d7ea1664e4dad909a876",
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }

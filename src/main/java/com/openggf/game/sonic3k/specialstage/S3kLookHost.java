@@ -119,7 +119,7 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
             if (type <= CELL_EMPTY || type > CELL_SUPER_EMERALD) continue;
             var p = ball.cell(x - view.x(), view.y() - y);
             if (p.depth() <= 0 || p.y() > SCREEN_HEIGHT + 17) continue;
-            double sx = (p.x() - 160) * (1 + view.clear() / 256) + 160, sy = p.y() - view.clear();
+            double sx = (p.x() - 160) * view.spread() + 160, sy = p.y() - view.clear();
             if (sx < -side - 17 || sx >= SCREEN_WIDTH + side + 17 || sy < -17) continue;
             int size = Math.clamp((p.word() >> 2) - 6, 0, 15);
             // Leave room for the part of a dot added by continuous scaling.

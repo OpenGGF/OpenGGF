@@ -27917,10 +27917,10 @@
       "reviewed": false
     }
   },
-  "settings.key.s3k_special_stage_display.help": "“原版”使用游戏自带的画面。在 3D 模式下，球体会平滑滚动。L 与原版一样粗糙，M 更细腻，H 最清晰。“现代”是全新的画面。",
+  "settings.key.s3k_special_stage_display.help": "“原版”使用游戏自带的画面。在 3D 模式下，球体会平滑滚动。L 与原版一样粗糙，M 更细腻，H 最清晰。“现代”会显示玻璃球和金环。",
   "@settings.key.s3k_special_stage_display.help": {
     "x-openggf": {
-      "sourceHash": "93d903ca331e9e19b0110a9d6ba02c8cc07b9b1396a5d97cfced352a11610151",
+      "sourceHash": "4cc9ed904b4e8b59515617ee9dcfb0a8c5276ef0b2a1d7ea1664e4dad909a876",
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }

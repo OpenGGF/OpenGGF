@@ -27919,10 +27919,10 @@
       "reviewed": false
     }
   },
-  "settings.key.s3k_special_stage_display.help": "Оригинал использует картинки самой игры. В 3D шар катится плавно. L такой же угловатый, как оригинал, M детальнее, H чёткий. Современный — совершенно новый вид.",
+  "settings.key.s3k_special_stage_display.help": "Оригинал использует картинки самой игры. В 3D шар катится плавно. L такой же угловатый, как оригинал, M детальнее, H чёткий. В режиме «Современный» шары стеклянные, а кольца золотые.",
   "@settings.key.s3k_special_stage_display.help": {
     "x-openggf": {
-      "sourceHash": "93d903ca331e9e19b0110a9d6ba02c8cc07b9b1396a5d97cfced352a11610151",
+      "sourceHash": "4cc9ed904b4e8b59515617ee9dcfb0a8c5276ef0b2a1d7ea1664e4dad909a876",
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }

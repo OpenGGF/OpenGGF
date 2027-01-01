@@ -13,6 +13,9 @@ final class S3kLookMotion extends LookMotion<S3kLookMotion.View> {
 
     record View(long update, double x, double y, double angle, double skyY,
                 double leaderY, double partnerY, double clear, double banner) {
+        // Draw_SSSprite_FlyAway (sonic3k.asm:12530-12549). The horizontal scale as the spheres rise.
+        double spread() { return 1 + clear / 256; }
+
         private View towards(View next, double t, View last, double travel) {
             return new View(next.update,
                     wrap(x, next.x, GRID_SIZE, t), wrap(y, next.y, GRID_SIZE, t),

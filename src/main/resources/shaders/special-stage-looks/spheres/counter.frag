@@ -1,9 +1,24 @@
 #include "common/fade.glsl"
 #include "modern/light.glsl"
+#include "spheres/ball.glsl"
+
+// The ball in a counter lies in the counter: lit enamel below it, a light room above.
+vec3 behind() { return vec3(0.16); }
+vec3 around(Ball b, vec3 n, vec3 w, float blur)
+{
+    vec3 plate = vec3(0.15, 0.32, 0.75) * (0.4 + 0.6 * smoothstep(-0.9, 0.0, w.y));
+    return mix(plate, vec3(0.32, 0.46, 0.78) * (0.55 + 0.45 * w.y), smoothstep(-0.05 - blur, 0.05 + blur, w.y));
+}
 #include "spheres/orb.glsl"
 in vec2 vPart;
 flat in vec4 vDetail;
 out vec4 outColour;
+
+vec3 icon(vec2 p, float type, float w)
+{
+    float s = sqrt(0.5);
+    return orb(Ball(vec3(0.0, 1.0, 0.0), 1.0, 1.0, 0.0, vec3(1.0, 0.0, 0.0), vec3(0.0, s, s), vec3(0.0, s, -s)), p, type, w, 0.0);
+}
 
 vec3 iconRing(vec2 p, float w)
 {
@@ -35,7 +50,7 @@ void main()
         c = mix(c, iconRing(p, w), cover(0.194 - edge, w));
     } else {
         if (seal) alpha = cover(1.0 - length(p), w);
-        c = mix(c, orb(p, seal ? 1.0 : 2.0, w, 0.0), seal ? 1.0 : cover(1.0 - length(p), w));
+        c = mix(c, icon(p, seal ? 1.0 : 2.0, w), seal ? 1.0 : cover(1.0 - length(p), w));
     }
     outColour = vec4(romFade(c), 1.0) * alpha;
 }

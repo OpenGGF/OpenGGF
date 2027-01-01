@@ -315,9 +315,28 @@ inlaid diamond and then the bevel. The distance to the horizon determines
 how much of a far sphere, ring or stone can show. Only the near ones cast
 shadows.
 
-The bumper's star travels down the sphere as it approaches. Its angle
-comes from the position of the red paint in the sixteen ROM drawings.
-The runners keep their shadows on the ground during a jump. Both ovals
+To light a sphere we need its place in the world. The frame already
+has the projection of its centre and the distance to the crest along
+the normal to the ground. To recover its depth, `spheres/bead.vert`
+uses the same camera and radius as `S3kSpecialStageBall`. With the
+camera at E and the ray through the drawing's centre in direction D,
+the centre is E + tD. Its dot product with E is `CENTRES × facing`,
+so one division gives t. On a clear we undo the rise and spread in
+`Draw_SSSprite_FlyAway` (sonic3k.asm:12530-12549) to find the ground
+the sphere left. `S3kLookCheck` compares the results of the vertex
+shader with Java in a straight, a turn and a clear, on GL and ES.
+
+The bottom of a glass sphere reflects the same grid as the floor.
+Light also comes through the glass from the far side. Only its
+brightness comes through, so a red sphere stays red against a blue
+sky. The lamp casts a shadow on the tiles with a spot of light in
+the sphere's colour. The white bumpers let less light through. Their
+red stars travel down as they approach, following the position of
+the paint in the sixteen ROM drawings. The ROM leaves the yellow
+spheres plain. Modern gives them a spring to show what they do.
+
+The two small planets show the sky through their night side. The
+runners keep their shadows on the ground during a jump. Both ovals
 are drawn together, using the nearer centre at each pixel so their
 overlap gets the same shade as the rest.
 
@@ -336,11 +355,15 @@ the gold wire just inside. This keeps its edge even as it turns.
 
 The camera sees both emeralds from the side at the horizon. The wider
 Super Emerald keeps its flat top parallel to the ground. The round Chaos
-Emerald tips up sooner. Its pale centre faces the camera by the fourth
-drawing in `Map_SStageChaosEmerald` (sonic3k.asm:13470-13471). The rim,
-shoulder and table take turns defining the height of the cut. Scale to
-the tallest of the three to keep the outline round as it tips. The pale
-shade comes from the stage's own four colours in
+Emerald tips up sooner. We look almost straight at its flat top, called
+the table, by drawing 3 in `Map_SStageChaosEmerald` (sonic3k.asm:13470-13471).
+In the last three drawings the table dips and catches a nearly white light.
+Keep the twelve rays visible across it and a narrow coloured rim below.
+The rim, shoulder and table take turns defining the height of the cut.
+Scale to the tallest of the three to keep the outline round as it tips.
+Both stones cast coloured light on the ground around their foot. The
+Super Emerald stands on a point, so its contact shadow is smaller.
+The pale shade comes from the stage's own four colours in
 `Pal_SStage_Emeralds` (sonic3k.asm:12723-12725).
 
 ## Try it
