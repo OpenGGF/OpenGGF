@@ -107,4 +107,6 @@ It saves 6 to 12 ms, but 2 to 4% of the pictures then come late.
 **Heat.** At the screen's full size this display took 11 ms of the graphics chip
 for each picture and held 60 a second. After seven minutes the phone was warm and
 cut the chip from 858 to 403 MHz, and the game fell to 30. With 720 lines the
-phone stayed cool for twelve minutes, with the chip at 130 to 403 MHz.
+phone stayed cool for twelve minutes, with the chip at 130 to 403 MHz. On a phone
+that was already hot and held its chip at 403 MHz, 720 lines still gave 60 pictures
+a second and the full size 43.

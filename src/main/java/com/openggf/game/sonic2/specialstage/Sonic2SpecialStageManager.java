@@ -2651,7 +2651,7 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
         if (renderPlaneA && decodedTrackFrame != null && decodedTrackFrame.length > 0) {
             renderer.renderTrack(trackFrameIndex, decodedTrackFrame);
         }
-        Sonic2SpecialStageTerrainPass.SideDraw sides = wide && trackFrameIndex >= 0
+        Sonic2SpecialStageTerrainPass.SideDraw sides = wide
                 ? sidePictures(graphicsManager, trackFrameIndex, trackAnimator.isShownOrientationFlipped()) : null;
         if (sides != null) {
             graphicsManager.registerCommand((x, y, width, height) -> LookState.guarded(graphicsManager,
@@ -2676,17 +2676,18 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                 ? specialStageViewport.outerOriginX() : 0;
     }
 
-    /** The track beside the console's 256 columns, for the picture on the screen. */
+    /** The track beside the console's 256 columns, for the picture on the screen, or null while that is -1. */
     private Sonic2SpecialStageTerrainPass.SideDraw sidePictures(GraphicsManager graphics, int picture, boolean mirrored) {
         if (graphics.isHeadlessMode() || !graphics.isGlInitialized()) return null;
         if (sidePictures == null) sidePictures = new Sonic2SpecialStageSidePictures(dataLoader);
         Sonic2SpecialStageSidePictures pictures = sidePictures;
         int width = specialStageViewport.logicalWidth();
+        // A phone takes a quarter of a second for this. So do it behind the white screen, before there is any track to see.
         if (!pictures.ready(width)) {
             graphics.flushPatternBatch();
             LookState.guarded(graphics, () -> pictures.prepare(width));
         }
-        return (paletteTexture, paletteRow) -> pictures.draw(picture, mirrored, paletteTexture, paletteRow);
+        return picture < 0 ? null : (paletteTexture, paletteRow) -> pictures.draw(picture, mirrored, paletteTexture, paletteRow);
     }
 
     private static void queueNativeNoWaterPresentation(GraphicsManager graphics) {

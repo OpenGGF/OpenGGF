@@ -120,13 +120,15 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
   then on the host keeps following the stage while the original is showing. Stages load
   behind a white screen, and each kind of picture the player has used is drawn there in
   turn, so a later switch costs one ordinary picture and the movement carries straight on.
+  The wide original makes the sides of its 56 track pictures there, in the first of its
+  turns. That takes a phone a quarter of a second.
 
 ### What is checked
 
 | Promise | Check |
 | --- | --- |
 | Physics and replays are identical | A checksum of the whole stage after every row of a recorded stage, with the original only and with the displays taking turns (`TestSonic2SpecialStageDisplays`, `look.sh check`) |
-| A display can start at any moment | Every tested frame is drawn by a look that has been running and by one that another thread has just opened; the pictures must match (`TestHalfpipeLook`, `TestS3kLook`, `look.sh check`). A made-up display that takes as long as it likes to open must not hold the game up (`TestLookHost`, `TestGlAside`) |
+| A display can start at any moment | Every tested frame is drawn by a look that has been running and by one that another thread has just opened; the pictures must match (`TestHalfpipeLook`, `TestS3kLook`, `look.sh check`). A made-up display that takes as long as it likes to open must not hold the game up (`TestLookHost`, `TestGlAside`). The wide original has to be ready when the white screen goes, whichever display had the last turn there (`TestSonic2SpecialStageDisplays`) |
 | Switching moves nothing | The counters are compared dot by dot between the displays, in both places the player can put them. Modern writes in letters of its own, which have to lie within a dot of the original's |
 | Low-end graphics | `look.sh check` repeats the test on an OpenGL ES 3.2 context, using ES 3.0 features only |
 | Nothing shows late | On screens of 60 to 144 Hz every jump, landing, touch and count has to be in the first picture after its update, and the scene within one update of the stage (`TestHalfpipeLook`) |
