@@ -864,13 +864,7 @@ public final class LaunchConfigPanel {
     }
 
     private String globalAspectLabel() {
-        return switch (configService.getString(SonicConfiguration.DISPLAY_ASPECT)) {
-            case "WIDE_16_10" -> "16:10";
-            case "WIDE_16_9" -> "16:9";
-            case "ULTRA_21_9" -> "21:9";
-            case "SUPER_32_9" -> "32:9";
-            default -> "4:3";
-        };
+        return HubSetupChips.aspectLabel(configService.getString(SonicConfiguration.DISPLAY_ASPECT));
     }
 
     List<String> changeSummaryLines() {

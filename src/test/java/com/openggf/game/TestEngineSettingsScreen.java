@@ -151,6 +151,24 @@ class TestEngineSettingsScreen {
     }
 
     @Test
+    void choosingFillOnDisplayPreservesTheGameSetupOverride() {
+        var f = new Fixture(EngineSettingsScreen.Scope.MAIN,
+                config -> config.setConfigValue(LAUNCH_S2_ASPECT, "WIDE_16_9"));
+        f.focus(DISPLAY_ASPECT);
+        f.press(GLFW_KEY_ENTER);
+        f.assertTextBounds(320);
+        int y = f.line("Fill the screen").y() + 3;
+        f.screen.update(f.input, new MenuInput.Pointer(25, y, true, true, false, 0));
+        assertEquals("NATIVE_4_3", f.config.getString(DISPLAY_ASPECT), "the choice is still a draft");
+        f.press(GLFW_KEY_ESCAPE);
+        f.press(GLFW_KEY_ENTER);
+        assertTrue(f.screen.consumeApplied());
+        var saved = SonicConfigurationService.createStandalone(directory);
+        assertEquals("FILL_SCREEN", saved.getString(DISPLAY_ASPECT));
+        assertEquals("WIDE_16_9", saved.getString(LAUNCH_S2_ASPECT));
+    }
+
+    @Test
     void spriteScanlineLimitIsEditableAndPersistsOnTheDisplayPage() {
         var key = ConfigCatalog.byPath("display.spriteScanlineLimit");
         assertNotNull(key, "sprite scanline limit must be a persisted setting");
@@ -544,7 +562,7 @@ class TestEngineSettingsScreen {
         assertTrue(f.descriptionLines().contains("Save your changes and return to the menu."));
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
-        assertEquals(List.of(EngineSettingLabels.description(DISPLAY_ASPECT)), f.descriptionLines());
+        assertEquals(EngineSettingLabels.description(DISPLAY_ASPECT), String.join(" ", f.descriptionLines()));
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_UP);
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_UP);
         f.padPress(GLFW_GAMEPAD_BUTTON_A);

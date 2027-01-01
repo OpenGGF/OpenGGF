@@ -83,7 +83,7 @@ class TestSetupGuideRendering {
         textLog.addHandler(capture);
         try {
             for (var aspect : WidescreenAspect.values()) {
-                render(aspect.pixelWidth(), cd, broken, failures);
+                render(aspect == WidescreenAspect.FILL_SCREEN ? 496 : aspect.pixelWidth(), cd, broken, failures);
             }
         } finally { textLog.removeHandler(capture); }
         assertTrue(failures.isEmpty(), () -> String.join("\n", failures));
@@ -202,7 +202,7 @@ class TestSetupGuideRendering {
         }, pad));
         for (var fit : WidescreenAspect.values()) {
             states.add(new State("aspect-" + fit.name(), () -> {
-                var phone = new HostWindow.Size(fit.pixelWidth() * 5, 224 * 5);
+                var phone = new HostWindow.Size((fit == WidescreenAspect.FILL_SCREEN ? 496 : fit.pixelWidth()) * 5, 224 * 5);
                 var g = openGuide(config, partial, new SetupGuideSession(false), phone);
                 g.showForTest(MenuSetupGuide.Step.ASPECT, fit.ordinal(), SetupGuidePreset.BALANCED);
                 return g;
