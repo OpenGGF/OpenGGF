@@ -153,22 +153,18 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
             animState = animator.scriptState();
             return;
         }
-        if (!(player instanceof AbstractPlayableSprite sprite)) return;
-        switch (kind) {
-            // ObjSpring_Main_Up: bsr ObjSpring_SolidObject; bne .Action (Spring/Main.asm:257-262).
-            case UP -> { if (solidObject(ReevaluatingSolidObject.Entry.SOLID)) launchUp(sprite); }
-            // ObjSpring_Main_Side: SolidObject, then btst #5,oFlags(a0) (Spring/Main.asm:304-315).
-            case SIDE -> {
-                solidObject(ReevaluatingSolidObject.Entry.SOLID);
-                if (pushedBy(sprite)) launchSide(sprite);
+        if (!(player instanceof AbstractPlayableSprite)) return;
+        // Resolve once, before the first launch starts the animation. The side and diagonal
+        // routines test bit 5 after SolidObject (Spring/Main.asm:304-315, 414-425).
+        var contacts = solidContacts(kind == Kind.DOWN ? Entry.BOTTOM : Entry.SOLID);
+        forEachSolidPlayer(contacts, player, (sprite, contact) -> {
+            switch (kind) {
+                case UP -> { if (contact) launchUp(sprite); }
+                case DOWN -> { if (contact) launchDown(sprite); }
+                case SIDE -> { if (pushedBy(sprite)) launchSide(sprite); }
+                case DIAGONAL -> { if (contact || pushedBy(sprite)) launchDiagonal(sprite); }
             }
-            // ObjSpring_Main_Down: BtmSolidObject; bne .Action (Spring/Main.asm:373-380).
-            case DOWN -> { if (solidObject(ReevaluatingSolidObject.Entry.BOTTOM)) launchDown(sprite); }
-            // ObjSpring_Main_Diag: SolidObject; bne, else btst #5,oFlags(a0) (Spring/Main.asm:414-425).
-            case DIAGONAL -> {
-                if (solidObject(ReevaluatingSolidObject.Entry.SOLID) || pushedBy(sprite)) launchDiagonal(sprite);
-            }
-        }
+        });
     }
 
     /** ObjSpring_Main_Up .Action (Spring/Main.asm:267-276). */

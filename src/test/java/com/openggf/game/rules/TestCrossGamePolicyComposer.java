@@ -105,7 +105,11 @@ class TestCrossGamePolicyComposer {
                                 field.getAccessor().invoke(rules.playerMovement()), field.getName());
                     }
                     for (var field : PlayerAirMovementRules.class.getRecordComponents()) {
-                        var expected = field.getName().equals("rollJumpKeepsAirControl") ? steering.rules() : original;
+                        var expected = switch (field.getName()) {
+                            case "rollJumpKeepsAirControl" -> steering.rules();
+                            case "airSuperspeedPreserved" -> speed.rules();
+                            default -> original;
+                        };
                         assertEquals(field.getAccessor().invoke(expected.playerMovement().air()),
                                 field.getAccessor().invoke(rules.playerMovement().air()), field.getName());
                     }
@@ -150,14 +154,17 @@ class TestCrossGamePolicyComposer {
         List<Method> publicMethods = Arrays.stream(CrossGamePolicyComposer.class.getDeclaredMethods())
                 .filter(method -> Modifier.isPublic(method.getModifiers()))
                 .toList();
-        assertEquals(3, publicMethods.size(), "only a preset, a custom selection and carried moves: " + publicMethods);
+        assertEquals(4, publicMethods.size(), publicMethods.toString());
         for (Method method : publicMethods) {
-            boolean carries = method.getName().equals("carryMoves");
-            var expected = method.getName().equals("donateSelected") ? java.util.Collections.nCopies(6, GamePolicies.class)
-                    : carries ? List.of(GameRules.class, GameRules.class)
-                    : List.of(GamePolicies.class, GamePolicies.class, DonorCapabilities.class);
+            var expected = switch (method.getName()) {
+                case "donateSelected" -> java.util.Collections.nCopies(6, GamePolicies.class);
+                case "donateGroundSpeed" -> List.of(GamePolicies.class, GamePolicies.class);
+                case "donatePlayerCapabilities" -> List.of(GamePolicies.class, GamePolicies.class, DonorCapabilities.class);
+                case "carryMoves" -> List.of(GameRules.class, GameRules.class);
+                default -> throw new AssertionError(method);
+            };
             assertEquals(expected, List.of(method.getParameterTypes()));
-            assertEquals(carries ? GameRules.class : GamePolicies.class, method.getReturnType());
+            assertEquals(method.getName().equals("carryMoves") ? GameRules.class : GamePolicies.class, method.getReturnType());
         }
         assertEquals(0, CrossGamePolicyComposer.class.getConstructors().length, "no instances");
 

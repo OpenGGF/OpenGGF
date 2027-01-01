@@ -630,6 +630,25 @@ class TestLaunchConfigPanel {
     }
 
     @Test
+    void anExplicitHostSpeedSurvivesEditingTheTeamAndCanBeResetToAutomatic() {
+        var config = configuredWasd();
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var game = MasterTitleScreen.GameEntry.SONIC_1;
+        var profile = LaunchProfile.stockFor(game).withDonations(
+                DonationPlan.parse(GameId.S1, List.of("sonic"), "s1+charge=scd"));
+        var panel = new LaunchConfigPanel(game, profile, new TrackingStore(config), config, null, null);
+        panel.setTeamMedia(null, java.util.Set.of(GameId.S1, GameId.SCD));
+        for (int key : new int[]{GLFW_KEY_A, GLFW_KEY_D}) {
+            click(panel, input, 178, 181); // portrait strip
+            click(panel, input, 212, 163); // gameplay
+            keys(panel, input, key, GLFW_KEY_ESCAPE);
+            click(panel, input, 150, 190); // done
+            assertEquals(key == GLFW_KEY_A ? "s1+charge=scd;speed=s1" : "s1+charge=scd",
+                    panel.currentProfileForTest().donations().encode());
+        }
+    }
+
+    @Test
     void pointerCanChooseSharedRulesAndReturnToTheDraftWithoutATeamChange() {
         var config = configuredWasd();
         var input = new InputHandler(InputBindingFactory.supplier(config));

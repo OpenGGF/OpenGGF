@@ -8,8 +8,8 @@ import com.openggf.game.DonorCapabilities;
  * <p>It accepts whole host and donor policies plus the donor's capability
  * declaration, and never a category record, so a caller cannot build a mixture
  * the donation contract does not list (for example a donor's collision or camera
- * rules under a host game). A preset changes capabilities. A custom team can
- * additionally select two individual steering rules for the whole team.
+ * rules under a host game). A preset can bring its charge move's ground speed
+ * rule. Custom teams can also select speed and roll-jump steering separately.
  */
 public final class CrossGamePolicyComposer {
 
@@ -21,7 +21,16 @@ public final class CrossGamePolicyComposer {
                                                GamePolicies shield, GamePolicies speed, GamePolicies steering) {
         if (host == moves && host == charge && host == shield && host == speed && host == steering) return host;
         return new GamePolicies(CrossGameRuleComposer.composeSelected(host.rules(), moves.rules(), charge.rules(),
-                shield.rules(), speed.rules(), steering.rules()), host.audio());
+                shield.rules(), speed.rules(), speed.rules(), steering.rules()), host.audio());
+    }
+
+    /** Carry the charge move's ground rule without changing air control. Also used by old ground-only settings. */
+    public static GamePolicies donateGroundSpeed(GamePolicies base, GamePolicies speed) {
+        var rules = base.rules();
+        if (rules.playerMovement().inputAlwaysCapsGroundSpeed()
+                == speed.rules().playerMovement().inputAlwaysCapsGroundSpeed()) return base;
+        return new GamePolicies(CrossGameRuleComposer.composeSelected(rules, rules, rules, rules,
+                speed.rules(), rules, rules), base.audio());
     }
 
     /**

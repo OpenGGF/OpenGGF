@@ -110,7 +110,7 @@ public final class ObjLauncher extends WwzObject implements ReevaluatingSolidObj
     /** ObjLauncher_Main (Launcher/Main.asm:54-66). */
     private void main(AbstractPlayableSprite player) {
         if (player == null) return;
-        if (!solidObject(Entry.TOP)) return;                 // lea objPlayerSlot,a1 / jsr TopSolidObject / beq.s .End
+        if (!solidObjectFor(Entry.TOP, player)) return;                 // lea objPlayerSlot,a1 / jsr TopSolidObject / beq.s .End
         player.setObjectControlled(true);                    // bset #0,oPlayerCtrl(a1)
         player.setObjectControlAllowsCpu(true);              // bit 0 only: oPlayerCtrl's sign stays clear
         holdsPlayer = true;

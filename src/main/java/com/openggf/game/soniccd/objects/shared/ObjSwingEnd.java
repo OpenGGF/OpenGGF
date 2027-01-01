@@ -5,7 +5,6 @@ import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ReevaluatingSolidObject;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.sprites.NativePositionOps;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
  * The outermost piece of Stardust Speedway's swing ({@link ObjSwing}; {@code obj.var_3c == obj.var_2f},
@@ -35,19 +34,18 @@ public final class ObjSwingEnd extends ObjSwing implements ReevaluatingSolidObje
         ySpeed = (short) ((y - oldY) << 8);
         // sub_20CE9A (:20-46): height 8, then $C; any contact lifts the player onto the top.
         yRadius = 8;
-        boolean contact = solidObject(ReevaluatingSolidObject.Entry.SOLID);
-        if (!contact) {
+        if (!onSolidContact(ReevaluatingSolidObject.Entry.SOLID, player, this::seat)) {
             yRadius = 0xC;
-            contact = solidObject(ReevaluatingSolidObject.Entry.SOLID);
-        }
-        if (contact) {
-            yRadius = 8;
-            if (player instanceof AbstractPlayableSprite sprite && (y & 0xFFFF) >= (sprite.getCentreY() & 0xFFFF)) {
-                // y - height - player height + 2 (:31-42)
-                NativePositionOps.writeYPosPreserveSubpixel(sprite, y - yRadius - sprite.getYRadius() + 2);
-            }
+            onSolidContact(ReevaluatingSolidObject.Entry.SOLID, player, this::seat);
         }
         yRadius = 8;
+    }
+
+    private void seat(PlayableEntity rider) {
+        yRadius = 8;
+        if ((y & 0xFFFF) >= (rider.getCentreY() & 0xFFFF)) {
+            NativePositionOps.writeYPosPreserveSubpixel(rider, y - yRadius - rider.getYRadius() + 2);
+        }
     }
 
     @Override public int solidXVelocity() { return xSpeed; }

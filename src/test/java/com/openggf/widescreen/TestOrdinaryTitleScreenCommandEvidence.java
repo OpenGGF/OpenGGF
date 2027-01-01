@@ -313,12 +313,13 @@ class TestOrdinaryTitleScreenCommandEvidence {
             graphics.clear();
             setField(manager, "phase", enumFieldValue(manager, "phase", "INTERACTIVE"));
             manager.draw();
-            assertEquals(2 * 40 * 28, graphics.patterns().size(),
-                    "S3K interactive scene keeps centered native Plane B/A at " + width);
-            assertEquals(width == 320 ? 0 : width == 400 ? 40 : 104,
-                    graphics.patterns().get(0).x(), "S3K Plane B offset at " + width);
-            assertEquals(width == 320 ? 0 : width == 400 ? 40 : 104,
-                    graphics.patterns().get(40 * 28).x(), "S3K Plane A offset at " + width);
+            int backgroundCells = width / 8 * 28;
+            assertEquals(backgroundCells + 40 * 28, graphics.patterns().size(),
+                    "S3K interactive scene fills Plane B and keeps native Plane A at " + width);
+            assertEquals(0, graphics.patterns().getFirst().x(), "S3K Plane B left edge");
+            assertEquals(width - 8, graphics.patterns().get(backgroundCells - 1).x(), "S3K Plane B right edge");
+            assertEquals((width - 320) / 2,
+                    graphics.patterns().get(backgroundCells).x(), "S3K Plane A offset at " + width);
         }
     }
 

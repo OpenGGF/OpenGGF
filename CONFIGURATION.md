@@ -414,9 +414,16 @@ different artwork. Order matters even when the character codes match.
 | `+sound=` | Movement and ability cues | Player source, with missing cues taken from the ability when available |
 | `+charge=` | Spin dash model and Sonic CD's super peel-out | Moves |
 | `+shield=` | Sonic's Insta-Shield | Moves |
-| `;speed=` | Keeping excess ground speed while holding a direction | Host |
+| `;speed=` | Keeping excess speed on the ground and in the air while holding a direction | Automatic |
 | `;steer=` | Steering after jumping from a roll | Host |
 | `;save=` | Save screen, either the host or `s3k` | Host |
+
+Omit `;speed` for **Automatic**. Sonic uses Sonic CD's ground rule when
+borrowing its charge moves. Other players and air movement keep the host
+rules. An explicit choice applies to the whole team, even if it names the
+host. Sonic 1 caps both speeds, Sonic 2 and CD preserve excess speed on the
+ground, and Sonic 3&K preserves it in the air too. Recorded runs retain
+the earlier ground-only setting and host defaults.
 
 For example, `s1+sprites=s2+charge=scd+shield=s3k;steer=scd` gives one
 Sonic the Sonic 2 look, Sonic CD charge moves and roll-jump steering, and

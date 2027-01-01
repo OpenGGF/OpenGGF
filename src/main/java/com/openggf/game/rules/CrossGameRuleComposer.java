@@ -87,7 +87,7 @@ public final class CrossGameRuleComposer {
     // A custom choice replaces the entire charge model (including a timed host's peel-out).
     // The legacy preset below deliberately retains the timed host's standing input routine.
     static GameRules composeSelected(GameRules host, GameRules moves, GameRules charge, GameRules shield,
-                                     GameRules speed, GameRules steering) {
+                                     GameRules groundSpeed, GameRules airSpeed, GameRules steering) {
         var base = host.playerCapability();
         var abilities = moves.playerCapability();
         var dash = charge.playerCapability();
@@ -97,7 +97,8 @@ public final class CrossGameRuleComposer {
                 base.jumpRepressClearsRollJumpBeforeAbility(), abilities.lightningShieldEnabled(),
                 dash.superSpindashSpeedTable(), abilities.glideAttacksEnabled(), dash.timedChargeMoves(),
                 base.rollEntryRaisesForwardSpeedToMinimum());
-        var movement = selectMovement(host.playerMovement(), speed.playerMovement().inputAlwaysCapsGroundSpeed(),
+        var movement = selectMovement(host.playerMovement(), groundSpeed.playerMovement().inputAlwaysCapsGroundSpeed(),
+                airSpeed.playerMovement().air().airSuperspeedPreserved(),
                 steering.playerMovement().air().rollJumpKeepsAirControl());
         return new GameRules(movement, capability, host.collision(), host.playerAnimation(), host.camera(),
                 host.ring(), host.objectInteraction(), host.sidekickCpu(), host.powerUp(), host.drowningBubble(),
@@ -119,14 +120,15 @@ public final class CrossGameRuleComposer {
                 moves.playerCapability());
     }
 
-    private static PlayerMovementRules selectMovement(PlayerMovementRules host, boolean cap, boolean steer) {
+    private static PlayerMovementRules selectMovement(PlayerMovementRules host, boolean cap,
+                                                       boolean preserveAir, boolean steer) {
         var air = host.air();
-        if (cap == host.inputAlwaysCapsGroundSpeed() && steer == air.rollJumpKeepsAirControl()) return host;
-        if (steer != air.rollJumpKeepsAirControl()) {
-            air = new PlayerAirMovementRules(air.airSuperspeedPreserved(), air.glideRestoresStandingRadiiAfterCollision(),
+        if (preserveAir != air.airSuperspeedPreserved() || steer != air.rollJumpKeepsAirControl()) {
+            air = new PlayerAirMovementRules(preserveAir, air.glideRestoresStandingRadiiAfterCollision(),
                     air.idleWallClimbChecksFloor(), air.airAbilityAcceptsOverlappingJumpPress(),
                     air.glideFloorContactPrecedesWallGrab(), steer, air.fallSpeedCap(), air.rollJumpKeepsRollRadii());
         }
+        if (cap == host.inputAlwaysCapsGroundSpeed() && air == host.air()) return host;
         return new PlayerMovementRules(host.fixedAnglePosThreshold(), cap, host.angleDiffCardinalSnap(),
                 host.groundPose(), air, host.slopeResistStartsFromRest(), host.slopeRepelChecksOnObject(),
                 host.slopeRepelUsesS3kSlipKick(), host.landing(), host.levelBoundary(),
