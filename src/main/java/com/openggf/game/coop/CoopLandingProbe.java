@@ -89,7 +89,12 @@ final class CoopLandingProbe {
             // accelerate from rest if less than a quarter second separates them.
             if (box.category() != TouchCategory.SPECIAL && speed != 0) {
                 int clearance = (box.x() - x) * Integer.signum(speed) - w - box.widthRadius();
-                if (clearance >= 0 && clearance <= 8 + Math.abs(speed) * 15 / 256) speed = 0;
+                // The held direction applies again on the very next tick.
+                // Sum v + a, v + 2a ... in 8.8 before rounding to pixels.
+                int ticks = 15;
+                int travel = Math.abs(speed) * ticks + Math.max(0, returning.getEffectiveRunAccel())
+                        * ticks * (ticks + 1) / 2;
+                if (clearance >= 0 && clearance <= 8 + Math.ceilDiv(travel, 256)) speed = 0;
             }
         }
         for (var object : objects.getActiveObjects()) {
