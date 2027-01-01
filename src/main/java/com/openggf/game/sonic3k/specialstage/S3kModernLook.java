@@ -25,7 +25,7 @@ import static com.openggf.platform.gl.GL.*;
 /** A ball of enamel with little glass spheres on it. The grid, the camera and all the centres are those of 3D. */
 final class S3kModernLook implements StageLook<S3kLookFrame> {
     private static final int SAMPLES = 4;
-    private static final double[] RIGHT = {1, 0, 0}, UP = {0, 1, 0}, FORWARD = {0, 0, -1};
+    private static final double[] RIGHT = {1, 0, 0}, UP = {0, 1, 0};
     // The perspective is in the frame already. Use distance from the crest for depth only.
     private static final float DEPTH = 512;
     private final float[] projection = new float[16];
@@ -68,7 +68,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
             glints = new Copies(new int[0], new float[0], new int[] {4, 4, 4, 1}, 48);
         });
         scene.making.add(() -> rings = Jewels.rings(80));
-        scene.making.add(() -> emerald = Jewels.emerald());
+        scene.making.add(() -> emerald = Jewels.roundCut());
         scene.making.add(() -> brilliant = Jewels.brilliant());
         scene.rehearse(true, () -> { floor.use(); scene.screen.draw(); });
         scene.rehearse(false, () -> {
@@ -201,24 +201,32 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
 
     private void jewel(S3kLookFrame frame, S3kLookFrame.Cell cell) {
         boolean big = cell.type() == CELL_SUPER_EMERALD;
-        double r = cell.radius() * (big ? 1 : 1.05);
+        double r = cell.radius();
+        if (r <= 0) return;
         point[0] = cell.x() - 160;
         point[1] = 112 - cell.y();
         point[2] = cell.facing() - RADIUS - DEPTH;
         double[] colour = stone.colour(frame, new int[] {50, 51, 52, 53});
+        gem.set("uChaos", big ? 0 : 1);
+        // At the horizon the eye is level with the stone. As it comes
+        // closer, the angle above the ground gives us more of the table.
+        double normal = cell.facing(), height = Math.max(0, normal - CENTRES);
+        double along = Math.sqrt(Math.max(0, DOWN * DOWN + AHEAD * AHEAD - normal * normal));
+        double distance = Math.hypot(height, along), s = height / distance, c = along / distance;
+        double reach = 1;
         if (big) {
-            // The table lies parallel to the ground. The eye sees it edge-on at
-            // the horizon and looks down onto it as the stone comes closer.
-            double normal = cell.facing(), height = Math.max(0, normal - CENTRES);
-            double along = Math.sqrt(Math.max(0, DOWN * DOWN + AHEAD * AHEAD - normal * normal));
-            double distance = Math.hypot(height, along), s = height / distance, c = along / distance;
             point[1] += r * Jewels.brilliantCentre(s, c);
-            stone.orient(gem, point, r, RIGHT, new double[]{0, s, -c}, new double[]{0, c, s});
-            brilliant.draw(GL_TRIANGLES);
         } else {
-            stone.place(gem, frame.time, point, r, RIGHT, UP, FORWARD);
-            emerald.draw(GL_TRIANGLES);
+            // ArtKosM_SStageChaosEmerald (sonic3k.asm:200864-200866). The pale
+            // face rises from below the waist. It faces us in drawing 3, when
+            // the eye is about 30° above the ground (s = 1/2), then tips past.
+            double tip = 2 * Math.atan(2 * s);
+            s = Math.sin(tip);
+            c = -Math.cos(tip);
+            reach = Jewels.roundHeight(s, c);
         }
+        stone.orient(gem, point, r, RIGHT, new double[]{0, s / reach, -c}, new double[]{0, c / reach, s});
+        (big ? brilliant : emerald).draw(GL_TRIANGLES);
         // Bring up the light only as the stone crests the ball.
         double seen = Sparks.ease(1 + (cell.facing() - RADIUS) / HALF_CELL);
         if (seen > 0) {

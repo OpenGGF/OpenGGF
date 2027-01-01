@@ -333,9 +333,15 @@ layout. In Blue Spheres the frame already holds projected coordinates,
 so the rings and emerald use an orthographic projection with depth
 measured from the crest of the ball. A ring has a dark outer wire with
 the gold wire just inside. This keeps its edge even as it turns.
-The Super Emerald is a wider cut.
-Its flat top lies parallel to the ground. The camera sees the stone from
-the side at the horizon and looks down on the top as the player approaches.
+
+The camera sees both emeralds from the side at the horizon. The wider
+Super Emerald keeps its flat top parallel to the ground. The round Chaos
+Emerald tips up sooner. Its pale centre faces the camera by the fourth
+drawing in `Map_SStageChaosEmerald` (sonic3k.asm:13470-13471). The rim,
+shoulder and table take turns defining the height of the cut. Scale to
+the tallest of the three to keep the outline round as it tips. The pale
+shade comes from the stage's own four colours in
+`Pal_SStage_Emeralds` (sonic3k.asm:12723-12725).
 
 ## Try it
 

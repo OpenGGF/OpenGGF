@@ -9,6 +9,7 @@ import com.openggf.tools.StageLookCheck;
 
 import java.util.Arrays;
 
+import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.CELL_CHAOS_EMERALD;
 import static com.openggf.platform.gl.GL.GL_VERSION;
 import static com.openggf.platform.gl.GL.glGetString;
 
@@ -101,9 +102,46 @@ final class S3kLookCheck {
                         frame.cells.add(new S3kLookFrame.Cell(7, 13, 160, 35, 1, 1700, tile, 6, 0));
                         byte[] hidden = check.draw("Emerald behind the ball", frame, target, true);
                         if (!Arrays.equals(seen, hidden)) throw new AssertionError("Emerald visible through the ball");
+                        checkChaosEmerald(check, view, tile, target);
                     }
                     if (width == 800 && type == 1) checkCounter(check, pace, frame, target, seen);
                 }
+            }
+        }
+    }
+
+    /** Put blue only in the palest shade. It should fill the table as the green stone tips up. */
+    private static void checkChaosEmerald(StageLookCheck<S3kLookFrame> check, S3kLookMotion.View view,
+                                         LookImage tile, LookTarget target) throws Exception {
+        var frame = new S3kLookFrame(view, 56);
+        for (int i = 0; i < 4; i++) frame.plainPalette[(50 + i) * 3 + 1] = 1 - i * .15f;
+        frame.plainPalette[50 * 3 + 2] = 1;
+        for (double ahead : new double[]{4.2, 1.7}) {
+            var p = S3kSpecialStageBall.at(0).project(0, ahead);
+            float r = (float) S3kLookHost.radius(CELL_CHAOS_EMERALD, p.depth());
+            frame.cells.clear();
+            frame.cells.add(new S3kLookFrame.Cell(0, CELL_CHAOS_EMERALD, 160, 100, 1, p.facing(), tile, r, 0));
+            byte[] seen = check.draw("Chaos Emerald at " + ahead, frame, target, true);
+            int width = 0, height = 0, above = 0, below = 0;
+            for (int y = -14; y < 14; y++) for (int x = -14; x < 14; x++) {
+                int at = 4 * ((223 - 100 - y) * target.width + target.width / 2 + x);
+                if ((seen[at + 1] & 255) > 100) {
+                    if (y == 0) width++;
+                    if (x == 0) height++;
+                }
+                if (x >= -4 && x < 4 && y >= -4 && y < 4 && (seen[at + 2] & 255) - (seen[at] & 255) > 70) {
+                    if (y < 0) above++;
+                    else below++;
+                }
+            }
+            // The corresponding drawings in Map_SStageChaosEmerald (sonic3k.asm:13470-13471)
+            // are 8 and 20 dots across. Leave room for the bevel and glints.
+            boolean far = ahead > 2;
+            int size = far ? 8 : 20;
+            boolean tipped = far ? below > above + 5 : Math.min(above, below) >= 12;
+            if (Math.abs(width - size) > 2 || Math.abs(height - size) > 2 || !tipped) {
+                throw new AssertionError("Chaos Emerald at " + ahead + " is " + width + "x" + height
+                        + ", pale dots above " + above + ", below " + below);
             }
         }
     }

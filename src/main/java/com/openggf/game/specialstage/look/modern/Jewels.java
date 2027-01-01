@@ -2,9 +2,11 @@ package com.openggf.game.specialstage.look.modern;
 
 import com.openggf.game.specialstage.look.LookKit;
 
-/** Gold wire and cut stones. Both displays use the same meshes, facets and light. */
+/** Gold wire and cut stones for both special stages. */
 public final class Jewels {
     private static final double TABLE = 0.58, CROWN = 0.34, RIM = 0.04, POINT = 0.94;
+    private static final int ROUND_SIDES = 12;
+    private static final double FACE = 0.56, FACE_HEIGHT = 0.83, SHOULDER = 0.88, SHOULDER_HEIGHT = 0.48;
 
     private Jewels() { }
 
@@ -27,6 +29,36 @@ public final class Jewels {
         double top = Math.max(rim, TABLE * sine + CROWN * cosine);
         double bottom = Math.max(rim, POINT * cosine);
         return (bottom - top) / 2;
+    }
+
+    /** A round stone. Offset alternate rings by half a facet to make the triangular cuts. */
+    public static LookKit.Mesh roundCut() {
+        double[] widths = {FACE, SHOULDER, 1, SHOULDER, FACE};
+        double[] heights = {FACE_HEIGHT, SHOULDER_HEIGHT, 0, -SHOULDER_HEIGHT, -FACE_HEIGHT};
+        double[][][] rings = new double[widths.length][ROUND_SIDES][];
+        for (int i = 0; i < rings.length; i++) for (int j = 0; j < ROUND_SIDES; j++) {
+            double angle = (2 * j + i) * Math.PI / ROUND_SIDES;
+            rings[i][j] = new double[] {widths[i] * Math.cos(angle), widths[i] * Math.sin(angle), heights[i]};
+        }
+        Floats v = new Floats();
+        for (int j = 0; j < ROUND_SIDES; j++) {
+            int next = (j + 1) % ROUND_SIDES;
+            facet(v, new double[]{0, 0, FACE_HEIGHT}, rings[0][j], rings[0][next], 1);
+            facet(v, new double[]{0, 0, -FACE_HEIGHT}, rings[4][j], rings[4][next], 1);
+            for (int i = 0; i < rings.length - 1; i++) {
+                double[][] a = rings[i], b = rings[i + 1];
+                facet(v, a[j], a[next], b[j], 7);
+                facet(v, b[j], b[next], a[next], 7);
+            }
+        }
+        return new LookKit.Mesh(3, 3, 3).vertices(v.trimmed());
+    }
+
+    /** The cap, shoulder and waist take turns defining the silhouette as the stone tips. */
+    public static double roundHeight(double sine, double cosine) {
+        double shoulder = SHOULDER * Math.cos(Math.PI / ROUND_SIDES) * sine + SHOULDER_HEIGHT * Math.abs(cosine);
+        double face = FACE * sine + FACE_HEIGHT * Math.abs(cosine);
+        return Math.max(sine, Math.max(shoulder, face));
     }
 
     /** Strips between neighbouring cross-sections; every vertex of {@code sections[i]} meets its fellow in the next. */

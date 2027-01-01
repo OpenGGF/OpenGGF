@@ -134,11 +134,8 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
                 double age = stage.sparkleAge(index) + motion.fraction();
                 sparkle = (float) Math.clamp(age / (4 * (RING_ANIM_TIMER + 1)), 0, 1);
             }
-            // Map_SStageSuperEmerald (sonic3k.asm:13472-13473). Undoing perspective
-            // at the middle of each size range gives a half-width of about 38 world units.
-            double radius = type == CELL_SUPER_EMERALD ? 38 * S3kSpecialStageBall.FOCAL / p.depth() : radius(p.depth());
             frame.cells.add(new S3kLookFrame.Cell(index, type, (float) sx, (float) sy,
-                    scale(type, p.depth(), size), p.facing(), image, (float) radius, sparkle));
+                    scale(type, p.depth(), size), p.facing(), image, (float) radius(type, p.depth()), sparkle));
         }
         frame.cells.sort(Comparator.comparingDouble(S3kLookFrame.Cell::facing));
     }
@@ -156,5 +153,16 @@ final class S3kLookHost extends LookHost<S3kLookFrame> {
         // The six smallest slots form pairs, so lose a pixel every two slots there.
         double level = Math.clamp(depth / 64 - 6.5, -1, 14.5);
         return level <= 9.5 ? 16 - level : 6.5 - (level - 9.5) * .5;
+    }
+
+    static double radius(int type, double depth) {
+        // Map_SStageSuperEmerald (sonic3k.asm:13472-13473). Undoing perspective
+        // at the middle of each size range gives a half-width of about 38 world units.
+        if (type == CELL_SUPER_EMERALD) return 38 * S3kSpecialStageBall.FOCAL / depth;
+        // Map_SStageChaosEmerald (sonic3k.asm:13470-13471). Two dots smaller on
+        // each side than a sphere. The last two sizes have their own drawings
+        // again, four and two dots across. Carry that slope down to zero.
+        if (type == CELL_CHAOS_EMERALD) return Math.max(0, Math.min(radius(depth) - 2, 22.5 - depth / 64));
+        return radius(depth);
     }
 }
