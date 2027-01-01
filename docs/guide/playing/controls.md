@@ -62,8 +62,9 @@ use the arrow keys to move and Enter for Start.
 | Esc | Back | Return to Extras. | Return to Extras. |
 
 In Crackers, pause on a field and press a jump button to enter the next
-stage. Hold A, B and C while pressing Start to reset the prototype.
-In Chaotix, hold A when pressing Start to retry Isolated Island.
+stage. To reset the prototype, hold A, B and C and press Start
+(Space + X + C + Enter). In Chaotix, press A + Start (Space + Enter)
+to retry Isolated Island.
 
 ## Continue screens
 
