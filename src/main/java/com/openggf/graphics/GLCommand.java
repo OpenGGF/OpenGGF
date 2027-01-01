@@ -542,6 +542,8 @@ public class GLCommand implements GLCommandable {
 		glDisableVertexAttribArray(1);
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 		glBindVertexArray(0);
+		// This program and array replaced the pattern renderer's, so its next draw must bind its own again.
+		PatternRenderCommand.resetFrameState();
 	}
 
 	/**

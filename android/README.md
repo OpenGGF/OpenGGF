@@ -322,6 +322,10 @@ button keeps steering. Hold rewind when its button is available.
 The controls fade when idle and brighten on touch. Touch still controls
 Player 1 when physical controllers are disabled or unassigned.
 
+To play with a friend using one controller, set **Settings → Controls →
+Player 1 controller** to **none**. Touch stays Player 1 and the controller
+becomes Player 2. On **auto**, using a controller takes over from touch.
+
 Tap Pause or use Android Back to open **Paused**. From there you
 can resume, open Settings, or return to the main menu. If OpenGGF can keep the
 game in memory, the shelf offers Resume. When leaving would lose unsaved

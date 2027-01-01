@@ -120,6 +120,14 @@
       }
     }
   },
+  "common.unsupported_rom": "UNSUPPORTED ROM",
+  "@common.unsupported_rom": {
+    "description": "Short story map status, refusal and gameplay banner for an unsupported ROM edition."
+  },
+  "story.skipped": "SKIPPED IN STORY MODE",
+  "@story.skipped": {
+    "description": "Detail under the unsupported ROM message for an act that does not block story progress."
+  },
   "common.zone_fallback": "ZONE {zone}",
   "@common.zone_fallback": {
     "description": "Fallback zone title when a zone index is not in the story table.",

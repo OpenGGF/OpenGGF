@@ -1,5 +1,6 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.EngineOnly;
 import com.openggf.sprites.playable.PlayableArchetype;
 
@@ -1556,8 +1557,17 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		}
 
 		if (sprite.getSpindash()) {
+			if (CutsceneControl.active(sprite)) {
+				// The leader was captured first. Finish the follower's existing
+				// pose without allowing another rev or a launch.
+				SpinDashState.cancelCharge(sprite);
+				sprite.getAnimationManager().suppressGroundMovementAnimationForFrame();
+				doLevelBoundaryAndAnglePos();
+				return true;
+			}
 			return doUpdateSpindash();
 		}
+		if (inputJumpPress && CutsceneControl.active(sprite)) return false;
 
 		int duckAnimId = getDuckAnimId();
 		PlayerMovementRules movementRules = playerMovementRulesOrNull();
@@ -1894,6 +1904,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		int threshold = PlayerFluidContextAccess.movementUnderwater(sprite) ? -0x200 : -0x400;
 		PlayerStageRoutines routines = stageRoutinesOrNull();
 		return sprite.getDoubleJumpFlag() == 0 && sprite.getYSpeed() >= threshold
+				&& !CutsceneControl.active(sprite)
 				&& (routines == null || routines.allowsMidairAbility(sprite));
 	}
 
@@ -3920,7 +3931,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				sprite.setGSpeed(timedChargeStep(sprite.getGSpeed(), TIMED_PEELOUT_STEP));
 				return true;
 			}
-			if (inputJumpPress) {
+			if (inputJumpPress && !CutsceneControl.active(sprite)) {
 				// .CheckStartCharge
 				chargeTimer = 1;
 				com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.SPINDASH_CHARGE, audioManager);
@@ -3964,7 +3975,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			return false;
 		}
 		timedChargeDuckWritten = true;
-		if (chargeTimer == 0 && inputJumpPress) {
+		if (chargeTimer == 0 && inputJumpPress && !CutsceneControl.active(sprite)) {
 			// Arm the spin dash: $16 toward the facing, then ObjSonic_StartRoll.
 			chargeTimer = 1;
 			sprite.setGSpeed(sprite.getDirection() == Direction.LEFT
@@ -5391,6 +5402,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// separate jump code that never sets doubleJumpFlag via bubbleShieldBounce.
 		PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
 		if (capabilityRules != null && capabilityRules.elementalShieldsEnabled() && savedDoubleJumpFlag != 0
+				&& !CutsceneControl.active(sprite)
 				&& sprite.getSecondaryAbility() == SecondaryAbility.INSTA_SHIELD) {
 			if (sprite.hasShield() && sprite.getShieldType() == ShieldType.BUBBLE) {
 				applyBubbleShieldBounce(sprite);

@@ -286,7 +286,7 @@ public final class ChaosControllerChecks {
         for(var kind:ChaosSidegame.Kind.values())for(int width:new int[]{320,400})
             new ChaosSidegame(kind,3).draw(new Canvas(width,224),(width-196)/2,32,art,messages);
     }
-    private static void drawn(ChaosMenu menu) {for(int width:new int[]{320,400})menu.draw(new Canvas(width,224));}
+    private static void drawn(ChaosMenu menu) {for(int width:new int[]{320,400,528})menu.draw(new Canvas(width,224));}
     /** CPU canvas that rejects any rectangle outside the logical viewport. */
     private static final class Canvas implements com.openggf.mods.ui.PixelCanvas {
         final int width,height;int draws;final int[] pixels;
@@ -388,6 +388,62 @@ public final class ChaosControllerChecks {
         check(!menu.typing() && menu.open() && menu.query().equals(query),"Pad B did not just finish typing");
         button(menu,input,pad,GLFW_GAMEPAD_BUTTON_A);tap(menu,input,GLFW_KEY_KP_ENTER,0);
         check(!menu.typing() && menu.query().equals(query),"Keypad Enter did not finish typing");
+    }
+    private static void click(ChaosMenu menu,InputHandler input,int x,int y) {
+        menu.handle(input,new MenuInput.Pointer(x,y,true,true,false,0));
+        input.update();
+    }
+    public static void pointerChoosesTitleRowsAndEditsTheSavedPool() {
+        var catalogue=new ChaosCatalog();
+        var prefs=new ChaosPreferences(new Memory(),catalogue);
+        var menu=new ChaosController(catalogue,prefs).menu();
+        menu.sound(id->{});menu.titleCue(cue->{});
+        var input=new InputHandler();
+        menu.openTitle();
+        click(menu,input,10,60);
+        check(!menu.consumeLaunch(),"Blank title tap launched Chaos");
+        click(menu,input,160,92); // Configure
+        click(menu,input,145,29);click(menu,input,175,29);click(menu,input,145,40);
+        click(menu,input,301,51);click(menu,input,175,51); // Filter forward and back to all
+        click(menu,input,60,51);
+        check(menu.typing() && input.isKeyboardTextCaptured(),"Search did not request the keyboard");
+        MenuInput.handleCharEvent(input,'x');click(menu,input,80,90);
+        check(!menu.typing() && menu.query().equals("x"),"Dismissal must commit the query and consume the tap");
+        click(menu,input,60,51);
+        for(int key:new int[]{GLFW_KEY_BACKSPACE,GLFW_KEY_ENTER}) {
+            input.handleKeyEvent(key,GLFW_PRESS);input.handleKeyEvent(key,GLFW_RELEASE);
+        }
+        menu.titleInput(input);input.update();
+        check(!menu.typing() && menu.query().isEmpty(),"Soft keyboard Backspace and Done lost between frames");
+        var selected=catalogue.effects().stream().filter(e->prefs.saved().selected().contains(e.id())).toList();
+        menu.handle(input,new MenuInput.Pointer(220,130,true,false,false,-5));
+        menu.handle(input,new MenuInput.Pointer(220,130,true,false,false,2));
+        click(menu,input,220,90); // Remove first visible effect after scrolling
+        click(menu,input,280,62); // Done
+        click(menu,input,160,76); // Play normally
+        var expected=ChaosSettings.defaults(catalogue).interval(35).multiplier(3).maxActive(3)
+                .select(selected.get(3).id(),false,catalogue);
+        check(menu.consumeLaunch() && prefs.saved().equals(expected),"Pointer edits or Play normally lost");
+        menu.openTitle();click(menu,input,160,108);
+        check(!menu.consumeLaunch() && prefs.saved().equals(ChaosSettings.defaults(catalogue)),"Reset lost");
+        click(menu,input,160,124);
+        check(menu.consumeCommand()==LevelInputOverlay.Command.RETURN_TO_HUB && !menu.consumeLaunch(),"Return lost");
+        menu.openTitle();click(menu,input,160,60);
+        check(menu.consumeLaunch() && prefs.saved().enabled(),"Start Chaos lost");
+    }
+    public static void mouseDragScrollsAvailableWithoutSelectingOnPress() {
+        var catalogue=new ChaosCatalog();var prefs=new ChaosPreferences(new Memory(),catalogue);
+        var menu=new ChaosController(catalogue,prefs).menu();menu.sound(id->{});menu.titleCue(cue->{});
+        var input=new InputHandler();
+        menu.openTitle();click(menu,input,160,92);
+        input.handleMouseButton(0,GLFW_PRESS);click(menu,input,80,145);
+        menu.handle(input,new MenuInput.Pointer(80,123,true,false,false,0));
+        input.handleMouseButton(0,GLFW_RELEASE);
+        menu.handle(input,new MenuInput.Pointer(80,123,true,false,false,0));
+        click(menu,input,80,90);click(menu,input,280,62);click(menu,input,160,76);
+        var defaults=ChaosSettings.defaults(catalogue);
+        var available=catalogue.effects().stream().filter(e->!defaults.selected().contains(e.id())).toList();
+        check(prefs.saved().equals(defaults.select(available.get(2).id(),true,catalogue)),"Drag changed the pool or missed the new top row");
     }
     public static void emptyListsSayAllSelectedOrNoMatches() {
         var menu=controller(new ChaosCatalog(),"bobble-head").menu();menu.sound(id->{});var input=new InputHandler();

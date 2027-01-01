@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.CharacterDefinition;
 import com.openggf.game.GameId;
@@ -691,7 +692,7 @@ public class AizPlaneIntroInstance extends AbstractObjectInstance implements Rew
             player.setMappingFrame(0);
             player.setObjectMappingFrameControl(true);
             player.setAir(false);
-            player.setControlLocked(true);
+            CutsceneControl.lockInput(player);
             ObjectControlState.engineScriptedPreserveCpuMovementSuppressed().applyTo(player);
             player.setHidden(true);
             ownsPlayerControl = true;

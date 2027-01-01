@@ -25,7 +25,6 @@ public final class CharacterRuntimeHooks {
     public static boolean activateAbility(AbstractPlayableSprite sprite,
                                           boolean up, boolean down,
                                           boolean left, boolean right) {
-        return Objects.requireNonNull(sprite, "sprite")
-                .dispatchAbilityActivate(up, down, left, right);
+        return !CutsceneControl.active(sprite) && sprite.dispatchAbilityActivate(up, down, left, right);
     }
 }

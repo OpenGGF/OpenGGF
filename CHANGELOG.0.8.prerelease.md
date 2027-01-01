@@ -1,6 +1,6 @@
 # OpenGGF 0.8.prerelease — Development changelog
 
-Unreleased. Changes on `develop` since [0.8.20261230](CHANGELOG.0.8.md). Add entries
+Unreleased. Changes on `develop` since [0.8.20261231](CHANGELOG.0.8.md). Add entries
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
@@ -8,38 +8,56 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- The spiked platforms in **Sonic 2**’s **Wing Fortress** boss fight now spin.
-  Thanks to MILES for spotting this!
-- In **Sonic 2**, rewinding to before the Death Egg Robot stomps or explodes
-  now stops the screen shaking. Rewind partway through and the shake lasts
-  just as long as it did the first time. Thanks to MILES for reporting this!
-- In **Sonic 1**, the fans in **Star Light** now blow your partners along too.
-  The conveyor belts in **Scrap Brain Act 2** carry them as well.
-  Thanks to Wafi for reporting the fans!
-- In **Sonic 2**, Eggman’s window stays shut after you beat **Mecha Sonic**.
-  It used to disappear and leave a black hole in the wall. Thanks to MILES!
-- The boss music now carries on until you reach the **Death Egg Robot** in
-  **Sonic 2**. The stage music used to start up again partway through.
-  Thanks to MILES for spotting this!
+- Borrowed characters now take the level’s underwater colours when they
+  don’t bring their own. The colours stay consistent when Knuckles leads
+  or Sonic turns Super. In **Chemical Plant**, even Sonic from **Sonic 1**
+  or **Sonic CD** takes on the pink tint. Thanks to Jayden for reporting both bugs!
+  Knuckles also gets the same underwater colours as a partner on ordinary
+  and custom teams. His borrowed lives icon in **Sonic 2** no longer
+  uses Sonic’s blues in Aquatic Ruin.
+
+- **Sonic 1** plays its ending music again. If you finish with fewer than six
+  Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
+  hands. Thanks to Jayden for reporting both bugs!
 - In **Palmtree Panic**, changes in how far the scenery scrolls no longer make
   the engine send the same background to the graphics chip again.
-- In **Sonic 2**, the slot machine reels in **Casino Night** now fit inside
-  the red frame in widescreen and stay visible when you pause.
-  In two-player mode, you no longer see a second set of reels below the machine.
-  Thanks to Ralsei peluche for reporting this!
+
+- Borrow Sonic from **Sonic 3 & Knuckles** in **Sonic 2** or **Sonic CD**
+  and he now wobbles at a ledge instead of tumbling on the spot when he’s
+  facing away from the drop. Thanks to SuperSpongy for spotting this!
+
+- Borrow Sonic from **Sonic 1** or **Sonic CD** in **Sonic 2** and he now
+  hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
+  Thanks to Ralsei peluche for spotting this!
+
+- Rewinding just after destroying a Buzzer in **Sonic 2** keeps its flame
+  until the explosion clears. Star Pointer’s spikes in **Sonic 3 & Knuckles**
+  can also finish flying or breaking apart after you rewind.
+
+- Rewind past your first Insta-Shield attack in **Sonic 3 & Knuckles**
+  and its animation now waits until you use it again.
+
+- In **Heroes** mode, rewinding past a Super transformation now restores
+  your partners’ usual colours too.
 
 ## Mods
 
-- The hills and water on **Putt Putt Paradise**'s title screen now move
-  smoothly. They used to jump along eight pixels at a time. Thanks to
-  Raiscan for spotting this!
+- The **Marketplace** can now offer player-made Java mods alongside ours.
+  We build each one from source and check the approved file before packaging it.
+  Look for **PLAYER MOD** on the cover and the author names in Discover.
+- The first is **Sonic Air Dash & Boost** by PappyGD. It gives Sonic a boost
+  and a mid-air dash in all four games, and needs 0.8.20261231 or later.
+
+- With some mods enabled, Sonic 1’s level timer started four frames late and
+  Green Hill’s waterfalls and flowers were out of step. They now match the
+  unmodded game.
+- With some mods enabled in Sonic 3 & Knuckles, Super Sonic now changes
+  colour at the right time and the stars behind him appear again when
+  he runs at speed.
 
 ## Setup
 
 ## Android
-
-- You can now enter title screen codes by touch, including Level Select in
-  **Sonic 1** and **Sonic 2**. Thanks to Jayden for reporting this!
 
 ## Multiplayer
 

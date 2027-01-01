@@ -1669,6 +1669,12 @@ class TestBossRushIsland extends BossRushClassicRoute {
                     assertEquals(GameServices.camera().getMaxX(), panX, "the pan precedes control release");
                     assertArenaFramed(id);
                 }
+                if (id.equals("AIZ2K") || id.equals("AIZ2")) {
+                    assertTrue(player().isHighPriority(), id + " runner draws in front of the waterfall");
+                    for (var partner : GameServices.sprites().getSidekicks()) {
+                        assertTrue(partner.isHighPriority(), id + " partner draws in front of the waterfall");
+                    }
+                }
                 if (id.equals("SOZ1")) assertTrue(player().isHighPriority(), "the runner draws over the pyramid door");
                 assertEquals(start, loop.hostedRuns.hudTimeFrames(), "entrance is off the clock");
                 save(id + "-trigger");

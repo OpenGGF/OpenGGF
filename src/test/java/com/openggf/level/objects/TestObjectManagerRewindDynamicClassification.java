@@ -6,6 +6,7 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.GenericRewindEligibility;
 import com.openggf.game.rewind.snapshot.ObjectManagerSnapshot;
+import com.openggf.game.sonic2.Sonic2GameModule;
 import com.openggf.game.sonic2.objects.CheckpointDongleInstance;
 import com.openggf.game.sonic2.objects.CheckpointObjectInstance;
 import com.openggf.game.sonic2.objects.CheckpointStarInstance;
@@ -20,7 +21,6 @@ import com.openggf.graphics.GraphicsManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -213,17 +213,32 @@ class TestObjectManagerRewindDynamicClassification {
     }
 
     @Test
-    void sonic2BuzzerFlameChildIsClassifiedAsRewindRestorable() throws Exception {
-        Sonic2ObjectRegistry registry = new Sonic2ObjectRegistry();
-        ObjectSpawn spawn = new ObjectSpawn(0x100, 0x180, 0x4B, 0, 0, false, 0);
-        BuzzerBadnikInstance parent = new BuzzerBadnikInstance(spawn);
-        Class<?> childClass = Class.forName(
-                "com.openggf.game.sonic2.objects.badniks.BuzzerBadnikInstance$BuzzerFlameChild");
-        Constructor<?> ctor = childClass.getDeclaredConstructor(ObjectSpawn.class, BuzzerBadnikInstance.class);
-        ctor.setAccessible(true);
-        ObjectInstance child = (ObjectInstance) ctor.newInstance(spawn, parent);
+    void buzzerFlameSurvivesReconstructionUntilTheExplosionFreesItsSlot() {
+        var services = new TestObjectServices().withCamera(GameServices.camera()).withGameModule(new Sonic2GameModule());
+        var manager = new ObjectManager(List.of(), new Sonic2ObjectRegistry(), 0, null, null,
+                null, services.camera(), services);
+        services.withDirectObjectManager(manager);
+        manager.reset(0);
+        var spawn = new ObjectSpawn(128, 96, Sonic2ObjectIds.BUZZER, 0, 0, false, 0);
+        var buzzer = manager.createDynamicObject(() -> new BuzzerBadnikInstance(spawn));
+        buzzer.update(1, null);
+        int slot = buzzer.getSlotIndex();
+        manager.removeDynamicObject(buzzer);
+        manager.addDynamicObjectAtSlot(new ExplosionObjectInstance(0x27, 128, 96, null), slot);
+        var rewind = manager.rewindSnapshottable();
+        var snapshot = rewind.capture();
+        assertEquals(2, snapshot.dynamicObjects().size());
 
-        assertTrue(ObjectManager.isRewindRestorableDynamicObject(child, registry));
+        manager.setRewindInPlaceRestoreEnabledForTest(false);
+        rewind.restore(snapshot);
+        var explosion = manager.getActiveObjects().stream()
+                .filter(ExplosionObjectInstance.class::isInstance).findFirst().orElseThrow();
+        var flame = manager.getActiveObjects().stream().filter(o -> o != explosion).findFirst().orElseThrow();
+        flame.update(2, null);
+        assertFalse(flame.isDestroyed());
+        manager.removeDynamicObject(explosion);
+        flame.update(3, null);
+        assertTrue(flame.isDestroyed());
     }
 
     @Test

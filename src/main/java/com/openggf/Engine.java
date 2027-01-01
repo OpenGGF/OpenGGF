@@ -737,7 +737,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		return -1;
 	}
 
-	static String buildWindowTitle() {
+	public static String buildWindowTitle() {
 		return "OpenGGF " + AppVersion.get();
 	}
 
@@ -3003,7 +3003,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void enterConfiguredStartupMode() {
 		if (ModSceneLauncher.openStartupScene(gameLoop, configService, window, graphicsManager,
-				(int) projectionWidth, (int) realHeight)) {
+				(int) realWidth, (int) realHeight)) {
 			return;
 		}
 		if (!configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED)
@@ -3228,7 +3228,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 	}
 
-	/** Opens a mod's master-title entry; the scene may launch runs and is resumed after each. */
+	/** The scene and its pointer mapping keep the game picture width across runs, even when the title is wider. */
 	void openTitleEntryScene(com.openggf.mods.code.OwnedTitleEntry entry, List<String> availableGames) {
 		selectModCard(entry.ownerModId());
 		if (masterTitleScreen != null) {
@@ -3236,7 +3236,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen = null;
 		}
 		ModSceneLauncher.openTitleEntryScene(gameLoop, window, graphicsManager,
-				(int) projectionWidth, (int) realHeight, entry,
+				(int) realWidth, (int) realHeight, entry,
 				new SceneRunLauncher(gameLoop, entry.scene()::guard, availableGames,
 						this::startSceneHostedRun, this::returnToHostScene, this::fingerprintForGame));
 	}
@@ -3773,6 +3773,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private Map<String, java.util.function.Supplier<String>> crashSessionFacts() {
 		var facts = new java.util.LinkedHashMap<String, java.util.function.Supplier<String>>();
+		facts.put("Graphics", DisplayDriverDiagnostics::card);
 		facts.put("Mode", () -> String.valueOf(getCurrentGameMode()));
 		facts.put("Game", () -> GameServices.module().getGameId().code());
 		facts.put("Zone index", () -> String.valueOf(levelManager.getCurrentZone()));
@@ -4040,7 +4041,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void observeScreenshotRequests() {
-		screenshotRequested |= inputHandler.isKeyPressed(GLFW_KEY_F12)
+		screenshotRequested |= com.openggf.debug.ScreenshotKey
+				.screenshotPressed(inputHandler, gameLoop != null && gameLoop.debugShortcutsEnabled())
 				&& com.openggf.game.TitleInputOwnership.allowsScreenshot(getCurrentGameMode(), masterTitleScreen);
 		if (isUserPauseScreenshotSuppressionKeyPressed(inputHandler)) {
 			userPauseIndicatorHiddenUntilNanos = userPauseIndicatorHiddenUntilAfterScreenshotKey(System.nanoTime());

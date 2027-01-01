@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.camera.Camera;
@@ -147,7 +148,7 @@ public final class Mhz1CutsceneKnucklesInstance extends AbstractObjectInstance
             playable.setDirection(Direction.RIGHT);
             playable.setRenderFlips(false, playable.getRenderVFlip());
             directedControlPlayers.add(playable);
-            playable.setControlLocked(true);
+            CutsceneControl.lockInput(playable);
             playable.clearLogicalInputState();
             playable.clearForcedInputMask();
         }
@@ -404,7 +405,7 @@ public final class Mhz1CutsceneKnucklesInstance extends AbstractObjectInstance
 
         private void lockSidekick(AbstractPlayableSprite sidekick) {
             directedControlPlayers.add(sidekick);
-            sidekick.setControlLocked(true);
+            CutsceneControl.lockInput(sidekick);
             sidekick.clearLogicalInputState();
             if (sidekick.getCpuController() != null) {
                 // loc_62DC4: st (Ctrl_2_locked).w / clr.w (Ctrl_2_logical).w

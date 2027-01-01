@@ -45,6 +45,7 @@ public final class HostedTraceTestBoot {
 
         var gameplay = HeadlessGameBoot.openResolvedSessionForBoot(
                 injected, root, ModuleResolutionService.LaunchPolicy.DETERMINISTIC, source);
+        com.openggf.game.session.GameplayRunRouting.beginOriginalRecordingReplay(gameplay.getWorldSession());
         GameplaySessionFactory.attachManagers(gameplay, injected);
         injected.graphics().initHeadless();
         var host = SessionManager.requireCurrentGameModule();

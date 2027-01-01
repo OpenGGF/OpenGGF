@@ -30,6 +30,16 @@ In Sonic 2, outside Competition, these Player 2 bindings control the configured
 sidekick/manual-input path. In Competition (2 PLAYER on the title) they control
 Tails.
 
+### Two players with one controller
+
+Set **Settings → Controls → Player 1 controller** to `none` and the controller
+becomes Player 2. Player 1 uses the keyboard, or the touch controls on Android.
+The controller then stops working most menus, so use the keyboard or touch there.
+
+With **Sonic 3 & Knuckles**' Tails as your partner, Player 2 can fly him: jump,
+then press jump again in the air. Player 1 jumps up to Tails to hold on. Tails
+goes back to following about 10 seconds after Player 2's last input.
+
 ## Continue screens
 
 After Game Over, a remaining continue opens the game's countdown screen. Press
@@ -279,16 +289,20 @@ These toggle visual debug information drawn over the game scene. They require
 | K | **Ring bounds** -- Ring collision areas |
 | F10 | **Plane switchers** -- Plane switcher trigger zones |
 | F11 | **Touch response** -- Object touch/collision areas |
-| F12 | **Art viewer** -- Loaded sprite art atlas |
+| Left Shift+F12 | **Art viewer** -- Loaded sprite art atlas |
 | Backtick | **Collision view** -- Level collision overlay |
 | = | **Tile priority** -- Priority visualization |
 | O | **Object debug** -- Object diagnostic overlay |
 
 `P` toggles the performance overlay even when debug tools are disabled. With
-debug tools enabled, left Ctrl+P copies performance statistics to the clipboard.
+debug tools enabled on desktop, press left Ctrl+P to copy a performance
+report to the clipboard. It starts with the graphics card OpenGGF is using and
+the driver version reported by OpenGL, followed by the OpenGGF version and your
+operating system, version and architecture. If OpenGGF can't identify the card,
+the report says `Graphics: unknown` and still includes the statistics.
 
-F12 also saves a screenshot as `screenshot_yyyyMMdd_HHmmss.png` in the working
-directory. PNG encoding and disk writing run in the background, with at most
+F12 on its own saves a screenshot as `screenshot_yyyyMMdd_HHmmss.png` in the
+working directory, with or without debug tools. PNG encoding and disk writing run in the background, with at most
 two screenshots in flight. If both slots are busy, the new request is skipped
 and logged. Successful writes and failures are logged; shutdown allows up to
 five seconds for accepted writes to finish.
@@ -347,9 +361,8 @@ These shortcuts require **Debug tools**. Tab enters or exits a Special Stage;
 the remaining keys apply during a stage. Unsupported tools are
 unavailable for the active game's stage provider and do not silently call a
 stage no-op or consume a stage rewind boundary. The global debug-overlay
-bindings remain active during the stage; F1/F3/F4/F12 can toggle their general
-overlays (and F12 can take a screenshot), so those states may be visible after
-leaving the stage.
+bindings remain active during the stage; F1/F3/F4 and left Shift+F12 can toggle
+their general overlays, so those states may be visible after leaving the stage.
 Sonic 2 exposes the sprite, plane, alignment, and lag diagnostics. Sonic 1
 exposes only direct movement through the normal debug-mode key. Sonic 3&K
 exposes stage/layout navigation; its sprite, plane, alignment, and lag tools
@@ -362,7 +375,7 @@ are unavailable.
 | Delete | Fail the current Special Stage |
 | X | Advance to the next S3K special-stage layout |
 | Z | Switch between S3 and S&K special-stage layout sets (S3K) |
-| F12 by default | Toggle the Special Stage sprite viewer (S2 only, `debug.keys.specialStageSpriteDebug`) |
+| Left Shift+F12 by default | Toggle the Special Stage sprite viewer (S2 only, `debug.keys.specialStageSpriteDebug`; Shift is needed only while the key is F12) |
 | F3 by default | Cycle Special Stage plane visibility debug modes (S2 only, `debug.keys.specialStagePlaneDebug`) |
 | F4 | Toggle the Special Stage alignment test (S2 only) |
 | F1 | Toggle the Special Stage lag-compensation display (S2 only) |
