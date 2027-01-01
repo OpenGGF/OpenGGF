@@ -75,18 +75,16 @@ public final class ObjLargeBreakWall extends QqzBreakable implements com.openggf
     }
 
     /** LargeBreakWallObject_0_Routine2 (objects/r5/large_break_wall.asm:31-50). */
-    private void wall(PlayableEntity player) {
-        if (!wasHit()) {
+    private void wall(PlayableEntity lead) {
+        PlayableEntity player = takeBreaker(lead);
+        if (player == null) {
             solidObject(Entry.SOLID);                         // loc_20EA6A: jmp SolidObject
             return;
         }
-        clearHit();
-        if (player != null) {
-            player.setXSpeed((short) (player.getXSpeed() >> 1));      // asr obj.x_speed(a1)
-            player.setGSpeed((short) (player.getGSpeed() >> 1));      // asr obj.ground_speed(a1)
-        }
+        player.setXSpeed((short) (player.getXSpeed() >> 1));      // asr obj.x_speed(a1)
+        player.setGSpeed((short) (player.getGSpeed() >> 1));      // asr obj.ground_speed(a1)
         solidThenGetOff(player);
-        breakApart(player);
+        breakApart(lead);
     }
 
     /** loc_20EA74 to loc_20EAD0 (objects/r5/large_break_wall.asm:53-92). */

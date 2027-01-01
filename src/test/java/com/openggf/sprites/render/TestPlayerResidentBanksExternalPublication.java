@@ -2,6 +2,7 @@ package com.openggf.sprites.render;
 
 import com.openggf.game.resources.DynamicArtDecisionOwner;
 import com.openggf.game.resources.DynamicArtLifecycleService;
+import com.openggf.game.resources.PlayerArtTransferPlan;
 import com.openggf.game.resources.PlcFrameLifecycleCoordinator;
 import com.openggf.game.resources.PlcLifecyclePhase;
 import com.openggf.game.resources.PlcLifecycleService;
@@ -47,6 +48,21 @@ class TestPlayerResidentBanksExternalPublication {
                         new SpriteDplcFrame(List.of())),
                 0, BASE, 1, 1, null, null);
     }
+
+    @Test
+    void firstDrawUsesTheStagedMappingBeforeItsTransferIsPublished() {
+        var plan = new com.openggf.game.sonic1.Sonic1GameModule()
+                .getGameService(PlayerArtTransferPlan.class);
+        var lifecycle = new DynamicArtLifecycleService(plan);
+        lifecycle.beginRun();
+        var renderer = new PlayerSpriteRenderer(art(), new GraphicsManager());
+        var owner = new DynamicArtDecisionOwner(lifecycle, "sonic", renderer);
+
+        owner.observe(1);
+        renderer.drawFrame(1, 0, 0, false, false);
+        assertEquals(5, PlayerResidentBanks.capture(renderer).tiles()[0].getPixel(0, 0));
+    }
+
     @Test void claimedBanksRejectOrdinaryInitializationRuntimeDecisionsAndImplicitDrawLoads() {
         var graphics = mock(GraphicsManager.class); when(graphics.isGlInitialized()).thenReturn(true);
         var art = art(); var renderer = new PlayerSpriteRenderer(art, graphics);
