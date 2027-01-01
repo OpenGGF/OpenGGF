@@ -34,10 +34,13 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.Objects;
 
-import static org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT;
-import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
-import static org.lwjgl.opengl.GL11.glClear;
-import static org.lwjgl.opengl.GL11.glFinish;
+import static com.openggf.platform.gl.GL.GL_COLOR_BUFFER_BIT;
+import static com.openggf.platform.gl.GL.GL_DEPTH_BUFFER_BIT;
+import static com.openggf.platform.gl.GL.GL_LINES;
+import static com.openggf.platform.gl.GL.glClear;
+import static com.openggf.platform.gl.GL.glClearColor;
+import static com.openggf.platform.gl.GL.glFinish;
+import static com.openggf.platform.gl.GL.glViewport;
 
 /**
  * A booted, steppable, renderable gameplay session for arbitrary captures.
@@ -321,7 +324,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
             declareNativeLevelStart();
         }
         loop = loopBoot.boot();
-        org.lwjgl.opengl.GL11.glViewport(0, 0, outputWidth, HEIGHT);
+        glViewport(0, 0, outputWidth, HEIGHT);
         GameServices.graphics().setViewport(0, 0, outputWidth, HEIGHT);
         if (GameServices.configuration().getBoolean(SonicConfiguration.LIVE_REWIND_VHS_EFFECT)) {
             rewindEffect.prewarm(width, HEIGHT, width, HEIGHT);
@@ -700,7 +703,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         requireBooted();
         GraphicsManager graphics = GameServices.graphics();
         LevelManager level = GameServices.level();
-        org.lwjgl.opengl.GL11.glViewport(0, 0, outputWidth, presentationHeight());
+        glViewport(0, 0, outputWidth, presentationHeight());
         graphics.setViewport(0, 0, outputWidth, presentationHeight());
         graphics.runPendingRenderThreadTasks();
         if (loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE_RESULTS) {
@@ -826,7 +829,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
         if (provider != null) {
             provider.setClearColor();
         } else {
-            org.lwjgl.opengl.GL11.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         }
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         Camera camera = GameServices.camera();
@@ -872,7 +875,7 @@ public final class GameplayCaptureSession implements AutoCloseable {
             // Engine registers the screen's appended commands after the pattern batch.
             if (!commands.isEmpty()) {
                 graphics.registerCommand(new com.openggf.graphics.GLCommandGroup(
-                        org.lwjgl.opengl.GL11.GL_LINES, commands));
+                        GL_LINES, commands));
             }
             graphics.flushScreenSpace();
         }
