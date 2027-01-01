@@ -1799,9 +1799,17 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			com.openggf.game.workshop.WorkshopSolo solo) {
 		boolean previousLaunch = gameplayLaunchInProgress;
 		gameplayLaunchInProgress = true;
+		var previousWorld = SessionManager.getCurrentWorldSession();
 		try {
 			restoreGameplayProjectionWidth();
 			initializeGameBody(levelMod, local, solo);
+		} catch (RuntimeException | Error failure) {
+			var opened = SessionManager.getCurrentWorldSession();
+			if (opened != previousWorld && com.openggf.game.coop.CoopRoster.from(opened) != null) {
+				try { SessionManager.clear(); }
+				catch (RuntimeException | Error cleanup) { failure.addSuppressed(cleanup); }
+			}
+			throw failure;
 		} finally {
 			gameplayLaunchInProgress = previousLaunch;
 		}

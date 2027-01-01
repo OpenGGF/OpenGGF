@@ -55,7 +55,7 @@ class TestCoopSession {
         var copy = json.readValue(json.writeValueAsBytes(stock), CoopSession.class);
         assertEquals(stock, copy);
         var expected = play(stock);
-        assertEquals(expected, play(copy));
+        assertEquals(expected, play(copy, null, 1237));
         assertEquals(expected, play(session("{\"appearance\":\"not parsed by the campaign\"}")));
     }
 
@@ -93,18 +93,25 @@ class TestCoopSession {
                 CoopLaunch.CameraRule.P1, false, CoopSession.WorldSettings.STOCK);
     }
 
-    private record Pass(CoopRoster.Controls controls, int x, int y, int partnerX, int partnerY, int camera, int rings) {}
+    private record Pass(CoopRoster.Controls controls, int x, int y, int partnerX, int partnerY, int camera, int rings, long clock, long rng, boolean fading) {}
 
     private List<Pass> play(CoopSession description) throws Exception {
         return play(description, null);
     }
 
     private List<Pass> play(CoopSession description, SonicConfigurationService preferences) throws Exception {
+        return play(description, preferences, 0);
+    }
+
+    private List<Pass> play(CoopSession description, SonicConfigurationService preferences, int menuPasses) throws Exception {
         var team = description.team();
         var settings = new GameplayCaptureSession.Settings(320, team.main().persisted(),
                 team.sidekicks().getFirst().persisted(), "off", null, null, null);
         var passes = new ArrayList<Pass>();
         try (var game = new GameplayCaptureSession(settings)) {
+            var clock = com.openggf.game.session.EngineTiming.vIntRunCounter();
+            for (int i = 0; i < menuPasses; i++) clock.serviceRepresentedVBlank();
+            long previous = clock.value();
             var active = GameServices.configuration();
             if (preferences != null) {
                 for (var key : List.of(DISPLAY_ASPECT, WIDESCREEN_DRAW_MODE, WIDESCREEN_DEADZONE_MODE,
@@ -125,9 +132,12 @@ class TestCoopSession {
                         new CoopInputFrame(8, i > 60 ? 24 : 8, 0, 0), game.loop()::step);
                 var p = roster.members().get(1);
                 passes.add(new Pass(roster.controls(), game.player().getCentreX(), game.player().getCentreY(),
-                        p.getCentreX(), p.getCentreY(), GameServices.camera().getX(), p.getRingCount()));
+                        p.getCentreX(), p.getCentreY(), GameServices.camera().getX(), p.getRingCount(),
+                        clock.value(), GameServices.rng().getSeed(), GameServices.fade().isActive()));
             }
             assertNotEquals(passes.getFirst().x(), passes.getLast().x());
+            com.openggf.game.session.SessionManager.clear();
+            assertEquals(previous, clock.value());
         }
         return passes;
     }

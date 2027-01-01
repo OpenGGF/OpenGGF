@@ -4,6 +4,8 @@ import com.openggf.control.PlayerInputState;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameplayLaunchTeam;
 import com.openggf.game.LevelState;
+import com.openggf.game.GameModule;
+import com.openggf.game.timing.VIntRunCounter;
 import com.openggf.level.LevelManager;
 import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
@@ -145,7 +147,25 @@ public final class CoopRoster {
         }
     }
 
+    // The process clock belongs to the menu and ordinary games. Borrow it once
+    // per world, after retiring the old clock and before installing a new one.
+    private VIntRunCounter campaignClock;
+    private long previousCount;
+
+    public void startCampaign(GameModule module, VIntRunCounter clock) {
+        if (campaignClock != null) return;
+        if (clock.isObjectClockBound()) throw new IllegalStateException("Outgoing object clock is still bound");
+        module.resetModuleScopedState();
+        previousCount = clock.value();
+        campaignClock = clock;
+        clock.seed(0);
+    }
+
     void unbind() {
+        if (campaignClock != null) {
+            campaignClock.seed(previousCount);
+            campaignClock = null;
+        }
         members = partners = List.of();
     }
 

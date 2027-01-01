@@ -545,6 +545,9 @@ class TestEngineConfiguredHeadlessStartup {
         config.setConfigValue(SonicConfiguration.CROSS_GAME_FEATURES_ENABLED, false);
         var services = context();
         services.graphics().initHeadless();
+        var clock = com.openggf.game.session.EngineTiming.vIntRunCounter(services);
+        clock.seed(1237);
+        long expectedAfterClose = clock.value();
         var engine = new Engine(services) {
             @Override public void initializeGame() {
                 if (lobby == null) super.initializeGame();
@@ -568,6 +571,12 @@ class TestEngineConfiguredHeadlessStartup {
                 var loop = engine.getGameLoop();
                 awaitCdStage(loop, CdStagePayload.R11A);
                 for (int pass = 0; pass < 60; pass++) loop.step();
+                // CD LevelStart clears its stage clock. Solo must keep that live
+                // count on close, while co-op must restore the borrowed one.
+                if (!party) {
+                    expectedAfterClose = clock.value();
+                    org.junit.jupiter.api.Assertions.assertNotEquals(1237L, expectedAfterClose);
+                }
                 var ram = GameServices.module().getGameService(CdSceneCoordinator.class).flow().backupRam();
                 // Exercise the device directly even if campaign writes have already been disabled.
                 ram.writeVariables(new CdSaveVariables(0x0100, 1, 0, 0, 0, 1, 1));
@@ -579,6 +588,7 @@ class TestEngineConfiguredHeadlessStartup {
             new SaveManager(root).flushPendingWrites();
         }
         if (party) assertSlotUnchanged(root, original);
+        assertEquals(expectedAfterClose, clock.value(), "Only co-op returns the menu clock");
     }
 
     private static void assertSlotUnchanged(Path root, byte[] original) throws Exception {
