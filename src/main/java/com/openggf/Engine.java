@@ -3145,6 +3145,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** The bundled mod whose Extras entry the setup guide's Race online opens (Time Attack rooms). */
 	private static final String MULTIPLAYER_MOD_ID = "time-attack";
+	private final com.openggf.game.coop.CoopStartPicker.Memory coopStarts = new com.openggf.game.coop.CoopStartPicker.Memory();
 	/** One per run, so the setup guide opens on its own at most once however often the hub is rebuilt. */
 	private com.openggf.game.SetupGuideSession setupGuideSession;
 
@@ -3173,6 +3174,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				});
 		screen.setModCoverProvider(com.openggf.mods.ui.ShelfCover::card);
 		screen.setPlaybackSelectionMemory(playbackSelection);
+		screen.setCoopStarts(coopStarts);
 		if (PlatformRuntime.capabilities().editors()) screen.setEditorProjectsOpenHandler(editorProjects::openHub);
 		suspension.installCard(screen, suspensionEffects);
 		if (takesFilesAtTitle()) TitleContentImportAccess.bind(screen, this::openContentImport);

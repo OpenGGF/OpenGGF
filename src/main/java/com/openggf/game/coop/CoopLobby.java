@@ -74,6 +74,14 @@ public final class CoopLobby {
         refusal = java.util.Objects.requireNonNull(reason);
     }
 
+    private CoopStartPicker picker;
+    private CoopStartPicker.Memory memory = new CoopStartPicker.Memory();
+
+    public void rememberStarts(CoopStartPicker.Memory choices) {
+        memory = choices;
+        startIndex = memory.index(game, starts);
+    }
+
     void changeStart(int direction) {
         int next = Math.floorMod(startIndex + direction, starts.size());
         if (next != startIndex) refusal = null;
@@ -126,6 +134,16 @@ public final class CoopLobby {
         if (closed) return;
         var buttons = input.sample(handler);
         for (int i = owners.size() - 1; i >= 0; i--) if (!buttons.containsKey(owners.get(i))) remove(i);
+        if (picker != null) {
+            int edge = buttons.get(owners.getFirst());
+            if ((edge & BACK) != 0) picker = null;
+            else if ((edge & (ACCEPT | START)) != 0) {
+                changeStart(starts.indexOf(picker.current()) - startIndex);
+                memory.remember(picker.current());
+                picker = null;
+            } else picker.move(edge);
+            return;
+        }
         boolean launchable = canStart();
         for (var entry : buttons.entrySet()) {
             int device = entry.getKey(), edge = entry.getValue();
@@ -145,6 +163,10 @@ public final class CoopLobby {
                 continue;
             }
             if (seat == 0 && (edge & (UP | DOWN)) != 0) followFirst = !followFirst;
+            if (seat == 0 && ready[0] && (edge & (LEFT | RIGHT)) != 0) {
+                picker = new CoopStartPicker(starts, starts.get(startIndex));
+                return;
+            }
             if ((edge & (LEFT | RIGHT)) != 0 && characters.size() > 1) {
                 selection[seat] = Math.floorMod(selection[seat] + ((edge & LEFT) != 0 ? -1 : 1), characters.size());
                 ready[seat] = false;
@@ -169,6 +191,7 @@ public final class CoopLobby {
     }
 
     private void remove(int slot) {
+        if (slot == 0) picker = null;
         owners.remove(slot);
         for (int i = slot; i < owners.size(); i++) {
             selection[i] = selection[i + 1];
@@ -183,6 +206,10 @@ public final class CoopLobby {
     }
 
     public void draw(PixelFont font, int width, int frame) {
+        if (picker != null) {
+            picker.draw(font, width, frame, title, input);
+            return;
+        }
         background(font, width);
         header(font, width, UiMessages.text("coop.title"), title);
         int w = Math.min(width - 16, 480), x = (width - w) / 2;
@@ -237,14 +264,27 @@ public final class CoopLobby {
         icon(font, Icon.UP, cx - 14, 143, CYAN);
         compact(font, camera, cx, 143, CYAN);
         icon(font, Icon.DOWN, x + w - 10, 143, CYAN);
-        compact(font, (followFirst ? UiMessages.text("coop.stay") : UiMessages.text("coop.lead")), x + 2, 154, MUTED);
+        if (ready[0] || startIndex != 0) {
+            String prompt = "P1  " + UiMessages.text("coop.start");
+            compact(font, prompt, x + 2, 155, TEXT);
+            var choice = starts.get(startIndex);
+            int space = w - compactWidth(prompt) - 40;
+            String value = com.openggf.game.MenuStyle.marquee(choice.label(), space,
+                    com.openggf.game.MenuStyle.COMPACT, frame / 6);
+            int begin = x + w - compactWidth(value) - 16;
+            if (ready[0]) {
+                icon(font, Icon.LEFT, begin - 14, 155, GOLD);
+                icon(font, Icon.RIGHT, x + w - 10, 155, GOLD);
+            }
+            compact(font, value, begin, 155, choice.contentDigest() == null ? GOLD : GREEN);
+        } else compact(font, (followFirst ? UiMessages.text("coop.stay") : UiMessages.text("coop.lead")), x + 2, 154, MUTED);
         String play = canStart() ? "P1   " + UiMessages.text("coop.press") + " " + input.start(owners.getFirst()) + " " + UiMessages.text("coop.play")
                 : waiting > 0 ? waiting + " " + UiMessages.text("coop.choosing") : UiMessages.text("coop.wait");
         button(font, x, 167, w, 20, play, canStart(), canStart(), frame);
         String note = refusal == null ? UiMessages.text("coop.note") : refusal;
-        centred(font, note, width / 2, 193, w, refusal == null ? MUTED : AMBER);
+        centred(font, com.openggf.game.MenuStyle.marquee(note, w, com.openggf.game.MenuStyle.COMPACT, frame / 6), width / 2, 193, w, refusal == null ? MUTED : AMBER);
         var hints = new ArrayList<com.openggf.game.MenuChrome.Hint>();
-        hints.add(leftRight(UiMessages.text("coop.character")));
+        hints.add(leftRight(ready[0] ? "P1 " + UiMessages.text("coop.pick.level") : UiMessages.text("coop.character")));
         if (width >= 390 || input.confirm().length() < 6) hints.add(hint(ARROWS_UD, "P1 " + UiMessages.text("coop.camera")));
         hints.add(hint(input.confirm(), UiMessages.text("coop.confirm")));
         hints.add(hint(input.back(), UiMessages.text("coop.back")));

@@ -763,7 +763,11 @@ changes.
 To play together, choose **Co-op** on the game's card. Each player joins with
 a controller or one of the two keyboard layouts. Use left and right to choose
 a stock character or a compatible saved design, then confirm. Player 1 can
-change the camera with up and down and press Start when everyone is ready.
+change the camera with up and down. Once ready, player 1 can press left or
+right to open the level list. Use up and down for the zone, left and right
+for the act and confirm to return to the lobby. Back cancels. Everyone sees
+the chosen start before player 1 presses Start. Each game remembers the last
+confirmed choice until you quit OpenGGF.
 Two to four players can join. Choosing the same move set or design more than
 once is fine.
 

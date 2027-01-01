@@ -7334,6 +7334,38 @@
   "@coop.wait": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
   },
+  "coop.pick.title": "P1   Starting level",
+  "@coop.pick.title": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.mine": "My levels",
+  "@coop.pick.mine": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.level": "Level",
+  "@coop.pick.level": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.act": "Act",
+  "@coop.pick.act": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.zone": "Zone",
+  "@coop.pick.zone": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.choose": "Choose",
+  "@coop.pick.choose": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.help": "Pick a zone, then move left or right to change act.",
+  "@coop.pick.help": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.local": "Play one saved level and return here after the goal.",
+  "@coop.pick.local": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
   "coop.camera": "Camera",
   "@coop.camera": {
     "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."

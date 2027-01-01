@@ -251,6 +251,9 @@ public class MasterTitleScreen {
     private TexturedQuadRenderer renderer;
     private PixelFont font;
     private PlaybackBrowser playbackBrowser;
+    private com.openggf.game.coop.CoopStartPicker.Memory coopStarts = new com.openggf.game.coop.CoopStartPicker.Memory();
+    public void setCoopStarts(com.openggf.game.coop.CoopStartPicker.Memory memory) { coopStarts = memory; }
+
     private PlaybackBrowser.SelectionMemory playbackSelection = new PlaybackBrowser.SelectionMemory();
     private java.util.concurrent.Callable<PlaybackLibrary> playbackLibrarySource;
     private UserRecordingMenu.PlaybackStarter userRecordingPlaybackStarter =
@@ -1776,6 +1779,7 @@ public class MasterTitleScreen {
         coopLobby = workshopAvailable()
                 ? WorkshopCast.open(game, localizedMenuLabel(stock), new CharacterLibrary(PlatformRuntime.storage()))
                 : new com.openggf.game.coop.CoopLobby(stock.gameId(), localizedMenuLabel(stock));
+        coopLobby.rememberStarts(coopStarts);
         if (romCatalogue != null) coopLobby.loadPortraits(preview.sprites(), configService, romCatalogue);
     }
 
