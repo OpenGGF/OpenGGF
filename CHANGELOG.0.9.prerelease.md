@@ -10,7 +10,8 @@ and are part of this branch too. Add entries under the matching area heading; se
 - A developer preview of **Extras > Character Workshop** lets you recolour
   Sonic or Tails in Sonic 2, save a private design and share an `.ogfoc` file.
   Choose a different look per player in solo or shared-screen play. Adjust
-  all fur shades together or edit individual colours. The life counter shows the
+  all fur shades together or edit individual colours. Mix helmets, shoes, a
+  jacket and a scarf in the live preview. The life counter shows the
   first player’s colours and short names that fit.
 - An opt-in shared-screen co-op prototype lets two to four people control
   their own characters in story play. Each player keeps their own rings.

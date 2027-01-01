@@ -26,10 +26,10 @@ import static com.openggf.game.MenuChrome.*;
 /** The hub owns one visit. The world receives only the frozen choices confirmed by Play. */
 final class MenuCharacterWorkshop {
     private enum Field {
-        PLAYERS(8, 33, 97), SEAT(109, 33, 91), LIBRARY(204, 33, 108),
+        PLAYERS(8, 33, 78), SEAT(90, 33, 74), LIBRARY(222, 33, 90),
         NAME(10, 59, 104), MOVES(10, 148, 104),
         SWATCH(119, 78, 193), RED(119, 101, 193), GREEN(119, 125, 193), BLUE(119, 149, 193),
-        RESET(244, 56, 68), SAVE(8, 177, 97), PLAY(109, 177, 91), BACK(204, 177, 108);
+        RESET(244, 56, 68), SAVE(8, 177, 97), PLAY(109, 177, 91), BACK(204, 177, 108), OUTFIT(168, 33, 50);
 
         final int x, y, width;
         Field(int x, int y, int width) { this.x = x; this.y = y; this.width = width; }
@@ -54,6 +54,7 @@ final class MenuCharacterWorkshop {
     private int players = 1;
     private int seat;
     private int ink;
+    private boolean outfit;
     private int ticks;
     private Field focus = Field.SWATCH;
     private InputHandler input;
@@ -104,12 +105,14 @@ final class MenuCharacterWorkshop {
         int direction = MenuInput.up(input) ? -1 : MenuInput.down(input) ? 1 : 0;
         if (pointer != null && pointer.wheel() != 0) direction = -Integer.signum(pointer.wheel());
         if (direction != 0) {
-            select(Field.values()[Math.floorMod(focus.ordinal() + direction, Field.values().length)]);
+            var next = Field.values()[Math.floorMod(focus.ordinal() + direction, Field.values().length)];
+            select(outfit && next == Field.RESET ? (direction > 0 ? Field.SAVE : Field.BLUE) : next);
             return;
         }
         if (pointer != null && (pointer.click() || pointer.moved())) {
             int left = (width - 320) / 2;
             for (var field : Field.values()) {
+                if (outfit && field == Field.RESET) continue;
                 if (!pointer.over(left + field.x, field.y, field.width, HEIGHT)) continue;
                 select(field);
                 if (pointer.click()) click(field, pointer.x() - left - field.x);
@@ -129,7 +132,8 @@ final class MenuCharacterWorkshop {
     }
 
     private void click(Field field, int x) throws IOException {
-        if (field == Field.SWATCH) {
+        if (outfit && (field == Field.SWATCH || field.channel())) adjust(x < field.width / 2 ? -1 : 1);
+        else if (field == Field.SWATCH) {
             ink = Math.clamp((x - 8) / 11, 0, 15);
         } else if (field.channel()) {
             setChannel(Math.clamp((x - 52) / 15, 0, 7));
@@ -139,6 +143,11 @@ final class MenuCharacterWorkshop {
 
     private void adjust(int delta) {
         status = null;
+        if (outfit && (focus == Field.SWATCH || focus.channel())) {
+            edit(WorkshopOutfit.values()[focus.ordinal() - Field.SWATCH.ordinal()].cycle(design(), delta));
+            MenuFeedback.emit(MenuFeedback.Cue.NAVIGATE);
+            return;
+        }
         switch (focus) {
             case PLAYERS -> {
                 players = 1 + Math.floorMod(players - 1 + delta, slots.length);
@@ -177,6 +186,10 @@ final class MenuCharacterWorkshop {
             case NAME -> askName(design(), name -> edit(design().renamed(name)));
             case RESET -> edit(WorkshopColours.paint(design(), ink, CharacterRecipe.BASE));
             case LIBRARY -> openLibrary();
+            case OUTFIT -> {
+                outfit = !outfit;
+                focus = Field.SWATCH;
+            }
             case SAVE -> {
                 var previous = slots[seat].entry();
                 var saved = previous == null ? library.save(design()) : library.save(previous, design());
@@ -368,6 +381,7 @@ final class MenuCharacterWorkshop {
         drawButton(font, left, Field.PLAYERS, players == 1 ? UiMessages.text("workshop.one_player")
                 : UiMessages.text("workshop.players", Map.of("count", players)));
         drawButton(font, left, Field.SEAT, UiMessages.text("workshop.seat", Map.of("number", seat + 1)));
+        drawButton(font, left, Field.OUTFIT, outfit ? UiMessages.text("workshop.colours") : UiMessages.text("workshop.outfit"));
         drawButton(font, left, Field.LIBRARY, UiMessages.text("workshop.library"));
         preview.show(design());
         panel(font, left + 8, 57, 108, 115);
@@ -379,6 +393,18 @@ final class MenuCharacterWorkshop {
         String like = MenuStyle.pageText(UiMessages.text("workshop.moves"), 96, MenuStyle.COMPACT, ticks);
         compact(font, like, left + 62 - compactWidth(like) / 2, 136, CYAN);
         drawButton(font, left, Field.MOVES, moves(design()));
+        if (outfit) {
+            compact(font, UiMessages.text("workshop.outfit"), left + 125, 62, CYAN);
+            for (var row : WorkshopOutfit.values()) {
+                drawButton(font, left, Field.values()[Field.SWATCH.ordinal() + row.ordinal()], row.label(design()));
+            }
+        } else drawColours(font, left);
+        drawButton(font, left, Field.SAVE, UiMessages.text("workshop.save"));
+        drawButton(font, left, Field.PLAY, UiMessages.text("workshop.play"));
+        drawButton(font, left, Field.BACK, UiMessages.text("menu.details.back"));
+    }
+
+    private void drawColours(PixelFont font, int left) {
         String colour = WorkshopColours.label(design().moves(), ink);
         compact(font, MenuStyle.pageText(colour, 111, MenuStyle.COMPACT, ticks), left + 125, 62, TEXT);
         drawButton(font, left, Field.RESET, UiMessages.text("workshop.reset"));
@@ -386,9 +412,6 @@ final class MenuCharacterWorkshop {
         drawChannel(font, left, Field.RED, UiMessages.text("workshop.red"));
         drawChannel(font, left, Field.GREEN, UiMessages.text("workshop.green"));
         drawChannel(font, left, Field.BLUE, UiMessages.text("workshop.blue"));
-        drawButton(font, left, Field.SAVE, UiMessages.text("workshop.save"));
-        drawButton(font, left, Field.PLAY, UiMessages.text("workshop.play"));
-        drawButton(font, left, Field.BACK, UiMessages.text("menu.details.back"));
     }
 
     private void drawButton(PixelFont font, int left, Field field, String label) {

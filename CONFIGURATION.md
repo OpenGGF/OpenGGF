@@ -749,18 +749,26 @@ chosen.
 
 Start the JVM with `-Dopenggf.characterWorkshop=true` to show **Extras >
 Character Workshop** when Sonic 2 is available. The preview is off by default
-and hidden in test mode. Choose one to four players and select a seat. Set
+and hidden in test mode. Choose one to four players, then select a player. Set
 **Moves like** to Sonic or Tails, choose a colour and adjust its three channels.
 The striped swatch changes all fur shades together. The next fifteen swatches
 edit individual colours. Select the name to edit it. **Reset** restores the
 selected swatch or the whole fur group when the striped swatch is active. **Save**
-writes this seat's design on the current device. **Play** starts Sonic 2 with
-the selected team for this game only. A single seat starts solo play.
+writes this player's design on the current device. **Play** starts Sonic 2 with
+the selected team for this game only. One player starts solo play.
+
+Select **Parts** to try Comet shoes, a Lynx or Rook helmet, a jacket and
+a scarf. Use left and right on a row to change one piece or return it to
+**Original**. The walking and running previews show each change. Select
+**Colours** to return to the swatches. Outfits use the same moves, hitboxes
+and timing as the original character. Rolled-up poses keep the usual ball.
+The life counter uses the lead player's colours and shows their name when
+the game font can fit it.
 
 **My characters** can rename, copy, delete, import and export designs. The library
 lives in the host's private machine state under `characters/`. Import makes a new
 copy. Export writes a fresh `.ogfoc` file to the chosen folder. Files contain
-choices and colour edits. Parts packs and other attachments are kept as
+choices and colour edits. External packs and unsupported attachments are kept as
 unavailable references. The preview makes no downloads and rejects badges.
 
 ---

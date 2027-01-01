@@ -69,9 +69,9 @@ public final class WorkshopVisits {
 
     public WorkshopLaunch duo() {
         visit();
-        tap(93, 40); // two players
+        tap(72, 40); // two players
         pick(3);     // Sky
-        tap(181, 40);
+        tap(148, 40);
         pick(2);     // Rose
         return play();
     }
@@ -86,6 +86,23 @@ public final class WorkshopVisits {
     public WorkshopLaunch editAndSave(Path pictures, int... inks) throws Exception {
         visit();
         pick(3);
+        recordChanges(pictures, inks);
+        return play();
+    }
+
+    public WorkshopLaunch dressDuo(Path pictures) throws Exception {
+        visit();
+        tap(72, 40);
+        pick(3);
+        recordChanges(pictures, null);
+        tap(190, 43); // Colours
+        tap(148, 40);
+        pick(2);
+        recordChanges(null, null);
+        return play();
+    }
+
+    private void recordChanges(Path pictures, int[] inks) throws Exception {
         if (pictures == null) change(null, null, inks);
         else {
             Files.createDirectories(pictures);
@@ -104,12 +121,18 @@ public final class WorkshopVisits {
                 } finally { font.cleanup(); renderer.cleanup(); }
             }
         }
-        return play();
     }
 
     private void change(MenuPixelFont font, Path pictures, int[] inks) throws IOException {
         int frame = record(font, pictures, 0, 24);
-        for (int i = 0; i < inks.length; i++) {
+        if (inks == null) {
+            tap(190, 43);
+            for (int row = 0; row < 4; row++) {
+                tap(285, 87 + row * 24);
+                if (row == 1 && screen.design().name().equals("Rose")) tap(285, 111);
+                frame = record(font, pictures, frame, 20);
+            }
+        } else for (int i = 0; i < inks.length; i++) {
             tap(154 + i * 11, 86);
             for (int channel = 0; channel < 3; channel++) {
                 int value = (inks[i] >> (6 - channel * 3)) & 7;

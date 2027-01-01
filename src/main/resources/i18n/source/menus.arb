@@ -7168,11 +7168,11 @@
   "@workshop.unreadable": {
     "description": "Character Workshop. Library omitted a damaged file."
   },
-  "workshop.packs": "Packs unavailable. Using colours only.",
+  "workshop.packs": "Missing packs. Using available parts.",
   "@workshop.packs": {
     "description": "Character Workshop. A file lists external parts packs. No downloads are offered."
   },
-  "workshop.parts": "Extra parts unavailable. Using colours only.",
+  "workshop.parts": "Some parts are unavailable. Using defaults.",
   "@workshop.parts": {
     "description": "Character Workshop. The file includes additional visual parts or ink mappings."
   },
@@ -7259,5 +7259,53 @@
   "workshop.fur_trim": "Fur & trim",
   "@workshop.fur_trim": {
     "description": "Character Workshop. Short label for fur trim."
+  },
+  "workshop.outfit": "Parts",
+  "@workshop.outfit": {
+    "description": "Character Workshop. Short label for outfit."
+  },
+  "workshop.colours": "Colours",
+  "@workshop.colours": {
+    "description": "Character Workshop. Short label for colours."
+  },
+  "workshop.original": "Original",
+  "@workshop.original": {
+    "description": "Character Workshop. Short label for original."
+  },
+  "workshop.head": "Head",
+  "@workshop.head": {
+    "description": "Character Workshop. Short label for head."
+  },
+  "workshop.body": "Body",
+  "@workshop.body": {
+    "description": "Character Workshop. Short label for body."
+  },
+  "workshop.neck": "Neck",
+  "@workshop.neck": {
+    "description": "Character Workshop. Short label for neck."
+  },
+  "workshop.footwear": "Shoes",
+  "@workshop.footwear": {
+    "description": "Character Workshop. Short label for footwear."
+  },
+  "workshop.comet": "Comet",
+  "@workshop.comet": {
+    "description": "Character Workshop. Short label for comet."
+  },
+  "workshop.lynx": "Lynx",
+  "@workshop.lynx": {
+    "description": "Character Workshop. Short label for lynx."
+  },
+  "workshop.rook": "Rook",
+  "@workshop.rook": {
+    "description": "Character Workshop. Short label for rook."
+  },
+  "workshop.scarf": "Scarf",
+  "@workshop.scarf": {
+    "description": "Character Workshop. Short label for scarf."
+  },
+  "workshop.jacket": "Jacket",
+  "@workshop.jacket": {
+    "description": "Character Workshop. Short label for jacket."
   }
 }

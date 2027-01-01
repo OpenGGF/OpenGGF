@@ -46948,7 +46948,7 @@
   "workshop.packs": "",
   "@workshop.packs": {
     "x-openggf": {
-      "sourceHash": "052d61b625acc32d00bae0a630f30e0f2a561f48af1374ba6969963a6c6fd953",
+      "sourceHash": "b8ff2b0910bf7288b8865022097d69a29d87c367e446c72ffa5759c07c832ac7",
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
@@ -46956,7 +46956,7 @@
   "workshop.parts": "",
   "@workshop.parts": {
     "x-openggf": {
-      "sourceHash": "ddddf716ff78977026ef87e2bf1e8b27f738252260a1704f31a47899405a2264",
+      "sourceHash": "c859a6927218deefe37266b12623c3450238820fe6d032ab563cd3b2b6927557",
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
@@ -47245,6 +47245,102 @@
   "@workshop.fur_trim": {
     "x-openggf": {
       "sourceHash": "a70b7effd81ebe38abe80aaaa40c098fad013c7a8e205ae7b641296e376f51cc",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.outfit": "",
+  "@workshop.outfit": {
+    "x-openggf": {
+      "sourceHash": "5c1578638dff04537b9fa36f714decd8528b5ddd243ab1338bb1cb4cda7e2b87",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.colours": "",
+  "@workshop.colours": {
+    "x-openggf": {
+      "sourceHash": "0b56aa4582de72ab02fec6ffdfb6c6b7fc616768193bf4f4ea9db2504b5c8083",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.original": "",
+  "@workshop.original": {
+    "x-openggf": {
+      "sourceHash": "9ad23b2aa2779df780451f5f3856b1c6c33ee0b4bf2070b5b1388a9a7d4be263",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.head": "",
+  "@workshop.head": {
+    "x-openggf": {
+      "sourceHash": "fd0cdbb20dcdbb5a4a72481d7aae8f4d17fc216ffb0782b94159f7d0a4066a00",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.body": "",
+  "@workshop.body": {
+    "x-openggf": {
+      "sourceHash": "a03e357b101c5dbf50980ef58151ef6eb839dad002aa6358b33e6a75a4864a6c",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.neck": "",
+  "@workshop.neck": {
+    "x-openggf": {
+      "sourceHash": "9cd0a4f6c2d6702fe3832060284b3eabbd1b98b42df464e8969e881051471d3a",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.footwear": "",
+  "@workshop.footwear": {
+    "x-openggf": {
+      "sourceHash": "a19c2e52b6d99e7b181de9bffbc948e4963d12df978c5f78538bbd4f1f04031f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.comet": "",
+  "@workshop.comet": {
+    "x-openggf": {
+      "sourceHash": "cd6972c4afb2e85c963fe021aafd4ff876b7b9f7bcda4ee5bc1821c58d1c875a",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.lynx": "",
+  "@workshop.lynx": {
+    "x-openggf": {
+      "sourceHash": "2d8978a8338657194d17cb5a95a0aca43238c6d012ed5293f81420c9fca802a1",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.rook": "",
+  "@workshop.rook": {
+    "x-openggf": {
+      "sourceHash": "4680ec3aaed8c80aa8a0949a8dccc90ba834968488f729e9f3ad06c8ac5e9ce9",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.scarf": "",
+  "@workshop.scarf": {
+    "x-openggf": {
+      "sourceHash": "f792f300cc325b5750e81ae1b05399de0a9a66679aed7bac5cf91c28450a4073",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "workshop.jacket": "",
+  "@workshop.jacket": {
+    "x-openggf": {
+      "sourceHash": "452c787ebff0701a3d26dfd514cd87cac46cc2b490ec701ef287056c821d3645",
       "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
