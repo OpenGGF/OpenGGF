@@ -10,7 +10,6 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import static com.openggf.platform.gl.GL.*;
 import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
@@ -124,11 +123,43 @@ class TestLevelOverlayCanvas {
                     flush(graphics);
                     assertEquals(expected, pixels());
                 }
-                var data = ArgumentCaptor.forClass(FloatBuffer.class);
-                verify(calls, times(3)).glBufferData(eq(GL_ARRAY_BUFFER), data.capture(), eq(GL_DYNAMIC_DRAW));
-                assertSame(data.getAllValues().getFirst(), data.getAllValues().getLast());
-                verify(calls, times(3)).glDrawArrays(GL_TRIANGLES, 0, rectangles * 6);
+                // Only the initial picture uploads. Replaying the same geometry
+                // still draws it, with the live projection and painter order.
+                verify(calls).glBufferSubData(eq(GL_ARRAY_BUFFER), anyLong(), any(FloatBuffer.class));
+                verify(calls, never()).glBufferData(eq(GL_ARRAY_BUFFER), any(FloatBuffer.class), anyInt());
+                verify(calls, times(3)).glDrawArrays(eq(GL_TRIANGLES), anyInt(), eq(rectangles * 6));
                 verify(calls, times(3)).glDrawArrays(anyInt(), anyInt(), anyInt());
+
+                clearInvocations(calls);
+                glClear(GL_COLOR_BUFFER_BIT);
+                canvas.fill(0, 0, 18, 11, 0xFF122436);
+                canvas.fill(3, 2, 93, 30, 0xFF00FF00);
+                CompactFont.draw(canvas, "Score 012345", 5, 4, 1, 0xCCDE3421);
+                flush(graphics);
+                verify(calls).glBufferSubData(eq(GL_ARRAY_BUFFER), anyLong(),
+                        argThat((FloatBuffer data) -> data.remaining() == 6 * 6));
+                ByteBuffer changed = pixels();
+                assertEquals(255, changed.get(((HEIGHT - 3) * WIDTH + 3) * 4 + 1) & 255);
+                glClear(GL_COLOR_BUFFER_BIT);
+                overlay.run();
+                flush(graphics);
+                assertEquals(expected, pixels(), "restoring an older picture must restore the edited fill");
+
+                // A moving decoration and a changing meter flank a fixed label.
+                glClear(GL_COLOR_BUFFER_BIT);
+                canvas.fill(0, 0, 1, 1, 0xFFFFFFFF);
+                overlay.run();
+                canvas.fill(40, 25, 12, 3, 0xFFFF0000);
+                flush(graphics);
+                clearInvocations(calls);
+                glClear(GL_COLOR_BUFFER_BIT);
+                canvas.fill(0, 0, 2, 1, 0xFF00FF00);
+                overlay.run();
+                canvas.fill(40, 25, 11, 3, 0xFF00FF00);
+                flush(graphics);
+                verify(calls, times(2)).glBufferSubData(eq(GL_ARRAY_BUFFER), anyLong(), any(FloatBuffer.class));
+                verify(calls).glDrawArrays(eq(GL_TRIANGLES), anyInt(), eq((rectangles + 2) * 6));
+                assertEquals(255, pixels().get(((HEIGHT - 26) * WIDTH + 40) * 4 + 1) & 255);
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 GL.install(driver);

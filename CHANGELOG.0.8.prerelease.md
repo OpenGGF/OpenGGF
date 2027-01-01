@@ -23,6 +23,9 @@ under the matching area heading; see the
   Look for **PLAYER MOD** on the cover and the author names in Discover.
 - The first is **Sonic Air Dash & Boost** by PappyGD. It gives Sonic a boost
   and a mid-air dash in all four games, and needs 0.8.20261231 or later.
+- Mods that draw over a level now keep Android’s faster terrain drawing.
+  The renderer also reuses unchanged parts of mod overlays, including
+  the lettering on the boost meter.
 
 - With some mods enabled, Sonic 1’s level timer started four frames late and
   Green Hill’s waterfalls and flowers were out of step. They now match the
