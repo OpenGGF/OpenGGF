@@ -37,7 +37,7 @@ class Sonic1GHZEvents extends Sonic1ZoneEvents {
      */
     private void updateAct1() {
         camera().setMaxYTarget((short) 0x300);
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
         if (camX < 0x1780) {
             return; // locret_6E08
         }
@@ -50,7 +50,7 @@ class Sonic1GHZEvents extends Sonic1ZoneEvents {
      */
     private void updateAct2() {
         camera().setMaxYTarget((short) 0x300);
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
         if (camX < 0xED0) {
             return; // locret_6E3A
         }
@@ -84,7 +84,7 @@ class Sonic1GHZEvents extends Sonic1ZoneEvents {
      * that can short-circuit to the boss phase.
      */
     private void updateAct3Main() {
-        int camX = camera().getX() & 0xFFFF;
+        int camX = limitCameraX();
         int camY = camera().getY() & 0xFFFF;
 
         camera().setMaxYTarget((short) 0x300);

@@ -2,10 +2,12 @@ package com.openggf;
 
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
+import com.openggf.game.mode.GameplayFrameController;
 import com.openggf.game.RuntimeArtCoordinator;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.MasterTitleScreen;
 import com.openggf.game.TitleScreenProvider;
 import com.openggf.game.CrossGameFeatureProvider;
@@ -39,12 +41,15 @@ import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.EngineSettingsScreen;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.EngineServices;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
+import com.openggf.graphics.SpriteSatInternalAccess;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import static com.openggf.platform.gl.GL.*;
 import com.openggf.camera.Camera;
@@ -203,6 +208,49 @@ class TestEngine {
         assertNull(loop.getNativeMenuScreen());
         verify(screen).reset();
         verify(title, never()).initialize();
+    }
+
+    @Test
+    void windowCarriesOnlyTheExistingAFingerIntoTheTitleCard() throws Exception {
+        TestEnvironment.configureGameModuleFixture(new Sonic1GameModule());
+        var engine = spy(new Engine(EngineServices.current()));
+        var loop = engine.getGameLoop();
+        loop.setGameplayMode(TestEnvironment.activeGameplayMode());
+        loop.setGameMode(GameMode.DATA_SELECT);
+        LevelDebugPlacement.of(loop.gameState).unlockCheat();
+        var controls = new TouchControls(GamepadStateSource.noop());
+        engine.setInputHandler(new InputHandler(InputBindingFactory.supplier(loop.configService), controls));
+        var window = mock(HostWindow.class);
+        when(window.safeArea()).thenReturn(HostWindow.Insets.NONE);
+        when(window.size()).thenReturn(new HostWindow.Size(640, 448));
+        setPrivateField(engine, "window", window);
+        setPrivateField(engine, "touchControls", controls);
+        setPrivateField(engine, "windowWidth", 640);
+        setPrivateField(engine, "windowHeight", 448);
+        setPrivateField(engine, "viewportWidth", 640);
+        setPrivateField(engine, "viewportHeight", 448);
+        var events = (HostWindow.Events) invokePrivateMethod(engine, "windowEvents", new Class<?>[]{});
+        var select = (TouchControls.Layout) invokePrivateMethod(engine, "touchLayout",
+                new Class<?>[]{TouchControlContext.class}, TouchControlContext.DEBUG_SELECT);
+        double x = select.jump().x() * select.scale(), y = select.jump().y() * select.scale();
+        assertTrue(events.touch(1, HostWindow.TouchAction.DOWN, x, y));
+        // Drive both a reused select layout and the change to the card through the window boundary.
+        doAnswer(call -> {
+            loop.setGameMode(loop.getCurrentGameMode() == GameMode.DATA_SELECT
+                    ? GameMode.LEVEL_SELECT : GameMode.TITLE_CARD);
+            return null;
+        }).when(engine).advanceFrame();
+        invokePrivateMethod(engine, "advanceWindowFrame", new Class<?>[]{});
+        assertTrue(events.touch(1, HostWindow.TouchAction.MOVE, x, y));
+        invokePrivateMethod(engine, "advanceWindowFrame", new Class<?>[]{});
+        assertTrue(controls.visible());
+        assertTrue(events.touch(1, HostWindow.TouchAction.UP, x, y));
+        assertFalse(controls.visible());
+        var card = (TouchControls.Layout) invokePrivateMethod(engine, "touchLayout",
+                new Class<?>[]{TouchControlContext.class}, TouchControlContext.DEBUG_ENTRY);
+        assertFalse(events.touch(2, HostWindow.TouchAction.DOWN,
+                card.jump().x() * card.scale(), card.jump().y() * card.scale()));
+        assertFalse(controls.ownsContact(2));
     }
 
     @Test
@@ -366,6 +414,7 @@ class TestEngine {
                         visit == 0 ? "WIDE_16_9" : "NATIVE_4_3");
                 var previous = getPrivateField(engine, "levelManager");
                 loop.restartFromRecordingLaunchContext(launch);
+                assertTrue(GameplayRunRouting.usesLegacyLevelLimits(), "recordings keep their original camera limits");
                 var active = loop.resolveGameplayModeContext();
                 assertEquals(visit == 0 ? 400 : 320, services.graphics().getProjectionWidth());
                 assertNotNull(active.getLevelManager().getCurrentLevel());
@@ -568,6 +617,37 @@ class TestEngine {
         assertNull(Engine.computeIntegerScaleUpperBound(0, 224, 1920, 1080));
         assertEquals(4, Engine.computeIntegerScaleUpperBound(320, 224, 1920, 1080));
         assertEquals(1, Engine.computeIntegerScaleUpperBound(320, 224, 160, 112));
+    }
+
+    @Test
+    void overlayOnlyControllerKeepsTheHostTerrainPass() throws Exception {
+        var controller = mock(GameplayFrameController.class);
+        TestEnvironment.configureGameModuleFixture(new Sonic2GameModule() {
+            @Override public GameplayFrameController gameplayFrameController() { return controller; }
+        });
+        var graphics = new GraphicsManager();
+        var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), graphics);
+        engine.getGameLoop().setGameMode(GameMode.LEVEL);
+        setPrivateField(engine, "levelManager", mock(LevelManager.class));
+        try (var context = PresentationOffscreenTestContext.openConfigured(
+                320, 224, PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            graphics.setGlInitialized(true);
+            try {
+                SpriteSatInternalAccess.allowDefaultStencilReuse(graphics);
+                GraphicsSceneInternalAccess.noteLevelViewport(graphics, new int[]{0, 0, 320, 224}, false);
+                var passes = new java.util.ArrayList<String>();
+                graphics.registerCommand((x, y, w, h) -> passes.add(
+                        GraphicsSceneInternalAccess.ownedSceneViewport(graphics) != null ? "host" : "plain"));
+                doAnswer(call -> { passes.add("overlay"); return null; })
+                        .when(controller).drawOverlay(any(), any(), any());
+
+                invokePrivateMethod(engine, "drawLevelScene", new Class<?>[]{});
+
+                assertEquals(List.of("host", "overlay"), passes);
+            } finally {
+                graphics.cleanup();
+            }
+        }
     }
 
     /**

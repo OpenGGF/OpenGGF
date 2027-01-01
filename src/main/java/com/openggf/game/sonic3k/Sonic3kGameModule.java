@@ -779,7 +779,7 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             // independently of Timer_frame and Update_HUD_timer.
             return (T) new com.openggf.game.internal.HudWarningPolicyProvider() {
                 @Override public boolean isFlashFrame(int frame) { return (frame & 8) == 0; }
-                @Override public boolean isTimerWarning(int seconds) { return seconds / 60 == 9; }
+                @Override public boolean isTimerWarning(int seconds, int rings) { return seconds / 60 == 9; }
             };
         }
         if (type == com.openggf.game.internal.HudLivesNumberProvider.class) {
