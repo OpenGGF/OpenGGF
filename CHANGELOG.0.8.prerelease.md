@@ -26,10 +26,8 @@ under the matching area heading; see the
 
 - Borrow Sonic from **Sonic 1** or **Sonic CD** in **Sonic 2** and he now
   hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
-  Thanks to Ralsei peluche for spotting this!
-- On desktop, **Sonic CD** now sends the level tiles to the graphics
-  chip together when you load an act. It can skip tiles that are still
-  there after a restart.
+  He stays upright when he takes a hit, too. Thanks to Ralsei peluche
+  for spotting this!
 
 - Rewinding just after destroying a Buzzer in **Sonic 2** keeps its flame
   until the explosion clears. Star Pointer’s spikes in **Sonic 3 & Knuckles**
@@ -41,6 +39,20 @@ under the matching area heading; see the
 - In **Heroes** mode, rewinding past a Super transformation now restores
   your partners’ usual colours too.
 
+- In **Casino Night Act 2**, you can now reach the capsule after rewinding
+  during the boss fight or just after the last hit. Thanks to SuperSpongy
+  for reporting the blocked exit!
+
+- When you borrow Sonic from **Sonic 3 & Knuckles**, his shield now stays
+  visible after you rewind. Thanks to SuperSpongy for spotting this!
+
+- Rewind in **Sonic CD** and the background colours now cycle in time
+  with the action again, including in Palmtree Panic. Animated tiles in
+  Tidal Tempest and Metallic Madness also return to the right frame.
+- On desktop, **Sonic CD** now sends the level tiles to the graphics
+  chip together when you load an act. It can skip tiles that are still
+  there after a restart.
+
 ## Mods
 
 - The **Marketplace** can now offer player-made Java mods alongside ours.
@@ -48,6 +60,9 @@ under the matching area heading; see the
   Look for **PLAYER MOD** on the cover and the author names in Discover.
 - The first is **Sonic Air Dash & Boost** by PappyGD. It gives Sonic a boost
   and a mid-air dash in all four games, and needs 0.8.20261231 or later.
+- Mods that draw over a level now keep Android’s faster terrain drawing.
+  The renderer can reuse the last batch of overlay rectangles when it
+  stays the same. Drawing another batch replaces it in one upload.
 
 - With some mods enabled, Sonic 1’s level timer started four frames late and
   Green Hill’s waterfalls and flowers were out of step. They now match the
@@ -59,6 +74,12 @@ under the matching area heading; see the
 ## Setup
 
 ## Android
+
+- You can now use the original games’ debug mode by touch. The
+  [controls guide](docs/guide/playing/controls.md#using-touch-controls-on-android)
+  has the steps for each game. **B** switches between playing and placing
+  objects, **A** changes the object and **C** places it. Thanks to Ralsei
+  peluche for reporting this!
 
 ## Multiplayer
 
