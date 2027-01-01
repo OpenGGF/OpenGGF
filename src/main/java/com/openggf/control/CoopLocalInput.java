@@ -209,7 +209,8 @@ public final class CoopLocalInput {
 
     private LogicalInputSnapshot project(CoopInputFrame row) {
         var prior = resume == null ? current : resume;
-        return LogicalInputSnapshot.ofPlayers(roster.bodyInput(0, row, prior), roster.bodyInput(1, row, prior));
+        return LogicalInputSnapshot.ofPlayers(roster.bodyInput(roster.pilot(), row, prior),
+                roster.secondaryInput(row, prior));
     }
 
     public static void prepare(InputHandler handler, int legacyJump, int legacyPause) {

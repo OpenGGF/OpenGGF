@@ -6,7 +6,7 @@ import com.openggf.level.LevelManager;
 /**
  * Each player can spend only their own rings. The level owns the team total and
  * pays its native life thresholds once. Shared writes, such as an inherited
- * checkpoint balance, belong to P1 unless an award has a named collector.
+ * checkpoint balance, belong to the pilot unless an award has a named collector.
  */
 final class CoopRingBank implements LevelState {
     private final LevelManager level;
@@ -26,21 +26,21 @@ final class CoopRingBank implements LevelState {
     void restore(int value) { balance = value; }
 
     @Override public int getRings() {
-        return slot == 0 ? Math.max(0, clock().getRings() - roster.partnerRings()) : balance;
+        return slot == roster.pilot() ? Math.max(0, clock().getRings() - roster.partnerRings()) : balance;
     }
 
     @Override public void addRings(int amount) {
         var total = clock();
         int before = total.getRings();
         total.addRings(Math.max(-getRings(), amount));
-        if (slot != 0) balance += total.getRings() - before;
+        if (slot != roster.pilot()) balance += total.getRings() - before;
     }
 
     @Override public void setRings(int rings) {
         int next = Math.max(0, rings);
         var total = clock();
         total.setRings(total.getRings() - getRings() + next);
-        if (slot != 0) balance = next;
+        if (slot != roster.pilot()) balance = next;
     }
 
     @Override public int getRingExtraLifeFlags() { return clock().getRingExtraLifeFlags(); }

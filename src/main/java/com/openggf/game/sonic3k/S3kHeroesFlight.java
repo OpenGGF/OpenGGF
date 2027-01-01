@@ -51,7 +51,7 @@ public final class S3kHeroesFlight {
     }
 
     private static HeroesRescue admitWings(com.openggf.game.coop.CoopRoster roster) {
-        // The seat driving the campaign body can change. Never rotate the
+        // The body steering the flight can change. Never rotate the
         // roster or detach a human from the session to change the pilot.
         CharacterKey grounded = null;
         boolean tails = false;
@@ -59,7 +59,7 @@ public final class S3kHeroesFlight {
             if (roster.returning(member)) continue;
             var form = member.getSuperStateController();
             SuperStateInternalAccess.setTeamFormMember(form, true);
-            if (roster.slotOf(member) > 0 && !CharacterKey.SONIC.equals(member.characterKey())
+            if (member != roster.leader() && !CharacterKey.SONIC.equals(member.characterKey())
                     && !SuperStateInternalAccess.hasTeamForm(form)) {
                 if (grounded == null) grounded = member.characterKey();
                 roster.sitOutFlight(member);

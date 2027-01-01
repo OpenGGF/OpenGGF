@@ -182,6 +182,102 @@ class TestCoopSharedScreen {
         }
     }
 
+    @Test void bossWipeAfterDepartureRestartsAtThePostWithTheSameCharacter() throws Exception {
+        for (boolean rewind : List.of(false, true)) {
+            var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+            var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
+            try (var session = new GameplayCaptureSession(settings)) {
+                session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.P1)::decorate);
+                session.enableLiveRewind();
+                session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+                var level = GameServices.level();
+                var roster = CoopRoster.from(level.getWorldSession());
+                var sonic = roster.members().getFirst();
+                var tails = roster.members().getLast();
+                for (int i = 0; i < 60; i++) step(session, new CoopInputFrame(8, 8, 0, 0));
+                int x = tails.getCentreX();
+                var post = assertInstanceOf(com.openggf.game.CheckpointState.class, level.getCheckpointState());
+                post.saveCheckpoint(1, x, tails.getCentreY(), false);
+                sonic.setRingCount(9);
+                tails.setRingCount(4);
+                int lives = GameServices.gameState().getLives();
+                GameServices.gameState().setCurrentBossId(1);
+                var registry = com.openggf.game.session.SessionManager.getCurrentGameplayMode().getRewindRegistry();
+                var before = registry.capture();
+                if (rewind) {
+                    roster.leave(new CoopEvent(roster.controls().tick(), CoopEvent.Kind.LEAVE, 0));
+                    step(session, CoopInputFrame.NEUTRAL);
+                    tails.applyCrushDeath();
+                    for (int i = 0; i < 4; i++) step(session, CoopInputFrame.NEUTRAL);
+                    assertSame(tails, roster.leader());
+                    registry.restore(before);
+                    assertSame(sonic, roster.leader());
+                    assertFalse(roster.vacant(0));
+                    assertEquals(9, sonic.getRingCount());
+                }
+                roster.leave(new CoopEvent(roster.controls().tick(), CoopEvent.Kind.LEAVE, 0));
+                step(session, new CoopInputFrame(4, 8, 0, 0));
+                assertSame(sonic, roster.leader(), "A boss lock delays the role change");
+                assertTrue(sonic.isHidden());
+                assertFalse(tails.isHidden());
+                assertEquals(4, tails.getRingCount());
+                assertTrue(tails.applyCrushDeath());
+                var earlier = level.getLevelGamestate();
+                for (int i = 0; i < 300 && level.getLevelGamestate() == earlier; i++) {
+                    step(session, CoopInputFrame.NEUTRAL);
+                }
+                assertNotSame(earlier, level.getLevelGamestate());
+                assertEquals(lives - 1, GameServices.gameState().getLives());
+                var survivor = roster.members().get(1);
+                assertSame(survivor, GameServices.sprites().getMainPlayable());
+                assertEquals(CharacterKey.TAILS, survivor.characterKey());
+                assertEquals(x, survivor.getCentreX());
+                assertTrue(roster.members().getFirst().isHidden());
+                assertFalse(survivor.getDead() || survivor.isHidden() || survivor.isCpuControlled());
+                assertEquals(0, survivor.getRingCount());
+                survivor.addRings(7);
+                assertEquals(7, survivor.getRingCount());
+                assertEquals(7, level.getLevelGamestate().getRings());
+                for (int i = 0; i < 300 && survivor.getCentreX() == x; i++) step(session, new CoopInputFrame(4, 8, 0, 0));
+                assertTrue(survivor.getCentreX() > x);
+            }
+        }
+    }
+
+    @Test void replayAcrossTwoDeparturesKeepsEachControllerWithItsOwnBody() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails,sonic", "off", null, null, null);
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS, CharacterKey.SONIC));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.P1)::decorate);
+            session.enableLiveRewind();
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var roster = CoopRoster.from(GameServices.level().getWorldSession());
+            for (int i = 0; i < 47; i++) step(session, CoopInputFrame.NEUTRAL);
+            var third = roster.members().get(2);
+            var right = new CoopInputFrame(4, 4, 8, 0);
+            for (int i = 0; i < 2; i++) {
+                roster.leave(new CoopEvent(roster.controls().tick(), CoopEvent.Kind.LEAVE, i));
+                step(session, right);
+                assertSame(roster.members().get(i + 1), roster.leader());
+            }
+            int x = third.getCentreX();
+            var target = roster.controls();
+            for (int i = 0; i < 25; i++) step(session, right);
+            assertTrue(third.getCentreX() > x);
+            session.holdLiveRewind(true);
+            for (int i = 0; i < 25; i++) step(session, CoopInputFrame.NEUTRAL);
+            session.holdLiveRewind(false);
+            assertEquals(target, roster.controls());
+            assertSame(third, GameServices.sprites().getMainPlayable());
+            assertEquals(2, roster.camera().runner());
+            assertEquals(x, third.getCentreX());
+            assertTrue(roster.members().get(0).isHidden() && roster.members().get(1).isHidden());
+            assertEquals(8, CoopInputFrame.encode(roster.input(2)));
+            for (int i = 0; i < 25; i++) step(session, right);
+            assertTrue(third.getCentreX() > x);
+        }
+    }
+
     @Test void rewindAcrossTheLeaveBoundaryKeepsTheRetiredBodyOutOfPlay() throws Exception {
         var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
         var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));

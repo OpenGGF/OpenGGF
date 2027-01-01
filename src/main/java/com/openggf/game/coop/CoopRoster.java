@@ -12,6 +12,7 @@ import com.openggf.sprites.playable.PlayableSpriteInternalAccess;
 import com.openggf.game.session.WorldSession;
 import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.ArrayList;
@@ -41,14 +42,18 @@ public final class CoopRoster {
     void leave(CoopEvent event) {
         int seat = Objects.checkIndex(event.seat(), seats.size());
         if (activeCount() <= 1 || vacant(seat)) throw new IllegalStateException("No remaining player");
-        int previous = pilot();
+        // Keep the departing share in the team total without giving anyone
+        // else their rings. Only the pilot's balance is implicit.
+        if (!banks.isEmpty() && seat == pilot()) banks.get(seat).restore(banks.get(seat).getRings());
         departed |= 1 << seat;
-        // Campaign objects require the main body. Its next pilot inherits control explicitly.
-        returns.retire(seat == previous ? pilot() : seat);
+        // Flight owns the outgoing body's control lock until it can transfer it.
+        if (!members.isEmpty() && members.get(seat) == leader() && CoopLeadership.inFlight()) return;
+        returns.retire(seat);
     }
     private List<CoopRingBank> banks = List.of();
     private List<AbstractPlayableSprite> members = List.of();
-    private List<AbstractPlayableSprite> partners = List.of();
+    private SpriteManager sprites;
+    private List<List<AbstractPlayableSprite>> partnersByLeader = List.of();
 
     public CoopRoster(GameplayLaunchTeam team) {
         this(team, CoopLaunch.CameraRule.PACE, false);
@@ -93,7 +98,9 @@ public final class CoopRoster {
             bound.add(actor);
         }
         members = List.copyOf(bound);
-        partners = members.subList(1, members.size());
+        this.sprites = sprites;
+        partnersByLeader = members.stream().map(main ->
+                members.stream().filter(member -> member != main).toList()).toList();
     }
 
     void bindLevel(LevelManager level) {
@@ -107,7 +114,7 @@ public final class CoopRoster {
 
     int partnerRings() {
         int total = 0;
-        for (int i = 1; i < banks.size(); i++) total += banks.get(i).getRings();
+        for (int i = 0; i < banks.size(); i++) if (i != pilot()) total += banks.get(i).getRings();
         return total;
     }
 
@@ -117,16 +124,18 @@ public final class CoopRoster {
     }
 
     List<Integer> captureRings() {
-        return banks.stream().skip(1).map(CoopRingBank::capture).toList();
+        return banks.stream().map(CoopRingBank::capture).toList();
     }
 
     void restoreRings(List<Integer> states) {
-        for (int i = 0; i < states.size(); i++) banks.get(i + 1).restore(states.get(i));
+        for (int i = 0; i < states.size(); i++) banks.get(i).restore(states.get(i));
     }
 
     /** Also covers games with no native partner spawn step. */
     public void placePartners(AbstractPlayableSprite primary, WorldSession world) {
+        var partners = partners();
         int spacing = CoopLanding.entrySpacing(primary, partners);
+        int rank = 0;
         for (var player : partners) {
             player.resetState();
             if (returns.retired(slotOf(player))) {
@@ -135,8 +144,8 @@ public final class CoopRoster {
             }
             player.setNativeSlotPresent(true);
             PlayableSpriteInternalAccess.initializeNativeSpeedWords(player, world);
-            int slot = slotOf(player);
-            NativePositionOps.writeXPosResetSubpixel(player, Math.max(16, primary.getCentreX() - slot * spacing));
+            rank++;
+            NativePositionOps.writeXPosResetSubpixel(player, Math.max(16, primary.getCentreX() - rank * spacing));
             NativePositionOps.writeYPosResetSubpixel(player, primary.getCentreY()
                     + primary.getYRadius() - player.getYRadius());
             player.setAir(primary.getAir());
@@ -166,11 +175,20 @@ public final class CoopRoster {
             campaignClock.seed(previousCount);
             campaignClock = null;
         }
-        members = partners = List.of();
+        members = List.of();
+        partnersByLeader = List.of();
+        sprites = null;
     }
 
     public List<AbstractPlayableSprite> members() { return members; }
-    public List<AbstractPlayableSprite> partners() { return partners; }
+    public AbstractPlayableSprite leader() {
+        var switched = SpriteManagerInternalAccess.controlledLeaderOverride(sprites);
+        return switched == null ? members.getFirst() : switched;
+    }
+
+    public List<AbstractPlayableSprite> partners() {
+        return members.isEmpty() ? List.of() : partnersByLeader.get(slotOf(leader()));
+    }
 
     /** Per-player contacts run in seat order. Timers and object updates remain per object. */
     public void forEachActive(java.util.function.Consumer<AbstractPlayableSprite> visit) {
@@ -195,7 +213,7 @@ public final class CoopRoster {
     /** Keep the seat and its inputs. Only its body sits out this scripted sequence. */
     public void sitOutFlight(AbstractPlayableSprite member) {
         int slot = slotOf(member);
-        if (slot <= 0) throw new IllegalArgumentException("Expected a co-op wing");
+        if (slot < 0 || member == leader()) throw new IllegalArgumentException("Expected a co-op wing");
         returns.retire(slot);
     }
 
@@ -233,9 +251,16 @@ public final class CoopRoster {
 
     /** Rows are always in seat order, including rows made before a departure. */
     public PlayerInputState bodyInput(int body, CoopInputFrame frame, CoopInputFrame previous) {
-        int seat = body == 0 ? pilot() : body;
-        if (vacant(seat) || body != 0 && seat == pilot()) return PlayerInputState.neutral();
-        return frame.input(seat, previous);
+        return vacant(body) ? PlayerInputState.neutral() : frame.input(body, previous);
+    }
+
+    /** Script controls follow the pilot without publishing the same pad as both native ports. */
+    public PlayerInputState secondaryInput(CoopInputFrame frame, CoopInputFrame previous) {
+        return pilot() == 1 ? PlayerInputState.neutral() : bodyInput(1, frame, previous);
+    }
+
+    public PlayerInputState secondaryInput() {
+        return pilot() == 1 ? PlayerInputState.neutral() : input(1);
     }
 
     void resetControls() {

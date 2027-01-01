@@ -348,7 +348,7 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
         var batch = solidBatch(entry);
         var coop = com.openggf.game.coop.CoopRoster.from(services().worldSession());
         // Legacy one-recipient calls act on the story player. Never transfer a teammate's contact.
-        if (coop != null) return verticalContact(batch.perPlayer().get(coop.members().getFirst()));
+        if (coop != null) return verticalContact(batch.perPlayer().get(coop.leader()));
         return anyVerticalContact(batch);
     }
 

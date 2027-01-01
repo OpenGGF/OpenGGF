@@ -64,7 +64,7 @@ final class CoopReturns implements NativePlayerDeathPass {
 
     void reset() {
         Arrays.fill(players, Return.PLAYING);
-        for (int i = 1; i < players.length; i++) if (roster.vacant(i) || i == roster.pilot()) retire(i);
+        for (int i = 0; i < players.length; i++) if (roster.vacant(i)) retire(i);
         wipe = false;
         strandedTicks = 0;
         recovery = null;
@@ -75,7 +75,7 @@ final class CoopReturns implements NativePlayerDeathPass {
     void restore(State state) {
         // A non-keyframe replay can cross a menu departure between two native ticks.
         // Reproduce its native side effects once, just as the local leave action would.
-        for (int slot = 1; slot < players.length; slot++) {
+        for (int slot = 0; slot < players.length; slot++) {
             if (!retired(slot) && state.players().get(slot).phase() == Phase.LEFT) retire(slot);
         }
         state.players().toArray(players);
@@ -91,8 +91,8 @@ final class CoopReturns implements NativePlayerDeathPass {
     @Override public boolean ownsDispatch(AbstractPlayableSprite actor) {
         int slot = roster.slotOf(actor);
         if (slot < 0) return false;
-        // On a wipe only P1 enters the game's existing death countdown and checkpoint reload.
-        return wipe ? slot != 0 : actor.getDead() || players[slot].away();
+        // On a wipe only the pilot enters the game's existing death countdown and checkpoint reload.
+        return wipe ? slot != roster.pilot() : actor.getDead() || players[slot].away();
     }
 
     @Override public boolean runDeathPass(AbstractPlayableSprite actor) {
@@ -110,7 +110,7 @@ final class CoopReturns implements NativePlayerDeathPass {
         // for a recall. Only the pilot's native death can end this sequence.
         if (com.openggf.game.GameServices.zoneRuntimeState() instanceof
                 com.openggf.game.internal.ScriptedTeamFlight flight && flight.teamInFlight()) {
-            wipe = roster.members().getFirst().getDead();
+            wipe = roster.leader().getDead();
             return;
         }
         boolean survivor = false;
@@ -165,7 +165,7 @@ final class CoopReturns implements NativePlayerDeathPass {
                 }
             }
             wipe = true;
-            var primary = roster.members().getFirst();
+            var primary = roster.members().get(roster.pilot());
             if (!primary.getDead()) primary.applyPitDeath();
             primary.setHidden(false);
             ObjectControlState.none().applyTo(primary);

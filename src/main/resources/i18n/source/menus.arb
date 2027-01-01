@@ -7494,7 +7494,7 @@
   "@coop.controls": {
     "description": "Local co-op pause menu. Up to 28 characters."
   },
-  "coop.handoff": "Next player takes P1",
+  "coop.handoff": "Next player leads",
   "@coop.handoff": {
     "description": "Local co-op pause menu. Up to 28 characters."
   },

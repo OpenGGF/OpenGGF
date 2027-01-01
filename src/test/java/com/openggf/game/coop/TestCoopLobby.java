@@ -285,7 +285,7 @@ class TestCoopLobby {
         assertEquals(0, roster.controls().tick());
     }
 
-    @Test void departingPilotHandsOffOnlyTheCampaignBody(@TempDir Path root) {
+    @Test void departingPilotKeepsSeatInputsOnTheirOwnBodies(@TempDir Path root) {
         open(root, "scd");
         pads(0, 0);
         pads(0, 0);
@@ -309,8 +309,8 @@ class TestCoopLobby {
                 assertEquals(new CoopInputFrame(4, 8, 0, 0), CoopLocalInput.read(input));
                 assertEquals(pilot, CoopInputFrame.encode(input.logical().player1()));
                 roster.admit(CoopLocalInput.read(input), CoopLocalInput.previous(input));
-                assertEquals(pilot, CoopInputFrame.encode(roster.input(0)));
-                assertEquals(pilot == 4 ? 8 : 0, CoopInputFrame.encode(roster.input(1)));
+                assertEquals(pilot == 4 ? 4 : 0, CoopInputFrame.encode(roster.input(0)));
+                assertEquals(8, CoopInputFrame.encode(roster.input(1)));
             });
             assertEquals(i + 1, CoopLocalInput.pass(input));
         }

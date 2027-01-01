@@ -614,7 +614,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 	 * Returns the character name for a sidekick (e.g. "tails", "sonic", "knuckles").
 	 */
 	public String getSidekickCharacterName(AbstractPlayableSprite sidekick) {
-		if (coop != null && coop.slotOf(sidekick) > 0) return sidekick.characterKey().persisted();
+		if (coop != null && coop.slotOf(sidekick) >= 0) return sidekick.characterKey().persisted();
 		var roster = nativeCompetitionRoster();
 		if (roster != null && roster.slotOf(sidekick) == 1) return sidekick.characterKey().persisted();
 		return sidekickCharacterNames.get(sidekick);
@@ -635,7 +635,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 
 	/** Returns the active session/configured main playable participant. */
 	public AbstractPlayableSprite getMainPlayable() {
-		if (coop != null && !coop.members().isEmpty()) return coop.members().getFirst();
+		if (coop != null && !coop.members().isEmpty()) return coop.leader();
 		var roster = nativeCompetitionRoster();
 		if (roster != null) return roster.player(0);
 		AbstractPlayableSprite switchedLeader = controlledLeaderOverride();
@@ -739,8 +739,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	void publishCoopInput() {
-		var first = coop.input(0);
-		var second = coop.input(1);
+		var first = coop.input(coop.pilot());
+		var second = coop.secondaryInput();
 		joypadPressSnapshot = new JoypadPressSnapshot(first.actionPressedMask(), first.startPressed(),
 				second.actionPressedMask(), second.startPressed());
 		for (var seat : coop.seats()) {
@@ -855,7 +855,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 			p1 = effectivePlayerOneForUpdate(handler);
 			if (motionMutators != null) p1 = motionMutators.admitInput(p1, suppressInput);
 		}
-		if (coop != null) p1 = coop.input(0);
+		if (coop != null) p1 = coop.input(coop.pilot());
 		int p1Held = !suppressInput ? p1.heldMask() : 0;
 		int p1Pressed = !suppressInput ? p1.pressedMask() : 0;
 		int p1ActionPressedMask = !suppressInput ? p1.actionPressedMask() : 0;
@@ -870,7 +870,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 		int p2Logical = 0;
 		int p2ActionPressedMask = 0;
 		if (!suppressInput) {
-			PlayerInputState p2 = coop == null ? physicalControllerSample(handler.logical().player2()) : coop.input(1);
+			PlayerInputState p2 = coop == null ? physicalControllerSample(handler.logical().player2()) : coop.secondaryInput();
 			p2Held = p2.heldMask();
 			p2Logical = p2.pressedMask();
 			p2ActionPressedMask = p2.actionPressedMask();
@@ -1141,7 +1141,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 						continue;
 					}
 
-                    if ((playable.isCpuControlled() || coop != null && coop.slotOf(playable) > 0) && GameServices.hasRuntime()
+                    if ((playable.isCpuControlled() || coop != null && coop.partners().contains(playable)) && GameServices.hasRuntime()
                             && GameServices.zoneRuntimeState() instanceof com.openggf.game.internal.ScriptedTeamFlight flight
                             && flight.teamInFlight()) {
                         playable.getAnimationManager().update(cadence);
@@ -2294,7 +2294,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 				continue;
 			}
 			if (sprite instanceof AbstractPlayableSprite playable) {
-				if (playable.isCpuControlled() || coop != null && coop.slotOf(playable) > 0) {
+				if (playable.isCpuControlled() || coop != null && coop.partners().contains(playable)) {
 					continue; // already added in first pass
 				}
 				addPlayableToRenderBucket(playable);

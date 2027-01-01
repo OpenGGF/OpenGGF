@@ -3,6 +3,9 @@ package com.openggf.game.coop;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameServices;
 import com.openggf.game.GameplayLaunchTeam;
+import com.openggf.game.sonic3k.objects.LbzMinibossInstance;
+import com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance;
+import com.openggf.game.sonic3k.objects.S3kSignpostInstance;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -16,6 +19,60 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @Isolated
 class TestCoopReturns {
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void remainingHumansLeaveTheLaunchBaseTallyOnTheirOwnBodies() throws Exception {
+        // Same room and boss hit gate as TestS3kSignpostTeamHandoff.
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails,sonic", "off", null, 0x3EC1, 0x1EC);
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS, CharacterKey.SONIC));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(),
+                    com.openggf.game.sonic3k.constants.Sonic3kZoneIds.ZONE_LBZ, 0, settings);
+            var level = GameServices.level();
+            var roster = CoopRoster.from(level.getWorldSession());
+            var tails = roster.members().get(1);
+            var sonic = roster.members().get(2);
+            // The capture start override moves only P1, so assemble the rest in the room too.
+            roster.placePartners(roster.leader(), level.getWorldSession());
+            tails.setRingCount(11);
+            sonic.setRingCount(5);
+            roster.leave(new CoopEvent(roster.controls().tick(), CoopEvent.Kind.LEAVE, 0));
+            int landed = -1;
+            for (int frame = 0; frame < 1200 && level.getCurrentAct() == 0; frame++) {
+                var objects = level.getObjectManager();
+                if (landed < 0) {
+                    tails.setInvulnerableFrames(10);
+                    sonic.setInvulnerableFrames(10);
+                    for (var boss : objects.activeObjectsOfType(LbzMinibossInstance.class)) {
+                        boss.onPlayerAttack(tails, null);
+                    }
+                    var sign = S3kSignpostInstance.activeSignpost(objects);
+                    if (sign != null && sign.isLanded()) landed = frame;
+                }
+                TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
+                if (frame == 1) {
+                    assertSame(tails, roster.leader());
+                    assertEquals(11, tails.getRingCount());
+                    assertEquals(5, sonic.getRingCount());
+                }
+            }
+            assertTrue(landed >= 0);
+            assertEquals(1, level.getCurrentAct());
+            assertFalse(level.getObjectManager().activeObjectsOfType(S3kResultsScreenObjectInstance.class).isEmpty());
+            for (int i = 0; i < 1500 && GameServices.gameState().isEndOfLevelActive(); i++) {
+                TestCoopSharedScreen.step(session, CoopInputFrame.NEUTRAL);
+            }
+            assertFalse(GameServices.gameState().isEndOfLevelActive());
+            assertSame(tails, roster.leader());
+            assertTrue(roster.members().getFirst().isHidden());
+            int x = tails.getCentreX(), otherX = sonic.getCentreX();
+            for (int i = 0; i < 60; i++) TestCoopSharedScreen.step(session, new CoopInputFrame(0, 8, 8, 0));
+            assertTrue(tails.getCentreX() > x && sonic.getCentreX() > otherX);
+            assertFalse(tails.isCpuControlled() || sonic.isCpuControlled());
+        }
+    }
+
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
     void cageStillReadsPartnerJumpAfterTheFirstRiderLeaves() throws Exception {
@@ -182,10 +239,12 @@ class TestCoopReturns {
             roster.leave(new CoopEvent(roster.controls().tick(), CoopEvent.Kind.LEAVE, 0));
             int y = session.player().getCentreY();
             for (int i = 0; i < 20; i++) TestCoopSharedScreen.step(session, new CoopInputFrame(1, 2, 1, 0));
-            assertTrue(session.player().getCentreY() > y);
-            assertTrue(roster.members().get(1).isHidden());
-            assertEquals(-24, wing.getCentreY() - session.player().getCentreY());
-            assertEquals(-32, wing.getCentreX() - session.player().getCentreX());
+            var next = roster.members().get(1);
+            assertSame(next, roster.leader());
+            assertTrue(next.getCentreY() > y);
+            assertTrue(roster.members().getFirst().isHidden());
+            assertEquals(-24, wing.getCentreY() - next.getCentreY());
+            assertEquals(-32, wing.getCentreX() - next.getCentreX());
         }
     }
 

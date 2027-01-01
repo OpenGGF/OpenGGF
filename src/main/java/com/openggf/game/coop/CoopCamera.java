@@ -4,7 +4,7 @@ import com.openggf.camera.Camera;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
- * One camera target for a story party. P1 remains the game's protagonist throughout.
+ * One camera target for a story party. The pilot can change without changing the story.
  * Screen locks, scripted scroll and the native scroll caps are still Camera's job.
  */
 public final class CoopCamera {
@@ -24,7 +24,9 @@ public final class CoopCamera {
         this.rule = rule;
     }
 
-    void reset() { state = State.START; }
+    void reset() {
+        state = roster.pilot() == 0 ? State.START : new State(roster.pilot(), -1, 0, 1, 0, 0, false);
+    }
     State capture() { return state; }
     void restore(State state) { this.state = state; }
     public int runner() { return state.runner(); }
@@ -43,12 +45,12 @@ public final class CoopCamera {
         if (roster.members().isEmpty() || camera.getFrozen()) return;
         // A script may draw the protagonist through a proxy while moving
         // the real body (e.g. a snowboard). Let the native camera track it.
-        var primary = roster.members().getFirst();
+        var primary = roster.leader();
         if (primary.isHidden() && primary.isObjectControlled() && !primary.getDead() && !roster.returning(primary)) {
-            state = State.START;
+            reset();
             return;
         }
-        int incumbent = rule == CoopLaunch.CameraRule.P1 && roster.canLead(0) ? 0
+        int incumbent = rule == CoopLaunch.CameraRule.P1 && roster.canLead(roster.pilot()) ? roster.pilot()
                 : roster.canLead(runner()) ? runner() : nearestLive(subject());
         if (incumbent < 0) return;
         var leader = roster.members().get(incumbent);

@@ -261,6 +261,15 @@ public final class SpriteManagerInternalAccess {
         manager.teamRoles().commit(oldLeader, newLeader, manager.builtInMainBody());
     }
 
+    /** Keep co-op controllers and the configured story team attached to their own bodies. */
+    public static void commitPartyLeader(SpriteManager manager, AbstractPlayableSprite next) {
+        requireEngineCaller();
+        if (manager.coop == null || manager.coop.slotOf(next) != manager.coop.pilot()) {
+            throw new IllegalArgumentException("Expected the remaining co-op pilot");
+        }
+        manager.teamRoles().commitHuman(next, manager.coop.members().getFirst());
+    }
+
     /** Buffered switch request (direction -1/0/+1 and frames left), rewind-captured with the roles. */
     public static int pendingSwitchDirection(SpriteManager manager) {
         return manager.teamRoles().pendingDirection();

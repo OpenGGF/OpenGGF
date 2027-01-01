@@ -53,10 +53,12 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
     @Override public void beforeAssembly(LevelLoadCause cause) {
         switch (cause) {
             case FULL_LEVEL_ASSEMBLY, FULL_RESTART -> {
+                CoopLeadership.advance(gameplay, roster, true);
                 roster.resetControls();
                 roster.restoreGifts(CoopSpareRings.State.EMPTY);
             }
-            case DECODE_ONLY, PREVIEW, CHECKPOINT_RESTORE, SEAMLESS_HANDOFF -> { }
+            case SEAMLESS_HANDOFF, CHECKPOINT_RESTORE -> CoopLeadership.advance(gameplay, roster, true);
+            case DECODE_ONLY, PREVIEW -> { }
             default -> roster.resetControls();
         }
     }
@@ -69,6 +71,7 @@ final class CoopWorld implements WorldSessionPolicyState, RewindSnapshottable<Co
     }
 
     @Override public void beforeNativeTick(LevelFrameContext context, LogicalInputSnapshot input) {
+        CoopLeadership.advance(gameplay, roster, false);
         SpriteManagerInternalAccess.publishCoopInput(context.spriteManager());
     }
 
