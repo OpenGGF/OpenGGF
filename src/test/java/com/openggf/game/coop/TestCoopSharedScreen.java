@@ -211,6 +211,59 @@ class TestCoopSharedScreen {
         }
     }
 
+    @Test void startAcceptsTheContinueAfterTheLastLifeAndResumesWithBothSeats() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        var team = new GameplayLaunchTeam(CharacterKey.SONIC, List.of(CharacterKey.TAILS));
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(new CoopLaunch(team, CoopLaunch.CameraRule.PACE)::decorate);
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), 0, 0, settings);
+            var loop = session.loop();
+            var devices = new java.util.ArrayList<com.openggf.control.GamepadStateSource.DeviceState>();
+            var input = new com.openggf.control.InputHandler(com.openggf.InputBindingFactory.standaloneSupplier(),
+                    () -> List.copyOf(devices));
+            loop.setInputHandler(input);
+            CoopLocalInput.assign(input, List.of(2, 4));
+            var roster = CoopRoster.from(GameServices.level().getWorldSession());
+            java.util.function.BiConsumer<Integer, Integer> frame = (first, second) -> {
+                devices.clear();
+                devices.add(pad(2, first));
+                if (second != null) devices.add(pad(4, second));
+                loop.step();
+            };
+            for (int i = 0; i < 40; i++) frame.accept(-1, -1);
+            var state = GameServices.gameState();
+            for (int i = state.getLives(); i > 1; i--) state.loseLife();
+            assertEquals(1, state.getLives());
+            if (state.getContinues() == 0) state.addContinue();
+            int credits = state.getContinues();
+            assertTrue(session.player().applyPitDeath());
+            assertTrue(roster.members().get(1).applyCrushDeath());
+            var countdown = com.openggf.game.GameMode.CONTINUE_SCREEN;
+            for (int i = 0; i < 1300 && loop.getCurrentGameMode() != countdown; i++) frame.accept(-1, -1);
+            assertEquals(countdown, loop.getCurrentGameMode());
+            for (int i = 0; i < 100; i++) frame.accept(-1, -1);
+            frame.accept(-1, null);
+            assertTrue(loop.isUserPaused());
+            assertEquals(1, CoopLocalInput.pause(input).missing());
+            frame.accept(-1, -1);
+            frame.accept(-1, GLFW_GAMEPAD_BUTTON_START);
+            assertFalse(loop.isUserPaused());
+            frame.accept(-1, -1);
+            frame.accept(GLFW_GAMEPAD_BUTTON_START, -1);
+            assertFalse(loop.isUserPaused());
+            for (int i = 0; i < 650 && loop.getCurrentGameMode() == countdown; i++) frame.accept(-1, -1);
+            assertEquals(credits - 1, state.getContinues());
+            assertEquals(3, state.getLives());
+            for (int i = 0; i < 300; i++) frame.accept(-1, -1);
+            assertEquals(com.openggf.game.GameMode.LEVEL, loop.getCurrentGameMode());
+            assertSame(roster, CoopRoster.from(GameServices.level().getWorldSession()));
+            assertEquals(2, roster.activeCount());
+            int x = roster.members().get(1).getCentreX();
+            for (int i = 0; i < 24; i++) frame.accept(-1, GLFW_GAMEPAD_BUTTON_DPAD_RIGHT);
+            assertTrue(roster.members().get(1).getCentreX() > x);
+        }
+    }
+
     static void step(GameplayCaptureSession session, CoopInputFrame frame) {
         CoopLocalInput.withFrame(session.loop().getInputHandler(), frame, session.loop()::step);
     }

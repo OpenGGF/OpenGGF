@@ -39,17 +39,21 @@ public final class CoopLocalInput {
         return handler.coop.pass;
     }
 
-    public static void sampleMenu(InputHandler handler) {
-        if (local(handler)) handler.coop.pollMenu(handler);
+    public static void sampleMenu(InputHandler handler, boolean continueScreen) {
+        if (local(handler)) handler.coop.pollMenu(handler, continueScreen);
     }
 
-    private void pollMenu(InputHandler handler) {
+    private void pollMenu(InputHandler handler, boolean continueScreen) {
         var edges = buttons.sample(handler);
         int missing = -1, seat = -1, edge = 0;
         for (int i = 0; i < owners.length; i++) {
             if (roster.vacant(i)) continue;
             if (missing < 0 && !edges.containsKey(owners[i])) missing = i;
             int pressed = edges.getOrDefault(owners[i], 0);
+            // The native Continue countdown only accepts Start. Back can still pause it.
+            if (continueScreen && !pause.paused()) {
+                pressed = (pressed & CoopDevices.BACK) == 0 ? 0 : CoopDevices.START;
+            }
             // A direction from an earlier seat must never swallow another player's Start.
             if (pressed != 0 && (seat < 0 || (pressed & CoopDevices.START) != 0 && (edge & CoopDevices.START) == 0)) {
                 seat = i;

@@ -35,7 +35,7 @@ final class GameLoopPauseInput {
         var pause = com.openggf.control.CoopLocalInput.pause(input);
         if (pause == null || loop.getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN) return false;
         boolean held = pause.paused();
-        com.openggf.control.CoopLocalInput.sampleMenu(input);
+        com.openggf.control.CoopLocalInput.sampleMenu(input, loop.getCurrentGameMode() == GameMode.CONTINUE_SCREEN);
         if (!held && !pause.paused()) return false;
         if (pause.paused() != loop.isUserPaused()) loop.toggleUserPause();
         InputHandlerInternalAccess.discardOrderedGameplayInput(input);
@@ -58,7 +58,7 @@ final class GameLoopPauseInput {
                                       PlaybackDebugManager playback, Runnable publishPlayback,
                                       HostedRunController hostedRuns, Supplier<TitleScreenProvider> titleScreen,
                                       boolean userPaused) {
-        if (mode.get() == GameMode.LEVEL && com.openggf.control.CoopLocalInput.local(input))
+        if (com.openggf.control.CoopLocalInput.local(input) && mode.get() != GameMode.MASTER_TITLE_SCREEN)
             return new Ownership(true, false, false, null);
         boolean recordedNativeOwnsPause = false;
         var nativeOwner = nativeInputOwner(mode.get());

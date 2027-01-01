@@ -115,7 +115,7 @@ class TestCoopLobby {
     private void play(int first, int second) {
         devices = List.of(pad(4, first), pad(7, second));
         input.refreshLogicalSnapshot();
-        CoopLocalInput.sampleMenu(input);
+        CoopLocalInput.sampleMenu(input, false);
         input.update();
     }
 
@@ -136,7 +136,7 @@ class TestCoopLobby {
         assertFalse(menu.paused());
         devices = List.of(pad(4, -1));
         input.refreshLogicalSnapshot();
-        CoopLocalInput.sampleMenu(input);
+        CoopLocalInput.sampleMenu(input, false);
         input.update();
         assertTrue(menu.paused());
         assertEquals(1, menu.missing());
@@ -157,6 +157,29 @@ class TestCoopLobby {
         assertTrue(roster.returns().retired(1));
         play(GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, GLFW_GAMEPAD_BUTTON_DPAD_LEFT);
         assertEquals(new CoopInputFrame(8, 0, 0, 0), CoopLocalInput.read(input));
+    }
+
+    @Test void aHeldActionStaysHeldAtTheSpecialStageInputBoundary(@TempDir Path root) {
+        open(root, "s2");
+        var roster = new CoopRoster(new com.openggf.game.GameplayLaunchTeam(
+                CharacterKey.SONIC, List.of(CharacterKey.TAILS)));
+        CoopLocalInput.bind(input, roster);
+        var held = new CoopInputFrame(0x40, 0x10, 0, 0);
+        CoopLocalInput.withFrame(input, held, () -> {
+            roster.admit(CoopLocalInput.read(input), CoopLocalInput.previous(input));
+            assertNotEquals(0, roster.input(0).actionPressedMask());
+        });
+        roster.resetControls();
+        for (int i = 0; i < 600; i++) {
+            CoopLocalInput.withFrame(input, held, () -> {
+                var stage = com.openggf.game.SpecialStageInputMapper.map(input.logical());
+                assertEquals(0x40, stage.p1Held());
+                assertEquals(0x10, stage.p2Held());
+                assertEquals(0, stage.p1Pressed());
+            });
+        }
+        assertEquals(601, CoopLocalInput.pass(input));
+        assertEquals(0, roster.controls().tick());
     }
 
     @Test void departingPilotHandsOffOnlyTheCampaignBody(@TempDir Path root) {

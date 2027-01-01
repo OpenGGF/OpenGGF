@@ -102,6 +102,10 @@ public record CoopSession(int version, GameId game, Start start, List<Seat> seat
         config.setSessionOverride(SonicConfiguration.DEBUG_VIEW_ENABLED, false);
         // LEVEL_DEBUG_MODE selects a placement implementation. Unbind its entry key to disable both.
         config.setSessionOverride(SonicConfiguration.DEBUG_MODE_KEY, -1);
+        if (!allowsLocalControl()) {
+            config.setSessionOverride(SonicConfiguration.LIVE_REWIND_ENABLED, false);
+            config.setSessionOverride(SonicConfiguration.FRAME_STEP_KEY, -1);
+        }
         config.resolveDisplayAspect();
         config.setSessionOverride(SonicConfiguration.MAIN_CHARACTER_CODE, seats.getFirst().character());
         config.setSessionOverride(SonicConfiguration.SIDEKICK_CHARACTER_CODE,
