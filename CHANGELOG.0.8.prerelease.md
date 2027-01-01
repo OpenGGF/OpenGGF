@@ -35,6 +35,9 @@ under the matching area heading; see the
 - **Sonic 1** now warns you when you’re out of rings: RINGS flashes red, just
   like on the original cartridge. TIME flashes too once you pass nine minutes
   without any rings. Thanks to Avery for spotting this!
+- The top row of clouds is back on **Sonic 1**’s title screen. The whole
+  background was sitting too high. It now also waits a moment before it
+  starts to move, like the original. Thanks to Wafi for spotting this!
 - In the first release of **Sonic 1** (REV00), a strip of sky no longer
   appears below the water when the camera is high in **Green Hill**.
   Thanks to Avery for reporting this!
