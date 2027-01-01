@@ -33,6 +33,28 @@ class TestCoopLocalInput {
         assertEquals(new CoopInputFrame(4, 8, 4, 0), read(input));
     }
 
+    @Test
+    void onlyTheSealedRowCanSupplyGameplayKeys() {
+        var input = new InputHandler(com.openggf.InputBindingFactory.standaloneSupplier(), List::of);
+        var sonic = CharacterKey.SONIC;
+        CoopLocalInput.bind(input, new CoopRoster(new GameplayLaunchTeam(sonic, List.of(sonic))));
+        var start = input.currentBindings().p1Start();
+        input.handleKeyEvent(start, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        int legacyPause = org.lwjgl.glfw.GLFW.GLFW_KEY_P;
+        input.handleKeyEvent(legacyPause, org.lwjgl.glfw.GLFW.GLFW_PRESS);
+        CoopLocalInput.withFrame(input, CoopInputFrame.NEUTRAL, () -> {
+            try (var ignored = InputHandlerInternalAccess.openInputPass(input)) {
+                CoopLocalInput.prepare(input, -1, legacyPause);
+                org.junit.jupiter.api.Assertions.assertTrue(CoopLocalInput.admit(input));
+                org.junit.jupiter.api.Assertions.assertFalse(input.isKeyPressed(legacyPause));
+                org.junit.jupiter.api.Assertions.assertFalse(input.logical().menuAccept());
+                org.junit.jupiter.api.Assertions.assertFalse(input.isKeyDown(start));
+                org.junit.jupiter.api.Assertions.assertFalse(input.isKeyPressed(start));
+            }
+        });
+        org.junit.jupiter.api.Assertions.assertTrue(input.isKeyDown(start));
+    }
+
     private static GamepadStateSource.DeviceState pad(int id, int x) {
         return GamepadStateSource.DeviceState.connected(id, "test", new boolean[0], x, 0);
     }

@@ -212,7 +212,10 @@ public final class CoopLocalInput {
         return LogicalInputSnapshot.ofPlayers(roster.bodyInput(0, row, prior), roster.bodyInput(1, row, prior));
     }
 
-    public static void prepare(InputHandler handler) {
+    public static void prepare(InputHandler handler, int legacyJump, int legacyPause) {
+        // Credit screens also recognize the old Jump and host Pause bindings,
+        // which can differ from the two pads' A and Start buttons.
+        handler.noteLegacyGameKeys(legacyJump, legacyPause);
         // A native publication can suppress refresh. Never reuse an earlier
         // candidate when its owner did not publish a complete four-seat row.
         handler.coop.candidate = null;
@@ -227,6 +230,7 @@ public final class CoopLocalInput {
         host.previous = host.resume == null ? host.current : host.resume;
         host.resume = null;
         host.current = row;
+        handler.sealCoopRow();
         host.pass++;
         return true;
     }

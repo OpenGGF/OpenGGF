@@ -98,6 +98,21 @@ public class InputHandler {
         return logicalSnapshot;
     }
 
+    void sealCoopRow() {
+        if (inputPass != null) inputPass.coopSealed = true;
+    }
+
+    void noteLegacyGameKeys(int jump, int pause) {
+        if (inputPass == null) return;
+        inputPass.legacyJump = jump;
+        inputPass.legacyPause = pause;
+    }
+
+    private boolean rowOwnsKey(int key) {
+        return !mappingKeyboard && inputPass != null && inputPass.coopSealed
+                && (gameplayKey(key) || key == inputPass.legacyJump || key == inputPass.legacyPause);
+    }
+
     private boolean gameplayKey(int key) {
         return key == inputBindings.p1Up() || key == inputBindings.p1Down()
                 || key == inputBindings.p1Left() || key == inputBindings.p1Right()
@@ -402,6 +417,7 @@ public class InputHandler {
 	 * @return Whether the key is pressed or not
 	 */
 	public boolean isKeyDown(int keyCode) {
+		if (rowOwnsKey(keyCode)) return false;
 		if (exclusiveHeldInput != null) return false;
 		// The twin of the guard in isKeyPressed, and load-bearing for the same
 		// reason. An unbound binding is -1, and so is rewindKey() when live
@@ -545,6 +561,7 @@ public class InputHandler {
 	 * @return Whether the key was just pressed
 	 */
 	public boolean isKeyPressed(int keyCode) {
+		if (rowOwnsKey(keyCode)) return false;
 		if (exclusiveHeldInput != null) return false;
 		if (!mappingKeyboard && touchMenuKeyPressed(keyCode)) return true;
 		// An explicitly empty binding resolves to -1, and so do the unbound

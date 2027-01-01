@@ -36,7 +36,8 @@ final class GameLoopPauseInput {
         if (!CoopLocalInput.bound(input)
                 || loop.getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN) return false;
         // Sample once before PLC, fades, the game clock or any native owner can move.
-        CoopLocalInput.prepare(input);
+        var config = GameServices.configuration();
+        CoopLocalInput.prepare(input, config.getInt(SonicConfiguration.JUMP), config.getInt(SonicConfiguration.PAUSE_KEY));
         var pause = CoopLocalInput.pause(input);
         if (pause == null) return !CoopLocalInput.admit(input);
         boolean held = pause.paused();

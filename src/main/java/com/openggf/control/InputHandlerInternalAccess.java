@@ -73,6 +73,8 @@ public final class InputHandlerInternalAccess {
         // menus retain the original sample until their actual owner acknowledges.
         LogicalInputSnapshot physicalGamepad;
         LogicalInputSnapshot coopRow;
+        boolean coopSealed;
+        int legacyJump = -1, legacyPause = -1;
         GamepadInputManager.LogicalHistory priorGamepad;
         RetainedGameplayInput carry;
         OrderedGameplayInput.Sample admission;
