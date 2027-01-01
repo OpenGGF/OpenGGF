@@ -53,7 +53,7 @@ def keystorePath = setting('openggfKeystorePath', 'OPENGFF_KEYSTORE_PATH').orNul
 def catalogueUrl = setting('openggfCatalogueUrl', 'OPENGGF_CATALOGUE_URL').orElse('').get()
 def catalogueKey = setting('openggfCatalogueKey', 'OPENGGF_CATALOGUE_KEY').orElse('').get()
 def hasCatalogue = !catalogueUrl.isEmpty() || !catalogueKey.isEmpty()
-def appVersionName = setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.8.0-prerelease').get()
+def appVersionName = setting('openggfVersionName', 'OPENGFF_VERSION_NAME').orElse('0.8.20270102').get()
 // OpenGGF's own signed mods. Every build reads one checked-in file, through one parser which refuses anything unclear.
 // Only a build whose version says it is a rehearsal may replace the settings, and then it replaces all of them.
 def marketplaceNames = ['url', 'listKeys', 'codeKeys', 'redirectHosts']

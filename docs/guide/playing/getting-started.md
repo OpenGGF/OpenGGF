@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261231](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20270102](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 OpenGGF plays Sonic 1, Sonic 2, Sonic 3 & Knuckles and a preview of Sonic CD from
@@ -221,11 +221,11 @@ You need Git, JDK 25, Maven, and Python 3 with Pillow.
 [Developer setup](../contributing/dev-setup.md#prerequisites) explains how to install them.
 
 ```bash
-git clone --branch develop https://github.com/OpenGGF/OpenGGF.git
+git clone --branch v0.8.20270102 https://github.com/OpenGGF/OpenGGF.git
 cd OpenGGF
 tools/testing/install-hooks.sh
-python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true package
-java -jar target/OpenGGF-0.8.prerelease-jar-with-dependencies.jar
+python3 tools/testing/maven_queue.py -Dmse=off -Dmaven.test.skip=true -Dopenggf.multiplayer.channel=master package
+java -jar target/OpenGGF-0.8.20270102-jar-with-dependencies.jar
 ```
 
 On macOS, add `-XstartOnFirstThread` before `-jar`. The JAR's name follows the version in
