@@ -89,22 +89,8 @@ public final class RunwayGroundCheck {
         assertNotNull(strip, label);
         var recipe = strip.recipe();
         int first = recipe.left();
-        if (manager.runway.extendingExit()) {
-            // A wide picture may still include native scenery after the
-            // first wrap. Check those columns against their original map,
-            // and the new floor against the donor at the shifted join.
-            assertTrue(extensionX >= 0, label);
-            int delta = manager.runway.distance();
-            first = extensionX - delta;
-            var level = manager.getCurrentLevel();
-            int size = level.getBlockPixelSize();
-            for (int x = recipe.left(); x < first; x += size) {
-                for (int y = 0; y < level.getLayerHeightBlocks(0); y++) {
-                    int index = level.getMap().getValue(0, (x + delta) / size, y) & 255;
-                    assertSame(level.getBlock(index), strip.blockAt(x, y * size), label);
-                }
-            }
-        }
+        var exit = manager.runway.capture().extension();
+        if (exit != null) verifyExit(label, manager, strip, exit, extensionX, layer.isPresent());
         int period = manager.runway.sourcePeriod();
         assertTrue(first >= recipe.left() && first + period <= recipe.right(), label);
         verifyDrawing(label, manager, strip, first, layer.orElse(0));
@@ -114,7 +100,6 @@ public final class RunwayGroundCheck {
             var sensor = sensor(manager);
             // Marble fits just one repeat beyond the native slope. Include
             // its actual join, then wrap the probe at the map edge.
-            var exit = manager.runway.capture().extension();
             int start = exit != null && exit.solid() ? exit.nativeEnd() : first + period;
             int x = Math.min(start, recipe.right() - period);
             int row = recipe.floorY();
@@ -124,6 +109,38 @@ public final class RunwayGroundCheck {
                 int value = surface(manager, sensor, column, row);
                 assertTrue(Math.abs(value - previous) <= 2, label + " discontinuity at " + i);
                 previous = value;
+            }
+        }
+    }
+
+    // A retained picture can straddle a block edge. Only a joined slope extends collision.
+    // Compare each retained column with the original map, independently of the floor underneath it.
+    private static void verifyExit(String label, LevelManager manager, LevelRunway.Strip ground,
+                                   LevelRunway.Exit exit, int extensionX, boolean platform) {
+        var level = manager.getCurrentLevel();
+        int size = level.getBlockPixelSize();
+        int delta = manager.runway.distance();
+        var picture = exit.terrain();
+        assertSame(picture, manager.runway.foregroundStrip(), label);
+        if (exit.solid() && extensionX >= 0) {
+            assertTrue(exit.nativeEnd() + delta >= extensionX, label);
+        }
+        for (int x = Math.max(0, exit.nativeStart()); x < exit.nativeEnd(); x += Chunk.CHUNK_WIDTH) {
+            assertSame(picture, manager.runway.pictureStripAt((byte) 0, x), label);
+            assertSame(exit.solid() ? picture : ground.test(x) ? ground : null,
+                    manager.runway.stripAt((byte) 0, x), label);
+            int source = x + delta;
+            for (int y = 0; y < level.getLayerHeightBlocks(0) * size; y += Chunk.CHUNK_HEIGHT) {
+                if (platform) {
+                    assertSame(ChunkDesc.EMPTY, picture.chunkAt(x, y), label);
+                } else if (extensionX >= 0 && source >= extensionX) {
+                    assertSame(ground.chunkAt(x, y), picture.chunkAt(x, y), label);
+                } else {
+                    int index = level.getMap().getValue(0, source / size, y / size) & 255;
+                    var expected = level.getBlock(index).getChunkDesc(source % size / Chunk.CHUNK_WIDTH,
+                            y % size / Chunk.CHUNK_HEIGHT);
+                    assertSame(expected, picture.chunkAt(x, y), label + " retained " + x + "," + y);
+                }
             }
         }
     }

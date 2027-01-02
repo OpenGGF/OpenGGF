@@ -1,5 +1,5 @@
 # One controller stream for the complete Hard circuit. Same buttons as hard-s1.txt.
-# 11 fights · 30959 steps
+# 11 fights · 30971 steps
 sonic EHZ+CPZ+ARZ+CNZ+HTZ+MCZ+OOZ+MTZ+WFZ+DEZ1+DEZ2 320
     R:75 -:426 J:56 -:156 J:56 -:168 J:56 -:156 J:56 -:168 J:56 -:156 J:56 -:168 J:56 -:156 J:56 -:168
     J:56 -:180 J:56 -:442 R:245 L:20 -:8 R:68 L:7 -:60 J:24 -:402 R:626 L:4 R:1 L:14 -:1 L:1 -:2 L:1 -:2
@@ -17,7 +17,7 @@ sonic EHZ+CPZ+ARZ+CNZ+HTZ+MCZ+OOZ+MTZ+WFZ+DEZ1+DEZ2 320
     -:7 R:37 L:43 R:8 L:1 -:267 R:34 RJ:14 R:4 RJ:14 R:3 L:1 R:1 L:3 R:1 L:7 R:1 L:4 -:4 L:1 -:4 L:4 -:11
     L:4 -:59 L:2 -:3 L:35 R:1 L:1 R:1 L:57 LJ:1 RJ:3 LJ:10 L:5 LJ:9 RJ:5 R:32 L:17 -:575 R:32 RJ:22 R:15
     L:16 R:11 L:18 R:1 L:1 R:1 L:2 R:1 L:1 R:1 L:48 LJ:9 RJ:3 LJ:1 RJ:1 LJ:4 RJ:1 LJ:3 L:4 R:1 L:2 R:1 L:1
-    R:22 L:3 -:5 L:1 -:5 L:3 -:17 R:4 -:401 R:193 L:15 -:3 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1
+    R:22 L:3 -:5 L:1 -:5 L:3 -:17 R:4 -:401 R:205 L:15 -:3 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1
     L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1 -:1 L:1
     -:1 L:1 -:1 L:1 -:1 R:1 -:1 R:60 L:24 -:10 J:38 -:22 J:38 -:230 J:38 -:24 J:38 -:24 J:24 LJ:14 L:8 -:1
     R:15 RJ:12 J:7 LJ:8 J:10 RJ:1 R:5 -:10 L:5 -:4 J:13 RJ:4 J:20 LJ:1 L:2 -:19 R:3 J:25 LJ:3 J:10 -:10
