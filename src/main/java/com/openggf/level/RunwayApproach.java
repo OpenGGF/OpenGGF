@@ -29,6 +29,8 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     private final int end;
     private final ChunkDesc landing;
     private final int row;
+    /** The solid cells directly under the landing. A fast fall can step past the surface cell in one tick. */
+    private final ChunkDesc[] footing;
     /** Each published column holds the native layout indices and live block
      * references (including both solidity paths). No cartridge IDs are remapped. */
     private record Column(int[] layout, Block[] blocks, ChunkDesc extension) { }
@@ -77,6 +79,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             if (joinX != entranceX) throw new IllegalArgumentException("A scripted entrance owns its whole approach");
             landing = null;
             row = -1;
+            footing = new ChunkDesc[0];
             floorY = scripted.getAsInt();
             leadIn = null;
             extensionEnd = joinX;
@@ -86,6 +89,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         landing = flat.desc();
         row = flat.row();
         floorY = flat.y();
+        footing = footing();
         // A short room can lock the camera before a join at its first
         // walkable cell has left the screen. Extend its native bank on
         // the destination side. Keep the room's triggers in place.
@@ -228,6 +232,38 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         return false;
     }
 
+    /** The entrance's own ground, as deep as it stays solid before a gap, ceiling or separate storey. */
+    private ChunkDesc[] footing() {
+        var cells = new java.util.ArrayList<ChunkDesc>();
+        int height = level.level.getLayerHeightBlocks(0) * blockSize;
+        for (int y = row + CELL; y < height; y += CELL) {
+            var desc = level.getChunkDescAt((byte) 0, entranceX, y);
+            if (!filled(desc)) break;
+            cells.add(desc);
+        }
+        return cells.toArray(ChunkDesc[]::new);
+    }
+
+    /** Solid from above across the whole cell, on each collision path the landing supports. */
+    private boolean filled(ChunkDesc desc) {
+        if (desc == null || desc.getVFlip()) return false;
+        var chunk = level.level.getChunk(desc.getChunkIndex());
+        return chunk != null
+                && (!landing.getPrimaryCollisionMode().isSolid(Direction.DOWN)
+                        || desc.getPrimaryCollisionMode().isSolid(Direction.DOWN) && full(chunk.getSolidTileIndex()))
+                && (!landing.getSecondaryCollisionMode().isSolid(Direction.DOWN)
+                        || desc.getSecondaryCollisionMode().isSolid(Direction.DOWN) && full(chunk.getSolidTileAltIndex()));
+    }
+
+    private boolean full(int shape) {
+        if (shape <= 0) return false;
+        var tile = level.level.getSolidTile(shape);
+        for (int i = 0; i < CELL; i++) {
+            if (tile.getHeightAt((byte) i) != CELL) return false;
+        }
+        return true;
+    }
+
     private record Surface(int y, int row, ChunkDesc desc) { }
 
     /** A marker identifies a walkable bank. Only a decoded, flat floor may be extended. */
@@ -320,8 +356,11 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
     boolean arenaOwnsRoom() { return arrived && !level.runway.awaitingArena(); }
 
     ChunkDesc ground(int x, int y) {
-        if (!extendsGround(x) || (y & -CELL) != row) return null;
-        return columns[Math.floorDiv(x, blockSize) - first].extension();
+        if (!extendsGround(x)) return null;
+        int depth = ((y & -CELL) - row) / CELL;
+        if (y < row || depth > footing.length) return null;
+        var surface = columns[Math.floorDiv(x, blockSize) - first].extension();
+        return surface == null || depth == 0 ? surface : footing[depth - 1];
     }
 
     Block collisionBlock(int mapX, int mapY, int index) {
