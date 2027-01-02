@@ -13,9 +13,12 @@ import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import static com.openggf.game.sonic1.constants.Sonic1Constants.*;
 import static com.openggf.level.objects.ObjectArtKeys.*;
@@ -38,13 +41,14 @@ class TestSonic1ObjectArtZones {
         }
     }
 
-    @Test
-    void fourPictureStarReplacementUsesAllFourModPictures() throws Exception {
+    @ParameterizedTest
+    @ValueSource(ints = {4, 8})
+    void starReplacementUsesTheMatchingPictureLayout(int count) throws Exception {
         var sonic = HeadlessTestFixture.builder().withZoneAndAct(0, 0).build().sprite();
         var art = GameServices.module().getObjectArtProvider();
         var sheet = art.getSheet(INVINCIBILITY_STARS);
         var replacement = new ObjectSpriteSheet(sheet.getPatterns(),
-                List.of(sheet.getFrame(4), sheet.getFrame(5), sheet.getFrame(6), sheet.getFrame(7)), 0, 1);
+                IntStream.range(8 - count, 8).mapToObj(sheet::getFrame).toList(), 0, 1);
         var renderer = new ObjectRenderManager(new ObjectArtOverlayProvider(art, Map.of(INVINCIBILITY_STARS, replacement)));
         var services = new StubObjectServices() {
             @Override public ObjectRenderManager renderManager() { return renderer; }
@@ -56,8 +60,8 @@ class TestSonic1ObjectArtZones {
         for (int tick = 0; tick < 24; tick++) {
             stars.update(tick + 1, sonic);
             var calls = SpriteFrameCaptureInternalAccess.capture(() -> stars.appendRenderCommands(List.of())).calls();
-            assertEquals(tick / 6, ((SpriteFrameCaptureInternalAccess.FrameCall) calls.getFirst()).frameIndex());
-            if (tick % 6 == 2) assertEquals(1, calls.size(), "three gaps must stay empty");
+            assertEquals(count - 4 + tick / 6, ((SpriteFrameCaptureInternalAccess.FrameCall) calls.getFirst()).frameIndex());
+            if (count == 4 && tick % 6 == 2) assertEquals(1, calls.size(), "three gaps must stay empty");
         }
     }
 

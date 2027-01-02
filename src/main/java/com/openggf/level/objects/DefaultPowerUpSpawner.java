@@ -356,7 +356,7 @@ public class DefaultPowerUpSpawner implements PowerUpSpawner {
 
     private static PlayableEntity powerUpOwner(ObjectInstance effect) {
         if (effect instanceof ShieldObjectInstance shield) return shield.getPlayer();
-        return effect instanceof InvincibilityStarsObjectInstance stars ? stars.boundPlayer() : null;
+        return effect instanceof PowerUpObject powerUp ? powerUp.boundPlayer() : null;
     }
 
     /**

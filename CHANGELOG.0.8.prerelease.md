@@ -24,8 +24,9 @@ under the matching area heading; see the
 - Sonic 1’s invincibility stars now leave the original gaps in the trail
   behind Sonic. Four-picture star replacements from 0.7 still work.
 - Ordinary shields now turn with the player. In Sonic 1 and Sonic CD, the
-  stars turn too, and two invincible teammates each keep their moving trail
-  when you switch leaders or rewind.
+  invincibility stars turn too.
+- In Sonic 1, Sonic CD and Sonic 3 & Knuckles, picking up invincibility
+  no longer freezes a teammate’s stars.
 
 - In widescreen, Sonic CD monitors now show the right item at the edge of the
   screen instead of briefly showing a 1-up. Thanks to SYM for reporting this!
