@@ -20,14 +20,18 @@ EVENT = ("id", "repeat", "frame", "trace_index", "previous_mode", "mode", "zone"
          "level_tick", "window_first", "window_last")
 CONTROL = ("id", "repeat", "frames", "state_sha256", "renderer", "module", "cartridge", "movie_sha256")
 PAIR = CONTROL + ("changes", "before_revision", "before_dirty", "before_sha256",
-                  "after_revision", "after_dirty", "after_sha256")
+                  "after_revision", "after_dirty", "after_sha256", "before_jar_sha256", "after_jar_sha256")
 SETTINGS = ("repeat", "audio", "rewind", "paced", "limit", "java")
 
 
 def batches(directories):
     cases = {}
+    packages = set()
     for directory in directories:
         data, runs = report.read_batch(directory)
+        packages.add(data.get("jar_sha256"))
+        if len(packages) > 1:
+            raise ValueError("use loose classes or one package per side of the comparison")
         if not data["completed"] or len(runs) != len(data["cases"]) * data["repeat"]:
             raise ValueError(f"incomplete batch in {directory}")
         if (data.get("jfr") or data.get("method_trace") or data.get("class_loads")
@@ -76,7 +80,7 @@ def measure(rows, index, first, last):
     return values
 
 
-def compare(before, after, radius=12):
+def compare(before, after, radius=12, *, compare_packaging=False):
     if radius < 0:
         raise ValueError("negative window radius")
     left, right = batches(before), batches(after)
@@ -86,6 +90,7 @@ def compare(before, after, radius=12):
     for name in sorted(left):
         old, case, settings, a = left[name]
         new, other, options, b = right[name]
+        report.check_packaging(settings, options, compare_packaging=compare_packaging)
         if case != other or any(settings[k] != options[k] for k in SETTINGS):
             raise ValueError(f"{name}: different inputs or measurement settings")
         reference = None
@@ -116,6 +121,7 @@ def compare(before, after, radius=12):
                 pair[side + "_revision"] = data["revision"]
                 pair[side + "_dirty"] = data["dirty"]
                 pair[side + "_sha256"] = item["sha256"]
+                pair[side + "_jar_sha256"] = data.get("jar_sha256")
             for k in COUNTERS:
                 pair[k + "_changed_frames"] = sum(u[k] != v[k] for u, v in zip(x, y, strict=True))
             pairs.append(pair)
@@ -124,8 +130,8 @@ def compare(before, after, radius=12):
     return pairs, events
 
 
-def write(before, after, out, radius=12):
-    pairs, events = compare(before, after, radius)
+def write(before, after, out, radius=12, *, compare_packaging=False):
+    pairs, events = compare(before, after, radius, compare_packaging=compare_packaging)
     out.mkdir(parents=True, exist_ok=False)
     for path, fields, data in (
             ("runs.csv", PAIR + tuple(k + "_changed_frames" for k in COUNTERS), pairs),
@@ -143,9 +149,10 @@ def main():
     parser.add_argument("--after", type=Path, nargs="+", required=True)
     parser.add_argument("--out", type=Path, required=True, help="new directory for runs.csv and changes.csv")
     parser.add_argument("--radius", type=int, default=12, help="frames to either side of a change")
+    parser.add_argument("--compare-packaging", action="store_true", help="compare a packaged JAR with loose classes")
     args = parser.parse_args()
     try:
-        write(args.before, args.after, args.out, args.radius)
+        write(args.before, args.after, args.out, args.radius, compare_packaging=args.compare_packaging)
     except (ValueError, OSError, KeyError, TypeError, csv.Error) as error:
         parser.error(str(error))
 

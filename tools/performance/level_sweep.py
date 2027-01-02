@@ -121,7 +121,7 @@ def matrix():
 
 
 def java_command(case, csv_path, jfr_path, jfc, method_trace=None):
-    cp = "target/classes:" + Path("target/cp.txt").read_text().strip()
+    cp = str(case["jar"]) if "jar" in case else "target/classes:" + Path("target/cp.txt").read_text().strip()
     cmd = [JAVA, "-Dmse=off", "-Dopenggf.headless.gl=surfaceless-egl",
            "--enable-native-access=ALL-UNNAMED"]
     if jfr_path:
@@ -152,6 +152,7 @@ def ensure_jfc(out):
     jfc = out / "hitch.jfc"
     if not jfc.exists():
         subprocess.run(["jfr", "configure", "--input", "profile",
+                        "jdk.FileRead#threshold=1ms", "jdk.FileWrite#threshold=1ms",
                         "jdk.ExecutionSample#period=1ms", "jdk.NativeMethodSample#period=1ms",
                         "--output", str(jfc)], check=True)
     return jfc
@@ -753,6 +754,7 @@ def cmd_attribute(args):
     steady_alloc, steady_total = {}, 0.0
     steady_cpu, steady_samples = {}, 0
     traced = []
+    file_events = {}
     for name, when, thread, amount, detail, frames in jfr_events(args.jfr):
         if args.thread and thread != args.thread:
             continue
@@ -760,6 +762,21 @@ def cmd_attribute(args):
         # include entire neighbouring frames on an unpaced run.
         i = bisect.bisect_right(starts, when) - 1
         measured = i >= 0 and when < ends[i]
+        if name in ("jdk.FileRead", "jdk.FileWrite"):
+            # Reads and writes can span frames. Exclude gaps and keep
+            # duration events separate from CPU samples.
+            finish = when * 1000 + amount
+            for j in range(max(i, args.warmup, 0), len(rows)):
+                if starts[j] * 1000 >= finish:
+                    break
+                frame = int(rows[j][0])
+                if frame not in hits:
+                    continue
+                overlap = min(ends[j] * 1000, finish) - max(starts[j], when) * 1000
+                if overlap > 0:
+                    event = (overlap, name, detail, engine_chain(frames))
+                    file_events.setdefault(frame, []).append(event)
+            continue
         if name == "jdk.MethodTrace":
             traced.append((int(rows[i][0]) if measured else -1, detail, f"{amount / 1e6:.5g} ms",
                            engine_chain(frames, 4)))
@@ -806,6 +823,8 @@ def cmd_attribute(args):
             out.append(f"   leaf {v:4d}  {k}")
         for k, v in top(h["alloc"], 6):
             out.append(f"   alloc {v:8.0f} KB  {k}")
+        for ns, kind, detail, chain in sorted(file_events.get(frame, ()), reverse=True)[:args.depth]:
+            out.append(f"   {kind} {ns / 1e6:.3f} ms  {detail or '?'}  <- {chain}")
     if traced:
         out.append(f"== traced method calls ({len(traced)}; frame, method, duration, engine callers, -1 outside frame work)")
         for frame, method, duration, chain in traced[:args.trace_limit]:

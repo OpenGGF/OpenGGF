@@ -255,6 +255,9 @@ def recurring(events, tolerance=2):
 
 def read_batch(directory):
     data = json.loads((directory / "suite.json").read_text())
+    if "jar_sha256" in data and (not data.get("completed") or not isinstance(data["jar_sha256"], str)
+                                 or not re.fullmatch("[0-9a-f]{64}", data["jar_sha256"])):
+        raise ValueError(f"missing or invalid packaged JAR checksum in {directory}")
     ids = [c["id"] for c in data["cases"]]
     if (data["version"] != 1 or data["repeat"] < 1 or not ids or len(set(ids)) != len(ids)
             or not all(re.fullmatch("[a-z0-9_-]+", name) for name in ids)):
@@ -343,6 +346,7 @@ def analyse(sources, out, warmup):
         manifest, runs = read_batch(folder)
         settings = {k: manifest[k] for k in ("revision", "dirty", "audio", "rewind", "paced", "repeat", "limit", "java")}
         settings["java"] = suite.java_version(settings["java"])
+        settings["jar_sha256"] = manifest.get("jar_sha256")
         settings["jfr"] = manifest.get("jfr", False)
         settings["method_trace"] = manifest.get("method_trace")
         if common is not None and settings != common:
@@ -374,9 +378,18 @@ def analyse(sources, out, warmup):
     return result
 
 
-def comparison(before, after, output):
+def check_packaging(before, after, *, compare_packaging):
+    mixed = bool(before.get("jar_sha256")) != bool(after.get("jar_sha256"))
+    if mixed != compare_packaging:
+        raise ValueError("use --compare-packaging only for a packaged JAR versus loose classes")
+    if mixed and any(before[key] != after[key] for key in ("revision", "dirty")):
+        raise ValueError("compare packaging on the same revision and working tree status")
+
+
+def comparison(before, after, output, *, compare_packaging=False):
     """Write repeat ranges. A non-overlapping range is a lead to check, not a significance test."""
     keys = ("audio", "rewind", "paced", "limit", "java", "jfr")
+    check_packaging(before["settings"], after["settings"], compare_packaging=compare_packaging)
     if (before["warmup"] != after["warmup"]
             or before["settings"].get("method_trace") != after["settings"].get("method_trace")
             or any(before["settings"][k] != after["settings"][k] for k in keys)):
@@ -481,6 +494,7 @@ def main():
     diff = commands.add_parser("compare", help="compare repeat ranges in two report.json files")
     diff.add_argument("baseline", type=Path)
     diff.add_argument("candidate", type=Path)
+    diff.add_argument("--compare-packaging", action="store_true", help="allow packaged JAR versus loose classes")
     stamps = commands.add_parser("timing", help="read an existing frame,ns,workNs capture")
     stamps.add_argument("csv", type=Path)
     stamps.add_argument("--warmup", type=int, default=600)
@@ -499,7 +513,7 @@ def main():
             raise ValueError("warmup must be nonnegative")
         if args.action == "compare":
             left, right = (json.loads(path.read_text()) for path in (args.baseline, args.candidate))
-            return int(comparison(left, right, sys.stdout) > 0)
+            return int(comparison(left, right, sys.stdout, compare_packaging=args.compare_packaging) > 0)
         if args.action == "report":
             r = analyse(args.batches, args.out, args.warmup)
             print(json.dumps(dict(counts=r["counts"], frames=r["frames"])))

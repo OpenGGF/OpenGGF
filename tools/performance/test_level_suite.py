@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 import level_report as report
@@ -56,6 +57,10 @@ class Levels(unittest.TestCase):
             ("jdk.ExecutionSample", 1650, "worker", 0, "", ["test.other:8"]),
             ("jdk.ExecutionSample", 19499, "main", 0, "", ["test.inside:9"]),
             ("jdk.ExecutionSample", 19510, "main", 0, "", ["test.next:10"]),
+            ("jdk.FileRead", 1400, "main", 1_600_000, "Example.class", ["test.read:12"]),
+            ("jdk.FileWrite", 19_000, "main", 2_000_000, "log.txt", ["test.log:1"]),
+            ("jdk.FileRead", 1450, "main", 50_000, "gap.jar", []),
+            ("jdk.FileRead", 1650, "worker", 5_000_000, "background.jar", []),
         ]
         with patch.object(sweep, "jfr_events", return_value=events), patch("sys.stdout", new_callable=io.StringIO) as out:
             sweep.cmd_attribute(args)
@@ -65,6 +70,10 @@ class Levels(unittest.TestCase):
         self.assertIn("-1  test.between", text)
         self.assertIn("2048 KB  byte[]", text)
         self.assertIn("test.inside", text)
+        self.assertIn("jdk.FileRead 1.500 ms  Example.class  <- test.read:12", text)
+        self.assertIn("jdk.FileWrite 0.500 ms  log.txt", text)
+        self.assertNotIn("gap.jar", text)
+        self.assertNotIn("background.jar", text)
         self.assertNotIn("test.outside", text)
         self.assertNotIn("test.next", text)
         self.assertNotIn("test.other", text)
@@ -250,6 +259,58 @@ class Levels(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.comparison(left, right, csv_out)
 
+    def test_packaged_run_uses_the_current_launcher_jar_without_loose_classes(self):
+        manifest = self.root / "openggf-artifact.properties"
+        manifest.write_text("finalName=OpenGGF-0.8.prerelease")
+        jar = self.root / "OpenGGF-0.8.prerelease-jar-with-dependencies.jar"
+        with zipfile.ZipFile(jar, "w") as archive:
+            archive.writestr("version.properties", "app.commit=abcdef123\napp.dirty=true\n")
+        [case] = suite.cases("openings", "^s2-ehz1-open$", 4)
+        package = suite.packaged_jar(self.root, "abcdef1234", dirty=True)
+        cmd = sweep.java_command(dict(case, jar=package), self.root / "frames.csv", None, None)
+        self.assertEqual(str(jar), cmd[cmd.index("-cp") + 1])
+        with self.assertRaisesRegex(ValueError, "rebuild"):
+            suite.packaged_jar(self.root, "0123456789", dirty=True)
+        with self.assertRaisesRegex(ValueError, "rebuild"):
+            suite.packaged_jar(self.root, "abcdef1234", dirty=False)
+        with zipfile.ZipFile(jar, "w") as archive:
+            archive.writestr("version.properties", "app.commit=abcdef123\r\napp.dirty=false\r\n")
+        self.assertEqual(jar, suite.packaged_jar(self.root, "abcdef1234", dirty=False))
+        with self.assertRaisesRegex(ValueError, "rebuild"):
+            suite.packaged_jar(self.root, "abcdef1234", dirty=True)
+        with zipfile.ZipFile(jar, "w") as archive:
+            archive.writestr("version.properties", "app.commit=abcdef123\napp.dirty=false\napp.dirty=true\n")
+        with self.assertRaisesRegex(ValueError, "rebuild"):
+            suite.packaged_jar(self.root, "abcdef1234", dirty=False)
+        manifest.write_text("finalName=../another-build")
+        with self.assertRaisesRegex(ValueError, "artifact name"):
+            suite.packaged_jar(self.root, "abcdef1234", dirty=True)
+
+    def test_reports_keep_package_identity_and_require_an_explicit_crossover(self):
+        frames = [frame(i) for i in range(4)]
+        self.batch(frames, frames)
+        loose = report.analyse([self.root], self.root / "loose", 0)
+        with self.assertRaisesRegex(ValueError, "compare-packaging"):
+            report.comparison(loose, loose, io.StringIO(), compare_packaging=True)
+        path = self.root / "suite.json"
+        batch = json.loads(path.read_text())
+        batch["jar_sha256"] = None
+        suite.write_json(path, batch)
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            report.read_batch(self.root)
+        batch["jar_sha256"] = "b" * 64
+        suite.write_json(path, batch)
+        packed = report.analyse([self.root], self.root / "packed", 0)
+        self.assertEqual(batch["jar_sha256"], packed["settings"]["jar_sha256"])
+        with self.assertRaisesRegex(ValueError, "compare-packaging"):
+            report.comparison(loose, packed, io.StringIO())
+        self.assertEqual(0, report.comparison(loose, packed, io.StringIO(), compare_packaging=True))
+        packed["cases"][0]["runs"][0]["drive_sha256"] = "changed"
+        self.assertEqual(1, report.comparison(loose, packed, io.StringIO(), compare_packaging=True))
+        packed["settings"]["revision"] = "different"
+        with self.assertRaisesRegex(ValueError, "same revision"):
+            report.comparison(loose, packed, io.StringIO(), compare_packaging=True)
+
     def test_existing_benchmark_clock_and_fixed_rate_surface(self):
         p = self.root / "timing.csv"
         p.write_text("frame,ns,workNs,rollingFps\n1,0,4000000,60\n2,30000000,3000000,60\n")
@@ -279,16 +340,49 @@ class Levels(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identical"):
             report.surface(p, allow_refresh_changes=True)
 
-    def transition_batch(self, name, *runs, **settings):
+    def transition_batch(self, name, *runs, case_id="s2-ehz1-open", **settings):
         directory = self.root / name
         directory.mkdir()
         data = dict(version=1, revision="abcd", dirty=False, audio=True, rewind=True, paced=False, java="test", limit=None,
-                    repeat=len(runs), completed=True, cases=suite.cases("openings", "^s2-ehz1-open$", 4),
-                    runs=[dict(capture(directory, r, i + 1), cartridge="test", movie_sha256=None)
+                    repeat=len(runs), completed=True, cases=suite.cases("openings", f"^{case_id}$", 4),
+                    runs=[dict(capture(directory, r, i + 1, case_id), cartridge="test", movie_sha256=None)
                           for i, r in enumerate(runs)])
         data.update(settings)
         suite.write_json(directory / "suite.json", data)
         return directory
+
+    def test_transition_comparison_preserves_both_package_identities(self):
+        rows = [frame(i) for i in range(4)]
+        loose = self.transition_batch("classes", rows)
+        packed = self.transition_batch("jar", rows, jar_sha256="a" * 64)
+        updated = self.transition_batch("update", rows, jar_sha256="b" * 64, revision="fedc")
+        with self.assertRaisesRegex(ValueError, "compare-packaging"):
+            transitions.compare([loose], [packed])
+        with self.assertRaisesRegex(ValueError, "same revision"):
+            transitions.compare([loose], [updated], compare_packaging=True)
+        pairs, _ = transitions.compare([packed], [updated])
+        self.assertEqual("b" * 64, pairs[0]["after_jar_sha256"])
+        out = self.root / "changes"
+        transitions.write([packed], [loose], out, compare_packaging=True)
+        with (out / "runs.csv").open() as stream:
+            row = next(csv.DictReader(stream))
+        self.assertEqual("a" * 64, row["before_jar_sha256"])
+        self.assertEqual("", row["after_jar_sha256"])
+
+    def test_transition_batches_cannot_reverse_the_comparison_or_mix_jars(self):
+        rows = [frame(i) for i in range(4)]
+        loose = self.transition_batch("classes", rows)
+        jar = self.transition_batch("jar", rows, jar_sha256="a" * 64)
+        second = "s2-ehz2-open"
+        more_loose = self.transition_batch("more-classes", rows, case_id=second)
+        more_jar = self.transition_batch("more-jar", rows, case_id=second, jar_sha256="a" * 64)
+        different = self.transition_batch("different", rows, case_id=second, jar_sha256="b" * 64)
+        pairs, _ = transitions.compare([loose, more_loose], [jar, more_jar], compare_packaging=True)
+        self.assertEqual(2, len(pairs))
+        with self.assertRaisesRegex(ValueError, "one package"):
+            transitions.compare([loose, more_jar], [jar, more_loose], compare_packaging=True)
+        with self.assertRaisesRegex(ValueError, "one package"):
+            transitions.compare([loose, more_loose], [jar, different], compare_packaging=True)
 
     def test_compares_all_transitions_and_catches_cost_moved_one_frame_earlier(self):
         old = [frame(0, level_tick=50), frame(1, work_ns=19_000_000),

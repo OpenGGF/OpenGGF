@@ -31,6 +31,14 @@ final class JfrFrameEvents {
                         detail = name(event.getValue("method"));
                         amount = event.getDuration().toNanos();
                     }
+                    case "jdk.FileRead", "jdk.FileWrite" -> {
+                        thread = event.getThread();
+                        String path = event.getString("path");
+                        if (path != null) {
+                            detail = path.substring(Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')) + 1);
+                        }
+                        amount = event.getDuration().toNanos();
+                    }
                     case "jdk.ObjectAllocationSample" -> {
                         thread = event.getThread();
                         detail = event.getClass("objectClass").getName();

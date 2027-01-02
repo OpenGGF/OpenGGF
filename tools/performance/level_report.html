@@ -44,7 +44,7 @@ tr.active td,tr:hover td{background:var(--faint)}tbody tr{cursor:pointer}
 </style>
 <main>
 <header>
-  <div><div class="brand">OPENGGF &nbsp; / &nbsp; PERFORMANCE</div><h1>Frame timing by level</h1><p id="setup"></p></div>
+  <div><div class="brand">OPENGGF &nbsp; / &nbsp; PERFORMANCE</div><h1>Frame timing by level</h1><p><span id="setup"></span> · <span id="packaging"></span></p></div>
   <nav><a href="repeated.csv">Repeated events</a><a href="events.csv">All events</a><a href="report.json">Run data</a></nav>
 </header>
 <div class="metrics" id="metrics"></div>
@@ -88,6 +88,7 @@ tr.active td,tr:hover td{background:var(--faint)}tbody tr{cursor:pointer}
 "use strict";
 const report=JSON.parse(document.getElementById("data").textContent), settings=report.settings;
 const el=id=>document.getElementById(id), fmt=n=>n==null?"—":n.toLocaleString("en-GB",{maximumFractionDigits:2});
+el("packaging").textContent=settings.jar_sha256?"Packaged JAR "+settings.jar_sha256.slice(0,12):"Loose classes";
 const tag=(parent,name,text,cls="")=>{
   const node=document.createElement(name);node.className=cls;node.textContent=text;parent.append(node);return node;
 };

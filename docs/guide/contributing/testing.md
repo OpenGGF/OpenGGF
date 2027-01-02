@@ -193,6 +193,40 @@ its first hit. Look up that frame in the original CSV for the full breakdown.
 `report.json` includes percentiles and coverage by run.
 Use a fresh directory for each command that takes `--out`.
 
+### Check the packaged game
+
+Loose class files can make a first encounter look expensive. A switch in
+Sandopolis, for example, can trigger a file read on the thread running the
+game. To check this, build once and repeat the **same** isolated workload
+with `--packaged`. This runs the same offscreen probe with the Maven JAR
+and its bundled dependencies. It still skips the desktop launcher.
+
+```bash
+python3 tools/testing/maven_queue.py -Dmse=off "-Djava.io.tmpdir=$work" package -DskipTests
+python3 tools/performance/run_isolated.py --audit-report "$work/packaged.json" \
+    --estimate-seconds 40 --cores 4 --mem 1600M --vram 128M -- \
+    python3 tools/performance/level_suite.py run --packaged --only '^s2-ehz1' --out "$work/jar"
+python3 tools/performance/level_report.py report "$work/jar" --out "$work/jar-report"
+python3 tools/performance/level_report.py compare --compare-packaging \
+    "$work/report/report.json" "$work/jar-report/report.json" > "$work/packaging.csv"
+```
+
+The suite checks the embedded commit and working tree status, then records
+the JAR's SHA-256 after the run. Keep each package in a separate report.
+Rebuild both variants after local edits. The dirty flag alone cannot tell
+which files changed.
+
+Use `--compare-packaging` with either `level_report.py compare` or
+`level_transitions.py` when exactly one side used the JAR. Both commands
+require the same revision and working tree status for that comparison.
+They still check the workload, state and renderer. When combining batches,
+keep each side on loose classes or a single JAR. Reverse the order in
+a second pair to check the effect of the filesystem cache. Reading the
+build metadata before launch and hashing the JAR after the last run can
+both warm that cache. See the
+[Sandopolis file reads](../../architecture/validation/performance/2027-01-01-gameplay-file-reads.md)
+for an example of the same delay in both builds.
+
 ### Choose a workload
 
 - `--group openings` covers the cartridge acts, all stage codes from the
@@ -277,6 +311,14 @@ to the recording command. Java 25 reads the event timestamps directly. Each
 event belongs to the measured frame containing its start. Calls outside
 frame work have frame number `-1`. Sampling can miss short calls, and
 tracing can change the cost. Check the times again without recording.
+
+The suite also records file reads and writes lasting at least 1 ms.
+Each slow frame lists the time these operations spent inside its work
+interval on the selected thread. The report excludes gaps between frames.
+A class load can include a file read, and both durations already count
+towards the frame total. On a packaged run, a read may name only the
+JAR. Check the caller too. Logging to the same disk can introduce delays.
+
 To compare two builds, run the same workload in each worktree.
 
 ```bash
@@ -318,7 +360,8 @@ actually opened. The comparator rejects a forced start if the recorded
 
 - `runs.csv` counts frames with changed draw and transfer counters across the
   whole run, including runs with no transition. It records revisions, dirty
-  flags and log checksums. Save the diff when testing a dirty checkout.
+  flags, log checksums and each JAR's SHA-256 (blank for loose classes).
+  Save the diff when testing a dirty checkout.
 - `changes.csv` pairs every change of mode, zone or act and every level tick
   reset in level play through the first return to the title screen. Frame
   indices start at zero. The first frame and later title demos are excluded.
