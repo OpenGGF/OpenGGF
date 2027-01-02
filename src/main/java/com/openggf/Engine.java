@@ -122,6 +122,8 @@ import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.TouchControlContext;
 import com.openggf.control.NativeTouchMenu;
 import com.openggf.control.TouchControls;
+import com.openggf.control.TouchLayout;
+import com.openggf.game.TouchSettingsPanel;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.game.EngineSettingsScreen;
 import com.openggf.game.TouchPauseMenu;
@@ -219,6 +221,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private final DisplayHotkeyToasts displayProfileToasts = new DisplayHotkeyToasts();
 	private final DisplayHotkeyToasts displayShaderToasts = new DisplayHotkeyToasts();
 	private final PixelFontTextRenderer menuOverlayTextRenderer = PixelFontTextRenderer.menu();
+	private final TouchLayout.Cache touchGeometry = new TouchLayout.Cache();
 	private final TouchControlsRenderer touchControlsRenderer = new TouchControlsRenderer();
 	private static final int ESCAPE_TOAST_REST_Y = 6;
 	// Engine-session plates (pause, window video capture) share the transport plates' face and backing.
@@ -1139,8 +1142,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private TouchControls.Layout touchLayout(TouchControlContext context) {
-		return TouchControls.Layout.fit(windowWidth, windowHeight, viewportX, viewportWidth, viewportHeight,
-				window.safeArea(), window.pixelsPerMillimetre(), context, touchRewindAvailable(), touchPreferences());
+		if (touchGeometry.changeSurface(windowWidth, windowHeight, viewportX, viewportWidth, viewportHeight,
+				window.safeArea(), window.pixelsPerMillimetre(), touchPreferences())) cancelTouch();
+		return touchGeometry.fit(context, touchRewindAvailable());
+	}
+
+	private TouchSettingsPanel touchEditor() {
+		if (touchPauseSettings != null) return touchPauseSettings.touchEditor();
+		return masterTitleScreen == null ? null : masterTitleScreen.touchEditor();
 	}
 
 	private TouchPreferences touchPreferences() {
@@ -1166,6 +1175,13 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (layout == null || size.width() <= 0 || size.height() <= 0) return false;
 		double lx = x * windowWidth / (size.width() * layout.scale());
 		double ly = y * windowHeight / (size.height() * layout.scale());
+		var editor = touchEditor();
+		if (editor != null) {
+			InputHandlerInternalAccess.noteTouch(inputHandler);
+			editor.surface(touchGeometry.screen());
+			editor.touch(pointer, action, lx, ly);
+			return true;
+		}
 		if (action == HostWindow.TouchAction.DOWN) {
 			InputHandlerInternalAccess.noteTouch(inputHandler);
 			touchControls.noteTouch();
@@ -1316,6 +1332,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void cancelTouch() {
 		resetTouchMenuContacts();
 		if (touchControls != null) touchControls.cancel();
+		var editor = touchEditor();
+		if (editor != null) editor.cancelContacts();
 	}
 
 	private boolean hostSuspended() { return applicationPaused || !surfaceAvailable || contextLost; }
@@ -3955,6 +3973,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private boolean usesSafeMenuViewport() {
+		// Preview the level's scale, even when Settings itself uses a shorter inset viewport.
+		if (touchEditor() != null) return false;
 		return touchPauseSettings != null
 				|| (!gameplayLaunchInProgress
 						&& (getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN
@@ -5502,6 +5522,19 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	private void drawTouchControls() {
 		if (touchControls == null) return;
+		var editor = touchEditor();
+		if (editor != null) {
+			if (touchLayout(TouchControlContext.ENGINE) == null) return;
+			editor.surface(touchGeometry.screen());
+			prepareOverlayState();
+			glViewport(0, 0, windowWidth, windowHeight);
+			try {
+				editor.render(menuOverlayTextRenderer);
+			} finally {
+				glViewport(viewportX, viewportY, viewportWidth, viewportHeight);
+			}
+			return;
+		}
 		if (touchPause != null) {
 			prepareOverlayState();
 			menuOverlayTextRenderer.setProjectionMatrix(getProjectionMatrixBuffer());

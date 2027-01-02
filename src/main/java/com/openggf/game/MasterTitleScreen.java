@@ -305,6 +305,10 @@ public class MasterTitleScreen {
     private final TitleHubNavigation navigation = new TitleHubNavigation();
     private InputHandler menuInput;
     private EngineSettingsScreen settingsScreen;
+
+    public TouchSettingsPanel touchEditor() {
+        return settingsScreen == null ? null : settingsScreen.touchEditor();
+    }
     private java.util.function.Supplier<ModSettingsHost> modSettingsHostSupplier = () -> ModSettingsHost.EMPTY;
     private float[] currentProjection;
     private boolean toolsOpen;

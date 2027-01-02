@@ -32,9 +32,11 @@ hold A (Space by default) after jumping. Keep it held through the spin sound
 to roll forward on landing. Release A before landing to cancel. Holding B or
 C alone still gives an ordinary jump.
 
-On a touchscreen, mod scenes, modded levels and Heroes mode show six action
-buttons on the side you chose for Jump. Regular levels keep the large Jump
-button. The [input visualiser](configuration.md#how-do-i-show-which-buttons-im-holding)
+On Android, open [Settings → Touch controls](../../../android/README.md#arrange-the-touch-controls)
+to move and resize the buttons, try a fixed D-pad or pick a left-handed layout.
+Use the button preview to arrange the six action buttons for mod scenes,
+modded levels and Heroes mode. Regular levels keep the large Jump button.
+The [input visualiser](configuration.md#how-do-i-show-which-buttons-im-holding)
 shows player one's held buttons, including X, Y and Z.
 
 In Sonic 2, outside Competition, these Player 2 bindings control the configured

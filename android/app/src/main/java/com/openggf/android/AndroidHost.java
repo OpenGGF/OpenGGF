@@ -21,7 +21,6 @@ import com.openggf.platform.text.FontShaper;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collections;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -101,16 +100,8 @@ final class AndroidHost implements PlayerPlatform, com.openggf.platform.Performa
         int size = touchSettings.getInt("size", defaults.size());
         int opacity = touchSettings.getInt("opacity", defaults.opacity());
         boolean vibration = touchSettings.getBoolean("vibration", defaults.vibration());
-        var saved = touchSettings.getStringSet("rightControls", null);
-        // An empty set is intentional when all four controls are on the left.
-        if (saved == null) {
-            return new TouchPreferences(size, opacity, touchSettings.getBoolean("leftHanded", false), vibration);
-        }
-        var right = EnumSet.noneOf(Control.class);
-        for (Control control : Control.values()) {
-            if (saved.contains(control.name())) right.add(control);
-        }
-        return new TouchPreferences(size, opacity, right, vibration);
+        return TouchPreferences.restore(size, opacity, vibration, touchSettings.getBoolean("leftHanded", false),
+                touchSettings.getStringSet("rightControls", null), touchSettings.getStringSet("layoutV1", null));
     }
 
     /** The isolated builds never run mod code in this process. Other builds also accept signed Marketplace mods. */
@@ -190,6 +181,7 @@ final class AndroidHost implements PlayerPlatform, com.openggf.platform.Performa
         var right = new HashSet<String>();
         for (Control control : settings.rightControls()) right.add(control.name());
         if (!touchSettings.edit().putInt("size", settings.size()).putInt("opacity", settings.opacity())
+                .putStringSet("layoutV1", settings.profile().encode())
                 .putStringSet("rightControls", right).remove("leftHanded").putBoolean("vibration", settings.vibration())
                 .commit()) return false;
         touchPreferences = settings;

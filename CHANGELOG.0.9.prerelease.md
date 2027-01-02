@@ -58,6 +58,10 @@ and are part of this branch too. Add entries under the matching area heading; se
   show each picture twice. The counters stay sharp and play carries on at
   the same speed. On a Galaxy S21 Ultra every display ran at 60 frames a
   second in all three games. <!-- update:performance -->
+- On Android, open **Settings > Touch controls** to drag each button into
+  reach or move it with the arrows. You can change each size, use a fixed
+  D-pad, switch styles and try the layout before saving. Thanks to
+  SuperSpongy, Jayden, Abdouxgo and wertyisbusiness23-afk for the suggestions! <!-- update:feature -->
 - On Android the game waits less often for a processor, so fewer pictures come
   late. <!-- update:performance -->
 - The **performance panel** (press P) now covers special stages in all three

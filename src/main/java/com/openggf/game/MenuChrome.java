@@ -346,7 +346,13 @@ public final class MenuChrome {
         /** Two players side by side: multiplayer and local two-player. */
         PLAYERS("22", "22", "00", "77", "77", "77", "00"),
         /** A globe: online rooms. */
-        GLOBE("1C", "2A", "7F", "49", "7F", "2A", "1C");
+        GLOBE("1C", "2A", "7F", "49", "7F", "2A", "1C"),
+        MOVE("08", "1C", "2A", "7F", "2A", "1C", "08"),
+        PENCIL("03", "05", "0E", "1C", "38", "50", "60"),
+        BRUSH("01", "03", "06", "0C", "30", "38", "70"),
+        CROSS("41", "63", "36", "1C", "36", "63", "41"),
+        UNDO("10", "30", "7C", "32", "11", "01", "02"),
+        RESTORE("1C", "62", "41", "71", "01", "22", "1C");
 
         private final int[] rows;
 

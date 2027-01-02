@@ -9,10 +9,12 @@ import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.TouchPreferences;
 import com.openggf.platform.TouchPreferences.Control;
+import com.openggf.platform.TouchProfile.Preset;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.ByteBuffer;
 import java.util.EnumSet;
@@ -628,8 +630,9 @@ class TestTouchControls {
         return false;
     }
 
-    @Test
-    void unchangedControlsReuseResidentVerticesAndRebuildAfterOtherDraws() {
+    @ParameterizedTest
+    @EnumSource(Preset.class)
+    void unchangedControlsReuseResidentVerticesAndRebuildAfterOtherDraws(Preset preset) {
         class CountingQuads extends TexturedQuadRenderer {
             int uploads;
             @Override public void drawColoredTextureBatch(int texture, float[] data, int count) {
@@ -648,7 +651,8 @@ class TestTouchControls {
                 glClearColor(0, 0, 0, 1);
                 renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
                 var controls = enabledControls();
-                var layout = geometry(true);
+                var layout = TouchControls.Layout.fit(480, 240, 40, 400, 224, HostWindow.Insets.NONE, 6.3,
+                        TouchControlContext.GAMEPLAY, true, TouchPreferences.DEFAULT.preset(preset));
                 var overlay = new TouchControlsRenderer();
                 java.util.function.Function<Float, int[]> picture = opacity -> {
                     glClear(GL_COLOR_BUFFER_BIT);

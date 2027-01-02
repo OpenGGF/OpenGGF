@@ -3039,6 +3039,48 @@
   "settings.touch.left_handed.help": "Moves the pad to the right.",
   "settings.touch.vibration.label": "Vibration",
   "settings.touch.vibration.help": "Pulses on jump and menu confirm.",
+  "settings.touch.editor.move": "Adjust",
+  "settings.touch.editor.style": "Style",
+  "settings.touch.editor.presets": "Presets",
+  "settings.touch.editor.jump": "Jump",
+  "settings.touch.editor.try": "Try",
+  "settings.touch.editor.edit": "Edit",
+  "settings.touch.editor.show": "Tools",
+  "settings.touch.editor.buttons": "Preview buttons",
+  "settings.touch.editor.next": "Select next control",
+  "settings.touch.editor.smaller": "Smaller",
+  "settings.touch.editor.bigger": "Larger",
+  "settings.touch.editor.left": "Move left",
+  "settings.touch.editor.up": "Move up",
+  "settings.touch.editor.down": "Move down",
+  "settings.touch.editor.right": "Move right",
+  "settings.touch.editor.six": "ABC + XYZ",
+  "settings.touch.editor.debug": "Debug",
+  "settings.touch.editor.reset": "Reset selected control",
+  "settings.touch.editor.reset_all": "Reset all",
+  "settings.touch.editor.open": "Move and resize touch controls or choose a preset.",
+  "settings.touch.editor.undo": "Undo",
+  "settings.touch.editor.done": "Done",
+  "settings.touch.editor.stick": "Floating stick",
+  "settings.touch.editor.fixed": "Fixed D-pad",
+  "settings.touch.editor.classic": "Classic",
+  "settings.touch.editor.outline": "Outline",
+  "settings.touch.editor.contrast": "High contrast",
+  "settings.touch.editor.opacity": "Opacity {value}",
+  "settings.touch.editor.vibrate": "Vibration on",
+  "settings.touch.editor.silent": "Vibration off",
+  "settings.touch.editor.original": "Standard",
+  "settings.touch.editor.mirror": "Left-handed",
+  "settings.touch.editor.mobile": "CD mobile",
+  "settings.touch.editor.large": "Large controls",
+  "settings.touch.editor.overlap": "Controls overlap",
+  "@settings.touch.editor.opacity": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "@settings.touch.percent": {
     "placeholders": {
       "value": {
