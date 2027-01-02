@@ -8,13 +8,15 @@ uniform vec4 uMoved;       // how far some of the disc's lines have scrolled, in
 uniform float uFine;       // which of the sheet's halved copies has a texel to a pixel
 uniform float uPixel;      // lines to a pixel
 in vec2 vAt;
-out vec4 outColour;
+out mediump vec4 outColour;
+
+precision mediump float;
 
 // Its light is multiplied by how much it hides.
-vec4 strip(vec4 its, float moved)
+vec4 strip(highp vec4 its, highp float moved)
 {
     if (vAt.y < its.x) return vec4(0.0);
-    vec2 at = vec2((vAt.x - moved) / (512.0 * its.w), (its.z + min(vAt.y, its.y) / its.w) / SHEET);
+    highp vec2 at = vec2((vAt.x - moved) / (512.0 * its.w), (its.z + min(vAt.y, its.y) / its.w) / SHEET);
     vec4 c = textureLod(uSheet, at, uFine - log2(its.w));
     return vec4(lin(c.rgb), c.a);
 }
@@ -23,7 +25,7 @@ vec4 strip(vec4 its, float moved)
 uniform sampler2D uSingle;
 
 // At a line, and so many columns to the right of its middle. Drawn so many times smaller.
-vec4 single(vec2 at, float smaller)
+vec4 single(highp vec2 at, highp float smaller)
 {
     if (abs(at.x) > SINGLE.z * 0.5 || at.y < SINGLE.x) return vec4(0.0);
     vec4 c = textureLod(uSingle, vec2(at.x / SINGLE.z + 0.5, (at.y - SINGLE.x) / (SINGLE.y - SINGLE.x)), uFine + log2(smaller));
@@ -32,3 +34,5 @@ vec4 single(vec2 at, float smaller)
 #endif
 
 vec3 over(vec4 top, vec3 below) { return top.rgb + below * (1.0 - top.a); }
+
+precision highp float;
