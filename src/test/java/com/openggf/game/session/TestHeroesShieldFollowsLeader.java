@@ -145,30 +145,41 @@ class TestHeroesShieldFollowsLeader {
         assertOnlyHolder(null, "handed to a dry teammate");
     }
 
+    /** A race never admits a switch and Sonic alone has nobody to switch to, so both keep the shared unload. */
     @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    void aSonic2ItemOutlivesTheCameraCutToADistantTeammate(boolean canSwitch) {
+    @ValueSource(strings = {"team", "race", "alone"})
+    void aSonic2ItemOutlivesACameraCutOnlyWhereTheLeaderCanSwitch(String play) {
         start(SonicGame.SONIC_2, true);
+        var sonic = team.getFirst();
+        if (play.equals("alone")) {
+            GameServices.sprites().clearAllSprites();
+            GameServices.sprites().addSprite(sonic);
+            team = List.of(sonic);
+        }
         var camera = GameServices.camera();
-        camera.setFocusedSprite(team.getFirst());
+        camera.setFocusedSprite(sonic);
         camera.setMaxX((short) 0x2000);
-        var services = new TestObjectServices() {
-            @Override public GameplayRunPolicy runPolicy() {
-                return canSwitch ? GameplayRunPolicy.stock() : GameplayRunPolicy.isolatedAct();
-            }
-        }.withSpriteManager(GameServices.sprites()).withAudioManager(GameServices.audio()).withCamera(camera);
+        var services = new TestObjectServices().withSpriteManager(GameServices.sprites())
+                .withAudioManager(GameServices.audio()).withCamera(camera);
         var objects = new ObjectManager(List.of(), null, 0, null, null, null, camera, services);
         services.withDirectObjectManager(objects);
         objects.reset(0);
-        objects.createDynamicObject(() -> new MonitorContentsObjectInstance(100, 100, 6, team.getFirst()));
-        team.get(1).setCentreX((short) 1000);
-        switchForward();
-        assertTrue(heroes.lastOutcome().cameraCut());
+        objects.createDynamicObject(() -> new MonitorContentsObjectInstance(100, 100, 6, sonic));
+        if (play.equals("alone")) {
+            camera.setX((short) 840);
+        } else {
+            team.get(1).setCentreX((short) 1000);
+            switchForward();
+            assertTrue(heroes.lastOutcome().cameraCut());
+        }
+        if (play.equals("race")) {
+            TestEnvironment.activeGameplayMode().beginGameplayRun(GameplayRunPolicy.isolatedAct(), 0, 0);
+        }
+        assertEquals(play.equals("team"), heroes.active());
         for (int frame = 0; frame <= GIFT_FRAME + 1; frame++) {
             objects.update(camera.getX(), GameServices.sprites().getMainPlayable(), List.of(), frame);
         }
-        // A run that never admits a switch keeps the shared unload.
-        assertOnlyHolder(canSwitch ? team.get(1) : null, "after the cut");
+        assertOnlyHolder(play.equals("team") ? team.get(1) : null, "after the cut");
     }
 
     @ParameterizedTest

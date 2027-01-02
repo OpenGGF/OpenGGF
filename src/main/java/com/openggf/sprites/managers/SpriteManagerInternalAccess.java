@@ -274,10 +274,11 @@ public final class SpriteManagerInternalAccess {
         manager.setPlayableDrawHook(hook);
     }
 
-    /** Heroes mode: installs the session's answer to whether its team may switch leaders. */
-    public static void setTeamSwitchSource(SpriteManager manager, java.util.function.BooleanSupplier source) {
+    /** Heroes mode: installs the session's answers to {@link #teamSwitchEnabled} and {@link #leaderCanSwitch}. */
+    public static void setTeamSwitchSource(SpriteManager manager, java.util.function.BooleanSupplier enabled,
+            java.util.function.BooleanSupplier active) {
         requireEngineCaller();
-        manager.setTeamSwitchSource(source);
+        manager.setTeamSwitchSource(enabled, active);
     }
 
     /**
@@ -298,5 +299,10 @@ public final class SpriteManagerInternalAccess {
      */
     public static boolean teamSwitchEnabled(SpriteManager manager) {
         return manager != null && manager.teamSwitchEnabled();
+    }
+
+    /** Whether the leader can switch now: the setting, the run, the moment and the team all allow it. */
+    public static boolean leaderCanSwitch(SpriteManager manager) {
+        return manager != null && manager.leaderCanSwitch();
     }
 }
