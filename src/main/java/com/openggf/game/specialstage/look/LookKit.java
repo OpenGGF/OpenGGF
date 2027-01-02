@@ -468,7 +468,9 @@ public final class LookKit {
         private final int atlas = glGenTextures(), palette = glGenTextures();
         private final Map<Integer, int[]> placed = new HashMap<>();
         private final ByteBuffer colours = ByteBuffer.allocateDirect(LookFrame.PALETTE_COLOURS * 4);
-        private ByteBuffer pixels = ByteBuffer.allocateDirect(1 << 16);
+        /** The atlas as it should be, and which of its lines the graphics card has yet to get. */
+        private final ByteBuffer pixels = ByteBuffer.allocateDirect(ATLAS * ATLAS);
+        private int newFrom = ATLAS, newTo;
         private int shelfX, shelfY, shelfHeight;
         private float[] queue = new float[64 * FLOATS];
         private int queued;
@@ -567,6 +569,7 @@ public final class LookKit {
         /** Draw the batch, first added furthest back. Turns blending on. */
         public void flush() {
             if (queued == 0) return;
+            upload();
             bind();
             if (!raw) program.fade(frame);
             quads.instances(queue, queued).drawInstances(GL_TRIANGLE_STRIP, 4);
@@ -603,15 +606,26 @@ public final class LookKit {
             shelfX += image.width;
             shelfHeight = Math.max(shelfHeight, image.height);
             placed.put(image.id, rect);
-            if (pixels.capacity() < image.pixels.length) pixels = ByteBuffer.allocateDirect(image.pixels.length);
-            pixels.clear();
-            pixels.put(image.pixels).flip();
+            for (int y = 0; y < image.height; y++) {
+                pixels.clear().position((rect[1] + y) * ATLAS + rect[0]);
+                pixels.put(image.pixels, y * image.width, image.width);
+            }
+            newFrom = Math.min(newFrom, rect[1]);
+            newTo = Math.max(newTo, rect[1] + image.height);
+            return rect;
+        }
+
+        /** All that is new goes in one piece. A display's first picture needs forty, and one by one they held it up for 100 ms. */
+        private void upload() {
+            if (newTo == 0) return;
+            pixels.clear().position(newFrom * ATLAS);
             glActiveTexture(GL_TEXTURE0);
             glBindTexture(GL_TEXTURE_2D, atlas);
             glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-            glTexSubImage2D(GL_TEXTURE_2D, 0, rect[0], rect[1], image.width, image.height, GL_RED, GL_UNSIGNED_BYTE, pixels);
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, newFrom, ATLAS, newTo - newFrom, GL_RED, GL_UNSIGNED_BYTE, pixels);
             glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-            return rect;
+            newFrom = ATLAS;
+            newTo = 0;
         }
 
         @Override public void close() {
