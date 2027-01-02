@@ -3181,7 +3181,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				});
 		screen.setModCoverProvider(com.openggf.mods.ui.ShelfCover::card);
 		screen.setPlaybackSelectionMemory(playbackSelection);
-		if (achievements != null) screen.setAchievements(achievements);
+		if (achievements != null) screen.setAchievements(achievements, new com.openggf.mods.ui.AchievementScenes());
 		if (PlatformRuntime.capabilities().editors()) screen.setEditorProjectsOpenHandler(editorProjects::openHub);
 		suspension.installCard(screen, suspensionEffects);
 		if (takesFilesAtTitle()) TitleContentImportAccess.bind(screen, this::openContentImport);

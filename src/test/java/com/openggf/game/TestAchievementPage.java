@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.achievements.Achievement;
+import com.openggf.mods.ui.AchievementScenes;
 import com.openggf.game.achievements.LocalAchievements;
 import com.openggf.i18n.UiMessages;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ class TestAchievementPage {
     @Test void losingTheCartridgeKeepsEveryGoalVisibleWithoutRetryingOnEachDraw(@TempDir Path root)
             throws Exception {
         var config = SonicConfigurationService.createStandalone(root);
-        var pictures = new AchievementPictures(config,
+        var pictures = new AchievementPictures(new AchievementScenes(), config,
                 com.openggf.data.RomImageCatalogue.build(config, root), java.util.Set.of(GameId.S2));
         var missing = pictures.request(GameId.S2);
         var result = missing.get(10, java.util.concurrent.TimeUnit.SECONDS);
@@ -40,7 +41,7 @@ class TestAchievementPage {
         hub.setSetupGuideSession(new SetupGuideSession(false), -1);
         var previous = hub.extrasRowsForTest();
         try (var book = new LocalAchievements(root)) {
-            hub.setAchievements(book);
+            hub.setAchievements(book, new AchievementScenes());
             assertEquals(UiMessages.text("achievements.title"), hub.extrasRowsForTest().get(1));
             hub.openExtrasRowForTest(1);
             hub.update(new InputHandler());

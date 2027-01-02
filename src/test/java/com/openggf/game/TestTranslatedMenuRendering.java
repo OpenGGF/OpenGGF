@@ -7,6 +7,7 @@ import com.openggf.graphics.text.*;
 import com.openggf.i18n.UiMessages;
 import com.openggf.platform.AppUpdates;
 import com.openggf.game.achievements.Achievement;
+import com.openggf.mods.ui.AchievementScenes;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
@@ -69,7 +70,8 @@ class TestTranslatedMenuRendering {
                     try (var progress = new com.openggf.game.achievements.LocalAchievements(directory)) {
                         clear(); draws.clear();
                         font.beginMegaBatch();
-                        new AchievementPage(progress).draw(font, 320, 12, null);
+                        var symbols = new AchievementPictures(new AchievementScenes(), null, null, java.util.Set.of());
+                        new AchievementPage(progress, symbols).draw(font, 320, 12, null);
                         font.endMegaBatch();
                         recordBounds(draws, language.tag() + " achievements", failures);
                         var count = draws.stream().filter(d -> d.text().contains("/")).findFirst().orElseThrow();
@@ -286,9 +288,9 @@ class TestTranslatedMenuRendering {
             available.add(game);
         }
         if (com.openggf.game.soniccd.CdTestMedia.optionalUsaDisc().isPresent()) available.add(GameId.SCD);
-        var pictures = new AchievementPictures(config,
+        var pictures = new AchievementPictures(new AchievementScenes(), config,
                 com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(config), available);
-        var symbols = new AchievementPictures(config, null, java.util.Set.of());
+        var symbols = new AchievementPictures(new AchievementScenes(), config, null, java.util.Set.of());
         Files.writeString(directory.resolve("achievements.txt"),
                 "OpenGGF achievements 1\ns1.shield\ns2.shoes\ns3k.hundred\nscd.bank\n");
         String before = UiMessages.locale().toLanguageTag();

@@ -1,5 +1,8 @@
-package com.openggf.game;
+package com.openggf.mods.ui;
 
+import com.openggf.game.AchievementPictures;
+import com.openggf.game.GameId;
+import com.openggf.game.MenuStyle;
 import com.openggf.game.achievements.Achievement;
 import com.openggf.graphics.PixelFont;
 import com.openggf.mods.scene.SceneBackdrop;
@@ -16,8 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Slay the Robotnik's card approach. Stage the first pose over a backdrop, then paint the foreground. */
-final class AchievementCard {
-    static final int WIDTH = 96, HEIGHT = 108;
+final class AchievementCard implements AchievementPictures.Picture {
     private static final int WHITE = 0xFFFFFEDC;
     private static final int INK = 0xFF111639;
     private static final int GOLD = 0xFFFFCC24;
@@ -273,7 +275,7 @@ final class AchievementCard {
         if (right > left && bottom > top) spans.add(new Strip(left, top, right - left, bottom - top, color));
     }
 
-    void draw(PixelFont font, int left, int top) {
+    @Override public void draw(PixelFont font, int left, int top) {
         for (var s : ink) {
             int c = s.argb;
             MenuStyle.fill(font, left + s.x, top + s.y, s.width, s.height,
