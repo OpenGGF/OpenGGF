@@ -25,13 +25,15 @@ class TestLevelBoundsMaskGeometry {
 
     @ParameterizedTest
     @CsvSource({
-            "0, 1, 8032, 930, 617",  // Green Hill 2 ends at x=8448
-            "3, 0, 6736, 232, 617",  // Labyrinth 1 floor starts in the next row
-            "5, 1, 7904, 1444, 624" // Scrap Brain 2 continues into the corridor
+            "0, 1, 8032, 930, 800, 617",  // Green Hill 2 ends at x=8448
+            "3, 0, 6736, 232, 800, 617",  // Labyrinth 1 floor starts in the next row
+            "5, 1, 7904, 1444, 800, 624", // Scrap Brain 2 continues into the corridor
+            "5, 1, 7904, 1444, 528, 488"
     })
     @RequiresRom(SonicGame.SONIC_1)
-    void signpostCoverFollowsTheExit(int zone, int act, int signX, int signY, int right) throws Exception {
-        var settings = new GameplayCaptureSession.Settings(800, "sonic", "", "off", null, signX - 48, signY - 8,
+    void signpostCoverFollowsTheExit(int zone, int act, int signX, int signY, int width, int right) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off", null,
+                signX - (zone == 5 ? 128 : 48), signY - 8,
                 null, false, false, null, null, false, null, false, false, zone == 5 ? "NATIVE" : "EDGE", "NORMAL");
         try (var session = new GameplayCaptureSession(settings)) {
             session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), zone, act, settings);
@@ -39,6 +41,13 @@ class TestLevelBoundsMaskGeometry {
             camera.setMaxY((short) Math.max(camera.getMaxY(), signY - 112));
             camera.updatePosition(true);
             var run = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "R");
+            if (zone == 5) {
+                // Signpost art preloads and raises the left limit before contact.
+                for (int i = 0; i < 80 && camera.getMinX() == 0; i++) session.step(run);
+                assertEquals(camera.getMaxX() - 0x100, camera.getMinX());
+                assertTrue(session.player().getCentreX() < signX);
+                assertEquals(0, LevelScrollPresentation.captureArenaMask(GameServices.level()).left());
+            }
             for (int i = 0; i < 320; i++) session.step(run);
             assertTrue(GameServices.gameState().isActCompletionSignalActive());
             assertEquals(camera.getMaxX(), camera.getMinX());
@@ -64,16 +73,24 @@ class TestLevelBoundsMaskGeometry {
                 int lock = camera.getMaxX();
                 for (int i = 0; i < 1200 && camera.getMaxX() == lock; i++) session.step(run);
                 assertEquals(lock + 2, camera.getMaxX());
-                int ovalX = (800 - 320) / 2 + 0x20C - 128;
+                int ovalX = (width - 320) / 2 + 0x20C - 128;
                 assertTrue((session.render().argb(ovalX, 76) & 0xff) < 64, "oval still visible during scroll");
 
                 // Got_SBZ2_Boundary reaches $2100 after the boss lock and sign unload.
+                boolean reachedRightEdge = false;
                 for (int i = 0; i < 400 && camera.getMaxX() < 0x2100; i++) {
                     session.step(run);
                     var corridor = LevelScrollPresentation.captureArenaMask(GameServices.level());
                     assertEquals(0, corridor.left());
-                    assertTrue(corridor.right() < 800);
+                    if (!reachedRightEdge && corridor.right() == width) {
+                        // At 528 the cover reaches the edge before the room fits.
+                        // The displayed right column must finish its 23-frame fade.
+                        var displayed = GameServices.level().spritePresentationRenderer().boundsMask.sample();
+                        assertEquals(22f / 23, displayed.opacityAt(width - 1), 0.000001);
+                        reachedRightEdge = true;
+                    }
                 }
+                assertEquals(width == 528, reachedRightEdge);
                 assertEquals(0x2100, camera.getMaxX());
             }
         }

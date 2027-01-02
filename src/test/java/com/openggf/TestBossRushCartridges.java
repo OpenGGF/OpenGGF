@@ -133,12 +133,18 @@ class TestBossRushCartridges extends BossRushClassicRoute {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {320, 400, 800})
-    void scrapBrainReachesTheFinalZoneThroughTheSupplyStop(int width) throws Exception {
+    @CsvSource({"320, EDGE", "400, EDGE", "800, EDGE", "800, NATIVE"})
+    void scrapBrainReachesTheFinalZoneThroughTheSupplyStop(int width, String mode) throws Exception {
         screenWidth = width;
         boot(false, List.of("s1"));
+        GameServices.configuration().setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, mode);
         open(new BossRushTestDriver("SBZ", "FZ").withPitStops("EVERY_3RD"));
         approach("SBZ");
+        assertFalse(GameServices.gameState().isActCompletionSignalActive());
+        if (mode.equals("NATIVE")) {
+            assertTrue(new com.openggf.level.RunwayBackgroundProbe().arenaMask().left() > 0,
+                    "Hosted corridor entry keeps the left wall because the runner skipped the sign");
+        }
         assertFalse(player().getDead());
         assertEquals(1, driver.loads);
         advanceUntil(() -> driver.loads != 1 || driver.startsRunway(), 900, "reach the switch");

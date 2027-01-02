@@ -162,7 +162,7 @@ final class LevelScrollPresentation {
         int viewX = CameraPresentationAccess.leftWithShake(level.camera);
         transition.advance(mask, viewX, width,
                 (long) bounds.maxX() - bounds.minX() + ArenaMaskState.NATIVE_WIDTH >= width,
-                bounds.keepRightFade(viewX, width));
+                bounds.keepRightFade(width));
     }
 
     static ArenaMaskState captureArenaMask(LevelManager level) {
