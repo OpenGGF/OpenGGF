@@ -34,7 +34,7 @@ float shade(vec3 p)
         float along = dot(to, SUN), half_ = h.w * h.w - dot(to, to) + along * along;
         if (half_ <= 0.0) continue;
         half_ = sqrt(half_);
-        sum += (max(along + half_, 0.0) - max(along - half_, 0.0)) * smoothstep(26.0, 6.0, along);
+        sum += (max(along + half_, 0.0) - max(along - half_, 0.0)) * (1.0 - smoothstep(6.0, 26.0, along));
     }
     return sum;
 }

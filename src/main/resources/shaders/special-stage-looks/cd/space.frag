@@ -37,15 +37,15 @@ precision highp float;
 void main()
 {
     // Every line leans on the one above it. The light comes down the slope, two blue pulses and then a red one.
-    float x = vAt.x - uMoved.z * (1.0 - (vAt.y - 0.5) / 64.0);
-    float at = mod(textureLod(uMap, vec2(x / 128.0, vAt.y / 128.0), 0.0).r + 7.0 + uTime * 10.0, ROUND), lean = uMoved.z / 64.0;
+    float x = vAt.x - uMoved[2] * (1.0 - (vAt.y - 0.5) / 64.0);
+    float at = mod(textureLod(uMap, vec2(x / 128.0, vAt.y / 128.0), 0.0).r + 7.0 + uTime * 10.0, ROUND), lean = uMoved[2] / 64.0;
     mediump float blue = pulse(at) + pulse(at - 21.0) + pulse(at - 63.0), red = pulse(at - 42.0), spun = rays(vec2(x, vAt.y), uPixel * sqrt(1.0 + lean * lean));
     spun = 0.30 + 2.4 * spun * spun * spun;
     mediump vec3 light = mix(vec3(0.0, 0.0, 0.36), vec3(0.025, 0.11, 1.0), blue * spun) * blue * spun;
     light += mix(vec3(0.36, 0.0, 0.004), vec3(1.0, 0.065, 0.025), red * spun) * red * spun;
-    mediump vec4 front = vAt.y < 95.0 ? strip(STRIP0, uMoved.x) : strip(STRIP1, uMoved.y);
+    mediump vec4 front = vAt.y < 95.0 ? strip(STRIP0, uMoved[0]) : strip(STRIP1, uMoved[1]);
     // On a very wide screen there are two Earths. The one further out stands before its sun, and only a crescent is left of its day.
-    float from = mod(vAt.x - uMoved.x - uBall.x + 256.0, 512.0) - 256.0, out_ = smoothstep(260.0, 400.0, abs(vAt.x - from - 128.0));
+    float from = mod(vAt.x - uMoved[0] - uBall.x + 256.0, 512.0) - 256.0, out_ = smoothstep(260.0, 400.0, abs(vAt.x - from - 128.0));
     vec2 q = vec2(from, vAt.y - uBall.y) / uBall.z;
     if (out_ > 0.0 && dot(q, q) < 1.2) {
         mediump float day = dot(vec3(q.x, -q.y, sqrt(max(1.0 - dot(q, q), 0.0))), normalize(mix(vec3(-0.75, 0.31, 0.54), vec3(-0.70, 0.30, -0.65), out_)));

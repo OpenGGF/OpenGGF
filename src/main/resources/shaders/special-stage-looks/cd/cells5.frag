@@ -1,7 +1,6 @@
-// What each dot of stage 5's city is: red tells the kind, green how much light falls on it, alpha its number.
+// What each dot of stage 5's city is, for cd/built.glsl. Walls stand in blue light, others in green.
 #include "cd/plate.glsl"
-
-const int NONE = 0, GAP = 1, BLUE = 2, GREEN = 3, WINDOW = 4, LAMP = 5;
+#include "cd/kinds.glsl"
 
 int raw(ivec2 c) { return c.y > 127 ? 33 : c.y < 0 ? 0 : number(c); }
 
@@ -49,13 +48,13 @@ int kind(ivec2 c, int n)
         others++;
     }
     if (others > 2 && far > 1 && !woven && s > 1.5) return WINDOW;
-    if (n > 35) return n < 40 ? GREEN : BLUE;
+    if (n > 35) return n < 40 ? OTHER : WALL;
     int green = n == 35 ? 3 : 0;
     for (int i = 4; i < 24 * once(); i++) {
         int m = raw(c + i / 4 * (i % 4 == 0 ? x : i % 4 == 1 ? -x : i % 4 == 2 ? y : -y));
         green += m >= 35 && m <= 39 ? 1 : m >= 40 && m <= 44 ? -1 : 0;
     }
-    return green > 0 ? GREEN : BLUE;
+    return green > 0 ? OTHER : WALL;
 }
 
 void main()

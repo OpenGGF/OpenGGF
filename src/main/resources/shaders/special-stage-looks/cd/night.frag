@@ -20,15 +20,15 @@ void main()
     // The light of the streets hangs in the air.
     mediump vec3 c = vec3(0.0015, 0.003, 0.010) + vec3(0.010, 0.040, 0.095) * air.x;
     // Ribs stand closer together the higher they are. Dots here are as large as at the horizon.
-    float narrow = sqrt(max(1.0 - leans * leans, 0.05)), turn = (vAt.x - 128.0) / (narrow * uBall.z) - (uMoved.y + 128.0) / uBall.z;
+    float narrow = sqrt(max(1.0 - leans * leans, 0.05)), turn = (vAt.x - 128.0) / (narrow * uBall.z) - (uMoved[1] + 128.0) / uBall.z;
     mediump vec4 rib = single(vec2((turn - floor(turn + 0.5)) * uBall.z, vAt.y), 1.0 / narrow);
     c = over(vec4(mix(rib.rgb, c * rib.a, 0.5 * air.y), rib.a), c);
-    c = over(strip(STRIP1, uMoved.x * 1.25), c);
+    c = over(strip(STRIP1, uMoved[0] * 1.25), c);
     c = mix(c, vec3(0.018, 0.075, 0.160), 0.55 * air.z);
-    c = over(strip(STRIP0, uMoved.x), c);
+    c = over(strip(STRIP0, uMoved[0]), c);
     mediump float shine = 0.35 * smoothstep(0.25, 0.9, max(c.r, c.g));
     // Lamps are too small to matter in the small picture.
-    vec2 on = vec2(vAt.x - uMoved.x, vAt.y);
+    vec2 on = vec2(vAt.x - uMoved[0], vAt.y);
     mediump vec4 is = uPixel < 0.6 ? texelFetch(uMap, ivec2(int(floor(on.x)) & 511, int(on.y)), 0) : vec4(0.0);
     if (int(is.r * 255.0 + 0.5) == 5) {
         mediump float there = cover(0.40 - length(fract(on) - 0.5), uPixel);

@@ -675,13 +675,16 @@ The disc has two planes there, 512 dots wide and 128 lines high, and every line 
 for itself. We read them once, when the display opens, and as facts: which colour number
 lies where, next to which, in what shape. The graphics card then paints each thing as what
 it is, with up to six texels to a dot. So the files hold rules, materials and light, and
-nothing of the disc's pictures.
+nothing of the disc's pictures. In some lines of stages 3, 4 and 7 the plane that is behind
+everywhere else comes in front. The painters get both planes whole, and each thing keeps the
+order that the disc gives it.
 
 `CdSkyPlace` is the table of the places. A *plate* in it is a thing that is painted once.
 Whatever reaches all the way round is a strip of one large texture. A thing that stands by
-itself, such as a planet rising from the clouds, gets a texture of its own. The place's own
-shader puts them together in every picture. It moves each by the scroll of the lines that it
-was on, and adds what moves or shines. A pixel takes one to four reads.
+itself, such as a planet rising from the clouds, gets a texture of its own. A tile repeats in
+both directions, and a map is only read by the plates after it. The place's own shader puts
+them together in every picture. It moves each by the scroll of the lines that it was on, and
+adds what moves or shines. A pixel takes one to five reads.
 
 | Place | What the dots tell | What we make of it |
 | --- | --- | --- |
@@ -690,8 +693,19 @@ was on, and adds what moves or shines. A pixel takes one to four reads.
 | | Ground of the planets | A ball in sunlight. Noise bends the borders of its land into coasts. Earth's pale blues are cloud, and wind draws their edges out. The moons' two tones are one slope with craters in it |
 | 2, clouds | A cloud's colour falls from white to blue on the way down. Where it turns white again, a nearer one begins | Three banks, paler and bluer the farther away. `CdClouds` fills each with round heads from its outline down, large ones first. `cumulus.glsl` follows the light through them, and smaller bumps sit only on some |
 | | The giant's seven browns are steps on one scale | Belts with curled borders. Its radius comes from its top and its width at the horizon |
-| 5, city | Two lines of three equal bright dots are a wall in full light. A bright dot by itself is a window | `cells5.frag` gives every dot a kind, and `city.frag` builds walls, panes and lamps from that. A stair of dots is a straight edge through the middle of its steps |
+| 3, sea bed | Three silhouettes behind the base, with light between the lowest, and black rocks in front of it | `ridges.frag` gives them crests and gullies, and haze at their feet. Where the disc has light between the rocks, mist glows. Those in front catch the light of the water on their crests |
+| | Blue half rounds in front are domes: their width, their top and their foot | `base.frag` builds them of glass, with struts, a lamp, and a house in three lit storeys with gardens on its decks |
+| | Halls, tanks and pipes, in five steps from dark to light | Painted steel with rivets, and rust that runs down from the seams. Narrow upright ones are round |
+| | Dots whose colours take turns | Strings of bubbles. They rise as fast as the colours run |
+| | Light patches at the top | The surface from below. It lies flat on the map, as the sea does, so it turns with the camera. `ripples.frag` paints the light that waves gather |
+| 5, city | Two lines of three equal bright dots are a wall in full light. A bright dot by itself is a window | Walls of slabs, with a pane in each window and lamps on top |
 | | The ribs stand as far apart in each line as a half ball is wide there | Steel boxes on that ball. They also go on where the disc's picture ends |
+
+**What people have built** has one painter, `built.glsl`, for all places. A small map says
+what each dot is, such as a wall, a window or the dark between two houses, and how much light
+falls on it. Every surface then is the side of a body, with a lit edge and a dark one. A
+stair of dots is a straight edge through the middle of its steps. What the place adds is its
+own rule for the map, the colour of its walls, and what they are made of.
 
 The sea is one shader for all of them. It lies flat on the map, so it turns with the camera,
 and mirrors a picture of the sky with an eighth of the lines.
@@ -713,8 +727,12 @@ turns into a crescent, between 250 and 400 dots out. At 16:9 nothing of that is 
 **Opening** has to be quick, because someone who always plays in Modern waits for it. What
 takes long is the driver's compiler. It works on threads of its own, so all programs are
 made before the first is used. A loop whose length it can see it writes out in full, and that
-took 0.1 s for the city. `once()` in `cd/plate.glsl` hides the length. Every plate is painted
-in eight parts, and a game that goes on meanwhile waits for one of them at most.
+took 0.1 s for the city. `once()` in `cd/plate.glsl` hides the length. It also writes out a
+function wherever it is called, so a long one is called in one place, inside a loop. And it
+may still be at work on a better version when a program has done its job. Who deletes the
+program then waits for that, 40 ms in one case, so all of them stay until the display closes.
+Every plate is painted in eight parts, and a game that goes on meanwhile waits for one of
+them at most.
 
 `look.sh check scd` compares a sky that has been on through a whole stage with one that another
 thread has just opened.
