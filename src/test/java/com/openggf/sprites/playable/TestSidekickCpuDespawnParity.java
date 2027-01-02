@@ -57,13 +57,10 @@ class TestSidekickCpuDespawnParity {
         SessionManager.clear();
     }
 
-    static class TestableSprite extends AbstractPlayableSprite {
+    static class TestableSprite extends SidekickTestSprite {
         TestableSprite(String code) {
-            super(code, (short) 0, (short) 0);
+            super(code);
         }
-
-        @Override
-        public void draw() {}
 
         @Override
         public void defineSpeeds() {
@@ -76,9 +73,6 @@ class TestSidekickCpuDespawnParity {
             setWidth(18);
             setHeight(runHeight);
         }
-
-        @Override
-        protected void createSensorLines() {}
 
         void useGameRules(GameRules featureSet) {
             super.setGameRulesForTest(featureSet);
