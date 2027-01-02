@@ -373,6 +373,8 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
      * ROM: move.w (v_screenposx).w,(v_limitleft2).w
      */
     private void lockLeftBoundary() {
+        // A wide picture can start left of a shut entrance. Copying it there would open the act behind.
+        if (LevelFrameRuntimeAccess.enteringEncounter(levelManager()) && camera().getX() < camera().getMinX()) return;
         camera().setMinX(camera().getX());
     }
 }
