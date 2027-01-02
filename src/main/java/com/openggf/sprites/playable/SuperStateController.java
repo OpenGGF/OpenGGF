@@ -554,7 +554,11 @@ public abstract class SuperStateController {
         // set that flag temporarily, causing false detransformation.
         LevelState levelState = player.currentLevelState();
         if (levelState != null && levelState.isTimerPaused()) {
-            revertToNormal(retainTransformationPoseOnRevert);
+            // The clock can stop between a legal jump and the end of the fade.
+            // In that case the guest must release its own transformation lock now.
+            revertToNormal(retainTransformationPoseOnRevert
+                    && this instanceof NativeSuperStateBeforeAnimation nativeSuper
+                    && !nativeSuper.cancelTransformationOnTimerStop());
             return;
         }
         if (advancePalette) updateSuperPalette();
