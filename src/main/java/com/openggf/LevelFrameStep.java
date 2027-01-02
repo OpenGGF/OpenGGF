@@ -415,6 +415,8 @@ public final class LevelFrameStep {
         if (phase == PlcLifecyclePhase.ORDINARY_LEVEL && holdForStagePaletteWait(context, frame, levelManager)) {
             return LevelFrameResult.HELD;
         }
+        com.openggf.camera.CameraBoundaryPresentation.beginStep(camera,
+                com.openggf.level.LevelFrameRuntimeAccess.easesPictureLimits(camera), levelManager.getFrameCounter() == 0);
 
         // S3K fresh-level assembly runs Load_Sprites then Process_Sprites in
         // loc_6468 (docs/skdisasm/sonic3k.asm:7880-7899), ahead of LevelLoop.

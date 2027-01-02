@@ -76,6 +76,30 @@ class TestCameraNativeDrawPresentation {
         assertEquals(0x2C00 - (0x2C30 - 240), wider.getPresentationInset());
     }
 
+    private static int pictureLeft(Camera camera) { return camera.getX() - camera.getPresentationInset(); }
+
+    @Test
+    void aClosingGateSlidesThePictureAndRewindResumesTheSlide() {
+        var camera = at(camera(800, "NATIVE"), 0x1000, 0, 0x4000);
+        CameraBoundaryPresentation.beginStep(camera, true, false);
+        at(camera, 0x1006, 0x1006, 0x1006);
+        assertEquals(0x1000 - 240 + 6, pictureLeft(camera), "moves with the camera");
+        at(camera, 0x1000, 0x1000, 0x1100);
+        for (int step = 0; step < 3; step++) CameraBoundaryPresentation.beginStep(camera, true, false);
+        int slid = pictureLeft(camera);
+        assertEquals(0x1000 - 240 + 8, slid, "then at the pace of an easing limit");
+        // A rewind can stop on any step of the slide.
+        @SuppressWarnings("unchecked")
+        var rewind = (com.openggf.game.rewind.RewindSnapshottable<Object>) CameraBoundaryPresentation.rewindAdapter(camera);
+        var saved = rewind.capture();
+        CameraBoundaryPresentation.beginStep(camera, true, false);
+        assertEquals(slid + 2, pictureLeft(camera));
+        rewind.restore(saved);
+        assertEquals(slid, pictureLeft(camera));
+        CameraBoundaryPresentation.beginStep(camera, false, false);
+        assertEquals(0x1000 + 128 + 160 - 400, pictureLeft(camera), "a race keeps the picture it ran with");
+    }
+
     private static Camera followed(Camera camera, int playerCentreX) {
         var player = mock(com.openggf.sprites.playable.AbstractPlayableSprite.class);
         when(player.getCentreX()).thenReturn((short) playerCentreX);

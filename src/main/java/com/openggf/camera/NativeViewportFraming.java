@@ -114,6 +114,9 @@ public final class NativeViewportFraming {
         return entrance.held() ? Math.min(left, entrance.actLeft()) : left;
     }
 
+    /** A fight can open inside a room whose zone holds the view. Place it before the first picture. */
+    public static void openInHeldRoom(Camera camera) { camera.openInHeldRoom(); }
+
     public static void leaveArena(Camera camera) {
         if (camera.boundaryDestination != null && camera.boundaryDestination.arena() != null) {
             camera.boundaryDestination.setArena(null);

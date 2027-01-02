@@ -20,6 +20,12 @@ public final class LevelCameraInitialization {
         level.initCameraForLevel(false);
     }
 
+    /** A level opens with a wide picture in place, even when a boss gate starts on the first object pass. */
+    static void openPicture(com.openggf.camera.Camera camera) {
+        com.openggf.camera.CameraBoundaryPresentation.beginStep(
+                camera, LevelFrameRuntimeAccess.easesPictureLimits(camera), true);
+    }
+
     static void resetRelocatedPlacement(ObjectManager objects, int cameraX, PersistentRespawnState respawnState,
                                         boolean positionedNativeStart, boolean deferPlacement,
                                         AbstractPlayableSprite main, List<AbstractPlayableSprite> sidekicks) {
