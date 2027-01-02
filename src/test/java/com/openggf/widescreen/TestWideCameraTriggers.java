@@ -15,6 +15,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.LbzInvisibleBarrierInstance;
 import com.openggf.game.sonic3k.objects.LbzMinibossInstance;
 import com.openggf.level.LevelFrameRuntimeAccess;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
@@ -52,6 +53,23 @@ class TestWideCameraTriggers {
         mode.endGameplayRun();
         GameplayRunRouting.beginUserRecording(mode.getWorldSession());
         assertEquals(0x3AF8, LevelFrameRuntimeAccess.eventTriggerX(camera));
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void landingInFrontOfRobotnikStartsTheLaunchBaseCollapse() throws Exception {
+        var settings = edgeStart(800, 0x3B60, 0x4C0, false);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_LBZ, 0, settings);
+            step(session, IDLE, 200); // Let Robotnik rise before staging the drop from the last lift.
+            var player = session.player();
+            NativePositionOps.writeXPosResetSubpixel(player, 0x3C20);
+            NativePositionOps.writeYPosResetSubpixel(player, 0x180);
+            player.setAir(true);
+            step(session, RIGHT, 120);
+            var events = (Sonic3kLevelEventManager) GameServices.module().getLevelEventProvider();
+            assertTrue(events.getLbzEvents().isEndingCollapseActive());
+        }
     }
 
     @Test
@@ -145,6 +163,27 @@ class TestWideCameraTriggers {
             step(session, LEFT, 53);
             assertFalse(session.player().getDead());
             assertTrue(session.player().getCentreY() < 0x100, "the lift stopped below the upper ledge");
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {528, 800})
+    @RequiresRom(SonicGame.SONIC_2)
+    void hillTopLowerLavaLiftsSonicOutOfThePool(int width) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(width, "sonic", "tails", "off", null,
+                0x1635, 0x6F0, null, false, false, null, null, false, 90, false, false, "EDGE", "NORMAL");
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic2RomAvailable().toPath(), Sonic2ZoneConstants.ZONE_HTZ, 1, settings);
+            step(session, RIGHT, 60);
+            step(session, IDLE, 60);
+            step(session, RIGHT, 10);
+            step(session, IDLE, 60);
+            assertEquals(0x170A, session.player().getCentreX(), "must fall into the pool before jumping");
+            step(session, new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT | AbstractPlayableSprite.INPUT_JUMP,
+                    1, false, "RA"), 45);
+            step(session, RIGHT, 130);
+            assertFalse(session.player().getDead());
+            assertTrue(session.player().getCentreX() >= 0x1780, "still in the pool");
         }
     }
 

@@ -413,17 +413,19 @@ public class Sonic2HTZEvents extends Sonic2ZoneEvents {
                 }
             }
             case 8 -> {
-                int cameraX = camera().getX();
-
-                // ROM: LevEvents_HTZ2_Routine4 oscillates only in [$15F0, $1AC0).
-                if (cameraX >= HTZ2_BOTTOM_OSCILLATE_START_X && cameraX < HTZ2_BOTTOM_SHAKE_DISABLE_X) {
+                // LevEvents_HTZ2_Routine4 (s2.asm:21116-21120). A wide left
+                // edge can stay behind $15F0 while Sonic is in the lava.
+                int liftX = LevelFrameRuntimeAccess.eventTriggerX(camera());
+                if (liftX >= HTZ2_BOTTOM_OSCILLATE_START_X && liftX < HTZ2_BOTTOM_SHAKE_DISABLE_X) {
                     updateHtzLavaOscillation(frameCounter);
-                } else if (cameraX >= HTZ2_BOTTOM_SHAKE_DISABLE_X) {
+                } else if (liftX >= HTZ2_BOTTOM_SHAKE_DISABLE_X) {
                     // ROM: move.b #0,(Screen_Shaking_Flag).w
                     gameState().setScreenShakeActive(false);
                 }
 
-                // Keep routine 8 active while in [$14C0, $1B00).
+                // LevEvents_HTZ2_Routine4_Continue (s2.asm:21158-21162).
+                // Exit on the same camera edge that routines 6 and 10 use for re-entry.
+                int cameraX = camera().getX();
                 if (cameraX < HTZ2_SHAKE_TRIGGER_X) {
                     exitHtzEarthquakeArea();
                     eventRoutine = 6;
