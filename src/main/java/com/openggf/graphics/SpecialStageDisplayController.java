@@ -4,11 +4,12 @@ import com.openggf.configuration.ConfigCatalog;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
+import com.openggf.control.ViewHold;
 import com.openggf.graphics.color.DisplayColorProfileController;
 
 import java.util.List;
 
-/** Steps the special stage on the screen through its displays, even while it is paused: by a key, or from the pause menu of a phone. */
+/** Steps the special stage on the screen through its displays, even in a pause: by a key, a tap of a pad's View, or a phone's pause menu. */
 public final class SpecialStageDisplayController {
     private final SonicConfigurationService config;
     private DisplayHotkeyNotice notice;
@@ -22,7 +23,7 @@ public final class SpecialStageDisplayController {
     public void update(InputHandler input, SonicConfiguration setting) {
         if (notificationFramesRemaining > 0 && --notificationFramesRemaining == 0) notice = null;
         int key = config.getInt(SonicConfiguration.SPECIAL_STAGE_DISPLAY_TOGGLE_KEY);
-        if (setting == null || key < 0 || !input.isKeyPressedWithoutModifiers(key)) return;
+        if (setting == null || !ViewHold.tapped(input) && (key < 0 || !input.isKeyPressedWithoutModifiers(key))) return;
         next(setting);
         notice = new DisplayHotkeyNotice.SpecialStage(config.getString(setting));
         notificationFramesRemaining = DisplayColorProfileController.NOTIFICATION_FRAMES;

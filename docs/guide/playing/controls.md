@@ -95,7 +95,7 @@ connected pad:
 | Right bumper | RB | R1 | Advance one frame while paused (`debug.keys.frameStep`) |
 | Left trigger | LT | L2 | [Heroes mode](#heroes-mode): take control of the previous team member |
 | Right trigger | RT | R2 | [Heroes mode](#heroes-mode): take control of the next team member |
-| Back button | View | Share / Select | Open or close Game Setup on the shelf (`Tab`). In play, hold alone for one second to return to the shelf. |
+| Back button | View | Share / Select | Open or close Game Setup on the shelf (`Tab`). In play, hold alone for one second to return to the shelf. In a special stage, tap to change how it looks. |
 | Start | Start | Options | Pause / unpause (`input.pause`, same as Enter -- shows the top-right `PAUSE` plate and halts audio). Keyboard Player 1 Start uses this same pause. |
 
 ## Level select
@@ -568,7 +568,8 @@ that pad cancels the hold until you release View. Once on the shelf,
 release View and press it again to open
 **Game Setup**.
 
-A tap of Escape shows the hint. A tap of View does nothing in normal play.
+A tap of Escape shows the hint. A tap of View does nothing in levels. In a
+special stage it changes how the stage looks, like `H`.
 Mods still receive the button and may use it themselves. On the shelf,
 Escape goes back to the game card, then opens **Quit OpenGGF?**.
 

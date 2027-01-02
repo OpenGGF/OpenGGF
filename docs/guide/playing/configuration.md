@@ -535,8 +535,8 @@ a second instead of 60. The counters stay sharp.
 
 Press `H` during a special stage to go from one to the next. You can do that at any
 moment, even while the game is paused. The choice is saved, and you can rebind the
-key under **Controls**. On a phone or tablet, pause and tap **Special stage**. This
-works in all three games.
+key under **Controls**. On a controller, tap **View** (Back, Share or Select). On a
+phone or tablet, pause and tap **Special stage**. This works in all three games.
 
 Only the picture changes. The stage plays exactly the same, and so do recordings
 and rewinds. All five fill a wide screen. In two-player Competition, the special
