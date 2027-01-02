@@ -477,7 +477,7 @@ public final class WwzPlayerProfile implements CdZonePlayerProfile {
         if ((control & CTRL_HANG) != 0) return;                     // bit 0 never reaches here
         if (blockAt(level, player.getCentreX(), player.getCentreY() - BAR_PROBE_RISE) != BAR_BLOCK) return;
         CdTimeTravel travel = CdTimeTravel.of(player.currentGameModule());
-        if (travel != null && travel.warpTimer() != 0) {
+        if (travel != null && travel.warpTimer() != 0 && travel.driver(player) == player) {
             if (travel.warpTimer() >= BAR_WARP_DIRECTION_CUTOFF) {
                 travel.stopTimeWarp();
             } else {

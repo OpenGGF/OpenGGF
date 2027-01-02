@@ -22,6 +22,7 @@ import java.util.function.Supplier;
 public final class ObjectPlayerQuery {
     private final Supplier<? extends PlayableEntity> mainPlayerSource;
     private final Supplier<? extends List<? extends PlayableEntity>> sidekickSource;
+    private final com.openggf.game.coop.CoopRoster coop;
 
     @com.openggf.game.ModApi
     public record NearestPlayerX(PlayableEntity player, int distance) {
@@ -35,6 +36,13 @@ public final class ObjectPlayerQuery {
 
     public ObjectPlayerQuery(Supplier<? extends PlayableEntity> mainPlayerSource,
                              Supplier<? extends List<? extends PlayableEntity>> sidekickSource) {
+        this(mainPlayerSource, sidekickSource, null);
+    }
+
+    private ObjectPlayerQuery(Supplier<? extends PlayableEntity> mainPlayerSource,
+                              Supplier<? extends List<? extends PlayableEntity>> sidekickSource,
+                              com.openggf.game.coop.CoopRoster coop) {
+        this.coop = coop;
         this.mainPlayerSource = Objects.requireNonNull(mainPlayerSource, "mainPlayerSource");
         this.sidekickSource = Objects.requireNonNull(sidekickSource, "sidekickSource");
     }
@@ -43,13 +51,14 @@ public final class ObjectPlayerQuery {
         Objects.requireNonNull(services, "services");
         return new ObjectPlayerQuery(
                 () -> resolveMainPlayer(services),
-                services::sidekicks);
+                services::sidekicks, com.openggf.game.coop.CoopRoster.from(services.worldSession()));
     }
 
     /** Builds the same policy query for non-object runtime code that owns a sprite manager. */
     public static ObjectPlayerQuery from(SpriteManager spriteManager, PlayableEntity mainPlayer) {
         Objects.requireNonNull(spriteManager, "spriteManager");
-        return new ObjectPlayerQuery(() -> mainPlayer, spriteManager::getSidekicks);
+        return new ObjectPlayerQuery(() -> mainPlayer, spriteManager::getSidekicks,
+                com.openggf.sprites.managers.SpriteManagerInternalAccess.coop(spriteManager));
     }
 
     public PlayableEntity mainPlayerOrNull() {
@@ -76,6 +85,17 @@ public final class ObjectPlayerQuery {
 
     public List<PlayableEntity> playersFor(ObjectPlayerParticipationPolicy policy, int referenceX, int referenceY) {
         Objects.requireNonNull(policy, "policy");
+        if (coop != null) {
+            // First form the named native set, then filter it. A missing P2 must
+            // neither turn P3 into P2 nor change the order used by rewind IDs.
+            var active = participantsForRomX(policy);
+            active.removeIf(coop::returning);
+            if (policy == ObjectPlayerParticipationPolicy.NEAREST_ENGINE_PLAYER) {
+                var nearest = nearestUnique(null, active, referenceX, referenceY);
+                return nearest == null ? List.of() : List.of(nearest);
+            }
+            return List.copyOf(active);
+        }
         List<PlayableEntity> ordered = switch (policy) {
             case MAIN_ONLY_NATIVE -> uniquePlayers(mainPlayerOrNull(), List.of(), 0);
             case NATIVE_P1_P2 -> uniquePlayers(mainPlayerOrNull(), rawSidekicks(), 1);
@@ -96,6 +116,10 @@ public final class ObjectPlayerQuery {
                                  C context, PlayerVisitor<? super C> visitor) {
         Objects.requireNonNull(policy, "policy");
         Objects.requireNonNull(visitor, "visitor");
+        if (coop != null) {
+            for (var player : playersFor(policy, referenceX, referenceY)) visitor.visit(context, player);
+            return;
+        }
         PlayableEntity main = mainPlayerOrNull();
         List<? extends PlayableEntity> sidekicks = rawSidekicks();
         if (policy == ObjectPlayerParticipationPolicy.NEAREST_ENGINE_PLAYER) {
@@ -170,6 +194,7 @@ public final class ObjectPlayerQuery {
         PlayableEntity nearest = null;
         int nearestDistance = Integer.MAX_VALUE;
         for (PlayableEntity player : players) {
+            if (coop != null && coop.returning(player)) continue;
             if (!playerFilter.test(player)) {
                 continue;
             }

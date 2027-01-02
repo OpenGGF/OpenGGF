@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.audio.AudioManager;
+import com.openggf.control.CoopLocalInput;
 import com.openggf.control.InputHandler;
 import com.openggf.control.InputHandlerInternalAccess;
 import com.openggf.control.LogicalInputSnapshot;
@@ -29,6 +30,27 @@ import java.util.function.Supplier;
 final class GameLoopPauseInput {
     private GameLoopPauseInput() { }
 
+    /** The local menu is serviced even while simulation and rewind are held. */
+    static boolean holdLocalParty(GameLoop loop) {
+        var input = loop.getInputHandler();
+        if (!CoopLocalInput.bound(input)
+                || loop.getCurrentGameMode() == GameMode.MASTER_TITLE_SCREEN) return false;
+        // Sample once before PLC, fades, the game clock or any native owner can move.
+        var config = GameServices.configuration();
+        CoopLocalInput.prepare(input, config.getInt(SonicConfiguration.JUMP), config.getInt(SonicConfiguration.PAUSE_KEY));
+        var pause = CoopLocalInput.pause(input);
+        if (pause == null) return !CoopLocalInput.admit(input);
+        boolean held = pause.paused();
+        CoopLocalInput.sampleMenu(input, loop.getCurrentGameMode() == GameMode.CONTINUE_SCREEN);
+        CoopLocalInput.applyMenu(input);
+        if (!held && !pause.paused()) return !CoopLocalInput.admit(input);
+        if (pause.paused() != loop.isUserPaused()) loop.toggleUserPause();
+        InputHandlerInternalAccess.discardOrderedGameplayInput(input);
+        input.update();
+        if (pause.ending()) loop.returnToMasterTitle();
+        return true;
+    }
+
     record Ownership(boolean ownsPause, boolean hostPauseExit, boolean titleOwnsEscape,
                      LevelInputOverlay configurationOverlay) { }
 
@@ -43,6 +65,8 @@ final class GameLoopPauseInput {
                                       PlaybackDebugManager playback, Runnable publishPlayback,
                                       HostedRunController hostedRuns, Supplier<TitleScreenProvider> titleScreen,
                                       boolean userPaused) {
+        if (CoopLocalInput.local(input) && mode.get() != GameMode.MASTER_TITLE_SCREEN)
+            return new Ownership(true, false, false, null);
         boolean recordedNativeOwnsPause = false;
         var nativeOwner = nativeInputOwner(mode.get());
         if (nativeOwner != null && playback.isDriving(mode.get())) {

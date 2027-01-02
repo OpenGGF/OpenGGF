@@ -66,9 +66,9 @@ public final class Sonic3kPlacedRingObjectInstance extends AbstractObjectInstanc
                 || player.getDead() || player.isTouchResponseSuppressedByObjectControl()) {
             return;
         }
-        PlayableEntity main = services().playerQuery().mainPlayerOrNull();
-        if (main instanceof AbstractPlayableSprite mainPlayer
-                && mainPlayer.getInvulnerableFrames() >= 90) {
+        PlayableEntity protectedPlayer = com.openggf.game.coop.CoopRoster.isHuman(player)
+                ? player : services().playerQuery().mainPlayerOrNull();
+        if (protectedPlayer instanceof AbstractPlayableSprite actor && actor.getInvulnerableFrames() >= 90) {
             return;
         }
         state = State.SPARKLE;

@@ -403,6 +403,20 @@ public class TestProjectSafetyAndHub {
     }
 
     @Test
+    void invalidRecentPathDoesNotHideOtherProjects() throws Exception {
+        var hub = Files.createDirectories(temp.resolve("hub"));
+        Files.writeString(hub.resolve("index.json"), """
+                {"entries":[
+                  {"path":"bad\\u0000path","name":"Bad","gameCode":"s2"},
+                  {"path":"good.ogfproject","name":"Good","gameCode":"s2"}
+                ]}
+                """);
+        try (var index = new ProjectHubIndex(temp.resolve("projects"), hub, p -> true)) {
+            assertEquals(List.of("Good"), index.listProjects().stream().map(ProjectHubIndex.ProjectEntry::name).toList());
+        }
+    }
+
+    @Test
     void hubHandlesZeroAndTwoHundredProjectsWithQuickTemplateRenameDuplicateTrashAndRestore() throws Exception {
         Path projectsDir = temp.resolve("hub-projects");
         Path hubRoot = projectsDir.resolve(".openggf-hub");

@@ -70,8 +70,8 @@ public final class TtzPlayerProfile implements CdZonePlayerProfile {
 
     @Override
     public CdPlayerWater.BubbleFactory airBubbles() {
-        return (levels, spawn, angle, numberTimer) -> {
-            ObjBubble bubble = new ObjBubble(spawn, true, angle, numberTimer);
+        return (levels, spawn, angle, numberTimer, seat) -> {
+            ObjBubble bubble = new ObjBubble(spawn, true, angle, numberTimer, seat);
             levels.getObjectManager().addDynamicObject(bubble);
             return bubble.getSlotIndex() >= 0 && !bubble.isDestroyed();
         };

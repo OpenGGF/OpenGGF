@@ -31,6 +31,7 @@ public abstract class AbstractLevel implements Level {
     private java.util.Map<String, com.openggf.level.objects.creation.CreationDefinition> creationsById = java.util.Map.of();
     final com.openggf.level.objects.creation.CreationDefinition creation(String id) { return creationsById.get(id); }
     private LevelLooks lookResources;
+    final String stockLookSeats() { return lookResources == null ? "" : lookResources.stockSeats(); }
     final LevelLooks lookResources() {
         if (lookResources == null) lookResources = new LevelLooks();
         return lookResources;

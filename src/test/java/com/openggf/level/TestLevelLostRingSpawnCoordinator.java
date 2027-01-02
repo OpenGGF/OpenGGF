@@ -165,12 +165,15 @@ class TestLevelLostRingSpawnCoordinator {
         manager.objectManager = objects;
         when(player.getRingCount()).thenReturn(100);
         var state = mock(com.openggf.game.LevelState.class);
-        if (useLevelState) when(manager.getLevelGamestate()).thenReturn(state);
+        var otherBank = mock(com.openggf.game.LevelState.class);
+        when(manager.getLevelGamestate()).thenReturn(otherBank);
+        if (useLevelState) when(player.currentLevelState()).thenReturn(state);
         if (deferred) coordinator.queue(player, 40, true); else coordinator.spawnImmediately(player, 40);
         assertEquals(0, objects.getAllocatedSlotCount());
         Object[] pending = coordinator.capture().pending();
         assertEquals(0, pending.length);
         org.mockito.Mockito.verifyNoInteractions(rings);
+        org.mockito.Mockito.verifyNoInteractions(otherBank);
         if (useLevelState) verify(state).resetRingsForLoss(); else verify(player).setRingCount(0);
     }
 

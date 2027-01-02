@@ -2639,7 +2639,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                 if (firstReservedSlot >= 0) {
                     LostRingObjectInstance owner = LostRingObjectInstance.pendingSpillOwner(objectId, x, y, toSpawn, 0);
                     owner.setTouchLayer(touchLayer);
-                    if (directAfterOwnerSpill) {
+                    if (directAfterOwnerSpill || levelManager != null
+                            && com.openggf.game.coop.CoopRoster.from(levelManager.getWorldSession()) != null) {
                         owner.captureNativeLossOwner(player);
                     }
                     objectManager.spawnLostRingObjectAtSlot(owner, firstReservedSlot);
@@ -2787,8 +2788,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             if (!deferRingCountClear && (nativeSlot < 0 || spawned > 0)) {
                 // S3K Obj_Bouncing_Ring clears Ring_count and Extra_life_flags in
                 // the owner init (sonic3k.asm:35657-35661).
-                LevelState levelState = nativeSlot >= 0 ? nativeRoster.levelState(nativeSlot)
-                        : levelManager != null ? levelManager.getLevelGamestate() : null;
+                LevelState levelState = nativeSlot >= 0 ? nativeRoster.levelState(nativeSlot) : player.currentLevelState();
                 if (levelState != null) {
                     levelState.resetRingsForLoss();
                 } else {

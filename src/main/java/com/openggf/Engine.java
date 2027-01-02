@@ -42,6 +42,7 @@ import com.openggf.configuration.KeyChord;
 import com.openggf.configuration.SettingTiming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameId;
+import com.openggf.game.coop.LocalParty;
 import com.openggf.catalog.StockGameCatalog;
 import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.configuration.SonicConfigurationService;
@@ -1059,6 +1060,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (textInputWindow != null) textInputWindow.focus(focused);
 				if (editorChrome != null) editorChrome.focus(focused);
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
+				if (com.openggf.control.CoopLocalInput.windowActive(inputHandler, focused && !window.iconified())) return;
 				paused = applyWindowActivation(focused || gameLoop.hostedRuns.continuesWithoutFocus(), inputHandler,
 						gameLoop::pause, gameLoop::resume, () -> gameLoop.modSceneHost.windowFocusChanged(focused),
 						() -> sceneFocusPresentation.withdraw(window::swapBuffers));
@@ -1068,6 +1070,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				if (iconified) suspendIsolatedGame();
 				if (textInputWindow != null) textInputWindow.focus(!iconified && window.focused());
 				if (applicationPaused || !surfaceAvailable || contextLost) return;
+				if (com.openggf.control.CoopLocalInput.windowActive(inputHandler, !iconified && window.focused())) return;
 				paused = applyWindowActivation(!iconified || gameLoop.hostedRuns.continuesWithoutFocus(), inputHandler,
 						gameLoop::pause, gameLoop::resume, () -> gameLoop.modSceneHost.windowIconifyChanged(iconified),
 						() -> sceneFocusPresentation.withdraw(window::swapBuffers));
@@ -1342,9 +1345,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (inputHandler != null) inputHandler.clearKeyState();
 			if (textInputWindow != null) textInputWindow.focus(false);
 			gameLoop.modSceneHost.windowFocusChanged(false);
-			gameLoop.pause();
+			boolean party = com.openggf.control.CoopLocalInput.windowActive(inputHandler, false);
+			if (!party) gameLoop.pause();
 			audioManager.pause();
-			if (GameLoopPauseInput.userPauseAllowed(getCurrentGameMode())) {
+			if (!party && GameLoopPauseInput.userPauseAllowed(getCurrentGameMode())) {
 				if (event == HostWindow.Lifecycle.PAUSE && touchControls != null && touchPause == null
 						&& !gameLoop.resolveFadeManager().isActive()) {
 					openTouchPause();
@@ -1360,6 +1364,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (inputHandler != null) inputHandler.clearKeyState();
 			if (textInputWindow != null) textInputWindow.focus(window.focused());
 			gameLoop.modSceneHost.windowFocusChanged(window.focused());
+			if (com.openggf.control.CoopLocalInput.windowActive(inputHandler, window.focused() && !window.iconified())) return;
 			paused = !window.focused() || window.iconified();
 			if (!paused) {
 				gameLoop.resume();
@@ -1811,25 +1816,48 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * startup mode when that is {@code null}.
 	 */
 	void initializeGame(String levelMod) {
+		initializeGame(levelMod, null);
+	}
+
+	void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local) {
+		initializeGame(levelMod, local, null, LocalParty.EMPTY);
+	}
+
+	private void initializeGame(String levelMod, com.openggf.game.coop.CoopSession local,
+			com.openggf.game.workshop.WorkshopSolo solo, LocalParty party) {
 		boolean previousLaunch = gameplayLaunchInProgress;
 		gameplayLaunchInProgress = true;
+		var previousWorld = SessionManager.getCurrentWorldSession();
 		try {
 			restoreGameplayProjectionWidth();
-			initializeGameBody(levelMod);
+			initializeGameBody(levelMod, local, solo, party);
+		} catch (RuntimeException | Error failure) {
+			var opened = SessionManager.getCurrentWorldSession();
+			if (opened != previousWorld && com.openggf.game.coop.CoopRoster.from(opened) != null) {
+				appendConfiguredHeadlessCleanupFailure(failure, SessionManager::clear);
+			}
+			throw failure;
 		} finally {
 			gameplayLaunchInProgress = previousLaunch;
 		}
 	}
 
-	private void initializeGameBody(String levelMod) {
+	private void initializeGameBody(String levelMod, com.openggf.game.coop.CoopSession local,
+			com.openggf.game.workshop.WorkshopSolo solo, LocalParty party) {
 		GameModule rootModule;
 		GameDataSource dataSource;
 		String gameCode = configService.getString(SonicConfiguration.DEFAULT_ROM);
 		var hostedGame = com.openggf.game.launch.HostedMediaLaunch.hostedGame(gameCode);
+		boolean readTeam = local == null && solo == null && levelMod == null && playingCard == null
+				&& !(PlatformRuntime.host() instanceof WorkerHost) && ModSubsystem.current().developmentBaseGame().isEmpty();
+		var coop = local;
 		if (hostedGame.isPresent()) {
+			// Opening the durable host can initialize a slot before campaign policy is installed.
+			if (readTeam) coop = com.openggf.game.coop.CoopSession.requested(hostedGame.get(), configService);
 			try (var check = mediaCheckPresentation()) {
-				var opened = hostedMediaLaunch.open(hostedGame.get(), configService,
-						com.openggf.game.save.SavePaths.root(), check);
+				var opened = coop == null
+						? hostedMediaLaunch.open(hostedGame.get(), configService, com.openggf.game.save.SavePaths.root(), check)
+						: hostedMediaLaunch.openSession(hostedGame.get(), configService, check);
 				rootModule = opened.module();
 				dataSource = opened.source();
 			} catch (IOException e) {
@@ -1844,15 +1872,28 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				return;
 			}
 			rootModule = detectedModule.orElseThrow();
+			if (readTeam) coop = com.openggf.game.coop.CoopSession.requested(rootModule.getGameId(), configService);
 			dataSource = StockGameDataSources.pinned(rom, rootModule);
 		} catch (IOException e) {
 			showStartupRomError("Failed to load ROM during game initialization: " + e.getMessage());
 			return;
 		}
+		if (local != null && local.game() != rootModule.getGameId()) {
+			throw new IllegalStateException("Co-op campaign does not match selected game");
+		}
+		if (coop != null && local == null) coop.apply(configService);
 		GameModule module = resolveInitialModuleForLaunch(rootModule);
 		if (module == null) {
 			return;
 		}
+		EditorProjectRuntimeModule project = null;
+		if (coop != null && coop.start().contentDigest() != null) {
+			project = preparePartyLevel(party, coop, module, dataSource);
+			if (project == null) return;
+			module = project;
+		}
+		if (coop != null) module = com.openggf.game.workshop.WorkshopLaunch.present(coop, coop.decorate(module), party.names());
+		else if (solo != null) module = solo.decorate(module);
 		if (levelMod != null && SharedLevelLauncher.firstZone(module, levelMod).isEmpty()) {
 			showSharedLevelLaunchError(gameCode, levelMod);
 			return;
@@ -1869,7 +1910,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			showTeamUnavailable(unavailable);
 			return;
 		}
-		boolean generationRan = maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
+		boolean generationRan = coop == null && solo == null && maybeGenerateDonatedDataSelectImagesBeforeStartupMode(module);
 		if (generationRan) {
 			// Preview capture loaded full levels into the LevelManager and
 			// GraphicsManager, corrupting the pattern atlas, palette textures,
@@ -1884,10 +1925,27 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			graphicsManager.runPendingRenderThreadTasks();
 		}
 		try {
-			if (levelMod != null) startOwnLevels(levelMod, gameCode);
+			if (project != null) CoopProjectRun.start(gameLoop, gameplayMode, project, coop);
+			else if (coop != null) gameLoop.startLevelDirectly(coop.start().zone(), coop.start().act());
+			else if (solo != null) gameLoop.startLevelDirectly(0, 0);
+			else if (levelMod != null) startOwnLevels(levelMod, gameCode);
 			else enterConfiguredStartupMode();
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
 			showTeamArtCapacityError(rejected);
+		}
+	}
+
+	private EditorProjectRuntimeModule preparePartyLevel(LocalParty party, com.openggf.game.coop.CoopSession coop,
+			GameModule module, GameDataSource source) {
+		try {
+			// Native project validation needs the verified media before the first level load.
+			if (com.openggf.game.internal.HostedGameMedia.of(module) != null) module.createGame(source);
+			return com.openggf.editor.project.CoopProjects.prepare(party, coop, module);
+		} catch (IOException | IllegalArgumentException | com.openggf.game.modzone.ModZoneRegistrationException invalid) {
+			LOGGER.log(java.util.logging.Level.WARNING, "Cannot open the selected project", invalid);
+			gameLoop.returnToMasterTitle();
+			masterTitleScreen.returnToCoop(coop.game(), com.openggf.i18n.UiMessages.text("coop.project.load"));
+			return null;
 		}
 	}
 
@@ -2238,11 +2296,16 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		refreshLaunchSessionCachedConfig();
 		applyResolvedDisplayDimensions();
 
-		// Set the DEFAULT_ROM config to the selected game
-		configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameId);
-
+		var local = masterTitleScreen == null ? null : masterTitleScreen.selectedCoop();
+		if (local == null) configService.setConfigValue(SonicConfiguration.DEFAULT_ROM, gameId);
+		var solo = masterTitleScreen == null ? null : masterTitleScreen.selectedWorkshopSolo();
+		var controls = local == null ? null : masterTitleScreen.localControls();
+		var party = local == null ? LocalParty.EMPTY : masterTitleScreen.localParty();
 		retireMasterTitleForLaunch();
-		initializeGame();
+		// The launch coordinator clears session overrides on failure and return to the hub.
+		if (local != null) configService.setSessionOverride(SonicConfiguration.DEFAULT_ROM, gameId);
+		initializeGame(null, local, solo, party);
+		if (controls != null && gameLoop != null) controls.accept(gameLoop.getInputHandler());
 	}
 
 	private void exitMasterTitleForNativeExtra(NativeExtra extra) {
@@ -2514,6 +2577,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * the next frame.
 	 */
 	void returnToMasterTitleScreen() {
+		var fromProject = CoopProjectRun.returnGame(gameplayMode);
 		if (ownLevelsOnly) ((WorkerHost) PlatformRuntime.host()).levelsOver();
 		clearEditorPlaytestMusic();
 		editorProjectMusic.clearCache();
@@ -2540,6 +2604,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			masterTitleScreen.initialize();
 		}
 		showPendingModFault(null);
+		if (fromProject != null) masterTitleScreen.returnToCoop(fromProject, null);
 		gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
 		// Counter the teardown's fade-to-black. Without this the screen
 		// stays fully black and the new master title never becomes
@@ -3144,6 +3209,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 
 	/** The bundled mod whose Extras entry the setup guide's Race online opens (Time Attack rooms). */
 	private static final String MULTIPLAYER_MOD_ID = "time-attack";
+	private final com.openggf.game.coop.CoopStartPicker.Memory coopStarts = new com.openggf.game.coop.CoopStartPicker.Memory();
 	/** One per run, so the setup guide opens on its own at most once however often the hub is rebuilt. */
 	private com.openggf.game.SetupGuideSession setupGuideSession;
 
@@ -3172,7 +3238,11 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				});
 		screen.setModCoverProvider(com.openggf.mods.ui.ShelfCover::card);
 		screen.setPlaybackSelectionMemory(playbackSelection);
-		if (PlatformRuntime.capabilities().editors()) screen.setEditorProjectsOpenHandler(editorProjects::openHub);
+		screen.setCoopStarts(coopStarts);
+		if (PlatformRuntime.capabilities().editors()) {
+			screen.setEditorProjectsOpenHandler(editorProjects::openHub);
+			screen.setCoopProjects(new com.openggf.editor.project.CoopProjects());
+		}
 		suspension.installCard(screen, suspensionEffects);
 		if (takesFilesAtTitle()) TitleContentImportAccess.bind(screen, this::openContentImport);
 		screen.setEnabledModsByGame(enabledTitleModsByGame());

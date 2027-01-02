@@ -384,7 +384,8 @@ public class PlayableSpriteAnimation {
         ZoneFeatureProvider zoneFeatures = levelManager != null
                 ? levelManager.getZoneFeatureProvider()
                 : null;
-        if (zoneFeatures != null && zoneFeatures.isWaterTunnelActive()) {
+        if (zoneFeatures instanceof com.openggf.game.internal.PlayerWaterCurrent current
+                ? current.holdsPose(sprite) : zoneFeatures != null && zoneFeatures.isWaterTunnelActive()) {
             sprite.setAnimationId(lastAnimationId);
         }
     }

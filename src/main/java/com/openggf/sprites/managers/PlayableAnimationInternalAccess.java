@@ -1,5 +1,7 @@
 package com.openggf.sprites.managers;
 
+import com.openggf.sprites.render.PlayerResidentBanks.Pose;
+
 /** Engine-only animation operations outside the creator-facing animation API. */
 public final class PlayableAnimationInternalAccess {
     private PlayableAnimationInternalAccess() { }
@@ -17,6 +19,12 @@ public final class PlayableAnimationInternalAccess {
 
     public static void restoreGhostPresentation(PlayableSpriteAnimation animation, PresentationState state) {
         animation.restorePresentationState(state);
+    }
+
+    /** Queue an alternate pose through the regular art owner while movement is suspended. */
+    public static void observePresentationPose(PlayableSpriteAnimation animation, Pose pose) {
+        var owner = animation.dynamicArtDecisionOwner();
+        if (owner != null) owner.observe(pose);
     }
 
     public static Runnable prepareInitialNativeDplc(PlayableSpriteAnimation animation, Runnable playerPass) {

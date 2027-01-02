@@ -35,6 +35,15 @@ final class CdGameDonor implements HostedGameDonor.Source {
         return CAPABILITIES;
     }
 
+    static com.openggf.game.coop.CoopPortrait preview(SonicConfigurationService config) throws IOException {
+        try (var disc = new CdHostedMedia().openPlayerAssets(config)) {
+            var image = new CdStageLoader(disc).readStage(ART_SOURCE);
+            var entry = image.entry();
+            return new com.openggf.game.coop.CoopPortrait(CdPlayerArt.load(image, entry),
+                    CdPlayerArt.normalPalette(image, entry), CAPABILITIES);
+        }
+    }
+
     static com.openggf.game.internal.DonorLifeArt.Portrait portrait(SonicConfigurationService config) throws IOException {
         try (var disc = new CdHostedMedia().openPlayerAssets(config)) {
             var image = new CdStageLoader(disc).readStage(ART_SOURCE);

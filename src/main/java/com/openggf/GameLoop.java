@@ -351,6 +351,7 @@ public class GameLoop {
 
     void refreshRuntimeBindings() {
         GameplayModeContext currentGameplayMode = resolveGameplayModeContext();
+        com.openggf.game.coop.CoopRoster.bindInput(inputHandler, currentGameplayMode);
         liveRewindManager.refreshOwner(TraceSessionLauncher.active() == null
                         ? (suspension.parked() ? suspension.parkedOwner() : currentGameplayMode) : null,
                 suspension.parked(), currentGameMode);
@@ -421,6 +422,7 @@ public class GameLoop {
             com.openggf.control.InputHandlerInternalAccess.discardOrderedGameplayInput(this.inputHandler);
         }
         this.inputHandler = inputHandler;
+        com.openggf.game.coop.CoopRoster.bindInput(inputHandler, gameplayMode);
     }
 
     public void setEditorInputHandler(EditorInputHandler editorInputHandler) {
@@ -1146,6 +1148,7 @@ public class GameLoop {
         var mode = currentGameMode;
         try (var pass = com.openggf.control.InputHandlerInternalAccess.openInputPass(inputHandler)) {
             try {
+                if (GameLoopPauseInput.holdLocalParty(this)) return;
                 var departing = currentGameMode == GameMode.LEVEL && hostedRuns.isActive()
                         ? com.openggf.level.HostedGameHandoff.pending(levelManager) : null;
                 int frame = departing != null ? levelManager.getFrameCounter() : 0;
@@ -1297,7 +1300,7 @@ public class GameLoop {
                 && runPolicy().liveRewind()
                 && liveRewindManager.handleRealtimeRewindInput(
                         currentGameMode, rewindBlocked, inputHandler)) {
-            inputHandler.update();
+            com.openggf.control.InputHandlerInternalAccess.finishRewindPass(inputHandler);
             return true;
         }
         return false;
@@ -1319,9 +1322,7 @@ public class GameLoop {
         }
         updatePlaybackShortcutInput(sceneCapturesText);
 
-        if (consumeRealtimeRewindInput()) {
-            return;
-        }
+        if (consumeRealtimeRewindInput()) return;
 
         boolean playbackTakeoverConsumedPausePress =
                 handlePlaybackTakeoverBeforePlaybackInputBridge(inputHandler);

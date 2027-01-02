@@ -149,6 +149,9 @@ public interface HostedGameMedia {
      */
     default void prepareDirectCampaign(GameModule module, int zone, int act) { }
 
+    /** The title host is running an interlude with another stage already scheduled. */
+    default boolean hasPendingStage(GameModule module) { return false; }
+
     /** The level a recorded trace's directory starts in, read from its {@code metadata.json}. */
     Level levelOfTrace(Path traceDir) throws IOException;
 

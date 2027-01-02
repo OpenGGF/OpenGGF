@@ -1,6 +1,8 @@
 package com.openggf.game.soniccd;
 
 import com.openggf.game.AbstractZoneRegistry;
+import com.openggf.game.GameId;
+import com.openggf.game.coop.CoopStartChoice;
 import com.openggf.game.internal.DevelopmentActSelector;
 import com.openggf.level.LevelDescriptor;
 
@@ -17,7 +19,7 @@ import java.util.List;
  * The level index is the payload ordinal. Shared callers already address a level by
  * zone and act, so the time period rides in the act index without a new hook.
  */
-public final class SonicCdZoneRegistry extends AbstractZoneRegistry implements DevelopmentActSelector {
+public final class SonicCdZoneRegistry extends AbstractZoneRegistry implements DevelopmentActSelector, CoopStartChoice.Catalogue {
     private static final String[] ZONE_NAMES = {
             "PALMTREE PANIC", "COLLISION CHAOS", "TIDAL TEMPEST", "QUARTZ QUADRANT",
             "WACKY WORKBENCH", "STARDUST SPEEDWAY", "METALLIC MADNESS"
@@ -90,5 +92,17 @@ public final class SonicCdZoneRegistry extends AbstractZoneRegistry implements D
                             .thenComparing(p -> p.stage().period()))
                     .toList();
         }
+    }
+
+    @Override
+    public List<CoopStartChoice> campaignStarts(GameId game) {
+        var rows = new java.util.ArrayList<CoopStartChoice>();
+        for (int zone = 0; zone < getZoneCount(); zone++) {
+            for (int number = 1; number <= 3; number++) {
+                rows.add(new CoopStartChoice(getZoneName(zone) + " " + number, game, zone,
+                        developmentActIndex(zone, number), null));
+            }
+        }
+        return List.copyOf(rows);
     }
 }
