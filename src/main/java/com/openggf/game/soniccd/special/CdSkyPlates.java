@@ -82,6 +82,7 @@ final class CdSkyPlates implements LookKit.Resource {
         }
         halve(sheet, true, false);
         if (place == SPACE) map = CdFlow.slope(keep(glGenTextures()), dots.pixels);
+        if (place == DREAM) map = CdFlow.ring(keep(glGenTextures()), dots.pixels);
         if (place == DEEP) map = numbers(DOTS / 8, 1, CdBalls.strings(dots.pixels));
     }
 
@@ -133,6 +134,7 @@ final class CdSkyPlates implements LookKit.Resource {
                 if (plate.kind() == Kind.SINGLE) left = CdBalls.hovering(dots.pixels, plate, hovering, ball);
                 paint.array("uBalls", plate.kind() == Kind.STRIP && plate.from() > BACK ? CdBalls.observatories(dots.pixels) : new float[8]);
             }
+            case "cd/castle.frag" -> paint.texture("uBillows", 1, billows).texture("uBlocks", 3, numbers(CdCastle.WIDE, CdCastle.HIGH, CdCastle.blocks(dots.pixels)));
             case "cd/base.frag" -> paint.array("uBalls", CdBalls.domes(dots.pixels));
             case "cd/giant.frag" -> {
                 ball = CdBalls.giant(dots.pixels);
