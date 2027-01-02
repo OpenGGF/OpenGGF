@@ -58,7 +58,7 @@ final class CdModernSky {
     void draw(CdLookFrame frame, LookTarget target) {
         sky(frame, target, LINES, target.height);
         lines(sea, frame, target, CdSkyPlace.HORIZON, LINES, LINES, target.height).texture("uSky", 0, mirrored)
-                .set("uFar", place.sea[0], place.sea[1], place.sea[2]).set("uNear", place.sea[3], place.sea[4], place.sea[5]).set("uMirror", place.sea[6]);
+                .set("uFar", place.sea[0], place.sea[1], place.sea[2]).set("uNear", place.sea[3], place.sea[4], place.sea[5]).set("uMirror", place.sea[6]).set("uRun", place.sea[7], place.sea[8]);
         scene.screen.draw();
     }
 
