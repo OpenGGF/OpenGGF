@@ -332,7 +332,7 @@ class TestCreationEncounters {
         }, act);
     }
 
-    @Test void swoopChangesFormAndFiresTwoDistinctVolleysWithPrivateColours() throws Exception {
+    private EditorProjectDocument swoopAct() {
         var actions = Actions.NONE.set(BOSS, 1).set(ATTACK, SwoopVolley.ATTACK_ID)
                 .set(LIMIT, 2).set(SECONDS, 2).set(REVERSED_POSE, 1).set(LEFT_DROP, 2);
         var fly = new Enemy(Movement.FLY, 384, 84, false, 3, actions);
@@ -350,6 +350,11 @@ class TestCreationEncounters {
         var act = act(GameId.S2, ModLevelSettings.DEFAULT);
         act.setCreations(new CreationLibrary(List.of(new CreationPalette("Other", new int[16]), colours), List.of(sprite)));
         place(act, "wing", 248, 108);
+        return act;
+    }
+
+    @Test void swoopChangesFormAndFiresTwoDistinctVolleysWithPrivateColours() throws Exception {
+        var act = swoopAct();
         play(GameId.S2, () -> {
             step(1);
             var boss = bosses().getFirst();
@@ -619,10 +624,73 @@ class TestCreationEncounters {
         act.setMedia(EditorProjectMedia.EMPTY.withSoundEffect("sprite/king/hit", "hit.wav")
                 .withSoundEffect("sprite/king/defeat", "end.wav").withSoundEffect("jump", "hit.wav")
                 .withSoundEffect("ring", "end.wav").withSoundEffect("sprite/aim/action", "hit.wav"));
+        playWithRecordings(act, packed -> {
+            var audio = GameServices.audio();
+            var sounds = manager.getGameModule().getGameService(CreationSounds.class);
+            assertEquals(List.of(sounds.id(CreationSound.POP)),
+                    heardWhile(() -> named("snail").onPlayerAttack(session.player(), null)));
+            stand("king", -70);
+            step(4);
+            int before = audio.commandTimeline().entries().size();
+            com.openggf.sprites.playable.PlayerAbilityAudio.play(session.player(), com.openggf.audio.GameSound.JUMP);
+            audio.playSecondarySfx(com.openggf.audio.GameSound.RING);
+            var thrower = new CreationInstance(spawn("aim", 16, 16, 160, 110, -1));
+            manager.getObjectManager().addDynamicObject(thrower);
+            for (int tick = 0; tick < 70; tick++) thrower.update(tick, session.player());
+            manager.getObjectManager().removeDynamicObject(thrower);
+            var heard = heardWhile(() -> beat(named("king")));
+            assertFalse(heard.contains(sounds.id(CreationSound.HIT)), "no second hit sound");
+            assertFalse(heard.contains(sounds.id(CreationSound.BOOM)), "no repeating explosion over the recording");
+            var names = recordedAfter(before);
+            var bindings = packed.manifest().sfxOverrides();
+            assertEquals(List.of("jump", "ring", "sprite/aim/action", "sprite/king/hit", "sprite/king/defeat")
+                    .stream().map(cue -> bindings.get(new com.openggf.game.SfxTarget(1, cue))).toList(), names);
+        });
+    }
+
+    @Test void aSharedSwoopingBossPlaysItsOwnShotHitAndDefeatSounds() throws Exception {
+        var act = swoopAct();
+        act.setMedia(EditorProjectMedia.EMPTY.withSoundEffect("sprite/wing/action", "shot.wav")
+                .withSoundEffect("sprite/wing/hit", "hit.wav").withSoundEffect("sprite/wing/defeat", "end.wav"));
+        playWithRecordings(act, packed -> {
+            var bindings = packed.manifest().sfxOverrides();
+            var shot = bindings.get(new com.openggf.game.SfxTarget(1, "sprite/wing/action"));
+            var hit = bindings.get(new com.openggf.game.SfxTarget(1, "sprite/wing/hit"));
+            var end = bindings.get(new com.openggf.game.SfxTarget(1, "sprite/wing/defeat"));
+            int before = GameServices.audio().commandTimeline().entries().size();
+            for (int i = 0; i < 130 && shots() == 0; i++) step(1);
+            assertEquals(1, shots());
+            var boss = bosses().getFirst();
+            assertTrue(boss.getX() < 160);
+            assertEquals(List.of(shot), recordedAfter(before));
+            boss.onPlayerAttack(session.player(), null);
+            assertEquals(2, boss.hitsLeft());
+            assertEquals(List.of(shot, hit), recordedAfter(before));
+            for (int i = 0; i < 240 && (boss.getX() <= 190 || shots() == 0); i++) step(1);
+            assertTrue(boss.getX() > 190 && shots() > 0);
+            assertEquals(shot, recordedAfter(before).getLast());
+            beat(boss);
+            var heard = recordedAfter(before);
+            assertEquals(2, java.util.Collections.frequency(heard, hit));
+            assertEquals(1, java.util.Collections.frequency(heard, end));
+            assertEquals(end, heard.getLast());
+        });
+    }
+
+    private List<String> recordedAfter(int before) {
+        return GameServices.audio().commandTimeline().entries().stream().skip(before)
+                .map(entry -> entry.command())
+                .filter(com.openggf.audio.rewind.AudioCommand.PlayNamespacedSfx.class::isInstance)
+                .map(com.openggf.audio.rewind.AudioCommand.PlayNamespacedSfx.class::cast)
+                .map(command -> command.sfx().name()).toList();
+    }
+
+    private void playWithRecordings(EditorProjectDocument act,
+                                    java.util.function.Consumer<com.openggf.mods.ModDescriptor> check) throws Exception {
         var folder = directory.resolve("recordings");
         java.nio.file.Files.createDirectories(folder);
-        for (String name : List.of("hit", "end")) {
-            byte[] impulse = {(byte) (name.equals("hit") ? 64 : 96), 32, 0, 0};
+        for (String name : List.of("hit", "end", "shot")) {
+            byte[] impulse = {(byte) (name.equals("hit") ? 64 : name.equals("end") ? 96 : 32), 32, 0, 0};
             var format = new javax.sound.sampled.AudioFormat(22050, 16, 1, true, false);
             try (var sound = new javax.sound.sampled.AudioInputStream(new java.io.ByteArrayInputStream(impulse), format, 2)) {
                 javax.sound.sampled.AudioSystem.write(sound, javax.sound.sampled.AudioFileFormat.Type.WAVE,
@@ -643,29 +711,7 @@ class TestCreationEncounters {
             var view = factory.prepare(audio.outputSampleRate(), "s2");
             audio.installStreamedMusicPort(view.streamedMusicPort());
             try {
-                var sounds = manager.getGameModule().getGameService(CreationSounds.class);
-                assertEquals(List.of(sounds.id(CreationSound.POP)),
-                        heardWhile(() -> named("snail").onPlayerAttack(session.player(), null)));
-                stand("king", -70);
-                step(4);
-                int before = audio.commandTimeline().entries().size();
-                com.openggf.sprites.playable.PlayerAbilityAudio.play(session.player(), com.openggf.audio.GameSound.JUMP);
-                audio.playSecondarySfx(com.openggf.audio.GameSound.RING);
-                var thrower = new CreationInstance(spawn("aim", 16, 16, 160, 110, -1));
-                manager.getObjectManager().addDynamicObject(thrower);
-                for (int tick = 0; tick < 70; tick++) thrower.update(tick, session.player());
-                manager.getObjectManager().removeDynamicObject(thrower);
-                var heard = heardWhile(() -> beat(named("king")));
-                assertFalse(heard.contains(sounds.id(CreationSound.HIT)), "no second hit sound");
-                assertFalse(heard.contains(sounds.id(CreationSound.BOOM)), "no repeating explosion over the recording");
-                var names = audio.commandTimeline().entries().stream().skip(before)
-                        .map(entry -> entry.command())
-                        .filter(com.openggf.audio.rewind.AudioCommand.PlayNamespacedSfx.class::isInstance)
-                        .map(com.openggf.audio.rewind.AudioCommand.PlayNamespacedSfx.class::cast)
-                        .map(command -> command.sfx().name()).toList();
-                var bindings = packed.manifest().sfxOverrides();
-                assertEquals(List.of("jump", "ring", "sprite/aim/action", "sprite/king/hit", "sprite/king/defeat")
-                        .stream().map(cue -> bindings.get(new com.openggf.game.SfxTarget(1, cue))).toList(), names);
+                check.accept(packed);
             } finally {
                 audio.resetStreamedMusicPort();
             }

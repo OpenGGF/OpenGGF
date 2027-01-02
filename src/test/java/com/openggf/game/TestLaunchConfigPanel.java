@@ -791,14 +791,23 @@ class TestLaunchConfigPanel {
                 DonationPlan.parse(GameId.S1, List.of("sonic"), "s1+charge=scd"));
         var panel = new LaunchConfigPanel(game, profile, new TrackingStore(config), config, null, null);
         panel.setTeamMedia(null, java.util.Set.of(GameId.S1, GameId.SCD));
+        // The team page has a dedicated special-move row and three footer buttons.
         for (int key : new int[]{GLFW_KEY_A, GLFW_KEY_D}) {
             click(panel, input, 178, 181); // portrait strip
-            click(panel, input, 212, 163); // gameplay
+            click(panel, input, 150, 190); // Gameplay
             keys(panel, input, key, GLFW_KEY_ESCAPE);
-            click(panel, input, 150, 190); // done
+            click(panel, input, 260, 190); // Done
             assertEquals(key == GLFW_KEY_A ? "s1+charge=scd;speed=s1" : "s1+charge=scd",
                     panel.currentProfileForTest().donations().encode());
         }
+        click(panel, input, 178, 181);
+        click(panel, input, 150, 190);
+        keys(panel, input, GLFW_KEY_A, GLFW_KEY_ESCAPE);
+        click(panel, input, 280, 151); // Drop Dash
+        click(panel, input, 260, 190);
+        var selected = panel.currentProfileForTest().donations();
+        assertEquals("s1+charge=scd+special=drop_dash;speed=s1", selected.encode());
+        assertEquals(selected, DonationPlan.parse(GameId.S1, List.of("sonic"), selected.encode()));
     }
 
     @Test
