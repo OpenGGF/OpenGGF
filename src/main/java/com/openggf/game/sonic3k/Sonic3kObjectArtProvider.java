@@ -523,7 +523,7 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
 
     /** Heroes mode also honours the regional name on the second character's icon. */
     @Override
-    public HudStaticArt hudStaticArtForLifeIcon(String characterCode) {
+    public HudStaticArt hudStaticArtForLifeIcon(String characterCode, Pattern[] donor, String donorGame) {
         if (hudTextPatterns == null || !("sonic".equalsIgnoreCase(characterCode)
                 || "tails".equalsIgnoreCase(characterCode) || "knuckles".equalsIgnoreCase(characterCode))) return null;
         int addr = S3kPlayerArt.forCode(characterCode, GameServices.configuration()).lifeArt;
@@ -533,6 +533,14 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider,
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    @Override
+    public HudStaticArt hudStaticArtForCreator(com.openggf.game.CharacterPresentation presentation) throws IOException {
+        var rom = GameServices.rom().getRom();
+        return hudTextPatterns == null ? null : Sonic3kHudStaticArtFactory.create(hudTextPatterns,
+                Sonic3kCharacterPresentation.hud(rom, PatternDecompressor.nemesis(rom, S3kPlayerArt.SONIC.lifeArt),
+                        presentation));
     }
 
     private Pattern[] loadUncompressedPatterns(Rom rom, int addr, int size) throws IOException {

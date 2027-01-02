@@ -1204,9 +1204,9 @@ public class HudRenderManager {
                 && staticHudArt.livesFrame() != null) {
             int first = staticHudPatternIndex + staticHudArt.livesFrame().pieces().getFirst().tileIndex();
             if (patternId >= first && patternId < first + 4) {
-                int line = characterLifeIcon
-                        ? com.openggf.game.presentation.CharacterIconPalette.activeLine(paletteIndex) : paletteIndex;
-                staticPieceDesc.setPaletteIndex(lifeIconPaletteLine != null ? lifeIconPaletteLine.applyAsInt(line) : line);
+                staticPieceDesc.setPaletteIndex(lifeIconPaletteLine != null ? lifeIconPaletteLine.applyAsInt(paletteIndex)
+                        : characterLifeIcon ? com.openggf.game.presentation.CharacterIconPalette.activeLine(paletteIndex)
+                        : paletteIndex);
             }
         }
         // renderPatternWithId consumes the desc immediately (batch copies

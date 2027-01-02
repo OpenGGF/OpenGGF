@@ -67,11 +67,24 @@ public final class GameplayRunRouting {
 
     /** Hosted runs, their verifiers and movies must keep the simulation they were recorded with. */
     public static boolean usesPublishedRunRules() {
+        return usesPublishedRunRules(true);
+    }
+
+    /**
+     * Original-game movies use the shipped wall check. OpenGGF capture and playback
+     * both set userRecording and keep their published collision behaviour.
+     */
+    public static boolean usesLegacyGroundWallCheck() {
+        return usesPublishedRunRules(false);
+    }
+
+    private static boolean usesPublishedRunRules(boolean includeOriginalMovies) {
         var mode = SessionManager.getCurrentGameplayMode();
         if (mode == null) return false;
         var world = mode.getWorldSession();
         return mode.getRunZone() >= 0 || mode.getRunPolicy().returnsToHostOnActCompletion()
-                || world.exclusiveLiveInput || world.originalRecordingReplay || world.userRecording;
+                || world.exclusiveLiveInput || world.userRecording
+                || (includeOriginalMovies && world.originalRecordingReplay);
     }
 
     /** Capture the host before a cartridge change. The worker must not read the live world. */

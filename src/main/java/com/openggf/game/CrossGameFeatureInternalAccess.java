@@ -35,6 +35,11 @@ public final class CrossGameFeatureInternalAccess {
                 && player.currentCrossGameFeatures().getDonorGameId() != null;
     }
 
+    /** The game this player's art is borrowed from, or null for the running game's own. */
+    public static String artGame(AbstractPlayableSprite player) {
+        return donatedArt(player) ? player.currentCrossGameFeatures().getDonorGameId() : null;
+    }
+
     /** True when scripts supplied with the move would address a different player's sprite sheet. */
     public static boolean separateMoveArt(AbstractPlayableSprite player) {
         if (!CrossGameFeatureProvider.isActive()) return false;
