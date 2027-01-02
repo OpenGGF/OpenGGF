@@ -45,6 +45,7 @@ import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.sonic3k.events.S3kSeamlessMutationExecutor;
 import com.openggf.game.sonic3k.objects.AizIntroArtLoader;
 import com.openggf.game.sonic3k.objects.AizIntroTerrainSwap;
+import com.openggf.game.sonic3k.objects.AizKnucklesIntroInstance;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
 import com.openggf.game.sonic3k.scroll.Sonic3kScrollHandlerProvider;
 import com.openggf.game.sonic3k.sidekick.Sonic3kCnzCarryTrigger;
@@ -647,6 +648,18 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
 
     private boolean handleNativeLevelInput(com.openggf.control.InputHandler input) {
         if (Sonic3kStandaloneStartup.handleIntroInput(input)) return true;
+        if (GameServices.hasRuntime() && !GameServices.camera().isLevelStarted()) {
+            var objects = GameServices.level().getObjectManager();
+            if (objects != null) {
+                for (var intro : objects.objectQuery().activeObjectsOfType(AizKnucklesIntroInstance.class)) {
+                    if (intro.isDestroyed()) continue;
+                    if (input.logical().player1().startPressed() || input.logical().player2().startPressed()) {
+                        intro.requestSkip();
+                    }
+                    return true;
+                }
+            }
+        }
         var ending = com.openggf.game.sonic3k.ending.S3kEndingCoordinator
                 .current(GameServices.zoneRuntimeRegistry()).orElse(null);
         // $0D01 owns input from entry, before Obj_5D86A's first pass.

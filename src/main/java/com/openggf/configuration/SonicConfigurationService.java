@@ -1132,6 +1132,8 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails");
 		putDefault(SonicConfiguration.LAUNCH_S3K_SOUNDTRACK, "s3k");
 		putDefault(SonicConfiguration.S3K_USE_SONIC_3_MUSIC, false);
+		putDefault(SonicConfiguration.LAUNCH_S3K_KNUCKLES_INTRO, false);
+		putDefault(SonicConfiguration.S3K_KNUCKLES_INTRO, false);
 		putDefault(SonicConfiguration.TEST_MODE_ENABLED, false);
 		putDefault(SonicConfiguration.TRACE_CATALOG_DIR, "src/test/resources/traces");
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, true);

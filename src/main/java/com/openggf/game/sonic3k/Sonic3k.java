@@ -16,6 +16,7 @@ import com.openggf.sprites.art.SpriteArtSet;
 import com.openggf.game.sonic3k.audio.Sonic3kAudioProfile;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.AizKnucklesIntroInstance;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.AuthoredRules;
 import com.openggf.level.Level;
@@ -1143,6 +1144,9 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
 
     @Override
     public int[] getStartPosition(int zoneIndex, int actIndex) throws IOException {
+        if (Sonic3kBootstrapResolver.useKnucklesPalmStart(zoneIndex, actIndex)) {
+            return AizKnucklesIntroInstance.startPosition();
+        }
         Sonic3kLoadBootstrap bootstrap = Sonic3kBootstrapResolver.resolve(zoneIndex, actIndex);
         if (bootstrap.hasIntroStartPosition()) {
             return bootstrap.introStartPosition();

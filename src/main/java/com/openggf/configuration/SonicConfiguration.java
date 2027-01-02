@@ -807,6 +807,12 @@ public enum SonicConfiguration {
 	DISPLAY_INPUT_VISUALISER,
 
 	/** Let the games shelf show the OpenGGF screensaver after a minute without input. */
-	@EngineOnly DISPLAY_HUB_SCREENSAVER;
+	@EngineOnly DISPLAY_HUB_SCREENSAVER,
+
+	/** Knuckles opening saved in Sonic 3 &amp; Knuckles Game Setup. */
+	@EngineOnly LAUNCH_S3K_KNUCKLES_INTRO,
+
+	/** Running game's Knuckles opening choice, independent of edits made while suspended. */
+	@EngineOnly S3K_KNUCKLES_INTRO;
 
 }
