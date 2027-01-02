@@ -10,9 +10,11 @@ and are part of this branch too. Add entries under the matching area heading; se
 - **Sonic 2**’s special stage can now move smoothly. Pick **S2 Special Stage
   display** in Settings → Display, or press H during a stage to switch at any
   time. **3D (L)** is as blocky as the original, **3D (M)** is finer and
-  **3D (H)** is sharp. All three can use the full speed of a 120 or 144 Hz
-  screen. It plays exactly the same whichever you choose.
-  **Original** is still the default, and now fills the whole screen in
+  **3D (H)** is sharp. **Modern** gives the whole stage a new look, with a
+  shiny glass track, glowing lamps and solid rings and bombs, and lowers its
+  resolution by itself on a device that can’t keep up. All of them can use the
+  full speed of a 120 or 144 Hz screen. It plays exactly the same whichever you
+  choose. **Original** is still the default, and now fills the whole screen in
   widescreen. Thanks to moomeow96 for asking!
 - **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.
   Linux now tries OpenGL ES 3.0 if it can’t open an OpenGL 3.3 core window.

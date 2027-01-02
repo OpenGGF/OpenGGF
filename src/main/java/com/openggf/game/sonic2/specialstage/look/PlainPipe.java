@@ -16,15 +16,30 @@ final class PlainPipe implements AutoCloseable {
     /** Marks the pipe's end wall, for {@code plain/pipe.vert}. */
     private static final float LID = 1000;
 
-    private final LookKit.Program pipe = new LookKit.Program("plain/pipe.vert", "plain/pipe.frag");
-    private final LookKit.Program shapes = new LookKit.Program("plain/shape.vert", "plain/shape.frag");
+    private final LookKit.Program pipe, shapes;
     private final LookKit.TrackSpace track = new LookKit.TrackSpace(BEHIND + 1, AHEAD + 4);
     private final LookKit.Mesh pipeMesh = new LookKit.Mesh(2).vertices(grid());
     private final LookKit.Mesh shapeMesh = new LookKit.Mesh(new int[0], new int[] {4});
     private final float[] hoops = new float[HOOPS * 4], leans = new float[HOOPS];
     private float[] shapeData = new float[4 * 256];
 
-    PlainPipe() throws IOException { }
+    PlainPipe() throws IOException {
+        this(pipeProgram(), shapeProgram());
+    }
+
+    /** Takes both programs over. */
+    PlainPipe(LookKit.Program pipe, LookKit.Program shapes) {
+        this.pipe = pipe;
+        this.shapes = shapes;
+    }
+
+    static LookKit.Program pipeProgram() throws IOException {
+        return new LookKit.Program("plain/pipe.vert", "plain/pipe.frag");
+    }
+
+    static LookKit.Program shapeProgram() throws IOException {
+        return new LookKit.Program("plain/shape.vert", "plain/shape.frag");
+    }
 
     /** Two triangles per cell, and a wall across the far end, because the ROM never shows sky down the pipe. */
     private static float[] grid() {

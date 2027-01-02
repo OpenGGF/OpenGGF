@@ -17927,6 +17927,14 @@
       "reviewed": false
     }
   },
+  "settings.value.MODERN": "Moderno",
+  "@settings.value.MODERN": {
+    "x-openggf": {
+      "sourceHash": "2280dd4c7f32f6c0e17cd1356b2132f96a70f9fd98e639cc32cdd1b345d7b1da",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "settings.value.CENTER_SCALED": "Zona morta central nativa",
   "@settings.value.CENTER_SCALED": {
     "x-openggf": {
@@ -27903,10 +27911,10 @@
       "reviewed": false
     }
   },
-  "settings.key.s2_special_stage_display.help": "Original usa as imagens do próprio jogo. 3D move a pista com suavidade: L é tão pixelizado como o original, M é mais fino e H é nítido.",
+  "settings.key.s2_special_stage_display.help": "Original usa as imagens do próprio jogo. 3D move a pista com suavidade: L é tão pixelizado como o original, M é mais fino e H é nítido. Moderno é um aspeto totalmente novo.",
   "@settings.key.s2_special_stage_display.help": {
     "x-openggf": {
-      "sourceHash": "062b998bbb99d0c07394bd03d1934de7d37abd2d822ef2470b03ad7ff202f619",
+      "sourceHash": "c3b2c1e426389b38c850751d7cc01ae1a686d39240e39db1dfbecd045b272b7f",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

@@ -17927,6 +17927,14 @@
       "reviewed": false
     }
   },
+  "settings.value.MODERN": "모던",
+  "@settings.value.MODERN": {
+    "x-openggf": {
+      "sourceHash": "2280dd4c7f32f6c0e17cd1356b2132f96a70f9fd98e639cc32cdd1b345d7b1da",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "settings.value.CENTER_SCALED": "네이티브 중앙 데드존",
   "@settings.value.CENTER_SCALED": {
     "x-openggf": {
@@ -27903,10 +27911,10 @@
       "reviewed": false
     }
   },
-  "settings.key.s2_special_stage_display.help": "오리지널은 게임 본래의 그림을 씁니다. 3D는 트랙이 부드럽게 움직입니다. L은 원작만큼 거칠고, M은 더 세밀하며, H는 선명합니다.",
+  "settings.key.s2_special_stage_display.help": "오리지널은 게임 본래의 그림을 씁니다. 3D는 트랙이 부드럽게 움직입니다. L은 원작만큼 거칠고, M은 더 세밀하며, H는 선명합니다. 모던은 완전히 새로운 모습입니다.",
   "@settings.key.s2_special_stage_display.help": {
     "x-openggf": {
-      "sourceHash": "062b998bbb99d0c07394bd03d1934de7d37abd2d822ef2470b03ad7ff202f619",
+      "sourceHash": "c3b2c1e426389b38c850751d7cc01ae1a686d39240e39db1dfbecd045b272b7f",
       "origin": "claude-opus-5-6",
       "reviewed": false
     }

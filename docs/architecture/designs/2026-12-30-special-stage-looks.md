@@ -1,15 +1,15 @@
 # Special stage displays
 
 Issue [#1718](https://github.com/OpenGGF/OpenGGF/issues/1718). Status on
-31 December 2026: Sonic 2's special stage has a setting with four displays. A
-fifth, Modern, is being designed from the best parts of six prototypes.
+31 December 2026: Sonic 2's special stage has a setting with five displays.
 
-| Setting | Track |
+| Setting | What it shows |
 | --- | --- |
-| Original (default) | The game's own 56 pictures, carried on past their edges to fill a wide screen |
-| 3D (L) | Drawn in 3D and moving smoothly, 112 lines high like the original |
+| Original (default) | The game's own 56 pictures of the track, carried on past their edges to fill a wide screen |
+| 3D (L) | The same track drawn in 3D and moving smoothly, 112 lines high like the original |
 | 3D (M) | The same, 224 lines high, so a dot is the size of a sprite's pixel |
 | 3D (H) | The same, at the window's full resolution |
+| Modern | A new look for everything: a lit, polished track, solid rings and bombs, smoother runners and sharp lettering |
 
 A player asked for special stages that move smoothly, like Sonic Origins. The
 owner asked for more than that: displays that can be swapped at any moment, even
@@ -68,7 +68,8 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
   screen, so the shortcut and its message know nothing about Sonic 2. Another
   game's stage can join by implementing that interface with a setting of its own.
 - **The stage never sees a display.** Ticks are copies. `Sonic2SpecialStageLookHost`
-  makes them only once a 3D display has been shown, and nothing can be written back.
+  makes them only once another display than the original has been shown, and nothing can
+  be written back.
   A player who stays with the original pays for none of this.
 - **`HalfpipeTrack`** turns the ROM's layout into a 3D path. The half-pipe was
   modelled in 3D before it was stored as pictures, and measuring those pictures
@@ -81,27 +82,30 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
 - **Lag stays part of the game.** In play the stage skips about a third of its updates,
   as the console did. A skipped update has no number of its own. With one, the smoothing
   would take every skip for a rewind and start again.
-- **A picture for every refresh.** On a computer, `LiveFrameRuntime` gives a 3D display
-  as many pictures as the screen can show. When drawing takes longer than that, it goes
+- **A picture for every refresh.** On a computer, `LiveFrameRuntime` gives the 3D displays
+  and Modern as many pictures as the screen can show. When drawing takes longer than that, it goes
   back to one for each frame of the game. The original stays at 60, because it has
   nothing to show in between. So do phones, to save power. The setting that smooths
   levels plays no part in this.
-- **`HalfpipeLook`** has three methods: `open`, which is a list of small steps,
+- **`HalfpipeLook`** has three methods: `open`, which queues up many small steps,
   `draw` and `close`. It must draw the same picture for the same frame, so a replay,
   a rewind or a swap can't upset it. `PlainLook` draws all three 3D displays; only the number of
-  track lines differs.
+  track lines differs. `ModernLook` draws Modern.
 - **Characters and counters come from the ROM** through the frame, so Knuckles, Miles and
   a mod's characters work in every display. No Sega art ships in the engine.
-- **A switch moves nothing.** The 3D displays keep the original's proportions and
-  its places for the counters, so only the track's movement and detail change. A
+- **A switch moves nothing.** Every display keeps the original's proportions and
+  its places for the runners, rings, bombs and counters. A
   television showed the game's pixels a quarter wider than that.
-- **Switching doesn't interrupt play.** The first 3D display needs shaders and textures.
-  In the middle of a stage the host makes those a few milliseconds at a time, one part
-  with each picture, and the original stays on the screen until everything is ready.
-  Done all at once, that stopped the game for 0.1 to 0.2 seconds. From then on the host
-  keeps following the stage while the original is showing. Stages load behind a white
-  screen, and both kinds of picture are drawn there in turn, so a later switch costs
-  one ordinary picture and the movement carries straight on.
+- **Switching doesn't interrupt play.** A new display needs shaders and textures. In the
+  middle of a stage the host makes those a few milliseconds at a time, some with each
+  picture, and the display before stays on the screen until everything is ready. Done all
+  at once, that stopped the game for 0.1 to 0.2 seconds. A driver can take 30 ms over one
+  large shader, so those are made in three steps, and loops in them get their length from
+  outside: a driver unrolls a loop of known length, and then one of Modern's took five
+  times as long to build. From then on the host keeps following the stage while the
+  original is showing. Stages load behind a white screen, and each kind of picture the
+  player has used is drawn there in turn, so a later switch costs one ordinary picture and
+  the movement carries straight on.
 
 ### What is checked
 
@@ -109,7 +113,7 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
 | --- | --- |
 | Physics and replays are identical | A checksum of the whole stage after every row of a recorded stage, with the original only and with the displays taking turns (`TestSonic2SpecialStageDisplays`, `look.sh check`) |
 | A display can start at any moment | Every tested frame is drawn by a look that has been running and by one just opened; the pictures must match (`TestHalfpipeLook`, `look.sh check`) |
-| Switching moves nothing | The counters are compared dot by dot between the displays, in both places the player can put them |
+| Switching moves nothing | The counters are compared dot by dot between the displays, in both places the player can put them. Modern writes in letters of its own, which have to lie within a dot of the original's |
 | Low-end graphics | `look.sh check` repeats the test on an OpenGL ES 3.2 context, using ES 3.0 features only |
 | Movement is even | The smoothing gets pictures that begin up to 3 ms late, miss a turn or move to another screen (`TestHalfpipeLook`). The frame loop runs against screens of 120 to 240 Hz (`TestLiveFrameLoadShedding`). Skipped updates must leave no gap in the numbers (`Sonic2SpecialStageBootstrapCadenceTest`) |
 | Everything lines up | Films place the original and another display side by side from one run. The shared layer was also measured against the ROM's sprite positions over all seven recorded stages (below) |
@@ -117,7 +121,7 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
 
 ### How closely things line up
 
-Distance from the ROM's own sprite to where a 3D display is told to draw it, in pixels
+Distance from the ROM's own sprite to where another display is told to draw it, in pixels
 of the original 256x224 screen, over the seven recorded stages:
 
 | What | Half are within | 90% are within |
@@ -131,7 +135,7 @@ of the original 256x224 screen, over the seven recorded stages:
 The worst moments are on hills: a runner can be about 25 pixels out for a moment,
 because a few of the ROM's hill pictures don't follow the curve of the rest.
 
-The 3D displays leave out one ROM fault on purpose. The height of a ring's or bomb's circle is
+They all leave out one ROM fault on purpose. The height of a ring's or bomb's circle is
 one signed byte, so `loc_351F8 (s2.asm:71112-71116)` reads 128 and above as a
 negative number. On a few hill pictures the object is then drawn 256 lines too high
 and vanishes for a moment.
@@ -169,6 +173,41 @@ console's 320-dot modes make of 256 columns.
   says.
 - **Very wide screens.** The walls fill the bottom corners at every width up to 32:9.
   Their rims stay in sight, with sky above.
+
+## Modern
+
+Modern gets the same facts for each picture as the 3D displays do, and draws them with
+its own geometry, shaders and lettering in `look/modern`.
+
+- **The track** (`Track`, `Path`) is one mesh that bends along `HalfpipeTrack` in the
+  graphics card. It is lit, and lets the sky through a little. The hoops are set into the
+  floor instead of lying on it, and stand where the original's striped rings are. They widen
+  in a curve where they meet the floor's stripes and the rims. Tubes of light run along both
+  rims on brackets, and arches of lamps stand over the pipe where the ROM has its own, each
+  foot on a brass plate in the rim.
+- **Colours** come from the stage's palette. So every stage keeps its own, and fades and
+  flashes follow the ROM's. Rings, bombs and emeralds are solid shapes.
+- **Runners** (`Actors`) are the ROM's pictures painted again at several times their size,
+  with edges that follow the lines of the drawing. Each is painted once, when it is first
+  seen, and kept. Any character works, a mod's too.
+- **Counters and messages** (`Signs`, `Drawings`) are drawn as shapes, so they are sharp at
+  any size. The ROM still decides where every letter is, its colour and how it flies off. The letters,
+  flags, wings and hand are our own drawings. A name with a letter that has none is
+  painted from the ROM's picture instead. Knuckles has his name over his counter, which the
+  ROM leaves empty. Every name stands over the middle of RINGS and its figures, and slides
+  along when a ring brings one figure more.
+- **The sky** (`Sky`) moves as the ROM's does: sideways with the bends, and up or down only
+  on a hill, where it rolls round twice. Each bend takes it on by exactly two of the ROM's
+  pictures, so on a straight one of its great diamonds is always right ahead.
+- **Slow devices.** When pictures fall behind, Modern times the next four and, if they
+  take long, four more that are a little smaller (`LookPace`). If those are quicker, the
+  scene from then on gets only as many pixels as the device can draw in 6 ms, though never
+  fewer than the game's own picture has. If they aren't, fewer pixels wouldn't help, and it
+  keeps them all. Counters and messages always have the screen's full resolution. The host
+  remembers the answer from one stage to the next, so a slow device finds out once. A device
+  that keeps up is never timed, and neither are films, which tell the time by their own
+  pictures. `ModernLook.Detail` can also do with less smoothing or without the glow, if a
+  phone turns out to need that.
 
 ## Try it
 
@@ -212,7 +251,7 @@ display from the best parts of all six:
   options.
 - On a Galaxy S21 Ultra at its full 3200x1440, the prototypes took 10 to 13 ms a
   picture, of the 16.7 ms that 60 a second allows, and the plain 3D track 12. Drawing at
-  75% of the width and height takes 6 to 8.
+  75% of the width and height takes 6 to 8. Modern has yet to be timed on a phone.
 - Competition's special stage has a renderer of its own for its split screen, and always
   shows the original pictures. Sonic 1's maze and Sonic 3's spheres have no displays yet.
   The same split into tick, motion, frame and look should suit the spheres, but only the

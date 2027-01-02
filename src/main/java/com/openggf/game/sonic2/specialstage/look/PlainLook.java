@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.specialstage.look;
 
 import java.nio.ByteBuffer;
 import java.util.List;
+import java.util.Queue;
 
 import static com.openggf.platform.gl.GL.*;
 
@@ -28,12 +29,15 @@ public final class PlainLook implements HalfpipeLook {
     private final HalfpipeTrack.Pose pose = new HalfpipeTrack.Pose();
     private final double[] at = new double[3], spot = new double[3];
 
-    @Override public List<Step> open(HalfpipeArt art) {
-        return List.of(
+    @Override public void open(HalfpipeArt art, Queue<Step> steps) {
+        LookKit.Program[] pipes = new LookKit.Program[2];
+        steps.addAll(List.of(
                 () -> sky = new LookKit.Program("common/fullscreen.vert", "plain/sky.frag"),
                 () -> layer = new LookKit.Program("common/fullscreen.vert", "plain/layer.frag"),
                 () -> present = new LookKit.Program("common/fullscreen.vert", "common/present.frag"),
-                () -> pipe = new PlainPipe(),
+                () -> pipes[0] = PlainPipe.pipeProgram(),
+                () -> pipes[1] = PlainPipe.shapeProgram(),
+                () -> pipe = new PlainPipe(pipes[0], pipes[1]),
                 () -> sprites = new LookKit.Sprites(),
                 () -> {
                     screen = new LookKit.Screen();
@@ -44,7 +48,7 @@ public final class PlainLook implements HalfpipeLook {
                     colours = glGenTextures();
                     glBindTexture(GL_TEXTURE_2D, colours);
                     LookKit.filter(GL_NEAREST, GL_CLAMP_TO_EDGE);
-                });
+                }));
     }
 
     @Override public void draw(HalfpipeFrame frame, HalfpipeTarget target) {

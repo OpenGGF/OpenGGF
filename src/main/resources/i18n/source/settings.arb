@@ -188,9 +188,9 @@
   "@settings.key.s2_special_stage_display.label": {
     "description": "Settings label for stable configuration key S2_SPECIAL_STAGE_DISPLAY (display.s2SpecialStage)."
   },
-  "settings.key.s2_special_stage_display.help": "Original uses the game's own pictures. 3D moves the track smoothly: L is as blocky as the original, M is finer and H is sharp.",
+  "settings.key.s2_special_stage_display.help": "Original uses the game's own pictures. 3D moves the track smoothly: L is as blocky as the original, M is finer and H is sharp. Modern is a whole new look.",
   "@settings.key.s2_special_stage_display.help": {
-    "description": "Settings help for stable configuration key S2_SPECIAL_STAGE_DISPLAY, which chooses how Sonic 2's half-pipe is drawn. Original, L, M and H are its choices: see settings.value.ORIGINAL and settings.value.3D_LOW, 3D_MEDIUM and 3D_HIGH. Technical YAML documentation remains separate."
+    "description": "Settings help for stable configuration key S2_SPECIAL_STAGE_DISPLAY, which chooses how Sonic 2's half-pipe is drawn. Original, L, M, H and Modern are its choices: see settings.value.ORIGINAL, settings.value.3D_LOW, 3D_MEDIUM, 3D_HIGH and MODERN. Technical YAML documentation remains separate."
   },
   "settings.key.special_stage_display_toggle_key.label": "Special stage display shortcut",
   "@settings.key.special_stage_display_toggle_key.label": {
@@ -1643,6 +1643,10 @@
   "settings.value.3D_HIGH": "3D (H)",
   "@settings.value.3D_HIGH": {
     "description": "Choice for how a special stage is drawn: in 3D, at the screen's own resolution. L, M and H are the names of these choices in every language."
+  },
+  "settings.value.MODERN": "Modern",
+  "@settings.value.MODERN": {
+    "description": "Choice for how a special stage is drawn: a new look, with light, glass and smooth shapes. Also shown in menu.display_toast.special_stage."
   },
   "settings.value.CENTER_SCALED": "Native centre deadzone",
   "@settings.value.CENTER_SCALED": {

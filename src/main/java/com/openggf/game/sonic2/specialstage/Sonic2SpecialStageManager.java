@@ -211,6 +211,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     // Intro sequence
     private Sonic2SpecialStageIntro intro;
     private int hudPatternBase;
+    /** What the counters' plates say. */
+    private String leaderName, followerName;
     private int startPatternBase;
     private int messagesPatternBase;
     private int tailsTextPatternBase;
@@ -984,6 +986,9 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
                         com.openggf.game.presentation.StageCharacterPresentation.sonicDefinition(), com.openggf.game.GameId.S2),
                 com.openggf.game.presentation.StageCharacterPresentation.presentation(
                         com.openggf.game.presentation.StageCharacterPresentation.tailsDefinition(), com.openggf.game.GameId.S2));
+        leaderName = names.leader() != null ? names.leader() : dataLoader.showMainPlayerHudName() ? "SONIC" : "KNUCKLES";
+        followerName = names.follower() != null ? names.follower()
+                : Sonic2TailsName.from(configuration()) == Sonic2TailsName.MILES ? "MILES" : "\"TAILS\"";
         Pattern[] hudPatterns = names.hud();
         for (int i = 0; i < hudPatterns.length; i++) {
             graphicsManager.cachePatternTexture(hudPatterns[i], hudPatternBase + i);
@@ -3321,6 +3326,8 @@ public class Sonic2SpecialStageManager implements com.openggf.game.internal.Nati
     Palette[] lookPalettes() { return palettes; }
     int lookRingRequirement() { return nativeRingRequirement; }
     Sonic2SpecialStageRenderer.RingHudState lookRings() { return currentRingHudState(); }
+    String lookLeaderName() { return leaderName; }
+    String lookFollowerName() { return followerName; }
     GraphicsManager lookGraphics() { return graphicsManager(); }
     List<Sonic2SpecialStageSpriteAssembly.Group> lookSprites(List<Sonic2SpecialStageSlotPool.RenderState> states) {
         return renderer.assembleNativeSprites(states, currentRingHudState(), 0, countersOut());

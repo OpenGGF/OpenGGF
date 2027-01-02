@@ -84,6 +84,7 @@ class TestDisplayHotkeyToasts {
         assertEquals("Interpolation: Off", DisplayHotkeyToasts.format(new DisplayHotkeyNotice.Interpolation(false)));
         assertEquals("Special stage: Original", DisplayHotkeyToasts.format(new DisplayHotkeyNotice.SpecialStage("ORIGINAL")));
         assertEquals("Special stage: 3D (H)", DisplayHotkeyToasts.format(new DisplayHotkeyNotice.SpecialStage("3D_HIGH")));
+        assertEquals("Special stage: Modern", DisplayHotkeyToasts.format(new DisplayHotkeyNotice.SpecialStage("MODERN")));
         assertEquals("Colour: Mega Drive analogue",
                 DisplayHotkeyToasts.format(new DisplayHotkeyNotice.ColorProfile(DisplayColorProfile.MD_ANALOG)));
         for (DisplayColorProfile profile : DisplayColorProfile.values())

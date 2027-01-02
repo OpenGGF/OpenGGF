@@ -31,8 +31,15 @@ public final class HalfpipeSprite {
     public final char letter;
     /** Drawing order: the ROM draws lower values in front. */
     public final int order;
+    /** Which way the ROM turned the picture over, for looks that draw something of their own instead. */
+    public final boolean flippedX, flippedY;
 
     public HalfpipeSprite(long id, Role role, HalfpipeImage image, float x, float y, int picture, char letter, int order) {
+        this(id, role, image, x, y, picture, letter, order, false, false);
+    }
+
+    public HalfpipeSprite(long id, Role role, HalfpipeImage image, float x, float y, int picture, char letter, int order,
+                          boolean flippedX, boolean flippedY) {
         this.id = id;
         this.role = role;
         this.image = image;
@@ -41,10 +48,12 @@ public final class HalfpipeSprite {
         this.picture = picture;
         this.letter = letter;
         this.order = order;
+        this.flippedX = flippedX;
+        this.flippedY = flippedY;
     }
 
     HalfpipeSprite movedTo(float newX, float newY) {
         return newX == x && newY == y ? this
-                : new HalfpipeSprite(id, role, image, newX, newY, picture, letter, order);
+                : new HalfpipeSprite(id, role, image, newX, newY, picture, letter, order, flippedX, flippedY);
     }
 }

@@ -4,6 +4,7 @@ import com.openggf.game.CharacterPresentation;
 import com.openggf.game.presentation.CharacterNameComposer;
 import com.openggf.level.Pattern;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /** Name row from the half-pipe's own SONIC/MILES and overseas TAILS art. */
@@ -34,22 +35,28 @@ public final class Sonic2SpecialStageHudPresentation {
         }
     }
 
-    record NameBanks(Pattern[] hud, Pattern[] tails) { }
+    /** @param leader the name that was written over the stock one in capitals, or null where that still stands; the same for {@code follower} */
+    record NameBanks(Pattern[] hud, Pattern[] tails, String leader, String follower) { }
     static NameBanks applyBanks(Pattern[] hud, Pattern[] tails, CharacterPresentation leader, CharacterPresentation follower) {
         Pattern[] leaderHud = apply(hud, tails, leader);
         Pattern[] followerHud = apply(hud, tails, follower);
-        if (followerHud == hud) return new NameBanks(leaderHud, tails);
+        String leaderName = leaderHud == hud ? null : name(leader).toUpperCase(Locale.ROOT);
+        if (followerHud == hud) return new NameBanks(leaderHud, tails, leaderName, null);
         Pattern[] both = leaderHud == hud ? hud.clone() : leaderHud;
         Pattern[] followerWord = tails.clone();
         // The domestic MILES row and overseas TAILS word select the same actor.
         System.arraycopy(followerHud, 0, both, 5, 5);
         System.arraycopy(followerHud, 0, followerWord, 0, 5);
-        return new NameBanks(both, followerWord);
+        return new NameBanks(both, followerWord, leaderName, name(follower).toUpperCase(Locale.ROOT));
+    }
+
+    private static String name(CharacterPresentation presentation) {
+        return presentation.hudName() == null ? presentation.displayName() : presentation.hudName();
     }
 
     public static Pattern[] apply(Pattern[] hud, Pattern[] tails, CharacterPresentation presentation) {
         if (presentation == null) return hud;
-        String name = presentation.hudName() == null ? presentation.displayName() : presentation.hudName();
+        String name = name(presentation);
         if (name == null) return hud;
         // Stock labels retain their original word art and palette, including overseas TAILS.
         if (name.equalsIgnoreCase("SONIC") || name.equalsIgnoreCase("MILES")

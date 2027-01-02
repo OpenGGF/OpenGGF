@@ -43,6 +43,8 @@ public final class HalfpipeFrame {
     public List<Event> events = List.of();
 
     public int sonicRings, tailsRings, rings;
+    /** What the plates over the counters say, in capitals. */
+    public String sonicName = "", tailsName = "";
     /** Rings still needed. Only shown to the player when {@link #ringsToGoShown}. */
     public int ringsToGo;
     public boolean ringsToGoShown;
@@ -54,6 +56,8 @@ public final class HalfpipeFrame {
     public static final int[] STRIPE = {50, 52, 53};
     /** Arrows and rails. */
     public static final int YELLOW = 55;
+    /** The rings' lightest shade: gold, but for a checkpoint, where the ROM flashes it (PalCycle_SS, s2.asm:6862-6886). */
+    public static final int RINGS = 59;
 
     /**
      * The colours on screen now, as RGB triples 0..1 with the ROM's fades and cycling applied. The

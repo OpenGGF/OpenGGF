@@ -11,8 +11,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import static com.openggf.platform.gl.GL.*;
 
@@ -35,25 +37,38 @@ public final class LookKit {
         private final int id;
         private final Map<String, Integer> locations = new HashMap<>();
 
-        /** Paths are below {@code special-stage-looks/}, such as {@code "plain/pipe.vert"}. */
-        public Program(String vertex, String fragment) throws IOException {
-            int v = compile(vertex, GL_VERTEX_SHADER), f = compile(fragment, GL_FRAGMENT_SHADER);
+        /** Paths are below {@code special-stage-looks/}, such as {@code "plain/pipe.vert"}. Both shaders see the given names as defined. */
+        public Program(String vertex, String fragment, String... defined) throws IOException {
+            this(vertex + " + " + fragment, compile(vertex, GL_VERTEX_SHADER, defined), compile(fragment, GL_FRAGMENT_SHADER, defined));
+        }
+
+        private Program(String name, int vertex, int fragment) throws IOException {
             id = glCreateProgram();
-            glAttachShader(id, v);
-            glAttachShader(id, f);
+            glAttachShader(id, vertex);
+            glAttachShader(id, fragment);
             glLinkProgram(id);
-            glDeleteShader(v);
-            glDeleteShader(f);
+            glDeleteShader(vertex);
+            glDeleteShader(fragment);
             if (glGetProgrami(id, GL_LINK_STATUS) == 0) {
                 String log = glGetProgramInfoLog(id);
                 glDeleteProgram(id);
-                throw new IOException(vertex + " + " + fragment + ": " + log);
+                throw new IOException(name + ": " + log);
             }
         }
 
-        private static int compile(String path, int type) throws IOException {
+        /** The same a third at a time, for programs that take long to make: one shader, the other, then the two together. */
+        public static List<HalfpipeLook.Step> inSteps(String vertex, String fragment, Consumer<Program> then, String... defined) {
+            int[] shaders = new int[2];
+            return List.of(() -> shaders[0] = compile(vertex, GL_VERTEX_SHADER, defined),
+                    () -> shaders[1] = compile(fragment, GL_FRAGMENT_SHADER, defined),
+                    () -> then.accept(new Program(vertex + " + " + fragment, shaders[0], shaders[1])));
+        }
+
+        private static int compile(String path, int type, String... defined) throws IOException {
+            StringBuilder defines = new StringBuilder();
+            for (String each : defined) defines.append("#define ").append(each).append('\n');
             int shader = glCreateShader(type);
-            glShaderSource(shader, ShaderLoader.versionHeader() + source(path, new HashSet<>()));
+            glShaderSource(shader, ShaderLoader.versionHeader() + defines + source(path, new HashSet<>()));
             glCompileShader(shader);
             if (glGetShaderi(shader, GL_COMPILE_STATUS) == 0) {
                 String log = glGetShaderInfoLog(shader);

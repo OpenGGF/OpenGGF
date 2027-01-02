@@ -86,13 +86,13 @@ class TestSonic2SpecialStageDisplays {
 
     /** A change of display moves nothing: every white dot of the counters is where the original has it. */
     @ParameterizedTest
-    @CsvSource({"320, false", "400, false", "400, true"})
+    @CsvSource({"320, false", "400, false", "800, true"})
     @RequiresRom(SonicGame.SONIC_2)
     void theCountersStayInPlaceInEveryDisplay(int width, boolean edges) throws Exception {
         countersStayInPlace(RECORDING, width, edges);
     }
 
-    /** He has a stage of his own from the lock-on cartridge, with one counter in the middle and no name on it. */
+    /** He has a stage of his own from the lock-on cartridge, with one counter in the middle. Only Modern puts his name on it. */
     @Test
     @RequiresRom(SonicGame.SONIC_2)
     void knucklesHasEveryDisplayToo() throws Exception {
@@ -107,22 +107,73 @@ class TestSonic2SpecialStageDisplays {
             if (row % 61 == 55) before[0] = picture(stage, ORIGINAL, width, edges);
             if (row % 61 != 0 || before[0] == null) return;
             // A 3D picture is two updates behind the original, so leave out what has only just moved or changed.
+            // Leave out the stars too, which are crosses of five dots: Modern's sky has other ones.
             byte[] original = picture(stage, ORIGINAL, width, edges);
             int[] white = IntStream.range((224 - COUNTERS_END) * width, 224 * width)
-                    .filter(i -> colour(original, i) == 0xFFFFFF && colour(before[0], i) == 0xFFFFFF).toArray();
+                    .filter(i -> colour(original, i) == 0xFFFFFF && colour(before[0], i) == 0xFFFFFF)
+                    .filter(i -> bright(original, width, i, 2, 255) > 5).toArray();
             assertTrue(white.length > 60, "row " + row + ": only " + white.length + " white dots");
             for (String display : ConfigCatalog.meta(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY).choices()) {
                 byte[] seen = picture(stage, display, width, edges);
-                long kept = IntStream.of(white).filter(i -> colour(seen, i) == 0xFFFFFF).count();
-                assertTrue(kept > white.length * 0.99, "row " + row + ", " + display + ": " + kept + " of " + white.length + " white dots");
+                // Modern writes the same in letters of its own, with softer edges that may lie a dot out. Its figures also swell with every ring.
+                boolean modern = display.equals("MODERN");
+                int reach = modern ? 1 : 0, least = modern ? 160 : 255;
+                long kept = IntStream.of(white).filter(i -> bright(seen, width, i, reach, least) > 0).count();
+                assertTrue(kept > white.length * (modern ? 0.95 : 0.97), "row " + row + ", " + display + ": " + kept + " of " + white.length + " white dots");
+                if (run != KNUCKLES) continue;
+                int[] red = redAboveHisRings(seen, width);
+                assertEquals(modern, red.length > 60, "row " + row + ", " + display + ": his name");
+                if (red.length == 0) continue;
+                // RINGS starts 19.5 dots to the left of the middle. The first figure ends 31.5 to the right of it, the next one 8 further on.
+                int figures = (IntStream.of(white).map(i -> i % width).max().orElseThrow() - width / 2 - 24) / 8;
+                double name = (IntStream.of(red).map(i -> i % width).min().orElseThrow() + IntStream.of(red).map(i -> i % width).max().orElseThrow() + 1) / 2.0;
+                assertEquals(width / 2 + 6 + figures * 4, name, 1, "row " + row + ": the middle of his name over that of RINGS and its figures");
             }
         });
     }
 
-    /** The first 3D picture takes a while to get ready. Until then the original goes on, and nothing else is ever seen. */
+    private static int[] redAboveHisRings(byte[] picture, int width) {
+        return IntStream.range((224 - 24) * width, (224 - 16) * width).filter(i -> Math.abs(i % width - width / 2) < 40).filter(i -> {
+            int c = colour(picture, i);
+            return c >> 16 > 160 && (c >> 8 & 255) < 90 && (c & 255) < 90;
+        }).toArray();
+    }
+
+    /** Every turn moves the sky on by whole pictures, so that on a straight one of its diamonds is right ahead again. */
     @Test
     @RequiresRom(SonicGame.SONIC_2)
-    void theOriginalStaysOnTheScreenUntilTheFirst3dPictureIsReady() throws Exception {
+    void modernsSkyIsInTheMiddleOnEveryStraight() throws Exception {
+        play(RECORDING, 400, 2100, (row, stage, recording) -> {
+            if (row != 480 && row != 900 && row != 2100) return;
+            byte[] seen = picture(stage, "MODERN", 400, false);
+            double across = 0, along = 0;
+            for (int i = (224 - 62) * 400; i < (224 - 30) * 400; i++) {
+                int c = colour(seen, i);
+                double green = Math.max(0, (c >> 8 & 255) - Math.max(c >> 16, c & 255) - 20), turn = (i % 400 + 0.5 - 200) / 35 * 2 * Math.PI;
+                across += green * Math.sin(turn);
+                along += green * Math.cos(turn);
+            }
+            assertTrue(Math.hypot(across, along) > 20_000, "row " + row + ": too few green diamonds to tell");
+            assertEquals(0, Math.atan2(across, along) / (2 * Math.PI) * 35, 2, "row " + row + ": dots from the nearest diamond to the middle");
+        });
+    }
+
+    /** How many dots within {@code reach} of one have at least this much of every colour. */
+    private static int bright(byte[] picture, int width, int pixel, int reach, int least) {
+        int found = 0;
+        for (int y = Math.max(0, pixel / width - reach); y <= Math.min(223, pixel / width + reach); y++) {
+            for (int x = Math.max(0, pixel % width - reach); x <= Math.min(width - 1, pixel % width + reach); x++) {
+                int c = colour(picture, y * width + x);
+                if (Math.min(c >> 16, Math.min(c >> 8 & 255, c & 255)) >= least) found++;
+            }
+        }
+        return found;
+    }
+
+    /** A display takes a while to get ready the first time. Until then the one before goes on, and nothing else is ever seen. */
+    @Test
+    @RequiresRom(SonicGame.SONIC_2)
+    void aDisplayStaysOnTheScreenUntilTheNextIsReady() throws Exception {
         play(RECORDING, 400, COUNTERS_FROM, (row, stage, recording) -> {
             if (row < COUNTERS_FROM) return;
             byte[] original = picture(stage, ORIGINAL, 400, false);
@@ -131,8 +182,12 @@ class TestSonic2SpecialStageDisplays {
             int waited = 0;
             while (Arrays.equals(original, picture(stage, "3D_HIGH", 400, false))) assertTrue(++waited < 30, "3D never appears");
             assertTrue(waited > 2, "ready after " + waited + " pictures, so one of them held the game up");
-            assertFalse(Arrays.equals(original, picture(stage, "3D_LOW", 400, false)), "the next change waits as well");
             assertTrue(Arrays.equals(original, picture(stage, ORIGINAL, 400, false)), "the original comes back different");
+            byte[] low = picture(stage, "3D_LOW", 400, false), next;
+            assertFalse(Arrays.equals(original, low), "the next change waits as well");
+            for (waited = 0; Arrays.equals(low, next = picture(stage, "MODERN", 400, false)); waited++) assertTrue(waited < 150, "Modern never appears");
+            assertTrue(waited > 10, "ready after " + waited + " pictures, so one of them held the game up");
+            assertTrue(Arrays.equals(next, picture(stage, "MODERN", 400, false)), "something else came before Modern");
         });
     }
 
