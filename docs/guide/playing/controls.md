@@ -27,9 +27,11 @@ down to bind B, C, X, Y and Z. They start unbound on the keyboard. A, B and C
 all jump during platforming. The original games ignore X, Y and Z. Mods can
 use all six buttons, and [Heroes mode](#heroes-mode) uses X and Z.
 
-On a touchscreen, mod scenes, modded levels and Heroes mode show six action
-buttons on the side you chose for Jump. Regular levels keep the large Jump
-button. The [input visualiser](configuration.md#how-do-i-show-which-buttons-im-holding)
+On Android, open [Settings → Touch controls](../../../android/README.md#arrange-the-touch-controls)
+to move and resize the buttons, try a fixed D-pad or pick a left-handed layout.
+Use the button preview to arrange the six action buttons for mod scenes,
+modded levels and Heroes mode. Regular levels keep the large Jump button.
+The [input visualiser](configuration.md#how-do-i-show-which-buttons-im-holding)
 shows player one's held buttons, including X, Y and Z.
 
 In Sonic 2, outside Competition, these Player 2 bindings control the configured

@@ -33326,6 +33326,286 @@
       "reviewed": false
     }
   },
+  "settings.touch.editor.move": "समायोजन",
+  "settings.touch.editor.style": "शैली",
+  "settings.touch.editor.presets": "प्रीसेट",
+  "settings.touch.editor.jump": "कूदें",
+  "settings.touch.editor.try": "आज़माएँ",
+  "settings.touch.editor.edit": "बदलें",
+  "settings.touch.editor.show": "औज़ार",
+  "settings.touch.editor.buttons": "बटन देखें",
+  "settings.touch.editor.next": "अगला कंट्रोल चुनें",
+  "settings.touch.editor.smaller": "छोटा",
+  "settings.touch.editor.bigger": "बड़ा",
+  "settings.touch.editor.left": "बाएँ खिसकाएँ",
+  "settings.touch.editor.up": "ऊपर खिसकाएँ",
+  "settings.touch.editor.down": "नीचे खिसकाएँ",
+  "settings.touch.editor.right": "दाएँ खिसकाएँ",
+  "settings.touch.editor.six": "ABC + XYZ",
+  "settings.touch.editor.debug": "डीबग",
+  "settings.touch.editor.reset": "चुना हुआ कंट्रोल रीसेट करें",
+  "settings.touch.editor.reset_all": "सभी रीसेट करें",
+  "settings.touch.editor.open": "टच कंट्रोल को खिसकाएँ और उनका आकार बदलें या कोई प्रीसेट चुनें।",
+  "settings.touch.editor.undo": "पूर्ववत करें",
+  "settings.touch.editor.done": "हो गया",
+  "settings.touch.editor.stick": "फ़्लोटिंग स्टिक",
+  "settings.touch.editor.fixed": "स्थिर डी-पैड",
+  "settings.touch.editor.classic": "क्लासिक",
+  "settings.touch.editor.outline": "रूपरेखा",
+  "settings.touch.editor.contrast": "ज़्यादा कंट्रास्ट",
+  "settings.touch.editor.opacity": "अपारदर्शिता {value}",
+  "settings.touch.editor.vibrate": "कंपन चालू",
+  "settings.touch.editor.silent": "कंपन बंद",
+  "settings.touch.editor.original": "मानक",
+  "settings.touch.editor.mirror": "बाएँ हाथ के लिए",
+  "settings.touch.editor.mobile": "CD मोबाइल",
+  "settings.touch.editor.large": "बड़े कंट्रोल",
+  "settings.touch.editor.overlap": "कंट्रोल एक-दूसरे पर हैं",
+  "@settings.touch.editor.move": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a3b0c1c520515e35a84ad3313fcc09f742308a7613bb3cdc42119fd5f2629378",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.style": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "23495bf189c68c1fd038a2511160029a1fba9f2488b794b41bf5908f86951cf8",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.presets": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "994efae20a0f90bb6dbcbe0d09314118bafdf3d030ec6486ba4503613e725a1e",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.jump": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d688a6c9f161e23c9e1890d35d1563eebd9516ea01f32f89aa6fb6945ff56c7a",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.try": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6a1e4bf1cf5c290613eb08922c3b142fd3ec0ac248204c04dbf4fa3da8fde30a",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.edit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3af525f84e8988318794bb3c556b564fdf27f6da54310f6340f066d904e65fca",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.show": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "54e75ca0f3ad56c60d52b916fc7652f1aa3db4edecaaa128f27d641f198b6b1b",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.buttons": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "bc35f954d5bf0c7b0e04c4a99e311dd42fdbb527ce9462b9f2f3f5a37e1fa432",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.next": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c5eca5ed624367693a29499d553a09d754a138a86b842fdb82e723fcda7ce017",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.smaller": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4093e445aed5965f430016b645c1310def1c51970ea3ac112a31e521ce0620e2",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.bigger": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "7e0a3f002291afe02c18e9d06ae3dfe8b03c69f9167bff6cc1aed65de28da3a0",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.left": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "36291bed7492c0f0be13b8ef0f086f2c0f6631972f18d0a77c540cbde2e84146",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.up": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "dc1c9476aaf199cf83d52fabd02bd3dbe03a5048281380c0e89ab59f0d0b334b",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.down": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "df829a04df7a06d4d818c38c6e2dbaa8d66310cb0d36ce042f9643f031315a2f",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.right": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "218e2664cb870dd0d8b61d439c9c4476184c171aa5b019e959003b58213db68f",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.six": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "af840890114f7ec957a41db3ac200bf4ebb3a1192e7a6bf001cb427000539f9f",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.debug": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "312c1731c0b4a34755ff46ceab3c04ea9010743664ab61f0e3452e4dc079aad1",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.reset": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4364495806dd1aec70d40f03bf020be27e899890772a64ec18154563ca62af6d",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.reset_all": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fb8dff9749931265fbf3edf184adaa9ddd0ab02fa726096434295d54d17a919f",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.open": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8b6e795a98e46b7c58ceb9f4585906496081461822659816d3a31887bf642393",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.undo": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1c171189da43f232be80baa713e385e6ac275cf3cff09269cbc9b31afdf42524",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.done": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "50238caf3edb863ec18386f55defdc2d79e0b9c934ecd6acf3d3063c54ded733",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.stick": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "8e5c7f823f5596f6249cc6ba568475a3752daa314e0e4dbf69a32d6a07213cfa",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.fixed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a51e66fedd1c0e34c55fd8400c3214060e90a1ac7498c9c20e748e9847e44199",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.classic": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2b5b1ead6ba098b44604b2d2cceef5e0259e3da0e2bf31ade9f333e0e41d9576",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.outline": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3bdaf4c159ce593acf77b333c5fa7b382c1e73056673f1719a0431170dd07594",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.contrast": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c8b565739d8da74bf1736b90117fb9be86b5fc5f70eaf32a5b3fd4db9da42499",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.opacity": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1600cc092bea30b177268849fd7b8a667a168b611f3b88c812bbe8046a4829b2",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.vibrate": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "cd911d9251b6a79b03a2e15a4d52e7921290c7fed7b84a96622b34f6da5a0739",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.silent": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "57e52f1f3f7a433d9dc706b0270587c20a8ce2fd9a7a86595c28a463e9205693",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.original": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "42e99cfd3275aa84a9aa2d60cc5e11b23469c6c12989e1e50d5451bee3bb2300",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.mirror": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e7b92c6b475a5dfed63dbae4cc9d6997cffaf1b36bdb43abc8167609e428cac8",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.mobile": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2bed1ab8863321ec8a8f8853f15fd3bd926e922bd0c42fbf8ac963dc2b4e659e",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.large": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "54413b964ae79e5d0fe92c988c8ed8469ec92c588a8b5ffbc21ba9294a1dd1b9",
+      "reviewed": false
+    }
+  },
+  "@settings.touch.editor.overlap": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "65adee18f090d2994c198b1261f7a5080e735637dcf4bada2e4edb530b02c34a",
+      "reviewed": false
+    }
+  },
   "@touch.ok": {
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
