@@ -197,6 +197,7 @@ public final class Sonic1RomProfile {
             case 0x130A0 -> 0x129CC; // Map_Bub
             case 0x13228 -> 0x12B54; // Map_WFall
             case 0x1421C -> 0x13B48; // Ani_Sonic
+            case 0x14AB4 -> 0x1434C; // Ani_Shield
             case 0x14B1A -> 0x143B2; // Map_Shield
             case 0x14D34 -> 0x145CC; // Map_Splash
             case 0x159FA -> 0x15292; // Map_Jun

@@ -40,7 +40,8 @@ import java.util.function.Supplier;
  *       tracks through {@link CdCddaPlayer}, mixed into the shared producer.</li>
  * </ul>
  */
-public final class SonicCdAudioProfile extends AbstractAudioProfile implements RomlessSmpsSource, com.openggf.audio.ExternalMusicCommands, RingExtraLifeRequestOwner {
+public final class SonicCdAudioProfile extends AbstractAudioProfile implements RomlessSmpsSource, com.openggf.audio.ExternalMusicCommands, RingExtraLifeRequestOwner,
+        com.openggf.audio.NativeAudioEffectCues.HeldRoll {
     public static final String PRESENTATION_GAME_ID = "soniccd";
     /** {@code SCMD_INVINCMUS} (_Include/System.inc:253); command values come from subcpu-audio-commands.tsv. */
     public static final int INVINCIBILITY_COMMAND = 0x6D;
@@ -185,7 +186,7 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
             CdFmSoundAssets bank = assets();
             if (bank == null) throw new IllegalStateException("FM priorities need the loaded disc");
             return bank.nativePriorityByte(id);
-        }, subCpu, fmDriver);
+        }, subCpu, fmDriver, id -> assets().usesFirstFmChannel(id));
     }
 
     @Override

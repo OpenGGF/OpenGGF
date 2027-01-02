@@ -576,6 +576,8 @@ class TestMgzEndBossSlotRetirement {
                 tick(1);
             }
             assertEquals(8, partsByRole().size(), "Knuckles boss spawns 8 render parts + slot 11 drill child");
+            assertFalse(partsByRole().get(MgzEndBossRenderChild.ROLE_POD).isHighPriority());
+            assertFalse(partsByRole().get(MgzEndBossRenderChild.ROLE_PILOT).isHighPriority());
             assertEquals(11, manager.activeObjectsOfType(MgzEndBossKnuxDrillChild.class).getFirst().getSlotIndex());
         }
 

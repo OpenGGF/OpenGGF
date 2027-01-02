@@ -21,6 +21,7 @@ import com.openggf.sprites.art.UprightHangArt;
 import com.openggf.sprites.render.PlayerResidentBanks;
 import com.openggf.timer.TimerManager;
 import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 
 import java.util.OptionalInt;
 
@@ -91,16 +92,16 @@ final class PlayableSpriteRuntimeServices {
         }
         static int translateAnimationId(AbstractPlayableSprite sprite, com.openggf.game.AnimationId animationId) {
                 var donation = sprite.currentCrossGameFeatures();
-                if (!wearsDonorArt(sprite, donation) || animationId.toCanonical() == null) {
+                if (!usesDonorNumbering(sprite, donation) || animationId.toCanonical() == null) {
                         return animationId.id();
                 }
                 int resolved = resolveAnimationId(sprite, animationId.toCanonical());
                 return resolved >= 0 ? resolved : animationId.id();
         }
-        /** Whether this player currently wears art supplied by the active cross-game donor. */
-        private static boolean wearsDonorArt(AbstractPlayableSprite sprite,
-                                             CrossGameFeatureProvider donation) {
-                if (donation == null || !donation.isActive() || hostScriptOwnsArt(sprite)) {
+        /** Gameplay animation IDs and stored poses keep their numbering when a script lends host art. */
+        private static boolean usesDonorNumbering(AbstractPlayableSprite sprite,
+                                                  CrossGameFeatureProvider donation) {
+                if (donation == null || !donation.isActive() || isNativeScriptedActor(sprite)) {
                         return false;
                 }
                 var character = sprite.characterKey();
@@ -108,10 +109,10 @@ final class PlayableSpriteRuntimeServices {
                 return character != null && character.isBuiltin()
                         && CrossGameFeatureInternalAccess.suppliesCharacter(donation, character);
         }
-        /** A named pose in the numbering of the art this player wears: a donor's while one dresses him. */
+        /** Resolve the gameplay animation ID independently of temporary mapping art. */
         static int resolveAnimationId(AbstractPlayableSprite sprite, CanonicalAnimation animation) {
                 var donation = sprite.currentCrossGameFeatures();
-                if (wearsDonorArt(sprite, donation)) {
+                if (usesDonorNumbering(sprite, donation)) {
                         var character = sprite.characterKey();
                         boolean sonic = com.openggf.game.CharacterKey.SONIC.equals(character);
                         int donated = sonic ? donation.resolveDonatedAnimation(animation)
@@ -163,10 +164,10 @@ final class PlayableSpriteRuntimeServices {
                 return resolveAnimationId(module, animation);
         }
         /** A host script's temporary actor wears the host ROM's art even while a donor dresses the team. */
-        private static boolean hostScriptOwnsArt(AbstractPlayableSprite sprite) {
+        private static boolean isNativeScriptedActor(AbstractPlayableSprite sprite) {
                 var sprites = sprite.currentSpriteManagerOrNull();
                 return sprites != null
-                                && com.openggf.sprites.managers.SpriteManagerInternalAccess.usesNativeScriptedArt(sprites, sprite);
+                                && SpriteManagerInternalAccess.usesNativeScriptedArt(sprites, sprite);
         }
 
         /**
@@ -179,8 +180,14 @@ final class PlayableSpriteRuntimeServices {
                         return 0;
                 }
                 var donation = sprite.currentCrossGameFeatures();
-                if (!wearsDonorArt(sprite, donation)) {
+                if (!usesDonorNumbering(sprite, donation)) {
                         return requestedFrame;
+                }
+                // The binding keeps the host sheet through the release pose, even
+                // after donor scripts resume. Its literal mappings need no translation.
+                var sprites = sprite.currentSpriteManagerOrNull();
+                if (sprites != null && SpriteManagerInternalAccess.hasBorrowedNativePlayerArt(sprites, sprite)) {
+                        return TailsCarryController.mappingOnPickup(sprite, requestedFrame);
                 }
                 var renderer = sprite.getSpriteRenderer();
                 boolean missingOrEmpty = isFrameEmpty(renderer, requestedFrame);
@@ -215,7 +222,7 @@ final class PlayableSpriteRuntimeServices {
 
         /** A raw frame a host object writes once: the same pose on the donor's sheet while one dresses this player. */
         static int hostPoseFrame(AbstractPlayableSprite sprite, int hostFrame) {
-                if (!wearsDonorArt(sprite, sprite.currentCrossGameFeatures())) {
+                if (!usesDonorNumbering(sprite, sprite.currentCrossGameFeatures())) {
                         return hostFrame;
                 }
                 var pose = hostNativeFramePose(sprite, hostFrame);
@@ -239,21 +246,40 @@ final class PlayableSpriteRuntimeServices {
                         return requestedFrame;
                 }
                 var frames = PlayerResidentBanks.presentationArt(renderer).mappingFrames();
-                if (!UprightHangArt.hasScriptedGrip(frames)) return requestedFrame;
-                // TouchResponse changes the animation and the vine releases the player
-                // in the same tick. The last script still owns the mapping until the next tick.
-                int animation = sprite.getAnimationId();
-                if (sprite.isHurt() && sprite.getAnimationManager() != null) {
-                        animation = sprite.getAnimationManager().captureRewindState().lastAnimationId();
-                }
-                if (animation != donation.resolveDonatedAnimation(CanonicalAnimation.HANG2)
-                                || animation == donation.resolveDonatedAnimation(CanonicalAnimation.HANG)) {
+                if (UprightHangArt.hanging(frames, 0) < 0) return requestedFrame;
+                // Sonic 2's sheet already hangs him from above.
+                if (donation.resolveFamilyAnimation(CanonicalAnimation.HANG2) >= 0) return requestedFrame;
+                int grip = donation.resolveDonatedAnimation(CanonicalAnimation.HANG2);
+                var scripts = sprite.getAnimationSet();
+                var script = scripts == null ? null : scripts.getScript(grip);
+                int phase = script == null ? -1 : script.frames().indexOf(requestedFrame);
+                if (phase < 0 || grip == donation.resolveDonatedAnimation(CanonicalAnimation.HANG)) {
                         return requestedFrame;
                 }
-                var scripts = sprite.getAnimationSet();
-                var script = scripts == null ? null : scripts.getScript(animation);
-                int phase = script == null ? -1 : script.frames().indexOf(requestedFrame);
-                return phase < 0 ? requestedFrame : UprightHangArt.hanging(frames, phase);
+                // A jump or a hit changes the animation after Animate has run. The last script
+                // still owns the mapping until the next tick.
+                if (sprite.getAnimationId() != grip && (sprite.getAnimationManager() == null
+                                || sprite.getAnimationManager().captureRewindState().lastAnimationId() != grip)) {
+                        return requestedFrame;
+                }
+                int ahead = handleIsAhead(sprite) ? UprightHangArt.hangingAhead(frames, phase) : -1;
+                return ahead >= 0 ? ahead : UprightHangArt.hanging(frames, phase);
+        }
+
+        /** Whether the object holding this player reports its handle in front of him, not over his head. */
+        private static boolean handleIsAhead(AbstractPlayableSprite sprite) {
+                var level = sprite.isObjectControlled() ? sprite.currentLevelManagerIfAvailable() : null;
+                if (level == null || level.getObjectManager() == null) return false;
+                for (var object : level.getObjectManager().getActiveObjects()) {
+                        if (object instanceof com.openggf.level.objects.observe.AttachmentSource source) {
+                                var hold = source.attachmentOf(sprite);
+                                if (hold.isPresent()) {
+                                        int dx = (short) (hold.get().anchorX() - sprite.getCentreX());
+                                        return sprite.getRenderHFlip() ? dx < 0 : dx > 0;
+                                }
+                        }
+                }
+                return false;
         }
 
         /** Poses held from above or below. A vertical pole keeps the donor's sideways grip. */

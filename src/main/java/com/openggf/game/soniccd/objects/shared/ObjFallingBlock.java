@@ -146,9 +146,7 @@ public final class ObjFallingBlock extends CdObject implements ReevaluatingSolid
                 || sprite.getDead() || sprite.isSuperSonic()) {
             return;
         }
-        boolean hadRings = sprite.getRingCount() > 0;
-        if (hadRings && !sprite.hasShield()) services().spawnLostRings(sprite, frameCounter);
-        sprite.applyHurtOrDeath(x, false, hadRings);
+        hurtFromObject(sprite, frameCounter);
     }
 
     @Override public int getCollisionFlags() { return collisionFlags; }

@@ -1,16 +1,18 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.audio.GameSound;
 import com.openggf.level.objects.PerObjectRewindSnapshot.ObjectSubclassRewindExtra;
 import com.openggf.sprites.managers.SpinDashState;
 
 /** Engine payload only; the exported player extra and creator subclass payload remain independent. */
 record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShield,
                                 NativePlayerSpeedWords.Snapshot nativeSpeedWords,
-                                boolean timedDashReleased,
+                                boolean timedDashReleased, GameSound heldMovementSound,
                                 boolean controllerCopyLocked,
                                 int cutsceneControl,
                                 RespawnEntryState respawnEntry,
-                                int ctrl2Held, int ctrl2Pressed)
+                                int ctrl2Held, int ctrl2Pressed,
+                                CrossingMoves crossingMoves)
         implements ObjectSubclassRewindExtra {
     /**
      * Mutable entry state of the engine's Sonic walk-in and Knuckles glide
@@ -30,10 +32,10 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
         int held = cpu == null ? 0 : cpu.getDiagnosticGeneratedHeldInput();
         int pressed = cpu == null ? 0 : cpu.getDiagnosticGeneratedPressedInput();
         return pending == null && words == null && !released && !copyLocked && player.controller.cutsceneControl == 0
-                && respawnEntry == null
-                && held == 0 && pressed == 0 ? null
-                : new PlayableEngineRewindExtra(pending, words, released, copyLocked,
-                        player.controller.cutsceneControl, respawnEntry, held, pressed);
+                && player.controller.heldMovementSound == null && respawnEntry == null
+                && held == 0 && pressed == 0 && player.crossingMoves == null ? null
+                : new PlayableEngineRewindExtra(pending, words, released, player.controller.heldMovementSound, copyLocked,
+                        player.controller.cutsceneControl, respawnEntry, held, pressed, player.crossingMoves);
     }
 
     static ObjectSubclassRewindExtra pending(ObjectSubclassRewindExtra extra) {
@@ -41,10 +43,12 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
     }
 
     static void restore(AbstractPlayableSprite player, ObjectSubclassRewindExtra extra) {
+        CrossingMoves.restore(player, extra instanceof PlayableEngineRewindExtra engine ? engine.crossingMoves() : null);
         player.nativeSpeedWords.restore(player.nativeSpeedPolicy() != null
                 && extra instanceof PlayableEngineRewindExtra engine ? engine.nativeSpeedWords() : null);
         SpinDashState.restoreTimedRelease(player,
                 extra instanceof PlayableEngineRewindExtra engine && engine.timedDashReleased());
+        player.controller.heldMovementSound = extra instanceof PlayableEngineRewindExtra engine ? engine.heldMovementSound() : null;
         player.controller.cutsceneControl = extra instanceof PlayableEngineRewindExtra engine
                 ? engine.cutsceneControl() : 0;
         player.controller.restoreControllerCopyLock(

@@ -9,7 +9,6 @@ import com.openggf.level.objects.ReevaluatingSolidObject;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
  * Swing, object $2A in the R5 index of acts 1 and 2 ({@code SwingObject}, objects/r5/swing.asm:16-28): a chain that
@@ -215,9 +214,8 @@ public final class ObjSwing extends QqzObject
         xSpeed = saved;
         yRadius = 8;
         if (!contact) return;                                                   // tst.b d0; beq.s .End
-        if (!solidObject(Entry.TOP)) return;                                    // jsr TopSolidObject; beq.s .End
-        int step = conveyorReverse() ? -2 : 2;                                  // moveq #2,d0; tst.b r5_conveyor_reverse; neg.w d0
-        if (player instanceof AbstractPlayableSprite sprite) NativePositionOps.addXPosPreserveSubpixel(sprite, step);
+        onSolidContact(Entry.TOP, player, rider ->
+                NativePositionOps.addXPosPreserveSubpixel(rider, conveyorReverse() ? -2 : 2));
     }
 
     private boolean conveyorReverse() {

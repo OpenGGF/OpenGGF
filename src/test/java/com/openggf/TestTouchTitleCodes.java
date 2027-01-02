@@ -5,13 +5,17 @@ import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
 import com.openggf.control.TouchControlContext;
 import com.openggf.control.TouchControls;
+import com.openggf.game.CharacterKey;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
 import com.openggf.game.LevelDebugPlacement;
+import com.openggf.game.LevelSelectProvider;
 import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.sonic1.titlescreen.Sonic1TitleScreenManager;
 import com.openggf.game.sonic2.levelselect.Sonic2LevelSelect;
 import com.openggf.game.sonic3k.Sonic3kCheatFlags;
+import com.openggf.game.sonic3k.audio.Sonic3kSmpsConstants;
+import com.openggf.game.sonic3k.levelselect.Sonic3kLevelSelectManager;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
@@ -230,6 +234,51 @@ class TestTouchTitleCodes {
             GameServices.module().getGameService(Sonic3kCheatFlags.class).enableLevelSelectAndSlowMotion();
             tap("US");
             assertEquals(GameMode.LEVEL_SELECT, loop.getCurrentGameMode());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @RequiresRom(SonicGame.SONIC_3K)
+    void lockedOnLevelSelectOffersCharacterAndSoundButtonsWithOrWithoutDebug(boolean debug) throws Exception {
+        TestEnvironment.resetAll();
+        try (var session = new GameplayCaptureSession(settings)) {
+            if (!debug) session.startAtTitle();
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 0, 0, settings);
+            if (debug) GameServices.module().getGameService(Sonic3kCheatFlags.class).enableDebugCheat();
+            session.loop().initializeLevelSelectMode();
+            connect(session, session.loop().touchMenus.touchControlContext(false));
+            var menu = (Sonic3kLevelSelectManager) loop.getLevelSelectProvider();
+            for (int i = 0; i < 90 && menu.getState() != LevelSelectProvider.State.ACTIVE; i++) step();
+            assertEquals(LevelSelectProvider.State.ACTIVE, menu.getState());
+            assertTrue(layout.scene() != null && layout.scene().c().radius() > 0, "C changes the character");
+            tap("CC");
+            assertEquals(CharacterKey.TAILS, menu.nativeLaunch().team().main());
+            loop.touchMenus.tapNativeChoice(15 * 8, 3 * 8);
+            assertEquals(CharacterKey.KNUCKLES, menu.nativeLaunch().team().main());
+            tap("C");
+            assertEquals(CharacterKey.SONIC, menu.nativeLaunch().team().main());
+
+            tap("U");
+            assertTrue(menu.isSoundTestSelected());
+            var request = new AtomicInteger();
+            GameServices.audio().setRequestObserver((type, id) -> request.set(id));
+            try {
+                tap("A");
+                assertEquals(0x10, menu.getSoundTestValue());
+                tap("C");
+                assertEquals(0x10, request.get());
+                tap("B");
+                assertEquals(Sonic3kSmpsConstants.CMD_PSG_SILENCE, request.get());
+            } finally {
+                GameServices.audio().setRequestObserver(AudioRequestObserver.NONE);
+            }
+            tap("D");
+            if (debug) finger(2, DOWN, layout.jump(), 0, 0);
+            tap("S");
+            awaitMode(GameMode.TITLE_CARD);
+            assertEquals(debug, LevelDebugPlacement.of(GameServices.gameState()).isCheatEnabled());
+            assertEquals(debug, controls.visible() && controls.appearance(layout).jump());
         }
     }
 

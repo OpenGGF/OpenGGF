@@ -21,14 +21,14 @@ import java.util.stream.Collectors;
  * The host is a real choice, so a borrowed character can keep native sounds or moves.
  * No preferences are keyed by character name (a team may have several Sonics).
  */
-public record DonationPlan(GameId host, List<Member> members, GameId speed, GameId steering, GameId save) {
+public record DonationPlan(GameId host, List<Member> members, GameId speedOverride, GameId steering, GameId save) {
     public static final String CUSTOM = "custom";
 
     public DonationPlan {
         requireStock(host);
         members = List.copyOf(members);
         if (members.isEmpty()) throw new IllegalArgumentException("Missing team leader");
-        requireStock(speed);
+        if (speedOverride != null) requireStock(speedOverride);
         requireStock(steering);
         if (save != host && save != GameId.S3K) throw new IllegalArgumentException("Invalid save screen");
         for (int slot = 0; slot < members.size(); slot++) {
@@ -111,11 +111,16 @@ public record DonationPlan(GameId host, List<Member> members, GameId speed, Game
             CharacterKey key = CharacterKey.parsePersisted(code);
             members.add(new Member(key, supplies(source, key) ? source : host));
         }
-        return new DonationPlan(host, members, host, host, source == GameId.S3K ? source : host);
+        return new DonationPlan(host, members, null, host, source == GameId.S3K ? source : host);
     }
 
     public DonationPlan withMembers(List<Member> updated) {
-        return new DonationPlan(host, updated, speed, steering, save);
+        return new DonationPlan(host, updated, speedOverride, steering, save);
+    }
+
+    /** The shared rule. Automatic leaves the ground rule open to a player's charge source. */
+    public GameId speed() {
+        return speedOverride == null ? host : speedOverride;
     }
 
     public List<String> teamCodes() {
@@ -123,7 +128,7 @@ public record DonationPlan(GameId host, List<Member> members, GameId speed, Game
     }
 
     public Set<GameId> donors() {
-        var games = EnumSet.of(speed, steering, save);
+        var games = EnumSet.of(speed(), steering, save);
         for (Member member : members) {
             games.add(member.sprites());
             games.add(member.moves());
@@ -138,7 +143,7 @@ public record DonationPlan(GameId host, List<Member> members, GameId speed, Game
     /** List positions follow mainCharacter then sidekick. Only exceptions to a source are written. */
     public String encode() {
         return members.stream().map(Member::encode).collect(Collectors.joining(","))
-                + override(";speed", speed, host) + override(";steer", steering, host) + override(";save", save, host);
+                + override(";speed", speedOverride, null) + override(";steer", steering, host) + override(";save", save, host);
     }
 
     private static String override(String key, GameId value, GameId fallback) {
@@ -175,7 +180,7 @@ public record DonationPlan(GameId host, List<Member> members, GameId speed, Game
                     overrides.getOrDefault("charge", moves), overrides.getOrDefault("shield", moves)));
         }
         var rules = overrides(options, Set.of("speed", "steer", "save"));
-        return new DonationPlan(host, members, rules.getOrDefault("speed", host),
+        return new DonationPlan(host, members, rules.get("speed"),
                 rules.getOrDefault("steer", host), rules.getOrDefault("save", host));
     }
 

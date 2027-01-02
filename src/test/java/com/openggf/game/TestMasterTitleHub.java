@@ -331,6 +331,14 @@ class TestMasterTitleHub {
         assertTrue(String.join(" ", screen.errorPageLayout().detail()).contains("could not be saved"));
     }
 
+    @Test void incompatibleControllersNameBothModsOnTheGamesMenu() {
+        var screen = screen();
+        screen.showControllerConflict("s2", "First mode", "Second mode");
+        assertTrue(screen.errorPageOpenForTest());
+        assertNull(screen.errorPageLayout().locate());
+        assertEquals("First mode · Second mode", String.join(" ", screen.errorPageLayout().detail()));
+    }
+
     @Test void aModTurnedOffDuringPlayIsNamedWithItsReport() {
         var screen = screen();
         screen.showModFault("s1", "Slay the Robotnik", "~/OpenGGF/crash-reports/crash-20261226-120000-000.txt");

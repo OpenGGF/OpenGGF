@@ -8,6 +8,7 @@ import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.game.ObjectArtProvider;
+import com.openggf.game.common.CommonSpriteDataLoader;
 import com.openggf.game.internal.HudSatLayout;
 import com.openggf.game.internal.HudSatLayoutSource;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
@@ -20,6 +21,7 @@ import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.objects.PowerUpSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
@@ -40,7 +42,8 @@ import java.util.logging.Logger;
  * ObjectArtProvider for Sonic 1.
  * Loads HUD art and game object art (lamppost, etc.) from the Sonic 1 ROM.
  */
-public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutSource {
+public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutSource,
+        com.openggf.game.internal.TeamLifeIconArt {
     private static final Logger LOGGER = Logger.getLogger(Sonic1ObjectArtProvider.class.getName());
     private static final int ANIMAL_TILE_BANK_SIZE = 18;
     private static final int RESULTS_SCORE_DIGIT_PAIR_COUNT = 8;
@@ -159,9 +162,7 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         // Load explosion art (used by monitors and badniks)
         loadExplosionArt(art);
 
-        // Load shield art
-        loadShieldArt(art);
-        loadInvincibilityStarsArt(art);
+        loadPowerUpArt(art, reader);
 
         // Load spring art (all zones)
         loadSpringArt(art);
@@ -564,36 +565,23 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
                 Sonic1Constants.ART_NEM_EXPLOSION_ADDR, Sonic1Constants.MAP_EXPLOSION_ADDR, 0, 1));
     }
 
-    private void loadShieldArt(Sonic1ObjectArt art) {
-        List<SpriteMappingFrame> shieldMappings = createShieldMappingsFromRom(art);
-        registerSheet(ObjectArtKeys.SHIELD, art.buildArtSheet(
-                Sonic1Constants.ART_NEM_SHIELD_ADDR, shieldMappings, 0, 1));
-    }
-
-    private List<SpriteMappingFrame> createShieldMappingsFromRom(Sonic1ObjectArt art) {
-        List<SpriteMappingFrame> romFrames = art.loadMappingFrames(Sonic1Constants.MAP_SHIELD_ADDR, 8);
-        if (romFrames.size() < 4) {
-            return List.of();
+    private void loadPowerUpArt(Sonic1ObjectArt art, RomByteReader reader) {
+        // Map_Shield_internal (_maps/Shield and Invincibility.asm:4-12) points frame 0
+        // inside .shield1 at an empty piece count. Ani_Shield (_anim/Shield and Invincibility.asm:5-37)
+        // uses that blank between the shield pictures and between stars 4–7.
+        var frames = art.loadMappingFrames(Sonic1Constants.MAP_SHIELD_ADDR, 8);
+        if (frames.size() < 8) return;
+        var scripts = CommonSpriteDataLoader.loadAnimationSet(reader, resolve(reader, Sonic1Constants.ANI_SHIELD_ADDR), 5);
+        var shield = art.loadNemesisPatterns(Sonic1Constants.ART_NEM_SHIELD_ADDR);
+        if (shield.length != 0) {
+            registerSheet(ObjectArtKeys.SHIELD, new PowerUpSheet(shield, List.copyOf(frames.subList(0, 4)), 0,
+                    scripts.getScript(0)));
         }
-
-        List<SpriteMappingFrame> shieldFrames = new ArrayList<>(4);
-        // Map_Shield's first pointer deliberately targets a zero byte inside .shield1,
-        // producing the completely invisible frame used between the three full frames.
-        shieldFrames.add(romFrames.get(0));
-        shieldFrames.add(romFrames.get(1));
-        shieldFrames.add(romFrames.get(2));
-        shieldFrames.add(romFrames.get(3));
-        return List.copyOf(shieldFrames);
-    }
-
-    private void loadInvincibilityStarsArt(Sonic1ObjectArt art) {
-        List<SpriteMappingFrame> romFrames = art.loadMappingFrames(Sonic1Constants.MAP_SHIELD_ADDR, 8);
-        List<SpriteMappingFrame> starMappings = romFrames.size() >= 8
-                ? List.copyOf(romFrames.subList(4, 8))
-                : List.of();
-        registerSheet(ObjectArtKeys.INVINCIBILITY_STARS, art.buildArtSheet(
-                Sonic1Constants.ART_NEM_INVINCIBILITY_STARS_ADDR,
-                starMappings, 0, 1));
+        var stars = art.loadNemesisPatterns(Sonic1Constants.ART_NEM_INVINCIBILITY_STARS_ADDR);
+        if (stars.length != 0) {
+            registerSheet(ObjectArtKeys.INVINCIBILITY_STARS, new PowerUpSheet(stars, frames, 0,
+                    scripts.getScript(1), scripts.getScript(2), scripts.getScript(3), scripts.getScript(4)));
+        }
     }
 
     /**
@@ -3155,12 +3143,12 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
                     new ObjectSpriteSheet(fzPatterns, launchMappings, 0, launchMappings.size()));
         }
 
-        // FZ_PLASMA: Energy ball projectiles (Map_Plasma)
+        // BossPlasma_MakeBalls selects Tile_Pal2 for Map_Plasma. The launcher stays on line 0.
         List<SpriteMappingFrame> plasmaMappings =
                 art.loadMappingFrames(Sonic1Constants.MAP_FZ_PLASMA_ADDR);
         if (!plasmaMappings.isEmpty()) {
             registerSheet(ObjectArtKeys.FZ_PLASMA,
-                    new ObjectSpriteSheet(fzPatterns, plasmaMappings, 0, plasmaMappings.size()));
+                    new ObjectSpriteSheet(fzPatterns, plasmaMappings, 1, plasmaMappings.size()));
         }
 
         // FZ_LEGS: Escape ship legs (Map_FZLegs), sourced from Nem_FzEggman.
@@ -3432,24 +3420,60 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         var donor = CrossGameFeatureInternalAccess.mainArt();
         if (donor == null) return 0;
         String mainChar = ActiveGameplayTeamResolver.resolveMainCharacterCode(GameServices.configuration());
-        boolean s3k = GameId.S3K.code().equals(donor.getDonorGameId());
-        if ("tails".equalsIgnoreCase(mainChar) && (s3k || GameId.S2.code().equals(donor.getDonorGameId()))) {
-            Sonic1HudStaticArtFactory.installTails(hudLivesPatterns,
-                    CrossGameFeatureInternalAccess.loadLifeArt(donor, "tails"), s3k);
-            return donor.getDonorRenderContext().getEffectivePaletteLine(0);
+        String game = donor.getDonorGameId();
+        if (!borrowsLives(mainChar, game)) return 0;
+        // Keep the face in the character's own colours, on its own palette line. Badniks
+        // and Sonic share line 0, so Knuckles' reds must never be written there.
+        hudLivesPatterns = borrowedLives(hudLivesPatterns, mainChar,
+                CrossGameFeatureInternalAccess.loadLifeArt(donor, mainChar), game);
+        return donor.getDonorRenderContext().getEffectivePaletteLine(0);
+    }
+
+    /** Sonic 1 has Sonic's counter only. Tails' name comes from Sonic 2 or 3&K, Knuckles' from 3&K. */
+    private static boolean borrowsLives(String character, String donorGame) {
+        boolean s3k = GameId.S3K.code().equals(donorGame);
+        return "knuckles".equalsIgnoreCase(character) && s3k
+                || "tails".equalsIgnoreCase(character) && (s3k || GameId.S2.code().equals(donorGame));
+    }
+
+    /** The donor's face and name over the native counter tiles, which it may reuse. */
+    private static Pattern[] borrowedLives(Pattern[] lives, String character, Pattern[] donor, String donorGame) {
+        if ("tails".equalsIgnoreCase(character)) {
+            Sonic1HudStaticArtFactory.installTails(lives, donor, GameId.S3K.code().equals(donorGame));
+            return lives;
         }
-        if ("knuckles".equalsIgnoreCase(mainChar) && s3k) {
-            hudLivesPatterns = CrossGameFeatureInternalAccess.loadLifeArt(donor, "knuckles");
-            // Keep the face in his own colours, on his own palette line. Badniks
-            // and Sonic share line 0, so his reds must never be written there.
-            remapLivesName(hudLivesPatterns);
-            return donor.getDonorRenderContext().getEffectivePaletteLine(0);
+        remapLivesName(donor);
+        return donor;
+    }
+
+    @Override
+    public HudStaticArt hudStaticArtForLifeIcon(String characterCode, Pattern[] donor, String donorGame) {
+        if (hudTextPatterns == null) return null;
+        boolean sonic = "sonic".equalsIgnoreCase(characterCode);
+        if (!sonic && (donor == null || !borrowsLives(characterCode, donorGame))) return null;
+        try {
+            Pattern[] lives = nativeLives();
+            return Sonic1HudStaticArtFactory.create(hudTextPatterns,
+                    sonic ? lives : borrowedLives(lives, characterCode, donor, donorGame), hudSatLayout, 0);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
         }
-        return 0;
+    }
+
+    @Override
+    public HudStaticArt hudStaticArtForCreator(com.openggf.game.CharacterPresentation presentation) throws IOException {
+        return hudTextPatterns == null ? null : Sonic1HudStaticArtFactory.create(hudTextPatterns,
+                Sonic1CharacterPresentation.hud(GameServices.rom().getRom(), nativeLives(), presentation),
+                hudSatLayout, 0);
+    }
+
+    private Pattern[] nativeLives() throws IOException {
+        return new Sonic1ObjectArt(GameServices.rom().getRom(), romReader)
+                .loadNemesisPatterns(Sonic1Constants.ART_NEM_LIFE_ICON_ADDR);
     }
 
     /** Moves the lettering and lower row after the 2x2 face onto Sonic 1's HUD colours. */
-    private void remapLivesName(Pattern[] tiles) {
+    private static void remapLivesName(Pattern[] tiles) {
         for (int i = 4; i < tiles.length; i++) {
             Pattern tile = tiles[i];
             for (int y = 0; y < Pattern.PATTERN_HEIGHT; y++) {

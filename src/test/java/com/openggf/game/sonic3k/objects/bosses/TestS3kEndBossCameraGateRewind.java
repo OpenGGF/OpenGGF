@@ -1,18 +1,35 @@
 package com.openggf.game.sonic3k.objects.bosses;
 
+import com.openggf.audio.AudioManager;
 import com.openggf.camera.Camera;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.palette.PaletteOwnershipRegistry;
+import com.openggf.game.palette.PaletteSurface;
 import com.openggf.game.rewind.RewindRegistry;
+import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.Sonic3kGameModule;
+import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.objects.BossExplosionAnimationRom;
+import com.openggf.game.sonic3k.objects.S3kBossExplosionChild;
 import com.openggf.game.sonic3k.objects.Sonic3kObjectRegistry;
+import com.openggf.level.Palette;
 import com.openggf.level.WaterSystem;
 import com.openggf.level.objects.AbstractObjectInstance;
+import com.openggf.level.objects.GravityDebrisChild;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectManager;
+import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.TestObjectServices;
+import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.sprites.playable.Knuckles;
+import com.openggf.sprites.playable.Sonic;
+import com.openggf.tests.OwnedMocks;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +40,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 /**
  * Obj_HCZEndBoss and Obj_ICZEndBoss hold sub_85D6A/loc_85CA4 progress
@@ -38,7 +56,10 @@ class TestS3kEndBossCameraGateRewind {
     private final GameStateManager gameState = new GameStateManager();
     private final RewindRegistry rewind = new RewindRegistry();
     private final List<String> audio = new ArrayList<>();
+    private final OwnedMocks mocks = new OwnedMocks();
+    private ObjectRenderManager art;
     private final TestObjectServices services = new TestObjectServices() {
+        @Override public ObjectRenderManager renderManager() { return art; }
         @Override public void playMusic(int musicId) { audio.add("music:" + musicId); }
         @Override public void fadeOutMusic() { audio.add("fade"); }
     };
@@ -50,6 +71,38 @@ class TestS3kEndBossCameraGateRewind {
     @AfterEach
     void clearBounds() {
         AbstractObjectInstance.resetCameraBoundsForTests();
+        mocks.close();
+    }
+
+    @Test
+    void hczBlacksOnlyTheNormalOutlineAtTheCameraGate() {
+        var writes = new PaletteOwnershipRegistry();
+        services.withPaletteOwnershipRegistry(writes);
+        var normal = new Palette[]{new Palette(), new Palette()};
+        var water = new Palette[]{new Palette(), new Palette()};
+        normal[0].getColor(14).fromSegaFormat(0xEEE);
+        normal[0].getColor(15).fromSegaFormat(0x222);
+        water[0].getColor(15).fromSegaFormat(0x666);
+        byte neighbour = normal[0].red(14);
+        byte outline = normal[0].red(15);
+        byte submerged = water[0].red(15);
+        assertNotEquals(0, outline);
+        setUpHcz();
+        cameraScript = t -> new int[] {t == 1 ? 0x3EFF : 0x3F00, 0x700};
+
+        // First tick outside the native rectangle, second at its left edge.
+        for (int i = 1; i <= 3; i++) {
+            writes.beginFrame();
+            step();
+            writes.resolveInto(normal, water, null, normal[0]);
+            assertEquals(i == 2 ? S3kPaletteOwners.HCZ_END_BOSS : "none",
+                    writes.ownerAt(PaletteSurface.NORMAL, 0, 15));
+            assertEquals(i == 1 ? outline : 0, normal[0].red(15));
+            assertEquals(i == 1 ? outline : 0, normal[0].green(15));
+            assertEquals(i == 1 ? outline : 0, normal[0].blue(15));
+            assertEquals(neighbour, normal[0].red(14));
+            assertEquals(submerged, water[0].red(15));
+        }
     }
 
     @Test
@@ -101,6 +154,116 @@ class TestS3kEndBossCameraGateRewind {
         assertEquals(0x4390, camera.getMinX() & 0xFFFF);
         assertEquals(0x4390, camera.getMaxX() & 0xFFFF);
         assertBranchesMatch(260);
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void iceCapLatchesKnucklesAtHeadAdmissionAndResumesTheBlinkAfterRewind() {
+        setUpIcz();
+        camera.setFocusedSprite(new Knuckles("knuckles", (short) 0, (short) 0));
+        var queue = services.kosinskiModuleQueue();
+        while (queue.isIdle() && tick < 260) step();
+        assertEquals(Sonic3kConstants.ART_KOSM_EGG_ROBO_HEAD_ADDR, queue.queuedArchives().getFirst().archiveAddress());
+        assertEquals(Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP * 32, queue.activeDestinationVramBytes());
+
+        var body = readyArt(Sonic3kObjectArtKeys.ICZ_END_BOSS);
+        var ship = readyArt(Sonic3kObjectArtKeys.ROBOTNIK_SHIP);
+        var head = readyArt(Sonic3kObjectArtKeys.EGG_ROBO_HEAD);
+        var saved = rewind.capture();
+        int first = tick;
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass != 0) {
+                rewind.restore(saved);
+                tick = first;
+                camera.setFocusedSprite(new Sonic("sonic", (short) 0, (short) 0));
+            }
+            for (int age = 0; age <= 17; age++) {
+                if (age != 0) step();
+                clearInvocations(body, head, ship);
+                var state = icz().getState();
+                icz().appendRenderCommands(List.of());
+                boolean flip = (state.renderFlags & 1) != 0;
+                int pose = age == 0 || age == 17 ? 0 : 1;
+                verify(head).drawFrameIndex(pose, state.x, state.y - 0x1C, flip, false, 0);
+                verify(ship).drawFrameIndex(9, state.x, state.y, flip, false, 0);
+                verify(ship, never()).drawFrameIndex(anyInt(), anyInt(), eq(state.y - 0x1C),
+                        anyBoolean(), anyBoolean(), anyInt());
+            }
+        }
+        assertEquals(1, queue.queuedArchiveCount(), "restoring the pilot must not enqueue the head again");
+    }
+
+    private PatternSpriteRenderer readyArt(String key) {
+        if (art == null) art = mocks.mock(ObjectRenderManager.class);
+        var renderer = mocks.mock(PatternSpriteRenderer.class);
+        when(art.getRenderer(key)).thenReturn(renderer);
+        when(renderer.isReady()).thenReturn(true);
+        return renderer;
+    }
+
+    @Test
+    void iceCapShellGivesWayToThreeFlickeringFragmentsBeforeTheCapsule() {
+        services.withRom(new BossExplosionAnimationRom());
+        setUpIcz();
+        services.withAudioManager(mocks.mock(AudioManager.class));
+        stepTo(260);
+        // Drive the last damage phase and the fatal hit in separate passes.
+        for (int hits = 8; hits > 1; hits--) {
+            icz().onPlayerAttack(null, null);
+            stepTo(tick + 32);
+            assertEquals(hits - 1, icz().getState().hitCount);
+        }
+        icz().onPlayerAttack(null, null);
+        step();
+        assertTrue(icz().getState().defeated);
+        var explosions = objects.activeObjectsOfType(S3kBossExplosionChild.class);
+        assertEquals(1, explosions.size());
+        var firstExplosion = explosions.getFirst();
+        assertEquals(1, firstExplosion.rawTimerForTest());
+        var shell = readyArt(Sonic3kObjectArtKeys.ICZ_END_BOSS);
+        int x = icz().getState().x, y = icz().getState().y;
+        boolean flipped = (icz().getState().renderFlags & 1) != 0;
+        int dir = flipped ? -1 : 1;
+        stepTo(tick + 63);
+        assertFalse(objects.activeObjectsOfType(S3kBossExplosionChild.class).contains(firstExplosion),
+                "The first explosion must retire while the shell is still intact");
+        icz().appendRenderCommands(List.of());
+        verify(shell).drawFrameIndexWithPaletteBase(0, x, y, flipped, false, 1);
+
+        // Wait_FadeToLevelMusic draws through zero. loc_71D80 creates the
+        // fragments on the next update. Their first visible move is number two.
+        step();
+        var saved = rewind.capture();
+        int split = tick;
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass != 0) {
+                rewind.restore(saved);
+                tick = split;
+            }
+            for (int age = 0; age <= 3; age++) {
+                if (age != 0) step();
+                clearInvocations(shell);
+                icz().appendRenderCommands(List.of());
+                verify(shell, never()).drawFrameIndexWithPaletteBase(eq(0), anyInt(), anyInt(),
+                        anyBoolean(), anyBoolean(), anyInt());
+                var pieces = objects.activeObjectsOfType(GravityDebrisChild.class);
+                assertEquals(3, pieces.size());
+                clearInvocations(shell);
+                for (var piece : pieces) piece.appendRenderCommands(List.of());
+                if (age == 2) {
+                    verify(shell).drawFrameIndexWithPaletteBase(0x16, x - dir * 24, y, flipped, false, 1);
+                    verify(shell).drawFrameIndexWithPaletteBase(0x17, x + dir * 16, y, flipped, false, 1);
+                    verify(shell).drawFrameIndexWithPaletteBase(0x18, x, y + 26, flipped, false, 1);
+                } else {
+                    verifyNoInteractions(shell);
+                }
+            }
+        }
+        stepTo(split + 119);
+        assertEquals(0, count(IczEndBossEggCapsuleInstance.class));
+        assertTrue(objects.activeObjectsOfType(GravityDebrisChild.class).isEmpty());
+        step();
+        assertEquals(1, count(IczEndBossEggCapsuleInstance.class));
     }
 
     private void setUpHcz() {

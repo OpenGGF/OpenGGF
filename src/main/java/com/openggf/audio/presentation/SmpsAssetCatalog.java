@@ -3,6 +3,7 @@ package com.openggf.audio.presentation;
 import com.openggf.audio.SmpsSfxPlaybackPolicy;
 import com.openggf.audio.rewind.SmpsSourceDescriptor;
 import com.openggf.audio.smps.AbstractSmpsData;
+import com.openggf.audio.smps.SmpsDacBank;
 import com.openggf.audio.smps.SmpsMusicParameters;
 import com.openggf.audio.smps.DacData;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
@@ -418,6 +419,7 @@ final class SmpsAssetCatalog {
             AbstractSmpsData candidate) {
         if (!Arrays.equals(frozen.getData(), candidate.getData())
                 || !SmpsMusicParameters.of(frozen).equals(SmpsMusicParameters.of(candidate))
+                || SmpsDacBank.offsetOf(frozen) != SmpsDacBank.offsetOf(candidate)
                 || !sameIndexedProgram(frozen, candidate)
                 || frozen.getVoicePtr() != candidate.getVoicePtr()
                 || frozen.getChannels() != candidate.getChannels()
@@ -556,9 +558,11 @@ final class SmpsAssetCatalog {
     }
 
     private static class FrozenSmpsData extends AbstractSmpsData
-            implements SmpsMusicParameters.Source {
+            implements SmpsMusicParameters.Source, SmpsDacBank {
+        private final int dacNoteOffset;
         private final SmpsMusicParameters musicParameters;
 
+        @Override public int dacNoteOffset() { return dacNoteOffset; }
         @Override public SmpsMusicParameters musicParameters() { return musicParameters; }
 
         private final byte[][] voices = new byte[256][];
@@ -580,6 +584,7 @@ final class SmpsAssetCatalog {
                 AbstractSmpsData source, FrozenBytes frozenBytes, int assetId) {
             super(frozenBytes.rawBytes, source.getZ80StartAddress());
             musicParameters = SmpsMusicParameters.of(source);
+            dacNoteOffset = SmpsDacBank.offsetOf(source);
             programBytes = frozenBytes.programBytes;
             dataHash = frozenBytes.hash;
             voicePtr = source.getVoicePtr();

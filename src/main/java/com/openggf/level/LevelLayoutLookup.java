@@ -35,7 +35,10 @@ final class LevelLayoutLookup {
     }
 
     Block getBlockAtPosition(byte layer, int x, int y) {
-        var strip = owner.runway.stripAt(layer, x);
+        return getBlockAtPosition(layer, x, y, owner.runway.pictureStripAt(layer, x));
+    }
+
+    Block getBlockAtPosition(byte layer, int x, int y, LevelRunway.Strip strip) {
         if (strip != null) return strip.blockAt(x, layoutLookupY(y, owner.cachedFgHeightPx));
         if (owner.level == null || owner.level.getMap() == null) {
             LevelManager.LOGGER.warning("Level or Map is not initialized.");

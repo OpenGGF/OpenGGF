@@ -31,6 +31,25 @@ unqualified.
 | Visual/asset ownership | Existing native RobotnikShip and PLC `$71`; no disassembly-runtime fallback | Reused ROM/event/art owners; invisible CD prelude cannot queue CA draw before init | Offscreen/native pixels and full-route drawing pending |
 | Lifecycle/breadth | Every currently supported aspect resolves/actualCamera.width asserted: 320/352/400/528/800 | Short admission test enumerates `WidescreenAspect`; native/off, Knuckles solo | Donor cross-product, teams/duplicates, death/restart, complete traversal and alternate arrivals inherited gaps |
 
+## Knuckles cockpit
+
+1 January 2027. The first turret ship uses `Obj_RobotnikHead3` and the
+four EggRobo mappings on Knuckles' route (sonic3k.asm:136253-136287).
+When it falls, the defeated head stays with it. The
+[Knuckles movie](s3k-icz-act2.md#knuckles-boss-comparison) checks the
+first fight and Big Arm separately. The latter already had its own
+EggRobo. Keep the two art requests independent.
+
+The rising ship draws in front of the ramp. Its pilot copies the high
+art bit (sonic3k.asm:136261-136267). Keep that plane separate from the
+individual sprite queue priorities in sonic3k.asm:153219-153265.
+`TestLbzFinalBoss1LaunchRewind.risingTurretAndPilotStayInFrontOfTheRampAfterRestore`
+checks both on the initial turret graph and on restore. In rows 910–1059
+of `lbz_2`, the 16×16 box centred on the native pilot matches on 111 of
+150 frames, up from none with the same pilot behind the ramp. Row 910
+went from 244 differing pixels to zero. The remaining 39 frames differ
+by 338 pixels in total. This check covers the head area only.
+
 ## Native owner and rejected shortcuts — 2026-10-13
 
 The actual shipped placement block is byte-for-byte present at ROM `$1F065C`;

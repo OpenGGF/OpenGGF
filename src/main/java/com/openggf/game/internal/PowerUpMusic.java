@@ -12,6 +12,9 @@ public interface PowerUpMusic {
     /** A host without native Super forms may leave its boss song playing throughout. */
     default boolean keepBossMusic(AbstractPlayableSprite player) { return false; }
 
+    /** A host with a separate shoes track restores music instead of changing tempo. */
+    default void afterSpeedShoes(AbstractPlayableSprite player) { }
+
     /**
      * Empty leaves the current song playing. A present value requests a restore, including
      * a level's own unnumbered track when its supplied music ID is negative.

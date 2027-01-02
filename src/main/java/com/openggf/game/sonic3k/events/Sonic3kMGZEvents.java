@@ -8,6 +8,7 @@ import com.openggf.game.rewind.schema.ZoneEventSchemaSidecar;
 import java.nio.ByteBuffer;
 
 import com.openggf.sprites.playable.PlayableArchetype;
+import com.openggf.sprites.playable.SecondaryAbility;
 import com.openggf.sprites.playable.Tails;
 
 import com.openggf.camera.Camera;
@@ -23,6 +24,7 @@ import com.openggf.game.mutation.MutationEffects;
 import com.openggf.game.save.SaveReason;
 import com.openggf.game.save.SessionSaveRequests;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.Sonic3kLevelTitlePlcService;
 import com.openggf.game.sonic3k.Sonic3kLevelTriggerManager;
@@ -1982,6 +1984,14 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     }
 
     private boolean isBossTransitionTails(AbstractPlayableSprite sidekick) {
+        // A creator can borrow Tails' route without flight. In that case let
+        // the normal solo transition supply its temporary carrier.
+        if (sidekick.getSecondaryAbility() != SecondaryAbility.FLY) {
+            var objects = levelManager().getObjectManager();
+            if (objects == null || !GameplayRunRouting.usesLegacyPartnerTouches(objects.getObjectServices())) {
+                return false;
+            }
+        }
         String characterName = spriteManager().getSidekickCharacterName(sidekick);
         return "tails".equalsIgnoreCase(characterName)
                 || PlayableArchetype.isTails(sidekick)

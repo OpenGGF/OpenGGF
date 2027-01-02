@@ -38,6 +38,13 @@ public final class StageCharacterPresentation {
         return main != null && main.behavesLike() == PlayerCharacter.TAILS_ALONE ? null : main;
     }
 
+    /** A team member's own presentation for the running game, or null for a stock character. */
+    public static CharacterPresentation of(CharacterKey key) throws IOException {
+        var world = SessionManager.getCurrentWorldSession();
+        return world == null || key.isBuiltin() ? null : presentation(
+                world.getPlayableCharacterRegistry().find(key).orElse(null), GameServices.module().getGameId());
+    }
+
     public static CharacterPresentation presentation(CharacterDefinition definition, GameId host) throws IOException {
         return definition == null || definition.presentationSupplier() == null ? null
                 : definition.presentationSupplier().load(definition.key().persisted(), host);

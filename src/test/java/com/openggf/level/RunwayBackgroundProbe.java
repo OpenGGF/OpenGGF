@@ -102,13 +102,16 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
         int floor = live.runway.displayedFloor();
         int phase = live.runway.sourcePhase();
         int x0 = live.camera.getFocusedSprite().getCentreX() - live.camera.getXCopy();
+        // What is left of the arena still covers the floor at the left of the picture.
+        var room = live.runway.capture().room();
+        int roomEnd = room == null ? 0 : room.right() + Chunk.CHUNK_WIDTH - live.camera.getX();
         int checked = 0;
         for (int y = Math.max(0, floor); y < Math.min(frame.height(), floor + 22); y++) {
             int row = (y - floor + image.height() / 2) * image.width();
             for (int x = 0; x < frame.width(); x++) {
                 // A 426px output samples 400 logical pixels at pixel centres.
                 int logical = (2 * x + 1) * live.cachedScreenWidth / (2 * frame.width());
-                if (Math.abs(logical - x0) < 64) continue;
+                if (Math.abs(logical - x0) < 64 || logical < roomEnd) continue;
                 int pixel = image.argb()[row + Math.floorMod(logical + phase, image.width())];
                 if ((pixel >>> 24) == 0) continue;
                 int actual = frame.argb(x, y);
@@ -119,7 +122,11 @@ public final class RunwayBackgroundProbe implements SpecialRenderEffect {
                 checked++;
             }
         }
-        assertTrue(checked >= 1024, () -> id + " needs a visible floor at y " + floor);
+        // Ask for as much of it as the picture has room for beyond the arena.
+        int clear = Math.max(0, live.cachedScreenWidth - Math.max(roomEnd, x0 + 64));
+        int wanted = room == null ? 1024 : clear * 8;
+        int found = checked;
+        assertTrue(found >= wanted, () -> id + " needs a visible floor at y " + floor + ", saw " + found + " of " + wanted);
     }
 
     public void captureSourceShield() {

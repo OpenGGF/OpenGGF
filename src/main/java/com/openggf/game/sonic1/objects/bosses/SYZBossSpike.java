@@ -176,7 +176,7 @@ public class SYZBossSpike extends AbstractBossChild implements TouchResponseProv
         boolean flipped = (parent.getState().renderFlags & 1) != 0;
 
         // Map_BossItems frame 5 = .spike
-        weaponsRenderer.drawFrameIndex(5, getX(), getY(), flipped, false);
+        weaponsRenderer.drawFrameIndex(5, getX(), getY(), flipped, false, S1EggmanVisualComponent.WEAPON_PALETTE);
     }
 
     /**

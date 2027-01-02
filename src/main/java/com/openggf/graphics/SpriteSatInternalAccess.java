@@ -52,6 +52,12 @@ public final class SpriteSatInternalAccess {
         public void submitGroups(List<SpriteSatEntry> geometry, Runnable producer) {
             graphics.submitSpriteSatGroups(geometry, producer);
         }
+        /** The pieces {@code producer} adds to the open table, left out of it again. */
+        public List<SpriteSatEntry> withhold(List<SpriteSatEntry> masks, Runnable producer) {
+            return graphics.withholdSpriteSatPieces(masks, producer);
+        }
+        /** Adds withheld pieces back, moved sideways by {@code dx}. */
+        public void submitWithheld(List<SpriteSatEntry> pieces, int dx) { graphics.submitWithheldSatPieces(pieces, dx); }
         public void submitShadowGroups(List<SpriteSatEntry> geometry, Runnable producer) {
             graphics.submitShadowGroups(geometry, producer);
         }

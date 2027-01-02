@@ -1,13 +1,16 @@
 package com.openggf.game.soniccd.objects.common;
 
 import com.openggf.data.RomByteReader;
+import com.openggf.game.common.CommonSpriteDataLoader;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
 import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.objects.PowerUpSheet;
 import com.openggf.level.render.SpriteMappingFrame;
+import com.openggf.sprites.animation.SpriteAnimationScript;
 
 import java.io.IOException;
 import java.util.List;
@@ -185,10 +188,26 @@ public final class CommonObjectArt {
     /** MapSpr_Powerup over a VRAM copy holding ShieldArtIndex entry {@code index} at tile $544. */
     private static ObjectSpriteSheet powerupSheet(CdObjectArtProvider art, RomByteReader reader, int index) throws IOException {
         int bytes = art.image().offsetOf(art.image().u32(art.entry().offset("shieldArtIndex") + index * 4));
-        CdStageVram copy = art.vram().copy();
+        // LevelStart (Level/Main.asm:178-184) clears the shared animation buffer. LoadShieldArt
+        // (Level/_Objects/Powerup/Main.asm:157-173) fills $400 of the $480 bytes sent. Start the
+        // shield on blank tiles so the last four tiles of frame 2 stay transparent.
+        CdStageVram copy = index == 0 ? new CdStageVram() : art.vram().copy();
         copy.write(POWERUP_TILE, art.image().slice(bytes, SHIELD_ART_BYTES));
         List<SpriteMappingFrame> frames = CdObjectArtProvider.frames(reader, art.entry().offset("powerupMappings"));
-        return new ObjectSpriteSheet(copy.window(POWERUP_TILE & 0x7FF, CdObjectArtProvider.span(frames)), frames, CdObjectArtProvider.tilePalette(POWERUP_TILE), 1);
+        var patterns = copy.window(POWERUP_TILE, CdObjectArtProvider.span(frames));
+        int palette = CdObjectArtProvider.tilePalette(POWERUP_TILE);
+        if (index == 0 || index == 1) {
+            // ObjPowerup_Shield and ObjPowerup_ShowStars (Level/_Objects/Powerup/Main.asm:40-133)
+            // share MapSpr_Powerup. Entry 0 is the shield, entries 1 through 4 are the trails.
+            int table = art.entry().offset("powerupAnimations");
+            var scripts = new SpriteAnimationScript[index == 0 ? 1 : 4];
+            for (int i = 0; i < scripts.length; i++) {
+                int offset = reader.readU16BE(table + (index + i) * 2);
+                scripts[i] = CommonSpriteDataLoader.parseAnimationScript(reader, table + offset);
+            }
+            return new PowerUpSheet(patterns, frames, palette, scripts);
+        }
+        return new ObjectSpriteSheet(patterns, frames, palette, 1);
     }
 
     /** ObjRobotGenerator_Init: act*4 + timeZone words into the base tile list (Robot Generator/Main.asm:56-62). */

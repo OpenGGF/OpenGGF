@@ -190,6 +190,9 @@ public final class GameplayModeContext implements ModeContext {
     private HardwareTimingBoundaryObserver hardwareTimingBoundaryObserver =
             HardwareTimingBoundaryObserver.NO_OP;
     private Runnable hardwareTimingReplayCloseHook;
+    private final GameplayWorkers childProcesses = new GameplayWorkers();
+
+    public GameplayWorkers childProcesses() { return childProcesses; }
 
     public GameplayModeContext(WorldSession worldSession) {
         this(worldSession, 0, 0, null, HardwareReadinessAdmissionPolicy.LIVE);
@@ -428,6 +431,7 @@ public final class GameplayModeContext implements ModeContext {
         this.rewindRegistry.register(gameStateManager);
         com.openggf.game.NativeGameStateOps.registerScoreLifeRewind(this.rewindRegistry, gameStateManager);
         com.openggf.game.NativeGameStateOps.registerActCompletionSignalRewind(this.rewindRegistry, gameStateManager);
+        com.openggf.game.NativeGameStateOps.registerBossFightWonRewind(this.rewindRegistry, gameStateManager);
         this.rewindRegistry.register(com.openggf.game.LevelDebugPlacement.of(gameStateManager));
         com.openggf.game.internal.NativePauseRewindAccess.register(this.rewindRegistry, gameStateManager);
         this.rewindRegistry.register(rng);
@@ -1358,6 +1362,8 @@ public final class GameplayModeContext implements ModeContext {
 
     void attachHeroesMode(HeroesModeRuntime runtime) {
         this.heroesMode = runtime;
+        rewindRegistry.deregisterPostRestoreCallback("heroes-life-icon");
+        rewindRegistry.registerPostRestoreCallback("heroes-life-icon", runtime::afterRewindRestore);
     }
 
     /**
@@ -1406,6 +1412,7 @@ public final class GameplayModeContext implements ModeContext {
             cleanup.run(() -> WorldSessionPolicyAccess.closeScreens(worldSession));
             cleanup.run(this::closeInputOverlay);
             cleanup.run(this::closeFrameController);
+            cleanup.run(childProcesses::close);
             // Creator failure or quarantine must not strand host-owned PCM leases.
             for (var replay : audioReplays) cleanup.run(replay::close);
             audioReplays.clear();

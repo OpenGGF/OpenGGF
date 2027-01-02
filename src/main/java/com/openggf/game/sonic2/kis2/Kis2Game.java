@@ -62,11 +62,23 @@ final class Kis2Game extends Sonic2 {
     }
 
     @Override
+    protected LevelDecoder reloadDecoder() {
+        return new LockOnDecoder(sk, kis2Image);
+    }
+
+    private record LockOnDecoder(RomByteReader sk, RomByteReader image) implements LevelDecoder {
+        @Override
+        public Sonic2ObjectPlacement placement(RomByteReader source) {
+            LockOnAddressSpace addressSpace = image == null
+                    ? LockOnAddressSpace.tierOne(sk, source)
+                    : LockOnAddressSpace.tierTwo(sk, source, image);
+            return new Kis2ObjectPlacement(sk, source, addressSpace);
+        }
+    }
+
+    @Override
     protected Sonic2ObjectPlacement createObjectPlacement(RomByteReader romReader) {
-        LockOnAddressSpace addressSpace = kis2Image == null
-                ? LockOnAddressSpace.tierOne(sk, romReader)
-                : LockOnAddressSpace.tierTwo(sk, romReader, kis2Image);
-        return new Kis2ObjectPlacement(sk, romReader, addressSpace);
+        return reloadDecoder().placement(romReader);
     }
 
     /**

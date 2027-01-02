@@ -3396,6 +3396,14 @@ public class MasterTitleScreen {
         selectErrorGame(gameId);
     }
 
+    public void showControllerConflict(String gameId, String existing, String incoming) {
+        errorPageTitle = UiMessages.text("hub.ui.unable_to_start_caps");
+        launchErrorTitle = UiMessages.text("menu.mods.ui.possible_conflict_caps");
+        teamReduction = null;
+        launchErrorDetail = existing + " · " + incoming;
+        selectErrorGame(gameId);
+    }
+
     public void showModLaunchError(String gameId) {
         showModLaunchError(gameId, null, null);
     }

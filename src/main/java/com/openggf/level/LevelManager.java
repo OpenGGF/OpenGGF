@@ -2269,7 +2269,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
      */
     boolean applyBackgroundTilemapWindowSelection(int bgCameraX) {
         if (tilemapManager == null) return false;
-        return applyBackgroundTilemapWindowSelection(tilemapManager, bgCameraX,
+        return BackgroundTilemapWindow.select(tilemapManager, bgCameraX,
                 parallaxManager != null ? parallaxManager.getBgTilemapUpdateMode() : BgTilemapUpdateMode.STATIC_WINDOW,
                 zoneFeatureProvider != null && zoneFeatureProvider.useFullWidthBackgroundTilemapWindow(
                         currentZone, currentAct, bgCameraX, cachedBgContiguousWidthPx),
@@ -2279,48 +2279,22 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 zoneFeatureProvider != null ? zoneFeatureProvider.backgroundLoopBandBaseY(currentZone, currentAct) : -1);
     }
 
-    /** One window policy for both live native providers and their immutable directed captures. */
-    static boolean applyBackgroundTilemapWindowSelection(LevelTilemapManager tiles, int bgCameraX,
-            BgTilemapUpdateMode updateMode, boolean fullWidth, boolean persistentPlane, boolean wraps,
-            int periodWidth, int contiguousWidth, int loopBandBaseY) {
-        if (fullWidth) {
-            if (tiles.getBgTilemapBaseX() != 0) {
-                tiles.setBgTilemapBaseX(0);
-                tiles.setBackgroundTilemapDirty(true);
-            }
-            periodWidth = contiguousWidth;
-        } else if (updateMode == BgTilemapUpdateMode.STATIC_WINDOW && !persistentPlane
-                && bgCameraX != Integer.MIN_VALUE && wraps) {
-            int newBase = Math.floorDiv(bgCameraX, 16) * 16;
-            if (newBase != tiles.getBgTilemapBaseX()) tiles.requestBgWindowBaseX(newBase);
-        } else if (updateMode == BgTilemapUpdateMode.STATIC_WINDOW && tiles.getBgTilemapBaseX() != 0) {
-            tiles.setBgTilemapBaseX(0);
-            tiles.setBackgroundTilemapDirty(true);
-        }
-        if (periodWidth != tiles.getCurrentBgPeriodWidth()) {
-            tiles.setCurrentBgPeriodWidth(periodWidth);
-            tiles.setBackgroundTilemapDirty(true);
-        }
-        // CNZ1BGE_Boss loops its retained band without exposing the room floor.
-        if (loopBandBaseY != tiles.getBgLoopBandBaseY()) {
-            tiles.setBgLoopBandBaseY(loopBandBaseY);
-            tiles.setBackgroundTilemapDirty(true);
-        }
-        return fullWidth;
-    }
-
     private static boolean usesPersistentBackgroundVdpPlane() {
         var registry = GameServices.zoneRuntimeRegistryOrNull();
         return registry != null && registry.current() != null
                 && registry.current().usesPersistentBackgroundVdpPlane();
     }
 
-    void ensureForegroundTilemapData() {
+    void ensureForegroundTilemapData() { ensureForegroundTilemapData(runway.foregroundStrip()); }
+
+    void ensureForegroundTilemapData(LevelRunway.Strip drawn) {
         if (tilemapManager != null) {
             boolean linked = runway.showingLinkedStop();
             if (camera != null) tilemapManager.setForegroundStreamFocus(linked ? 0 : camera.getX(), cachedScreenWidth);
-            tilemapManager.setForegroundStrip(runway.foregroundStrip());
-            tilemapManager.ensureForegroundTilemapData(this::getBlockAtPosition,
+            tilemapManager.setForegroundStrip(drawn);
+            tilemapManager.ensureForegroundTilemapData(drawn == runway.foregroundStrip() ? this::getBlockAtPosition
+                            : (layer, x, y) -> layoutLookup.getBlockAtPosition(layer, x, y,
+                                    layer == 0 && drawn != null && drawn.test(x) ? drawn : null),
                     linked ? null : zoneFeatureProvider, currentZone, parallaxManager, verticalWrapEnabled);
             // The render-side ensure draws one slice of a streamed foreground; gameplay
             // readers of single tiles go to the tilemap manager and never advance it.

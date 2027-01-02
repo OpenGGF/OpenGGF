@@ -1,6 +1,8 @@
 package com.openggf.game.sonic2;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SimulationViewport;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.objects.WaterSurfaceObjectInstance;
 import com.openggf.graphics.GraphicsManager;
@@ -203,6 +205,13 @@ public class WaterSurfaceManager {
         int startX = cameraX - SEGMENT_WIDTH_PIXELS;
         startX = (startX / SEGMENT_WIDTH_PIXELS) * SEGMENT_WIDTH_PIXELS; // Align to segment boundary
         int endX = cameraX + cameraWidth + SEGMENT_WIDTH_PIXELS;
+        int pictureWidth = CameraPresentationAccess.width(camera);
+        if (pictureWidth > SimulationViewport.NATIVE_WIDTH) {
+            int left = CameraPresentationAccess.leftWithShake(camera);
+            // Extend by whole even/odd pairs so the native segments keep their phase.
+            while (startX > left) startX -= 2 * SEGMENT_WIDTH_PIXELS;
+            endX = Math.max(endX, left + pictureWidth);
+        }
 
         int animFrame = animationFrameForSurface(surface);
 

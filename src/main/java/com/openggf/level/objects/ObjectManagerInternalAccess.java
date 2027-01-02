@@ -403,8 +403,15 @@ public final class ObjectManagerInternalAccess {
         manager.placement.runSpawnerBeforeObjectPass(cameraX);
     }
 
-    public static void retireRunwayObjects(ObjectManager manager, java.util.function.IntPredicate inStrip) {
-        if (manager != null) manager.retireRunwayObjects(inStrip);
+    public static java.util.List<RunwayRemnant> captureRunwayRemnants(ObjectManager manager,
+            java.util.function.IntPredicate inStrip,
+            com.openggf.level.scroll.ScrollView picture) {
+        return manager == null ? java.util.List.of() : manager.captureRunwayRemnants(inStrip, picture);
+    }
+
+    public static void retireRunwayObjects(ObjectManager manager, java.util.function.IntPredicate inStrip,
+                                           boolean keepBursts) {
+        if (manager != null) manager.retireRunwayObjects(inStrip, keepBursts);
     }
 
     public static ObjectManager platformContacts(ObjectManager source, com.openggf.camera.Camera camera,

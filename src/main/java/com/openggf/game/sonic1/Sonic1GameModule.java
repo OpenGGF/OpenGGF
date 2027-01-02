@@ -566,6 +566,11 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
             return type.cast(com.openggf.game.sonic1.audio.Sonic1CreationSounds.SOUNDS);
         if (type == com.openggf.level.objects.DestructionEffects.DestructionConfig.class)
             return type.cast(com.openggf.game.sonic1.objects.badniks.Sonic1DestructionConfig.S1_DESTRUCTION_CONFIG);
+        // Sonic_WallSpeedAdjust (_incObj/01 Sonic.asm:540-556): FixBugs=0 skips on
+        // the sign alone. The fixed branch adds the cardinal exception.
+        if (type == com.openggf.game.internal.GroundWallCheckAngleGate.class) {
+            return type.cast(com.openggf.game.internal.GroundWallCheckAngleGate.SIGN_UNLESS_PUBLISHED);
+        }
         if (type == UntrackedEntriesSpawnWhileLive.class) return type.cast(UNTRACKED_COPIES);
         if (type == com.openggf.game.internal.CampaignPauseControls.class) {
             // PauseGame (_inc/PauseGame.asm:6-40) reads f_slomocheat, independent of the placement flag.

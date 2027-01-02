@@ -1,13 +1,19 @@
 package com.openggf.game;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.ghost.GhostFrameSampler;
+import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.sonic2.Sonic2LevelEventManager;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.badniks.SpikerDrillObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
+import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.sonic3k.objects.AizGiantRideVineObjectInstance;
 import com.openggf.game.sonic3k.objects.AizRideVineObjectInstance;
+import com.openggf.game.sonic3k.objects.MGZPulleyObjectInstance;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.graphics.ScreenshotCapture;
@@ -40,6 +46,57 @@ import static org.junit.jupiter.api.Assertions.*;
 @Isolated
 class TestS1DonorPosesInS3k {
     private static final String OUT_DIR_PROP = "openggf.test.s1.donor.poses.outDir";
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void carnivalNightCarryDrawsTheHostMappingOnBorrowedHostArt() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "s2",
+                RomTestUtils.ensureSonic2RomAvailable().toPath(), null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_CNZ, 0, settings);
+            var sonic = session.player();
+            for (int i = 0; i < 100 && sonic.getMappingFrame() != 0x92; i++) {
+                session.step(null);
+            }
+            assertTrue(sonic.isObjectMappingFrameControl());
+            assertEquals(0x11, sonic.getAnimationId(), "Recordings keep Sonic 2's carried animation ID");
+            assertEquals(0x92, sonic.getMappingFrame());
+            assertEquals(sonic.getMappingFrame(), PlayableSpriteInternalAccess.drawnMappingFrame(sonic));
+        }
+    }
+
+    /** A Player 2 grab follows Sonic's Animate call, so its first picture precedes the first carry mapping. */
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void playerTwoGrabDrawsTheFirstGripBeforeTheCarryWritesAMapping() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "s2",
+                RomTestUtils.ensureSonic2RomAvailable().toPath(), null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            // Only a native Tails can fly to Sonic; a whole-team Sonic 2 donation disables the grab.
+            var config = GameServices.configuration();
+            config.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE, DonationPlan.CUSTOM);
+            config.setSessionOverride(SonicConfiguration.CROSS_GAME_DONATIONS, "s2,s3k");
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_AIZ, 0, settings);
+            var sonic = session.player();
+            var tails = GameServices.sprites().getSidekicks().getFirst();
+            for (int i = 0; i < 120 && !sonic.isObjectControlled(); i++) {
+                if (tails.getDoubleJumpFlag() != 0) {
+                    NativePositionOps.writeXPosPreserveSubpixel(sonic, tails.getCentreX());
+                    NativePositionOps.writeYPosPreserveSubpixel(sonic, tails.getCentreY() + 0x26);
+                    sonic.setAir(true);
+                    sonic.setXSpeed((short) 0);
+                    sonic.setYSpeed((short) 0);
+                }
+                int jump = (i & 4) != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0;
+                session.step(new Bk2FrameInput(i, 0, 0, false, jump, jump != 0 ? 1 : 0, false, "P2 flight"));
+            }
+            assertTrue(tails.getTailsCarryController().isCarrying(sonic), "Player 2 picks Sonic up");
+            assertNotEquals(0x91, sonic.getMappingFrame(), "The carry has not written a mapping yet");
+            assertEquals(0x91, PlayableSpriteInternalAccess.drawnMappingFrame(sonic));
+            session.step(null);
+            assertEquals(0x91, sonic.getMappingFrame(), "The next carry pass writes the same grip");
+        }
+    }
 
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
@@ -324,6 +381,71 @@ class TestS1DonorPosesInS3k {
             session.step(null);
             assertFalse(grip.contains(player.getMappingFrame()));
             assertEquals(player.getMappingFrame(), PlayableSpriteInternalAccess.drawnMappingFrame(player));
+        }
+    }
+
+    /** Obj_MGZPulley's ring hangs ahead of the rider, not over his head. Sonic 2's own overhead pose stays as drawn. */
+    @ParameterizedTest
+    @RequiresRom(SonicGame.SONIC_3K)
+    @ValueSource(strings = {"s1", "scd", "s2"})
+    void marbleGardenPulleyRingIsInBothHands(String donor) throws Exception {
+        Path source = switch (donor) {
+            case "s1" -> RomTestUtils.ensureSonic1RomAvailable().toPath();
+            case "s2" -> RomTestUtils.ensureSonic2RomAvailable().toPath();
+            default -> CdTestMedia.usaCue();
+        };
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", donor, source, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_MGZ, 1, settings);
+            var player = session.player();
+            var level = GameServices.level();
+            var objects = level.getObjectManager();
+            var frames = PlayerResidentBanks.presentationArt(player.getSpriteRenderer()).mappingFrames();
+            for (int i = 0; i < 60; i++) session.step(null);
+            for (int flip = 0; flip < 2; flip++) {
+                int side = flip == 0 ? 1 : -1, flag = flip;
+                var spawn = level.getCurrentLevel().getObjects().stream().filter(o ->
+                        o.objectId() == Sonic3kObjectIds.MGZ_PULLEY && (o.renderFlags() & 1) == flag).findFirst().orElseThrow();
+                int extension = (spawn.subtype() & 0xFF) << 3;
+                for (int i = 0; i < 40 && !player.isObjectControlled(); i++) {
+                    player.setCentreX((short) (spawn.x() - side * (0x26 + extension / 2)));
+                    player.setCentreY((short) (spawn.y() + 0x2E + extension));
+                    player.setXSpeed((short) (-side * 0x100));
+                    player.setYSpeed((short) 0);
+                    player.setAir(true);
+                    GameServices.camera().updatePosition(true);
+                    if (i == 0) objects.reset(GameServices.camera().getX());
+                    session.step(null);
+                }
+                for (int i = 0; i < 4; i++) session.step(null);
+                assertTrue(player.isObjectControlled());
+                int raw = player.getMappingFrame(), drawn = PlayableSpriteInternalAccess.drawnMappingFrame(player);
+                if (donor.equals("s2")) {
+                    assertEquals(raw, drawn);
+                    player.setObjectControlled(false);
+                    continue;
+                }
+                var ring = objects.getActiveObjects().stream().filter(MGZPulleyObjectInstance.class::isInstance)
+                        .map(o -> ((MGZPulleyObjectInstance) o).attachmentOf(player)).flatMap(java.util.Optional::stream)
+                        .findFirst().orElseThrow();
+                var bounds = SpritePieceRenderer.computeFrameBounds(frames.get(drawn).pieces(), player.getRenderHFlip(), false);
+                int ringX = ring.anchorX() - player.getCentreX(), ringY = ring.anchorY() - player.getCentreY();
+                assertTrue(bounds.height() > bounds.width() && bounds.minY() < ringY, donor + " " + bounds);
+                // On a vine the hands meet above his centre, so here they move over by the ring's distance.
+                int phase = player.getAnimationSet().getScript(player.getAnimationId()).frames().indexOf(raw);
+                var overhead = SpritePieceRenderer.computeFrameBounds(
+                        frames.get(UprightHangArt.hanging(frames, phase)).pieces(), player.getRenderHFlip(), false);
+                assertEquals(overhead.minX() + ringX, bounds.minX(), donor + " hangs under the ring");
+
+                // The jump changes the animation at once, but the grip stays on screen for that tick.
+                player.setJumpInputPressed(true);
+                objects.update(GameServices.camera().getX(), player, java.util.List.of(), 0);
+                player.setJumpInputPressed(false);
+                assertFalse(player.isObjectControlled());
+                assertEquals(UprightHangArt.hanging(frames, player.getAnimationSet()
+                                .getScript(player.resolveAnimationId(CanonicalAnimation.HANG2)).frames().indexOf(player.getMappingFrame())),
+                        PlayableSpriteInternalAccess.drawnMappingFrame(player));
+            }
         }
     }
 

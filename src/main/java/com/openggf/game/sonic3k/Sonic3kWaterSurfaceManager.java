@@ -13,6 +13,7 @@ import com.openggf.level.objects.ObjectSpriteSheet;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.level.render.SpriteMappingFrame;
 import com.openggf.level.render.SpriteMappingPiece;
+import com.openggf.level.render.WaterSurfaceStrips;
 import com.openggf.data.compression.NemesisReader;
 
 import java.io.IOException;
@@ -39,11 +40,6 @@ import java.util.logging.Logger;
  */
 public class Sonic3kWaterSurfaceManager {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kWaterSurfaceManager.class.getName());
-
-    // From disassembly: main sprite origin X offset from camera-aligned base
-    private static final int MAIN_ORIGIN_OFFSET = 0x60;
-    // From disassembly: child sprite X offset from main sprite
-    private static final int CHILD_OFFSET = 0xC0;
 
     // Animation: cycle through mapping frames 1-3, wrap at 4 back to 1
     // Timer resets to 9 (10 game frames per animation step)
@@ -139,7 +135,7 @@ public class Sonic3kWaterSurfaceManager {
      * Implements Obj_HCZWaveSplash rendering logic:
      * <ul>
      *   <li>Base X = (Camera_X &amp; 0xFFE0) + 0x60, shifted +0x20 on odd frames</li>
-     *   <li>Two draw calls: main at base, child at base + 0xC0</li>
+     *   <li>Main at base, child at base + 0xC0, repeated for widescreen</li>
      *   <li>Animation cycles frames 1-3, 10 game frames per step</li>
      * </ul>
      *
@@ -174,22 +170,7 @@ public class Sonic3kWaterSurfaceManager {
         int mappingFrame = ANIM_FIRST_FRAME + (animationFrame / ANIM_FRAME_DELAY) % ANIM_FRAME_COUNT;
         if (com.openggf.level.LevelFrameRuntimeAccess.waterSurfaceFrozen(level)) mappingFrame += ANIM_FRAME_COUNT;
 
-        // Calculate base X position (from disassembly loc_1F244):
-        // move.w (Camera_X_pos).w,d1
-        // andi.w #$FFE0,d1        ; align to 32px boundary
-        // addi.w #$60,d1          ; offset
-        // btst #0,(Level_frame_counter+1).w  ; even/odd
-        // addi.w #$20,d1          ; +0x20 on odd frames
-        int cameraX = camera.getX();
-        int baseX = (cameraX & 0xFFE0) + MAIN_ORIGIN_OFFSET;
-        if ((frameCounter & 1) != 0) {
-            baseX += 0x20;
-        }
-
-        // Draw main sprite at baseX
-        renderer.drawFrameIndex(mappingFrame, baseX, waterLevelY, false, false);
-        // Draw child sprite at baseX + 0xC0
-        renderer.drawFrameIndex(mappingFrame, baseX + CHILD_OFFSET, waterLevelY, false, false);
+        WaterSurfaceStrips.drawPair(camera, renderer, mappingFrame, waterLevelY, frameCounter);
     }
 
     public boolean isInitialized() {

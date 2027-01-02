@@ -5,6 +5,7 @@ import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseProvider;
@@ -33,7 +34,7 @@ public final class CczBumperPlatform extends CczObject implements TouchResponseP
     private int range;               // oVar30
     private int steps;               // oVar2E
     private int velocity;            // oVar2A (long)
-    private boolean touched;         // oColStatus
+    private final PlayerControlOwners touches = new PlayerControlOwners();
 
     public CczBumperPlatform(ObjectSpawn spawn) {
         super(spawn, "Bumper platform");
@@ -68,10 +69,9 @@ public final class CczBumperPlatform extends CczObject implements TouchResponseP
 
     /** ObjBumperPlatform_Main (:59-132). */
     private void main(PlayableEntity player) {
-        if (touched) {
-            touched = false;                                               // clr.b oColStatus(a0)
+        if (!touches.isEmpty()) {
             if (renderFlagOnScreen()) services().playSfx(BUMP_SOUND);
-            if (player instanceof AbstractPlayableSprite sprite) bump(sprite);
+            launchTouchingPlayers(touches, player, this::bump);
         }
         if ((spawn.subtype() & 0x80) != 0) addToX(velocity);               // lea oX(a0),a1 when bit 7 is set
         else addToY(velocity);
@@ -102,7 +102,7 @@ public final class CczBumperPlatform extends CczObject implements TouchResponseP
 
     @Override
     public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frameCounter) {
-        touched = true;
+        if (player instanceof AbstractPlayableSprite sprite) touches.add(sprite);
     }
 
     @Override public int getCollisionFlags() { return colType; }

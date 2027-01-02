@@ -244,6 +244,7 @@ final class GameplayTeamBootstrapContext {
             media.videoRegion(disc).ifPresent(region ->
                     configuration.setSessionOverride(SonicConfiguration.REGION, region.name()));
             openHostedAndLoad(loop, engineServices, root, module, launch, context.zone(), context.act(), gameplay -> {
+                GameplayRunRouting.beginUserRecording(gameplay.getWorldSession());
                 var scenes = module.getGameService(CdSceneCoordinator.class);
                 // Enter the selected payload as a fresh stage so IPX can also handle its exit.
                 int selection = CdStageSelection.read(scenes.data()).stream()

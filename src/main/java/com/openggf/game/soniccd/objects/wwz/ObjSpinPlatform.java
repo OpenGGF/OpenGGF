@@ -68,7 +68,7 @@ public final class ObjSpinPlatform extends WwzObject implements ReevaluatingSoli
     private void main(AbstractPlayableSprite player) {
         move();
         animate();
-        if (player == null || !solidObject(Entry.TOP)) return;      // bsr ObjSpinPlatform_Solid / beq.s .End
+        if (player == null || !solidObjectFor(Entry.TOP, player)) return;      // bsr ObjSpinPlatform_Solid / beq.s .End
         player.setDirection(Direction.LEFT);                         // bset #0,oFlags(a1); oSprFlags bit 0
         if (!player.isObjectControlled()) {                          // bset #0,oPlayerCtrl(a1) / bne.s
             player.setObjectControlled(true);

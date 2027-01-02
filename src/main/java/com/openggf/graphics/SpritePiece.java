@@ -54,6 +54,12 @@ public record SpritePiece(
                 startColTile, colCountTiles, startRowTile, rowCountTiles, debugSource);
     }
 
+    SpritePiece movedTo(int x, int y) {
+        return new SpritePiece(x, y, widthTiles, heightTiles, firstPatternIndex, rawTileWordLow11, paletteIndex,
+                hFlip, vFlip, piecePriority, globalHighPriority, maskReplayRole,
+                startColTile, colCountTiles, startRowTile, rowCountTiles, debugSource);
+    }
+
     public int endXExclusive() {
         return x + widthTiles * 8;
     }

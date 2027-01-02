@@ -83,6 +83,14 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      */
     private boolean bossDefeatedFlag;
 
+    /**
+     * Whether the fight named by {@link #currentBossId} has been won. Sonic 2 keeps
+     * {@code Current_Boss_ID} until the next level load and Sonic 1 can keep it until
+     * the capsule, so the ID alone cannot tell Heroes mode that the fight is over.
+     * Captured by the {@code boss-fight-won} adapter.
+     */
+    private boolean bossFightWon;
+
     @RewindTransient(reason = "Hosted run observation, cleared before every executed step and never read by gameplay")
     private boolean bossDefeatConfirmedThisStep;
 
@@ -265,6 +273,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
 
         this.currentBossId = 0;
         this.bossDefeatedFlag = false;
+        bossFightWon = false;
         this.bossDefeatConfirmedThisStep = false;
         hostedBossArena = null;
         this.screenLocked = false;
@@ -311,6 +320,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         // the destination's first background deformation.
         screenShakeActive = false;
         bossDefeatedFlag = false;
+        bossFightWon = false;
         bossDefeatConfirmedThisStep = false;
         hostedBossArena = null;
         // Current_Boss_ID is cleared by the same level-load RAM wipe as the two
@@ -781,6 +791,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         this.currentBossId = bossId;
         if (bossId != 0) {
             bossDefeatedFlag = false;
+            bossFightWon = false;
             // ROM: each boss's dynamic-level-event spawn does
             // move.b #1,(f_lockscreen).w alongside loading the boss object.
             // Setting the boss id is the engine's spawn point, so latch the
@@ -795,6 +806,25 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
      */
     public boolean isBossFightActive() {
         return currentBossId != 0;
+    }
+
+    /** A boss fight which has not been won. */
+    boolean isBossFightUndecided() {
+        return isBossFightActive() && !bossFightWon;
+    }
+
+    /** The beaten boss leads straight into another fight or the ending, under the same boss ID. */
+    void continueBossFight() {
+        bossFightWon = false;
+    }
+
+    RewindSnapshottable<Boolean> bossFightWonRewindAdapter() {
+        return new RewindSnapshottable<>() {
+            @Override public String key() { return "boss-fight-won"; }
+            @Override public Boolean capture() { return bossFightWon; }
+            @Override public void restore(Boolean snapshot) { bossFightWon = snapshot; }
+            @Override public void resetForMissingSnapshot() { bossFightWon = false; }
+        };
     }
 
     /**
@@ -831,6 +861,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
         Boolean arena = hostedBossArena;
         boolean defeat = bossDefeatConfirmedThisStep;
         detached.restore(capture());
+        detached.bossFightWon = bossFightWon;
         detached.hostedBossArena = arena;
         detached.bossDefeatConfirmedThisStep = defeat;
         detached.signedGravityContribution = signedGravityContribution;
@@ -849,6 +880,7 @@ public class GameStateManager implements RewindSnapshottable<GameStateSnapshot> 
     @EngineOnly
     public void setBossDefeatConfirmedThisStep(boolean confirmed) {
         bossDefeatConfirmedThisStep = confirmed;
+        if (confirmed) bossFightWon = true;
         // A hosted lock ends at its own defeat even when the cartridge keeps
         // its boss ID set through escape. Unmodified native ID gates stay native.
         if (confirmed && hostedBossArena != null) hostedBossArena = false;

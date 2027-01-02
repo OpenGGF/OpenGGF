@@ -724,6 +724,11 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
             return type.cast(com.openggf.game.sonic3k.audio.Sonic3kCreationSounds.SOUNDS);
         if (type == com.openggf.level.objects.DestructionEffects.DestructionConfig.class)
             return type.cast(com.openggf.game.sonic3k.objects.badniks.Sonic3kBadnikConfig.destruction());
+        // Sonic loc_11350 (sonic3k.asm:22747-22755), Tails loc_14B7A (sonic3k.asm:27997-28005)
+        // and Knuckles loc_17382 (sonic3k.asm:32025-32033) all exempt exact cardinal angles.
+        if (type == com.openggf.game.internal.GroundWallCheckAngleGate.class) {
+            return type.cast(com.openggf.game.internal.GroundWallCheckAngleGate.SIGN_EXCEPT_CARDINAL);
+        }
         if (type == com.openggf.game.PlayableSkinDomain.class) {
             return type.cast(new com.openggf.game.PlayableSkinDomain(
                     java.util.Map.of("sonic", 251, "tails", 251, "knuckles", 251)));

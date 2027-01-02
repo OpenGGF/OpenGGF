@@ -1,6 +1,7 @@
 package com.openggf.level;
 
 import com.openggf.game.internal.BackgroundLayoutWorkspace;
+import com.openggf.game.internal.BackgroundRowLayout;
 
 import com.openggf.game.GameServices;
 import com.openggf.game.GameStateManager;
@@ -15,6 +16,7 @@ import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.graphics.TilemapGpuRenderer;
 import com.openggf.level.scroll.BgTilemapUpdateMode;
 
+import java.util.IdentityHashMap;
 import java.util.logging.Logger;
 
 /**
@@ -278,6 +280,8 @@ public class LevelTilemapManager {
     LevelTilemapManager cinematicBackgroundCopy() {
         var copy = new LevelTilemapManager(geometry, graphicsManager, gameState);
         copy.cinematicBackground = true;
+        if (cinematicForeground == null) cinematicForeground = new ForegroundLayoutBaseline();
+        copy.cinematicForeground = cinematicForeground;
         copy.backgroundDescriptorRevision = backgroundDescriptorRevision;
         copy.backgroundTilemapWidthTiles = backgroundTilemapWidthTiles;
         copy.backgroundTilemapHeightTiles = backgroundTilemapHeightTiles;
@@ -349,6 +353,10 @@ public class LevelTilemapManager {
     }
 
     private boolean cinematicBackground;
+
+    // Views are disposable. Keep one private layout image across views, never a live texture,
+    // atlas, palette or camera. A view can write its own descriptors without poisoning the next.
+    private ForegroundLayoutBaseline cinematicForeground;
 
     private BackgroundBuildParameters cinematicParameters;
 
@@ -1214,7 +1222,20 @@ public class LevelTilemapManager {
                 && beginForegroundStream(params, blockLookup)) {
             return;
         }
+        boolean cacheLayout = cinematicParameters != null && ringRows == 0 && !wraps
+                && foregroundStrip == null && retainedPlanes[0] == null && foregroundDescriptorRevision == 0
+                && flatForegroundGeometry(params);
+        if (cacheLayout) {
+            foregroundTilemapData = cinematicForeground.copyUnchangedImage(geometry);
+            if (foregroundTilemapData != null) {
+                foregroundTilemapWidthTiles = params.builtWidthPx() / Pattern.PATTERN_WIDTH;
+                foregroundTilemapHeightTiles = params.builtHeightPx() / Pattern.PATTERN_HEIGHT;
+                return;
+            }
+        }
         TilemapData data = buildTilemapData((byte) 0, params, blockLookup);
+        if (cacheLayout) cinematicForeground.capture(geometry.level(), data.data.clone(),
+                params.builtWidthPx(), params.builtHeightPx(), geometry.blockPixelSize());
         if (ringRows > 0) {
             // A retained VDP plane ring replaces the layout rows: build exactly its height
             // so the shader's WrapY (mod TilemapHeight) repeats it where the VDP does.
@@ -1344,12 +1365,88 @@ public class LevelTilemapManager {
         int heightTiles = params.builtHeightPx() / Pattern.PATTERN_HEIGHT;
         byte[] data = new byte[widthTiles * heightTiles * 4];
 
+        if (layerIndex == 1 && regularBackground(params, level, blockPixelSize)) {
+            fillBackgroundBlocks(data, widthTiles, heightTiles, params, blockLookup, level, blockPixelSize);
+            return new TilemapData(data, widthTiles, heightTiles);
+        }
         for (int x = 0; x < params.builtWidthPx(); x += LevelConstants.CHUNK_WIDTH) {
             fillChunkColumn(data, widthTiles, heightTiles, layerIndex, x, params,
                     blockLookup, level, blockPixelSize);
         }
 
         return new TilemapData(data, widthTiles, heightTiles);
+    }
+
+    // A complete, unshifted plane can expand each layout block once. Rows
+    // that repeat a prefix can do so after expansion. Arbitrary remaps,
+    // moving windows and live workspaces still resolve each chunk.
+    private static boolean regularBackground(BgBuildParams params, Level level, int size) {
+        return !params.bgWrap() && !params.bgLinearRowOverflow() && params.xQueryWrapWidthPx() == 0
+                && params.xQueryOffset() == 0 && params.yQueryOffset() == 0
+                && !(level instanceof BackgroundLayoutWorkspace)
+                && size > 0 && size % LevelConstants.CHUNK_WIDTH == 0
+                && params.builtWidthPx() % size == 0 && params.builtHeightPx() % size == 0
+                && regularBackgroundRows(params, level);
+    }
+
+    private static boolean regularBackgroundRows(BgBuildParams params, Level level) {
+        if (!(level instanceof BackgroundRowLayout)) return true;
+        if (!(level instanceof BackgroundRowLayout.Repeating rows)) return false;
+        for (int y = 0; y < params.builtHeightPx(); y += LevelConstants.CHUNK_HEIGHT) {
+            int period = rows.backgroundRowPeriod(y, params.builtWidthPx());
+            if (period % LevelConstants.CHUNK_WIDTH != 0) return false;
+        }
+        return true;
+    }
+
+    private void fillBackgroundBlocks(byte[] data, int widthTiles, int heightTiles,
+                                      BgBuildParams params, BlockLookup lookup, Level level, int size) {
+        // Offsets are valid only in this build. A later edit or rewind can
+        // change the contents of a block without replacing its Java object.
+        var offsets = new IdentityHashMap<Block, Integer>();
+        int tiles = size / Pattern.PATTERN_WIDTH;
+        int stride = widthTiles * 4;
+        for (int y = 0; y < params.builtHeightPx(); y += size) {
+            for (int x = 0; x < params.builtWidthPx(); x += size) {
+                Block block = lookup.lookup((byte) 1, x, y);
+                int dest = (y / Pattern.PATTERN_HEIGHT) * stride + (x / Pattern.PATTERN_WIDTH) * 4;
+                Integer source = offsets.get(block);
+                if (source != null) {
+                    for (int row = 0; row < tiles; row++) {
+                        System.arraycopy(data, source + row * stride, data, dest + row * stride, tiles * 4);
+                    }
+                    continue;
+                }
+                for (int cy = y; cy < y + size; cy += LevelConstants.CHUNK_HEIGHT) {
+                    for (int cx = x; cx < x + size; cx += LevelConstants.CHUNK_WIDTH) {
+                        writeLayoutChunk(data, widthTiles, heightTiles, (byte) 1,
+                                cx / Pattern.PATTERN_WIDTH, cy / Pattern.PATTERN_HEIGHT,
+                                cx, cy, params, lookup, level, size);
+                    }
+                }
+                offsets.put(block, dest);
+            }
+        }
+        // A block copied to a different Y can have different static rows.
+        // Keep every copy in layout space until the last block has been read.
+        if (level instanceof BackgroundRowLayout.Repeating rows) {
+            repeatBackgroundRows(data, stride, params, rows);
+        }
+    }
+
+    private static void repeatBackgroundRows(byte[] data, int stride, BgBuildParams params,
+                                              BackgroundRowLayout.Repeating rows) {
+        for (int y = 0; y < params.builtHeightPx(); y += LevelConstants.CHUNK_HEIGHT) {
+            int period = rows.backgroundRowPeriod(y, params.builtWidthPx());
+            if (period <= 0 || period >= params.builtWidthPx()) continue;
+            int prefix = period / Pattern.PATTERN_WIDTH * 4;
+            for (int tile = 0; tile < CHUNK_TILE_SPAN; tile++) {
+                int start = (y / Pattern.PATTERN_HEIGHT + tile) * stride;
+                for (int n = prefix; n < stride; n += prefix) {
+                    System.arraycopy(data, start, data, start + n, Math.min(prefix, stride - n));
+                }
+            }
+        }
     }
 
     /**
@@ -1380,9 +1477,17 @@ public class LevelTilemapManager {
                               int targetTileX, int targetTileY, int queryX, int queryY,
                               BgBuildParams params, BlockLookup blockLookup,
                               Level level, int blockPixelSize) {
-        if (layerIndex == 1 && level instanceof com.openggf.game.internal.BackgroundRowLayout rows) {
+        if (layerIndex == 1 && level instanceof BackgroundRowLayout rows) {
             queryX = rows.backgroundLayoutX(queryX, queryY, params.builtWidthPx());
         }
+        writeLayoutChunk(data, widthTiles, heightTiles, layerIndex, targetTileX, targetTileY,
+                queryX, queryY, params, blockLookup, level, blockPixelSize);
+    }
+
+    private void writeLayoutChunk(byte[] data, int widthTiles, int heightTiles, byte layerIndex,
+                                  int targetTileX, int targetTileY, int queryX, int queryY,
+                                  BgBuildParams params, BlockLookup blockLookup,
+                                  Level level, int blockPixelSize) {
         ChunkDesc chunkDesc;
         if (layerIndex == 1 && level instanceof BackgroundLayoutWorkspace workspace
                 && workspace.backgroundLayoutPeriodY() > 0) {
@@ -1688,8 +1793,11 @@ public class LevelTilemapManager {
 
     /** True when a full build with {@code params} draws exactly the flat layer-0 layout image. */
     private boolean flatForegroundImage(BgBuildParams params) {
-        return foregroundCellRedrawEligible()
-                && params.xQueryOffset() == 0 && params.yQueryOffset() == 0
+        return foregroundCellRedrawEligible() && flatForegroundGeometry(params);
+    }
+
+    private boolean flatForegroundGeometry(BgBuildParams params) {
+        return params.xQueryOffset() == 0 && params.yQueryOffset() == 0
                 && params.xQueryWrapWidthPx() == 0 && !params.bgLinearRowOverflow()
                 && params.builtWidthPx() == geometry.fgWidthPx()
                 && params.builtHeightPx() == geometry.fgHeightPx();
@@ -2906,6 +3014,7 @@ public class LevelTilemapManager {
      */
     public void resetState() {
         sourceChanges++;
+        cinematicForeground = null;
         clearRetainedPlaneKey(0);
         clearRetainedPlaneKey(1);
         retainedForegroundRenderer = null;

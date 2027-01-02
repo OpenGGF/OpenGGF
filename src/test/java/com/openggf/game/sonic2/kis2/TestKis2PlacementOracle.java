@@ -1,11 +1,16 @@
 package com.openggf.game.sonic2.kis2;
 
+import com.openggf.data.Rom;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.common.CommonPlacementParser;
 import com.openggf.game.patch.LogicalRomResolver;
+import com.openggf.game.sonic2.Sonic2;
 import com.openggf.game.sonic2.Sonic2ObjectPlacement;
 import com.openggf.game.sonic2.ZoneAct;
+import com.openggf.level.LevelData;
+import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.sprites.art.PlayerSpriteArtProvider;
 import com.openggf.tests.RomTestUtils;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -164,6 +169,32 @@ class TestKis2PlacementOracle {
      * Tier two: with the user-supplied lock-on dump the chip pointers resolve
      * and CNZ uses the KiS2 layouts (BRANCH_DIFFS.md: 292 and 257 records).
      */
+    @Test
+    void preparedCasinoNightKeepsItsPlacementAndPaletteSources() throws Exception {
+        RomByteReader dump = Kis2TestRoms.lockOnDumpOrNull();
+        assumeTrue(dump != null, "KiS2 lock-on dump required");
+        PlayerSpriteArtProvider donor = code -> { throw new AssertionError("stage decode touched player art"); };
+        int index = LevelData.CASINO_NIGHT_1.levelIndex();
+        var chip = new Kis2ChipArt(LockOnAddressSpace.tierTwo(sk, s2, dump));
+        try (var rom = Rom.fromReader(s2, "Sonic 2")) {
+            var stockGame = new Sonic2(rom);
+            var plain = new Kis2Game(rom, sk, donor);
+            var full = new Kis2Game(rom, sk, donor, dump, chip);
+            var one = PreparedLevelWorkerTestSync.assemble(plain.prepareReloadBuildTask(index));
+            var two = PreparedLevelWorkerTestSync.assemble(full.prepareReloadBuildTask(index));
+            assertEquals(286, one.level().getObjects().size());
+            assertEquals(292, two.level().getObjects().size());
+            assertTrue(one.level().getPalette(0).dataEquals(plain.loadCharacterPalette("knuckles")));
+            assertTrue(two.level().getPalette(0).dataEquals(chip.backgroundPaletteLine0()));
+            assertTrue(new Kis2Game(rom, sk, donor, dump, chip).reloadInputsStillMatch(two));
+            assertFalse(plain.reloadInputsStillMatch(two));
+            assertFalse(full.reloadInputsStillMatch(one));
+            assertFalse(stockGame.reloadInputsStillMatch(one));
+            assertFalse(full.reloadInputsStillMatch(PreparedLevelWorkerTestSync.assemble(
+                    stockGame.prepareReloadBuildTask(index))));
+        }
+    }
+
     @Test
     void withTheLockOnDumpCasinoNightResolvesFromTheChipWithTheCatalogueCounts() {
         RomByteReader dump = Kis2TestRoms.lockOnDumpOrNull();

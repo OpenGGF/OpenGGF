@@ -183,6 +183,6 @@ public final class CdMonitor extends CdObject
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (routine == 0) return;
-        drawFrame(CdObjectArtProvider.MONITOR, mapFrame, false, false);
+        drawMonitor(animator, mapFrame);
     }
 }

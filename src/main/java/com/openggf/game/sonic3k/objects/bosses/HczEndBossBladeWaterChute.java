@@ -417,6 +417,6 @@ public class HczEndBossBladeWaterChute extends AbstractBossChild implements Rewi
             return;
         }
 
-        renderer.drawFrameIndex(mappingFrame, currentX, currentY, false, false);
+        renderer.drawFrameIndex(mappingFrame, currentX, currentY, false, false, HczEndBossWaterColumn.WATER_PALETTE);
     }
 }

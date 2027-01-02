@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -468,7 +469,8 @@ public final class Lbz1RobotnikEventController extends AbstractObjectInstance
     }
 
     private void updateWaitForCollapseTrigger(AbstractPlayableSprite player) {
-        if ((services().camera().getX() & 0xFFFF) < TRIGGER_CAMERA_X) {
+        // loc_8CC5A (sonic3k.asm:192337-192350) waits for $3B40 before checking the landing.
+        if ((LevelFrameRuntimeAccess.eventTriggerX(services().camera()) & 0xFFFF) < TRIGGER_CAMERA_X) {
             return;
         }
         if ((player.getCentreY() & 0xFFFF) < TRIGGER_PLAYER_Y) {

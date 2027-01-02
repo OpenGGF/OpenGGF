@@ -8,7 +8,7 @@ It is written in Java. You bring your own copies of the games, and OpenGGF does 
 
 > [!NOTE]
 > This branch holds version 0.9, still in development. The latest release is
-> [OpenGGF 0.8.20261231](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20261231)
+> [OpenGGF 0.8.20270102](https://github.com/OpenGGF/OpenGGF/releases/tag/v0.8.20270102)
 > ([release notes](docs/changelog/v0.8-release-summary.md)).
 > [Game status](docs/guide/playing/game-status.md) lists what works and what doesn't yet.
 
@@ -315,7 +315,8 @@ goal is finishing and testing the three original games. See the
 | Release | Status | Main themes |
 |---|---|---|
 | 0.9 | In development | The new level editor includes a pixel editor and works in 20 languages. Give sprites actions without code and share a level as one file. Switch between [Original, 3D and Modern](docs/guide/playing/configuration.md#how-do-i-switch-special-stage-displays) in Sonic 2’s half-pipe, Blue Spheres and Sonic CD’s UFO stages. A [separate player](docs/modding/isolated-sessions.md) runs mods in their own restricted process. See the [0.9 changelog](CHANGELOG.0.9.prerelease.md). |
-| [0.8.20261231](docs/changelog/v0.8-release-summary.md) | Latest release | Fixes from player reports. Eggman reacts in more Sonic 2 boss fights, the last giant robot in Sonic 3 & Knuckles has its explosions and full laser, and Super characters change back before cutscenes. Sonic 1 skips Special Stages you've beaten, and Android has title codes by touch. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.8.20270102](docs/changelog/v0.8-release-summary.md) | Latest release | Fixes from player reports. Tails no longer costs you your rings in Sonic 1 and Sonic CD. Water reaches both edges of a wide screen, borrowed characters take on each level's underwater colours, and Sonic 1 plays its ending music again. Flying Battery and Sonic CD each lose a crash, rewinding a boss fight no longer leaves you stuck in Casino Night, and Android has debug mode by touch. See the [0.8 changelog](CHANGELOG.0.8.md). |
+| [0.8.20261231](docs/changelog/v0.8-release-summary.md) | Released | Fixes from player reports. Eggman reacts in more Sonic 2 boss fights, the last giant robot in Sonic 3 & Knuckles has its explosions and full laser, and Super characters change back before cutscenes. Sonic 1 skips Special Stages you've beaten, and Android has title codes by touch. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.8.20261230](docs/changelog/v0.8-release-summary.md) | Released | Sonic 2's special stages look like the original, and all of its credits appear. Fixes from player reports cover crashes and stuck screens in Angel Island and Sonic CD, the end of acts on wide screens, sound after you unplug headphones on Android and much more. Drawing and long recordings take less work. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.8.20261229.1](docs/changelog/v0.8-release-summary.md) | Released | More fixes from player reports. Super and Hyper characters keep their rings on spikes in Sonic 1 and Sonic CD, Boss Rush carries on after Super Sonic wins, and Tails and Knuckles get their own signposts and results in Sonic 1 and Sonic CD. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.8.20261229](docs/changelog/v0.8-release-summary.md) | Released | Fixes from player reports in all four games. Mica can finish Sonic 1 acts on Android, bosses and rooms line up on wide screens, partners come through the Sky Sanctuary teleporter, and more Sonic 3 & Knuckles ROMs work with our mods. See the [0.8 changelog](CHANGELOG.0.8.md). |

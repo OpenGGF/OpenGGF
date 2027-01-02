@@ -1506,6 +1506,12 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
                 dirty3 = false;
             }
         }
+
+        /** Same timer word as act 2's cycle, see {@link Lrz2Cycle#applyObjectPhaseWrites}. */
+        @Override void applyObjectPhaseWrites() {
+            int write = consumeLrzTimerWrite();
+            if (write >= 0) timerAB = write;
+        }
     }
 
     // ========== DEZ (Death Egg) Cycle ==========
@@ -1750,14 +1756,14 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
             // Engine palette resolution runs after objects, so defer these captured
             // writes until after tick rather than advancing a newly written timer.
             // Apply them even on a fade-only pass, without advancing either clock.
-            var runtime = GameServices.hasRuntime()
-                    ? com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentLrz(
-                            GameServices.zoneRuntimeRegistry()).orElse(null) : null;
-            if (runtime != null) {
-                int write = runtime.consumePrimaryPaletteTimerWrite();
-                if (write >= 0) timerAB = write;
-            }
+            int write = consumeLrzTimerWrite();
+            if (write >= 0) timerAB = write;
         }
+    }
+
+    private static int consumeLrzTimerWrite() {
+        return !GameServices.hasRuntime() ? -1 : com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentLrz(
+                GameServices.zoneRuntimeRegistry()).map(lrz -> lrz.consumePrimaryPaletteTimerWrite()).orElse(-1);
     }
 
     // ========== BPZ Cycle ==========

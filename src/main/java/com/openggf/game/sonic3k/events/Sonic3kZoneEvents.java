@@ -407,9 +407,11 @@ public abstract class Sonic3kZoneEvents {
                     GameServices.paletteOwnershipRegistryOrNull(),
                     levelManager.getCurrentLevel(),
                     GameServices.graphics());
-            LOGGER.info("Loaded palette #" + palPointersIndex + ": " + lineCount
-                    + " lines from 0x" + Integer.toHexString(sourceAddr)
-                    + " to line " + startLine);
+            if (LOGGER.isLoggable(java.util.logging.Level.FINE)) {
+                LOGGER.fine("Loaded palette #" + palPointersIndex + ": " + lineCount
+                        + " lines from 0x" + Integer.toHexString(sourceAddr)
+                        + " to line " + startLine);
+            }
         } catch (Exception e) {
             if (RomManager.isConfiguredRomMissing(e)) {
                 LOGGER.fine(() -> "Skipped palette load from PalPointers index "

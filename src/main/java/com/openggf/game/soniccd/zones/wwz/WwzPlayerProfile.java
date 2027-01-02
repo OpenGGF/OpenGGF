@@ -1,13 +1,16 @@
 package com.openggf.game.soniccd.zones.wwz;
 
 import com.openggf.game.CanonicalAnimation;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.player.CdZonePlayerProfile;
+import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.level.LevelManager;
+import com.openggf.level.objects.PlayerTouchDamage;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
@@ -457,12 +460,13 @@ public final class WwzPlayerProfile implements CdZonePlayerProfile {
         if (player.isSuperSonic()) return;
         // .ClearShield / FindObjSlot: with rings and no shield the hit scatters them
         // (object $11); with neither it reaches .CheckKill (Player Object Collision.asm:240-249).
-        boolean hadRings = player.getRingCount() > 0;
         LevelManager levels = player.currentLevelManagerIfAvailable();
-        if (hadRings && !player.hasShield() && levels != null) {
-            levels.spawnLostRings(player, levels.getFrameCounter());
-        }
-        player.applyHurtOrDeathIgnoringIFrames(sourceX, false, hadRings);
+        var objects = levels != null ? levels.getObjectManager() : null;
+        boolean legacy = CdSceneCoordinator.isTimeAttack(player.currentGameModule())
+                || GameplayRunRouting.usesLegacyPartnerTouches(objects != null ? objects.getObjectServices() : null);
+        PlayerTouchDamage.hurtIgnoringIFrames(player, sourceX, legacy, () -> {
+            if (levels != null) levels.spawnLostRings(player, levels.getFrameCounter());
+        });
     }
 
     /** {@code oPlayerCtrl} as an object reads it: bit 0 (object control) with the zone's bits. */

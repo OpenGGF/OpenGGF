@@ -26,6 +26,9 @@ class TestRunwayForegroundStrip {
         var original = level.runway.capture();
         byte[] expected = tiles.getForegroundTilemapData().clone();
         level.runway.start(new LevelRunway.Recipe(0x2900, period, 0, 0x800, 0x400, 0x440));
+        // The start of the act is in view and stays there until it has scrolled away.
+        GameServices.camera().setX((short) 0x3F0);
+        level.runway.beforePlacement();
         tiles.setForegroundStrip(level.runway.foregroundStrip());
         int[] reads = {0};
         tiles.ensureForegroundTilemapData((layer, x, y) -> {

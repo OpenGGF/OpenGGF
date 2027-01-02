@@ -6,26 +6,38 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic1.objects.bosses.FZPlasmaBall;
+import com.openggf.game.sonic1.objects.bosses.S1EggmanVisualComponent;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance.FalseFloorBlock;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.BumperObjectInstance;
 import com.openggf.game.sonic2.objects.FlipperObjectInstance;
+import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.objects.AizEndBossFlameColumnChild;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.boss.AbstractBossChild;
 import com.openggf.level.objects.boss.AbstractBossInstance;
+import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
@@ -55,6 +67,59 @@ class TestBossRushCartridges extends BossRushClassicRoute {
             assertTrue(objects.stream().anyMatch(o -> o instanceof SolidObjectProvider
                     && o.getX() == 0x2AF8 && o.getY() == 0x4B0), "left laser wall");
         }
+    }
+
+    static Stream<Arguments> bossPartPalettes() {
+        return Stream.of(
+                Arguments.of("s1", "SLZ", ObjectArtKeys.BOSS_WEAPONS, Map.of(3, 1)),
+                Arguments.of("s1", "MZ", ObjectArtKeys.BOSS_WEAPONS, Map.of(4, 1)),
+                Arguments.of("s1", "SYZ", ObjectArtKeys.BOSS_WEAPONS, Map.of(5, 1)),
+                Arguments.of("s1", "FZ", ObjectArtKeys.FZ_PLASMA, Map.of(0, 1)),
+                Arguments.of("s3k", "AIZ2", Sonic3kObjectArtKeys.AIZ_END_BOSS, Map.of(0x21, 0)),
+                // Spin-up, column, spray, blade splash, chute and waterline.
+                Arguments.of("s3k", "HCZ2", Sonic3kObjectArtKeys.HCZ_END_BOSS,
+                        Map.of(0x17, 0, 0x15, 0, 0x0D, 0, 0x18, 0, 8, 0, 0x1A, 0)),
+                Arguments.of("s3k", "LBZ2", Sonic3kObjectArtKeys.LBZ_END_BOSS, Map.of(0x0E, 2, 7, 0)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("bossPartPalettes")
+    void bossPartsUseTheirOwnPaletteLines(String game, String fight, String key,
+                                          Map<Integer, Integer> linesByFrame) throws Exception {
+        boot(false, List.of(game));
+        open(BossRushTestDriver.cartridges("sonic", fight));
+        if (game.equals("s1")) {
+            approach(fight);
+        } else {
+            input.handleKeyEvent(right, GLFW_PRESS);
+            tick();
+            advanceUntil(() -> driver.step != null && driver.step.bossArenaActive(), 1100, fight);
+            if (!fight.equals("HCZ2")) input.handleKeyEvent(right, GLFW_RELEASE);
+        }
+        var sheet = GameServices.module().getObjectArtProvider().getSheet(key);
+        var pending = new HashMap<>(linesByFrame);
+        player().setInvulnerableFrames(3000);
+        for (int i = 0; i < 1600 && !pending.isEmpty(); i++) {
+            tick();
+            for (var part : GameServices.level().getObjectManager().getActiveObjects()) {
+                if (!(part instanceof AbstractBossChild || part instanceof S1EggmanVisualComponent
+                        || part instanceof FZPlasmaBall || part instanceof AizEndBossFlameColumnChild)) continue;
+                var draw = SpriteFrameCaptureInternalAccess.capture(() -> part.appendRenderCommands(List.of()));
+                for (var call : draw.calls()) {
+                    if (!(call instanceof SpriteFrameCaptureInternalAccess.FrameCall frame) || frame.sheet() != sheet) continue;
+                    Integer expected = pending.remove(frame.frameIndex());
+                    if (expected == null) continue;
+                    int base = frame.paletteOverride() < 0 ? sheet.getPaletteIndex() : frame.paletteOverride();
+                    var pieces = sheet.getFrame(frame.frameIndex()).pieces();
+                    assertFalse(pieces.isEmpty());
+                    for (var piece : pieces) {
+                        assertEquals(expected.intValue(), (base + piece.paletteIndex()) & 3,
+                                () -> fight + " frame " + frame.frameIndex());
+                    }
+                }
+            }
+        }
+        assertTrue(pending.isEmpty(), () -> fight + " missing frames " + pending.keySet());
     }
 
     @Test
@@ -130,6 +195,86 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         com.openggf.level.PreparedLevelWorkerTestSync.awaitSubmittedWork();
         advanceUntil(() -> GameServices.level() != level, 1200, "run through to Spring Yard");
         approach("SYZ");
+    }
+
+    /** Eggman's machine, its pillars and the wall behind them leave by scrolling, never in view. */
+    @Test
+    void finalZoneStaysInThePictureUntilTheRunnerLeavesItBehind() throws Exception {
+        screenWidth = 400;
+        try (var context = PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            try {
+                boot(true, List.of("s1"));
+                open(new BossRushTestDriver("FZ", "GHZ").withPitStops("OFF"));
+                approach("FZ");
+                resolve("FZ");
+                input.handleKeyEvent(right, GLFW_PRESS);
+                advanceUntil(driver::startsRunway, 900, "Final Zone escape");
+                var level = GameServices.level();
+                var camera = GameServices.camera();
+                drawGameplay();
+                var before = drawGameplay();
+                int left = camera.getX();
+                tick();
+                double kept = sharedPicture(before, drawGameplay(), camera.getX() - left);
+                assertTrue(kept > 0.8, "the room must not change when the floor starts to repeat: " + kept);
+                assertTrue(level.getObjectManager().getActiveObjects().stream()
+                        .noneMatch(AbstractBossInstance.class::isInstance), "what is left is only a picture");
+
+                var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+                var inRoom = registry.capture();
+                for (int i = 0; i < 20; i++) tick();
+                var first = drawGameplay();
+                registry.restore(inRoom);
+                for (int i = 0; i < 20; i++) tick();
+                assertEquals(1, sharedPicture(first, drawGameplay(), 0), "the room comes back with a rewind");
+
+                advanceUntil(() -> com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(level), 200,
+                        "nothing of the room is kept once it has scrolled away");
+                assertFalse(player().getDead());
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
+    /** Two rings stand on the Wing Fortress deck when its exit starts to repeat. */
+    @Test
+    void ringsLeftInTheRoomCannotBeCollected() throws Exception {
+        boot(false, List.of("s2"));
+        open(new BossRushTestDriver("WFZ", "EHZ").withPitStops("OFF"));
+        approach("WFZ");
+        resolve("WFZ");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(driver::startsRunway, 900, "Wing Fortress escape");
+        tick();
+        var level = GameServices.level();
+        var rings = level.getRingManager();
+        var ring = rings.getActiveSpawns().stream()
+                .filter(r -> !rings.isCollected(r) && Math.abs(r.y() - player().getCentreY()) < 8).findFirst().orElseThrow();
+        int held = player().getRingCount();
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        player().setXSpeed((short) 0);
+        player().setGSpeed((short) 0);
+        com.openggf.sprites.NativePositionOps.writeXPosPreserveSubpixel(player(), ring.x());
+        tick();
+        assertTrue(Math.abs(player().getCentreX() - ring.x()) < 8, "the runner must touch the ring");
+        assertTrue(com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level));
+        assertFalse(rings.isCollected(ring), "a ring in the kept room is only scenery");
+        assertEquals(held, player().getRingCount());
+    }
+
+    /** How much of the picture clear of the HUD is the same once the camera's step is taken out. */
+    private static double sharedPicture(com.openggf.graphics.RgbaImage before, com.openggf.graphics.RgbaImage after,
+            int scroll) {
+        int same = 0, all = 0;
+        for (int y = 60; y < 200; y++) {
+            for (int x = 110; x < before.width() - 30; x++, all++) {
+                if (before.argb(x + scroll, y) == after.argb(x, y)) same++;
+            }
+        }
+        return same / (double) all;
     }
 
     @ParameterizedTest
@@ -209,6 +354,19 @@ class TestBossRushCartridges extends BossRushClassicRoute {
                 }
             }
         }
+    }
+
+    /** Star Light has the shortest exit. The widest picture and one repeat of its floor must both fit. */
+    @Test
+    void starLightExitFitsTheWidestPicture() throws Exception {
+        screenWidth = 800;
+        boot(false, List.of("s1"));
+        open(new BossRushTestDriver("SLZ", "FZ").withPitStops("OFF"));
+        approach("SLZ");
+        resolve("SLZ");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        var level = GameServices.level();
+        advanceUntil(() -> com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level), 1_200, "the floor repeats");
     }
 
     @ParameterizedTest

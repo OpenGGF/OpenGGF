@@ -57,6 +57,20 @@ public final class NativeGameStateOps {
         registry.register(state.actCompletionSignalRewindAdapter());
     }
 
+    public static void registerBossFightWonRewind(RewindRegistry registry, GameStateManager state) {
+        registry.register(state.bossFightWonRewindAdapter());
+    }
+
+    /** True from the arena until the boss is beaten; the native boss ID can outlive the fight. */
+    public static boolean isBossFightUndecided(GameStateManager state) {
+        return state.isBossFightUndecided();
+    }
+
+    /** Call after the defeat confirmation when it opens another fight, or the game's ending. */
+    public static void continueBossFight(GameStateManager state) {
+        state.continueBossFight();
+    }
+
     /** Native awards increment the unsigned lives byte. */
     public static void awardByteLife(GameStateManager state) {
         state.restoreLives((state.getLives() + 1) & 0xFF);

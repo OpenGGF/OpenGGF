@@ -179,6 +179,23 @@ public final class TailsCarryController {
         return host == null || host.hasTailsFlight();
     }
 
+    /**
+     * sub_1459E (sonic3k.asm:27422-27453) attaches after the rider animated.
+     * Until loc_144BA writes the first carry frame, the saved mapping still
+     * indexes the donor sheet. Draw the first grip without ticking the script.
+     */
+    static int mappingOnPickup(AbstractPlayableSprite rider, int mapping) {
+        if (!rider.isObjectMappingFrameControl() || rider.getAnimationFrameIndex() != 0
+                || rider.getAnimationTick() != 0) return mapping;
+        for (var partner : rider.currentSpriteManagerOrNull().getSidekicks()) {
+            var carry = partner.getTailsCarryController();
+            if (carry != null && carry.parentagePending && carry.isCarrying(rider)) {
+                return CARRIED_MAPPING_FRAMES[0];
+            }
+        }
+        return mapping;
+    }
+
     private void publishCarriedOrientation(AbstractPlayableSprite main) {
         // S3K loc_14492 / sub_1459E rebuild render_flags from Tails' facing,
         // then XOR bit 1 for reverse gravity. The carried player's ordinary

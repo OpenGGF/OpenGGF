@@ -1,6 +1,6 @@
 # OpenGGF 0.8.prerelease — Development changelog
 
-Unreleased. Changes on `develop` since [0.8.20261231](CHANGELOG.0.8.md). Add entries
+Unreleased. Changes on `develop` since [0.8.20270102](CHANGELOG.0.8.md). Add entries
 under the matching area heading; see the
 [documentation policy](docs/guide/contributing/documentation-policy.md#release-note-destination).
 
@@ -8,109 +8,93 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- In **Boss Rush**, stop before the bar between games and your character
-  now stands still, looks up, ducks or charges a Spin Dash in the previous
-  game’s style. Thanks to Enixoy for reporting this!
-- Sinking in **Oil Ocean** or running out of time now plays the normal death
-  sound. Thanks to SuperSpongy for reporting this!
+- The pipe under Eggman’s ship in **Star Light** now flashes with the ship when
+  you hit it. Thanks to Amar Aliji for spotting the black patch! We also corrected
+  the colours of Spring Yard’s spike, Final Zone’s plasma balls and boss effects
+  in Angel Island, Hydrocity and Launch Base.
+- **Heroes mode:** your shield now always stays with the character you control, even if you
+  switch before it leaves the monitor. It used to get stuck on a teammate. Other items still
+  rising when you switch go to you as well. Thanks to SYM for reporting this!
+- In Edge widescreen, the ground and lava rise in both **Hill Top** acts.
+  The floor appears in time in **Spring Yard 3** and **Scrap Brain 2**.
+  You can get past the tower in **Launch Base 1** and take the spring to
+  Final Zone in **Scrap Brain 3**. Knuckles and Eggman turn up in
+  **Hydrocity 2**, **Carnival Night 2** and **Flying Battery 2**, and the
+  last star post in Flying Battery restores the scenery when you restart.
+- **Solid ground before the bar in Boss Rush:** stopping just left of the bar
+  and jumping no longer drops you through the floor before Angel Island 1 or 2.
+  Other entrances with solid ground underneath now catch fast falls too. Thanks
+  to Enixoy for the report.
+- **Boss rooms stay put in Boss Rush:** after a win, the room's walls, floor and
+  machinery stay where they were until you've run past them, and explosions play
+  out. Before, parts of the room vanished in one go, such as Eggman's machine and
+  the pillars in Final Zone and the floor blocks in Spring Yard. Lava Reef's lava
+  cools to dark rock when you win, as it does in the original game. Thanks to
+  Enixoy for the report.
+- **Star Light in Boss Rush** no longer ends the run with an error after you beat
+  its boss in 32:9 widescreen.
+- In **Sonic 3 & Knuckles**, Sonic borrowed from **Sonic 1**, **Sonic 2** or
+  **Sonic CD** now hangs from Tails’ hands instead of walking in mid-air.
+  Thanks to SuperSpongy for spotting this!
+- In **Heroes mode**, you can change character again as soon as a **Sonic 2** boss
+  or Spring Yard’s boss in **Sonic 1** is beaten. Thanks to SYM for reporting this!
+- In native widescreen, the game uses less temporary memory at the start of a
+  level when it prepares objects at the sides of the screen. Thanks to Ralsei
+  peluche for testing on the Galaxy Tab A7 Lite!
+- Sonic and Tails no longer stop too early at the top of a fast loop in
+  Chemical Plant. They can still lose their speed further round, just as in
+  the original. The same fix applies to Sonic 1. Time Attack, races, Boss Rush,
+  mod scenes and OpenGGF recordings keep the earlier behaviour for now.
+  Thanks to SYM for reporting this (#1991).
+- Fixed Sonic CD’s shield flashing the wrong pictures and the invincibility
+  stars flickering out. Both now stay in front of the scenery on the near
+  path in Metallic Madness. Thanks to SYM for reporting both glitches!
+- Sonic 1’s invincibility stars now leave the original gaps in the trail
+  behind Sonic. Four-picture star replacements from 0.7 still work.
+- Ordinary shields now turn with the player. In Sonic 1 and Sonic CD, the
+  invincibility stars turn too.
+- In Sonic 1, Sonic CD and Sonic 3 & Knuckles, picking up invincibility
+  no longer freezes a teammate’s stars.
+- When the leader dies, Sonic and other partners who can't fly now slow down
+  or land, and stand still on paused platforms and bridges. They leave rings
+  and enemies alone until play resumes. Thanks to SYM for reporting this (#1976).
+- **Sonic CD** plays the level music again when the Speed Shoes wear off.
+  Thanks to SYM for reporting this!
+- **Sonic CD's rolling sound** stops when you stop rolling, even with moves
+  from another game. Thanks to SYM for reporting this!
 
-- Fixed a rewind crash in **Oil Ocean** when there was no room for the
-  second sliding spike.
-- **Flying Battery 2** no longer crashes when you lose a life after the last
-  star post, just before the boss. The title card now appears as usual and
-  you pick up from that post.
-
-- Borrowed characters now take the level’s underwater colours when they
-  don’t bring their own. The colours stay consistent when Knuckles leads
-  or Sonic turns Super. In **Chemical Plant**, even Sonic from **Sonic 1**
-  or **Sonic CD** takes on the pink tint. Thanks to Jayden for reporting both bugs!
-  Knuckles also gets the same underwater colours as a partner on ordinary
-  and custom teams. His borrowed lives icon in **Sonic 2** no longer
-  uses Sonic’s blues in Aquatic Ruin.
-
-- **Sonic 1** now warns you when you’re out of rings: RINGS flashes red, just
-  like on the original cartridge. TIME flashes too once you pass nine minutes
-  without any rings. Thanks to Avery for spotting this!
-- In the first release of **Sonic 1** (REV00), a strip of sky no longer
-  appears below the water when the camera is high in **Green Hill**.
-  Thanks to Avery for reporting this!
-- Widescreen no longer makes it easier to die in the S-shaped tunnel in
-  **Green Hill Act 1**. You can still outrun the bottom of the level at
-  very high speeds, just as on the cartridge. Thanks to Avery for reporting it!
-  The same fix keeps Sonic in **Angel Island Act 1** and Knuckles in
-  **Act 2** alive on the way down to solid ground.
-
-- **Sonic 1** plays its ending music again. If you finish with fewer than six
-  Chaos Emeralds, Sonic now waits for his leap instead of holding out empty
-  hands. Thanks to Jayden for reporting both bugs!
-
-- Borrow Sonic from **Sonic 3 & Knuckles** in **Sonic 2** or **Sonic CD**
-  and he now wobbles at a ledge instead of tumbling on the spot when he’s
-  facing away from the drop. Thanks to SuperSpongy for spotting this!
-
-- Borrow Sonic from **Sonic 1** or **Sonic CD** in **Sonic 2** and he now
-  hangs by his hands on Mystic Cave’s vines and Wing Fortress’s bars.
-  He stays upright when he takes a hit, too. Thanks to Ralsei peluche
-  for spotting this!
-
-- Rewinding just after destroying a Buzzer in **Sonic 2** keeps its flame
-  until the explosion clears. Star Pointer’s spikes in **Sonic 3 & Knuckles**
-  can also finish flying or breaking apart after you rewind.
-
-- Rewind past your first Insta-Shield attack in **Sonic 3 & Knuckles**
-  and its animation now waits until you use it again.
-
-- In **Heroes** mode, rewinding past a Super transformation now restores
-  your partners’ usual colours too.
-
-- In **Casino Night Act 2**, you can now reach the capsule after rewinding
-  during the boss fight or just after the last hit. Thanks to SuperSpongy
-  for reporting the blocked exit!
-
-- When you borrow Sonic from **Sonic 3 & Knuckles**, his shield now stays
-  visible after you rewind. Thanks to SuperSpongy for spotting this!
-
-- Rewind in **Sonic CD** and the background colours now cycle in time
-  with the action again, including in Palmtree Panic. Animated tiles in
-  Tidal Tempest and Metallic Madness also return to the right frame.
+- **Sonic CD:** opening a Special Stage with the debug key and letting it run out of time
+  now takes you back to the level. It used to stop the game.
+- In widescreen, Sonic CD monitors now show the right item at the edge of the
+  screen instead of briefly showing a 1-up. Thanks to SYM for reporting this!
+- **Heroes mode:** the lives counter in Sonic 1 and Sonic CD now shows the character you
+  control, as it already did in Sonic 2 and Sonic 3 & Knuckles. Mod and Character Workshop
+  characters with their own icon show it too. A borrowed character you start as now has
+  their own game's icon from the beginning. Thanks to SYM for reporting this!
 
 ## Mods
 
-- Mods that add zones no longer break the original levels. The fire starts
-  in Angel Island, Sonic stays on the oil in Oil Ocean, and Wing Fortress
-  and Death Egg no longer crash at the Tornado or after Mecha Sonic.
-  Knuckles can finish Sky Sanctuary with a mod that adds object art.
-  Mods that add objects also keep the water effects in Hydrocity and
-  the energy trap in the Glowing Spheres bonus stage.
-
-- The **Marketplace** can now offer player-made Java mods alongside ours.
-  We build each one from source and check the approved file before packaging it.
-  Look for **PLAYER MOD** on the cover and the author names in Discover.
-- The first is **Sonic Air Dash & Boost** by PappyGD. It gives Sonic a boost
-  and a mid-air dash in all four games, and needs 0.8.20261231 or later.
-- Mods that draw over a level now keep Android’s faster terrain drawing.
-  The renderer can reuse the last batch of overlay rectangles when it
-  stays the same. Drawing another batch replaces it in one upload.
-
-- With some mods enabled, Sonic 1’s level timer started four frames late and
-  Green Hill’s waterfalls and flowers were out of step. They now match the
-  unmodded game.
-- With some mods enabled in Sonic 3 & Knuckles, Super Sonic now changes
-  colour at the right time and the stars behind him appear again when
-  he runs at speed.
+- You can now use **Stageplay Demo** and **Sonic Air Dash & Boost** together
+  in Sonic 2. Once the opening scene finishes, you can dash and boost as usual.
+  If two mods need sole control, the games menu names both and leaves your
+  choices alone. Thanks to Amar Aliji for reporting this (#2007)!
+- **Infinite Sonic** does less work on every picture and pauses for less time when it
+  lays out the next stretch of ground. We're still looking into the lag some of you
+  see on Windows (#1533). Thanks to Amar Aliji, MILES, Flowery and Wafi for the reports!
 
 ## Setup
 
 ## Android
 
-- You can now use the original games’ debug mode by touch. The
-  [controls guide](docs/guide/playing/controls.md#using-touch-controls-on-android)
-  has the steps for each game. **B** switches between playing and placing
-  objects, **A** changes the object and **C** places it. Thanks to Ralsei
-  peluche for reporting this!
+- **Sonic CD** now draws the scrolling scenery in Special Stages in fewer
+  passes on tablets. Thanks to Ralsei peluche for testing on the Galaxy Tab A7 Lite!
 
 ## Multiplayer
 
 ## Playback
 
 ## Routes and Stageplay
+
+- Live **Stageplay** scenes run more smoothly, and the pause before Stageplay
+  Demo’s opening scene is shorter. Thanks to Amar Aliji for reporting the
+  slowdown!

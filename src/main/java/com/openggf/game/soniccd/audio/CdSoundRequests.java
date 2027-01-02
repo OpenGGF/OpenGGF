@@ -66,6 +66,11 @@ public final class CdSoundRequests {
      * before fading PCM (Level/_Objects/Monitor and Time Post/Main.asm:554-561,582-589).
      */
     public static void powerUpMusic(ObjectServices services, int command) {
+        // A fresh monitor replaces the stage even if a previous shoes timer is still running.
+        var level = services.levelManager();
+        if (level != null && level.getCurrentLevel() instanceof com.openggf.game.soniccd.level.CdLevel cd) {
+            cd.flags().stageRestoredDuringShoes = false;
+        }
         var timeTravel = CdTimeTravel.of(services.gameModule());
         if (timeTravel != null && timeTravel.timeZone() == CdTimeZone.PAST && !timeTravel.warping()) {
             services.playMusic(FADE_PCM);

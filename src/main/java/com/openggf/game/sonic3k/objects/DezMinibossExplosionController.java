@@ -74,10 +74,13 @@ final class DezMinibossExplosionController extends DezMinibossSprite implements 
     @Override public void appendRenderCommands(List<GLCommand> commands) { }
 
     /** Obj_NormalExpControl installs routine 2 and high art priority before first entry. */
-    static final class NormalExplosion extends DezMinibossSprite implements SpawnRewindRecreatable {
+    static final class NormalExplosion extends DezMinibossSprite implements SpawnRewindRecreatable,
+            com.openggf.game.internal.HostedEncounterEntry.Burst {
         private boolean initialized;
         private int timer;
         NormalExplosion(ObjectSpawn spawn) { super(spawn,"DEZTransportExplosion"); }
+        @Override public boolean burning() { return initialized; }
+        @Override public void rebaseWorldX(int delta) { writeX(getX()+delta); }
         @Override public void update(int vIntRunCount,PlayableEntity player) {
             if(!initialized) {
                 initialized=true; timer=3; frame=0; priority=1; halfWidth=halfHeight=0xC;

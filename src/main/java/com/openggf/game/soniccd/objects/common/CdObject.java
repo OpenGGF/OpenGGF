@@ -1,12 +1,17 @@
 package com.openggf.game.soniccd.objects.common;
 
+import com.openggf.game.session.GameplayRunRouting;
+import com.openggf.level.objects.PlayerControlOwners;
+import com.openggf.level.objects.PlayerTouchDamage;
 import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.audio.GameSound;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.configuration.SonicConfiguration;
-import com.openggf.game.DamageCause;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.internal.ObjectTerrainProbeLayout.SpriteState;
+import com.openggf.game.solid.ContactKind;
+import com.openggf.game.solid.PlayerSolidContactResult;
+import com.openggf.game.solid.SolidCheckpointBatch;
 import com.openggf.game.solid.SolidExecutionFrames;
 import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.audio.CdSoundRequests;
@@ -17,10 +22,13 @@ import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.EnemyDefeatBounce;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ReevaluatingSolidObject.Entry;
 import com.openggf.level.render.PatternSpriteRenderer;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+
+import java.util.function.Consumer;
 
 /**
  * Shared Sonic CD object semantics on the shared object owner.
@@ -81,6 +89,26 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
 
     protected final TerrainCheckResult checkCeiling(int probeX, int probeY, int radius) {
         return ObjectTerrainUtils.checkObjectCeiling(services().levelManager(), probeX, probeY, radius, this);
+    }
+
+    /** Bumpers award one prize per object turn, but each player who touched one gets the launch. */
+    protected final void launchTouchingPlayers(PlayerControlOwners touches, PlayableEntity lead,
+                                               Consumer<AbstractPlayableSprite> launch) {
+        if (legacyPartnerTouches()) {
+            if (lead instanceof AbstractPlayableSprite sprite) launch.accept(sprite);
+        } else {
+            touches.players().forEach(launch);
+        }
+        touches.clear();
+    }
+
+    /** A single-slot script that moves the lead must be started by the lead. */
+    protected final boolean canStartLeadScript(PlayableEntity player) {
+        return !player.isCpuControlled() || legacyPartnerTouches();
+    }
+
+    protected final boolean legacyPartnerTouches() {
+        return timeAttackMode() || GameplayRunRouting.usesLegacyPartnerTouches(services());
     }
 
     protected final boolean timeAttackMode() {
@@ -281,6 +309,19 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
                 || CameraPresentationAccess.hasMargin(services().camera());
     }
 
+    /**
+     * Before the first AnimateObject, the untouched frame byte would draw a 1-up in the margin.
+     * Each monitor script shows its own item number after the opening $10 flicker (.OneUp through
+     * .S, Monitor and Time Post/Data/Animations.asm:13-43). Preview that item without ticking the script.
+     */
+    protected final void drawMonitor(CdAnimator animator, int frame) {
+        if (frame == 0 && animator != null && !animator.hasStarted()
+                && CameraPresentationAccess.hasMargin(services().camera())) {
+            frame = animator.anim;
+        }
+        drawFrame(CdObjectArtProvider.MONITOR, frame, false, false);
+    }
+
     /** Draws frame {@code frame} at the object's position with its tile word's palette line. */
     protected void drawFrame(String key, int frame, boolean hFlip, boolean vFlip) {
         if (!admitsWorldSprite()) return;
@@ -336,38 +377,106 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
         return level instanceof com.openggf.game.soniccd.level.CdLevel cd ? cd.subtype2(getSpawn()) : 0;
     }
 
-    private com.openggf.level.objects.ReevaluatingSolidObject.Entry solidEntry =
-            com.openggf.level.objects.ReevaluatingSolidObject.Entry.SOLID;
+    private Entry solidEntry = Entry.SOLID;
+
+    /** SolidObject's d0 for shared triggers: any top or bottom contact, never a side push. */
+    protected boolean solidObject(Entry entry) {
+        return anyVertical(solidContacts(entry));
+    }
+
+    /** A ride scripted around the lead (one control slot or one follow target) requires their own contact. */
+    protected final boolean solidObjectFor(Entry entry, PlayableEntity lead) {
+        var batch = solidContacts(entry);
+        return useLeadResponse(batch, lead) ? anyVertical(batch) : vertical(batch.perPlayer().get(lead));
+    }
+
+    /** Apply a launch or position adjustment to every rider in this one solid call. */
+    protected final boolean onSolidContact(Entry entry, PlayableEntity lead, Consumer<AbstractPlayableSprite> action) {
+        return onSolidContact(solidContacts(entry), lead, action);
+    }
+
+    protected final boolean onSolidContact(SolidCheckpointBatch batch, PlayableEntity lead,
+                                           Consumer<AbstractPlayableSprite> action) {
+        return forEachSolidPlayer(batch, lead, (sprite, contact) -> {
+            if (contact) action.accept(sprite);
+        });
+    }
+
+    @FunctionalInterface
+    protected interface SolidResponse {
+        void apply(AbstractPlayableSprite player, boolean verticalContact);
+    }
 
     /**
-     * Calls {@code SolidObject}, {@code TopSolidObject} or {@code BtmSolidObject} for the player
-     * from the object's own routine (Object Solid.asm:159-479); the object must implement
-     * {@link com.openggf.level.objects.ReevaluatingSolidObject}. Returns d0: true for a top or
-     * bottom contact, false for none or a side contact.
+     * CD has one player slot. For teams, keep the resolver's lead-first order and each player's
+     * own d0. Include side contacts and misses since springs also read the player's push latch.
+     * Native Time Attack can inherit a configured team. Keep its historical aggregate result
+     * and lead-only response for existing attempts. Hosted runs already select a solo team.
      */
-    protected boolean solidObject(com.openggf.level.objects.ReevaluatingSolidObject.Entry entry) {
+    protected final boolean forEachSolidPlayer(SolidCheckpointBatch batch, PlayableEntity lead, SolidResponse response) {
+        if (useLeadResponse(batch, lead)) {
+            boolean contact = anyVertical(batch);
+            if (lead instanceof AbstractPlayableSprite sprite) response.apply(sprite, contact);
+            return contact;
+        }
+        boolean any = false;
+        for (var hit : batch.perPlayer().entrySet()) {
+            boolean contact = vertical(hit.getValue());
+            any |= contact;
+            if (hit.getKey() instanceof AbstractPlayableSprite sprite) response.apply(sprite, contact);
+        }
+        return any;
+    }
+
+    /** The switch releases after the contact is gone. The solid registry rewinds the previous kind. */
+    protected final void onSolidRelease(SolidCheckpointBatch batch, PlayableEntity lead,
+                                        Consumer<AbstractPlayableSprite> action) {
+        if (useLeadResponse(batch, lead)) {
+            if (lead instanceof AbstractPlayableSprite sprite) action.accept(sprite);
+            return;
+        }
+        var registry = services().solidExecutionRegistry();
+        for (var player : batch.perPlayer().keySet()) {
+            if (player instanceof AbstractPlayableSprite sprite) {
+                var kind = registry.previousStanding(this, sprite).kind();
+                if (kind == ContactKind.TOP || kind == ContactKind.BOTTOM) action.accept(sprite);
+            }
+        }
+    }
+
+    private boolean useLeadResponse(SolidCheckpointBatch batch, PlayableEntity lead) {
+        var players = batch.perPlayer();
+        return players.isEmpty() || (players.size() == 1 && players.containsKey(lead)) || timeAttackMode();
+    }
+
+    protected static boolean anyVertical(SolidCheckpointBatch batch) {
+        for (var result : batch.perPlayer().values()) {
+            if (vertical(result)) return true;
+        }
+        return false;
+    }
+
+    private static boolean vertical(PlayerSolidContactResult result) {
+        return result != null && (result.kind() == ContactKind.TOP || result.kind() == ContactKind.BOTTOM);
+    }
+
+    /** SolidObject, TopSolidObject or BtmSolidObject (Object Solid.asm:159-479). */
+    protected final SolidCheckpointBatch solidContacts(Entry entry) {
         solidEntry = entry;
         try {
             var context = services().solidExecution();
             // TwinWalkerObject_0_Routine2/Routine6 switch a0 to the right platform for their helper calls
             // (objects/r8/twin_walker.asm:60-65, 98-104). Its own slot only checks that the controller is alive.
-            var batch = context.isInert() || context.object() == this
+            return context.isInert() || context.object() == this
                     ? context.resolveSolidNowAll()
                     : SolidExecutionFrames.resolveNativeReceiver(services().solidExecutionRegistry(), this);
-            for (var result : batch.perPlayer().values()) {
-                if (result != null && (result.kind() == com.openggf.game.solid.ContactKind.TOP
-                        || result.kind() == com.openggf.game.solid.ContactKind.BOTTOM)) {
-                    return true;
-                }
-            }
-            return false;
         } finally {
-            solidEntry = com.openggf.level.objects.ReevaluatingSolidObject.Entry.SOLID;
+            solidEntry = Entry.SOLID;
         }
     }
 
     /** The entry of the solid call in progress (see {@link #solidObject}). */
-    public com.openggf.level.objects.ReevaluatingSolidObject.Entry solidEntry() { return solidEntry; }
+    public Entry solidEntry() { return solidEntry; }
 
     /** {@code oWidth}. */
     public int solidWidth() { return width; }
@@ -450,11 +559,14 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
      */
     protected final void hurtFromSpecialEnemyTouch(AbstractPlayableSprite player, int frameCounter) {
         if (player.getInvulnerable()) return;
-        boolean hadRings = player.getRingCount() > 0;
-        if (hadRings && !player.hasShield() && !player.suppressesLostRingSpawnOnHurt()) {
-            services().spawnLostRings(player, frameCounter);
-        }
-        player.applyHurtOrDeath(x, DamageCause.NORMAL, hadRings);
+        PlayerTouchDamage.hurt(player, x, legacyPartnerTouches(), () -> {
+            if (!player.suppressesLostRingSpawnOnHurt()) services().spawnLostRings(player, frameCounter);
+        });
+    }
+
+    protected final boolean hurtFromObject(AbstractPlayableSprite player, int frameCounter) {
+        return PlayerTouchDamage.hurt(player, x, legacyPartnerTouches(),
+                () -> services().spawnLostRings(player, frameCounter));
     }
 
     /**

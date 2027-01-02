@@ -5,6 +5,7 @@ import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.GameServices;
 import com.openggf.game.GroundMode;
+import com.openggf.game.internal.GroundWallCheckAngleGate;
 import com.openggf.game.internal.PlayerStageRoutines;
 import com.openggf.game.internal.LeftwardAirCeilingPolicy;
 import com.openggf.game.rewind.RewindSnapshottable;
@@ -277,15 +278,7 @@ public class CollisionSystem implements RewindSnapshottable<CollisionSystemSnaps
 
         int angle = sprite.getAngle() & 0xFF;
         short gSpeed = sprite.getGSpeed();
-        // ROM Sonic_Move/loc_11350 only applies the (angle + $40) sign skip
-        // when the angle is not on an exact cardinal quadrant. Exact ceiling
-        // angle $80 must still run CalcRoomInFront (sonic3k.asm:22743-22751).
-        // A host whose gate is the sign alone never checks on a ceiling.
-        boolean cardinalChecks = com.openggf.game.internal.GroundWallCheckAngleGate.forHost(
-                levelManager.getGameModule())
-                == com.openggf.game.internal.GroundWallCheckAngleGate.SIGN_EXCEPT_CARDINAL;
-        boolean ceilingSkip = ((angle + 0x40) & 0x80) != 0 && (!cardinalChecks || (angle & 0x3F) != 0);
-        if (ceilingSkip || gSpeed == 0) {
+        if (gSpeed == 0 || GroundWallCheckAngleGate.forHost(levelManager.getGameModule()).skips(angle)) {
             return;
         }
 

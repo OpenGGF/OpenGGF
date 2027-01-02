@@ -11,7 +11,6 @@ import com.openggf.level.objects.TouchResponseListener;
 import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseProvider;
 import com.openggf.level.objects.TouchResponseResult;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
@@ -48,7 +47,7 @@ public final class ObjBreakableWall extends CdObject implements ReevaluatingSoli
 
     private int routine = INIT;
     private int collisionFlags;
-    private boolean touched;
+    private PlayableEntity breaker;
     private int mapFrame;
     private int xSub;
     private int ySub;
@@ -120,22 +119,21 @@ public final class ObjBreakableWall extends CdObject implements ReevaluatingSoli
 
     /** ObjBreakableWall_Main (scddisasm/src/Level/Palmtree Panic/Objects/Breakable Wall/Main.asm:36-52). */
     private void main() {
-        if (!touched) {                                         // tst.b oColStatus(a0); beq.s .Solid
+        if (breaker == null) {                                         // tst.b oColStatus(a0); beq.s .Solid
             solidObject(Entry.SOLID);
             return;
         }
-        touched = false;
+        PlayableEntity player = legacyPartnerTouches() ? services().camera().getFocusedSprite() : breaker;
+        breaker = null;
         collisionFlags = 0;                                     // clr.w oColType(a0): type and status
         routine = FALL;                                         // addq.b #2,oRoutine(a0)
-        breakUp();
+        breakUp(player);
         fall();                                                 // the loop's last iteration, or a failed FindObjSlot, lands here
     }
 
     /** ObjBreakableWall_Main .BreakUp (scddisasm/src/Level/Palmtree Panic/Objects/Breakable Wall/Main.asm:56-103). */
-    private void breakUp() {
+    private void breakUp(PlayableEntity player) {
         services().playSfx(PpzSounds.FM_B0);
-        AbstractPlayableSprite player = services().camera().getFocusedSprite() instanceof AbstractPlayableSprite sprite
-                ? sprite : null;
         if (player != null) player.setXSpeed((short) (player.getXSpeed() >> 1));   // asr oXVel(a6)
         CdObjectArtAccess access = access();
         if (access == null) return;
@@ -200,7 +198,7 @@ public final class ObjBreakableWall extends CdObject implements ReevaluatingSoli
     public void onTouchResponse(PlayableEntity player, TouchResponseResult result, int frameCounter) {
         // .CheckIfRoll: cmpi.b #2,oAnim(a0); addq.b #1,oColStatus(a1) (Player Object Collision.asm:389-394).
         if (collisionFlags != 0 && player.getAnimationId() == com.openggf.game.soniccd.player.CdAnimationIds.resolve(player, com.openggf.game.CanonicalAnimation.ROLL)) {
-            touched = true;
+            if (breaker == null) breaker = player;
         }
     }
 

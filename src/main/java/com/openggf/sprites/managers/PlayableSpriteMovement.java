@@ -457,9 +457,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	/** {@code clr.b oPlayerCharge}, for stage routines that stop a charge outside the movement modes. */
 	@EngineOnly
 	public void cancelTimedCharge() {
-		if (chargeTimer != 0 && borrowedTimedCharge()) {
-			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager);
-		}
+		com.openggf.sprites.playable.PlayerAbilityAudio.stopCharge(sprite);
 		chargeTimer = 0;
 	}
 
@@ -1665,6 +1663,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// loc_11C5E: addq.w #5,y_pos, and subi.w #5*2 under Reverse_gravity_flag
 		// (sonic3k.asm:23732-23737; Tails loc_1527C :28788).
 		applyRollRadiusShift(preReleaseCentreY, true);
+		com.openggf.sprites.playable.PlayerAbilityAudio.forgetCharge(sprite);
 		sprite.setSpindash(false);
 		// The explicit release write is distinct from a transferred spindash flag.
 		NativeDustDisplayInternalAccess.chargeReleased(sprite);
@@ -1823,7 +1822,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			short ySpeedCap = PlayerFluidContextAccess.movementUnderwater(sprite) ? (short) 0x200 : (short) 0x400;
 			if (sprite.getYSpeed() < -ySpeedCap && !inputJump) {
 				// ObjSonic_JumpHeight also clears oPlayerCharge here (Main.asm:1887).
-				chargeTimer = 0;
+				cancelTimedCharge();
 				sprite.setYSpeed((short) -ySpeedCap);
 			}
 			// Track jump release for shield ability detection
@@ -2047,7 +2046,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		// after Bubble Shield sets x_vel to zero (AIZ trace F9661).
 		sprite.setRollingJump(false);
 
-		ShieldType shield = sprite.getShieldType();
+		ShieldType shield = com.openggf.sprites.playable.CrossingMoves.shieldMove(sprite);
 		// ROM (sonic3k.asm:23439-23443): Super Sonic suppresses all abilities.
 		// With all Super Emeralds this path becomes Sonic_HyperDash instead.
 		if (sprite.isSuperSonic()) {
@@ -3806,8 +3805,10 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	}
 
 	private void stopStandingChargeSound() {
-		if (chargeTimer != 0 || !borrowedTimedCharge()) {
+		if (!borrowedTimedCharge() && !com.openggf.game.CrossGameFeatureProvider.isActive()) {
 			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager);
+		} else if (chargeTimer != 0) {
+			com.openggf.sprites.playable.PlayerAbilityAudio.stopCharge(sprite);
 		}
 	}
 
@@ -4168,8 +4169,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			}
 			if (chargeTimer != TIMED_SPINDASH_FULL) {
 				// .ChargeNotFull: stop charging, zero every velocity, .StopRolling.
+				stopStandingChargeSound(); // FM_CHARGESTOP (Main.asm:1413)
 				chargeTimer = 0;
-				com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // FM_CHARGESTOP (Main.asm:1413)
 				sprite.setGSpeed((short) 0);
 				sprite.setXSpeed((short) 0);
 				sprite.setYSpeed((short) 0);
@@ -4241,26 +4242,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 					sprite.markObjectPreservedRollBoostFollowup();
 				}
 			} else {
-				if (timedChargeMovesEnabled()) com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // CD .CheckStopRoll (Sonic/Main.asm:1463-1467)
-				// ROM roll-stop writes y_radius/x_radius and y_pos only; x_pos is
-				// unchanged (sonic3k.asm:23013-23021). On wall modes the engine
-				// represents the radius change by widening the top-left sprite box,
-				// so preserve the native centre X across that representation change.
-				short preRollStopCentreX = sprite.getCentreX();
-				short preRollStopCentreY = sprite.getCentreY();
-				// The ROM adds y_radius - default_y_radius to y_pos (sonic3k.asm loc_11578).
-				// A roll status set without the roll radii (e.g. the HPZ/SSZ teleporter's
-				// bset #Status_Roll) therefore unrolls with no Y change.
-				boolean rollRadiiApplied = sprite.getYRadius() != sprite.getStandYRadius();
-				sprite.setRolling(false);
-				sprite.setCentreXPreserveSubpixel(preRollStopCentreX);
-				if (rollRadiiApplied) {
-					// loc_11578 puts y_radius - default_y_radius in d0 and negates it
-					// under Reverse_gravity_flag before add.w d0,y_pos.
-					applyRollRadiusShift(preRollStopCentreY, false);
-				} else {
-					sprite.setCentreYPreserveSubpixel(preRollStopCentreY);
-				}
+				// ObjSonic_MoveRoll .CheckStopRoll (Sonic/Main.asm:1463-1468).
+				com.openggf.sprites.playable.PlayerAbilityAudio.nativeRollStop(sprite, audioManager);
+				restoreStandingBoxAfterRoll();
 				applyRollStopAnimationChange();
 			}
 		}
@@ -4269,6 +4253,46 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		convertRollVelocity(gSpeed);
 		if (skipControlledRollInput) {
 			sprite.markObjectPreservedRollWallProbe();
+		}
+	}
+
+	/** A paused solid cannot carry or release its rider. Stop without running Move or RollSpeed. */
+	void standOnPausedSupport() {
+		sprite.setGSpeed((short) 0);
+		sprite.setXSpeed((short) 0);
+		sprite.setYSpeed((short) 0);
+		sprite.setMovementInputActive(false);
+		sprite.setSkidding(false);
+		sprite.setCrouching(false);
+		sprite.setLookingUp(false);
+		sprite.setPushing(false);
+		sprite.setBalanceState(0);
+		if (sprite.getRolling()) {
+			restoreStandingBoxAfterRoll();
+		}
+		// Replace the last Move speed snapshot as well as the animation byte.
+		applyRollStopAnimationChange();
+	}
+
+	private void restoreStandingBoxAfterRoll() {
+		// ROM roll-stop writes y_radius/x_radius and y_pos only; x_pos is
+		// unchanged (sonic3k.asm:23013-23021). On wall modes the engine
+		// represents the radius change by widening the top-left sprite box,
+		// so preserve the native centre X across that representation change.
+		short preRollStopCentreX = sprite.getCentreX();
+		short preRollStopCentreY = sprite.getCentreY();
+		// The ROM adds y_radius - default_y_radius to y_pos (sonic3k.asm loc_11578).
+		// A roll status set without the roll radii (e.g. the HPZ/SSZ teleporter's
+		// bset #Status_Roll) therefore unrolls with no Y change.
+		boolean rollRadiiApplied = sprite.getYRadius() != sprite.getStandYRadius();
+		sprite.setRolling(false);
+		sprite.setCentreXPreserveSubpixel(preRollStopCentreX);
+		if (rollRadiiApplied) {
+			// loc_11578 puts y_radius - default_y_radius in d0 and negates it
+			// under Reverse_gravity_flag before add.w d0,y_pos.
+			applyRollRadiusShift(preRollStopCentreY, false);
+		} else {
+			sprite.setCentreYPreserveSubpixel(preRollStopCentreY);
 		}
 	}
 
@@ -5177,7 +5201,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				|| (sprite.getPinballMode() && preservePinballRoll) || preserveObjectLandingRoll);
 		boolean clearsRolling = sprite.getRolling() && !skipLandingRollClear;
 		if (clearsRolling) {
-			if (timedChargeMovesEnabled()) com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // CD Player_ResetOnFloor .LandSound (Sonic/Main.asm:2322-2325)
+			// Player_ResetOnFloor .LandSound (Sonic/Main.asm:2322-2325).
+			com.openggf.sprites.playable.PlayerAbilityAudio.nativeRollStop(sprite, audioManager);
 			PlayerStageRoutines routines = stageRoutinesOrNull();
 			if (routines != null && routines.clearRollingOnTerrainLanding(sprite)) {
 				// The stage routine restored standing radii and position.
@@ -5414,7 +5439,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		if (capabilityRules != null && capabilityRules.elementalShieldsEnabled() && savedDoubleJumpFlag != 0
 				&& !CutsceneControl.active(sprite)
 				&& sprite.getSecondaryAbility() == SecondaryAbility.INSTA_SHIELD) {
-			if (sprite.hasShield() && sprite.getShieldType() == ShieldType.BUBBLE) {
+			if (sprite.hasShield()
+					&& com.openggf.sprites.playable.CrossingMoves.shieldMove(sprite) == ShieldType.BUBBLE) {
 				applyBubbleShieldBounce(sprite);
 			}
 			// Flag already cleared by resetOnFloor→setAir(false), no extra clear needed

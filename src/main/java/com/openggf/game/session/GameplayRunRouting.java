@@ -46,6 +46,14 @@ public final class GameplayRunRouting {
         return (world != null && world.originalRecordingReplay) || usesPublishedRacingBehaviour(services);
     }
 
+    /** Keep both ends of a recorded run and published attempts on the same touch rules. */
+    public static boolean usesLegacyPartnerTouches(ObjectServices services) {
+        if (services == null) return false;
+        var world = services.worldSession();
+        return (world != null && (world.userRecording || world.originalRecordingReplay))
+                || usesPublishedRacingBehaviour(services);
+    }
+
     /** Both ends of an OpenGGF movie must use the level limits of existing recordings. */
     public static void beginUserRecording(WorldSession world) {
         world.userRecording = true;
@@ -54,11 +62,29 @@ public final class GameplayRunRouting {
     /** Keep the published camera timing for hosted attempts (including Boss Rush
      * and ghosts), their verifier, the challenge worker and stored movies. */
     public static boolean usesLegacyLevelLimits() {
+        return usesPublishedRunRules();
+    }
+
+    /** Hosted runs, their verifiers and movies must keep the simulation they were recorded with. */
+    public static boolean usesPublishedRunRules() {
+        return usesPublishedRunRules(true);
+    }
+
+    /**
+     * Original-game movies use the shipped wall check. OpenGGF capture and playback
+     * both set userRecording and keep their published collision behaviour.
+     */
+    public static boolean usesLegacyGroundWallCheck() {
+        return usesPublishedRunRules(false);
+    }
+
+    private static boolean usesPublishedRunRules(boolean includeOriginalMovies) {
         var mode = SessionManager.getCurrentGameplayMode();
         if (mode == null) return false;
         var world = mode.getWorldSession();
         return mode.getRunZone() >= 0 || mode.getRunPolicy().returnsToHostOnActCompletion()
-                || world.exclusiveLiveInput || world.originalRecordingReplay || world.userRecording;
+                || world.exclusiveLiveInput || world.userRecording
+                || (includeOriginalMovies && world.originalRecordingReplay);
     }
 
     /** Capture the host before a cartridge change. The worker must not read the live world. */

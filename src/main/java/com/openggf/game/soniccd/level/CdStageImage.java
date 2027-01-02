@@ -7,6 +7,8 @@ import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -21,6 +23,7 @@ public final class CdStageImage {
     private final RomByteReader reader;
     private final CdReleaseVariant variant;
     private final CdStageCatalogue.Entry entry;
+    private final DecodedArt art;
 
     /** A stand-alone byte reader for decoding probes, without any catalogue lookups. */
     public CdStageImage(byte[] bytes) {
@@ -33,9 +36,19 @@ public final class CdStageImage {
     }
 
     CdStageImage(byte[] bytes, CdReleaseVariant variant, CdStageCatalogue.Entry entry) {
-        reader = RomByteReader.fromBytes(Objects.requireNonNull(bytes, "bytes"));
+        this(RomByteReader.fromBytes(Objects.requireNonNull(bytes, "bytes")), new DecodedArt(), variant, entry);
+    }
+
+    private CdStageImage(RomByteReader reader, DecodedArt art, CdReleaseVariant variant, CdStageCatalogue.Entry entry) {
+        this.reader = reader;
+        this.art = art;
         this.variant = variant;
         this.entry = entry;
+    }
+
+    /** Reloads share one immutable file and its regional tables, but have a new stage identity. */
+    public CdStageImage freshView() {
+        return new CdStageImage(reader, art, variant, entry);
     }
 
     public CdReleaseVariant variant() { return Objects.requireNonNull(variant, "Unbound stage image"); }
@@ -68,10 +81,28 @@ public final class CdStageImage {
         return slice(offsetOf(u32(table + id * 8)), com.openggf.level.Palette.PALETTE_SIZE_IN_ROM);
     }
 
-    /** Each stream has its own position so Nemesis can read ahead without copying the stage tail. */
+    /** Each caller owns its bytes, including repeated section and object cues. */
     public byte[] nemesis(int offset) throws IOException {
-        try (var channel = RomChannel.at(reader, check(offset, 0))) {
-            return NemesisReader.decompress(channel);
+        return art.read(reader, check(offset, 0));
+    }
+
+    // One immutable file can supply several independent section tile sets.
+    // Bound both the bytes and the number of offsets, including empty streams.
+    private static final class DecodedArt {
+        private final Map<Integer, byte[]> byOffset = new HashMap<>();
+        private int remaining = 256 * 1024;
+
+        synchronized byte[] read(RomByteReader reader, int offset) throws IOException {
+            byte[] cached = byOffset.get(offset);
+            if (cached != null) return cached.clone();
+            try (var channel = RomChannel.at(reader, offset)) {
+                byte[] decoded = NemesisReader.decompress(channel);
+                if (decoded.length <= remaining && byOffset.size() < 256) {
+                    byOffset.put(offset, decoded.clone());
+                    remaining -= decoded.length;
+                }
+                return decoded;
+            }
         }
     }
 

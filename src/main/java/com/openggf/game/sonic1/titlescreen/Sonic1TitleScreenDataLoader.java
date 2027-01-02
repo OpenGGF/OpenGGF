@@ -92,6 +92,10 @@ public class Sonic1TitleScreenDataLoader {
     private int bgLayoutWidth;           // Layout width in blocks
     private int bgLayoutHeight;          // Layout height in blocks
 
+    // Where LevelSizeLoad leaves the hidden player and the camera for GM_Title
+    private int titleScrollStartX;
+    private int titleCameraY;
+
     // Pre-built Plane B nametable
     private int[] planeBMap;
     private int planeBWidth;             // Nametable width in tiles
@@ -628,9 +632,9 @@ public class Sonic1TitleScreenDataLoader {
 
     /**
      * Loads GHZ background level layout (uncompressed with 2-byte header).
-     * Header: byte 0 = width-1, byte 1 = height-1.
+     * Header: byte 0 = width-1, byte 1 = height-1. Also loads the camera that frames it.
      */
-    private void loadGhzBgLayout(Rom rom) {
+    private void loadGhzBgLayout(Rom rom) throws IOException {
         try {
             byte[] header = rom.readBytes(resolve(rom, Sonic1Constants.LEVEL_GHZ_BG_ADDR), 2);
             bgLayoutWidth = (header[0] & 0xFF) + 1;
@@ -649,6 +653,7 @@ public class Sonic1TitleScreenDataLoader {
             bgLayoutWidth = 0;
             bgLayoutHeight = 0;
         }
+        loadTitleCamera(rom);
     }
 
     /**
@@ -752,6 +757,18 @@ public class Sonic1TitleScreenDataLoader {
                 " (" + (planeBWidth * planeBHeight) + " entries)");
     }
 
+    /**
+     * GM_Title (sonic.asm:1894) selects GHZ1 and calls LevelSizeLoad, so the title background is
+     * placed from that act's StartLocArray and LevelSizeArray entries. LevSz_InitCameraPositions
+     * centres the camera 96 px above the start and stops it at the bottom boundary.
+     */
+    private void loadTitleCamera(Rom rom) throws IOException {
+        int start = resolve(rom, Sonic1Constants.START_LOC_ARRAY_ADDR);
+        int bottomBoundary = rom.read16BitAddr(resolve(rom, Sonic1Constants.LEVEL_SIZE_ARRAY_ADDR) + 8);
+        titleScrollStartX = rom.read16BitAddr(start);
+        titleCameraY = Math.min(Math.max(0, rom.read16BitAddr(start + 2) - 96), bottomBoundary);
+    }
+
     // ---- Accessors ----
 
     public int[] getPlaneAMap() {
@@ -789,6 +806,15 @@ public class Sonic1TitleScreenDataLoader {
 
     public int getPlaneBHeight() {
         return planeBHeight;
+    }
+
+    /** The hidden player's X, which Tit_MainLoop moves to scroll the background. */
+    int getTitleScrollStartX() {
+        return titleScrollStartX;
+    }
+
+    int getTitleCameraY() {
+        return titleCameraY;
     }
 
     public Pattern[] getSonicPatterns() {
