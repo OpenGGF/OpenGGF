@@ -1265,7 +1265,10 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 
 	int getPresentationInset(int cameraX) {
 		int extra = presentationWidth - width;
-		if (extra <= 0) return 0;
+		if (extra <= 0) {
+			var exit = boundaryDestination.exit;
+			return exit == null ? 0 : Math.max(0, cameraX + width - exit.end());
+		}
 		int fitted = fittedPictureLeft(x, extra);
 		int left = fittedPictureLeft(cameraX, extra) + boundaryDestination.easedLeft(fitted, x) - fitted;
 		return cameraX - Math.clamp(left, cameraX - extra, cameraX);
@@ -1273,6 +1276,11 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 
 	private int fittedPictureLeft(int cameraX, int extra) {
 		int left = cameraX - extra / 2;
+		var exit = boundaryDestination.exit;
+		if (exit != null) {
+			int pan = Math.clamp(cameraX - exit.signLimit(), 0, extra / 2);
+			return Math.min(left + pan, exit.end() - presentationWidth);
+		}
 		boolean announced = boundaryDestination.fitsAnnouncedRoom();
 		int roomMaxX = announced ? CameraBoundaryPresentation.maxX(this) : maxX;
 		int lowest = announced ? CameraBoundaryPresentation.minX(this) : NativeViewportFraming.pictureMinX(this);

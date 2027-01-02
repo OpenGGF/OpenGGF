@@ -1,6 +1,11 @@
 package com.openggf.level;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.camera.CameraBoundaryPresentation;
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameServices;
@@ -25,13 +30,13 @@ class TestLevelBoundsMaskGeometry {
 
     @ParameterizedTest
     @CsvSource({
-            "0, 1, 8032, 930, 800, 617",  // Green Hill 2 ends at x=8448
-            "3, 0, 6736, 232, 800, 617",  // Labyrinth 1 floor starts in the next row
-            "5, 1, 7904, 1444, 800, 624", // Scrap Brain 2 continues into the corridor
-            "5, 1, 7904, 1444, 528, 488"
+            "0, 1, 8032, 930, 800",  // Green Hill 2 ends at x=8448
+            "3, 0, 6736, 232, 800",  // Labyrinth 1 floor starts in the next row
+            "5, 1, 7904, 1444, 800", // Scrap Brain 2 continues into the corridor
+            "5, 1, 7904, 1444, 528"
     })
     @RequiresRom(SonicGame.SONIC_1)
-    void signpostCoverFollowsTheExit(int zone, int act, int signX, int signY, int width, int right) throws Exception {
+    void signpostCoverFollowsTheExit(int zone, int act, int signX, int signY, int width) throws Exception {
         var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off", null,
                 signX - (zone == 5 ? 128 : 48), signY - 8,
                 null, false, false, null, null, false, null, false, false, zone == 5 ? "NATIVE" : "EDGE", "NORMAL");
@@ -53,12 +58,15 @@ class TestLevelBoundsMaskGeometry {
             assertEquals(camera.getMaxX(), camera.getMinX());
             var mask = LevelScrollPresentation.captureArenaMask(GameServices.level());
             assertEquals(0, mask.left());
-            assertEquals(right, mask.right());
+            assertEquals(width, mask.right());
             if (zone == 3) {
                 // The water crosses the tally. Clearing only the margin must leave
                 // the entire uncovered picture in the same sprite order.
-                var covered = session.render();
                 var transition = GameServices.level().spritePresentationRenderer().boundsMask;
+                int right = 617;
+                transition.reset();
+                transition.advance(new com.openggf.graphics.ArenaMaskState(0, right, 0), camera.getX(), width);
+                var covered = session.render();
                 transition.reset();
                 transition.advance(new com.openggf.graphics.ArenaMaskState(0, 800, 0), camera.getX(), 800);
                 var clear = session.render();
@@ -77,21 +85,47 @@ class TestLevelBoundsMaskGeometry {
                 assertTrue((session.render().argb(ovalX, 76) & 0xff) < 64, "oval still visible during scroll");
 
                 // Got_SBZ2_Boundary reaches $2100 after the boss lock and sign unload.
-                boolean reachedRightEdge = false;
+                int left = CameraPresentationAccess.leftWithShake(camera);
                 for (int i = 0; i < 400 && camera.getMaxX() < 0x2100; i++) {
                     session.step(run);
                     var corridor = LevelScrollPresentation.captureArenaMask(GameServices.level());
                     assertEquals(0, corridor.left());
-                    if (!reachedRightEdge && corridor.right() == width) {
-                        // At 528 the cover reaches the edge before the room fits.
-                        // The displayed right column must finish its 23-frame fade.
-                        var displayed = GameServices.level().spritePresentationRenderer().boundsMask.sample();
-                        assertEquals(22f / 23, displayed.opacityAt(width - 1), 0.000001);
-                        reachedRightEdge = true;
-                    }
+                    assertEquals(width, corridor.right());
+                    int next = CameraPresentationAccess.leftWithShake(camera);
+                    assertTrue(next >= left && next <= left + 4, "the opening corridor must not jump");
+                    left = next;
                 }
-                assertEquals(width == 528, reachedRightEdge);
                 assertEquals(0x2100, camera.getMaxX());
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"400,NATIVE", "528,NATIVE", "800,NATIVE", "800,EDGE"})
+    void palmtreePanicHoldsAtTheLastColumnAcrossRewind(int width, String mode) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off", null, 10290, 456,
+                null, false, false, null, null, false, null, false, false, mode, "NORMAL");
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var session = new GameplayCaptureSession(settings)) {
+            session.boot(disc, new SonicCdGameModule(), 0, 0, settings);
+            var run = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "R");
+            var camera = GameServices.camera();
+            for (int i = 0; i < 175; i++) session.step(run);
+            var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var approach = registry.capture();
+            int[] positions = new int[140];
+            for (int pass = 0; pass < 2; pass++) {
+                if (pass == 1) registry.restore(approach);
+                for (int i = 0; i < positions.length; i++) {
+                    session.step(run);
+                    int left = CameraPresentationAccess.leftWithShake(camera);
+                    if (pass == 0) positions[i] = left;
+                    else assertEquals(positions[i], left);
+                    assertTrue(left + width <= 10752);
+                    if (i > 0) assertTrue(Math.abs(left - positions[i - 1]) <= 6);
+                }
+                assertTrue(GameServices.gameState().isActCompletionSignalActive());
+                assertFalse(LevelScrollPresentation.captureArenaMask(GameServices.level()).visible(width));
             }
         }
     }

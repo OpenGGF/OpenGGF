@@ -1369,7 +1369,7 @@ public final class LevelRenderer {
         // At a bound the last completed picture can have a different margin
         // from the live camera that GraphicsManager.flush will subtract.
         var picture = motionAdopted ? motionOffer.scroll() : scrollForDraw();
-        int inset = picture != null && !cinematicDraw && CameraPresentationAccess.hasMargin(lm.camera)
+        int inset = picture != null && !cinematicDraw && CameraPresentationAccess.projectsPicture(lm.camera)
                 ? CameraPresentationAccess.inset(lm.camera, picture.registers().cameraX()) : flushInset;
         int originX = cameraX + inset - flushInset;
         if (motionSpriteProjection == null) {
@@ -1617,7 +1617,7 @@ public final class LevelRenderer {
      * follow through {@code GraphicsManager}'s presentation flush origin.
      */
     private void insetNativePresentation() {
-        if (!CameraPresentationAccess.hasMargin(lm.camera) || nativeCompetitionScroll != null || cinematicDraw) return;
+        if (!CameraPresentationAccess.projectsPicture(lm.camera) || nativeCompetitionScroll != null || cinematicDraw) return;
         var base = currentScrollPresentation != null ? currentScrollPresentation
                 : LevelScrollPresentation.capture(lm, currentAdvancedRenderFrameState);
         currentScrollPresentation = nativePresentation(base);

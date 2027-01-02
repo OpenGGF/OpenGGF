@@ -61,6 +61,9 @@ public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider,
         return continuesPastSign(currentZone, currentAct);
     }
 
+    @Override
+    public int corridorMaxX() { return Sonic1Constants.BOSS_SBZ2_X + 0xB0; }
+
     /** Got_SBZ2_Boundary opens the corridor in the same act after the cards leave. */
     public static boolean continuesPastSign(int zone, int act) {
         return zone == Sonic1Constants.ZONE_SBZ && act == 1;
@@ -74,7 +77,7 @@ public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider,
         if (continuesPastSign(zone, act) && !checkpoint
                 && GameServices.level().runPolicy().returnsToHostOnActCompletion()
                 && player.getCentreX() > camera.getMaxX() + 0x140) {
-            camera.setMaxX((short) (Sonic1Constants.BOSS_SBZ2_X + 0xB0));
+            camera.setMaxX((short) corridorMaxX());
             camera.updatePosition(true);
         }
     }

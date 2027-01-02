@@ -19,6 +19,7 @@ public final class LevelSpritePresentation {
     /** The act continues beyond the sign even after the sign object unloads. */
     public interface SignpostContinuation {
         boolean continuesPastSign();
+        int corridorMaxX();
     }
 
     /** A running finish closes the camera behind the player, without enclosing an arena. */

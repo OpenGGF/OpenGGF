@@ -8,7 +8,8 @@ import com.openggf.camera.NativeViewportFraming;
 final class LevelBoundsMaskGeometry {
     private LevelBoundsMaskGeometry() { }
 
-    record Bounds(int minX, int maxX, int roomMinX) {
+    record Bounds(int minX, int maxX, int roomMinX, boolean walkOff) {
+        Bounds(int minX, int maxX, int roomMinX) { this(minX, maxX, roomMinX, false); }
         Bounds(int minX, int maxX) { this(minX, maxX, minX); }
 
         // Opening the approach alone leaves the right fade running. Once the
@@ -49,7 +50,13 @@ final class LevelBoundsMaskGeometry {
                 && CameraPresentationAccess.width(level.camera) > ArenaMaskState.NATIVE_WIDTH) {
             if (level.camera.getMaxX() == level.level.getMaxX()
                     || level.boundaryGameState().isActCompletionSignalActive()) {
-                return new Bounds(level.level.getMinX(), currentMaxX, level.camera.getMinX());
+                if (com.openggf.game.session.GameplayRunRouting.usesPublishedRunRules())
+                    return new Bounds(level.level.getMinX(), currentMaxX, level.camera.getMinX());
+                // Let the native window hide the runners until the corridor starts to open.
+                // Uncover their extra walk-off space as the original right limit advances.
+                int opened = level.camera.getMaxX() - level.level.getMaxX();
+                int limit = Math.min(scene.corridorMaxX(), level.camera.getMaxX() + Math.min(64, opened));
+                return new Bounds(level.level.getMinX(), limit, level.camera.getMinX(), true);
             }
             return new Bounds(level.camera.getMinX(), currentMaxX);
         }
@@ -92,6 +99,6 @@ final class LevelBoundsMaskGeometry {
                 end = (column + 1) * size;
             }
         }
-        return new Bounds(level.getMinX(), end - ArenaMaskState.NATIVE_WIDTH);
+        return new Bounds(level.getMinX(), end - ArenaMaskState.NATIVE_WIDTH, level.getMinX(), true);
     }
 }

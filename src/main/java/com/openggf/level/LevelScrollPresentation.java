@@ -161,6 +161,9 @@ final class LevelScrollPresentation {
 
     static void advanceArenaMask(LevelManager level, LevelBoundsMaskTransition transition) {
         var bounds = arenaLimits(level);
+        boolean walkOff = bounds.walkOff() && !com.openggf.game.session.GameplayRunRouting.usesPublishedRunRules();
+        com.openggf.camera.CameraBoundaryPresentation.walkOff(level.camera,
+                walkOff ? bounds.maxX() + ArenaMaskState.NATIVE_WIDTH : 0, walkOff ? level.level.getMaxX() : 0);
         var mask = captureArenaMask(level, bounds);
         int width = CameraPresentationAccess.width(level.camera);
         int viewX = CameraPresentationAccess.leftWithShake(level.camera);

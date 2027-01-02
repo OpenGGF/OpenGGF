@@ -3,7 +3,7 @@ package com.openggf.camera;
 /**
  * Engine renderer view of the drawn picture, without adding members to the Camera mod
  * API. In NATIVE widescreen draw mode the picture is wider than the camera's 320-pixel
- * simulation window; otherwise every value equals the camera's own.
+ * simulation window. Both wide modes can hold the picture at a running finish.
  */
 public final class CameraPresentationAccess {
     private CameraPresentationAccess() { }
@@ -13,6 +13,11 @@ public final class CameraPresentationAccess {
 
     /** True when the picture is wider than the simulation window (NATIVE draw mode). */
     public static boolean hasMargin(Camera camera) { return camera.hasPresentationMargin(); }
+
+    /** Edge can hold the raster at the end of a walk-off, without changing object admission. */
+    public static boolean projectsPicture(Camera camera) {
+        return hasMargin(camera) || camera.boundaryDestination != null && camera.boundaryDestination.exit != null;
+    }
 
     /** Display width of the drawn picture; the camera's own width without a margin. */
     public static short width(Camera camera) {
@@ -46,7 +51,7 @@ public final class CameraPresentationAccess {
 
     /** Left edge of the drawn picture, including shake; the camera's own without a margin. */
     public static short leftWithShake(Camera camera) {
-        return camera.hasPresentationMargin() ? camera.getPresentationXWithShake() : camera.getXWithShake();
+        return projectsPicture(camera) ? camera.getPresentationXWithShake() : camera.getXWithShake();
     }
 
     /**

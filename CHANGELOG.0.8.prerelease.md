@@ -96,9 +96,14 @@ under the matching area heading; see the
 - **Sonic CD's rolling sound** stops when you stop rolling, even with moves
   from another game. Thanks to SYM for reporting this!
 
-- In widescreen, passing a signpost keeps the scenery in view and the results
-  readable, even where the ground ends at the edge of the map. Thanks to SYM
-  for reporting this (#1975).
+- In widescreen in Sonic 1, Sonic 2 and Sonic CD, the camera stops before the
+  scenery runs out as you pass a signpost. The results stay in view. Thanks to
+  SYM for reporting this (#1975).
+- In **Scrap Brain Zone Act 2**, holding Right against the energy barrier
+  no longer leaves Sonic walking on air when the last block falls.
+- In widescreen, a second energy barrier closes behind Sonic on the Scrap
+  Brain bridge so he can't run back onto solid ground. Late partners can
+  still get through to join him.
 - **Sonic CD:** opening a Special Stage with the debug key and letting it run out of time
   now takes you back to the level. It used to stop the game.
 - In widescreen, Sonic CD monitors now show the right item at the edge of the
