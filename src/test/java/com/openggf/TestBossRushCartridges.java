@@ -11,16 +11,25 @@ import com.openggf.game.sonic1.objects.bosses.S1EggmanVisualComponent;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance.FalseFloorBlock;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.sonic2.objects.BumperObjectInstance;
 import com.openggf.game.sonic2.objects.FlipperObjectInstance;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.objects.AizEndBossFlameColumnChild;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.boss.AbstractBossChild;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
+import com.openggf.mods.run.RunArea;
+import com.openggf.mods.run.RunHost;
+import com.openggf.mods.run.RunLevelStart;
+import com.openggf.mods.run.RunSpec;
+import com.openggf.mods.scene.ModScene;
+import com.openggf.mods.scene.SceneCanvas;
+import com.openggf.mods.scene.SceneContext;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
@@ -67,6 +76,148 @@ class TestBossRushCartridges extends BossRushClassicRoute {
             assertTrue(objects.stream().anyMatch(o -> o instanceof SolidObjectProvider
                     && o.getX() == 0x2AF8 && o.getY() == 0x4B0), "left laser wall");
         }
+    }
+
+    /** Issue #1980: the act behind an entrance was open, with the clock waiting at zero. */
+    @ParameterizedTest
+    @CsvSource({"s1,sonic,GHZ,320,EDGE", "s1,sonic,SBZ,400,EDGE", "s2,sonic,EHZ,400,EDGE", "s3k,sonic,MHZ1,400,NATIVE", "s3k,knuckles,AIZ1K,800,EDGE"})
+    void entranceStopsTheRunnerLikeALevelsLeftLimit(String game, String runner, String id, int width,
+                                                     String drawMode) throws Exception {
+        screenWidth = width;
+        boot(false, List.of(game));
+        GameServices.configuration().setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, drawMode);
+        open(BossRushTestDriver.cartridges(runner, id).withPitStops("OFF"));
+        for (int load = 1; load <= 2; load++) {
+            walkBackToTheEntrance();
+            player().setInvulnerableFrames(300);
+            input.handleKeyEvent(right, GLFW_PRESS);
+            advanceUntil(driver::inFight, 400, id + " still starts after walking back");
+            input.handleKeyEvent(right, GLFW_RELEASE);
+            if (load == 1) retryAfterDeath();
+        }
+    }
+
+    /** The joined ground stays walkable, and a retry after it has the entrance shut again. */
+    @Test
+    void entranceStaysShutAfterAnArrivalAndARetry() throws Exception {
+        boot(false, List.of("s2", "s1"));
+        open(BossRushTestDriver.cartridges("sonic", "EHZ", "GHZ").withPitStops("OFF"));
+        approach("EHZ");
+        resolve("EHZ");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(() -> LevelFrameRuntimeAccess.approachLeft(GameServices.level()).isPresent(), 2500, "Green Hill joins on");
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        int joined = LevelFrameRuntimeAccess.approachLeft(GameServices.level()).getAsInt();
+        walkBackToTheEntrance();
+        assertEquals(joined, GameServices.camera().getX(), "the whole joined ground is still there");
+        retryAfterDeath();
+        walkBackToTheEntrance();
+        assertTrue(GameServices.camera().getX() > joined);
+    }
+
+    /** These two arenas write no left wall of their own, so the entrance must not become one. */
+    @ParameterizedTest
+    @CsvSource({"s1,LZ", "s3k,SOZ2"})
+    void aFightWithoutALeftWallOpensTheEntrance(String game, String id) throws Exception {
+        boot(false, List.of(game));
+        open(BossRushTestDriver.cartridges("sonic", id).withPitStops("OFF"));
+        int entrance = GameServices.camera().getMinX();
+        player().setInvulnerableFrames(600);
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(driver::inFight, 400, id + " starts");
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        input.handleKeyEvent(left, GLFW_PRESS);
+        advanceUntil(() -> player().getCentreX() < entrance, 300, id + " is open to the left");
+        input.handleKeyEvent(left, GLFW_RELEASE);
+    }
+
+    /** The only way back up from these drops lies outside the entrance. */
+    @ParameterizedTest
+    @CsvSource({"sonic,AIZ1", "knuckles,MGZ2K", "sonic,SSZM", "tails,SSZM"})
+    void aFallBelowTheEntranceStartsTheApproachAgain(String runner, String id) throws Exception {
+        boot(false, List.of("s3k"));
+        open(BossRushTestDriver.cartridges(runner, id).withPitStops("OFF"));
+        int x = player().getCentreX(), y = player().getCentreY(), lives = loop.hostedRuns.hudLives();
+        player().setInvulnerableFrames(600);
+        int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        input.handleKeyEvent(left, GLFW_PRESS);
+        advanceUntil(() -> player().getCentreY() > y + 0x80, 260, "drop below the entrance");
+        input.handleKeyEvent(left, GLFW_RELEASE);
+        advanceUntil(() -> driver.loads == 2, 300, "back at the entrance");
+        assertEquals(List.of(x, y, lives, 0), List.of((int) player().getCentreX(), (int) player().getCentreY(),
+                loop.hostedRuns.hudLives(), loop.hostedRuns.hudTimeFrames()), "nothing lost");
+    }
+
+    /** The entrance wall must not pin the border beyond the room's right edge in a wide picture. */
+    @Test
+    void walkingBackScrollsTheActsRightEdgeOutOfAWidePicture() throws Exception {
+        screenWidth = 800;
+        boot(false, List.of("s3k"));
+        open(BossRushTestDriver.cartridges("sonic", "SSZM").withPitStops("OFF"));
+        int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        var camera = GameServices.camera();
+        input.handleKeyEvent(left, GLFW_PRESS);
+        advanceUntil(() -> player().getCentreX() <= camera.getMinX() + 16, 120, "back at the entrance");
+        input.handleKeyEvent(left, GLFW_RELEASE);
+        assertEquals(0x1660 + 320, camera.getMaxX() + 320, "the room still ends here");
+        assertEquals(camera.getMaxX() + 320, camera.getX() + 800);
+
+        // The bridge drops into a band where the act opens its right edge.
+        int picture = camera.getX();
+        input.handleKeyEvent(left, GLFW_PRESS);
+        for (int i = 0; i < 200 && camera.getMaxX() == 0x1660; i++) tick();
+        assertTrue(camera.getMaxX() > 0x1660, "the act opens below the bridge");
+        for (int i = 0; i < 300 && driver.loads == 1; i++) {
+            assertEquals(picture, camera.getX(), "the picture must not jump during the fall");
+            tick();
+        }
+        assertEquals(2, driver.loads);
+    }
+
+    /** RunArea promises every other mod that the level owns its bounds without a fence. */
+    @Test
+    void anotherModsUnfencedAreaStaysOpen() throws Exception {
+        sceneOwner = "other-mod";
+        boot(false, List.of("s1"));
+        var loads = new int[1];
+        launch(new ModScene() {
+            @Override public void enter(SceneContext context) { }
+            @Override public void draw(SceneContext context, SceneCanvas canvas) { }
+            @Override public void update(SceneContext context) {
+                if (loop.hostedRuns.isActive()) return;
+                context.gameplay().launch(new RunSpec("s1", 0, 2, "sonic", GameplayRunPolicy.isolatedAct(),
+                        new RunArea(0x29F0, 0x3AC, 0x2950, 0x2950, 0, 0, false)), new RunHost() {
+                            @Override public void onLevelReady(RunLevelStart start) { loads[0]++; }
+                        });
+            }
+        }, () -> loads[0] == 1);
+        int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        input.handleKeyEvent(left, GLFW_PRESS);
+        advanceUntil(() -> player().getCentreX() < 0x2800, 180, "the act behind the spawn is open");
+        input.handleKeyEvent(left, GLFW_RELEASE);
+    }
+
+    private void walkBackToTheEntrance() throws Exception {
+        int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        int clock = loop.hostedRuns.hudTimeFrames(), rings = player().getRingCount();
+        player().setInvulnerableFrames(300);
+        input.handleKeyEvent(left, GLFW_PRESS);
+        for (int i = 0; i < 200; i++) tick();
+        input.handleKeyEvent(left, GLFW_RELEASE);
+        assertFalse(driver.inFight());
+        assertEquals(clock, loop.hostedRuns.hudTimeFrames(), "the clock waits for the fight");
+        assertEquals(rings, player().getRingCount(), "no rings from behind the entrance");
+        int wall = GameServices.camera().getMinX() + 16;
+        assertTrue(wall > 16 && player().getCentreX() >= wall && player().getCentreX() <= wall + 8,
+                () -> "%x is not at the entrance %x".formatted((int) player().getCentreX(), wall));
+    }
+
+    private void retryAfterDeath() throws Exception {
+        int loads = driver.loads;
+        player().setInvulnerableFrames(0);
+        assertTrue(player().applyCrushDeath());
+        advanceUntil(() -> driver.loads == loads + 1 && !player().getDead(), 900, "death retry");
     }
 
     static Stream<Arguments> bossPartPalettes() {
@@ -491,6 +642,22 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         } finally {
             GameServices.audio().setRequestObserver(AudioRequestObserver.NONE);
         }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"800,s1,sonic,SYZ", "800,s3k,sonic,AIZ2", "800,s3k,sonic,FBZ2", "800,s3k,sonic,HCZ2",
+            "528,s3k,knuckles,HCZ2K"})
+    void runningStraightAtTheFirstBossStartsTheFightInAWidePicture(int width, String game, String runner, String fight)
+            throws Exception {
+        screenWidth = width;
+        boot(false, List.of(game));
+        open(BossRushTestDriver.cartridges(runner, fight).withPitStops("OFF"));
+        input.handleKeyEvent(right, GLFW_PRESS);
+        for (int i = 0; i < 200 && !driver.inFight(); i++) {
+            tick();
+            assertFalse(player().getDead(), fight + " dropped the runner");
+        }
+        assertTrue(driver.inFight(), fight + " never started");
     }
 
     @ParameterizedTest

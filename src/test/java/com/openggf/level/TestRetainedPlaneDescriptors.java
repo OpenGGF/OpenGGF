@@ -430,7 +430,7 @@ class TestRetainedPlaneDescriptors {
     private static BackgroundBuildParameters capture(ZoneFeatureProvider provider) {
         var level = mock(LevelManager.class);
         level.zoneFeatureProvider = provider;
-        level.camera = mock(com.openggf.camera.Camera.class);
+        level.camera = CameraDoubles.camera();
         return BackgroundBuildParameters.capture(level);
     }
 

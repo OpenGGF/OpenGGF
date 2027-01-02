@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SimulationViewport;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
@@ -58,13 +59,13 @@ public final class FbzCloudInstance extends AbstractObjectInstance implements Sp
 
     @Override public void appendRenderCommands(List<GLCommand> commands) {
         // loc_52E90 (sonic3k.asm:109423-109431) creates these sprites while
-        // the laser still owns the room. Only the wide margins can see past
+        // the laser still owns the room. Only a wide picture can see past
         // its wall. The patterns at ArtTile_FBZCloud still belong to the ship
         // until loc_6FE6E (sonic3k.asm:148222-148241) queues the replacement.
         // Keep the objects and their scroll running behind the arena lock.
         var state = services().gameState();
         if (state != null && state.getCurrentBossId() == Sonic3kObjectIds.FBZ2_SUBBOSS
-                && CameraPresentationAccess.hasMargin(services().camera())) return;
+                && CameraPresentationAccess.width(services().camera()) > SimulationViewport.NATIVE_WIDTH) return;
 
         var projected = com.openggf.level.LevelSpritePresentation.spritePositionForDraw(
                 services().levelManager(), new com.openggf.level.scroll.ScrollSpriteKey("s3k/fbz-cloud", addressSlot));
