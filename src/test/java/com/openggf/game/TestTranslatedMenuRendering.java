@@ -56,7 +56,10 @@ class TestTranslatedMenuRendering {
                 setField(hub, "renderer", mock(TexturedQuadRenderer.class));
                 setField(hub, "font", font);
                 List<String> failures = new ArrayList<>();
-                var portraits = new TeamPortraits(config, com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(config));
+                var catalogue = com.openggf.data.RomImageCatalogue.forCurrentWorkingDirectory(config);
+                var portraits = new TeamPortraits(config, catalogue);
+                var s2 = GameId.S2.romGame().identity();
+                var preview = catalogue.isAvailable(s2) ? new WorkshopPreview(catalogue.open(s2)) : null;
                 if (System.getenv("OPENGGF_I18N_UI_SPECIMENS") != null) {
                     for (var game : List.of(GameId.S1, GameId.S2, GameId.S3K, GameId.SCD)) {
                         portraits.request(game, CharacterKey.SONIC).get(30, java.util.concurrent.TimeUnit.SECONDS);
@@ -64,6 +67,44 @@ class TestTranslatedMenuRendering {
                 }
                 for (var language : UiMessages.languages()) {
                     UiMessages.selectLanguage(language.tag());
+                    var controls = new com.openggf.control.InputHandler(
+                            com.openggf.InputBindingFactory.supplier(config), List::of);
+                    var pointer = new MasterTitlePointer(-1, -1, false, false, false, 0);
+                    var picker = MenuCharacterWorkshop.choose(List.of("s1", "s2", "s3k", "scd"), game -> { });
+                    picker.update(controls, pointer, 320);
+                    clear(); draws.clear(); picker.render(font, 320);
+                    recordBounds(draws, language.tag() + " Workshop games", failures);
+                    export(language.tag() + "-workshop-games");
+                    if (preview != null) {
+                        var workshop = new MenuCharacterWorkshop(preview, new com.openggf.game.workshop.CharacterLibrary(
+                                com.openggf.platform.StorageLocations.rootedAt(directory)));
+                        workshop.update(controls, pointer, 320);
+                        clear(); draws.clear(); workshop.render(font, 320);
+                        recordBounds(draws, language.tag() + " character design", failures);
+                        export(language.tag() + "-workshop");
+                    }
+                    var lobby = new com.openggf.game.coop.CoopLobby("s2",
+                            MasterTitleScreen.GameEntry.SONIC_2.localizedDisplayName());
+                    controls.refreshLogicalSnapshot();
+                    lobby.update(controls);
+                    controls.update();
+                    for (String state : List.of("join", "choose", "ready")) {
+                        if (!state.equals("join")) {
+                            for (int edge : List.of(org.lwjgl.glfw.GLFW.GLFW_PRESS, org.lwjgl.glfw.GLFW.GLFW_RELEASE)) {
+                                controls.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE, edge);
+                                controls.handleKeyEvent(org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT, edge);
+                                controls.refreshLogicalSnapshot();
+                                lobby.update(controls);
+                                controls.update();
+                            }
+                        }
+                        clear(); draws.clear(); font.beginMegaBatch();
+                        try { lobby.draw(font, 320, 0); }
+                        finally { font.endMegaBatch(); }
+                        recordBounds(draws, language.tag() + " co-op " + state, failures);
+                        export(language.tag() + "-coop-" + state);
+                    }
+
                     var updates = new TestAppUpdatePage.Updates();
                     var details = new AppUpdates.Highlights(
                             "Fixes from player reports for partners, water, crashes, rewind and borrowed characters."

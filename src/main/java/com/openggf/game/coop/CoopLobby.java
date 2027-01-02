@@ -4,6 +4,7 @@ import com.openggf.control.CoopDevices;
 import com.openggf.control.InputHandler;
 import com.openggf.game.CharacterKey;
 import com.openggf.game.GameId;
+import com.openggf.game.MenuStyle;
 import com.openggf.game.workshop.WorkshopLaunch;
 import com.openggf.game.internal.TeamPreview;
 import java.util.concurrent.CompletableFuture;
@@ -223,9 +224,15 @@ public final class CoopLobby {
             outline(font, left, y, card, 51, colour, 1f, 1);
             tag(font, left + 4, y + 4, "P" + (i + 1), colour);
             if (!present) {
-                compact(font, UiMessages.text("coop.join"), left + 8, y + 19, MUTED);
-                if (input.sampled()) compact(font, fitCompact(UiMessages.text("coop.pad") + " / " + input.action(KEYS_ONE)
-                        + " / " + input.action(KEYS_TWO), card - 14), left + 8, y + 33, TEXT);
+                compact(font, MenuStyle.marquee(UiMessages.text("coop.join"),
+                        card - 16, MenuStyle.COMPACT, frame / 6), left + 8, y + 22, MUTED);
+                if (input.sampled()) {
+                    String keys = String.join(" / ", UiMessages.text("coop.pad"), input.action(KEYS_ONE), input.action(KEYS_TWO));
+                    // Keep both keyboard choices legible, even with a long name for the pad.
+                    if (compactWidth(keys) > card - 16) keys = keys.replace(" / ", "/");
+                    compact(font, MenuStyle.marquee(keys, card - 16, MenuStyle.COMPACT, frame / 6),
+                            left + 8, y + 36, TEXT);
+                }
                 continue;
             }
             if (!ready[i]) waiting++;
@@ -269,8 +276,8 @@ public final class CoopLobby {
             compact(font, prompt, x + 2, 155, TEXT);
             var choice = starts.get(startIndex);
             int space = w - compactWidth(prompt) - 40;
-            String value = com.openggf.game.MenuStyle.marquee(choice.label(), space,
-                    com.openggf.game.MenuStyle.COMPACT, frame / 6);
+            String value = MenuStyle.marquee(choice.label(), space,
+                    MenuStyle.COMPACT, frame / 6);
             int begin = x + w - compactWidth(value) - 16;
             if (ready[0]) {
                 icon(font, Icon.LEFT, begin - 14, 155, GOLD);
@@ -282,7 +289,7 @@ public final class CoopLobby {
                 : waiting > 0 ? waiting + " " + UiMessages.text("coop.choosing") : UiMessages.text("coop.wait");
         button(font, x, 167, w, 20, play, canStart(), canStart(), frame);
         String note = refusal == null ? UiMessages.text("coop.note") : refusal;
-        centred(font, com.openggf.game.MenuStyle.marquee(note, w, com.openggf.game.MenuStyle.COMPACT, frame / 6), width / 2, 193, w, refusal == null ? MUTED : AMBER);
+        centred(font, MenuStyle.marquee(note, w, MenuStyle.COMPACT, frame / 6), width / 2, 193, w, refusal == null ? MUTED : AMBER);
         var hints = new ArrayList<com.openggf.game.MenuChrome.Hint>();
         hints.add(leftRight(ready[0] ? "P1 " + UiMessages.text("coop.pick.level") : UiMessages.text("coop.character")));
         if (width >= 390 || input.confirm().length() < 6) hints.add(hint(ARROWS_UD, "P1 " + UiMessages.text("coop.camera")));
