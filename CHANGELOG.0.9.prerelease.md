@@ -60,7 +60,8 @@ and are part of this branch too. Add entries under the matching area heading; se
   second in all three games. <!-- update:performance -->
 - On Android, open **Settings > Touch controls** to drag each button into
   reach or move it with the arrows. You can change each size, use a fixed
-  D-pad, switch styles and try the layout before saving. Thanks to
+  D-pad, switch styles and try the layout before saving. Moving Jump
+  leaves the six-button layout alone. Thanks to
   SuperSpongy, Jayden, Abdouxgo and wertyisbusiness23-afk for the suggestions! <!-- update:feature -->
 - On Android the game waits less often for a processor, so fewer pictures come
   late. <!-- update:performance -->
