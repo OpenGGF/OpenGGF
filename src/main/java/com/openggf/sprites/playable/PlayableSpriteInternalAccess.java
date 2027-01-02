@@ -253,17 +253,27 @@ public final class PlayableSpriteInternalAccess {
     }
 
     /**
-     * Heroes mode: the shield follows control. Exchanges the two bodies' shields (either may
-     * have none) without the pickup side effects; a moved bubble shield does not refill air.
+     * Heroes mode: exchanges the shields of a member and the new leader (either may have none)
+     * without the pickup side effects; a moved bubble shield does not refill air.
      */
-    public static void exchangeShields(AbstractPlayableSprite oldLeader, AbstractPlayableSprite newLeader) {
-        com.openggf.game.ShieldType oldShield = oldLeader.hasShield() ? oldLeader.getShieldType() : null;
+    public static void exchangeShields(AbstractPlayableSprite holder, AbstractPlayableSprite newLeader) {
+        com.openggf.game.ShieldType heldShield = holder.hasShield() ? holder.getShieldType() : null;
         com.openggf.game.ShieldType newShield = newLeader.hasShield() ? newLeader.getShieldType() : null;
-        if (oldShield == newShield) return;
-        oldLeader.removeShield();
+        if (heldShield == newShield) return;
+        holder.removeShield();
         newLeader.removeShield();
-        if (newShield != null) oldLeader.grantShield(newShield, false);
-        if (oldShield != null) newLeader.grantShield(oldShield, false);
+        if (newShield != null) holder.grantShield(newShield, false);
+        if (heldShield != null) newLeader.grantShield(heldShield, false);
+    }
+
+    /**
+     * Heroes mode: fire and lightning go out on a body that receives them under water.
+     * Obj_FireShield_Main (sonic3k.asm:34698-34699) and Obj_LightningShield_Main
+     * (sonic3k.asm:34781-34782) test Status_Underwater on every tick; the shared player only
+     * tests it when crossing the surface.
+     */
+    public static void putOutShieldUnderwater(AbstractPlayableSprite body) {
+        if (body != null && body.isInWater()) body.putOutShield();
     }
 
     /**

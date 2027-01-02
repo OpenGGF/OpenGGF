@@ -281,6 +281,18 @@ public final class SpriteManagerInternalAccess {
     }
 
     /**
+     * Who receives an item that {@code breaker} earned earlier, such as a monitor's contents. In
+     * Heroes mode items belong to the leader role: a breaker that has since become a CPU follower
+     * passes them to the current leader. Otherwise, and for a human Player 2, it is the breaker.
+     */
+    public static com.openggf.game.PlayableEntity itemRecipient(SpriteManager manager,
+            com.openggf.game.PlayableEntity breaker) {
+        if (breaker == null || !breaker.isCpuControlled() || !teamSwitchEnabled(manager)) return breaker;
+        var leader = manager.getMainPlayable();
+        return leader != null ? leader : breaker;
+    }
+
+    /**
      * Whether this session plays Heroes mode, so the shield and the human role can move between
      * team members. Team-art admission counts shield owner banks for that case.
      */

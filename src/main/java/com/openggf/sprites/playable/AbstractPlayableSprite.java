@@ -5726,6 +5726,15 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 inWater = nowInWater;
         }
 
+        /** The water puts out a fire or lightning shield (s3.asm:34748, 34835). */
+        void putOutShield() {
+                PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
+                if (shield && (shieldType == ShieldType.FIRE || shieldType == ShieldType.LIGHTNING)
+                                && capabilityRules != null && capabilityRules.elementalShieldsEnabled()) {
+                        removeShield();
+                }
+        }
+
         /**
          * Called when player enters water.
          * Applies instantaneous velocity changes per original game logic.
@@ -5742,19 +5751,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 waterPhysicsActive = true;
                 PlayableSpriteInternalAccess.nativeSpeedWaterEdge(this, true);
 
-                // Fire and Lightning shields dissipate on water entry (s3.asm:34748, 34835)
-                PlayerCapabilityRules capabilityRules = playerCapabilityRulesOrNull();
-                if (shield && shieldType != null
-                                && capabilityRules != null && capabilityRules.elementalShieldsEnabled()) {
-                        if (shieldType == ShieldType.FIRE || shieldType == ShieldType.LIGHTNING) {
-                                shield = false;
-                                shieldType = null;
-                                if (shieldObject != null) {
-                                        shieldObject.destroy();
-                                        shieldObject = null;
-                                }
-                        }
-                }
+                putOutShield();
 
                 // ROM: asr.w x_vel(a0) - halve horizontal velocity once.
                 // Sonic_Water does not modify ground_vel/inertia on water entry.

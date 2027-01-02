@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Heroes mode:** your shield now always stays with the character you control, even if you
+  switch before it leaves the monitor. It used to get stuck on a teammate. Other items still
+  rising when you switch go to you as well. Thanks to SYM for reporting this!
+
 ## Mods
 
 ## Setup

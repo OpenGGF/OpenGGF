@@ -181,8 +181,14 @@ leader, because the capsule must sit in the arena locked at the fight's start.
 Load-time choices (layout, palette, 1-up icon) follow the team chosen at level
 start; `Player_mode` never changes mid-level.
 
-Status: the elemental shield moves to the new leader; invincibility and speed
-shoes stay with their body. When the leader transforms, the whole team joins.
+Status: the shield belongs to the leader role. Each switch moves it from the old
+leader, or from whichever teammate has it, to the new leader. Monitor contents
+still rising when the leader changes go to the current leader, not to the body
+that broke the monitor. A fire or lightning shield handed to a leader who is
+already under water goes out, as in `Obj_FireShield_Main`
+(`sonic3k.asm:34698-34699`) and `Obj_LightningShield_Main`
+(`sonic3k.asm:34781-34782`). Invincibility and speed shoes stay with their body.
+When the leader transforms, the whole team joins.
 A CPU follower's own jump, air ability or Super monitor cannot start a form.
 In Sonic 3 & Knuckles, Tails gets his Super speed, colours and invincibility
 with either complete emerald set. Only the Super Emeralds bring his four
