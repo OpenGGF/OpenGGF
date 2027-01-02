@@ -279,6 +279,30 @@ first failures, before accepting the candidate. Check the
 before updating the pin. Any change to the selected tests or trace payloads
 requires a fresh comparison and review.
 
+## Desktop updates
+
+Keep the package names in `DesktopPackage` and the archive layout in
+`release.yml` in sync. Launch checks select public game releases by numeric
+version and the exact package for that installation. The client trusts the
+official GitHub repository over HTTPS. It requires the release asset size
+and [SHA-256 digest](https://github.blog/changelog/2025-06-03-releases-now-expose-digests-for-release-assets/).
+These come from the same source as the download. There is no independent
+publisher signature. An absent digest prevents installation.
+
+The native jobs run [package_inventory.py](../../tools/native-image/package_inventory.py)
+after staging the files and before archiving. Keep `OpenGGF.files` beside
+the program or the macOS app. The updater verifies the paths and hashes of
+both releases and checks for collisions with player files. Linux x64 uses
+ustar. Each job runs `--check-update-package` against its finished archive
+using that platform's native executable. The universal JAR updates as one
+file. Keep its launcher and the update helper in the JAR.
+
+When changing the layout, rehearse the update from a previous release as
+well as a fresh install. The **old** build must accept and stage the new
+archive, and the **new** helper must accept its handoff and preserve player
+files. If either contract has to change, ship a compatible reader first or
+document the need for a [manual update](../guide/playing/getting-started.md#update-openggf).
+
 ## Bundled first-party mods
 
 JVM and native distributions carry the first-party mods listed in the `openggf.bundled.mods`

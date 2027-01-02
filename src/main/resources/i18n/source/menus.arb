@@ -6932,6 +6932,100 @@
   "@menu.mods.discover.show_card": {
     "description": "Button in the details of a mod that is on. Closes Mods and selects its card on the title. Keep it short."
   },
+  "updates.title": "OpenGGF updates",
+  "@updates.title": {
+    "description": "Extras entry and title of the desktop update page."
+  },
+  "updates.start": "When OpenGGF starts",
+  "@updates.start": {
+    "description": "Opens the choice of what to do on future launches."
+  },
+  "updates.ask": "Check and ask before downloading",
+  "@updates.ask": {
+    "description": "Default. Check on launch. Download only when the player agrees."
+  },
+  "updates.auto": "Download and install on exit",
+  "@updates.auto": {
+    "description": "Automatic mode. Download on launch and install when the player quits."
+  },
+  "updates.manual": "Only check when I ask",
+  "@updates.manual": {
+    "description": "No automatic network requests for game updates."
+  },
+  "updates.check": "Check now",
+  "@updates.check": {
+    "description": "Check GitHub for a game update."
+  },
+  "updates.download": "Download ({size} MB)",
+  "@updates.download": {
+    "description": "Download this game update for installation on exit. Size in megabytes.",
+    "placeholders": {
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "updates.quit": "Quit and install",
+  "@updates.quit": {
+    "description": "Open the normal confirmation to quit. The update installs after the game closes."
+  },
+  "updates.cancel": "Cancel update",
+  "@updates.cancel": {
+    "description": "Stop downloading or discard a verified update before quitting."
+  },
+  "updates.manualInfo": "Check GitHub for a newer release.",
+  "@updates.manualInfo": {
+    "description": "Manual update page before the first check."
+  },
+  "updates.checking": "Checking GitHub for updates…",
+  "@updates.checking": {
+    "description": "Waiting for the list of game releases."
+  },
+  "updates.current": "You have the latest version.",
+  "@updates.current": {
+    "description": "No newer release for this package."
+  },
+  "updates.offer": "Download the update? It will install when you quit.",
+  "@updates.offer": {
+    "description": "Ask the player before downloading a new release."
+  },
+  "updates.line": "Download and install on exit? Some mods may need updating too.",
+  "@updates.line": {
+    "description": "Ask even in automatic mode before changing release line."
+  },
+  "updates.progress": "Downloading… {percent}%",
+  "@updates.progress": {
+    "description": "Percentage of the release file downloaded.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "updates.verifying": "Checking the download…",
+  "@updates.verifying": {
+    "description": "Verifying the package before installation."
+  },
+  "updates.ready": "Update ready. It will install when you quit.",
+  "@updates.ready": {
+    "description": "The player can keep playing or quit now."
+  },
+  "updates.offline": "Couldn’t reach GitHub. Try again later.",
+  "@updates.offline": {
+    "description": "The game still works offline."
+  },
+  "updates.invalid": "Couldn’t verify the files. Download a fresh copy from openggf.com.",
+  "@updates.invalid": {
+    "description": "Verification failed before installation."
+  },
+  "updates.failed": "Update failed. Close other copies of OpenGGF and check your free space.",
+  "@updates.failed": {
+    "description": "Download or installation failed."
+  },
+  "updates.blocked": "Updates need a folder you can write to.",
+  "@updates.blocked": {
+    "description": "The game can still run from this location."
+  },
   "speed.title": "Speed up this device",
   "@speed.title": {
     "description": "One-time speed setup on Android 10 to 14. Page title, and the name of its row in the Advanced menu. A command: make the games run faster on this phone or tablet."

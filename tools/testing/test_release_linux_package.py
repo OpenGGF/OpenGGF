@@ -1,5 +1,6 @@
 """Exercise the release workflow's Linux packaging with a native build fixture."""
 
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -25,6 +26,8 @@ class LinuxPackageTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory(prefix="openggf linux package ") as tmp:
             project = Path(tmp)
+            (project / "tools/native-image").mkdir(parents=True)
+            shutil.copy2(ROOT / "tools/native-image/package_inventory.py", project / "tools/native-image")
             build = project / env["BUILD_ROOT"]
             (build / "native-libs").mkdir(parents=True)
             executable = build / "OpenGGF"
@@ -69,7 +72,12 @@ class LinuxPackageTests(unittest.TestCase):
                 self.assertNotIn("OpenGGF/config.yaml", archive.getnames())
                 self.assertEqual(settings.with_name("config.yaml.example").read_bytes(), example)
 
+                manifest = settings.with_name("OpenGGF.files").read_text().splitlines()
+                self.assertEqual(manifest[0], "OpenGGF/1 OpenGGF-linux.tar.gz")
+                self.assertIn(hashlib.sha256(payload).hexdigest() + "  OpenGGF", manifest)
+                self.assertFalse(any(row.endswith("  config.yaml") for row in manifest))
                 required = {
+                    "OpenGGF/OpenGGF.files",
                     "OpenGGF/OpenGGF", "OpenGGF/liblwjgl.so",
                     "OpenGGF/LICENSE", "OpenGGF/NOTICE.md", "OpenGGF/CREDITS.md",
                     "OpenGGF/LICENSES/LGPL-2.1.txt",
@@ -87,6 +95,8 @@ class LinuxPackageTests(unittest.TestCase):
                            env={**os.environ, **env, "PLATFORM": "linux-arm64"}, check=True)
             with zipfile.ZipFile(project / "target/OpenGGF-linux-arm64.zip") as archive:
                 self.assertTrue(required.issubset(archive.namelist()))
+                self.assertEqual(archive.read("OpenGGF/OpenGGF.files").decode().splitlines(),
+                                 ["OpenGGF/1 OpenGGF-linux-arm64.zip", *manifest[1:]])
                 self.assertNotIn("OpenGGF/config.yaml", archive.namelist())
                 self.assertEqual(archive.read("OpenGGF/config.yaml.example"), example)
                 self.assertEqual(archive.read("OpenGGF/OpenGGF"), payload)

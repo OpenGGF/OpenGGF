@@ -210,7 +210,37 @@ adding your own files. To make one, start with
 **On Android,** install the new app over the old one. Your games, settings and saves
 stay. Don't uninstall the old app first, because that deletes them.
 
-**On a computer:**
+**On a computer**, a 0.9 release checks GitHub when you start OpenGGF. If
+there’s a newer release for your download, the start screen asks before
+downloading it. **Not now** keeps the version you have. To check again,
+open **Extras → OpenGGF updates** and choose **Check now**.
+
+Choose **Download** to get the update. You can carry on playing while it
+downloads. Wait for **Update ready** before quitting. Choose **Quit and
+install** or quit normally when you’re done. Give the installer a moment,
+then open OpenGGF the usual way. To keep this version, choose **Cancel
+update** before you quit.
+
+In **Extras → OpenGGF updates → When OpenGGF starts**, choose whether
+OpenGGF asks before downloading, downloads updates automatically or only
+checks when you ask. Even with automatic downloads, OpenGGF asks before
+changing release lines, as some mods may need updating too.
+
+The updater keeps your settings, saves, installed mods, projects, recordings
+and game files in place. Leave the files that came with OpenGGF together,
+including `OpenGGF.files` in native downloads. If you use the universal JAR,
+keep its name, `OpenGGF-universal.jar`.
+
+If an update fails, close other copies of OpenGGF, check that the folder
+is writable and has room for the download, the new game and a backup,
+then try **Check now**. After a replacement begins, the previous game files
+are in `.openggf-updates/previous` beside the program. If the game won't
+open, copy that folder's contents to a fresh folder and follow the steps
+below from step 3. Leave your original folder intact until you've checked
+your saves.
+
+**Updating by hand** works for older versions, development builds and
+installations which can’t update themselves.
 
 1. Close OpenGGF and back up `config.yaml` and the `saves` and `mods` folders.
 2. Extract the new version to a new folder.

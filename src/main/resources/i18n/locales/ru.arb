@@ -46768,5 +46768,173 @@
       "sourceHash": "ce86466010ea3cb9e3bdd0294ce31ba3db537b24b826ea2d5c118ddd3b5645d5",
       "reviewed": false
     }
+  },
+  "updates.title": "Обновления OpenGGF",
+  "@updates.title": {
+    "x-openggf": {
+      "sourceHash": "505e197c46718fa2c6a90ed21061b05f9ab772f1699b03c4620e4fe71a5a34c0",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.start": "При запуске OpenGGF",
+  "@updates.start": {
+    "x-openggf": {
+      "sourceHash": "924fa47b9cf8208b56f54a8d75a793b4d90d3dcd3fb6f79e911509bab136c1fb",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.ask": "Искать и спрашивать перед загрузкой",
+  "@updates.ask": {
+    "x-openggf": {
+      "sourceHash": "6a0a379385784b31a14677bd12b12dbc40edd4467abb77768f5c0573c0e8fa2f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.auto": "Скачивать и ставить при выходе",
+  "@updates.auto": {
+    "x-openggf": {
+      "sourceHash": "ceeb9f3ed6d31f5c7451196c71dc41217d27166751c4408bc6920007bc228401",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.manual": "Проверять только по запросу",
+  "@updates.manual": {
+    "x-openggf": {
+      "sourceHash": "4604d5fae2c70dd519ed78d5e8b2ee90941f0a4ccd71116a34c8e077deca04c4",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.check": "Проверить сейчас",
+  "@updates.check": {
+    "x-openggf": {
+      "sourceHash": "505a859a2dc857afe1454ba27640fc82a772a3c3b20106bff5570d56b7fe3819",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.download": "Скачать ({size} МБ)",
+  "@updates.download": {
+    "x-openggf": {
+      "sourceHash": "4909215d8e31c95e55cd3658e1a5e987d865423901c8dac56c1e3ce123d5c9f3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.quit": "Выйти и установить",
+  "@updates.quit": {
+    "x-openggf": {
+      "sourceHash": "5db987ca5d68842a8ad395b3619fd4386df90e8eb67a22bc838c1e6c90e2f948",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.cancel": "Отменить обновление",
+  "@updates.cancel": {
+    "x-openggf": {
+      "sourceHash": "56ac09c60b637b2b5353f18bf4d0b24d1c8645432f3855fb3d2e7adc487ced2f",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.manualInfo": "Проверить, есть ли новая версия на GitHub.",
+  "@updates.manualInfo": {
+    "x-openggf": {
+      "sourceHash": "08adc0e051246d1f6451afcdf2df31a1cf33cbdef9c499f40e704b9f34e77c56",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.checking": "Поиск обновлений на GitHub…",
+  "@updates.checking": {
+    "x-openggf": {
+      "sourceHash": "dabf3d04e89a890721a50d72c9ee63433287cd08adf23d179b221b22c8f859d2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.current": "У вас последняя версия.",
+  "@updates.current": {
+    "x-openggf": {
+      "sourceHash": "9af44a79e82e6e47c2b0acef7a75c71d7c19800ce3518a8f7ea124908cd52207",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.offer": "Скачать обновление? Оно установится при выходе.",
+  "@updates.offer": {
+    "x-openggf": {
+      "sourceHash": "d52f9bb6df1ce9ea834f462b0e10be19618672b8c844d67a6f446cb9a08b10a4",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.line": "Скачать и установить при выходе? Возможно, придётся обновить и некоторые моды.",
+  "@updates.line": {
+    "x-openggf": {
+      "sourceHash": "d96f72f0c93a7fe23c33316ce7686972174797f8d8054948f8669bbf4f95bf86",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.progress": "Загрузка… {percent}%",
+  "@updates.progress": {
+    "x-openggf": {
+      "sourceHash": "f8b201154e4872a99300a310b34a841c56ccc02157ec255287b8fbc67342ac7e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.verifying": "Проверка загруженных файлов…",
+  "@updates.verifying": {
+    "x-openggf": {
+      "sourceHash": "26b999bc46a0bb80c8ed05f00d6b6bf7c9b99a1936a021de95b5a6bf2c6bcfe1",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.ready": "Обновление готово. Оно установится при выходе.",
+  "@updates.ready": {
+    "x-openggf": {
+      "sourceHash": "4aea443c54ac9fae3478d00553ae4d19009a4240dacc5887f3d51bb124e7f048",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.offline": "Нет связи с GitHub. Повторите попытку позже.",
+  "@updates.offline": {
+    "x-openggf": {
+      "sourceHash": "63729f0b4bf67f6e3921925737d4a4e7c20a6ed9c80fe65df7d6d32de51651fc",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.invalid": "Не удалось проверить файлы. Скачайте новую копию с openggf.com.",
+  "@updates.invalid": {
+    "x-openggf": {
+      "sourceHash": "4535e8dd61f1e665f528b9529ce532930e8d3446a77d81d8c83a80e31b04eb2b",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.failed": "Сбой обновления. Закройте другие копии OpenGGF и проверьте свободное место.",
+  "@updates.failed": {
+    "x-openggf": {
+      "sourceHash": "2332c911e1106cdf982210ec33e08aff95500607eb1408cc1c67b94e5874a9e0",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "updates.blocked": "Для обновления нужен доступ на запись в папку.",
+  "@updates.blocked": {
+    "x-openggf": {
+      "sourceHash": "bb3703e48c94af1d2fb8bd41c17e952adfbb0a347f9bd4beafadb899fd1a3b6c",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
   }
 }

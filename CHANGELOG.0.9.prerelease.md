@@ -7,6 +7,11 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- **OpenGGF updates** on desktop. OpenGGF checks when you start it and asks
+  before downloading. The update installs when you quit. Open **Extras →
+  OpenGGF updates** to check now, turn on automatic downloads or switch to
+  manual checks. Thanks to MILES and Wave3prime15_YT for
+  [suggesting this](https://github.com/OpenGGF/OpenGGF/issues/1539).
 - **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.
   Linux now tries OpenGL ES 3.0 if it can’t open an OpenGL 3.3 core window.
   Thanks to MILES for asking about the Anbernic RG40XX H. We haven’t tested

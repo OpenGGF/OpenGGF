@@ -63,6 +63,22 @@ class TestTranslatedMenuRendering {
                 }
                 for (var language : UiMessages.languages()) {
                     UiMessages.selectLanguage(language.tag());
+                    var updates = new TestAppUpdatePage.Updates();
+                    for (String state : List.of("AVAILABLE", "DOWNLOADING", "READY", "FAILED", "policy")) {
+                        boolean policy = state.equals("policy");
+                        updates.newLine = true;
+                        updates.step = policy ? com.openggf.platform.AppUpdates.Step.AVAILABLE
+                                : com.openggf.platform.AppUpdates.Step.valueOf(state);
+                        var page = new AppUpdatePage(updates, true, true);
+                        if (policy) page.update(new TitleHubNavigation(),
+                                new MasterTitlePointer(160, 161, true, true, false, 0), 320);
+                        clear(); draws.clear();
+                        font.beginMegaBatch();
+                        page.draw(font, 320, 12, null);
+                        font.endMegaBatch();
+                        recordBounds(draws, language.tag() + " updates " + state, failures);
+                        export(language.tag() + "-updates-" + state);
+                    }
                     clear(); draws.clear(); settings.render(320);
                     recordBounds(draws, language.tag() + " settings", failures);
                     export(language.tag() + "-settings");

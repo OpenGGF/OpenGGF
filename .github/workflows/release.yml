@@ -365,6 +365,8 @@ jobs:
           Copy-Item -Recurse LICENSES "$env:DISTRIBUTION_ROOT/OpenGGF/LICENSES"
           Copy-Item -Recurse "$env:BUILD_ROOT/native-licenses/GraalVM" "$env:DISTRIBUTION_ROOT/OpenGGF/LICENSES/GraalVM"
           Copy-Item -Recurse "$env:BUILD_ROOT/bundled" "$env:DISTRIBUTION_ROOT/OpenGGF/bundled"
+          python tools/native-image/package_inventory.py "$env:DISTRIBUTION_ROOT/OpenGGF" OpenGGF-windows.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path "$env:DISTRIBUTION_ROOT/OpenGGF" -DestinationPath "$env:DISTRIBUTION_ROOT/OpenGGF-windows.zip"
           Remove-Item -Recurse -Force "$env:DISTRIBUTION_ROOT/OpenGGF"
 
@@ -378,11 +380,12 @@ jobs:
           bash src/packaging/assemble-macos-app.sh "$BUILD_ROOT/OpenGGF" "$DISTRIBUTION_ROOT"
           cp LICENSE NOTICE.md CREDITS.md "$DISTRIBUTION_ROOT/"
           cp -R LICENSES "$DISTRIBUTION_ROOT/LICENSES"
+          python3 tools/native-image/package_inventory.py "$DISTRIBUTION_ROOT" OpenGGF-macos.zip
           cd "$DISTRIBUTION_ROOT"
           # zip -r adds to an existing archive; never carry entries over from an earlier build.
           rm -f OpenGGF-macos.zip
           # config.yaml.example is the pristine template; config.yaml beside the app is the player's.
-          zip -r OpenGGF-macos.zip OpenGGF.app config.yaml.example LICENSE LICENSES NOTICE.md CREDITS.md
+          zip -r OpenGGF-macos.zip OpenGGF.app OpenGGF.files config.yaml.example LICENSE LICENSES NOTICE.md CREDITS.md
           rm -rf OpenGGF.app LICENSES
 
       - name: Package (Linux)
@@ -404,10 +407,12 @@ jobs:
           cp -R "$BUILD_ROOT/native-licenses/GraalVM" "$DISTRIBUTION_ROOT/OpenGGF/LICENSES/"
           cp -R "$BUILD_ROOT/bundled" "$DISTRIBUTION_ROOT/OpenGGF/bundled"
           if [[ "$PLATFORM" == linux-arm64 ]]; then
+            python3 tools/native-image/package_inventory.py "$DISTRIBUTION_ROOT/OpenGGF" OpenGGF-linux-arm64.zip
             archive="$(realpath "$ARCHIVE_ROOT")/OpenGGF-linux-arm64.zip"
             (cd "$DISTRIBUTION_ROOT" && python3 -m zipfile -c "$archive" OpenGGF)
           else
-            tar -czvf "$ARCHIVE_ROOT/OpenGGF-linux.tar.gz" -C "$DISTRIBUTION_ROOT" OpenGGF
+            python3 tools/native-image/package_inventory.py "$DISTRIBUTION_ROOT/OpenGGF" OpenGGF-linux.tar.gz
+            tar --format=ustar -czvf "$ARCHIVE_ROOT/OpenGGF-linux.tar.gz" -C "$DISTRIBUTION_ROOT" OpenGGF
           fi
           rm -rf "$DISTRIBUTION_ROOT/OpenGGF"
 
@@ -585,6 +590,17 @@ jobs:
 
           print(f"Smoke validated {platform} release artifact for version {version}")
           PY
+
+      - name: Check that the player can unpack and verify the native update
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          engine=target/OpenGGF
+          archive="target/OpenGGF-${PLATFORM}.zip"
+          if [[ "$PLATFORM" == windows ]]; then engine=target/OpenGGF.exe; fi
+          if [[ "$PLATFORM" == linux ]]; then archive=target/OpenGGF-linux.tar.gz; fi
+          "$engine" --check-update-package "$archive"
 
       - name: Install Xvfb and Mesa for the Linux window check
         if: matrix.platform == 'linux' || matrix.platform == 'linux-arm64'
@@ -777,7 +793,8 @@ jobs:
                         "Enable-Native-Access: ALL-UNNAMED"):
               if entry not in manifest.splitlines():
                   fail(f"{jar} manifest is missing {entry}")
-          for name in ("com/openggf/JarLauncher$UpgradeDialog.class", "com/openggf/Engine.class"):
+          for name in ("com/openggf/JarLauncher$UpgradeDialog.class", "com/openggf/Engine.class",
+                       "com/openggf/desktop/update/UpdateInstaller.class"):
               if name not in names:
                   fail(f"{jar} is missing {name}")
           licence_files = {"LICENSE", "LICENSES/LGPL-2.1.txt", "LICENSES/OpenGGF-Mod-Exception.txt", "LICENSES/OpenGGF-Mods-MIT.txt", "NOTICE.md", "CREDITS.md"}
