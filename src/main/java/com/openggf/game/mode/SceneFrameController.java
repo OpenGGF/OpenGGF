@@ -67,7 +67,10 @@ public final class SceneFrameController implements GameplayFrameController {
     }
     @Override public RewindPresentation rewindPresentation() { return owner().rewindPresentation(); }
     @Override public boolean presentationPaused() { return owner().presentationPaused(); }
-    @Override public boolean allowsDebugRewind() { return owner().allowsDebugRewind(); }
+    // A rewind can cross the scene boundary. Both owners must let the host see the key release.
+    @Override public boolean allowsDebugRewind() {
+        return scene.allowsDebugRewind() && gameplay.allowsDebugRewind();
+    }
     @Override public boolean consumeTitleRequest() { return owner().consumeTitleRequest(); }
 
     @Override public void close() {

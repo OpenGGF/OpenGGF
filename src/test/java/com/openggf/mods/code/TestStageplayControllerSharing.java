@@ -92,11 +92,13 @@ class TestStageplayControllerSharing {
         controller.afterTick(course, false);
         assertFalse(controller.capturesKeyboardText());
         assertFalse(controller.presentationPaused());
-        assertTrue(controller.allowsDebugRewind());
+        assertFalse(controller.allowsDebugRewind(), "rewind could cross back into the mode that forbids it");
         controller.drawOverlay();
         var pending = registry.capture();
         scene.cancel();
         assertEquals(HOLD, controller.beforeFrame(course, live));
+        assertFalse(controller.capturesKeyboardText(), "the scene owns the entire cancellation row");
+        controller.drawOverlay();
         controller.afterTick(course, false);
         assertEquals(0, mode.completed);
         assertEquals(0, mode.overlays);
@@ -125,6 +127,26 @@ class TestStageplayControllerSharing {
         assertTrue(disabled.isEmpty());
     }
 
+    @Test void anIdleSceneObservesTheNewVisitBeforeTheNextRequest() {
+        var controller = pair(true).gameplayFrameController();
+        var course = mock(CourseControl.class, RETURNS_DEEP_STUBS);
+        var level = course.objectServices().levelManager();
+        var live = LogicalInputSnapshot.neutral();
+        scene.play();
+        scene.cancel();
+        assertEquals(HOLD, controller.beforeFrame(course, live));
+        controller.afterTick(course, false);
+
+        when(level.getCompletedProductionLoadGeneration()).thenReturn(1L);
+        assertEquals(ADVANCE_CONTROLLED, controller.beforeFrame(course, live));
+        controller.afterTick(course, true);
+        scene.play();
+        assertEquals(ADVANCE_NATIVE_INPUT, controller.beforeFrame(course, live));
+        controller.afterTick(course, false);
+        assertEquals(StageplayControl.Status.REQUESTED, scene.status());
+        controller.close();
+    }
+
     @Test void authoredTriggerDuringGameplayTakesOverAtTheNextBoundary() throws Exception {
         var document = StageplayDocument.empty("s2", 0, 0, 0, 0, 320, 224);
         try (var assets = ModAssetRoot.inMemory("campaign", Map.of("intro.stageplay",
@@ -138,6 +160,9 @@ class TestStageplayControllerSharing {
             var live = LogicalInputSnapshot.neutral();
             assertEquals(ADVANCE_CONTROLLED, controller.beforeFrame(course, live));
             assertTrue(module.getGameService(AuthoredStageplayService.class).play("intro.stageplay", true));
+            assertTrue(controller.capturesKeyboardText(), "the trigger cannot change owner mid-frame");
+            controller.drawOverlay();
+            assertEquals(1, mode.overlays);
             assertSame(live, controller.nativeInput(course));
             controller.afterTick(course, true);
             assertEquals(1, mode.completed);

@@ -517,7 +517,8 @@ native gameplay. Stock modules return no controller and retain their normal path
 A registered Stageplay player or authored scene can share a session with one
 non-exclusive controller. Stageplay handles the request, entry presentation and
 playback through the final held row. Your controller resumes on the next row.
-Both keep their own rewind state. Return `true` from `requiresExclusiveControl()`
+Both keep their own rewind state. Debug rewind can cross a scene boundary,
+so both controllers must allow it. Return `true` from `requiresExclusiveControl()`
 if your mode must run alone. Two ordinary non-exclusive controllers still compete
 for one slot. The later registration takes it, so avoid depending on both running.
 
