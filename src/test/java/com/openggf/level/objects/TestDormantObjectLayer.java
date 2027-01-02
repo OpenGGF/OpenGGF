@@ -158,6 +158,18 @@ class TestDormantObjectLayer {
         assertTrue(emissions(5).isEmpty());
     }
 
+    @Test void alternatingPatternIdsAloneKeepTheirLoop() {
+        bake(List.of(spawn(980, 0)), registry(s -> new Still(s, 3) {
+            private final PatternDesc desc = new PatternDesc();
+            private int pattern = 8;
+            @Override public void update(int tick, PlayableEntity player) { pattern = pattern == 7 ? 8 : 7; }
+            @Override public void appendRenderCommands(List<GLCommand> commands) {
+                graphics.renderPatternWithId(pattern, desc, 980, 40);
+            }
+        }));
+        assertEquals(1, objects.dormantLayer.loopedPoseCount());
+    }
+
     @Test void aHeldPoseCanChangePaletteOrPatternContentsWithoutMoving() {
         var entry = spawn(980, 0);
         for (boolean changeArt : List.of(false, true)) {
