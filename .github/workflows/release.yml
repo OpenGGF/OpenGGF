@@ -869,6 +869,9 @@ jobs:
           print(f"Smoke validated universal JVM jar for version {version}: {stable_jar}")
           PY
 
+      - name: Verify the desktop update handoff in the universal JAR
+        run: python tools/testing/check_update_handoff.py target/OpenGGF-universal.jar
+
       - name: Upload universal JVM jar
         uses: actions/upload-artifact@v7
         with:

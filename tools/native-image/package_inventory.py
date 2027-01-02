@@ -1,7 +1,8 @@
-"""Record the files owned by one desktop release before archiving it.
+"""Record one desktop release's files before archiving it for updates (#1539).
 
-The updater checks the installed copy before changing anything. Its authority
-for incoming bytes is the digest of the complete archive on the release.
+Pass the staged package root and release asset name. The updater checks the
+installed copy before changing anything. Its authority for incoming bytes
+is the digest of the complete archive on the release.
 """
 import hashlib
 from pathlib import Path

@@ -297,6 +297,14 @@ ustar. Each job runs `--check-update-package` against its finished archive
 using that platform's native executable. The universal JAR updates as one
 file. Keep its launcher and the update helper in the JAR.
 
+The universal job runs the [handoff check](../../tools/testing/check_update_handoff.py)
+before upload. To repeat it, run
+`python3 tools/testing/check_update_handoff.py target/OpenGGF-universal.jar`
+with Java 25 on the path. It starts the packaged helper in a temporary
+installation, sends the original 0.9 update request and checks the replacement,
+backup and settings. It uses a test version for prerelease rehearsals and
+the actual incoming JAR for a release. The input file stays untouched.
+
 When changing the layout, rehearse the update from a previous release as
 well as a fresh install. The **old** build must accept and stage the new
 archive, and the **new** helper must accept its handoff and preserve player
