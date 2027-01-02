@@ -29,6 +29,7 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
     private final StageplayNativeBinding.FinishMode finishMode;
     private final HostFactory hostFactory;
     private Host host;
+    private StageplayResources.Opening opening;
     private Status status = Status.IDLE;
     private int frame = -1;
     private boolean skip, cancel;
@@ -208,9 +209,16 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
         var staging = loaded.staging();
         context.registerServiceBundle(localKey, () -> {
             var player = new StageplayPlayback(document, boundActor, finishMode, prepared, preparedSets, staging);
-            if (onEntry) player.play();
+            // Bound actors need the actual course and character before admission.
+            if (onEntry) player.playOnEntry(player.binding == null
+                    ? new StageplayResources.Opening(loaded.scene(), path -> preparedAsset(prepared, path)) : null);
             return GameServiceBundle.builder().frameController("playback", player).service(StageplayControl.class, player).build();
         });
+    }
+
+    void playOnEntry(StageplayResources.Opening opening) {
+        play();
+        this.opening = opening;
     }
 
     private static byte[] preparedAsset(Map<String, byte[]> assets, String path) throws IOException {
@@ -224,8 +232,12 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
         if (status == Status.REQUESTED || status == Status.PLAYING) return;
         status = Status.REQUESTED; frame = -1; skip = false; cancel = false;
     }
-    @Override public void skip() { requireOpen(); if (active()) skip = true; }
-    @Override public void cancel() { requireOpen(); if (active()) cancel = true; }
+    private void discardOpening() {
+        if (opening != null) opening.close();
+        opening = null;
+    }
+    @Override public void skip() { requireOpen(); discardOpening(); if (active()) skip = true; }
+    @Override public void cancel() { requireOpen(); discardOpening(); if (active()) cancel = true; }
     @Override public Status status() { return status; }
     @Override public int frame() { return frame; }
     private boolean active() { return status == Status.REQUESTED || status == Status.PLAYING; }
@@ -240,25 +252,35 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
         try {
             long currentVisit = course.objectServices().levelManager().getCompletedProductionLoadGeneration();
             if (visit >= 0 && visit != currentVisit) {
+                discardOpening();
                 if (binding != null) binding.abandon();
                 if (host != null) { host.abandon(); host = null; }
                 status = active() ? Status.CANCELLED : status; frame = -1; skip = false; cancel = false;
             }
+            boolean continuingVisit = visit == currentVisit;
             visit = currentVisit;
             if (deferredFailure != null) { var failure = deferredFailure; deferredFailure = null; throw failure; }
             if (!active()) return GameplayFrameDisposition.ADVANCE_NATIVE_INPUT;
             if (cancel) { finish(course, Status.CANCELLED); return GameplayFrameDisposition.HOLD; }
             if (status == Status.REQUESTED) {
-                if (!course.presentationReady()) return GameplayFrameDisposition.ADVANCE_NATIVE_INPUT;
+                if (!course.presentationReady()) {
+                    // Leave the first native frame alone. Starting the child during loading
+                    // competed with the first draw, especially on two logical processors.
+                    if (opening != null && continuingVisit && currentVisit == 1) opening.start();
+                    return GameplayFrameDisposition.ADVANCE_NATIVE_INPUT;
+                }
                 validateNativeCourse(course);
                 if (host == null) host = hostFactory.create();
                 host.prepare(); host.seek(-1);
+                if (opening != null && host instanceof LiveHost live) live.resources.adoptOpening(opening);
+                discardOpening();
                 if (binding != null) binding.captureEntry(course);
                 status = Status.PLAYING; frame = -1;
             }
             if (skip) {
                 frame = document.durationFrames() - 1;
-                applyBinding(course, host.resolveFrame(StageplayTimeline.sample(document, frame)));
+                // Only a borrowed player needs the final pose. A detached skip shows no picture.
+                if (binding != null) applyBinding(course, host.resolveFrame(StageplayTimeline.sample(document, frame)));
                 finish(course, Status.SKIPPED); return GameplayFrameDisposition.HOLD;
             }
             if (frame + 1 == document.durationFrames()) {
@@ -281,6 +303,7 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
         binding.apply(course, actor, sampled.baseCamera(), host.mappingFrame(actor));
     }
     private void finish(CourseControl course, Status result) {
+        discardOpening();
         if (binding != null && binding.capture().entry() != null) {
             if (binding.current(course)) {
                 if (result == Status.CANCELLED) binding.cancel(course); else binding.finish(course, finishMode);
@@ -304,12 +327,18 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
         Objects.requireNonNull(state);
         if (state.frame() < -1 || state.frame() >= document.durationFrames() || state.status() == null
                 || (binding == null) != (state.binding() == null)) throw new IllegalArgumentException("Invalid Stageplay rewind state");
+        discardOpening();
         status = state.status(); frame = state.frame(); skip = state.skip(); cancel = state.cancel(); visit = state.visit();
         deferredFailure = null;
         if (binding != null) binding.restore(state.binding());
-        if (host != null) { host.seek(frame); host.restoreEntryAudio(state.entryAudio()); } // Restore never emits cues.
+        if (host != null) {
+            // Terminal snapshots keep their last frame number, but have no picture to resolve.
+            host.seek(status == Status.PLAYING ? frame : -1);
+            host.restoreEntryAudio(state.entryAudio());
+        }
     }
     @Override public void resetForMissingSnapshot() {
+        discardOpening();
         status = Status.IDLE; frame = -1; skip = false; cancel = false; visit = -1; deferredFailure = null;
         if (binding != null) binding.abandon();
         if (host != null) { host.seek(-1); host.restoreEntryAudio(null); }
@@ -317,6 +346,7 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
     @Override public void close() {
         if (closed) return;
         closed = true;
+        discardOpening();
         if (binding != null) binding.abandon();
         if (host != null) { var owned = host; host = null; owned.close(); }
     }
@@ -397,7 +427,7 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
         public void prepare() { resources.validate(document); try { audio.prepare(document); } catch (IOException failure) { throw new UncheckedIOException(failure); } }
         public void seek(int frame) {
             audio.seek(frame);
-            if (frame < 0) { resources.resetWorld(); resolved = null; }
+            if (frame < 0) clearPicture();
             else resolveFrame(StageplayTimeline.sample(document, frame));
         }
         public StageplayTimeline.Frame resolveFrame(StageplayTimeline.Frame authored) {
@@ -407,7 +437,15 @@ public final class StageplayPlayback implements GameplayFrameController, RewindS
             audio.playFrame(document, frame);
             audio.playNativeFrame(frame, resources.previewSound(frame));
         }
-        public void stop() { audio.stop(); resources.resetWorld(); resolved = null; }
+        public void stop() {
+            try { audio.stop(); }
+            finally { clearPicture(); }
+        }
+        private void clearPicture() {
+            resources.resetWorld();
+            resolved = null;
+            surface.clear();
+        }
         public com.openggf.audio.rewind.AudioLogicalSnapshot captureEntryAudio() { return audio.captureEntry(); }
         public void restoreEntryAudio(com.openggf.audio.rewind.AudioLogicalSnapshot entry) { audio.restoreEntry(entry); }
         public int mappingFrame(StageplayTimeline.ActorPose actor) { return renderer.mappingFrame(actor); }

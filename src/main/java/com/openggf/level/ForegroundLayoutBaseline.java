@@ -119,6 +119,18 @@ final class ForegroundLayoutBaseline {
         }
     }
 
+    /** A private cinematic view may reuse a complete flat image while all its inputs match. */
+    byte[] copyUnchangedImage(LevelGeometry geometry) {
+        if (describes(geometry.level(), image, geometry.fgWidthPx(), geometry.fgHeightPx(),
+                geometry.blockPixelSize()) && collectChangedCells(geometry.level(), 0) == 0) {
+            return image.clone();
+        }
+        // Comparison advances the record even on a miss. If the next build fails,
+        // the old image must never be reused against those newer inputs.
+        invalidate();
+        return null;
+    }
+
     /** True when {@code image} is the recorded image of the same level and geometry. */
     boolean describes(Level level, byte[] image, int widthPx, int heightPx, int blockPixelSize) {
         if (this.image == null || this.image != image || this.level != level
