@@ -2,6 +2,13 @@ package com.openggf.level;
 
 import com.openggf.camera.Camera;
 import com.openggf.camera.CameraBoundaryPresentation;
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.GameServices;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -12,6 +19,23 @@ class TestLevelBoundsMaskGeometry {
     /** Built-in defaults: the worktree's config.yaml is the user's own and may be widescreen. */
     private com.openggf.configuration.SonicConfigurationService defaultConfig() {
         return com.openggf.configuration.SonicConfigurationService.createStandalone(configDir);
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void greenHillSignLocksTheCameraWithoutCoveringEitherSideOfTheScenery() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(800, "sonic", "", "off", null, 0x2400, 0x470);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), 0, 0, settings);
+            var camera = GameServices.camera();
+            camera.setMaxY((short) 0x400); // Start beyond the tunnel with its descent complete.
+            camera.updatePosition(true);
+            var right = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "R");
+            for (int i = 0; i < 240; i++) session.step(right);
+            assertTrue(GameServices.gameState().isActCompletionSignalActive());
+            assertEquals(camera.getMaxX(), camera.getMinX());
+            assertFalse(LevelScrollPresentation.captureArenaMask(GameServices.level()).visible(800));
+        }
     }
 
     @Test void earlierBoundaryRemainsAuthoritativeUntilFinalLockArrives() {

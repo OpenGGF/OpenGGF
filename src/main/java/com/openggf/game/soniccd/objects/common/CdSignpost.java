@@ -22,7 +22,8 @@ import java.util.List;
  * <p>Sounds by ID: {@code FM_SIGNPOST} when passed, and at StartResults {@code SCMD_FADEPCM} in the past then
  * {@code SCMD_RESULTMUS}.
  */
-public final class CdSignpost extends CdObject implements ObjectVisualFacing.NonDirectional {
+public final class CdSignpost extends CdObject implements ObjectVisualFacing.NonDirectional,
+        com.openggf.level.LevelSpritePresentation.WalkOffSignpost {
     /** ObjSignpost_Main: move.b #120,oLvlEndTimer(a0) (Level End/Main.asm:758-775). */
     private static final int SPIN_FRAMES = 120;
     /** ObjSignpost_Spin: move.b #60,oLvlEndTimer(a0) (Level End/Main.asm:792-800). */

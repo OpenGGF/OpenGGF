@@ -16,6 +16,12 @@ import com.openggf.sprites.managers.SpriteManager;
 public final class LevelSpritePresentation {
     private LevelSpritePresentation() { }
 
+    /** A running finish closes the camera behind the player, without enclosing an arena. */
+    public interface WalkOffSignpost extends com.openggf.level.objects.ObjectInstance { }
+
+    /** Screen-space tally admitted with the objects but shown above the widescreen cover. */
+    public interface ActResults { }
+
     /** Immutable displayed SAT, read by captured presentation consumers independently of GPU drawing. */
     public static SpritePresentation.Frame published(LevelManager level) {
         var renderer = level == null ? null : level.spritePresentationRenderer();

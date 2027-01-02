@@ -15,7 +15,7 @@ import java.util.function.Predicate;
 /** CPU sprite-table presentation. Contains logical ROM-cache addresses, never GL commands or atlas UVs. */
 public final class SpritePresentation {
     public enum Layer {
-        PLAYER, OBJECT, RINGS, HUD, HUD_COUNTERS;
+        PLAYER, OBJECT, RINGS, HUD, HUD_COUNTERS, RESULTS;
         public boolean isHud() { return this == HUD || this == HUD_COUNTERS; }
     }
     private static final Layer[] LAYERS = Layer.values();

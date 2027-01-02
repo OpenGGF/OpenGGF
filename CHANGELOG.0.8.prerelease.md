@@ -12,6 +12,10 @@ under the matching area heading; see the
   level when it prepares objects at the sides of the screen. Thanks to Ralsei
   peluche for testing on the Galaxy Tab A7 Lite!
 
+- In widescreen, passing a signpost keeps the scenery in view and the results
+  readable, even where the ground ends at the edge of the map. Thanks to SYM
+  for reporting this (#1975).
+
 ## Mods
 
 ## Setup

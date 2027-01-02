@@ -45,7 +45,8 @@ import java.util.logging.Logger;
  * </ul>
  */
 public class Sonic1SignpostObjectInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        com.openggf.level.LevelSpritePresentation.WalkOffSignpost {
 
 // Sign spin portraits and sparkle children belong to a sign, without a logical horizontal facing.
     public static final String AUTHORED_GOAL_KEY = "openggf:authored-goal";

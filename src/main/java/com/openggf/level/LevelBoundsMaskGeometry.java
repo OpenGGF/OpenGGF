@@ -1,5 +1,8 @@
 package com.openggf.level;
 
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.graphics.ArenaMaskState;
+
 /** Selects presentation bounds without changing native camera/player constraints. */
 final class LevelBoundsMaskGeometry {
     private LevelBoundsMaskGeometry() { }
@@ -9,7 +12,7 @@ final class LevelBoundsMaskGeometry {
         static final Bounds UNMASKED = new Bounds(Integer.MIN_VALUE / 4, Integer.MAX_VALUE / 4);
     }
 
-    static Bounds select(LevelManager level, int currentMaxX) {
+    static Bounds select(LevelManager level, int currentMaxX, boolean canWalkOff) {
         // A wrapping strip covers the viewport even when the camera is one
         // step from wrapping. Its endpoint is not a physical arena wall.
         if (LevelFrameRuntimeAccess.onRunwayStrip(level)) return Bounds.UNMASKED;
@@ -28,6 +31,20 @@ final class LevelBoundsMaskGeometry {
             // wrap (a camera jump wider than the picture) restarted it as full margins.
             if (framing.nativeBoundsFollowAutoScroll()) return Bounds.UNMASKED;
         }
+        // A signpost closes the camera behind a runner. A capsule can raise the same
+        // completion signal in a boss arena, so recognise the actual sign on approach.
+        if (canWalkOff && level.level != null && level.objectManager != null
+                && CameraPresentationAccess.width(level.camera) > ArenaMaskState.NATIVE_WIDTH
+                && level.camera.getX() + CameraPresentationAccess.width(level.camera) >= level.camera.getMaxX()
+                && level.camera.getMinX() <= level.camera.getMaxX()) {
+            for (var object : level.objectManager.getActiveObjects()) {
+                if (object instanceof LevelSpritePresentation.WalkOffSignpost sign && !sign.isDestroyed()
+                        && sign.getX() >= level.camera.getMaxX()
+                        && sign.getX() < level.camera.getMaxX() + ArenaMaskState.NATIVE_WIDTH) {
+                    return walkOffBounds(level.level, currentMaxX, sign.getY());
+                }
+            }
+        }
         // The ROM shared boss gate (loc_85D06/loc_85D28) first ratchets a
         // temporary boundary with the camera. loc_85D36 installs the final arena
         // only when reached. In widescreen those intermediate boundaries are
@@ -36,5 +53,22 @@ final class LevelBoundsMaskGeometry {
         // could still return to and created competing current/destination fades.
         // Keep inverted domains intact for the renderer's no-op rule.
         return new Bounds(level.camera.getMinX(), currentMaxX);
+    }
+
+    private static Bounds walkOffBounds(Level level, int currentMaxX, int signY) {
+        // Keep the ordinary playable strip. Beyond it, follow the ground at the sign
+        // only to the first empty layout block. Emerald Hill has zero-filled padding
+        // before the end of its map, while Palmtree Panic ends at the map edge.
+        int size = level.getBlockPixelSize();
+        int row = signY / size;
+        int end = currentMaxX + ArenaMaskState.NATIVE_WIDTH;
+        int width = level.getLayerWidthBlocks(0);
+        if (row >= 0 && row < level.getLayerHeightBlocks(0)) {
+            for (int column = end / size; column < width; column++) {
+                if (level.getMap().getValue(0, column, row) == 0) break;
+                end = (column + 1) * size;
+            }
+        }
+        return new Bounds(level.getMinX(), end - ArenaMaskState.NATIVE_WIDTH);
     }
 }

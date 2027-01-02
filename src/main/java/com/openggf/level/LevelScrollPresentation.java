@@ -133,6 +133,7 @@ final class LevelScrollPresentation {
     private static LevelBoundsMaskGeometry.Bounds arenaLimits(LevelManager level) {
         var camera = level.camera;
         int currentMaxX = camera.getMaxX();
+        boolean canWalkOff = false;
         var rules = level.gameModule == null ? null : level.gameModule.getPolicies().rules().playerMovement();
         if (rules != null && !rules.levelBoundaryRightStrict()) {
             var state = level.boundaryGameState();
@@ -141,6 +142,7 @@ final class LevelScrollPresentation {
             // S1/S2 permit another $40 pixels in ordinary play. Do not conceal
             // playable space merely because the camera itself stops earlier.
             if (!locked && !state.isEndOfLevelActive()) {
+                canWalkOff = true;
                 currentMaxX += 64;
                 // Palmtree Panic's map ends inside those $40 pixels. Past its last
                 // column there is nothing to play on, only the bare background.
@@ -150,7 +152,7 @@ final class LevelScrollPresentation {
                 }
             }
         }
-        return LevelBoundsMaskGeometry.select(level, currentMaxX);
+        return LevelBoundsMaskGeometry.select(level, currentMaxX, canWalkOff);
     }
 
     static void advanceArenaMask(LevelManager level, LevelBoundsMaskTransition transition) {

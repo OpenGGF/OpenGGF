@@ -52,7 +52,8 @@ import java.util.logging.Logger;
  * <li>Spawn results screen (Obj3A), play end-level jingle</li>
  * </ol>
  */
-public class SignpostObjectInstance extends BoxObjectInstance implements Sonic2NativeDisplaySource, RewindRecreatable, ObjectVisualFacing.NonDirectional {
+public class SignpostObjectInstance extends BoxObjectInstance implements Sonic2NativeDisplaySource, RewindRecreatable, ObjectVisualFacing.NonDirectional,
+        com.openggf.level.LevelSpritePresentation.WalkOffSignpost {
     // Obj0D owns a rotating sign and sparkles/results, not a horizontally facing body.
 
     public static final String AUTHORED_GOAL_KEY = "openggf:authored-goal";
