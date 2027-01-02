@@ -55,6 +55,8 @@ under the matching area heading; see the
 - **Sonic CD's rolling sound** stops when you stop rolling, even with moves
   from another game. Thanks to SYM for reporting this!
 
+- **Sonic CD:** opening a Special Stage with the debug key and letting it run out of time
+  now takes you back to the level. It used to stop the game.
 - In widescreen, Sonic CD monitors now show the right item at the edge of the
   screen instead of briefly showing a 1-up. Thanks to SYM for reporting this!
 - **Heroes mode:** the lives counter in Sonic 1 and Sonic CD now shows the character you
