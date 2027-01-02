@@ -1245,6 +1245,8 @@ public class Sonic2DeathEggRobotInstance extends AbstractBossInstance implements
         if (state.defeated) return;
         // ObjC7_CheckHit (s2.asm:83863-83877) branches to ObjC7_Beaten (s2.asm:83899-83908).
         services().gameState().setBossDefeatConfirmedThisStep(true);
+        // The escape from the exploding Death Egg leads into the ending.
+        com.openggf.game.NativeGameStateOps.continueBossFight(services().gameState());
         state.defeated = true;
         services().gameState().addScore(1000);
         bodyRoutine = BODY_DEFEAT;
