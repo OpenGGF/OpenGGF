@@ -959,7 +959,8 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
      * Width $13, Y radius $40, height $80.
      * On defeat: flash then fade-delete in 4 cycles.
      */
-    static class WFZLaserWall extends AbstractBossChild implements SolidObjectProvider, RewindRecreatable {
+    static class WFZLaserWall extends AbstractBossChild implements SolidObjectProvider, RewindRecreatable,
+            com.openggf.game.internal.HostedEncounterEntry.Burst {
         private boolean defeatSignaled;
         private int wallAnimFrame; // ROM anim_frame byte
         private int wallAnimFrameDuration; // ROM anim_frame_duration byte
@@ -982,17 +983,22 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
             this(parent, parent.getX(), parent.getY());
         }
 
+        private WFZLaserWall(ObjectSpawn spawn) {
+            super(spawn, "Laser Wall", 4);
+            visibleThisFrame = true;
+        }
+
         @Override
         public WFZLaserWall recreateForRewind(RewindRecreateContext ctx) {
-            Sonic2WFZBossInstance boss = findNearestLiveBossForRewind(ctx);
-            if (boss == null) {
-                return null;
-            }
             ObjectSpawn spawn = ctx.spawn();
             if (spawn == null) {
                 // Drop, don't throw, on an absent spawn — match the sibling scans
                 // (e.g. findRestoredPlatformForHurt). Prevents an NPE on spawn.x().
                 return null;
+            }
+            Sonic2WFZBossInstance boss = findNearestLiveBossForRewind(ctx);
+            if (boss == null) {
+                return new WFZLaserWall(spawn);
             }
             WFZLaserWall wall = new WFZLaserWall(boss, spawn.x(), spawn.y());
             relinkWallForRewind(boss, wall);
@@ -1002,6 +1008,18 @@ public class Sonic2WFZBossInstance extends AbstractBossInstance
         void signalDefeat() {
             defeatSignaled = true;
             wallDeleteCounter = 4;
+        }
+
+        /** The dying beam flickers out on its own, no longer in a departing runner's way. */
+        @Override public boolean burning() { return defeatSignaled; }
+
+        @Override public void rebaseWorldX(int delta) {
+            currentX += delta;
+            updateDynamicSpawn();
+        }
+
+        @Override public boolean isSolidFor(PlayableEntity player) {
+            return !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(services().levelManager());
         }
 
         @Override

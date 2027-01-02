@@ -2394,6 +2394,23 @@ public class GraphicsManager {
 		(spriteSatFragments == null ? spriteSatEntries : spriteSatFragments).add(entry);
 	}
 
+    /** @param masks the masks withheld so far, which hide what follows them on their lines */
+    List<SpriteSatEntry> withholdSpriteSatPieces(List<SpriteSatEntry> masks, Runnable producer) {
+        if (!spriteSatCollectionActive || spriteSatFragments != null)
+            throw new IllegalStateException("Withholding requires an active, unnested collection");
+        int start = spriteSatEntries.size();
+        producer.run();
+        var added = spriteSatEntries.subList(start, spriteSatEntries.size());
+        var withheld = List.copyOf(added);
+        added.clear();
+        return spriteMaskRequested ? SpriteSatMaskPostProcessor.unmasked(masks, withheld, spriteSatViewport) : withheld;
+    }
+
+    void submitWithheldSatPieces(List<SpriteSatEntry> pieces, int dx) {
+        if (!spriteSatCollectionActive) return;
+        for (var entry : pieces) spriteSatEntries.add(entry.moved(currentSpriteSatBucket, dx, this::adjustVerticalWrapY));
+    }
+
     /** Position in the open sprite table before one display object submits its pieces; -1 without limits. */
     int spriteSatObjectStart() {
         return spriteSatCollectionActive && spriteSatFragments == null && spriteScanlineLimitSource.getAsBoolean()

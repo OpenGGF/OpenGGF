@@ -68,7 +68,7 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
             services().gameState().setEndOfLevelActive(true);
             services().gameState().setCurrentBossId(0);
             spawnFreeChild(LrzEndBossEggCapsule::new);
-            spawnFreeChild(LrzEndBossPaletteRestore::new);
+            if (!state().capsuleOpened()) spawnFreeChild(LrzEndBossPaletteRestore::new);
             loadRawPlc(0x83D74);
             return;
         }
@@ -157,6 +157,11 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
                 state().setLavaDirection(state().lavaDirection() & 0xFF00);
                 if (services().levelGamestate()!=null) services().levelGamestate().pauseTimer();
                 services().gameState().addScore(1000);
+                if (LrzEndBossPaletteRestore.coolsWithTheWin(services())) {
+                    // Opening the capsule also ends the heat haze and the burn (loc_5A0AC).
+                    state().setCapsuleOpened(true);
+                    spawnFreeChild(LrzEndBossPaletteRestore::new);
+                }
                 return;
             }
             flash = 0x20; services().playSfx(Sonic3kSfx.BOSS_HIT.id);

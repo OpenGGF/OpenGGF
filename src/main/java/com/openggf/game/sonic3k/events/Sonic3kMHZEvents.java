@@ -1700,7 +1700,9 @@ public class Sonic3kMHZEvents extends Sonic3kZoneEvents {
     /** MHZ2_BackgroundEvent (sonic3k.asm:112897-112904), then sub_5550C. */
     private void publishBackground() {
         int x = camera().getXCopy() & 0xFFFF;
-        int adjusted = adjustBgDuringLoop(x);
+        // Adjust_BGDuringLoop only knows the native $200 loop. Leave a hosted exit's repeats out.
+        int adjusted = adjustBgDuringLoop(
+                x + com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(levelManager()));
         var deform = computeMhzDeform(adjusted, camera().getYCopy(), appliedScreenShakeOffset,
                 isBossAreaBackgroundDeformActive());
         publishedBgCameraX = deform.bgCameraX() & 0xFFFF;

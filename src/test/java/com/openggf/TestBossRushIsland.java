@@ -6,14 +6,10 @@ import com.openggf.game.GameServices;
 import com.openggf.game.LevelRingDisplay;
 import com.openggf.game.ShieldType;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
-import com.openggf.game.palette.PaletteSurface;
+import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.events.Sonic3kLRZEvents;
-import com.openggf.game.sonic3k.objects.LrzAutoscrollPaletteFade;
-import com.openggf.game.sonic3k.objects.LrzEndBossObjectInstance;
-import com.openggf.game.sonic3k.objects.LrzEndBossPaletteRestore;
-import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesHpzInstance;
 import com.openggf.game.sonic3k.objects.DdzEndBossObjectInstance;
 import com.openggf.game.sonic3k.objects.Fbz2SubbossInstance;
@@ -2063,54 +2059,115 @@ class TestBossRushIsland extends BossRushClassicRoute {
         view.finishReadback();
     }
 
-    @Test
-    void lavaReefExitKeepsTheFireLineWithALiveCapsuleChild() throws Exception {
-        withGame(false, () -> {
-            segment = "Lava Reef capsule";
-            open(BossRushTestDriver.cartridges("sonic", "LRZ3", "HPZ"));
+    /** The lava wall and the cloud room scroll away, and the zone's own view comes in behind the new floor. */
+    @ParameterizedTest
+    @ValueSource(strings = {"LRZ3", "FBZ2+HANG"})
+    void theViewPastTheOldRoomIsNeverEmpty(String route) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(PresentationOffscreenTestContext.requested());
+        screenWidth = 400;
+        withGame(true, () -> {
+            var ids = route.split("[+]");
+            var fights = java.util.stream.Stream.concat(java.util.Arrays.stream(ids), java.util.stream.Stream.of("AIZ1"));
+            open(BossRushTestDriver.cartridges("sonic", fights.toArray(String[]::new)).withPitStops("OFF"));
+            for (int i = 0; i < ids.length; i++) {
+                segment = "sonic-" + ids[i];
+                approachIsland(ids[i]);
+                resolve(ids[i], i + 1);
+                if (i + 1 < ids.length) leave(ids[i], true, false);
+            }
+            buttons(INPUT_RIGHT);
             var level = GameServices.level();
-            var objects = level.getObjectManager();
-            var palette = GameServices.paletteOwnershipRegistryOrNull();
-            assertNotNull(palette);
-            int[] fire = paletteRow(1);
-            approachIsland("LRZ3");
-            resolve("LRZ3", 1);
-            assertFalse(java.util.Arrays.equals(fire, paletteRow(1)), "the boss borrowed the fire line");
-            // loc_79FC6 (sonic3k.asm:162397-162401) leaves the sinking parent
-            // alive for $80 object passes. Defer the host's next input while
-            // the native slots run to the capsule handoff.
-            int frame = level.getFrameCounter();
-            for (int i = 0; i < 0x80; i++) {
-                palette.beginFrame();
-                objects.update(GameServices.camera().getX(), player(), List.of(), ++frame, false);
-                S3kPaletteWriteSupport.resolvePendingWritesNow(palette, level.getCurrentLevel(), GameServices.graphics());
+            try (var hold = PreparedLevelWorkerTestSync.holdWorker()) {
+                advanceUntil(() -> com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level), 900, "the floor repeats");
+                for (int i = 0; i < 24; i++) stepProtected();
+                assertFalse(com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(level));
+                var both = drawGameplay(LevelManager.LevelRenderOptions.tilesOnly());
+                var beyond = colours(both, 320, 400);
+                assertTrue(beyond.size() > 4, () -> "behind the new floor: " + beyond);
+                assertNotEquals(beyond, colours(both, 0, 80), "the old room is still beside it");
+                advanceUntil(() -> com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(level), 200, "the room has gone");
+                assertEquals(beyond, colours(drawGameplay(LevelManager.LevelRenderOptions.tilesOnly()), 320, 400),
+                        "the same view stays when the room has gone");
             }
-            var child = objects.getActiveObjects().stream().filter(LrzEndBossPaletteRestore.class::isInstance)
-                    .findFirst().orElseThrow();
-            assertTrue(objects.getActiveObjects().stream().noneMatch(LrzAutoscrollPaletteFade.class::isInstance));
-            // Deliberately leave the real capsule palette script at X=0.
-            var strip = new RunHandle.Runway(0xD00, 128, 0x800, 0x1000, 0xB80, 0x600);
-            assertTrue(child.getX() < strip.left());
-            int[] playerLine = paletteRow(0), lava = paletteRow(2), flame = paletteRow(3);
-            driver.handle.startRunway(strip);
-            assertArrayEquals(fire, paletteRow(1));
-            assertArrayEquals(playerLine, paletteRow(0));
-            assertArrayEquals(lava, paletteRow(2));
-            assertArrayEquals(flame, paletteRow(3));
-            assertFalse(objects.getActiveObjects().stream().anyMatch(LrzEndBossObjectInstance.class::isInstance));
-            // loc_7A100 (sonic3k.asm:162535-162548) waits for the capsule.
-            ((LrzZoneRuntimeState) GameServices.zoneRuntimeState()).bossAct().setCapsuleOpened(true);
-            boolean wroteLava = false;
-            for (int i = 0; i < 64; i++) {
-                palette.beginFrame();
-                objects.update(GameServices.camera().getX(), player(), List.of(), ++frame, false);
-                S3kPaletteWriteSupport.resolvePendingWritesNow(palette, level.getCurrentLevel(), GameServices.graphics());
-                wroteLava |= "lrz.endboss.restore".equals(palette.ownerAt(PaletteSurface.NORMAL, 2, 1));
-                assertArrayEquals(fire, paletteRow(1));
+            // The next act also waits for its pictures of this floor and view, which are taken as they are drawn.
+            PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            for (int i = 0; i < 900 && GameServices.level() == level; i++) {
+                renderGameplay(LevelManager.LevelRenderOptions.gameplay());
+                stepProtected();
             }
-            assertTrue(objects.getActiveObjects().contains(child));
-            assertTrue(wroteLava, "the surviving script exercised its own row");
+            assertNotSame(level, GameServices.level(), "the next act takes over");
+            var carried = colours(drawGameplay(LevelManager.LevelRenderOptions.gameplay()), 240, 320);
+            assertTrue(carried.size() > 4, () -> "behind the floor once the next act has taken over: " + carried);
         });
+    }
+
+    private static java.util.Set<Integer> colours(RgbaImage picture, int left, int right) {
+        var colours = new java.util.TreeSet<Integer>();
+        for (int y = 0; y < 90; y++) for (int x = left; x < right; x++) colours.add(picture.argb(x, y));
+        return colours;
+    }
+
+    /** No capsule starts word_78EAA (sonic3k.asm:160963-160969) in a hosted room, so the win does. */
+    @ParameterizedTest
+    @CsvSource({"LRZ1,LRZ3", "LRZ3,HPZ"})
+    void theLavaCoolsOnceWithTheWinAndStaysCoolUntilTheNextAct(String id, String next) throws Exception {
+        withGame(false, () -> {
+            segment = "Lava Reef cooling";
+            open(BossRushTestDriver.cartridges("sonic", id, next).withPitStops("OFF"));
+            var level = GameServices.level();
+            var rom = GameServices.rom().getRom();
+            var cooled = java.util.stream.IntStream.range(0, 5)
+                    .mapToObj(i -> { try { return rom.read16BitAddr(0x78EB4 + 4 + 12 * 12 + 2 * i); }
+                        catch (java.io.IOException failure) { throw new java.io.UncheckedIOException(failure); } }).toList();
+            int[] fire = paletteRow(1);
+            approachIsland(id);
+            resolve(id, 1);
+            int[] runner = paletteRow(0);
+            assertNotEquals(cooled, shownLava());
+            var registry = com.openggf.game.session.SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            for (int i = 0; i < 20; i++) stepProtected();
+            var middle = registry.capture();
+            var played = new java.util.ArrayList<List<Integer>>();
+            for (int i = 0; i < 52; i++) {
+                stepProtected();
+                played.add(shownLava());
+            }
+            assertEquals(cooled, played.getLast());
+            registry.restore(middle);
+            for (var colours : played) {
+                stepProtected();
+                assertEquals(colours, shownLava(), "the same cooling after a rewind");
+            }
+            if (id.equals("LRZ3")) {
+                // loc_5A0AC (sonic3k.asm:120000-120008): an opened capsule also ends the burn.
+                player().setCentreX((short) 0xAA0);
+                player().setCentreY((short) 0x5F0);
+                player().setInvulnerableFrames(0);
+                int rings = player().getRingCount();
+                for (int i = 0; i < 40; i++) tick();
+                assertFalse(player().isHurt() || player().getDead());
+                assertEquals(rings, player().getRingCount());
+            }
+            buttons(INPUT_RIGHT);
+            for (int i = 0; i < 1800; i++) {
+                stepProtected();
+                if (GameServices.level() != level) break;
+                assertEquals(cooled, shownLava(), "one cooling, and no later lava cycle");
+                assertArrayEquals(runner, paletteRow(0));
+                if (id.equals("LRZ3") && com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level))
+                    assertArrayEquals(fire, paletteRow(1));
+            }
+            assertNotSame(level, GameServices.level(), "the next act takes over");
+            assertNotEquals(cooled, shownLava(), "with a palette of its own");
+        });
+    }
+
+    private static List<Integer> shownLava() {
+        var level = GameServices.level().getCurrentLevel();
+        PaletteWriteSupport.resolvePendingFrameWrites(GameServices.paletteOwnershipRegistryOrNull(),
+                level, null, GameServices.graphics());
+        return java.util.stream.IntStream.rangeClosed(1, 5)
+                .mapToObj(i -> PaletteWriteSupport.segaWordFromColor(level.getPalette(2).getColor(i))).toList();
     }
 
     @Test

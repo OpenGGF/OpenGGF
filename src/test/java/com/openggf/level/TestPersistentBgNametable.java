@@ -106,7 +106,7 @@ class TestPersistentBgNametable {
         byte[] before = nativeCells.clone();
         var captureLevel = org.mockito.Mockito.mock(LevelManager.class);
         captureLevel.zoneFeatureProvider = zoneFeatures;
-        captureLevel.camera = org.mockito.Mockito.mock(Camera.class);
+        captureLevel.camera = CameraDoubles.camera();
         var frozen = BackgroundBuildParameters.capture(captureLevel);
         var privateTiles = nativeTiles.cinematicBackgroundCopy();
         privateTiles.setCinematicBackgroundParameters(frozen);

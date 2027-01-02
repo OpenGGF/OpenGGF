@@ -660,7 +660,7 @@ public final class CourseController extends AbstractObjectInstance implements Mo
         var surface = LevelMutationSurface.forLevel(level);
         for (int x = 0; x < TerrainLibrary.WIDTH; x++) {
             for (int y = 0; y < library.height(); y++) {
-                surface.setBlockInMap(0, x, y, library.cell(origin + x, y));
+                surface.setBlockInMapWithoutRedraw(0, x, y, library.cell(origin + x, y));
             }
         }
         // PlayableEntity.shiftX is the public native-position delta operation:
@@ -669,7 +669,7 @@ public final class CourseController extends AbstractObjectInstance implements Mo
         var camera = services().camera();
         camera.setX((short) (camera.getX() - delta));
         camera.setXCopy((short) (camera.getXCopy() - delta));
-        services().levelManager().invalidateAllTilemaps();
+        services().invalidateForegroundTilemap();
         populateEncounters();
         populateBouncers();
         populateRings();
@@ -684,7 +684,8 @@ public final class CourseController extends AbstractObjectInstance implements Mo
         for (int section = 0; section < TerrainLibrary.WIDTH / 2; section++) {
             long bit = 1L << section;
             if ((monitors & bit) != 0) continue;
-            var monitor = MonitorPlan.at(library, origin / 2 + section);
+            long key = origin / 2 + section;
+            var monitor = library.memo(TerrainLibrary.MONITOR_PLAN, key, () -> MonitorPlan.at(library, key));
             if (monitor == null) { monitors |= bit; continue; }
             int localX = (int) (monitor.worldX() - originPixels());
             if (localX < camera.getX() - 192 || localX > camera.getX() + camera.getWidth() + 192) continue;
@@ -743,7 +744,8 @@ public final class CourseController extends AbstractObjectInstance implements Mo
         for (int section = 0; section < TerrainLibrary.WIDTH / 2; section++) {
             long bit = 1L << section;
             if ((stones0 & stones1 & stones2 & stones3 & stones4 & stones5 & stones6 & stones7 & bit) != 0) continue;
-            var stones = PlatformPlan.at(library, origin / 2 + section);
+            long key = origin / 2 + section;
+            var stones = library.memo(TerrainLibrary.STONE_PLAN, key, () -> PlatformPlan.at(library, key));
             for (int i = 0; i < SECTION_STONES; i++) {
                 long mask = switch (i) {
                     case 0 -> stones0; case 1 -> stones1; case 2 -> stones2; case 3 -> stones3; case 4 -> stones4;
@@ -781,7 +783,8 @@ public final class CourseController extends AbstractObjectInstance implements Mo
         for (int section = 0; section < TerrainLibrary.WIDTH / 2; section++) {
             long bit = 1L << section;
             if ((rings0 & rings1 & rings2 & rings3 & bit) != 0) continue;
-            var row = RingPlan.at(library, origin / 2 + section);
+            long key = origin / 2 + section;
+            var row = library.memo(TerrainLibrary.RING_PLAN, key, () -> RingPlan.at(library, key));
             if (row == null) {
                 rings0 |= bit; rings1 |= bit; rings2 |= bit; rings3 |= bit;
                 continue;
@@ -833,7 +836,8 @@ public final class CourseController extends AbstractObjectInstance implements Mo
         for (int i = 0; i < TerrainLibrary.WIDTH / 2; i++) {
             long bit = 1L << i;
             if ((bouncers & bit) != 0) continue;
-            var bouncer = PlatformPlan.bouncer(library, origin / 2 + i);
+            long key = origin / 2 + i;
+            var bouncer = library.memo(TerrainLibrary.BOUNCER_PLAN, key, () -> PlatformPlan.bouncer(library, key));
             if (bouncer == null) { bouncers |= bit; continue; }
             int localX = (int) (bouncer.worldX() - originPixels());
             if (localX < camera.getX() - 192 || localX > camera.getX() + camera.getWidth() + 192) continue;

@@ -332,6 +332,16 @@ public final class ModuleResolutionService {
                 module = Objects.requireNonNull(
                         registration.patch().apply(module, patchContext),
                         "Patch apply returned null: " + registration.namespacedId());
+            } catch (ControllerConflict conflict) {
+                // Even an otherwise skippable backing patch must stop this launch. Neither
+                // owner failed and both remain eligible on the next resolution.
+                return new ResolutionResult.LaunchAborted(registration.owner(),
+                        registration.namespacedId(), conflict);
+            } catch (ModPatchPlanAssembler.InheritedCallbackFailure failure) {
+                // Continuing would launch the already installed, quarantined provider.
+                context.failOwnerAndDependents(failure.owner(), failure.getCause());
+                return new ResolutionResult.LaunchAborted(failure.owner(), registration.namespacedId(),
+                        failure.getCause(), context.failedOwners());
             } catch (Throwable failure) {
                 rethrowIfFatal(failure);
                 context.failOwnerAndDependents(registration.owner(), failure);

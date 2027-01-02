@@ -31,6 +31,16 @@ Owning [v2 execution plan](../../plans/2026-09-15-soz-methodology-v2.md) and
 [placed inventory](../../research/s3k-zones/soz-object-inventory.md).
 
 
+## Background after the boss
+
+`loc_56676` (sonic3k.asm:114719-114731) and `loc_566A8` (sonic3k.asm:114737-114742)
+refill the plane and maintain its rows from `$200`. Follow Tails through
+the boss exit with `soz2-tails-400-off-boss-exit.bk2` from the positioned
+start in `TestSozBossExitRoutes`. At 400 and 800 pixels in Native mode,
+check the masonry behind the capsule once the wall clears. It should extend
+across the visible room without a black strip. The moving boss wall still
+uses its own camera. This picture check does not cover the other characters.
+
 ## Opening sandfall priority regression (2026-11-02)
 
 The seamless entry retains the player's art priority and places Sonic at centre

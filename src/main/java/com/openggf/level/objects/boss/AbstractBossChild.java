@@ -55,6 +55,17 @@ public abstract class AbstractBossChild extends AbstractObjectInstance implement
         this.dynamicSpawn = buildDynamicSpawn();
     }
 
+    /** Rebuilds a part that has outlived its boss, such as a beam still fading out; it has no parent. */
+    protected AbstractBossChild(ObjectSpawn spawn, String name, int priority) {
+        super(spawn, name);
+        this.parent = null;
+        this.priority = priority;
+        this.childOrdinal = spawn.subtype();
+        this.currentX = spawn.x();
+        this.currentY = spawn.y();
+        this.dynamicSpawn = spawn;
+    }
+
     private ObjectSpawn buildDynamicSpawn() {
         return new ObjectSpawn(
                 currentX,

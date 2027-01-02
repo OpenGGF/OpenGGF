@@ -79,6 +79,41 @@ public final class NativeViewportFraming {
         camera.setX(arena == null ? (short) left : arena.project(camera, left, true, Motion.SCRIPT));
     }
 
+    /**
+     * Stops the player at an entrance, {@code left} being the native camera limit that puts the
+     * wall there. A wide picture stops at {@code pictureLeft}, so its extra ground stays in view
+     * as it does around an arena. {@link #openEntrance} gives the act's own limit back.
+     *
+     * @return whether the entrance had to move the camera's limit
+     */
+    public static boolean shutEntrance(Camera camera, int left, int pictureLeft) {
+        var entrance = camera.boundaryDestination.entrance();
+        int actLeft = entrance.held() ? entrance.actLeft() : camera.getMinX();
+        boolean moves = camera.getMinX() < left;
+        if (moves) camera.setMinX((short) left);
+        camera.boundaryDestination.setEntrance(new CameraBoundaryPresentation.Destination.Entrance(
+                true, pictureLeft, actLeft, moves || entrance.held()));
+        return moves;
+    }
+
+    /** Gives the act its own limit back, unless the act or its arena has written one since. */
+    public static void openEntrance(Camera camera) {
+        var entrance = camera.boundaryDestination.entrance();
+        if (!entrance.shut()) return;
+        if (entrance.held()) camera.setMinX((short) entrance.actLeft());
+        camera.boundaryDestination.setEntrance(CameraBoundaryPresentation.Destination.OPEN);
+    }
+
+    /**
+     * The left bound a wide picture is drawn against. An entrance limit stops the camera and the
+     * player, but the act behind it is still there to see, so it never adds a border of its own.
+     */
+    public static int pictureMinX(Camera camera) {
+        int left = camera.getMinX();
+        var entrance = camera.boundaryDestination.entrance();
+        return entrance.held() ? Math.min(left, entrance.actLeft()) : left;
+    }
+
     public static void leaveArena(Camera camera) {
         if (camera.boundaryDestination != null && camera.boundaryDestination.arena() != null) {
             camera.boundaryDestination.setArena(null);

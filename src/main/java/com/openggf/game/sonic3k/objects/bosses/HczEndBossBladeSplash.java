@@ -189,6 +189,6 @@ public class HczEndBossBladeSplash extends AbstractBossChild implements RewindRe
             return;
         }
 
-        renderer.drawFrameIndex(mappingFrame, currentX, currentY, false, false);
+        renderer.drawFrameIndex(mappingFrame, currentX, currentY, false, false, HczEndBossWaterColumn.WATER_PALETTE);
     }
 }

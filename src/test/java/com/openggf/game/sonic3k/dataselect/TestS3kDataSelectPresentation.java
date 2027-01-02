@@ -47,6 +47,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.nio.file.Path;
@@ -67,6 +68,11 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.lwjgl.glfw.GLFW.GLFW_PRESS;
 import static org.lwjgl.glfw.GLFW.GLFW_RELEASE;
 import static org.lwjgl.glfw.GLFW.glfwInit;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.spy;
 
 @RequiresRom(SonicGame.SONIC_3K)
 class TestS3kDataSelectPresentation {
@@ -146,19 +152,17 @@ class TestS3kDataSelectPresentation {
         SaveManager saveManager = new SaveManager(root);
         saveManager.writeSlot("s3k", 1, Map.of("zone", 2, "act", 0, "mainCharacter", "sonic",
                 "sidekicks", List.of(), "lives", 9, "chaosEmeralds", List.of(0, 1), "clear", false));
+        // Fail only the menu reads. A mistaken delete must still reach the real slot.
+        SaveManager menuSaves = spy(saveManager);
+        doThrow(new IOException("Save unavailable")).when(menuSaves).readSlotSummary(eq("s3k"), anyInt(), any());
         DataSelectSessionController controller = new DataSelectSessionController(new S3kDataSelectProfile());
         S3kDataSelectPresentation presentation = new S3kDataSelectPresentation(
-                controller, saveManager, EngineServices.current().configuration(),
+                controller, menuSaves, EngineServices.current().configuration(),
                 new RecordingAssets(0x2A), new RecordingRenderer(), ignored -> { });
 
-        // An interrupted wait makes every summary read fail without touching the files.
-        Thread.currentThread().interrupt();
-        try {
-            presentation.initialize();
-        } finally {
-            Thread.interrupted();
-        }
+        presentation.initialize();
 
+        assertEquals(8, presentation.slotSummaries().size());
         for (var summary : presentation.slotSummaries()) {
             assertEquals(com.openggf.game.save.SaveSlotState.UNAVAILABLE, summary.state());
         }

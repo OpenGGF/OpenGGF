@@ -190,6 +190,9 @@ public final class GameplayModeContext implements ModeContext {
     private HardwareTimingBoundaryObserver hardwareTimingBoundaryObserver =
             HardwareTimingBoundaryObserver.NO_OP;
     private Runnable hardwareTimingReplayCloseHook;
+    private final GameplayWorkers childProcesses = new GameplayWorkers();
+
+    public GameplayWorkers childProcesses() { return childProcesses; }
 
     public GameplayModeContext(WorldSession worldSession) {
         this(worldSession, 0, 0, null, HardwareReadinessAdmissionPolicy.LIVE);
@@ -1409,6 +1412,7 @@ public final class GameplayModeContext implements ModeContext {
             cleanup.run(() -> WorldSessionPolicyAccess.closeScreens(worldSession));
             cleanup.run(this::closeInputOverlay);
             cleanup.run(this::closeFrameController);
+            cleanup.run(childProcesses::close);
             // Creator failure or quarantine must not strand host-owned PCM leases.
             for (var replay : audioReplays) cleanup.run(replay::close);
             audioReplays.clear();

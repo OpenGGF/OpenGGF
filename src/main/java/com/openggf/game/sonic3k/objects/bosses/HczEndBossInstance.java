@@ -4,6 +4,7 @@ import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.sonic3k.audio.S3kLevelMusicRestore;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.CharacterKey;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
@@ -305,11 +306,11 @@ public class HczEndBossInstance extends AbstractBossInstance
 
     @Override
     public boolean usesCustomOutOfRangeCheck() {
-        // Obj_HCZEndBoss calls Check_CameraInRange only while its entry-point
-        // routine is still the initializer. An early ObjPosLoad must therefore
-        // use Delete_Sprite_If_Not_In_Range's fixed native window instead of
-        // lingering in a low SST slot until the widened engine camera arrives.
-        return state.routine == ROUTINE_INIT;
+        // Delete_Sprite_If_Not_In_Range (sonic3k.asm:37341-37347) checks
+        // the initializer against the placement window. A wide approach
+        // must keep the ship until the native camera reaches its gate.
+        return state.routine == ROUTINE_INIT
+                && (tryServices() == null || !LevelFrameRuntimeAccess.usesWideEventWindow(services().camera()));
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.openggf.level;
 
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.graphics.ArenaMaskState;
+import com.openggf.camera.NativeViewportFraming;
 
 /** Selects presentation bounds without changing native camera/player constraints. */
 final class LevelBoundsMaskGeometry {
@@ -28,7 +29,7 @@ final class LevelBoundsMaskGeometry {
         // An exit bank can already be visible while the native escape
         // still limits the camera. The bank already covers the extra width.
         if (level.runway != null && level.runway.extendingExit()) {
-            return new Bounds(level.camera.getMinX(), Bounds.UNMASKED.maxX());
+            return new Bounds(NativeViewportFraming.pictureMinX(level.camera), Bounds.UNMASKED.maxX());
         }
         var features = level.getZoneFeatureProvider();
         if (features instanceof com.openggf.game.internal.NativeArenaCameraFraming framing) {
@@ -74,7 +75,7 @@ final class LevelBoundsMaskGeometry {
         // entered the destination. Masking _unkFAB4/6 early concealed space he
         // could still return to and created competing current/destination fades.
         // Keep inverted domains intact for the renderer's no-op rule.
-        return new Bounds(level.camera.getMinX(), currentMaxX);
+        return new Bounds(NativeViewportFraming.pictureMinX(level.camera), currentMaxX);
     }
 
     private static Bounds walkOffBounds(Level level, int currentMaxX, int groundY) {

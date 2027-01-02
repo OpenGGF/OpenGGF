@@ -1,6 +1,7 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.sprites.playable.CutsceneControl;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.camera.Camera;
@@ -367,7 +368,9 @@ public class CutsceneKnucklesCnz2BInstance extends AbstractObjectInstance
 
     private boolean isCameraInActivationRange() {
         Camera camera = services().camera();
-        int cameraX = camera.getX() & 0xFFFF;
+        // CutsceneKnux_CNZ2B (sonic3k.asm:129304-129308) checks the
+        // word_62520 (sonic3k.asm:129326-129327) bounds while the player is falling.
+        int cameraX = LevelFrameRuntimeAccess.eventTriggerX(camera) & 0xFFFF;
         int cameraY = camera.getY() & 0xFFFF;
         return cameraX >= CAMERA_RANGE_MIN_X && cameraX <= CAMERA_RANGE_MAX_X
                 && cameraY >= CAMERA_RANGE_MIN_Y && cameraY <= CAMERA_RANGE_MAX_Y;

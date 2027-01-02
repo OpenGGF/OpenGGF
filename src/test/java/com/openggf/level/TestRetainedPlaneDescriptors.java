@@ -283,6 +283,42 @@ class TestRetainedPlaneDescriptors {
         verifyNoInteractions(provider);
     }
 
+    @Test void coldCinematicViewsReuseOnlyUnchangedLayoutDescriptors() {
+        var level = mock(Level.class);
+        var map = new Map(2, 1, 1);
+        var chunk = new Chunk();
+        chunk.setPatternDesc(0, 0, new PatternDesc(3));
+        when(level.getMap()).thenReturn(map);
+        when(level.getPatternCount()).thenReturn(8);
+        when(level.getBlockCount()).thenReturn(2);
+        when(level.getBlock(0)).thenReturn(new Block(1));
+        when(level.getChunkCount()).thenReturn(1);
+        when(level.getChunk(0)).thenReturn(chunk);
+        var geometry = new LevelGeometry(level, 16, 16, 16, 16, 16, 16, 1);
+        var nativeTiles = new LevelTilemapManager(geometry, graphics, null);
+        var params = capture(mock(ZoneFeatureProvider.class));
+        int builds = 0;
+        for (int picture = 0; picture < 6; picture++) {
+            if (picture == 2) chunk.setPatternDesc(0, 0, new PatternDesc(7));
+            if (picture == 3) map.setValue(0, 0, 0, (byte) 1);
+            if (picture == 4) {
+                map.setValue(0, 0, 0, (byte) 0);
+                chunk.setPatternDesc(0, 0, new PatternDesc(3));
+                nativeTiles.resetTilemapsForRewindRestore();
+            }
+            var view = nativeTiles.cinematicBackgroundCopy();
+            view.setCinematicBackgroundParameters(params);
+            view.setForegroundRingCamera(picture * 16, 320);
+            view.ensureForegroundTilemapData((layer, x, y) -> level.getBlock(map.getValue(layer, 0, 0)),
+                    null, 0, null, false);
+            builds += view.foregroundFullBuildCount;
+            assertEquals(picture == 2 ? 7 : picture == 3 ? 0 : 3, view.getForegroundTilemapData()[0] & 255);
+            view.getForegroundTilemapData()[0] = 42; // A private edit cannot leak into another view.
+            assertNull(nativeTiles.getForegroundTilemapData());
+        }
+        assertEquals(4, builds);
+    }
+
     @Test void cinematicReusedRevisionReplacesAndRestoresImagesByFrozenGenerationIdentity() {
         var plane = new MutablePlane(64, 64);
         var provider = features(plane, plane);
@@ -394,7 +430,7 @@ class TestRetainedPlaneDescriptors {
     private static BackgroundBuildParameters capture(ZoneFeatureProvider provider) {
         var level = mock(LevelManager.class);
         level.zoneFeatureProvider = provider;
-        level.camera = mock(com.openggf.camera.Camera.class);
+        level.camera = CameraDoubles.camera();
         return BackgroundBuildParameters.capture(level);
     }
 

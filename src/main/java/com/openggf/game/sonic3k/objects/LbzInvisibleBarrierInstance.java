@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectSpawn;
@@ -93,7 +94,8 @@ public final class LbzInvisibleBarrierInstance extends AbstractObjectInstance
 
     @Override
     public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        if ((services().camera().getX() & 0xFFFF) >= RELEASE_CAMERA_X) {
+        // Obj_LBZ1InvisibleBarrier (sonic3k.asm:111196-111200) retires the wall before the act shift.
+        if ((LevelFrameRuntimeAccess.eventTriggerX(services().camera()) & 0xFFFF) >= RELEASE_CAMERA_X) {
             ObjectLifetimeOps.deleteNoRespawn(this);
         }
     }

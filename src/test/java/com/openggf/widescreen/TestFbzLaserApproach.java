@@ -9,17 +9,19 @@ import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.GameplayCaptureSession;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @RequiresRom(SonicGame.SONIC_3K)
 class TestFbzLaserApproach {
-    @Test
-    void skyAboveTheStarPostDoesNotShowTheLasersTilesAsClouds() throws Exception {
-        var settings = new GameplayCaptureSession.Settings(800, "sonic", "", "off",
+    @ParameterizedTest
+    @CsvSource({"800,NATIVE,576", "528,EDGE,428"})
+    void skyAboveTheStarPostDoesNotShowTheLasersTilesAsClouds(int width, String drawMode, int left) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off",
                 null, 0x2919, 0x66C, null, false, false, null, null, false, null,
-                false, false, "NATIVE", "NORMAL");
+                false, false, drawMode, "NORMAL");
         var right = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false,
                 0, 0, false, false, false, false, false, false, "");
         try (var session = new GameplayCaptureSession(settings)) {
@@ -29,9 +31,9 @@ class TestFbzLaserApproach {
             var picture = session.render();
             // The room ends just outside the 320px view. Only sky is visible
             // above the star post until the subboss queues PLCKosM_FBZ2Subboss.
-            int sky = picture.argb(580, 80);
+            int sky = picture.argb(left + 4, 80);
             for (int y = 32; y < 96; y++) {
-                for (int x = 576; x < picture.width(); x++) {
+                for (int x = left; x < picture.width(); x++) {
                     assertEquals(sky, picture.argb(x, y));
                 }
             }

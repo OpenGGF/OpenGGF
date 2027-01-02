@@ -17,6 +17,7 @@ final class LevelScrollPresentation {
                      boolean overrideBackgroundY, short overriddenBackgroundY, ArenaMaskState arenaMask) { }
 
     private final BackgroundBuildParameters backgroundBuild;
+    private final LevelRunway.Shown ground;
     private final Registers registers;
     private final int[] horizontal;
     private final short[] backgroundLines, backgroundColumns, foregroundColumns, overrideColumns;
@@ -45,6 +46,7 @@ final class LevelScrollPresentation {
                 null,
                 null,
                 java.util.Map.of(),
+                null,
                 null);
     }
 
@@ -64,8 +66,9 @@ final class LevelScrollPresentation {
                             com.openggf.level.scroll.ScrollSpriteKey,
                             com.openggf.level.scroll.ScrollSpritePosition>
                     spritePositions,
-            BackgroundBuildParameters backgroundBuild) {
+            BackgroundBuildParameters backgroundBuild, LevelRunway.Shown ground) {
         this.backgroundBuild = backgroundBuild;
+        this.ground = ground;
         this.registers = registers;
         this.phase = phase;
         this.columnPhaseX = columnPhaseX;
@@ -99,7 +102,8 @@ final class LevelScrollPresentation {
                 scroll.backgroundColumnProjection(),
                 null,
                 java.util.Map.of(),
-                level.authoringView ? BackgroundBuildParameters.capture(level) : scroll.backgroundBuildParameters());
+                level.authoringView ? BackgroundBuildParameters.capture(level) : scroll.backgroundBuildParameters(),
+                level.runway == null ? null : level.runway.shown());
     }
 
     /** The paused editor has no native scroll dispatch. Sample its frozen background
@@ -193,6 +197,9 @@ final class LevelScrollPresentation {
                 bounds.noiseFrame(), bounds.wraps());
     }
 
+    /** The runway floor and the old room as they stood under this picture's camera. */
+    LevelRunway.Shown ground() { return ground; }
+
     BackgroundBuildParameters backgroundBuildParameters() {
         return backgroundBuild;
     }
@@ -224,7 +231,7 @@ final class LevelScrollPresentation {
                 registers.overrideBackgroundY(), registers.overriddenBackgroundY(), mask);
         return new LevelScrollPresentation(view, reframed, backgroundLines, backgroundColumns,
                 foregroundColumns, overrideColumns, phase, columnPhaseX, tilemapMode,
-                columnProjection, columnsRemap, spritePositions, backgroundBuild);
+                columnProjection, columnsRemap, spritePositions, backgroundBuild, ground);
     }
 
     record BackgroundMotion(short[] words, short[] lines, short[] columns,
@@ -327,7 +334,7 @@ final class LevelScrollPresentation {
                 (short) (r.overriddenBackgroundY() + weighted(background.overrideY(), weight)), r.arenaMask());
         return new LevelScrollPresentation(mixed, words, blended(backgroundLines, background.lines(), weight),
                 blended(backgroundColumns, background.columns(), weight), foregroundColumns, overrideColumns,
-                phase, columnPhaseX, tilemapMode, columnProjection, columnsRemap, spritePositions, backgroundBuild);
+                phase, columnPhaseX, tilemapMode, columnProjection, columnsRemap, spritePositions, backgroundBuild, ground);
     }
 
     private ArenaMaskState motionArenaMask(int dx, int width) {
@@ -421,7 +428,7 @@ final class LevelScrollPresentation {
                         : columnProjection.sample(
                                 new com.openggf.level.scroll.ScrollView(x, y, width, height)),
                 output.spritePositions(),
-                backgroundBuild);
+                backgroundBuild, ground);
     }
 
     /** Rebase a raster tile without resampling its camera-dependent bands or event phase. */
@@ -499,7 +506,7 @@ final class LevelScrollPresentation {
                 columnProjection, columnsRemap,
                 // Background-linked sprites (FBZ clouds) are placed by the same sample.
                 output.spritePositions().isEmpty() ? spritePositions : output.spritePositions(),
-                backgroundBuild);
+                backgroundBuild, ground);
     }
 
     private LevelScrollPresentation rebase(int left, int top, int width, int height, ArenaMaskState mask,
@@ -556,7 +563,7 @@ final class LevelScrollPresentation {
                 columnProjection,
                 sliceRemap(left, top, width),
                 spritePositions,
-                backgroundBuild);
+                backgroundBuild, ground);
     }
 
     com.openggf.level.scroll.ScrollSpritePosition spritePositionForDraw(

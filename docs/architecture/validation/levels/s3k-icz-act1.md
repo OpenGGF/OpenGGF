@@ -21,6 +21,21 @@ Supported production presets are 320/352/400/528/800 via `WidescreenAspect` and 
 
 The initial native/default binding covers all three solo mains at 320; the finite product follow-up extends that floor. The 140 finite normal-entry products below now qualify all five production presets, supported main/donor pairs and solo/pair/mixed/duplicate/seven-follower examples. Independent actual death/reload now qualifies the same 140 supported products. Other entry mechanisms, physical posts, mechanic-specific authority and route composition remain separate obligations. Raw 512/640 injection, when used by older local tests, is custom geometry evidence rather than production-preset coverage.
 
+## Snowboard background in Native widescreen
+
+[`TestIczSnowboardPresentation`](../../../../src/test/java/com/openggf/game/sonic3k/objects/TestIczSnowboardPresentation.java)
+renders Sonic alone at 400 pixels. The mountain bands move within the 32 blocks
+that `loc_53780` draws from `$1880` (sonic3k.asm:110244-110250). Moving that
+strip left exposes the ice wall. In the cave, `loc_5380E` reads the background
+camera instead (sonic3k.asm:110294-110302).
+
+For the 2 January 2027 picture check, jump out of the settled snow pile,
+run right to the wall and spin dash through it. All 350 consecutive centre
+crops across the cave change matched the 320 picture at each of 352, 400,
+528 and 800 pixels in Native mode. Rewinding through the change and playing
+forward reproduced the camera crossing. Edge uses its own wider camera.
+This check covers Sonic alone and leaves the other starts and teams open.
+
 ## Signpost animation
 
 1 January 2027. `TestS3kSignpostRetirement` checks the opening picture,
