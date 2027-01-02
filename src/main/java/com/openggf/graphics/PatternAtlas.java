@@ -94,6 +94,10 @@ public class PatternAtlas {
     private final ChangedRows[] changedRows = new ChangedRows[MAX_ATLASES];
     private boolean batchMode = false;
     private int batchDepth;
+    // The open batch holds art that only a sprite picture can show.
+    private boolean pictureArtBatch;
+    // A finished picture-art batch left its changes in the CPU mirror for a picture's restore to send.
+    private boolean deferredUpload;
     private byte[] patternUploadScratch;
     private final PatternSampleTable scenePatternSamples = new PatternSampleTable();
     private final PerformanceProfiler profiler;
@@ -447,6 +451,7 @@ public class PatternAtlas {
                 publishPatternSample(entry, initialized);
             }
         } else if (newEmptySlot) {
+            flushDeferredUploads();
             // A newly admitted ID must never see the previous owner's pixels.
             byte[] pixels = ensurePatternUploadScratch();
             Arrays.fill(pixels, (byte) 0);
@@ -620,6 +625,7 @@ public class PatternAtlas {
         AtlasPage page = pages.get(entry.atlasIndex());
         if (page.matchingSamples[entry.slot()] != entry || page.pixelVersions == null
                 || page.pixelVersions[entry.slot()] != image) return false;
+        flushDeferredUploads();
         noteSubmittedSlot(entry.atlasIndex(), entry.slot());
         return true;
     }
@@ -647,6 +653,7 @@ public class PatternAtlas {
 
     /** Single palette index shared by every resident texel, or -1 if we cannot prove it. */
     int solidColourIndex(int first, int count) {
+        flushDeferredUploads(); // a pending page refuses a proof it can give once sent
         if (count <= 0 || !sampleWords(first, sampleScratch)) return -1;
         int index = (int) (sampleScratch[0] & 15);
         long packed = index * 0x1111111111111111L;
@@ -930,6 +937,8 @@ public class PatternAtlas {
         levelResidency = new Object();
         batchMode = false;
         batchDepth = 0;
+        pictureArtBatch = false;
+        deferredUpload = false;
         Arrays.fill(fastEntries, null);
         Arrays.fill(rangeEntries, null);
         sparseFallback.clear();
@@ -1064,6 +1073,48 @@ public class PatternAtlas {
             return;
         }
         batchMode = false;
+        pictureArtBatch = false;
+        uploadDirtyPages();
+    }
+
+    /**
+     * Begins a batch of tiles that reach the screen only through the sprite picture
+     * being collected, such as a playable's tile load. Pair with
+     * {@link #endPictureArtBatch()}. Nested inside another batch it is an ordinary batch.
+     */
+    void beginPictureArtBatch() {
+        beginBatch();
+        if (batchDepth == 1) pictureArtBatch = true;
+    }
+
+    /**
+     * Drawing a picture first restores its frozen tiles, and a published picture can
+     * be an older one, which replaces these slots before any draw samples them. The
+     * changes therefore wait in the CPU mirror and share that restore's upload. Any
+     * other atlas write, a solid-colour query and the start of command execution
+     * send them first.
+     */
+    void endPictureArtBatch() {
+        if (!pictureArtBatch) {
+            endBatch();
+            return;
+        }
+        if (--batchDepth > 0) {
+            return;
+        }
+        batchMode = false;
+        pictureArtBatch = false;
+        deferredUpload = cpuPixels != null && dirtyPages != null;
+    }
+
+    /** Sends the changes {@link #endPictureArtBatch()} left pending. */
+    void flushDeferredUploads() {
+        if (deferredUpload) {
+            uploadDirtyPages();
+        }
+    }
+
+    private void uploadDirtyPages() {
         if (cpuPixels == null || dirtyPages == null) {
             return;
         }
@@ -1088,6 +1139,8 @@ public class PatternAtlas {
                 uploadedAny = true;
                 flushDirtyPage(i, textureId);
             }
+            // A failed upload leaves its page dirty. Retry before the next draw.
+            deferredUpload = false;
         } finally {
             if (profiler != null && uploadedAny) {
                 profiler.recordSectionTime("render.atlas_upload",
@@ -1372,6 +1425,10 @@ public class PatternAtlas {
      * Returns false when both the sample and physical slot are already current.
      */
     boolean uploadPattern(Pattern pattern, Entry entry) {
+        // Only picture art and a picture's restore share a deferred upload. Joining an
+        // unrelated batch could push both past the exact slot list into one rectangle.
+        // The flush reuses the upload scratch, so it precedes the copy below.
+        if (entry != null && !pictureArtBatch) flushDeferredUploads();
         byte[] patternPixels = ensurePatternUploadScratch();
         pattern.copyInto(patternPixels, 0);
         if (entry != null) {

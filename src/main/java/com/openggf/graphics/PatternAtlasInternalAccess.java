@@ -11,6 +11,18 @@ public final class PatternAtlasInternalAccess {
         return true;
     }
 
+    /**
+     * Batch art drawn only through sprite pictures, such as a playable's tile load.
+     * A picture being collected carries the upload with its restore.
+     */
+    public static void beginPictureArtBatch(GraphicsManager graphics) {
+        graphics.beginPictureArtBatch();
+    }
+
+    public static void endPictureArtBatch(GraphicsManager graphics) {
+        graphics.endPictureArtBatch();
+    }
+
     /** Only the ordinary live batch has a physical image to resubmit. */
     public static PatternAtlas sheetBatch(GraphicsManager graphics) {
         if (graphics.getClass() != GraphicsManager.class || graphics.isHeadlessMode()

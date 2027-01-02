@@ -80,6 +80,8 @@ under the matching area heading; see the
 
 - **Sonic CD** now draws the scrolling scenery in Special Stages in fewer
   passes on tablets. Thanks to Ralsei peluche for testing on the Galaxy Tab A7 Lite!
+- **Sonic 3 & Knuckles** sends fewer character tiles to the GPU when Sonic,
+  Tails or Knuckles changes pose.
 
 ## Multiplayer
 

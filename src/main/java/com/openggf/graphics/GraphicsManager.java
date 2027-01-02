@@ -306,6 +306,7 @@ public class GraphicsManager {
 			if (headlessMode || capturedCommands.isEmpty() || !glInitialized) {
 				return;
 			}
+			if (patternAtlas != null) patternAtlas.flushDeferredUploads();
 			// A native batch can execute before the first scoped pattern command.
 			// Rebuild expanded rows from published CRAM inputs before either path samples them.
 			paletteTextures().refreshScopedUnderwaterResidency();
@@ -813,6 +814,8 @@ public class GraphicsManager {
         boolean previousHostScene = hostSceneActive;
         hostSceneActive = hostOwnsTarget;
 		try {
+			// A draw can run without a picture restore. A failed upload must unwind the queue.
+			if (patternAtlas != null) patternAtlas.flushDeferredUploads();
             if (hostOwnsTarget) {
                 glDisable(GL_SCISSOR_TEST);
                 glDisable(GL_STENCIL_TEST);
@@ -980,6 +983,25 @@ public class GraphicsManager {
 			return;
 		}
 		patternAtlas.endBatch();
+	}
+
+	/**
+	 * Batches art that only sprite pictures draw. While a picture is being collected
+	 * its restore carries the upload: see {@link PatternAtlas#endPictureArtBatch()}.
+	 */
+	void beginPictureArtBatch() {
+		if (spritePresentationBuilder == null) {
+			beginPatternAtlasBatch();
+		} else if (!PreparedLevelGraphics.hasActiveBuild() && !headlessMode && glInitialized && patternAtlas != null) {
+			patternAtlas.beginPictureArtBatch();
+		}
+	}
+
+	void endPictureArtBatch() {
+		if (PreparedLevelGraphics.hasActiveBuild() || headlessMode || !glInitialized || patternAtlas == null) {
+			return;
+		}
+		patternAtlas.endPictureArtBatch();
 	}
 
 	/**

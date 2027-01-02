@@ -1,6 +1,7 @@
 package com.openggf.level.render;
 
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.PatternAtlasInternalAccess;
 import com.openggf.level.Pattern;
 
 import java.util.List;
@@ -57,7 +58,9 @@ public class DynamicPatternBank {
         }
 
         if (cached && graphicsManager != null) {
-            graphicsManager.beginPatternAtlasBatch();
+            // A picture restores its frozen tiles before it is drawn, and S3K shows the
+            // previous picture. Uploading this load now would send the slots twice.
+            PatternAtlasInternalAccess.beginPictureArtBatch(graphicsManager);
         }
         try {
             int dstIndex = 0;
@@ -83,7 +86,7 @@ public class DynamicPatternBank {
             }
         } finally {
             if (cached && graphicsManager != null) {
-                graphicsManager.endPatternAtlasBatch();
+                PatternAtlasInternalAccess.endPictureArtBatch(graphicsManager);
             }
         }
     }
