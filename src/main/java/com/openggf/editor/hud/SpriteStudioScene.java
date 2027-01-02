@@ -8,6 +8,7 @@ import com.openggf.editor.sprite.SpriteStudioBehaviours.Choice;
 import com.openggf.editor.sprite.SpriteStudioSession;
 import com.openggf.editor.sprite.SpriteStudioStarters;
 import com.openggf.level.objects.creation.CreationBehaviour;
+import com.openggf.level.objects.creation.SwoopVolley;
 import com.openggf.level.objects.creation.CreationBehaviour.Option;
 import com.openggf.level.objects.creation.CreationDefinition;
 import com.openggf.level.objects.creation.CreationDefinition.Hitbox;
@@ -293,6 +294,10 @@ public final class SpriteStudioScene {
 
     /** An enemy that throws keeps to one side and Pip hops out of the way. */
     private void attack(Choice choice, CreationBehaviour.Enemy enemy, long tick) {
+        if (SwoopVolley.enabled(enemy)) {
+            swoop(enemy, tick);
+            return;
+        }
         var actions = enemy.actions();
         int kind = actions.get(Option.ATTACK), throwAt = 24;
         float w = area.w() / 2, home = Math.max(0, w - half() - 8), stand = 14 - w;
@@ -319,6 +324,41 @@ public final class SpriteStudioScene {
         pip(u > 0 && u < 1 ? JUMP : stand(tick), stand, 4 * Math.min(32, Math.max(8, area.h() - floor - PIP.height() - 2)) * u * (1 - u), false);
     }
 
+    /** Compress arena distances to the card, keeping the same poses, cadence and paths as in play. */
+    private void swoop(CreationBehaviour.Enemy enemy, long tick) {
+        var a = enemy.actions();
+        var phase = SwoopVolley.at(enemy, tick);
+        var idle = creation.animation(Role.IDLE);
+        int side = phase.left() ? -1 : 1;
+        float room = Math.max(0, area.w() / 2 - half() - 4);
+        float centre = area.x() + area.w() / 2, ground = area.bottom() - floor;
+        float lift = Math.min(area.h() - floor - top() / 2, Math.max(top() / 2, (area.h() - floor) * .59f));
+        float x = centre + side * room * (float)(phase.progress() * 2 - 1);
+        lift -= (float)phase.descent(a, tick >= 0 && tick < phase.cycle() / 2) * lift / 72;
+        float y = ground - lift;
+        int step = phase.step(idle);
+        boolean reversed = SwoopVolley.reverse(creation, step);
+        sprite(idle.steps().get(step).frame(), x - creation.width() * size / 2,
+                y - creation.height() * size / 2, (phase.facing() < 0) != reversed, 1);
+        int pattern = phase.pattern(a);
+        if (pattern == SwoopVolley.REST) return;
+        for (int i = 0; i < a.get(Option.LIMIT); i++) {
+            int age = phase.shotAge(i);
+            if (age < 0) continue;
+            int drop = SwoopVolley.drop(pattern, i, age, 72);
+            if (SwoopVolley.finished(pattern, age, drop, 72)) continue;
+            float across = age * SwoopVolley.shotSpeed(pattern) / 256f;
+            float shotX = side * (room - across * room / Math.max(48, enemy.range()));
+            float offset = drop * lift / 72;
+            if (a.target().isEmpty()) {
+                float scale = Math.min(size, 13f / Math.max(creation.width(), creation.height()));
+                ui.sprite(strip, SwoopVolley.pose(creation, phase.left()),
+                        centre + shotX - creation.width() * scale / 2, ground - lift + offset - creation.height() * scale / 2,
+                        scale, (side > 0) != reversed, 1);
+            } else if (sent != null) thrown(shotX, lift - offset, age, side > 0);
+        }
+    }
+
     private static float guardX(float home, long tick) { return home - 5 + 5 * (float) Math.sin(tick * .05); }
     private float guardAbove(Choice choice, long tick) {
         float room = Math.max(0, area.h() - floor - creation.height() * size - 2);
@@ -330,11 +370,13 @@ public final class SpriteStudioScene {
     }
 
     /** Draws what is sent out by its middle, no larger than fits the little stage. */
-    private void thrown(float x, float above) {
+    private void thrown(float x, float above) { thrown(x, above, 0, false); }
+
+    private void thrown(float x, float above, int age, boolean flip) {
         var sprite = sent.sprite();
         float scaled = Math.min(1, 22f / Math.max(sprite.width(), sprite.height()));
-        ui.sprite(sent.strip(), SpriteStudioAnimations.frameAt(sprite.animation(Role.IDLE), 0), area.x() + area.w() / 2 + x - sprite.width() * scaled / 2,
-                area.bottom() - floor - above - sprite.height() * scaled / 2, scaled, false, 1);
+        ui.sprite(sent.strip(), SpriteStudioAnimations.frameAt(sprite.animation(Role.IDLE), age), area.x() + area.w() / 2 + x - sprite.width() * scaled / 2,
+                area.bottom() - floor - above - sprite.height() * scaled / 2, scaled, flip, 1);
     }
 
     /** The marks the game puts over a switch and all that it works: a plus, a cross, a diamond and a square. */

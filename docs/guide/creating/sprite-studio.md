@@ -117,6 +117,19 @@ takes. **More settings** has the rest:
   health. The screen stays at the fight until every boss there is beaten. A boss that
   falls out of the level comes back once to where the fight began; if it falls out
   again, it counts as beaten.
+- **Swoop and fire.** Choose **Flies around**, turn on **This is a boss** and
+  set **Throws** to **Swoop and fire**. Draw the right-side form first and
+  the left-side form last in the idle animation. The drawings between them
+  play in order on the way left and in reverse on the way back. The crossing
+  sets the timing. Turn on **Last pose faces left** if you drew the two forms
+  facing opposite ways.
+  - For each side, choose **Dive and leap**, **Fly across** or **Nothing**.
+    Diving shots pass under the floor before jumping out. They cannot hurt you
+    while submerged. Use **Lower left side** or **Lower right side** to put
+    one form closer to the ground.
+  - **Mini copy** throws a small version of the current form. Choose another
+    sprite to use its artwork instead. **At most at once** limits live shots
+    and **Seconds** sets the pause on each side. Bosses flash white when hit.
 - **Afterwards.** Beating, collecting or talking to a sprite can give rings, a
   shield, invincibility, speed shoes or a life. It can also make another sprite
   appear, flip a switch or finish the level.

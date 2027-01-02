@@ -12,7 +12,9 @@ public sealed interface CreationBehaviour {
 
     enum Option {
         DEVICE(2), TRIGGER(2), MODE(2), COLOR(3), GATE(8), KEYS(99), KEY(1),
-        PATH(2), WAIT(1), ATTACK(4), BOUNCE(1), BOSS(1), FASTER(1),
+        PATH(2), WAIT(1), ATTACK(SwoopVolley.ATTACK_ID), LEFT_VOLLEY(3, 1), RIGHT_VOLLEY(3, 2),
+        LEFT_DROP(8), RIGHT_DROP(8), REVERSED_POSE(1),
+        BOUNCE(1), BOSS(1), FASTER(1),
         SECONDS(60, 2), LIMIT(12, 3), AIM(5), EFFECT(8), VANISH(1), LIGHT(1),
         /** Each holds the position of a {@link CreationSound}. */
         SOUND(CreationSound.values().length - 1), BEATEN_SOUND(CreationSound.values().length - 1);
@@ -21,7 +23,7 @@ public sealed interface CreationBehaviour {
         Option(int max, int initial) { this.max = max; this.initial = initial; }
     }
 
-    /** An empty target selects the built-in ball. A shot borrows art only. */
+    /** An empty target selects a ball or, for a swoop, a miniature of the thrower. Shots borrow art only. */
     record Actions(java.util.Map<Option,Integer> values, String target, String result) {
         public static final Actions NONE = new Actions(java.util.Map.of(), "", "");
         public Actions {
@@ -91,6 +93,9 @@ public sealed interface CreationBehaviour {
         public Enemy {
             Objects.requireNonNull(actions);
             Objects.requireNonNull(movement, "movement");
+            if (actions.get(Option.ATTACK) == SwoopVolley.ATTACK_ID
+                    && (movement != Movement.FLY || !actions.has(Option.BOSS)))
+                throw new IllegalArgumentException("A swoop requires a flying boss");
             requireRange(speed, 0, 0x800, "Enemy speed");
             requireRange(range, 0, 2048, "Enemy range");
             requireRange(hits, 1, 99, "Enemy hits");

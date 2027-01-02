@@ -35,6 +35,9 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
 
     private int vx, timer, windup, origin, family, life, lastPress, burst, homeX, homeY, homeDrift, apart;
     private boolean shot, ball, bounce, hidden, started, fighting, given, generated, returned;
+    // A volley child owns the launch form and the floor it saw at launch, even if the boss vanishes.
+    private int volley, volleyIndex, launchY, surface;
+    private boolean miniature, leftForm;
     /** What the last update moved, and for a walker on a block: the block's slot plus one, and how far blocks have carried it from home. */
     private int movedX, movedY, riding, drift;
     private CreationProgress progress() { return CreationProgress.get(services().objectManager()); }
@@ -97,6 +100,10 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
 
     /** Leaves a sprite or sends one out; false when there are enough of them already. */
     private boolean emit(String target, boolean projectile, int dx, int dy) {
+        return emit(target, projectile, dx, dy, 0, 0);
+    }
+
+    private boolean emit(String target, boolean projectile, int dx, int dy, int pattern, int index) {
         var manager = services().objectManager();
         if (!manager.hasFreeDynamicSlot()) return false;
         int source = family(), count = 0, total = 0;
@@ -122,7 +129,15 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             child.generated = true;
             child.origin = source;
             child.shot = projectile;
-            child.ball = projectile && target.isEmpty();
+            child.ball = projectile && target.isEmpty() && pattern == 0;
+            if (pattern != 0) {
+                child.volley = pattern;
+                child.volleyIndex = index;
+                child.miniature = target.isEmpty();
+                child.leftForm = leftForm;
+                child.launchY = atY;
+                child.surface = surface;
+            }
             child.bounce = a.has(BOUNCE);
             child.started = projectile && a.get(ATTACK)==3;
             child.vx = dx;
@@ -134,6 +149,15 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             return child;
         });
         return true;
+    }
+
+    private void volleyTravel() {
+        x += vx;
+        int drop = SwoopVolley.drop(volley, volleyIndex, ++life, surface);
+        y = (launchY + drop) << 8;
+        // The diving path deliberately passes through ground. Submerged shots cannot hurt a player.
+        if (SwoopVolley.finished(volley, life, drop, surface) || !isOnScreen(64))
+            ObjectLifetimeOps.expireDynamic(this);
     }
 
     private void travel() {
@@ -210,7 +234,8 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         // The screen is locked sideways only. A player who left the fight up or down is let go,
         // and meets the same wounded boss again on coming back.
         apart = fighting && Math.abs(dy)>services().camera().getHeight()+112 ? apart+1 : 0;
-        if (apart>180) letGo();
+        if (apart>180) suspendFight();
+        if (SwoopVolley.enabled(e)) return;
         if (!a.has(ATTACK) || Math.abs(dx)>224 || Math.abs(dy)>144 || !isOnScreen(16)) return;
         if (windup==0) {
             timer += fast ? 2 : 1;
@@ -233,6 +258,43 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         }
     }
 
+    private void swoop(Enemy enemy) {
+        if (!fighting) {
+            timer = 0;
+            started = false;
+            return;
+        }
+        var a = enemy.actions();
+        var phase = SwoopVolley.at(enemy, timer);
+        leftForm = phase.left();
+        direction = phase.facing();
+        int centre = (arenaLeft() + arenaRight()) / 2;
+        int margin = Math.max(0, getOnScreenHalfWidth() - 16) << 8;
+        int span = Math.min(enemy.range() << 8, Math.max(0, arenaRight() - centre - margin));
+        int end = centre + (leftForm ? -span : span);
+        int start = leftForm && !started ? homeX : 2 * centre - end;
+        x = start + (int) StrictMath.round((end - start) * phase.progress());
+        y = homeY + (int) StrictMath.round(phase.descent(a, !started) * 256);
+        if (phase.waitTicks() >= 0) started = true;
+        int pattern = phase.pattern(a);
+        int index = phase.launch(a);
+        if (index >= 0 && pattern != SwoopVolley.REST) {
+            if (index == 0) surface = floorBelow();
+            int speed = SwoopVolley.shotSpeed(pattern);
+            if (emit(a.target(), true, direction * speed, 0, pattern, index)) sound(SOUND);
+        }
+        if (++timer == phase.cycle()) timer = 0;
+    }
+
+    private int floorBelow() {
+        var solid = blocks();
+        for (int down = 0; down <= 144; down += 8) {
+            int distance = floor(solid, getX(), getY() + down, 8);
+            if (distance != CreationBlocks.NONE) return Math.max(8, down + distance);
+        }
+        return 72;
+    }
+
     private void puff() {
         if (!services().objectManager().hasFreeDynamicSlot()) return;
         var sounds = services().gameModule().getGameService(CreationSounds.class);
@@ -246,7 +308,19 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                 fighting ? explosion : -1));
     }
 
-    private void letGo() {
+    private void suspendFight() {
+        if (fighting && SwoopVolley.enabled(behaviour())) {
+            // Re-enter at the placement height. Otherwise each exit at a low perch
+            // would add the same descent to the next fight.
+            x = homeX;
+            y = homeY;
+            timer = 0;
+            started = false;
+        }
+        releaseArena();
+    }
+
+    private void releaseArena() {
         if (!fighting) return;
         fighting = false;
         apart = 0;
@@ -326,21 +400,34 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     }
     @Override public int getOnScreenHalfWidth() {
         var sprite = sprite();
-        return (sprite == null ? spawn.authoredProperties().width() : sprite.width()) / 2;
+        return sprite == null ? spawn.authoredProperties().width() / 2 : (scaled(sprite.width()) + 1) / 2;
     }
     @Override public int getOnScreenHalfHeight() {
         var sprite = sprite();
-        return (sprite == null ? spawn.authoredProperties().height() : sprite.height()) / 2;
+        return sprite == null ? spawn.authoredProperties().height() / 2 : (scaled(sprite.height()) + 1) / 2;
     }
-    public int touchWidth() { return ball ? 4 : (sprite().hitbox().width()+1)/2; }
-    public int touchHeight() { return ball ? 4 : (sprite().hitbox().height()+1)/2; }
+    public int touchWidth() { return ball ? 4 : (scaled(sprite().hitbox().width()) + 1) / 2; }
+    public int touchHeight() { return ball ? 4 : (scaled(sprite().hitbox().height()) + 1) / 2; }
+    private int scaled(int pixels) {
+        if (!miniature || pixels == 0) return pixels;
+        return Integer.signum(pixels) * Math.max(1, Math.round(Math.abs(pixels) * SwoopVolley.scale(sprite())));
+    }
+    private boolean flipX(CreationDefinition s) {
+        // The touch area and the drawing must turn together, including an off-centre nose.
+        boolean reversePose = miniature
+                ? leftForm && SwoopVolley.reverse(s, s.animation(Role.IDLE).steps().size() - 1)
+                : !shot && role == Role.IDLE.ordinal() && SwoopVolley.enabled(s.behaviour()) && SwoopVolley.reverse(s, step);
+        return (direction < 0) != reversePose;
+    }
     private int offsetX() {
+        if (ball) return 0;
         var s = sprite();
-        return ball ? 0 : direction * (s.hitbox().x() + s.hitbox().width()/2 - s.width()/2);
+        int offset = scaled(s.hitbox().x() + s.hitbox().width()/2 - s.width()/2);
+        return flipX(s) ? -offset : offset;
     }
     private int offsetY() {
         var s = sprite();
-        return ball ? 0 : (verticalFlip() ? -1 : 1) * (s.hitbox().y() + s.hitbox().height()/2 - s.height()/2);
+        return ball ? 0 : (verticalFlip() ? -1 : 1) * scaled(s.hitbox().y() + s.hitbox().height()/2 - s.height()/2);
     }
     @Override public int getCollisionX() { return getX() + offsetX(); }
     @Override public int getCollisionY() { return getY() + offsetY(); }
@@ -376,6 +463,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
 
     @Override public int getCollisionFlags() {
         if (hidden || flash > 0 || defeat > 0 || isDestroyed()) return 0;
+        if (volley == SwoopVolley.LEAP && getY() >= launchY + surface) return 0;
         if (shot) return 0x81;
         return switch (behaviour()) {
             case Hazard ignored -> 0x81;
@@ -437,7 +525,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         if (wounds+1==e.hits() && !allowsAction(0,1)) {
             flash = 24;
             // What is missing may be outside the locked screen, so the player has to be able to fetch it.
-            letGo();
+            suspendFight();
             return;
         }
         if (++wounds < e.hits()) {
@@ -459,7 +547,8 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         } else finishEnemy(player);
     }
     private void finishEnemy(PlayableEntity player) {
-        letGo();
+        // Destruction effects need the position where the last hit landed.
+        releaseArena();
         complete(player);
         var config = services().gameModule().getGameService(DestructionEffects.DestructionConfig.class);
         if (behaviour().actions().has(BEATEN_SOUND)) config = new DestructionEffects.DestructionConfig(-1,config.animalFactory(),
@@ -475,8 +564,9 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         movedX = movedY = 0;
         if (generated && (shot || vx!=0 || life>0 || vy!=0 && age==0) && defeat==0) {
             if (flash>0) flash--;
-            travel();
-            animate(Role.IDLE);
+            if (volley != 0) volleyTravel();
+            else travel();
+            if (!miniature) animate(Role.IDLE);
             return;
         }
         var a = behaviour().actions();
@@ -509,6 +599,13 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
                 case Enemy e -> {
                     boolean fast = a.has(FASTER) && wounds*2>=e.hits();
                     attack(e,player,fast);
+                    if (SwoopVolley.enabled(e)) {
+                        if (player != null && !player.getDead()) {
+                            swoop(e);
+                            if (fast) swoop(e);
+                        }
+                        break;
+                    }
                     var blocks = e.movement()==Movement.STILL || e.movement()==Movement.FLY ? null : blocks();
                     if (blocks!=null) ride(blocks);
                     enemy(e,player,blocks);
@@ -549,7 +646,17 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             movedX = x - oldX;
             movedY = y - oldY;
         }
-        animate(defeat > 0 ? Role.DEFEAT : flash > 0 ? Role.HURT : action + talk > 0 ? Role.ACTION
+        if (behaviour() instanceof Enemy e && SwoopVolley.enabled(e)) {
+            var requested = defeat > 0 ? Role.DEFEAT : flash > 0 ? Role.HURT : Role.IDLE;
+            var strip = sprite().animation(requested);
+            if (strip.role() != Role.IDLE) animate(requested);
+            else {
+                role = Role.IDLE.ordinal();
+                // A custom hurt strip may have more drawings than the idle strip. When
+                // there is no defeat drawing, freeze the last flight pose on impact.
+                step = SwoopVolley.at(e, fighting ? timer - 1 : 0).step(strip);
+            }
+        } else animate(defeat > 0 ? Role.DEFEAT : flash > 0 ? Role.HURT : action + talk > 0 ? Role.ACTION
                 : oldX != x || oldY != y ? Role.MOVE : Role.IDLE);
     }
 
@@ -784,18 +891,22 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
     }
 
     @Override public void appendRenderCommands(List<GLCommand> commands) {
-        if (hidden || isDestroyed() || (flash & 2) != 0 || !isOnScreen(128)) return;
+        if (hidden || isDestroyed() || !isOnScreen(128)) return;
         var s = sprite();
         if (s == null) return;
+        boolean boss = !shot && s.behaviour() instanceof Enemy && s.behaviour().actions().has(BOSS);
+        if (!boss && (flash & 2) != 0) return;
         var art = com.openggf.level.LevelCreations.art((AbstractLevel)services().currentLevel());
         if (ball) {
             art.ball(services().graphicsManager(),s,getX(),getY());
             return;
         }
-        int frame = s.animation(ROLES[role]).steps().get(step).frame();
-        art.draw(services().graphicsManager(), s, frame,
-                getX(), getY(), direction < 0, verticalFlip());
         var a = s.behaviour().actions();
+        int frame = miniature ? SwoopVolley.pose(s, leftForm) : s.animation(ROLES[role]).steps().get(step).frame();
+        // Two brief pulses within the usual 48-tick protection window, plus the final impact.
+        boolean white = boss && (flash > 42 || flash > 24 && flash <= 28 || burst > 75);
+        art.draw(services().graphicsManager(), s, frame,
+                getX(), getY(), flipX(s), verticalFlip(), white, miniature);
         if (!shot && (button() || a.has(GATE))) {
             int mark = button() ? a.get(COLOR) : (a.get(GATE)-1)%4;
             art.mark(services().graphicsManager(),mark,progress().on(mark,tick()),getX(),getY()-s.height()/2-2-CreationArt.MARK_SIZE/2);
