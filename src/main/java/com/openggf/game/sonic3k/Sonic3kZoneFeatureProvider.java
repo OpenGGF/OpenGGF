@@ -281,6 +281,10 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
     /** Draw_TileColumn keeps $150 pixels of the band current behind its leading column. */
     private static final int DEZ_FINAL_BAND_DRAWN = 0x150;
 
+    private static boolean dezFinalFloorLeft() {
+        return com.openggf.level.LevelFrameRuntimeAccess.runwayFloorShown(GameServices.levelOrNull());
+    }
+
     /**
      * End, as an offset from the native band's draw position, of the wide right margin whose
      * floor has not yet been drawn; 0 when there is none. The 512px ring also holds the left
@@ -291,8 +295,13 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         if (width <= 320 || !state.screenInitApplied()) return 0;
         var camera = GameServices.camera();
         int inset = NativeViewportFraming.inset(camera.getWidth());
-        int nativeOffset = (com.openggf.game.sonic3k.runtime.DezFinalCamera.nativeCopyX(camera)
-                - state.arenaPlane().drawnX()) & 0x1FF;
+        var level = GameServices.levelOrNull();
+        // The step that starts a hosted exit moves the camera without drawing the band again.
+        int nativeX = com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level)
+                ? NativeViewportFraming.nativeLeft(
+                        com.openggf.level.LevelFrameRuntimeAccess.shownCameraX(level), camera.getWidth())
+                : com.openggf.game.sonic3k.runtime.DezFinalCamera.nativeCopyX(camera);
+        int nativeOffset = (nativeX - state.arenaPlane().drawnX()) & 0x1FF;
         // Visible right edge, and the first whole cell before the left margin's ring offset.
         int end = Math.min(nativeOffset + width - inset, (0x200 - inset + nativeOffset) & ~7);
         return end > DEZ_FINAL_BAND_DRAWN ? end : 0;
@@ -734,7 +743,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
             } else if (runtime instanceof com.openggf.game.sonic3k.runtime.SozZoneRuntimeState soz
                     && extendedSozPyramid(soz)) {
                 var grid = captureBackgroundGrid(level);
-                descriptors = (x, y) -> grid.at(x >= 0x780 ? 0x740 + Math.floorMod(x - 0x780, 0x40) : x, y);
+                descriptors = (x, y) -> grid.at(sozPyramidColumn(x), y);
             } else if (runtime instanceof com.openggf.game.sonic3k.runtime.SszZoneRuntimeState ssz
                     && ssz.actIndex() == 1 && ssz.endingBackgroundPlane().revision() != 0) {
                 // backgroundDescriptorAt already stands the plane beside the sprites; the last
@@ -819,6 +828,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         }
         if (GameServices.hasRuntime() && GameServices.zoneRuntimeState() instanceof
                 com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState state) {
+            if (dezFinalFloorLeft()) return -3L - state.arenaPlane().revision();
             int ahead = dezFinalFloorAheadEnd(state);
             // Presented floor cells ahead of the native band move with its draw position.
             return ahead == 0 ? state.arenaPlane().revision()
@@ -879,6 +889,12 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         if (GameServices.hasRuntime() && GameServices.zoneRuntimeState() instanceof
                 com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState state) {
             int row = sourceY & 0xFF;
+            if (dezFinalFloorLeft() && (row >= 0xE0 || row < 0x10)) {
+                // The repeating floor is Plane A's now. This plane stands still, so show the
+                // rows that native collapse redraws put where the floor has gone.
+                return com.openggf.game.sonic3k.events.DezFinalScreenEvents.arenaDescriptor(
+                        GameServices.level(), sourceX, 0x1E0 + ((row - 0xE0) & 0x1F));
+            }
             int ahead = dezFinalFloorAheadEnd(state);
             int offset = (sourceX - state.arenaPlane().drawnX()) & 0x1FF;
             if (ahead != 0 && (row >= 0xE0 || row < 0x10)
@@ -971,7 +987,10 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
      * and all original descriptors untouched. This is a widescreen
      * presentation extension, not ROM terrain or collision data.
      */
-    static int sozPyramidColumn(int x) { return x >= 0x780 ? 0x740 + Math.floorMod(x - 0x780, 0x40) : x; }
+    static int sozPyramidColumn(int x) {
+        return x >= SOZ_PYRAMID_END ? 0x740 + Math.floorMod(x - SOZ_PYRAMID_END, 0x40) : x;
+    }
+    static final int SOZ_PYRAMID_END = 0x780;
 
     private static int lrzPoolX(int x) { return 0x400 + Math.floorMod(x, 128); }
 

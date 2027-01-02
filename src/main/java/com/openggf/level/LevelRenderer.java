@@ -535,6 +535,12 @@ public final class LevelRenderer {
         return (int) Math.clamp((long) end - presentationCameraXWithShake(), 0, lm.cachedScreenWidth);
     }
 
+    /** Whether the picture being drawn already has the repeating floor. It can be a step late. */
+    boolean showsRunwayFloor() {
+        return lm.runway != null && lm.runway.onStrip()
+                && lm.runway.shown(currentScrollPresentation).roomEnd() != Integer.MAX_VALUE;
+    }
+
     /** A hosted exit keeps the waves or lava the fought room had in view, and lays none over the strip. */
     void drawInRoom(GraphicsManager graphics, Runnable draw) {
         int columns = lm.runway == null ? lm.cachedScreenWidth
@@ -1628,7 +1634,7 @@ public final class LevelRenderer {
                 lm.parallaxManager.getVScrollPerColumnBGForShader(), lm.parallaxManager.getBgPeriodWidth());
     }
 
-    private int presentationCameraX() {
+    int presentationCameraX() {
         return currentScrollPresentation == null ? lm.camera.getX()
                 : currentScrollPresentation.registers().cameraX();
     }
@@ -2190,7 +2196,7 @@ public final class LevelRenderer {
             } else {
                 var wall = lm.runway.backgroundOverGround();
                 if (wall != null) deck = new LevelRunway.Deck((short) -scroll[0],
-                        (int) backgroundVScroll(currentAdvancedRenderFrameState, presentationBackgroundY()), false, wall);
+                        (int) backgroundVScroll(currentAdvancedRenderFrameState, presentationBackgroundY()), false, wall.columns());
             }
             var floor = lm.runway.retainGround(cameraX, top, perLine && !reversed ? scroll : null, deck);
             // Allocate the sky and capture the stock rows on the last

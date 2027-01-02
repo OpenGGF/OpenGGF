@@ -109,6 +109,16 @@ public final class LevelFrameRuntimeAccess {
         return level == null || level.runway == null || level.runway.showsLevelArt(x);
     }
 
+    /** The camera column of the picture being drawn, which can be a step late. */
+    public static int shownCameraX(LevelManager level) {
+        return level.spritePresentationRenderer().presentationCameraX();
+    }
+
+    /** True from the first picture that has the repeating floor, which can be a step after it starts. */
+    public static boolean runwayFloorShown(LevelManager level) {
+        return level != null && level.spritePresentationRenderer().showsRunwayFloor();
+    }
+
     /** Draw a level's waves, which a hosted exit leaves behind with the fought room. */
     public static void drawWaterSurface(LevelManager level, com.openggf.graphics.GraphicsManager graphics, Runnable draw) {
         drawInRoom(level, graphics, () -> com.openggf.graphics.GraphicsSceneInternalAccess.drawWaterSurface(graphics, draw));

@@ -90,7 +90,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     record Deck(int x, int y, boolean reversed, java.util.function.IntUnaryOperator columns) { }
 
     /** Null unless an ordinary background does. */
-    java.util.function.IntUnaryOperator backgroundOverGround() {
+    com.openggf.game.internal.HostedEncounterEntry.Wall backgroundOverGround() {
         var module = manager.activeGameModule();
         return module != null && module.getLevelEventProvider()
                 instanceof com.openggf.game.internal.HostedEncounterEntry entry ? entry.backgroundOverRunway() : null;
@@ -441,6 +441,12 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         int waterline = waterline();
         int right = waterline >= top && waterline < top + height ? Math.max(end, left + width) : end;
         for (var remnant : remnants) right = Math.max(right, remnant.right());
+        // So does the part of a wall behind it that doesn't repeat.
+        var wall = backgroundOverGround();
+        if (wall != null) {
+            int scroll = manager.parallaxManager.getHScrollForShader()[0];
+            right = Math.max(right, wall.repeatsFrom() + (short) scroll - (scroll >> 16));
+        }
         if (right <= left) return;
         room = new Room(remnants, right, 0, left, left + width);
         com.openggf.level.rings.RingManagerInternalAccess.retireOutside(manager.ringManager, left - 8, left + width);

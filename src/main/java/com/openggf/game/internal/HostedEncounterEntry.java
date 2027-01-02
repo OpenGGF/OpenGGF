@@ -20,8 +20,11 @@ public interface HostedEncounterEntry {
     }
 
     /** Present when the departing background moves with the ground and its priority tiles are a wall
-     * in front of it. Gives the layout column that each of the plane's columns shows. */
-    default java.util.function.IntUnaryOperator backgroundOverRunway() { return null; }
+     * in front of it. */
+    default Wall backgroundOverRunway() { return null; }
+
+    /** The layout column that each of the plane's columns shows, and where they start to repeat. */
+    record Wall(java.util.function.IntUnaryOperator columns, int repeatsFrom) { }
 
     /** Everything left of this has already fallen from under that platform. */
     default int fallenPlatformRight() { return 0; }

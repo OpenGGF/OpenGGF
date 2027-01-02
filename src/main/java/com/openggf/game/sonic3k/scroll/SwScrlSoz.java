@@ -50,9 +50,9 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
         vscrollFactorBG = (short) ((short) cameraY >> (desert ? 4 : 1));
     }
 
-    /** Let the door behind the Golem scroll away with the room. The wall past it repeats
-     * with each wrap of the strip, so it can hold there until the next act arrives. */
-    private static final int PYRAMID_WALL_TRAVEL = 0x280;
+    /** Let the door behind the Golem scroll away with the room, across the widest picture. The
+     * wall past it repeats with each wrap of the strip, so it can hold there until the next act. */
+    private static final int PYRAMID_WALL_TRAVEL = 0x680;
 
     /** What the strip has carried the foreground beyond that wall. */
     private static int pastWall(int act) {
