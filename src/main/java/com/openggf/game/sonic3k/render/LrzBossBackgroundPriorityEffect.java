@@ -16,6 +16,8 @@ import com.openggf.level.LevelSpritePresentation;
  */
 public final class LrzBossBackgroundPriorityEffect implements SpecialRenderEffect {
     private static final int POOL_PERIOD = 128;
+    /** Obj_59FC4 (sonic3k.asm:119897-119904) floats the lava up to here, where the corridor's ground begins. */
+    private static final int POOL_END = 0xD00;
     private final boolean mask;
 
     public LrzBossBackgroundPriorityEffect(boolean mask) {
@@ -41,7 +43,7 @@ public final class LrzBossBackgroundPriorityEffect implements SpecialRenderEffec
         var pool = new LevelSpritePresentation.BackgroundScroll(words,
                 LevelFrameRuntimeAccess.shownCameraY(level) - 0x500 + Sonic3kZoneFeatureProvider.LRZ_DEPARTING_POOL_SHIFT,
                 null, displayed.period() & -POOL_PERIOD);
-        LevelFrameRuntimeAccess.drawInRoom(level, context.graphicsManager(),
+        LevelFrameRuntimeAccess.drawInRoom(level, context.graphicsManager(), POOL_END,
                 () -> HczBgHighPriorityTileRenderer.render(context, false, mask, pool));
     }
 }

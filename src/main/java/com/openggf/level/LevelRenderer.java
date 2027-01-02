@@ -553,6 +553,13 @@ public final class LevelRenderer {
         drawColumns(graphics, 0, roomColumns(), draw);
     }
 
+    /** The same for an overlay that ends inside the room, at the column where the level has {@code endX}. */
+    void drawInRoom(GraphicsManager graphics, int endX, Runnable draw) {
+        int end = lm.runway == null ? lm.cachedScreenWidth
+                : columnsBefore(endX - lm.runway.shown(currentScrollPresentation).travel());
+        drawColumns(graphics, 0, Math.min(roomColumns(), end), draw);
+    }
+
     /** What lies behind the strip, when the fought room still shows another view. */
     void drawPastRoom(GraphicsManager graphics, Runnable draw) {
         drawColumns(graphics, roomColumns(), lm.cachedScreenWidth, draw);

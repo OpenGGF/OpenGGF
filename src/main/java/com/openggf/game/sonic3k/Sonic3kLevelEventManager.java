@@ -323,6 +323,17 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     }
 
     @Override
+    public Onward terrainPastMap() {
+        return lrzEvents != null && currentZone == Sonic3kZoneIds.ZONE_LRZ && currentAct == 0
+                ? lrzEvents.act2Opening() : null;
+    }
+
+    /** The drill's arena is the last of Lava Reef 1, and a hosted run leaves it through act 2's first columns. */
+    public void openLrzAct2() {
+        if (lrzEvents != null && currentZone == Sonic3kZoneIds.ZONE_LRZ && currentAct == 0) lrzEvents.openAct2();
+    }
+
+    @Override
     public java.util.OptionalInt scrollingPlatformLayer() {
         // DEZ3_ScreenInit (sonic3k.asm:120291-120315) uses the second plane's
         // layout for the walkway, leaving the first plane for the machine.

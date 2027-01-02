@@ -70,20 +70,31 @@ record LrzActTransitionHandoff(byte[] act2SecondaryArt, int artTile, Sonic3kLRZE
         if (act2SecondaryArt == null || act2SecondaryArt.length == 0) {
             return;
         }
-        byte[] art = act2SecondaryArt;
-        int firstTile = artTile;
+        publish(decode(act2SecondaryArt), artTile, eventAccess);
+    }
+
+    static Pattern[] decode(byte[] art) {
+        var patterns = new Pattern[art.length / PATTERN_BYTES];
+        for (int tile = 0; tile < patterns.length; tile++) {
+            patterns[tile] = new Pattern();
+            patterns[tile].fromSegaFormat(java.util.Arrays.copyOfRange(art, tile * PATTERN_BYTES, (tile + 1) * PATTERN_BYTES));
+        }
+        return patterns;
+    }
+
+    static void publish(Pattern[] patterns, int firstTile, Sonic3kLRZEvents eventAccess) {
         eventAccess.zoneLayoutMutationPipeline().queue(context -> {
-            MutationEffects effects = MutationEffects.redrawAllTilemaps();
-            for (int offset = 0; offset < art.length; offset += PATTERN_BYTES) {
-                Pattern pattern = new Pattern();
-                pattern.fromSegaFormat(java.util.Arrays.copyOfRange(art, offset, offset + PATTERN_BYTES));
-                context.surface().setPattern(firstTile + offset / PATTERN_BYTES, pattern);
+            var uploads = new java.util.BitSet();
+            boolean regions = false;
+            for (int tile = 0; tile < patterns.length; tile++) {
+                var written = context.surface().setPattern(firstTile + tile, patterns[tile]);
+                uploads.or(written.dirtyPatterns());
+                regions |= written.dirtyRegionProcessingRequired();
             }
             Sonic3kPlcLoader.refreshAffectedRenderers(
-                    java.util.List.of(new Sonic3kPlcLoader.TileRange(
-                            firstTile, art.length / PATTERN_BYTES)),
+                    java.util.List.of(new Sonic3kPlcLoader.TileRange(firstTile, patterns.length)),
                     eventAccess.levelManager());
-            return effects;
+            return new MutationEffects(uploads, regions, false, true, false, false, false);
         });
     }
 

@@ -26,6 +26,14 @@ public interface HostedEncounterEntry {
     /** The layout column that each of the plane's columns shows, and where they start to repeat. */
     record Wall(java.util.function.IntUnaryOperator columns, int repeatsFrom) { }
 
+    /** The game's own terrain on both sides of an exit that runs on past the right edge of the loaded map. */
+    default Onward terrainPastMap() { return null; }
+
+    /** The column at {@code repeatsFrom} carries the runner to the next fight. */
+    record Onward(int repeatsFrom, Terrain terrain) {
+        public interface Terrain { com.openggf.level.Block at(int x, int y); }
+    }
+
     /** Everything left of this has already fallen from under that platform. */
     default int fallenPlatformRight() { return 0; }
 
@@ -48,6 +56,9 @@ public interface HostedEncounterEntry {
     /** Platform floors stay resident when the arena's other objects retire. */
     interface Support {
         boolean supportsRunway();
+
+        /** Follow a room which the repeating ground moves back. */
+        default void rebaseWorldX(int delta) { }
     }
 
     /** A powered form's sparkles, or the waves on a level's water. They belong to

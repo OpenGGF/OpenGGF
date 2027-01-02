@@ -136,7 +136,9 @@ final class BossRushRun implements RunHost {
                 }
             } else {
                 var departure = currentEncounter().departure();
-                handle.startRunway(departure.forView(handle.viewport()));
+                var strip = departure.forView(handle.viewport());
+                if (departure.nativeExit()) handle.extendRunway(strip, departure.bank().extensionX());
+                handle.startRunway(strip);
                 if (!handle.prepareEncounter(next.target())) {
                     throw new IllegalStateException("Could not prepare " + next.name());
                 }
@@ -219,7 +221,7 @@ final class BossRushRun implements RunHost {
                 if (step.playerDead() || !handle.bossDefeatPlaying()) finish(true);
             } else {
                 var exit = encounter.departure();
-                if (exit != null && exit.bank().extensionX() >= 0) {
+                if (exit != null && exit.bank().extensionX() >= 0 && !exit.nativeExit()) {
                     handle.extendRunway(exit.forView(handle.viewport()), exit.bank().extensionX());
                 }
                 if (exit == null || exit.onResolution()) armRunwayWhenReleased(exit, step);
@@ -249,9 +251,9 @@ final class BossRushRun implements RunHost {
     private void advanceWhenReady(BossRushEncounter.Departure departure, RunStep step) {
         var next = route.get(encounterIndex + 1);
         int x = step.player().centreX();
-        if (x - previousRunwayX < -departure.repeatWidth() / 2) {
-            wrappedDistance += departure.repeatWidth();
-        }
+        // Ground from past the map's end comes back several repeats at once.
+        int back = Math.round((previousRunwayX - x) / (float) departure.repeatWidth());
+        if (back > 0) wrappedDistance += back * departure.repeatWidth();
         previousRunwayX = x;
         var view = handle.viewport();
         if ((restStop != null && !restStop.continued())

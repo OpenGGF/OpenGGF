@@ -28,6 +28,7 @@ import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
+import com.openggf.level.Pattern;
 import com.openggf.level.SeamlessLevelTransitionRequest;
 import com.openggf.game.mutation.MutationEffects;
 
@@ -144,6 +145,11 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
     /** Pal_LRZBossFire (sonic3k.asm:161641-161644), three successive rows. */
     private static final int BOSS_FIRE_PALETTE = 0x79726;
 
+    @com.openggf.game.rewind.RewindTransient(reason = "decoded ROM art; the captured opening stage decides whether it shows")
+    private Pattern[] openingArt;
+    @com.openggf.game.rewind.RewindTransient(reason = "act 1's pixels under that art, held only while it shows")
+    private Pattern[] residentArt;
+
     // LRZ1_/LRZ2_BackgroundInit's one-shot marks live in LrzZoneRuntimeState so rewind restores
     // them. LRZ2_BackgroundInit (skdisasm 044fa46 sonic3k.asm:115750-115763) runs on a direct $901 load and leaves
     // Events_routine_bg on 8. The seamless change does not run it at all -- loc_56CAA calls
@@ -173,6 +179,7 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         // streaming already does. The stage machines arrive with their slices.
         applyBackgroundInit(act);
         applyPendingChunkEdit(act);
+        if (state() != null) publishOpeningArt(state());
         if (advanceSeamlessActChange(act)) {
             // loc_56BD2 and loc_56CAA both leave through loc_56D16, so the frame still draws;
             // what they do not do is run sub_56DCA, the dome-region test.
@@ -375,7 +382,8 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
             return false;
         }
         if (lrz.backgroundRoutine() == BG_STAGE_ACT_CHANGE) {
-            applyActChangeWhenArtIsReady(lrz);
+            if (lrz.act2Opening().compareTo(LrzZoneRuntimeState.Act2Opening.READY) >= 0) colourAct2Opening(lrz);
+            else applyActChangeWhenArtIsReady(lrz);
             return true;
         }
         // Only stage 0 (loc_56BD2) reads Events_fg_5: stages 4 (loc_56C6E) and 8 (loc_56C88)
@@ -413,9 +421,11 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         } catch (IOException failure) {
             throw new IllegalStateException("Cannot queue the Lava Reef act 2 secondary resources", failure);
         }
-        LevelReloadPreparationAccess.prepareResidentActTransition(levelManager(),
-                Sonic3kZoneIds.ZONE_LRZ, 1, null, false);
-        applyPlc(ACT2_PLC);
+        if (lrz.act2Opening() == LrzZoneRuntimeState.Act2Opening.NONE) {
+            LevelReloadPreparationAccess.prepareResidentActTransition(levelManager(),
+                    Sonic3kZoneIds.ZONE_LRZ, 1, null, false);
+            applyPlc(ACT2_PLC);
+        }
         lrz.setBackgroundRoutine(BG_STAGE_ACT_CHANGE);
     }
 
@@ -447,7 +457,63 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         }
         byte[] art = moduleKosQueue().claim(handle);
         lrz.setAct2ArtJobOrdinal(-1);
+        if (lrz.act2Opening() == LrzZoneRuntimeState.Act2Opening.LOADING) {
+            openingArt = LrzActTransitionHandoff.decode(art);
+            lrz.setAct2Opening(LrzZoneRuntimeState.Act2Opening.READY);
+            publishOpeningArt(lrz);
+            return;
+        }
         requestAct2Reload(art);
+    }
+
+    /**
+     * A hosted fight has no results to set {@code Events_fg_5}, and runs on into another act. It loads act 2's
+     * blocks and art as the game does, but keeps act 1 and only shows the columns that lead out of the arena.
+     */
+    public void openAct2() {
+        LrzZoneRuntimeState lrz = state();
+        if (lrz == null || lrz.act2Opening() != LrzZoneRuntimeState.Act2Opening.NONE) return;
+        lrz.setAct2Opening(LrzZoneRuntimeState.Act2Opening.LOADING);
+        setEventsFg5(true);
+    }
+
+    /** Null until {@link #openAct2} has brought in everything those columns show. */
+    public com.openggf.game.internal.HostedEncounterEntry.Onward act2Opening() {
+        LrzZoneRuntimeState lrz = state();
+        if (lrz == null || lrz.act2Opening() != LrzZoneRuntimeState.Act2Opening.READY
+                || !(levelManager().getCurrentLevel() instanceof Sonic3kLevel level)) return null;
+        try {
+            return LrzAct2Opening.columns(rom(), level, com.openggf.camera.CameraPresentationAccess.width(camera()));
+        } catch (IOException failure) {
+            throw new IllegalStateException("Lava Reef act 2 layout", failure);
+        }
+    }
+
+    /** A rewind restores the blocks but not the pixels, so a step back before the load returns act 1's own. */
+    private void publishOpeningArt(LrzZoneRuntimeState lrz) {
+        boolean wanted = lrz.act2Opening().compareTo(LrzZoneRuntimeState.Act2Opening.READY) >= 0;
+        if (openingArt == null || wanted == (residentArt != null)) return;
+        var shown = wanted ? openingArt : residentArt;
+        if (wanted) {
+            var level = levelManager().getCurrentLevel();
+            residentArt = new Pattern[openingArt.length];
+            for (int tile = 0; tile < residentArt.length; tile++) {
+                residentArt[tile] = new Pattern();
+                residentArt[tile].copyFrom(level.getPattern(ACT2_SECONDARY_ART_TILE + tile));
+            }
+        } else residentArt = null;
+        LrzActTransitionHandoff.publish(shown, ACT2_SECONDARY_ART_TILE, this);
+        levelManager().flushQueuedLayoutMutations();
+    }
+
+    private void colourAct2Opening(LrzZoneRuntimeState lrz) {
+        int left = com.openggf.camera.CameraPresentationAccess.leftWithShake(camera())
+                + com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(levelManager());
+        if (lrz.act2Opening() != LrzZoneRuntimeState.Act2Opening.READY || !LrzAct2Opening.rocksLeft(left)) return;
+        lrz.setAct2Opening(LrzZoneRuntimeState.Act2Opening.COLOURED);
+        loadPalette(1, Sonic3kConstants.PAL_LRZ2_ADDR);
+        loadPalette(2, Sonic3kConstants.PAL_LRZ_MINIBOSS_3_ADDR);
+        loadPalette(3, Sonic3kConstants.PAL_LRZ_MINIBOSS_3_ADDR + PALETTE_LINE_BYTES);
     }
 
     private boolean publishReadyAct2Terrain(long ordinal, boolean chunkTable) {
@@ -470,12 +536,22 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
             // the ROM block table. Publish the completed writes while the LRZ1 layout is live.
             if (chunkTable) {
                 level.applyBlockOverlay(payload, ACT2_SECONDARY_CHUNK_OFFSET, false);
-            } else {
+            } else if (state().act2Opening() == LrzZoneRuntimeState.Act2Opening.NONE) {
                 level.applyChunkOverlay(payload, ACT2_SECONDARY_BLOCK_OFFSET, false);
+            } else {
+                applyOpeningChunks(level, payload);
             }
             return MutationEffects.redrawAllTilemaps();
         }, new LayoutMutationContext(LevelMutationSurface.forLevel(level), manager::applyMutationEffects));
         return true;
+    }
+
+    private void applyOpeningChunks(Sonic3kLevel level, byte[] payload) {
+        try {
+            LrzAct2Opening.applyChunks(rom(), level, payload, ACT2_SECONDARY_BLOCK_OFFSET);
+        } catch (IOException failure) {
+            throw new IllegalStateException("Lava Reef act 2 floor shapes", failure);
+        }
     }
 
     /**

@@ -929,6 +929,9 @@ public final class LrzMinibossInstance extends AbstractBossInstance
             S3kRuntimeStates.currentLrz(services().zoneRuntimeRegistry()).orElseThrow()
                     .bossAct().setCapsuleOpened(true);
             spawnFreeChild(LrzEndBossPaletteRestore::new);
+            if (services().levelEventProvider() instanceof com.openggf.game.sonic3k.Sonic3kLevelEventManager events) {
+                events.openLrzAct2();
+            }
         }
         beginDefeat();
     }

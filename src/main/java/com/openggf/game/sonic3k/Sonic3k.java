@@ -1385,6 +1385,14 @@ public class Sonic3k extends Game implements PlayerSpriteArtProvider, com.opengg
         return decoded;
     }
 
+    /** {@code LoadSolids}' two shape tables for a zone and act entry, for terrain brought into another act. */
+    public static byte[][] solidIndices(com.openggf.data.Rom rom, int entry) throws IOException {
+        var tables = decodeCollisionPointer(rom.read32BitAddr(
+                Sonic3kConstants.SOLID_INDEXES_ADDR + entry * Sonic3kConstants.SOLID_INDEXES_ENTRY_SIZE));
+        int size = Sonic3kConstants.COLLISION_INDEX_SIZE * (tables.interleaved() ? 2 : 1);
+        return new byte[][] {rom.readBytes(tables.primaryAddress(), size), rom.readBytes(tables.secondaryAddress(), size)};
+    }
+
     static CollisionAddressInfo decodeCollisionPointer(int rawPtr) {
         int pointerNoHighBit = rawPtr & 0x7FFFFFFF;
         int address = pointerNoHighBit & 0x00FFFFFF;

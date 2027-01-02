@@ -118,7 +118,9 @@ final class BossRushSonic3k {
                         out(0x5280, 0x5100, 0x4B00, 0x5A00, 0x740), Tier.ZONE),
                 // Obj_LRZMiniboss (sonic3k.asm:160077-160085).
                 fight("LRZ1", "Lava Reef 1", 9, 0, 0, 0x2AD0, 0x7B4, 19,
-                        out(0x2C00, 0x2B80, 0x2800, 0x2E00, 0x7C0), Tier.MINI));
+                        // The map ends at $2E00. Act 2's own rocks, lava and crystal cave follow, and the cave repeats.
+                        new Departure(0x2C00, 0, new RunHandle.Runway(0x2C00, 128, 0x2000, 0x2E00, 0x2200),
+                                128, true), Tier.MINI));
     }
 
     private static List<BossRushEncounter> heights(Character character) {
@@ -135,7 +137,10 @@ final class BossRushSonic3k {
                 // loc_63C14 (sonic3k.asm:131250-131258) enters the separate boss map.
                 // loc_59A9A (sonic3k.asm:119365-119388) opens at the checkpoint before the descent.
                 fight("LRZ3", "Lava Reef 2", 22, 0, 0, 0x980, 0x36C, 25, 128,
-                        out(0xA00, 0xD00, 0, 0x1000, 0x600), Tier.ZONE),
+                        // loc_799E0 (sonic3k.asm:161847-161876) opens the camera to the crystal corridor. The
+                        // cooled lava ends one step below it at $D00, and its last column repeats from $E00.
+                        new Departure(0xA00, new BossRushEncounter.ExitBank(0xD10, 0x600, 0xE00),
+                                new RunHandle.Runway(0xE00, 128, 0xA00, 0x1000, 0xB80), 128, false, null), Tier.ZONE),
                 // loc_63D1A (sonic3k.asm:131334-131339) owns the Knuckles encounter.
                 fight("HPZ", "Hidden Palace", 22, 1, 1, 0xF30, 0x42C, 20,
                         out(0x10E0, 0x1100, 0xC00, 0x1A00, 0x440), Tier.SPECIAL),

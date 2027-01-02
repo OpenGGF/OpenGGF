@@ -107,6 +107,11 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
     private short eventsFg5;
     /** The {@code Queue_Kos_Module} job {@code loc_56BD2} starts; {@code -1} when none is live. */
     private int act2ArtJobOrdinal = -1;
+    /** How far a hosted exit has brought in act 2's opening while act 1 stays loaded. */
+    public enum Act2Opening { NONE, LOADING, READY, COLOURED }
+    private Act2Opening act2Opening = Act2Opening.NONE;
+    public Act2Opening act2Opening() { return act2Opening; }
+    public void setAct2Opening(Act2Opening stage) { act2Opening = Objects.requireNonNull(stage); }
     private int act2ChunkJobOrdinal = -1;
     private int act2BlockJobOrdinal = -1;
     private short cameraStoredMinX;
@@ -351,7 +356,8 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
         buffer.putShort((short) (centerNativeArenaCamera ? 1 : 0));
         buffer.putInt(primaryPaletteTimerWrite);
         bossAct.captureTo(buffer);
-        buffer.putShort((short) ((act1BackgroundInitialised ? 1 : 0) | (act2BackgroundInitialised ? 2 : 0)));
+        buffer.putShort((short) ((act1BackgroundInitialised ? 1 : 0) | (act2BackgroundInitialised ? 2 : 0)
+                | act2Opening.ordinal() << 2));
         buffer.putInt(act2ChunkJobOrdinal);
         buffer.putInt(act2BlockJobOrdinal);
         return buffer.array();
@@ -393,6 +399,7 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
         int initialised = buffer.getShort();
         act1BackgroundInitialised = (initialised & 1) != 0;
         act2BackgroundInitialised = (initialised & 2) != 0;
+        act2Opening = Act2Opening.values()[initialised >> 2];
         boolean hasTerrainJobs = buffer.remaining() >= TERRAIN_JOB_BYTES;
         act2ChunkJobOrdinal = hasTerrainJobs ? buffer.getInt() : -1;
         act2BlockJobOrdinal = hasTerrainJobs ? buffer.getInt() : -1;

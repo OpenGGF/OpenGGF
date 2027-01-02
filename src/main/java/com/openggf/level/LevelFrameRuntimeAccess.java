@@ -144,6 +144,12 @@ public final class LevelFrameRuntimeAccess {
         else level.spritePresentationRenderer().drawInRoom(graphics, draw);
     }
 
+    /** The same for an overlay that ends inside the fought room, at level column {@code endX}. */
+    public static void drawInRoom(LevelManager level, com.openggf.graphics.GraphicsManager graphics, int endX,
+                                  Runnable draw) {
+        level.spritePresentationRenderer().drawInRoom(graphics, endX, draw);
+    }
+
     /** Draw the view behind a hosted exit's strip, beyond a fought room that has another. */
     public static void drawPastRoom(LevelManager level, com.openggf.graphics.GraphicsManager graphics, Runnable draw) {
         level.spritePresentationRenderer().drawPastRoom(graphics, draw);
