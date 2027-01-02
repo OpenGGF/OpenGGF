@@ -41,7 +41,7 @@ final class CdCourseTextures implements LookKit.Resource {
             w = w / 64 * 34;
             h = h / 64 * 34;
             a.begin(w, h);
-            edge.texture("uSource", 0, fields).set("uPass", 2);
+            edge.texture("uSource", 0, fields).set("uPass", 2).set("uRounded", atlas.rounded);
             screen.draw();
             edges = keep(w, h);
             b.begin(512, 512);

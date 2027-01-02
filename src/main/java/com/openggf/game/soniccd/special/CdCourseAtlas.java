@@ -31,6 +31,7 @@ final class CdCourseAtlas {
     // Upper half locates the two outline tiles, lower half the fitting, its turn and profile.
     final byte[] grid = new byte[MAP_STAMPS * MAP_STAMPS * 8];
     final Shore shore = new Shore();
+    final int rounded;
     // One texel per 4x4 square. RGB averages light, A says how much is water or rough ground.
     static final int FAR = MAP_PIXELS / 4;
     final byte[] distant = new byte[FAR * FAR * 4];
@@ -62,11 +63,11 @@ final class CdCourseAtlas {
                 System.arraycopy(s.colours, line * 32, distant, ((y * 8 + line) * FAR + x * 8) * 4, 32);
             }
         }
-        for (int y = 0; y < MAP_STAMPS; y++) for (int x = 0; x < MAP_STAMPS; x++) {
-            int i = (y * MAP_STAMPS + x) * 4;
-            locate(i, relief, x, y);
-            locate(i + 2, paint, x, y);
-        }
+        // The pressed deck has a rolled lip. Keep its relief first so
+        // rounding it never wears away fine white paint or inscriptions.
+        locate(relief, 0);
+        rounded = course.ground == CdCourse.Ground.DECK ? corners.size() : 0;
+        locate(paint, 2);
     }
 
     /** Keep the small relief masks for the one point the CPU needs, under
@@ -103,15 +104,21 @@ final class CdCourseAtlas {
         });
     }
 
-    private void locate(int i, int[] map, int x, int y) {
+    private void locate(int[] map, int offset) {
+        for (int i = 0; i < map.length; i++) {
+            int tile = tile(map, i % MAP_STAMPS, i / MAP_STAMPS);
+            grid[4 * i + offset] = (byte) (tile % COLUMNS);
+            grid[4 * i + offset + 1] = (byte) (tile / COLUMNS);
+        }
+    }
+
+    private int tile(int[] map, int x, int y) {
         int a = Math.max(y - 1, 0) * MAP_STAMPS, b = y * MAP_STAMPS, left = Math.max(x - 1, 0);
         long key = map[a + left] | (long) map[a + x] << 16 | (long) map[b + left] << 32 | (long) map[b + x] << 48;
-        int tile = tiles.computeIfAbsent(key, k -> {
+        return tiles.computeIfAbsent(key, k -> {
             corners.add(k);
             return corners.size() - 1;
         });
-        grid[i] = (byte) (tile % COLUMNS);
-        grid[i + 1] = (byte) (tile / COLUMNS);
     }
 
     /** Four stamps per tile, only until the two passes of the distance transform have run. */

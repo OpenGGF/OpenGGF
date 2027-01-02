@@ -159,6 +159,10 @@ mediump vec3 painted(vec2 p, vec2 ray, vec4 shape, float low, vec3 view)
     if (kind >= GRATE) colour = fitting(kind, int(tile.y * 255.0 + 0.5), p, ray, low, chip, colour);
     if (kind > 0 && kind < GRATE) colour *= 0.3;
     colour *= 1.0 - 0.45 * exp(-max(shape.r, 0.0) / (1.6 * low + 0.2)) * detail;
+#ifdef STAGE_5
+    // Let the shadow at the foot of the lip cover one screen pixel.
+    colour = mix(lin(uRust) * 0.038, colour, smoothstep(0.0, 1.45 * pixel, shape.r));
+#endif
     return colour;
 }
 
@@ -250,8 +254,8 @@ mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
     } else if (info.z == 11) {
         // The curved rim around the landing pad crosses four different
         // stamps. Follow the edge of the deck through all four.
-        float d = abs(shape.r + 2.6);
-        metal = mix(metal, rust * (1.53 - 0.44 * d + 0.5 * grit), cover(2.4 - d, pixel));
+        float d = min(2.6, abs(shape.r + 2.6));
+        metal = mix(metal, rust * (1.53 - 0.44 * d + 0.5 * grit), cover(5.0 + shape.r, pixel));
     }
     return metal;
 }

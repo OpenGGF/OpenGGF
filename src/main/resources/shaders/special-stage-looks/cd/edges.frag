@@ -1,7 +1,7 @@
 // At opening only. Input squares are four adjacent 32-dot stamps.
 // Each of the four bits describes a different material or height.
 uniform sampler2D uSource;
-uniform int uPass, uRange;
+uniform int uPass, uRange, uRounded;
 out vec4 outColour;
 
 bvec4 inside(ivec2 p)
@@ -71,6 +71,27 @@ float along(vec2 p, float d, int channel)
     return sum / weights;
 }
 
+// The lower silhouette of the rolled lip magnifies a single notch into
+// several pixels. Filter the signed distance all around it, so both the
+// slope and the zero crossing follow the same curve even at a grazing angle.
+// A seven-dot Gaussian (sigma 1.7) in each direction, pairing adjacent
+// weights in the bilinear samples. Done once when the course opens.
+float lip(vec2 p)
+{
+    const vec2 offsets = vec2(0.62718, 2.29628);
+    float sum = 0.0;
+    for (int i = -1; i <= 1; i += 2) {
+        vec2 x = float(i) * offsets;
+        for (int j = -1; j <= 1; j += 2) {
+            vec2 y = float(j) * offsets;
+            sum += 0.106744 * field(p + vec2(x.x, y.x)).r;
+            sum += 0.056614 * (field(p + vec2(x.x, y.y)).r + field(p + vec2(x.y, y.x)).r);
+            sum += 0.030027 * field(p + vec2(x.y, y.y)).r;
+        }
+    }
+    return sum;
+}
+
 vec4 smoothEdges(ivec2 at)
 {
     // Keep the centre and one dot on every side for bilinear filtering.
@@ -79,7 +100,9 @@ vec4 smoothEdges(ivec2 at)
     if (all(greaterThan(abs(d), vec4(4.0)))) return d;
     vec2 e = vec2(0.55, 0.0);
     d = (field(p - e) + field(p + e) + field(p - e.yx) + field(p + e.yx) + d * 2.0) / 6.0;
-    return vec4(along(p, d.r, 0), along(p, d.g, 1), along(p, d.b, 2), along(p, d.a, 3));
+    int tile = (at.y / 34) * (textureSize(uSource, 0).x / 64) + at.x / 34;
+    float edge = tile < uRounded && abs(d.r) < 3.5 ? lip(p) : along(p, d.r, 0);
+    return vec4(edge, along(p, d.g, 1), along(p, d.b, 2), along(p, d.a, 3));
 }
 
 void main()
