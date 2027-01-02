@@ -8,6 +8,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In Native widescreen, strips of ice wall no longer cover the mountains
+  while Sonic snowboards down **Ice Cap 1**. Thanks to Ralsei peluche for
+  reporting this! We also fixed a black gap behind the capsule after the
+  **Sandopolis 2** boss.
+
 - **Boss Rush:** you can no longer walk back into the level before a fight starts, on your first
   try or after losing a life. If you drop into the cave before Angel Island 1, through the
   collapsing bridge before Sky Sanctuary 2, or into the pit before Knuckles' Marble Garden 2

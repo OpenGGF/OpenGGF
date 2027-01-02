@@ -1,6 +1,8 @@
 package com.openggf.game.sonic3k.scroll;
 
 import com.openggf.data.Rom;
+import com.openggf.level.scroll.ScrollProjectionPhase;
+
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
@@ -151,7 +153,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
         }
     }
 
-    @Override public com.openggf.level.scroll.ScrollProjectionPhase captureProjection(
+    @Override public ScrollProjectionPhase captureProjection(
             com.openggf.level.scroll.ScrollProjectionContext context) {
         var state =
                 com.openggf.game.GameServices.hasRuntime()
@@ -180,7 +182,8 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
                         : 0;
         int copyY = foregroundY - (short) context.cameraY();
         int pastWall = pastWall(context.act());
-        return view -> {
+        boolean postBoss = context.act() == 1 && stage >= 0x2C;
+        ScrollProjectionPhase phase = view -> {
             int x = view.cameraX() + copyX;
             int y = (short) (view.cameraY() + copyY);
             int bx = context.act() == 0 ? desertBackgroundX(x) : (short) x >> 1;
@@ -191,7 +194,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
                 if (stage == 0x24 || stage == 0x28) {
                     bx = (short) (x + 0x1240 - bossX);
                     by = (short) (y + 0x488 - bossY);
-                } else if (stage >= 0x2C) {
+                } else if (postBoss) {
                     bx = savedX != 0 ? savedX : (short) (((short) x >> 1) + 0x200);
                 } else if (stage == 0x14 || stage == 0x18) {
                     bx = (short) (x - 0x1930);
@@ -230,7 +233,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
                 }
             }
             var output = context.nativeOutput();
-            int residencyX = pyramid ? bx - 1 : context.act() == 1 && stage >= 0x2C ? 0x200 : bx;
+            int residencyX = pyramid ? bx - 1 : postBoss ? 0x200 : bx;
             return new com.openggf.level.scroll.ScrollProjection(
                     horizontal,
                     null,
@@ -244,6 +247,8 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
                     output.shakeY(),
                     output.tilemapMode());
         };
+        // loc_566A8 (sonic3k.asm:114737-114742) draws 32 blocks from $200 even as HScroll advances.
+        return postBoss ? (ScrollProjectionPhase.FixedBackgroundWindow) phase::sample : phase;
     }
 
     @Override
