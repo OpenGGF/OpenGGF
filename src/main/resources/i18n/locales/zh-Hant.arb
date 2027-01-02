@@ -33485,6 +33485,38 @@
       "reviewed": false
     }
   },
+  "updates.whatsNew": "更新內容",
+  "@updates.whatsNew": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f853e5dc0f6322902c9b40e96ee0f838f040d2faac3861bd04f8638df1c43818",
+      "reviewed": false
+    }
+  },
+  "updates.bugsFixed": "錯誤修正",
+  "@updates.bugsFixed": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "220ec8969267acc261b032547e424eacafcb28c49f21c137bef5ef7dd03e5cc8",
+      "reviewed": false
+    }
+  },
+  "updates.performanceFixes": "效能改善",
+  "@updates.performanceFixes": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a83aa71b4000f5df33cb4855c150a2749bda576122ac448f0374f4d8d609e628",
+      "reviewed": false
+    }
+  },
+  "updates.newFeatures": "新功能",
+  "@updates.newFeatures": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5437a1b3ff365195c461ba9d7689461b6e8607d4bd4555537d280f892245a953",
+      "reviewed": false
+    }
+  },
   "updates.start": "啟動 OpenGGF 時",
   "@updates.start": {
     "x-openggf": {

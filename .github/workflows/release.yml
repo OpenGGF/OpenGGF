@@ -1002,6 +1002,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: v${{ steps.version.outputs.version }}
           draft: false
+          body_path: ${{ runner.temp }}/player-highlights.md
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: ${{ steps.files.outputs.list }}

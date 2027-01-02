@@ -6954,6 +6954,22 @@
   "@updates.title": {
     "description": "Extras entry and title of the desktop update page."
   },
+  "updates.whatsNew": "What’s new",
+  "@updates.whatsNew": {
+    "description": "Opens the player highlights for the offered update without downloading it."
+  },
+  "updates.bugsFixed": "Bugs fixed",
+  "@updates.bugsFixed": {
+    "description": "Short label below a count of bugs fixed in this release."
+  },
+  "updates.performanceFixes": "Performance fixes",
+  "@updates.performanceFixes": {
+    "description": "Short label below a count of changes that make the game run better."
+  },
+  "updates.newFeatures": "New features",
+  "@updates.newFeatures": {
+    "description": "Short label below a count of new features in this release."
+  },
   "updates.start": "When OpenGGF starts",
   "@updates.start": {
     "description": "Opens the choice of what to do on future launches."

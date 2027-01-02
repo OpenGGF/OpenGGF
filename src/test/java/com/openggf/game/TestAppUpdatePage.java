@@ -30,13 +30,14 @@ class TestAppUpdatePage {
         Mode mode = Mode.ASK;
         boolean notice = true;
         boolean newLine;
+        Highlights highlights = Highlights.NONE;
         int downloads;
 
         @Override public Status status() {
             return new Status(mode, step, "0.9.20270101.1", switch (step) {
                 case DOWNLOADING, READY, AVAILABLE -> newLine ? "0.10.20271231" : "0.9.20270102.1";
                 default -> "";
-            }, newLine, 154_930_985, 67);
+            }, newLine, 154_930_985, 67, highlights);
         }
         @Override public void setMode(Mode next) { mode = next; }
         @Override public void check() { step = Step.CHECKING; }
@@ -93,6 +94,33 @@ class TestAppUpdatePage {
         press(hub, GLFW_KEY_ESCAPE);
         assertNull(hub.updatePageForTest());
         assertEquals(Step.DOWNLOADING, updates.step);
+    }
+
+    @Test void readingTheOfferIsSeparateFromDownloadingOrQuitting() {
+        updates.highlights = new Highlights("Choose which soundtrack to play.\n\n- A longer example.".repeat(20), 1, 0, 2);
+        hub.update(new InputHandler());
+        hub.update(new InputHandler());
+        press(hub, GLFW_KEY_ENTER);
+        assertNull(hub.updatePageForTest(), "The launch offer still defaults to Not now");
+        assertEquals(0, updates.downloads);
+        open();
+        press(hub, GLFW_KEY_ENTER); // What's new
+        press(hub, GLFW_KEY_RIGHT);
+        press(hub, GLFW_KEY_ESCAPE);
+        assertNotNull(hub.updatePageForTest(), "Back from the notes returns to the offer");
+        assertEquals(0, updates.downloads);
+        press(hub, GLFW_KEY_DOWN);
+        press(hub, GLFW_KEY_ENTER);
+        assertEquals(1, updates.downloads);
+        assertEquals(Step.DOWNLOADING, updates.step);
+        press(hub, GLFW_KEY_DOWN); // Wrap from Back to What's new.
+        press(hub, GLFW_KEY_ENTER);
+        updates.step = Step.READY;
+        press(hub, GLFW_KEY_ENTER);
+        assertNotNull(hub.updatePageForTest());
+        assertFalse(hub.isQuitPromptOpenForTest());
+        assertFalse(hub.consumeQuitRequest());
+        assertEquals(Step.READY, updates.step);
     }
 
     @Test void changingPolicyTakesAnExplicitChoice() {

@@ -53,6 +53,43 @@ class TestReleaseFeed {
         assertThrows(IOException.class, () -> ReleaseFeed.select(index(), CURRENT, LINUX));
     }
 
+    @Test void offerOnlyShowsBoundedHighlightsForTheSelectedReleaseAndPackage() throws IOException {
+        var older = release("0.9.20270103", JAR, CONTENT);
+        var latest = release("0.9.20270104", JAR, CONTENT);
+        var other = release("0.9.20270105", LINUX, CONTENT);
+        var body = "## What’s new\\r\\n<!-- openggf-highlights 0.9.20270104 -->\\r\\n"
+                + "Faster saves.\\r\\n\\r\\n- Keep your settings.\\r\\n<!-- /openggf-highlights -->\\n"
+                + "## What’s Changed\\nGenerated pull request list";
+        var offered = ReleaseFeed.select(index(withBody(older, "Old"), withBody(latest, body),
+                withBody(other, "Linux only")), CURRENT, JAR);
+        assertEquals("Faster saves.\n\n- Keep your settings.", offered.highlights().text());
+        assertFalse(offered.highlights().hasCounts());
+        var countLine = "<!-- openggf-counts fixes=12 performance=1 features=5 -->\\r\\n";
+        var classified = body.replace("Faster", countLine + "Faster");
+        var details = ReleaseFeed.select(index(withBody(latest, classified)), CURRENT, JAR).highlights();
+        assertEquals(offered.highlights().text(), details.text());
+        assertEquals(12, details.bugsFixed());
+        assertEquals(1, details.performanceFixes());
+        assertEquals(5, details.newFeatures());
+        for (String invalid : List.of("-9", "10000", "x", "1.5")) {
+            var bad = classified.replace("fixes=12", "fixes=" + invalid);
+            assertEquals(offered.highlights(), ReleaseFeed.select(index(withBody(latest, bad)), CURRENT, JAR).highlights());
+        }
+        for (String invalid : List.of("", "Unmarked text", body.replace("0104", "0103"),
+                body.replace("/openggf-highlights", "missing"), body.replace("Faster", "x".repeat(5001)),
+                body.replace("Faster", "x".repeat(801)), body.replace("Faster", "one\\n".repeat(7)),
+                body.replace("Faster", "<script>"), body.replace("Faster", "\\u202e"))) {
+            var safe = ReleaseFeed.select(index(withBody(latest, invalid)), CURRENT, JAR);
+            assertEquals(offered.url(), safe.url());
+            assertEquals("", safe.highlights().text());
+        }
+        assertEquals("", ReleaseFeed.select(index(latest), CURRENT, JAR).highlights().text());
+    }
+
+    private static String withBody(String release, String body) {
+        return release.replace("\"assets\":", "\"body\":\"" + body + "\",\"assets\":");
+    }
+
     @Test void neverPatchesDevelopmentVersionsOrAnArbitraryJavaCommand(@TempDir Path root) {
         for (String name : List.of("dev", "0.9.prerelease", "0.9.20270102-market-test", "0.9.20270102-abc",
                 "0.9.20270229", "0.9.20270102.01"))

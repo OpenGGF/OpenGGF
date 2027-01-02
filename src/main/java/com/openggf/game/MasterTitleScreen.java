@@ -617,8 +617,10 @@ public class MasterTitleScreen {
         }
         if (catalogLoad != null) { updateCatalogLoad(); return; }
         if (updatePage != null) {
-            var result = updatePage.update(navigation, pointer, viewportWidth);
-            if (result != AppUpdatePage.Result.STAY) {
+            var result = updatePage.update(navigation, pointer, viewportWidth, inputHandler);
+            if (result == AppUpdatePage.Result.PAGE_CHANGED) {
+                childInputPending = true;
+            } else if (result != AppUpdatePage.Result.STAY) {
                 updatePage = null;
                 childInputPending = true;
                 if (result == AppUpdatePage.Result.QUIT) openQuitPrompt();

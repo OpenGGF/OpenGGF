@@ -6,6 +6,7 @@ are changed. Keep the original request format here so a newer helper
 must still understand a request sent by players on the older release.
 """
 import hashlib
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -40,6 +41,47 @@ def request(pid, version, before, after):
     for value in (version, before, after):
         wire += struct.pack(">H", len(value)) + value.encode("ascii")
     return wire
+
+
+def check_launch(root, cache):
+    """A second copy can play alongside a player, but cannot outlive a package swap."""
+    if os.name != "posix":
+        return  # This contention check runs on the Linux release builder.
+    import fcntl
+    (cache / "mode").write_text("MANUAL", encoding="ascii")
+    download = cache / "job-2" / "download"
+    download.parent.mkdir()
+    download.write_bytes(b"unfinished download")
+    source = root / "Launch.java"
+    source.write_text("""
+        import com.openggf.desktop.DesktopHost;
+        class Launch {
+            public static void main(String[] args) {
+                var host = new DesktopHost();
+                host.runPlayer(() -> System.out.println("player " + host.updates().status().step()));
+            }
+        }
+        """, encoding="ascii")
+    command = ["java", "-Djava.awt.headless=true", "-cp", PROGRAM, source.name]
+    with (cache / "in-use").open("a+b") as lock:
+        fcntl.lockf(lock, fcntl.LOCK_SH)
+        shared = subprocess.run(command, cwd=root, capture_output=True, check=True, timeout=30)
+        if b"player IDLE" not in shared.stdout or not download.exists():
+            raise RuntimeError("Reopening interfered with a running player")
+        fcntl.lockf(lock, fcntl.LOCK_EX)
+        (cache / "incomplete").write_text(FIXTURE, encoding="ascii")
+        # The player can open the lock even if it cannot list old jobs. Recovery is optional.
+        cache.chmod(0o300)
+        try:
+            busy = subprocess.run(command, cwd=root, capture_output=True, check=True, timeout=30)
+        finally:
+            cache.chmod(0o700)
+        if b"player " in busy.stdout or b"finishing an update" not in busy.stderr:
+            raise RuntimeError("An old player started while the installation was changing")
+        (cache / "incomplete").unlink()
+    subprocess.run(command, cwd=root, capture_output=True, check=True, timeout=30)
+    if download.exists():
+        raise RuntimeError("The next player did not reclaim an abandoned download")
 
 
 def verify(jar, root):
@@ -87,6 +129,7 @@ def verify(jar, root):
             or (root / "config.yaml").read_text(encoding="utf-8") != "keep this"
             or (cache / "incomplete").exists() or not (stage.parent / "finished").is_file()):
         raise RuntimeError("The update did not preserve the game, backup and settings")
+    check_launch(root, cache)
 
 
 if __name__ == "__main__":

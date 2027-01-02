@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -34,7 +35,7 @@ public final class UpdateInstaller {
 
     static Path home(Installation install) throws IOException {
         Path cache = install.root().resolve(HOME);
-        if (Files.notExists(cache, NOFOLLOW_LINKS)) Files.createDirectory(cache);
+        Files.createDirectories(cache);
         if (!Files.isDirectory(cache, NOFOLLOW_LINKS) || !cache.toRealPath().equals(cache))
             throw new IOException("Unsafe update directory");
         return cache;
@@ -185,17 +186,43 @@ public final class UpdateInstaller {
         }
     }
 
-    static void tidy(Installation install) throws IOException {
+    /**
+     * Only the first player can identify work abandoned by a previous process. Snapshot the names
+     * before taking the shared lease, leaving the expensive verification and deletion to the worker.
+     * An incomplete handoff may still have a helper waiting for its parent process to exit.
+     */
+    static Set<Path> abandonedJobs(Path cache, FileChannel channel) throws IOException {
+        // Don't contend with another launch for an exclusive lock when there is no work to recover.
+        try (var jobs = Files.newDirectoryStream(cache, "job-*")) {
+            if (!jobs.iterator().hasNext()) return Set.of();
+        }
+        try (var lock = channel.tryLock()) {
+            if (lock == null || lastInstallFailed(cache)) return Set.of();
+            try (var jobs = Files.newDirectoryStream(cache, "job-*")) {
+                var abandoned = new java.util.HashSet<Path>();
+                for (var job : jobs) if (realJob(job)) abandoned.add(job);
+                return Set.copyOf(abandoned);
+            }
+        }
+    }
+
+    static void tidy(Installation install, Set<Path> abandoned) throws IOException {
         Path cache = home(install);
         try (var jobs = Files.newDirectoryStream(cache, "job-*")) {
             for (Path job : jobs) {
-                if (!realJob(job) || !Files.isRegularFile(job.resolve(DONE), NOFOLLOW_LINKS)) continue;
+                if (!realJob(job)) continue;
+                boolean finished = Files.isRegularFile(job.resolve(DONE), NOFOLLOW_LINKS);
+                if (!finished && !abandoned.contains(job)) continue;
                 Path stage = job.resolve(BUILD);
                 try {
-                    if (!realDirectory(stage)) continue;
-                    UpdateFiles.exactContents(stage, UpdateFiles.verified(stage, install.kind()));
-                    UpdateFiles.discard(stage);
-                    Files.delete(job.resolve(DONE));
+                    var download = job.resolve("download");
+                    if (!finished && Files.isRegularFile(download, NOFOLLOW_LINKS)) Files.delete(download);
+                    if (!Files.notExists(stage, NOFOLLOW_LINKS)) {
+                        if (!realDirectory(stage)) continue;
+                        UpdateFiles.exactContents(stage, UpdateFiles.verified(stage, install.kind()));
+                        UpdateFiles.discard(stage);
+                    }
+                    if (finished) Files.delete(job.resolve(DONE));
                     Files.delete(job);
                 } catch (IOException failure) {
                     LOG.log(System.Logger.Level.WARNING, "Kept update files in " + job, failure);

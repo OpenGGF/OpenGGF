@@ -31,6 +31,7 @@ record UpdateTransaction(DesktopPackage.Installation install, Path staged,
     }
 
     void install(Path cache, Replace replace) throws IOException {
+        if (before.equals(after)) return; // A repeated offer must not rotate away the last different version.
         checkDestinations();
         Path backup = cache.resolve("previous");
         Path copy = Files.createTempDirectory(cache, "backup-");

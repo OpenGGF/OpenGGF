@@ -128,6 +128,10 @@ class TestUpdateTransaction {
             } else {
                 change.install(cache, UpdateTransaction::replace);
                 assertEquals(name, Files.readString(install.program()));
+                var previous = Files.readString(saved);
+                new UpdateTransaction(install, stage, change.after(), change.after())
+                        .install(cache, UpdateTransaction::replace);
+                assertEquals(previous, Files.readString(saved), "a repeat must keep the last different version");
             }
         }
     }

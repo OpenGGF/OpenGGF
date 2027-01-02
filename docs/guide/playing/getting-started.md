@@ -218,13 +218,18 @@ stay. Don't uninstall the old app first, because that deletes them.
 
 **On a computer**, a 0.9 release checks GitHub when you start OpenGGF. If
 there’s a newer release for your download, the start screen asks before
-downloading it. **Not now** keeps the version you have. To check again,
+downloading it. The offer shows counts for bug fixes, performance fixes
+and new features when the release lists them. Choose **What’s new** to
+read the highlights in English. Use the arrow keys, the
+D-pad or the mouse wheel to scroll. **Back** returns to the offer.
+**Not now** keeps the version you have. To check again,
 open **Extras → OpenGGF updates** and choose **Check now**.
 
 Choose **Download** to get the update. You can carry on playing while it
 downloads. Wait for **Update ready** before quitting. Choose **Quit and
-install** or quit normally when you’re done. Give the installer a moment,
-then open OpenGGF the usual way. To keep this version, choose **Cancel
+install** or quit normally when you’re done. OpenGGF won’t start while the
+installer is replacing files. Give it a moment and open it again.
+To keep this version, choose **Cancel
 update** before you quit.
 
 In **Extras → OpenGGF updates → When OpenGGF starts**, choose whether

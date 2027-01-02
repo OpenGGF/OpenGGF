@@ -99,6 +99,12 @@ Changelog: n/a: release note recorded in CHANGELOG.0.8.prerelease.md
 
 Fold fixes to an unreleased feature into its existing entry. Keep commit hashes,
 frame numbers and detailed validation in the appropriate engineering record.
+For 0.9 onwards, give each player-facing change one type at the end of
+its top-level bullet. Use `<!-- update:fix -->` for a bug, `<!-- update:performance -->`
+for a performance fix or `<!-- update:feature -->` for a feature. The desktop
+updater counts each tagged bullet once. Leave housekeeping untagged.
+Keep the tags when preparing the [release changelog](../../project/release-publishing.md#desktop-updates).
+
 The [documentation checklist](../../agent-workflow/documentation-obligation-checklist.md)
 and [release rollover](../../project/release-rollover.md) describe the destinations.
 

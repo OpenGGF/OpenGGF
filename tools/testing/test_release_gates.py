@@ -38,6 +38,110 @@ def native(*resources):
 
 
 class PublishChecks(unittest.TestCase):
+    def test_update_highlights_come_from_the_exact_release_and_keep_whole_examples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "CHANGELOG.0.9.md").write_text(textwrap.dedent("""\
+                # OpenGGF 0.9.20270102.1
+
+                2 January 2027. Try smooth special stages
+                in **Sonic CD**.
+
+                ## Playing
+
+                - Press `H` to change the display
+                  during a stage.
+                - Second example
+
+                ## Mods
+
+                - [Mods](guide.md) keep working.
+
+                # OpenGGF 0.9.20270102
+
+                Earlier release.
+            """), encoding="utf-8")
+            body = release_artifacts.player_highlights(root, "0.9.20270102.1")
+            self.assertIn("<!-- openggf-highlights 0.9.20270102.1 -->\n", body)
+            self.assertTrue(body.endswith("\n<!-- /openggf-highlights -->\n\n"))
+            self.assertIn("Try smooth special stages in Sonic CD.", body)
+            self.assertIn("- Press H to change the display during a stage.", body)
+            self.assertIn("- Mods keep working.", body)
+            self.assertNotIn("Second example", body)
+            self.assertNotIn("Earlier release", body)
+            self.assertEqual("", release_artifacts.player_highlights(root, "0.9.20270103"))
+            self.assertEqual("", release_artifacts.player_highlights(root, "0.10.20270102"))
+
+    def test_update_highlights_omit_long_entries_and_never_include_other_versions(self):
+        path = self.root / "CHANGELOG.0.9.md"
+        path.write_text("# OpenGGF 0.9.20270102\n\n" + "é" * 401 + "\n\n"
+                        + "".join(f"## Area {i}\n\n- Example {i}\n\n" for i in range(9))
+                        + "# OpenGGF 0.9.20270101\n\nOlder update.", encoding="utf-8")
+        body = release_artifacts.player_highlights(self.root, "0.9.20270102")
+        self.assertNotIn("é", body)
+        self.assertEqual(6, body.count("- Example"))
+        self.assertIn("- Example 5", body)
+        self.assertNotIn("Older update", body)
+
+    def test_update_counts_use_the_main_change_of_each_flagged_item_in_this_release(self):
+        path = self.root / "CHANGELOG.0.9.md"
+        path.write_text(textwrap.dedent("""\
+            # OpenGGF 0.9.20270102.1
+
+            2 January 2027. Try the new editor.
+
+            ## Playing
+
+            - A stuck partner can move again. <!-- update:fix -->
+            - The game waits less often for a processor,
+              so fewer frames arrive late. <!-- update:performance -->
+            - A performance panel shows frame times. <!-- update:feature -->
+            - A second fix. <!-- update:fix -->
+            - Fixes and performance in this sentence carry no classification.
+            - Do not count two labels. <!-- update:fix --> <!-- update:performance -->
+
+            ## Modding
+
+            - Level editor. <!-- update:feature -->
+              - Drag objects.
+              - Drag rings.
+            - Unsupported flag. <!-- update:other -->
+
+            # OpenGGF 0.9.20270102
+
+            - Older feature. <!-- update:feature -->
+        """), encoding='utf-8')
+        with patch('sys.stderr', new_callable=io.StringIO) as warnings_out:
+            body = release_artifacts.player_highlights(self.root, "0.9.20270102.1")
+        self.assertIn("ambiguous update flags", warnings_out.getvalue())
+        self.assertIn("<!-- openggf-counts fixes=2 performance=1 features=2 -->", body)
+        self.assertIn("A stuck partner can move again.", body)
+        self.assertIn("so fewer frames arrive late.", body)
+        self.assertIn("A performance panel shows frame times.", body)
+        self.assertNotIn("update:", body)
+        self.assertNotIn("Older feature", body)
+
+    def test_warns_if_a_flag_is_misplaced_or_misspelt(self):
+        for note in ("- A fix.\n\n<!-- update:fix -->", "- A fix. <!-- update: fix -->"):
+            (self.root / "CHANGELOG.0.9.md").write_text(
+                "# OpenGGF 0.9.20270102\n\n## Playing\n\n" + note, encoding="utf-8")
+            with patch('sys.stderr', new_callable=io.StringIO) as output:
+                text = release_artifacts.player_highlights(self.root, "0.9.20270102")
+            self.assertNotIn("openggf-counts", text)
+            self.assertIn("::warning", output.getvalue())
+
+    def test_non_displayable_example_does_not_hide_the_counts_or_other_examples(self):
+        path = self.root / "CHANGELOG.0.9.md"
+        path.write_text("# OpenGGF 0.9.20270102\n\n## Playing\n\n"
+                        "- Hidden \u202edirection. <!-- update:fix -->\n"
+                        "- A visible change. <!-- update:fix -->\n"
+                        "- " + "é" * 401 + " <!-- update:feature -->\n", encoding='utf-8')
+        body = release_artifacts.player_highlights(self.root, "0.9.20270102")
+        self.assertIn("fixes=2 performance=0 features=1", body)
+        self.assertIn("A visible change.", body)
+        self.assertNotIn("Hidden", body)
+        self.assertNotIn("é", body)
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory(prefix='release with spaces ')
         self.addCleanup(temp.cleanup)
@@ -414,6 +518,9 @@ class PublishChecks(unittest.TestCase):
         mac = self.root / 'artifacts/openggf-macos/OpenGGF-macos.zip'
         mac.parent.mkdir()
         output = self.root / 'outputs'
+        notes = self.root / 'player-highlights.md'
+        (self.root / 'CHANGELOG.0.8.md').write_text(
+            '# OpenGGF 0.8.123\n\nResume the race after a disconnect.\n', encoding='utf-8')
         for outcome in ['skipped', 'failure', 'cancelled', 'success']:
             with self.subTest(outcome=outcome):
                 if outcome in ('skipped', 'success'):
@@ -424,10 +531,11 @@ class PublishChecks(unittest.TestCase):
                 else:
                     mac.write_bytes(b'PK partial download')
                 output.write_text('')
-                env = dict(os.environ, MACOS_OUTCOME=outcome, GITHUB_OUTPUT=str(output),
+                env = dict(os.environ, MACOS_OUTCOME=outcome, GITHUB_OUTPUT=str(output), RUNNER_TEMP=str(self.root),
                            VERSION='0.8.123', GITHUB_SHA='f' * 40)
                 subprocess.run([sys.executable, release_artifacts.__file__], cwd=self.root,
                                env=env, check=True, capture_output=True)
+                self.assertIn('Resume the race after a disconnect.', notes.read_text(encoding='utf-8'))
                 names = output.read_text().splitlines()
                 self.assertEqual(('list<<EOF', 'EOF'), (names[0], names[-1]))
                 expected = required + ([mac] if outcome == 'success' else [])

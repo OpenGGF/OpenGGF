@@ -92,6 +92,25 @@ class TestDesktopUpdates {
         assertEquals("original", Files.readString(install.program()));
     }
 
+    @Test void aNewLaunchReclaimsOnlyAbandonedUpdateFiles() throws Exception {
+        var folder = new Installation(JAR, root.toRealPath());
+        var cache = UpdateInstaller.home(folder);
+        Files.writeString(cache.resolve("mode"), Mode.MANUAL.name());
+        var partial = Files.createDirectory(cache.resolve("job-1"));
+        var staged = Files.createDirectories(cache.resolve("job-2/package"));
+        var local = Files.createDirectories(cache.resolve("job-3/package"));
+        Files.writeString(partial.resolve("download"), "partial download");
+        Files.writeString(staged.resolve(JAR.program), "ready before the game was killed");
+        Files.writeString(local.resolve("notes.txt"), "keep this");
+        try (var app = launch("0.9.20270103")) {
+            assertEquals(Step.IDLE, app.status().step());
+        }
+        assertFalse(Files.exists(partial));
+        assertFalse(Files.exists(staged.getParent()));
+        assertEquals("keep this", Files.readString(local.resolve("notes.txt")));
+        assertEquals(0, requests.get());
+    }
+
     @Test void changedStageIsNeverStarted() throws Exception {
         try (var app = launch("0.9.20270103")) {
             await(app, Step.AVAILABLE);
@@ -188,7 +207,10 @@ class TestDesktopUpdates {
             await(app, Step.OFFLINE);
             assertFalse(app.takeNotice());
         }
-        Files.writeString(UpdateInstaller.home(folder).resolve("incomplete"), "0.9.20270103");
+        var cache = UpdateInstaller.home(folder);
+        Files.writeString(cache.resolve("incomplete"), "0.9.20270103");
+        var waiting = Files.createDirectories(cache.resolve("job-4/package")).resolve(JAR.program);
+        Files.writeString(waiting, "waiting for the original process to close");
         try (var app = launch("0.9.20270103")) {
             assertEquals(Step.FAILED, app.status().step());
             assertTrue(app.takeNotice());
@@ -196,6 +218,7 @@ class TestDesktopUpdates {
             app.check();
             await(app, Step.AVAILABLE);
             assertFalse(UpdateInstaller.lastInstallFailed(UpdateInstaller.home(folder)));
+            assertTrue(Files.isRegularFile(waiting), "Never reclaim a job from a pending handoff");
         }
     }
 

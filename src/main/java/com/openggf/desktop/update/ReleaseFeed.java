@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.openggf.platform.AppUpdates.Highlights;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,6 +14,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.Set;
 import java.util.function.IntConsumer;
+import java.util.regex.Pattern;
 import javax.net.ssl.HttpsURLConnection;
 
 /** The release account over HTTPS is the trust root. No mirror, credentials, or app-configurable URL. */
@@ -25,7 +27,10 @@ final class ReleaseFeed {
     private static final ObjectMapper JSON = new ObjectMapper().enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
-    record Offer(ReleaseVersion version, DesktopPackage kind, long size, String sha256) {
+    private static final Pattern COUNTS = Pattern.compile(
+            "<!-- openggf-counts fixes=([0-9]{1,4}) performance=([0-9]{1,4}) features=([0-9]{1,4}) -->");
+
+    record Offer(ReleaseVersion version, DesktopPackage kind, long size, String sha256, Highlights highlights) {
         URI url() { return URI.create(DOWNLOAD + version + "/" + kind.asset); }
     }
 
@@ -52,6 +57,7 @@ final class ReleaseFeed {
         if (releases == null || !releases.isArray()) throw new IOException("Invalid release list");
         ReleaseVersion latest = null;
         JsonNode selected = null;
+        Highlights highlights = Highlights.NONE;
         boolean foundGame = false;
         for (var release : releases) {
             String tag = release.path("tag_name").asText("");
@@ -68,6 +74,7 @@ final class ReleaseFeed {
                 if (version.equals(latest)) throw new InvalidPackage("Ambiguous release asset");
                 selected = asset;
                 latest = version;
+                highlights = highlights(release.path("body").asText(""), version);
             }
         }
         if (!foundGame) throw new IOException("No public game release found");
@@ -78,10 +85,36 @@ final class ReleaseFeed {
         if (!selected.path("state").asText().equals("uploaded")
                 || !length.isIntegralNumber() || !length.canConvertToLong() || size <= 0 || size > DOWNLOAD_LIMIT
                 || !digest.matches("sha256:[0-9a-f]{64}")) throw new InvalidPackage("Missing release size or digest");
-        var offer = new Offer(latest, kind, size, digest.substring(7));
+        var offer = new Offer(latest, kind, size, digest.substring(7), highlights);
         if (!offer.url().toString().equals(selected.path("browser_download_url").asText()))
             throw new InvalidPackage("Unexpected release location");
         return offer;
+    }
+
+    /** The same check supplies the player changelog. Never follow links or show the generated PR list. */
+    private static Highlights highlights(String body, ReleaseVersion version) {
+        String start = "<!-- openggf-highlights " + version + " -->";
+        int first = body.indexOf(start);
+        if (first < 0) return Highlights.NONE;
+        first += start.length();
+        int end = body.indexOf("<!-- /openggf-highlights -->", first);
+        if (end <= first || end - first > 5_000) return Highlights.NONE;
+        String text = body.substring(first, end).replace("\r\n", "\n").strip();
+        int fixes = 0, performance = 0, features = 0;
+        if (text.startsWith("<!-- openggf-counts ")) {
+            int lineEnd = text.indexOf('\n');
+            var counts = COUNTS.matcher(lineEnd < 0 ? text : text.substring(0, lineEnd));
+            if (counts.matches()) {
+                fixes = Integer.parseInt(counts.group(1));
+                performance = Integer.parseInt(counts.group(2));
+                features = Integer.parseInt(counts.group(3));
+            }
+            text = lineEnd < 0 ? "" : text.substring(lineEnd + 1).strip();
+        }
+        if (text.indexOf('<') >= 0 || text.lines().anyMatch(line -> line.length() > 800)
+                || text.lines().filter(line -> !line.isBlank()).count() > 6 || text.codePoints().anyMatch(c ->
+                c != '\n' && (Character.isISOControl(c) || Character.getType(c) == Character.FORMAT))) return Highlights.NONE;
+        return new Highlights(text, fixes, performance, features);
     }
 
     void download(Offer offer, OutputStream destination, IntConsumer progress) throws IOException {

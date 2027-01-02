@@ -7,6 +7,7 @@ import com.openggf.version.AppVersion;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.channels.OverlappingFileLockException;
+import java.nio.file.DirectoryIteratorException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -24,6 +25,8 @@ public final class DesktopUpdates implements AppUpdates, AutoCloseable {
     private final ReleaseFeed feed;
     private final Set<Thread> outstanding = new HashSet<>();
     private FileChannel channel;
+    private boolean installing;
+    private Set<Path> abandoned = Set.of();
     private Path preference;
     private Thread worker;
     private ReleaseFeed.Offer offer;
@@ -53,11 +56,19 @@ public final class DesktopUpdates implements AppUpdates, AutoCloseable {
         try {
             Path cache = UpdateInstaller.home(install);
             channel = UpdateInstaller.lockFile(cache);
-            // A player reopening during a swap must not start the engine against half a package.
+            try {
+                abandoned = UpdateInstaller.abandonedJobs(cache, channel);
+            } catch (IOException | DirectoryIteratorException | SecurityException unavailable) {
+                // A vanished job or an unreadable directory must never bypass the player lock.
+                LOG.log(System.Logger.Level.WARNING, "Skipping update recovery", unavailable);
+            }
+            // Waiting would leave this old executable running with the new libraries and bundled mods.
             var lease = channel.tryLock(0, Long.MAX_VALUE, true);
-            if (lease == null && UpdateInstaller.lastInstallFailed(cache))
-                lease = channel.lock(0, Long.MAX_VALUE, true);
-            if (lease == null || !lease.isShared()) throw new IOException("Cannot share the update lock");
+            if (lease == null) {
+                installing = true;
+                return;
+            }
+            if (!lease.isShared()) throw new IOException("Cannot share the update lock");
             preference = cache.resolve("mode");
             if (!Files.notExists(preference, NOFOLLOW_LINKS)) {
                 if (!Files.isRegularFile(preference, NOFOLLOW_LINKS) || Files.size(preference) > 32)
@@ -66,16 +77,27 @@ public final class DesktopUpdates implements AppUpdates, AutoCloseable {
             }
             if (UpdateInstaller.lastInstallFailed(cache)) step = Step.FAILED;
             else if (mode != Mode.MANUAL) check();
-            if (worker == null) begin(() -> UpdateInstaller.tidy(install));
+            if (worker == null) begin(this::tidy);
         } catch (IOException | OverlappingFileLockException | IllegalArgumentException | SecurityException unavailable) {
             step = Step.BLOCKED;
             LOG.log(System.Logger.Level.WARNING, "Cannot start updates", unavailable);
         }
     }
 
+    public boolean installing() { return installing; }
+
+    private void tidy() {
+        try {
+            UpdateInstaller.tidy(install, abandoned);
+        } catch (IOException | DirectoryIteratorException | SecurityException unavailable) {
+            LOG.log(System.Logger.Level.WARNING, "Skipping update cleanup", unavailable);
+        }
+    }
+
     @Override public synchronized Status status() {
         return new Status(mode, step, current.toString(), offer == null ? "" : offer.version().toString(),
-                offer != null && !offer.version().sameLine(current), offer == null ? 0 : offer.size(), percent);
+                offer != null && !offer.version().sameLine(current), offer == null ? 0 : offer.size(), percent,
+                offer == null ? Highlights.NONE : offer.highlights());
     }
 
     @Override public synchronized boolean takeNotice() {
@@ -102,7 +124,7 @@ public final class DesktopUpdates implements AppUpdates, AutoCloseable {
         offer = null;
         begin(() -> {
             if (retry) UpdateInstaller.acknowledgeFailure(preference.getParent());
-            UpdateInstaller.tidy(install);
+            tidy();
             var found = feed.check(current, install.kind());
             synchronized (this) {
                 if (obsolete()) return;
@@ -208,8 +230,7 @@ public final class DesktopUpdates implements AppUpdates, AutoCloseable {
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
         }
-        try {
-            if (channel != null) channel.close();
+        try (var lease = channel) {
             if (pending != null) pending.discard();
         } catch (IOException | SecurityException failure) {
             LOG.log(System.Logger.Level.WARNING, "Cannot finish update cleanup", failure);

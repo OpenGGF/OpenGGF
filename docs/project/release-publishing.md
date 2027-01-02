@@ -289,6 +289,24 @@ and [SHA-256 digest](https://github.blog/changelog/2025-06-03-releases-now-expos
 These come from the same source as the download. There is no independent
 publisher signature. An absent digest prevents installation.
 
+Write the opening paragraph under `# OpenGGF <version>` in the release
+changelog for someone deciding whether to download it. Keep the
+[change types](../guide/contributing/documentation-policy.md#release-note-destination)
+when copying entries into the dated release. Each top-level bullet with a
+single type contributes once to the localised totals. Performance fixes
+have their own count. Untagged entries and bullets with ambiguous tags
+stay out of the totals.
+
+[release_artifacts.py](../../tools/testing/release_artifacts.py) reads that
+version in `CHANGELOG.<major>.<minor>.md`. It puts the opening paragraph
+and one complete example of each type above GitHub’s generated notes.
+Examples longer than 800 UTF-8 bytes still count. When there are no tags,
+the reader takes one example per section instead, up to six paragraphs
+including the introduction. Keep the hidden `openggf-highlights` and
+`openggf-counts` comments when editing a release. The game reads them
+in the usual release check. Only **What’s new** shows the English text.
+A release without highlights still offers the download.
+
 The native jobs run [package_inventory.py](../../tools/native-image/package_inventory.py)
 after staging the files and before archiving. Keep `OpenGGF.files` beside
 the program or the macOS app. The updater verifies the paths and hashes of
@@ -304,6 +322,10 @@ with Java 25 on the path. It starts the packaged helper in a temporary
 installation, sends the original 0.9 update request and checks the replacement,
 backup and settings. It uses a test version for prerelease rehearsals and
 the actual incoming JAR for a release. The input file stays untouched.
+The Linux check also starts a second copy during play and during a swap.
+After an interruption, the next launch reclaims abandoned downloads and
+verified stages. An incomplete native package or unexpected files can
+remain in `.openggf-updates/job-*` because their contents can’t be verified.
 
 When changing the layout, rehearse the update from a previous release as
 well as a fresh install. The **old** build must accept and stage the new
