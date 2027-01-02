@@ -13,6 +13,7 @@ a navigation index. Nothing in the list was dropped.
 ## Promoted probes
 
 - [CrackersProbe](../src/main/java/com/openggf/tools/crackers/CrackersProbe.java) inspects Sonic Crackers and both Chaotix regions. The [Crackers](bizhawk/CrackersLinkProbe.cs) and [Chaotix](bizhawk/ChaotixLinkProbe.cs) probes supply the [native comparisons](bizhawk/README.md#compare-crackers-and-chaotix-in-bizhawk).
+- [CrackersPlay](../src/main/java/com/openggf/tools/crackers/CrackersPlay.java) runs [Techno Tower and Speed Slider](../docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-the-side-stages) from an April prototype image. [Check both players and each picture](bizhawk/README.md#check-both-players-from-the-start-of-the-stage) with the same probe.
 
 - [Sonic CD disc check](soniccd/DiscCheck.java) runs a fresh USA CHD or CUE check against a universal JAR without a window or saved result. Compare normal and single-reader runs when a native launch reports a FLAC error (December 2026, #1179).
 - [Distribution text probe](i18n/DistributionTextProbe.java) compares formatted host and mod messages across engine JARs, including regional fallbacks, plural counts and mixed-direction text. See the [release catalog checks](../docs/architecture/designs/2026-10-29-internationalisation.md#release-catalog-checks-2026-12-22) for the two-process comparison.

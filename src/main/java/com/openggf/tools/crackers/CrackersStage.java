@@ -37,6 +37,25 @@ enum CrackersStage {
         this.nextArtPointer = nextArtPointer;
     }
 
+    // sub_9E84 loads each camera from the plane header. The spawn uses those
+    // coordinates before Levels resets Speed Slider's current scroll to zero.
+    record View(int x, int y, int minX, int maxX, int minY, int maxY) {
+        int followX(int current, int target) {
+            return Math.clamp(current + Math.clamp(target - current, -16, 16), minX, maxX);
+        }
+
+        int followY(int current, int target) {
+            return Math.clamp(current + Math.clamp(target - current, -16, 16), minY, maxY);
+        }
+    }
+
+    View view(RomByteReader rom, boolean background) {
+        int offset = header + (background ? HEADER_BYTES + 16 : 0);
+        return new View(rom.readU16BE(offset), rom.readU16BE(offset + 2),
+                rom.readS16BE(offset + 12), rom.readS16BE(offset + 10),
+                rom.readS16BE(offset + 16), rom.readS16BE(offset + 14));
+    }
+
     record Layers(Layer foreground, Layer background, RomByteReader collisionBanks) {}
 
     record Layer(int stride, byte[] layout, int patternBase, byte[] art, Chunk[] chunks, Block[] blocks) {

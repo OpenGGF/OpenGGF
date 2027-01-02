@@ -1,6 +1,6 @@
-// Check the April prototype's map loads and first stretch from power-on (#1866).
+// Compare map loads, linked movement and both side stages from power-on (#1866).
 // Input: verified raw ROM on stdin and a route. The chaotix route uses the 32X probe (#1741).
-// Optionally record the arguments and result of sub_CBC0 for the Java arithmetic check.
+// Record one arithmetic call at a time or use --steps to compare the complete pair from spawn.
 // Controller inputs only. This diagnostic neither writes RAM nor publishes a trace.
 using System;
 using System.IO;
@@ -20,13 +20,20 @@ internal static class CrackersLinkProbe
 
     private static void Main(string[] args)
     {
-        if (args.Length < 1 || args.Length > 2 ||
-            (args[0] != "speed-slider" && args[0] != "techno-tower" && args[0] != "opposed" && args[0] != "chaotix"))
-            throw new ArgumentException("Expected speed-slider, techno-tower, opposed or chaotix and optional new output path");
-        bool chaotix = args[0] == "chaotix";
+        bool steps = args.Length == 3 && args[1] == "--steps";
+        string route = args.Length == 0 ? "" : args[0];
+        bool chaotix = route == "chaotix";
+        bool basic = route == "techno-tower" || route == "speed-slider" || route == "opposed";
+        bool extended = route == "pass" || route == "return" || route == "charge"
+            || route == "solo" || route == "climb" || route == "spikes" || route == "jump" || route == "speed-jump";
+        bool valid = steps ? basic || extended :
+            (basic || chaotix) && (args.Length == 1 || (args.Length == 2 && args[1] != "--steps"));
+        if (!valid)
+            throw new ArgumentException("Expected techno-tower, opposed, speed-slider or chaotix [new file]. " +
+                "Crackers also accepts <route> --steps <new file>, including pass, return, charge, solo, climb, spikes, jump and speed-jump.");
         byte[] rom = new BinaryReader(Console.OpenStandardInput()).ReadBytes(chaotix ? 0x300001 : 0x100001);
         string hash = Hash(rom);
-        string path = args.Length == 2 ? args[1] : null;
+        string path = args.Length == 1 ? null : args[args.Length - 1];
         if (chaotix)
         {
             ChaotixLinkProbe.Run(rom, hash, path);
@@ -53,35 +60,129 @@ internal static class CrackersLinkProbe
         };
         using (var core = new GPGX(load))
         using (var output = OpenOutput(path))
-            Observe(core, args[0], output);
+            Observe(core, args[0], output, steps);
     }
 
     internal static TextWriter OpenOutput(string path) =>
         path == null ? null : new StreamWriter(new FileStream(path, FileMode.CreateNew, FileAccess.Write));
 
+    private static bool Slider(string route) => route == "speed-slider" || route == "speed-jump";
+
+    private static int EndInput(string route)
+    {
+        switch (route)
+        {
+            case "speed-slider":
+            case "speed-jump": return 344 + 3841; // First update after the 64-tick clock reaches one minute.
+            case "return": return 780;
+            case "spikes": return 314 + 2070; // Same approach, release both pads after the throws.
+            case "climb": return 314 + 2812; // First summit check.
+            case "pass":
+            case "charge":
+            case "solo": return 1100;
+            default: return 1580;
+        }
+    }
+
     private static void Apply(MutableController pad, int input, string route)
     {
         pad.Clear();
-        // Zero-based completed inputs from power-on. A fresh Start dismisses the stage title (sub_F538).
-        if (input == 60 || input == 61 || (input >= 86 && input <= 87))
+        // Zero-based inputs from power-on. A fresh Start dismisses the stage title (sub_F538).
+        if (input == 60 || input == 61 || input == 86 || input == 87)
             pad.Set("P1 Start", true);
-        if (route == "speed-slider")
+        if (Slider(route))
         {
             if (input == 79 || input == 81 || input == 83) pad.Set("P1 Down", true);
             if (input == 92 || input == 93) pad.Set("P1 Up", true);
             if (input == 95 || input == 96 || input == 275 || input == 276) pad.Set("P1 Start", true);
             if (input >= 115) pad.Set("P1 Right", true);
+            if (route == "speed-jump" && input >= 437 && input < 481) pad.Set("P1 A", true);
+            return;
+        }
+
+        if (route != "solo" && input == 81) pad.Set("P1 Down", true); // 2P
+        if (input == 88 || input == 245 || input == 246) pad.Set("P1 Start", true);
+        if (input < 110) return;
+        if (route == "climb" || route == "spikes")
+        {
+            if (route == "climb" || input < 314 + 1573) Climb(pad, input - 314);
+        }
+        else if (route == "pass" && input >= 314)
+        {
+            if (input < 349) pad.Set("P2 Right", true);
+            if (input >= 348 && input < 381) pad.Set("P1 A", true);
+            if (input >= 360) pad.Set("P1 Right", true);
+        }
+        else if (route == "return" && input >= 330)
+        {
+            if (input < 415 || input >= 490) pad.Set("P1 Right", true);
+            if (input >= 415 && input < 470) pad.Set("P1 Left", true);
+            if (input >= 390 && input < 404) pad.Set("P1 B", true);
+            if (input >= 370 && input < 540) pad.Set("P2 Right", true);
+            if (input >= 470 && input < 481) pad.Set("P2 A", true);
+        }
+        else if (route == "charge" && input >= 300 && input < 380)
+        {
+            pad.Set("P1 Down", true);
+            if (input >= 360 && input < 375) pad.Set("P1 A", true);
         }
         else
         {
-            if (input == 81) pad.Set("P1 Down", true); // 2P
-            if (input == 88 || input == 245 || input == 246) pad.Set("P1 Start", true);
-            if (input >= 110) pad.Set("P1 Right", true);
-            if (route == "opposed" && input >= 110) pad.Set("P2 Left", true);
+            pad.Set("P1 Right", true);
+            if (route == "opposed") pad.Set("P2 Left", true);
+            if (route == "jump" && input >= 360 && input <= 410) pad.Set("P1 A", true);
+            if (route == "solo" && input >= 428 && input < 467) pad.Set("P1 C", true);
         }
     }
 
-    private static void Observe(GPGX core, string route, TextWriter output)
+    // Gameplay starts at input 314. The pair takes the lower bends a
+    // quarter-second apart, meets at the springs and throws twice to climb.
+    // Hold the second player back in the chute to clear the upper spring.
+    private static void Climb(MutableController pad, int run)
+    {
+        if (run < 774)
+        {
+            pad.Set(run >= 276 && run < 430 ? "P1 Left" : "P1 Right", true);
+            if (run >= 16) pad.Set(run >= 292 && run < 446 ? "P2 Left" : "P2 Right", true);
+            if (run >= 467 && run < 495) pad.Set("P1 A", true);
+            if (run >= 462 && run < 490) pad.Set("P2 A", true);
+        }
+        else if (run < 1168 || run >= 2440)
+        {
+            if (run < 1168 || run >= 2514) pad.Set("P1 Left", true);
+            pad.Set("P2 Left", true);
+            if ((run >= 1048 && run < 1051) || (run >= 2514 && run < 2520))
+            {
+                pad.Set("P1 A", true);
+                pad.Set("P2 A", true);
+            }
+        }
+        else if (run < 1248 || (run >= 1400 && run < 1500))
+        {
+            int toss = run < 1248 ? run - 1168 : run - 1400;
+            if (toss < 10) pad.Set("P2 A", true);
+            else if (toss < 14) pad.Set("P2 Up", true);
+        }
+        else
+        {
+            pad.Set("P1 Right", true);
+            if (run < 2100) pad.Set("P2 Right", true);
+        }
+    }
+
+    // The core presents this update on the following FrameAdvance. Match
+    // Arrays.hashCode over RGB, excluding the core's unused alpha byte.
+    private static int FrameHash(IVideoProvider video)
+    {
+        int[] buffer = video.GetVideoBuffer();
+        if (video.BufferWidth != 320 || video.BufferHeight != 224 || buffer.Length != 320 * 224)
+            throw new InvalidDataException("Expected the 320 by 224 gameplay view");
+        int hash = 1;
+        foreach (int rgb in buffer) hash = unchecked(hash * 31 + (rgb & 0xFFFFFF));
+        return hash;
+    }
+
+    private static void Observe(GPGX core, string route, TextWriter output, bool steps)
     {
         var pad = new MutableController(core.ControllerDefinition);
         var ram = core.ServiceProvider.GetService<IMemoryDomains>()["68K RAM"];
@@ -90,13 +191,60 @@ internal static class CrackersLinkProbe
         int Position(int a) => (Word(a) << 16) | Word(a + 2);
         // Observe the calculation itself. Later sensor correction can move the player again.
         int player = 0, x = 0, y = 0;
-        if (output != null)
-        {
-            var debug = core.ServiceProvider.GetService<IDebuggable>();
-            void At(uint pc, Action sample) => debug.MemoryCallbacks.Add(new MemoryCallback(
-                "M68K BUS", MemoryCallbackType.Execute, "Crackers motion",
-                (address, value, flags) => { sample(); return null; }, pc, null));
+        string pending = null;
+        var video = steps ? core.ServiceProvider.GetService<IVideoProvider>() : null;
+        var debug = core.ServiceProvider.GetService<IDebuggable>();
+        void At(uint pc, Action sample) => debug.MemoryCallbacks.Add(new MemoryCallback(
+            "M68K BUS", MemoryCallbackType.Execute, "Crackers observation",
+            (address, value, flags) => { sample(); return null; }, pc, null));
 
+        if (steps)
+        {
+            string Player(int p) => string.Join(" ", new int[] {
+                Position(p + 8), Position(p + 12), Position(p + 0x18), Position(p + 0x1C),
+                (short)Word(p + 0x2C), Word(p + 0x2E), ram.PeekByte(p + 0x2A), ram.PeekByte(p + 0x2B),
+                ram.PeekByte(p + 0x25) & 0x8B, ram.PeekByte(p + 7), Word(p + 0x26), Word(p + 0x28)
+            });
+            output.WriteLine("p1 p2 distance cameraX cameraY backX backY " +
+                "one.x one.y one.vx one.vy one.speed one.pull one.angle one.linkAngle one.flags one.state one.animation one.phase " +
+                "two.x two.y two.vx two.vy two.speed two.pull two.angle two.linkAngle two.flags two.state two.animation two.phase ended rings ringHash rgb");
+            int one = 0, two = 0;
+            // sub_AA76 can consume the action bit during a pickup.
+            At(0xCCCA, () =>
+            {
+                one = ram.PeekByte(0xD89E) & 0x7F;
+                two = ram.PeekByte(0xD8AE) & 0x7F;
+            });
+            // Finish the sprite list before pairing the update with a
+            // picture. A spike hit can span more than one display frame.
+            void Record(bool ended)
+            {
+                if (pending != null) throw new InvalidDataException("Multiple updates in one display frame");
+                int[] inputs = { one, two, Word(0xFAE0), Word(0xC9DE), Word(0xC9EE), Word(0xCA1E), Word(0xCA2E) };
+                int count = 0, hash = 1, remaining = 64;
+                for (int a = Word(0xD858); a != 0; a = Word(a))
+                {
+                    if (--remaining < 0) throw new InvalidDataException("Invalid placement list");
+                    if (Word(a + 6) != 0x28) continue;
+                    // loc_E2BE. Hash centres, velocities and lifetime in list order.
+                    count++;
+                    unchecked
+                    {
+                        hash = hash * 31 + Position(a + 8);
+                        hash = hash * 31 + Position(a + 12);
+                        hash = hash * 31 + Position(a + 24);
+                        hash = hash * 31 + Position(a + 28);
+                        hash = hash * 31 + Word(a + 38);
+                    }
+                }
+                pending = string.Format("{0} {1} {2} {3} {4} {5}", string.Join(" ", inputs),
+                    Player(Word(0xD862)), Player(Word(0xD864)), ended ? 1 : 0, count, hash);
+            }
+            At(0x8A38, () => Record(false)); // loc_89E0 returns after sub_1640.
+            At(0xEC20, () => Record(true));  // Time or summit ends the loop before sub_1640.
+        }
+        else if (output != null)
+        {
             output.WriteLine("vx vy ground angle flags linkAngle pull dx dy");
             At(0xCBC0, () =>
             {
@@ -115,16 +263,26 @@ internal static class CrackersLinkProbe
             });
         }
         bool mapped = false, stretched = false, capped = false;
-        for (int input = 0; input < 730; input++)
+        int frames = steps ? EndInput(route) : 730;
+        int recorded = 0;
+        for (int input = 0; input < frames + (steps ? 1 : 0); input++)
         {
             Apply(pad, input, route);
-            core.FrameAdvance(pad, false, false);
+            string previous = pending;
+            pending = null;
+            core.FrameAdvance(pad, steps, false);
+            if (previous != null)
+            {
+                output.WriteLine("{0} {1}", previous, FrameHash(video));
+                recorded++;
+            }
+            if (input == frames) break;
             if (Word(0xD822) != 0x18) continue;
 
             // loc_967C / loc_9898: wait for both planes to finish loading.
             if (!mapped && Word(0xD82C) == 4)
             {
-                if (Word(0xD834) != (route == "speed-slider" ? 0 : 1) || Word(0xD836) != 1)
+                if (Word(0xD834) != (Slider(route) ? 0 : 1) || Word(0xD836) != 1)
                     throw new InvalidDataException("Wrong stage");
                 int start = Word(0xCA08), end = Word(0xFBC2);
                 if (start != 0x0D08 || end <= start) throw new InvalidDataException("Invalid map extent");
@@ -149,7 +307,8 @@ internal static class CrackersLinkProbe
             }
         }
         if (player != 0) throw new InvalidDataException("Incomplete sub_CBC0 observation");
-        if (!mapped || !stretched || (route == "opposed" && !capped))
+        if (steps && recorded == 0) throw new InvalidDataException("No gameplay updates");
+        if (!mapped || (!steps && !stretched) || (route == "opposed" && !capped))
             throw new InvalidDataException("Route did not reach its observation points");
     }
 }

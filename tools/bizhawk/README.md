@@ -8,7 +8,7 @@ the [TraceChaser capture workflow](../../.agents/skills/bizhawk-headless-trace/S
 
 ## Compare Crackers and Chaotix in BizHawk
 
-[CrackersLinkProbe](CrackersLinkProbe.cs) runs 730 inputs from power-on
+[CrackersLinkProbe](CrackersLinkProbe.cs) normally runs 730 inputs from power-on
 in stock BizHawk 2.11 (Genesis Plus GX). It reads the verified 1 MiB image
 on stdin. It prints a hash of the collision banks and maps, then both
 players' positions and pull at the first stretch. The optional second argument
@@ -62,6 +62,57 @@ for route in techno-tower speed-slider opposed; do
         grep -E 'maps SHA-1|^Matched'
 done
 ```
+
+### Check both players from the start of the stage
+
+Compile the same probe and set `read_image` as above. With `--steps` the
+probe samples both controllers at `sub_CCCA`, before a pickup can consume
+the action button. It records the completed update after the sprite list
+at `$8A38` or at `loc_EC20` if the stage ends. A slow update can span
+more than one display frame.
+
+The [Java comparison](../../src/main/java/com/openggf/tools/crackers/CrackersComparison.java)
+starts from the stage header. Only the controllers drive it. In solo
+mode it derives the second pad from the first and checks the delay.
+The other columns compare both centres and velocities including their
+fractions, ground speed, pull, angles, selected flags, state, animation,
+distance, both cameras and whether the stage ended. For each ring in list order, the
+probe hashes X, Y, both velocity components and remaining life. The
+32-bit checksum starts at one. Multiply by 31 before adding each integer.
+The probe also records the ring count.
+
+The final column checks the 320 × 224 picture. The core presents the
+update on its next frame. The probe waits for that frame, discards alpha
+and writes the same 32-bit checksum as Java's `Arrays.hashCode(int[])`
+over row-major RGB. Java draws the session with the limited channel range
+for this comparison. No pictures go in the file.
+
+```bash
+for route in techno-tower opposed jump pass return charge solo climb speed-slider speed-jump; do
+    observations="$TASK_DIR/$route.steps"
+    read_image | agent-run --cores 2 --mem 256M --est 10s -- \
+        mono "$TASK_DIR/link.exe" "$route" --steps "$observations"
+    case "$route" in
+        speed-*) args=(speed-slider) ;;
+        solo) args=(techno-tower) ;;
+        *) args=(techno-tower --two-player) ;;
+    esac
+    read_image | agent-run --cores 2 --mem 288M --est 7s -- \
+        java -XX:ActiveProcessorCount=2 -Xmx256m -Djava.io.tmpdir="$TASK_DIR" -cp target/classes \
+            com.openggf.tools.crackers.CrackersPlay - "${args[@]}" --check "$observations"
+done
+```
+
+The checker stops at the first gameplay difference. A picture difference
+still fails the check, but the comparison continues to the end so the
+first bad picture and both totals are available. Updates start at zero.
+Run again with new paths to check determinism. Keep the observations local.
+
+For the separate [spike hit](../../docs/architecture/validation/levels/crackers-side-stages.md#spike-hit),
+use `spikes` in the same loop with `techno-tower --two-player`. Expect a
+non-zero exit for different pictures during the ring scatter.
+
+### Check the 32X link
 
 For either retail Chaotix region, select the corresponding image using
 `ROM` or `ARCHIVE` and `MEMBER` in the same shell. Deterministic PicoDrive

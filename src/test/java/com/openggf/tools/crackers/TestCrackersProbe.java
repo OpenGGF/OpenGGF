@@ -19,11 +19,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class TestCrackersProbe {
     @Test
     void recognisesOnlyThePinnedImagesBeforeReadingOffsets() throws IOException {
-        assertEquals(CrackersProbe.Revision.CRACKERS, CrackersProbe.Revision.identify(new RomFingerprint(
+        assertEquals(LinkedCartridge.Revision.CRACKERS, LinkedCartridge.Revision.identify(new RomFingerprint(
                 0x100000, "7fada88d", "05f460a6ebbc1f86eb40b5f762083a59fb29f3e2")));
-        var ntsc = CrackersProbe.Revision.identify(new RomFingerprint(
+        var ntsc = LinkedCartridge.Revision.identify(new RomFingerprint(
                 0x300000, "d0b0b842", "0c2fff7bc79ed26507c08ac47464c3af19f7ced7"));
-        var pal = CrackersProbe.Revision.identify(new RomFingerprint(
+        var pal = LinkedCartridge.Revision.identify(new RomFingerprint(
                 0x300000, "41d63572", "5c1a2e327a656217604d4bae7e141764a7e59922"));
         // The two 3 MiB releases have the same serial. Only the link table moved here.
         assertEquals(0x11B06, ntsc.pull);
@@ -102,7 +102,7 @@ class TestCrackersProbe {
     @Test
     void capsTheLookupAtTheLastEntryAndKeepsItsUnsignedMagnitude() {
         var rom = RomByteReader.fromBytes(HexFormat.of().parseHex("ffff000a0002001080ff"));
-        var table = CrackersProbe.PullTable.read(rom, 2);
+        var table = LinkedCartridge.PullTable.read(rom, 2);
         assertEquals(0, table.at(9));
         assertEquals(8, table.at(10));
         assertEquals(136, table.at(11));
@@ -112,7 +112,7 @@ class TestCrackersProbe {
 
     @Test
     void chaotixAddsAllSegmentsBeforeClampingDistanceAndReplacingTheMarker() throws IOException {
-        var link = new ChaotixLink(new CrackersProbe.PullTable(10,
+        var link = new ChaotixLink(new LinkedCartridge.PullTable(10,
                 RomByteReader.fromBytes(new byte[]{0, 4, 8, 12})));
         String observations = """
                 segments distance marker region-A
@@ -176,7 +176,7 @@ class TestCrackersProbe {
 
     // Synthetic Speed Slider directory. Each plane has one constant-colour pattern,
     // one chunk, two blocks and a single layout word. No cartridge bytes required.
-    private static ByteBuffer example() {
+    static ByteBuffer example() {
         var rom = ByteBuffer.allocate(0x11000).position(0x10000);
         putLayer(rom, 0x9C20, FG_TABLE, 0x40, 0x4C00);
         int collision = rom.position();

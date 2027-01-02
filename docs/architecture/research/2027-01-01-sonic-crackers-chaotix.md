@@ -3,10 +3,71 @@
 [Sonic Crackers #1866](https://github.com/OpenGGF/OpenGGF/issues/1866) gives us a
 Mega Drive test for the linked players in [Chaotix #1741](https://github.com/OpenGGF/OpenGGF/issues/1741).
 We can reuse OpenGGF's map objects, Nemesis and Enigma decoders.
-Start with Techno Tower for motion and Speed Slider for collision paths.
+Techno Tower tests linked movement and Speed Slider tests collision paths.
 Both games need finer motion precision than our main games use, and
 Chaotix adds a segmented link. The evidence supports investigating them
 together. It doesn't establish a common source history with Sonic 1–3 or CD.
+
+## Play the side stages
+
+[CrackersPlay](../../../src/main/java/com/openggf/tools/crackers/CrackersPlay.java)
+opens Techno Tower with one controller. You can also start with
+`speed-slider`, add `--two-player` or use the keys below to switch during play.
+The preview and inspector accept the same April prototype image. Neither
+needs BizHawk or 32X firmware.
+
+Build once with Java 25 from the root of the checkout. These examples
+use a Unix classpath.
+
+```sh
+python3 tools/testing/maven_queue.py -Dmse=off compile dependency:build-classpath \
+  -DincludeScope=runtime -Dmdep.outputFile=target/crackers.cp
+play_crackers() {
+  java --enable-native-access=ALL-UNNAMED -cp "target/classes:$(cat target/crackers.cp)" \
+    com.openggf.tools.crackers.CrackersPlay "$@"
+}
+play_crackers "/path/to/Crackers.gen"
+```
+
+You can also pipe the April prototype straight out of the archive.
+
+```sh
+7z x -so -- "/path/to/Crackers.7z" "Sonic and Crackers (Beta).gen" |
+  play_crackers - speed-slider --two-player
+```
+
+On macOS, add `-XstartOnFirstThread` after `java`.
+The preview opens its own window.
+It leaves the main launcher, saves and game selection alone.
+
+| Key | Action |
+| --- | --- |
+| Arrows and Z | Move and jump with player one |
+| WASD and Space | Move and jump with player two in two-player mode |
+| P | Pause or resume. Changing windows also pauses play. |
+| R | Restart the stage |
+| Tab | Switch between Techno Tower and Speed Slider |
+| T | Restart with one or two controllers |
+| Escape | Quit |
+
+**Throw your partner.** Get closer than 24 pixels and hold the action
+button (Z or Space). Aim and release. On the way up Techno Tower, try
+throwing straight up from below a ledge. The link can lift the thrower too.
+
+**Charge a dash.** Stand still, hold Down, press the action button and
+release Down. In solo play the second character follows the first pad
+after 16 updates. Holding the first player's action button also affects
+the partner's ground speed straight away.
+
+This is a silent preview of the two side stages at 320 × 224. It skips
+the title, stage cards, overhead fields and results. The clock advances
+one displayed second every 64 updates. The preview stops when either
+player reaches the top of Techno Tower, the clock runs out, or a player
+leaves the map completely. The window title gives the reason. Press R
+to try again. The [route checks](../validation/levels/crackers-side-stages.md)
+cover a climb to the summit, both orders through the Speed Slider path
+switch and the time limit. Ring and tether animation can differ after a
+spike hit. Chaotix support is limited to inspection and comparison.
 
 ## Run the check
 
@@ -284,15 +345,129 @@ can raise ground speed to `$500` before projection and uses a
 parameter for the component limit. The fixed ±16 check above applies
 only to Crackers.
 
+### Where the first bend comes from
+
+A separate check read the Japan/USA demo on **every** input from 2,994
+to 3,004, even when all three lengths were zero. The length check above
+misses the moment the corner appears and the moment it clears.
+I used the centres at offsets 8 and 12, the foreground
+[layout and chunk pointers](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/variables.inc#L308-L326)
+and the path bit at `+$25`. I compared the result with
+[the first corner and its sign](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/variables.inc#L723-L725)
+at `$FFFCF0`, `$FFFCF2` and `$FFFCF4`.
+
+At input 2,998 both players used the first collision path. The line
+from (1,263, 3,049) to (1,304, 3,088) crosses a solid tile.
+[`sub_928A54`](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L122331-L122440)
+tests four points along this line. The second, (1,283, 3,068), hit
+mode 3 and shape 1. The [shape mask](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L122458-L122495)
+allowed that contact and the one 16 pixels to its right. The point 16
+pixels below was clear. This picks the tile's bottom left corner at
+(1,280, 3,071).
+
+For player centres A and B and corner C,
+[`sub_928780`](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/src/main.asm#L121965-L122106)
+takes the signed cross product of B − A and C − B. This corner had
+sign +1. The cross product was 239, 270 and 197 on inputs 2,998
+through 3,000. On 3,001 it fell to 54, below the threshold of 96.
+The predicted coordinates and sign matched all eleven observations,
+including the clear. This checks one approach to one corner. There
+can also be a second corner, and the two players can be on different
+paths.
+
+### Can we check the 32X picture?
+
+Yes, for specific frames. In a separate local run I enabled video on
+every input without changing the pads. All 1,544 link samples stayed
+identical. I compared BizHawk's `32X FB` memory domain after one input
+with its displayed RGB picture after the next. For each of the two
+128 KiB halves, read the first 224 big-endian words as row offsets
+in words. Take 320 bytes per row and group the displayed colours by
+nonzero index at the same (X, Y). The European picture has another 16
+rows which this check doesn't cover.
+
+For each picture on inputs 2,994–3,003 in both demos, one half had
+nonzero indices and exactly one displayed colour per index. At 2,999
+in Japan/USA the second half from 2,998 accounted for 8,196 pixels
+across 62 indices. Of those pixels, 7,959 used an index seen at 2,997.
+All 7,959 retained its colour. The other 237 used new indices.
+In Europe all 2,957 nonzero pixels at 2,999 retained their index's
+colour from 2,997. The result depends on the scene. At 3,552 in
+Europe, 241 pixels used an earlier index with a different colour.
+
+This identifies useful reference frames. It doesn't tell us how the
+game builds the sprites, changes palettes or combines the planes in
+every priority case.
+
+## What the playable check adds
+
+[CrackersSession](../../../src/main/java/com/openggf/tools/crackers/CrackersSession.java)
+starts from the two stage headers. In [`loc_89E0`](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L6685-L6706)
+the link measures the distance and sets the camera target before either
+player moves. Player one updates first. A throw can therefore move player
+two again in the same update. The camera follows the earlier midpoint.
+Our usual ground physics would also lose part of the movement before
+the next collision check.
+
+The preview reuses the decoded levels, palettes, patterns and
+[`NativeMenuRaster`](../../../src/main/java/com/openggf/game/competition/NativeMenuRaster.java)
+for drawing. The sensors, motion, partner delay, linked player states,
+placement responses and sprite lists stay in the Crackers tool.
+On the straight Speed Slider run the second character changed path seven updates
+before the first. A jump reversed their order and took them up the wall at X = 8,531.
+Both runs matched the native state and picture checksums. The
+[route matrix](../validation/levels/crackers-side-stages.md) lists the
+cases, comparison commands and known gaps.
+
+In Techno Tower the pair climbed to the [summit test](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L17123-L17151).
+Two throws and the springs took them through the tower in 2,812 updates.
+The second player reached Y = 135. Either centre with Y less than 143
+ends the run before the clock advances or the final sprite list is built.
+The preview holds those last sprite positions while applying the new
+scroll. This also matters when the window skips a draw.
+
+Crackers is a useful test for a separate linked-player implementation.
+The shared model already handles the map and graphics. We need the
+prototype's own sensors and state transitions to reproduce the runs.
+The [32X comparisons](#chaotix-on-32x)
+give us a starting point for Chaotix, but the two players there can pull
+along different segments of the link.
+
+### Which routines match other games?
+
+I compared the April image with both retail Chaotix images, the project's
+Sonic 1 and 2 REV01 images, Sonic 3 & Knuckles and all 70 stage programs
+on the USA Sonic CD disc. For each range below, start at every even file
+offset in the range and look for the longest identical run of whole words
+at any even offset in the other file. Stop at the end of the range or
+the first different word. The table gives bytes, with the end address
+excluded and a minimum match of eight words. Each column groups files
+which gave the same results.
+
+| Sample | April offsets | S1, S2, S3&K and each CD stage | Both Chaotix regions |
+| --- | --- | ---: | ---: |
+| Nemesis | `$0DC8–$0EF4` | 246 | 22 |
+| Enigma | `$105C–$11D2` | 194 | 32 |
+| Shape lookup | `$1B3E–$1BF6` | <16 | 34 |
+| [Angle](https://github.com/Newpersonhere/scrackers-disasm/blob/61a4bbcbe0f086c9025f5da4ccad52a69561d79b/sonic.asm#L3235-L3301) | `$41AA–$4220` | <16 | 118 |
+| Down, right, up, left sensors | `$BF84`, `$C048`, `$C116`, `$C1DA`, end `$C29E` | all <16 | 54, 64, 52, 52 |
+| Ground movement | `$CBC0–$CC5C` | <16 | 24 |
+| Link and initial response | `$CCCA–$CEF2` | <16 | 36 |
+
+The full 118-byte angle calculation occurs at `$759DC` in both 32X images.
+The longer decoder matches in the other games start at `$0DFE` and
+`$1110` in Crackers. Changing one address can break a match even when
+two routines do the same work. The lengths tell us where to compare
+the code. They don't measure how much of an engine we can reuse.
+
 ## What to try next
 
-Keep the current decoders and map objects. Use the 16.16 calculation
-to test how both players respond around the first stretch, starting with
-the idle partner's ground speed. Check a Speed Slider sensor crossing
-against both paths before sharing the collision response. These measurements cover the two side-scrolling
-stages, excluding the overhead fields.
+Try to get both players past X = 9,603 in Speed Slider. Check new
+routes against the [map and display limits](../../status/known-discrepancies.md#sonic-crackers-preview),
+particularly where a player can leave the decoded foreground.
 
-For [#1741](https://github.com/OpenGGF/OpenGGF/issues/1741), work out
-how the game chooses and releases the bend point and check the [32X sprite layer](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/README.md)
-against a reference frame. PWM and special stages need separate work.
-Neither result justifies a launcher entry yet.
+For [#1741](https://github.com/OpenGGF/OpenGGF/issues/1741), check a
+second bend and a path change. Follow the [32X sprite layer](https://github.com/sonicretro/chaotix/blob/46300f42849ba83f440d4d7e06e70e5c88bb0674/README.md)
+from a game object to its pixels at one of the reference frames.
+PWM and special stages need separate work.
+Neither game has a launcher entry.

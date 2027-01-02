@@ -51,9 +51,11 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Modding and tools
 
-- [Inspect Sonic Crackers and Knuckles' Chaotix](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md)
-  from your own ROMs. Check both side-scrolling Crackers stages and compare
-  linked movement with BizHawk, including both 32X regions. Neither game is playable yet.
+- [Play the two Sonic Crackers side stages](docs/architecture/research/2027-01-01-sonic-crackers-chaotix.md#play-the-side-stages)
+  from your own April prototype ROM. Climb Techno Tower or try Speed Slider
+  with a second player or a partner who follows your controls. The standalone
+  preview is silent. You can also inspect both Knuckles' Chaotix regions
+  and compare linked movement in all three ROMs with BizHawk.
 
 - Paint several poses for a playable skin with the [Creator Kit](docs/modding/quickstarts/playable-skin.md).
   Give `ggfmod skin template` a list such as `--frame 1,2`, then use `ggfmod skin pack`

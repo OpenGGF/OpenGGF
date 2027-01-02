@@ -6,8 +6,8 @@ import java.io.BufferedReader;
 import java.io.IOException;
 
 /**
- * Compare one calculation at a time with CrackersLinkProbe's observations (#1866).
- * The inputs describe calls to sub_CBC0. No position or game state carries between calls.
+ * Displacement for both characters in the April prototype (#1866).
+ * The inspector can also compare isolated calls to sub_CBC0 with CrackersLinkProbe.
  */
 record CrackersMotion(RomByteReader sine) {
     private static final String HEADER = "vx vy ground angle flags linkAngle pull dx dy";
@@ -21,11 +21,11 @@ record CrackersMotion(RomByteReader sine) {
         return (speed * sample) >> 6;
     }
 
-    private int sin(int angle) {
+    int sin(int angle) {
         return sine.readS16BE(angle * 2);
     }
 
-    private int cos(int angle) {
+    int cos(int angle) {
         return sine.readS16BE((angle + 64) * 2);
     }
 
