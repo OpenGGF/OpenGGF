@@ -42,6 +42,9 @@ public final class MovementClip {
             var ids = new EnumMap<GameSound, Integer>(GameSound.class);
             if (sounds != null && loader != null) {
                 for (GameSound sound : RemoteMovementAudio.MOVEMENT) {
+                    // Only the playback mix follows stock roll silence. Peers still exchange
+                    // the same movement cues and the charge still uses its own clip.
+                    if (sound == GameSound.ROLLING && profile instanceof NativeAudioEffectCues.HeldRoll) continue;
                     Integer id = sounds.get(sound);
                     if (id != null) ids.put(sound, id);
                 }

@@ -22,7 +22,7 @@ under the matching area heading; see the
   Thanks to SYM for reporting this!
 - **Sonic CD's rolling sound** stops when you stop rolling, even with moves
   from another game. Thanks to SYM for reporting this!
-
+- Ordinary rolls in **Sonic CD** are now silent, as in the original game.
 - In widescreen, Sonic CD monitors now show the right item at the edge of the
   screen instead of briefly showing a 1-up. Thanks to SYM for reporting this!
 
