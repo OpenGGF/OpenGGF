@@ -5,6 +5,7 @@ import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.EngineServices;
 import com.openggf.game.session.EngineContext;
 import com.openggf.level.Pattern;
+import com.openggf.level.PatternDesc;
 import com.openggf.level.render.SpritePieceRenderer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -464,6 +465,27 @@ public class TestGraphicsManagerSpriteSatReplay {
                 replayCommands.forEach(GLCommandable::discard); replayCommands.clear();
             }
         }
+    }
+
+    @Test
+    void stationaryPoseReusesEqualSubjectsButNotAChangedLastSubject() {
+        var first = comparePose("leaf", null);
+        assertEquals(2, first.tileCount());
+        assertSame(first, comparePose("leaf", first));
+        var changed = comparePose("bud", first);
+        assertNotSame(first, changed);
+        assertEquals("bud", changed.subject(1).id());
+        assertEquals("leaf", first.subject(1).id());
+    }
+
+    private SpritePresentation.Frame comparePose(String id, SpritePresentation.Frame previous) {
+        var subject = new SpritePresentation.Subject(id, SpritePresentation.Part.OBJECT_BODY, false);
+        var desc = new PatternDesc(1);
+        return SpritePresentation.comparePose(graphicsManager, () -> {
+            graphicsManager.renderPatternWithId(1, desc, 0, 0);
+            SpritePresentation.withSubject(graphicsManager, subject,
+                    () -> graphicsManager.renderPatternWithId(1, desc, 8, 0));
+        }, ignored -> new SpritePresentation.Attributes(0, false, false, false), previous);
     }
 
     @Test
