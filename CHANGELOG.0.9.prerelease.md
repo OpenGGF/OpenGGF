@@ -44,10 +44,11 @@ and are part of this branch too. Add entries under the matching area heading; se
   graphics chip.
 - **Sonic 2**’s special stage can now move smoothly. Pick **S2 Special Stage
   display** in Settings → Display, or press H during a stage to switch at any
-  time. **3D (L)** is as blocky as the original, **3D (M)** is finer and
-  **3D (H)** is sharp. **Modern** gives the whole stage a new look, with a
-  shiny glass track, glowing crystal balls on the arches and solid rings and
-  bombs. All of them can use the full speed of a 120 or 144 Hz screen. It plays
+  time. On a phone or tablet, pause and tap **Special stage**. **3D (L)** is as
+  blocky as the original, **3D (M)** is finer and **3D (H)** is sharp. **Modern**
+  gives the whole stage a new look, with a shiny glass track, glowing crystal
+  balls on the arches and solid rings and bombs. All of them can use the full
+  speed of a 120 or 144 Hz screen. It plays
   exactly the same whichever you choose, and jumps and pick-ups show at the
   same moment as in **Original**. The stage carries on while a new display gets
   ready. **Original** is still the default, and now fills the whole screen in
