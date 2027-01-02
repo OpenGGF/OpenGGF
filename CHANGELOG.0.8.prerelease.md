@@ -12,6 +12,9 @@ under the matching area heading; see the
   and jumping no longer drops you through the floor before Angel Island 1 or 2.
   Other entrances with solid ground underneath now catch fast falls too. Thanks
   to Enixoy for the report.
+- In **Sonic 3 & Knuckles**, Sonic borrowed from **Sonic 1**, **Sonic 2** or
+  **Sonic CD** now hangs from Tails’ hands instead of walking in mid-air.
+  Thanks to SuperSpongy for spotting this!
 - In native widescreen, the game uses less temporary memory at the start of a
   level when it prepares objects at the sides of the screen. Thanks to Ralsei
   peluche for testing on the Galaxy Tab A7 Lite!
