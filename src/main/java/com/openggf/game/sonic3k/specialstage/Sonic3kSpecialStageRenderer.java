@@ -503,7 +503,7 @@ public class Sonic3kSpecialStageRenderer {
         if (!artLoaded || digitsPatternBase <= 0) return;
         graphicsManager.beginPatternBatch();
         renderThreeDigitNumber(manager.getSpheresLeft(), 16 - out, 8);
-        renderThreeDigitNumber(manager.getRingsCollected(), 240 + out, 8);
+        renderThreeDigitNumber(manager.ringsShown(), 240 + out, 8);
         graphicsManager.flushPatternBatch();
     }
 
@@ -1571,7 +1571,7 @@ public class Sonic3kSpecialStageRenderer {
             }
             int out = countersOut();
             for (int side = 0; side <= 1; side++) {
-                int count = side == 0 ? manager.getSpheresLeft() : manager.getRingsCollected();
+                int count = side == 0 ? manager.getSpheresLeft() : manager.ringsShown();
                 images.begin();
                 if (digitsPatternBase > 0) renderThreeDigitNumber(count, 0, 0);
                 frame.overlay.add(sprite(Role.NUMBER, side == 0 ? 16 - out : 240 + out, 8, count));

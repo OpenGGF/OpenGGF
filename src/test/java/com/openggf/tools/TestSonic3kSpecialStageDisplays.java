@@ -79,6 +79,61 @@ class TestSonic3kSpecialStageDisplays {
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
     void aBlueSpheresGameCanSwitchWhilePausedRewindAndLeaveDuringAnOpening() throws Exception {
+        inBlueSpheres((stage, level) -> {
+            start(stage, level);
+            assertTrue(stage.getManager().isBlueSpheresStage());
+            assertArrayEquals(picture(stage, "ORIGINAL"), picture(stage, "3D_HIGH"),
+                    "the original stays while 3D opens");
+            stage.reset(); // another thread is still opening it
+            assertEquals(GL_NO_ERROR, glGetError());
+            start(stage, level);
+            // The ring animation carries on across visits. Compare this visit's paused picture.
+            byte[] original = picture(stage, "ORIGINAL");
+            byte[] high;
+            for (long began = System.nanoTime(); Arrays.equals(original, high = picture(stage, "3D_HIGH"));) {
+                assertTrue(System.nanoTime() - began < 60_000_000_000L, "the ball never appeared");
+            }
+            int[] floor = PaletteUploadPresentation.copyDisplayedPaletteArgb(GameServices.graphics(), 3);
+            assertNotEquals(floor[8], floor[12], "the checkerboard is visible");
+            assertArrayEquals(original, picture(stage, "ORIGINAL"));
+            byte[] low = picture(stage, "3D_LOW");
+            byte[] medium = picture(stage, "3D_MEDIUM");
+            assertFalse(Arrays.equals(high, low));
+            assertFalse(Arrays.equals(low, medium));
+            assertFalse(Arrays.equals(medium, high));
+            Thread.sleep(50);
+            assertArrayEquals(high, picture(stage, "3D_HIGH"));
+            rewind(stage, stage.rewindAdapter().orElseThrow(), high);
+        });
+    }
+
+    /** It counts them down (loc_8890, sonic3k.asm:11089-11100), where the stages with an emerald count what you have. */
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void blueSpheresShowsHowManyRingsAreLeft() throws Exception {
+        inBlueSpheres((stage, level) -> {
+            stage.displayClock(() -> 0);
+            byte[] fewer = level.layout();
+            fewer[fewer.length - 1]--; // the last word is Special_stage_rings_left
+            var other = new S3kBlueSpheresStage(fewer, level.seed(), level.ringsLeft() - 1, level.difficultyWord());
+            for (String display : ConfigCatalog.meta(stage.displaySetting()).choices()) {
+                start(stage, level);
+                byte[] one = picture(stage, display);
+                stage.reset();
+                start(stage, other);
+                byte[] two = picture(stage, display);
+                stage.reset();
+                assertArrayEquals(corner(one, 0), corner(two, 0), display + ": the spheres on the left");
+                assertFalse(Arrays.equals(corner(one, 500), corner(two, 500)), display + ": the rings on the right");
+            }
+        });
+    }
+
+    private interface Use {
+        void of(Sonic3kSpecialStageProvider stage, S3kBlueSpheresStage level) throws Exception;
+    }
+
+    private static void inBlueSpheres(Use use) throws Exception {
         var config = GameServices.configuration();
         try (var boot = new HeadlessGameBoot(800, 448, 400, 224)) {
             config.clearSessionOverrides();
@@ -91,46 +146,31 @@ class TestSonic3kSpecialStageDisplays {
             graphics.clearPaletteFadePresentation();
             PaletteUploadPresentation.release(graphics);
             var rom = GameServices.rom().getRom();
-            var level = S3kBlueSpheresStage.build(rom, new Sonic3kSpecialStageDataLoader(rom), new int[]{0, 1, 2, 3});
-            stage.armBlueSpheres(level, PlayerCharacter.KNUCKLES, (cleared, rings) -> GameMode.BLUE_SPHERES);
             try {
                 stage.setSpecialStageViewport(SpecialStageViewport.fromLogicalWidth(400));
                 GameServices.camera().setX((short) 0);
                 GameServices.camera().setY((short) 0);
-                stage.initializeStage(0);
-                for (int i = 0; i < 100; i++) stage.update();
-                assertTrue(stage.getManager().isBlueSpheresStage());
-                stage.displayPaused(true);
-                assertArrayEquals(picture(stage, "ORIGINAL"), picture(stage, "3D_HIGH"),
-                        "the original stays while 3D opens");
-                stage.reset(); // another thread is still opening it
-                assertEquals(GL_NO_ERROR, glGetError());
-                stage.initializeStage(0);
-                for (int i = 0; i < 100; i++) stage.update();
-                stage.displayPaused(true);
-                // The ring animation carries on across visits. Compare this visit's paused picture.
-                byte[] original = picture(stage, "ORIGINAL");
-                byte[] high;
-                for (long began = System.nanoTime(); Arrays.equals(original, high = picture(stage, "3D_HIGH"));) {
-                    assertTrue(System.nanoTime() - began < 60_000_000_000L, "the ball never appeared");
-                }
-                int[] floor = PaletteUploadPresentation.copyDisplayedPaletteArgb(graphics, 3);
-                assertNotEquals(floor[8], floor[12], "the checkerboard is visible");
-                assertArrayEquals(original, picture(stage, "ORIGINAL"));
-                byte[] low = picture(stage, "3D_LOW");
-                byte[] medium = picture(stage, "3D_MEDIUM");
-                assertFalse(Arrays.equals(high, low));
-                assertFalse(Arrays.equals(low, medium));
-                assertFalse(Arrays.equals(medium, high));
-                Thread.sleep(50);
-                assertArrayEquals(high, picture(stage, "3D_HIGH"));
-                rewind(stage, stage.rewindAdapter().orElseThrow(), high);
+                use.of(stage, S3kBlueSpheresStage.build(rom, new Sonic3kSpecialStageDataLoader(rom), new int[]{0, 1, 2, 3}));
             } finally {
                 stage.reset();
                 stage.disarmBlueSpheres();
                 config.clearSessionOverrides();
             }
         }
+    }
+
+    private static void start(Sonic3kSpecialStageProvider stage, S3kBlueSpheresStage level) throws Exception {
+        stage.armBlueSpheres(level, PlayerCharacter.KNUCKLES, (cleared, rings) -> GameMode.BLUE_SPHERES);
+        stage.initializeStage(0);
+        for (int i = 0; i < 100; i++) stage.update();
+        stage.displayPaused(true);
+    }
+
+    /** 300 columns of a picture's top 64 lines. OpenGL's first line is the lowest. */
+    private static byte[] corner(byte[] picture, int left) {
+        byte[] corner = new byte[64 * 300 * 4];
+        for (int y = 0; y < 64; y++) System.arraycopy(picture, ((447 - y) * 800 + left) * 4, corner, y * 300 * 4, 300 * 4);
+        return corner;
     }
 
     private static <T> void rewind(Sonic3kSpecialStageProvider stage, RewindSnapshottable<T> rewind, byte[] expected) {
