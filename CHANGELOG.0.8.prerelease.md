@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In native widescreen, the game uses less temporary memory at the start of a
+  level when it prepares objects at the sides of the screen. Thanks to Ralsei
+  peluche for testing on the Galaxy Tab A7 Lite!
+
 ## Mods
 
 ## Setup
