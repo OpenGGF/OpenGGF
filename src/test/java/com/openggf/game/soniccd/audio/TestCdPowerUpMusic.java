@@ -1,15 +1,18 @@
 package com.openggf.game.soniccd.audio;
 
+import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.GameServices;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.media.CdTestDisc;
+import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +21,33 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TestCdPowerUpMusic {
     @RegisterExtension static final CdTestDisc DISC = new CdTestDisc();
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void nativeJumpLandingAndRollStopEachRequestOneStop(boolean jump) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        try (var game = new GameplayCaptureSession(settings)) {
+            game.enableAudio();
+            game.boot(DISC.borrow(), new SonicCdGameModule(), 0, 0, settings);
+            for (int i = 0; i < 180; i++) game.step(null);
+            var right = new Bk2FrameInput(0, 8, 0, false, "");
+            for (int i = 0; i < 40; i++) game.step(right);
+            game.step(new Bk2FrameInput(0, jump ? 24 : 2, jump ? 1 : 0, false, ""));
+            var player = game.player();
+            assertTrue(player.getRolling());
+            assertEquals(jump, player.getAir());
+            var effects = new ArrayList<Integer>();
+            var audio = GameServices.audio();
+            audio.setRequestObserver((kind, id) -> effects.add(id));
+            try {
+                for (int i = 0; i < 360 && player.getRolling(); i++) game.step(jump ? right : null);
+                assertFalse(player.getRolling());
+                assertEquals(1, effects.stream().filter(id -> id == 0xAB).count());
+            } finally {
+                audio.setRequestObserver(null);
+            }
+        }
+    }
 
     @ParameterizedTest
     @EnumSource(value = CdStagePayload.class, names = {"R11A", "R11B", "R11C", "R11D"})

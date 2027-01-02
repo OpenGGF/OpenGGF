@@ -175,6 +175,19 @@ public final class CrossGameFeatureInternalAccess {
         return source == null ? audio.getAudioProfile() : source.sourceAudio();
     }
 
+    /** A missing Spin Dash cue falls back to the charge source, just as in TeamDonations. */
+    public static boolean heldChargeSound(AbstractPlayableSprite player, AudioManager audio) {
+        var profile = rollSoundProfile(player, audio);
+        if (profile instanceof com.openggf.audio.NativeAudioEffectCues.HeldRoll) return true;
+        if (!CrossGameFeatureProvider.isActive()) return false;
+        var root = GameServices.crossGameFeatures();
+        if (root.team() != null && profile != null && profile.getSoundMap().containsKey(GameSound.SPINDASH_CHARGE)) {
+            return false;
+        }
+        var source = chargeFor(root, player);
+        return source != null && source.chargeIncludesRollSound();
+    }
+
     public static boolean playDonatedAbilitySound(AbstractPlayableSprite player, AudioManager audio, GameSound sound) {
         // A timed spin dash already started its own rolling sound. Do not layer a
         // second host roll over it. The movement observer still sees both events.

@@ -56,18 +56,23 @@ final class CdLevelEventProvider implements LevelEventProvider,
         var state = player.currentGameStateOrNull();
         if (state != null && (state.isActCompletionSignalActive() || state.isEndOfLevelActive())) return -1;
         var sprites = player.currentSpriteManagerOrNull();
-        if (player.hasSpeedShoes() || player.getInvincibleFrames() > 0) return -1;
+        if (ownsPowerUpMusic(player)) return -1;
         if (sprites != null) {
             var leader = sprites.getMainPlayable();
             if (leader != null && leader.getDead()) return -1;
             for (var member : SpriteManagerInternalAccess.teamOrder(sprites)) {
-                if (member != player && !member.getDead() && (member.hasSpeedShoes() || member.getInvincibleFrames() > 0)) return -1;
+                if (member != player && !member.getDead() && ownsPowerUpMusic(member)) return -1;
             }
         }
         if (timeTravel.get().timeZone() == CdTimeZone.PAST) {
             player.currentAudioManager().playMusic(CdCommand.FADECDA.id());
         }
         return levelMusic;
+    }
+
+    // A borrowed form plays through the donor mixer. Its own revert restores the CD track.
+    private static boolean ownsPowerUpMusic(AbstractPlayableSprite player) {
+        return player.hasSpeedShoes() || player.getInvincibleFrames() > 0 || player.isSuperSonic();
     }
 
     private final java.util.function.Supplier<com.openggf.game.soniccd.timetravel.CdTimeTravel> timeTravel;

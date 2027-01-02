@@ -457,9 +457,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	/** {@code clr.b oPlayerCharge}, for stage routines that stop a charge outside the movement modes. */
 	@EngineOnly
 	public void cancelTimedCharge() {
-		if (chargeTimer != 0 && borrowedTimedCharge()) {
-			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager);
-		}
+		com.openggf.sprites.playable.PlayerAbilityAudio.stopCharge(sprite);
 		chargeTimer = 0;
 	}
 
@@ -1822,7 +1820,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			short ySpeedCap = PlayerFluidContextAccess.movementUnderwater(sprite) ? (short) 0x200 : (short) 0x400;
 			if (sprite.getYSpeed() < -ySpeedCap && !inputJump) {
 				// ObjSonic_JumpHeight also clears oPlayerCharge here (Main.asm:1887).
-				chargeTimer = 0;
+				cancelTimedCharge();
 				sprite.setYSpeed((short) -ySpeedCap);
 			}
 			// Track jump release for shield ability detection
@@ -3796,8 +3794,9 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	}
 
 	private void stopStandingChargeSound() {
-		// An idle native partner must not cut off another player's donated roll.
-		if (chargeTimer != 0 || (!borrowedTimedCharge() && !com.openggf.game.CrossGameFeatureProvider.isActive())) {
+		if (chargeTimer != 0) {
+			com.openggf.sprites.playable.PlayerAbilityAudio.stopCharge(sprite);
+		} else if (!borrowedTimedCharge() && !com.openggf.game.CrossGameFeatureProvider.isActive()) {
 			com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager);
 		}
 	}
@@ -4159,8 +4158,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 			}
 			if (chargeTimer != TIMED_SPINDASH_FULL) {
 				// .ChargeNotFull: stop charging, zero every velocity, .StopRolling.
-				chargeTimer = 0;
-				com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.CHARGE_STOP, audioManager); // FM_CHARGESTOP (Main.asm:1413)
+				cancelTimedCharge(); // FM_CHARGESTOP (Main.asm:1413)
 				sprite.setGSpeed((short) 0);
 				sprite.setXSpeed((short) 0);
 				sprite.setYSpeed((short) 0);
@@ -4232,6 +4230,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 					sprite.markObjectPreservedRollBoostFollowup();
 				}
 			} else {
+				// ObjSonic_MoveRoll .CheckStopRoll (Sonic/Main.asm:1463-1468).
+				com.openggf.sprites.playable.PlayerAbilityAudio.nativeRollStop(sprite, audioManager);
 				// ROM roll-stop writes y_radius/x_radius and y_pos only; x_pos is
 				// unchanged (sonic3k.asm:23013-23021). On wall modes the engine
 				// represents the radius change by widening the top-left sprite box,
@@ -5167,6 +5167,8 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 				|| (sprite.getPinballMode() && preservePinballRoll) || preserveObjectLandingRoll);
 		boolean clearsRolling = sprite.getRolling() && !skipLandingRollClear;
 		if (clearsRolling) {
+			// Player_ResetOnFloor .LandSound (Sonic/Main.asm:2322-2325).
+			com.openggf.sprites.playable.PlayerAbilityAudio.nativeRollStop(sprite, audioManager);
 			PlayerStageRoutines routines = stageRoutinesOrNull();
 			if (routines != null && routines.clearRollingOnTerrainLanding(sprite)) {
 				// The stage routine restored standing radii and position.

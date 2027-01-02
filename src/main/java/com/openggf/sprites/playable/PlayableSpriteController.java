@@ -33,7 +33,7 @@ public class PlayableSpriteController {
     private ObjectInstance objectControlledSolidContactOwner;
     private boolean controllerCopyLocked;
     int cutsceneControl;
-    boolean holdingRollSound;
+    com.openggf.audio.GameSound heldMovementSound;
     private boolean springHandoffPending;
     private int springHandoffXVelocity;
     private int springHandoffYVelocity;

@@ -779,6 +779,73 @@ class TestTeamDonations {
         config.setSessionOverride(SonicConfiguration.HEROES_MODE, true);
     }
 
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2}) // Up for Peel-Out, Down for Spin Dash
+    void hurtReleasesTheCdChargeEvenWhenTailsBorrowsMoves(int direction) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "off", null, null, null);
+        try (var game = new GameplayCaptureSession(settings)) {
+            game.enableAudio();
+            configureCdTeam(List.of("sonic", "tails"), "scd,s2");
+            game.boot(DISC.borrow(), new SonicCdGameModule(), 0, 0, settings);
+            var audio = GameServices.audio();
+            var player = game.player();
+            for (int i = 0; i < 180; i++) game.step(null);
+            var timeline = audio.commandTimeline();
+            int start = timeline.entryCount();
+            for (int i = 0; i < 20; i++) {
+                boolean press = i == 8;
+                game.step(new Bk2FrameInput(i, direction | (press ? 16 : 0), press ? 1 : 0, false, ""));
+                game.loop().presentOuterFrame(false, false);
+            }
+            assertTrue(SpinDashState.chargeUnderWay(player));
+            player.addRings(3);
+            assertTrue(player.applyHurt(player.getCentreX() + 10));
+            for (int i = 0; i < 6; i++) {
+                game.step(null);
+                game.loop().presentOuterFrame(false, false);
+            }
+            assertFalse(SpinDashState.chargeUnderWay(player));
+            var effects = timeline.entries().stream().skip(start).map(entry -> entry.command())
+                    .filter(AudioCommand.PlaySfx.class::isInstance).map(AudioCommand.PlaySfx.class::cast)
+                    .map(AudioCommand.PlaySfx::sfxId).toList();
+            assertTrue(effects.contains(0x93), "The hit must still sound");
+            assertEquals(List.of(0x9C, 0xAB), effects.stream().filter(id -> id == 0x9C || id == 0xAB).toList());
+        }
+    }
+
+    @Test
+    void cdShoesWaitForTheBorrowedSuperTrackToFinish() throws Exception {
+        configureCdTeam("scd+moves=s3k,scd");
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var loop = boot.boot(DISC.borrow(), new SonicCdGameModule(), 0, 0);
+            for (int i = 0; i < 240; i++) loop.step();
+            var team = SessionManager.getCurrentGameplayMode().getHeroesMode().team();
+            var leader = team.getFirst();
+            leader.addRings(99);
+            com.openggf.game.internal.HostedSuperForm.forPlayer(leader).giveAllCollectibles();
+            assertTrue(leader.getSuperStateController().activateFromAirAbility());
+            for (int i = 0; i < 100; i++) loop.step();
+            var requests = new java.util.ArrayList<Integer>();
+            var audio = GameServices.audio();
+            audio.setRequestObserver((kind, id) -> {
+                if (kind == com.openggf.audio.AudioRequestObserver.RequestClass.MUSIC) requests.add(id);
+            });
+            try {
+                for (var wearer : team) {
+                    wearer.giveSpeedShoes(8);
+                    for (int i = 0; i < 10; i++) loop.step();
+                    assertTrue(leader.isSuperSonic());
+                    assertFalse(wearer.hasSpeedShoes());
+                    assertEquals(List.of(), requests);
+                }
+                leader.getSuperStateController().debugDeactivate();
+                assertEquals(List.of(GameServices.level().getCurrentLevelMusicId()), requests);
+            } finally {
+                audio.setRequestObserver(null);
+            }
+        }
+    }
+
     @Test
     void twoCdSonicsHaveIndependentStageColoursWhenOneBorrowsSuperMoves() throws Exception {
         configureCdTeam("scd,scd+moves=s2");

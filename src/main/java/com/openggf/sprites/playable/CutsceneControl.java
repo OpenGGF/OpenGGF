@@ -57,7 +57,7 @@ public final class CutsceneControl {
     }
 
     private static void cancelAbilities(AbstractPlayableSprite player, boolean takingControl) {
-        PlayerAbilityAudio.stopRoll(player);
+        PlayerAbilityAudio.stopHeld(player);
         var form = player.getSuperStateController();
         if (form != null) form.revertWithTeam();
         // Heroes can grant invincibility to a teammate without a form.

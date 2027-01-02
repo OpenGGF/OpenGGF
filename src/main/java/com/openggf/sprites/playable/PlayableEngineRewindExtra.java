@@ -1,12 +1,13 @@
 package com.openggf.sprites.playable;
 
+import com.openggf.audio.GameSound;
 import com.openggf.level.objects.PerObjectRewindSnapshot.ObjectSubclassRewindExtra;
 import com.openggf.sprites.managers.SpinDashState;
 
 /** Engine payload only; the exported player extra and creator subclass payload remain independent. */
 record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShield,
                                 NativePlayerSpeedWords.Snapshot nativeSpeedWords,
-                                boolean timedDashReleased, boolean holdingRollSound,
+                                boolean timedDashReleased, GameSound heldMovementSound,
                                 boolean controllerCopyLocked,
                                 int cutsceneControl,
                                 RespawnEntryState respawnEntry,
@@ -31,9 +32,9 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
         int held = cpu == null ? 0 : cpu.getDiagnosticGeneratedHeldInput();
         int pressed = cpu == null ? 0 : cpu.getDiagnosticGeneratedPressedInput();
         return pending == null && words == null && !released && !copyLocked && player.controller.cutsceneControl == 0
-                && !player.controller.holdingRollSound && respawnEntry == null
+                && player.controller.heldMovementSound == null && respawnEntry == null
                 && held == 0 && pressed == 0 && player.crossingMoves == null ? null
-                : new PlayableEngineRewindExtra(pending, words, released, player.controller.holdingRollSound, copyLocked,
+                : new PlayableEngineRewindExtra(pending, words, released, player.controller.heldMovementSound, copyLocked,
                         player.controller.cutsceneControl, respawnEntry, held, pressed, player.crossingMoves);
     }
 
@@ -47,7 +48,7 @@ record PlayableEngineRewindExtra(PendingInstaShieldRewindExtra pendingInstaShiel
                 && extra instanceof PlayableEngineRewindExtra engine ? engine.nativeSpeedWords() : null);
         SpinDashState.restoreTimedRelease(player,
                 extra instanceof PlayableEngineRewindExtra engine && engine.timedDashReleased());
-        player.controller.holdingRollSound = extra instanceof PlayableEngineRewindExtra engine && engine.holdingRollSound();
+        player.controller.heldMovementSound = extra instanceof PlayableEngineRewindExtra engine ? engine.heldMovementSound() : null;
         player.controller.cutsceneControl = extra instanceof PlayableEngineRewindExtra engine
                 ? engine.cutsceneControl() : 0;
         player.controller.restoreControllerCopyLock(

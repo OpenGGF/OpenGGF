@@ -927,7 +927,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void resetState() {
-                PlayerAbilityAudio.stopRoll(this);
+                PlayerAbilityAudio.stopHeld(this);
                 controller.cutsceneControl = 0;
                 controller.clearCarryAndReleaseMain();
                 nativeSpeedWords.forget();
@@ -2951,7 +2951,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
         @EngineOnly
         public void setDead(boolean dead) {
-                if (dead) PlayerAbilityAudio.stopRoll(this);
+                if (dead) PlayerAbilityAudio.stopHeld(this);
                 this.dead = dead;
                 controller.clearTailsFlightIf(dead && getSecondaryAbility() == SecondaryAbility.FLY);
         }
@@ -3078,7 +3078,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         springingFrames = 0;
                         return;
                 }
-                PlayerAbilityAudio.stopRoll(this);
+                PlayerAbilityAudio.stopHeld(this);
                 springing = true;
                 springingFrames = frames;
         }
@@ -3661,6 +3661,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.objectControlGeneration++;
                 this.objectControlled = objectControlled;
                 if (objectControlled) {
+                        PlayerAbilityAudio.stopCharge(this);
                         controller.clearTailsFlightIf(getSecondaryAbility() == SecondaryAbility.FLY);
                         this.deferredObjectControlRelease = false;
                         this.objectControlSuppressesMovement = true;

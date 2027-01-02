@@ -244,7 +244,7 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
     }
 
     private void trigger(AbstractPlayableSprite player) {
-        com.openggf.sprites.playable.PlayerAbilityAudio.stopRoll(player);
+        com.openggf.sprites.playable.PlayerAbilityAudio.stopHeld(player);
         animating = true;
         animState[0] = -1;
         if (animator != null) animator.restart();

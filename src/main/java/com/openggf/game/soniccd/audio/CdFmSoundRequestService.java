@@ -110,7 +110,7 @@ public final class CdFmSoundRequestService implements AudioRequestService, GameP
     public void submitSecondarySound(int nativeRequestId, AudioCommand command) {
         subCpu.awaitPresentation();
         if (nativeRequestId == ROLL_STOP) {
-            // Mixed moves only. Native charge stops still use the ordinary stage queue.
+            // An interrupted charge or mixed roll can coincide with another effect.
             rollStopPending = true;
         } else if (nativeRequestId == CdSoundRequests.RESULTS_CHIME) {
             // FMDrvQueue1 is the driver's pending request, downstream of the three stage queues.
