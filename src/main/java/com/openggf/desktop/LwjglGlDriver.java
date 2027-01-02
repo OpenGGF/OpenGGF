@@ -1,5 +1,6 @@
 package com.openggf.desktop;
 
+import com.openggf.platform.gl.GlAside;
 import com.openggf.platform.gl.GlDriver;
 import com.openggf.platform.gl.GlFrameProfile;
 import org.lwjgl.opengl.*;
@@ -20,6 +21,11 @@ public sealed class LwjglGlDriver implements GlDriver, GlFrameProfile.Source per
 
     @Override public Object contextIdentity() {
         return GL.getCapabilities();
+    }
+
+    @Override public GlAside.Context aside() {
+        var capabilities = GL.getCapabilities();
+        return DesktopAside.open(new LwjglGlDriver(), () -> GL.setCapabilities(capabilities), () -> GL.setCapabilities(null));
     }
 
     @Override public boolean isEmbedded() {

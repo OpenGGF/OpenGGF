@@ -8,12 +8,15 @@ import com.openggf.game.SpecialStageViewport;
 import com.openggf.game.sonic2.Sonic2SpecialStageProvider;
 import com.openggf.game.sonic2.kis2.Kis2SpecialStageProvider;
 import com.openggf.graphics.OrthoMatrix;
+import com.openggf.platform.gl.GL;
+import com.openggf.platform.gl.GlDriver;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -29,6 +32,10 @@ import static org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT;
 import static org.lwjgl.opengl.GL11.glClear;
 import static org.lwjgl.opengl.GL11.glViewport;
+import static org.mockito.AdditionalAnswers.delegatesTo;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 /** The special stage's displays only draw: whatever is on the screen, the stage underneath is the same one. */
 class TestSonic2SpecialStageDisplays {
@@ -101,18 +108,18 @@ class TestSonic2SpecialStageDisplays {
     }
 
     private static void countersStayInPlace(Path run, int width, boolean edges) throws Exception {
-        byte[][] before = {null};
+        int[] figures = {0};
         play(run, width, 1500, (row, stage, recording) -> {
-            if (row < COUNTERS_FROM) return;
-            if (row % 61 == 55) before[0] = picture(stage, ORIGINAL, width, edges);
-            if (row % 61 != 0 || before[0] == null) return;
-            // A 3D picture is two updates behind the original, so leave out what has only just moved or changed.
-            // Leave out the stars too, which are crosses of five dots: Modern's sky has other ones.
+            if (row < COUNTERS_FROM || row % 61 != 0 && row % 61 != 55) return;
+            // Leave out the stars, which are crosses of five dots: Modern's sky has other ones.
             byte[] original = picture(stage, ORIGINAL, width, edges);
-            int[] white = IntStream.range((224 - COUNTERS_END) * width, 224 * width)
-                    .filter(i -> colour(original, i) == 0xFFFFFF && colour(before[0], i) == 0xFFFFFF)
+            int[] white = IntStream.range((224 - COUNTERS_END) * width, 224 * width).filter(i -> colour(original, i) == 0xFFFFFF)
                     .filter(i -> bright(original, width, i, 2, 255) > 5).toArray();
             assertTrue(white.length > 60, "row " + row + ": only " + white.length + " white dots");
+            // RINGS starts 19.5 dots to the left of the middle. The first figure ends 31.5 to the right of it, the next one 8 further on.
+            int before = figures[0];
+            figures[0] = (IntStream.of(white).map(i -> i % width).max().orElseThrow() - width / 2 - 24) / 8;
+            if (row % 61 == 55) return;
             for (String display : ConfigCatalog.meta(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY).choices()) {
                 byte[] seen = picture(stage, display, width, edges);
                 // Modern writes the same in letters of its own, with softer edges that may lie a dot out. Its figures also swell with every ring.
@@ -123,11 +130,10 @@ class TestSonic2SpecialStageDisplays {
                 if (run != KNUCKLES) continue;
                 int[] red = redAboveHisRings(seen, width);
                 assertEquals(modern, red.length > 60, "row " + row + ", " + display + ": his name");
-                if (red.length == 0) continue;
-                // RINGS starts 19.5 dots to the left of the middle. The first figure ends 31.5 to the right of it, the next one 8 further on.
-                int figures = (IntStream.of(white).map(i -> i % width).max().orElseThrow() - width / 2 - 24) / 8;
+                // With one figure more his name takes a moment to slide along.
+                if (red.length == 0 || figures[0] != before) continue;
                 double name = (IntStream.of(red).map(i -> i % width).min().orElseThrow() + IntStream.of(red).map(i -> i % width).max().orElseThrow() + 1) / 2.0;
-                assertEquals(width / 2 + 6 + figures * 4, name, 1, "row " + row + ": the middle of his name over that of RINGS and its figures");
+                assertEquals(width / 2 + 6 + figures[0] * 4, name, 1, "row " + row + ": the middle of his name over that of RINGS and its figures");
             }
         });
     }
@@ -170,25 +176,62 @@ class TestSonic2SpecialStageDisplays {
         return found;
     }
 
-    /** A display takes a while to get ready the first time. Until then the one before goes on, and nothing else is ever seen. */
+    /** Another thread gets a display ready the first time. Until then the one before goes on, and nothing else is ever seen. */
     @Test
     @RequiresRom(SonicGame.SONIC_2)
     void aDisplayStaysOnTheScreenUntilTheNextIsReady() throws Exception {
         play(RECORDING, 400, COUNTERS_FROM, (row, stage, recording) -> {
             if (row < COUNTERS_FROM) return;
-            byte[] original = picture(stage, ORIGINAL, 400, false);
             long[] now = {row * 1_000_000_000L / 60};
-            stage.displayClock(() -> now[0] += 1_000_000);
+            stage.displayClock(() -> now[0]);
+            picture(stage, "MODERN", 400, false);
+            for (boolean paused : new boolean[] {false, true}) {
+                for (int i = 0; i < 6; i++) recording.step();
+                stage.displayPaused(paused);
+                byte[] held = picture(stage, "MODERN", 400, false);
+                now[0] += 20_000_000;
+                assertEquals(paused, Arrays.equals(held, picture(stage, "MODERN", 400, false)), paused ? "it moves during a pause" : "it stands still between two updates");
+            }
+            stage.displayClock(null);
+            byte[] modern = picture(stage, "MODERN", 400, false), next;
             int waited = 0;
-            while (Arrays.equals(original, picture(stage, "3D_HIGH", 400, false))) assertTrue(++waited < 30, "3D never appears");
-            assertTrue(waited > 2, "ready after " + waited + " pictures, so one of them held the game up");
-            assertTrue(Arrays.equals(original, picture(stage, ORIGINAL, 400, false)), "the original comes back different");
-            byte[] low = picture(stage, "3D_LOW", 400, false), next;
-            assertFalse(Arrays.equals(original, low), "the next change waits as well");
-            for (waited = 0; Arrays.equals(low, next = picture(stage, "MODERN", 400, false)); waited++) assertTrue(waited < 150, "Modern never appears");
-            assertTrue(waited > 10, "ready after " + waited + " pictures, so one of them held the game up");
-            assertTrue(Arrays.equals(next, picture(stage, "MODERN", 400, false)), "something else came before Modern");
+            for (long began = System.nanoTime(); Arrays.equals(modern, next = picture(stage, "3D_HIGH", 400, false)); waited++) {
+                assertTrue(System.nanoTime() - began < 60_000_000_000L, "3D never appears");
+            }
+            assertTrue(waited > 1, "nobody saw Modern while 3D was being opened");
+            assertTrue(Arrays.equals(next, picture(stage, "3D_HIGH", 400, false)), "something else came before 3D");
+            assertFalse(Arrays.equals(next, picture(stage, "3D_LOW", 400, false)), "the next change waits as well");
+            assertTrue(Arrays.equals(modern, picture(stage, "MODERN", 400, false)), "Modern comes back different");
         });
+    }
+
+    /**
+     * Making the sides of the wide original takes a phone a quarter of a second, so that must not come in the middle of a
+     * stage. Only the last picture behind the white screen has a track, and the original and Modern take turns there.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1})
+    @RequiresRom(SonicGame.SONIC_2)
+    void theWideOriginalIsReadyWhenTheWhiteScreenGoes(int skipped) throws Exception {
+        int[] hidden = {0}, seen = {0};
+        play(RECORDING, 400, COUNTERS_FROM, (row, stage, recording) -> {
+            if (stage.isEntryFadeToWhiteActive() || seen[0] == 30) return;
+            if (!stage.isEntryPresentationReady()) {
+                if (hidden[0]++ >= skipped) draw(stage, "MODERN", 400);
+                return;
+            }
+            var driver = GL.driver();
+            var calls = mock(GlDriver.class, delegatesTo(driver));
+            GL.install(calls);
+            try {
+                draw(stage, ORIGINAL, 400);
+            } finally {
+                GL.install(driver);
+            }
+            verify(calls, never().description("a shader made for picture " + seen[0])).glCreateProgram();
+            seen[0]++;
+        });
+        assertEquals(30, seen[0], "pictures");
     }
 
     /** The checksum of the whole stage after every row, with the displays taking turns on the screen. */

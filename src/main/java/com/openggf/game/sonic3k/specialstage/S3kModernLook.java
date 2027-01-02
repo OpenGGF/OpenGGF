@@ -2,7 +2,6 @@ package com.openggf.game.sonic3k.specialstage;
 
 import com.openggf.game.specialstage.look.LookArt;
 import com.openggf.game.specialstage.look.LookKit;
-import com.openggf.game.specialstage.look.LookPace;
 import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.game.specialstage.look.StageLook;
@@ -15,8 +14,8 @@ import com.openggf.game.specialstage.look.modern.Jewels;
 import com.openggf.game.specialstage.look.modern.ModernScene;
 import com.openggf.game.specialstage.look.modern.Sparks;
 
+import java.io.IOException;
 import java.util.List;
-import java.util.Queue;
 
 import static com.openggf.game.sonic3k.specialstage.S3kSpecialStageBall.*;
 import static com.openggf.game.sonic3k.specialstage.Sonic3kSpecialStageConstants.*;
@@ -27,7 +26,6 @@ import static com.openggf.platform.gl.GL.*;
  * centres are those of 3D.
  */
 final class S3kModernLook implements StageLook<S3kLookFrame> {
-    private static final int SAMPLES = 4;
     private static final double[] RIGHT = {1, 0, 0}, UP = {0, 1, 0};
     // The perspective is in the frame already. Use distance from the crest for depth only.
     private static final float DEPTH = 512;
@@ -37,7 +35,6 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
     private final Sparks sparks = new Sparks();
     private final Floats lights = new Floats(), beads = new Floats(), shadows = new Floats(), gold = new Floats();
 
-    private final LookPace pace;
     private ModernScene scene;
     private S3kNight sky;
     private Actors actors;
@@ -47,32 +44,32 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
     private Copies discs, rings, glints;
     private LookKit.Mesh emerald, brilliant;
 
-    S3kModernLook(LookPace pace) {
-        this.pace = pace;
+    @Override public void open(LookArt art) throws IOException {
+        scene = new ModernScene();
+        sky = new S3kNight(art.sky());
+        openScene();
+        actors = new Actors(scene);
+        signs = new S3kSigns(scene);
     }
 
-    @Override public void open(LookArt art, Queue<Step> steps) {
-        scene = new ModernScene(steps, SAMPLES);
-        steps.addAll(List.of(() -> sky = new S3kNight(art.sky()), this::openScene, () -> actors = new Actors(scene),
-                () -> signs = new S3kSigns(scene), () -> steps.addAll(scene.rehearsing)));
+    @Override public void rehearse() {
+        scene.rehearse();
     }
 
-    private void openScene() {
-        glow = new Glow(scene, SAMPLES);
-        scene.program("common/fullscreen.vert", "spheres/globe.frag", made -> floor = made);
-        scene.program("spheres/disc.vert", "spheres/night.frag", made -> night = made);
-        scene.program("spheres/bead.vert", "spheres/bead.frag", made -> sphere = made);
-        scene.program("spheres/bead.vert", "spheres/shade.frag", made -> shade = made);
-        scene.program("modern/ring.vert", "spheres/ring.frag", made -> ring = made);
-        scene.program("modern/gem.vert", "spheres/gem.frag", made -> gem = made);
-        scene.program("modern/glint.vert", "modern/glint.frag", made -> glint = made);
-        scene.making.add(() -> {
-            discs = new Copies(new int[0], new float[0], new int[] {4, 4}, 160);
-            glints = new Copies(new int[0], new float[0], new int[] {4, 4, 4, 1}, 48);
-        });
-        scene.making.add(() -> rings = Jewels.rings(80));
-        scene.making.add(() -> emerald = Jewels.roundCut());
-        scene.making.add(() -> brilliant = Jewels.brilliant());
+    private void openScene() throws IOException {
+        glow = new Glow(scene);
+        floor = new LookKit.Program("common/fullscreen.vert", "spheres/globe.frag");
+        night = new LookKit.Program("spheres/disc.vert", "spheres/night.frag");
+        sphere = new LookKit.Program("spheres/bead.vert", "spheres/bead.frag");
+        shade = new LookKit.Program("spheres/bead.vert", "spheres/shade.frag");
+        ring = new LookKit.Program("modern/ring.vert", "spheres/ring.frag");
+        gem = new LookKit.Program("modern/gem.vert", "spheres/gem.frag");
+        glint = new LookKit.Program("modern/glint.vert", "modern/glint.frag");
+        discs = new Copies(new int[0], new float[0], new int[] {4, 4}, 160);
+        glints = new Copies(new int[0], new float[0], new int[] {4, 4, 4, 1}, 48);
+        rings = Jewels.rings(80);
+        emerald = Jewels.roundCut();
+        brilliant = Jewels.brilliant();
         scene.rehearse(true, () -> { floor.use(); scene.screen.draw(); });
         scene.rehearse(false, () -> {
             for (var program : List.of(night, shade, sphere)) {
@@ -86,12 +83,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
     }
 
     @Override public void draw(S3kLookFrame frame, LookTarget whole) {
-        LookTarget target = pace.scaled(whole);
-        if (pace.timing()) scene.time(pace, target, () -> draw(frame, target, whole));
-        else draw(frame, target, whole);
-    }
-
-    private void draw(S3kLookFrame frame, LookTarget target, LookTarget whole) {
+        LookTarget target = whole.scene();
         // The copy before the exit fade has the two tile colours in their initial order.
         int first = frame.whiteSteps > 0 ? 56 : frame.firstColour;
         actors.begin(frame, target, whole.height, first);
@@ -105,7 +97,8 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         gather(frame, target);
 
         scene.solid();
-        glow.begin(target);
+        // Nothing here is thinner than a ring.
+        glow.begin(target, LookKit.samples(false));
         glDisable(GL_DEPTH_TEST);
         glBlendEquationSeparate(GL_FUNC_ADD, GL_FUNC_ADD);
         tiles(frame.surface(floor.use(), target), frame, first);
@@ -134,8 +127,8 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
                 jewel(frame, cell);
             }
         }
+        // They come in order, the far ones first, so they need not hide each other.
         scene.clear();
-        glDepthMask(true);
         tiles(balls(sphere, frame, target), frame, first);
         discs.of(beads).draw(GL_TRIANGLE_STRIP);
         glDisable(GL_DEPTH_TEST);
@@ -144,7 +137,7 @@ final class S3kModernLook implements StageLook<S3kLookFrame> {
         drawSparks(frame, sparks.glints);
 
         scene.solid();
-        glow.finish(frame, target, whole, true);
+        glow.finish(frame, target, whole);
         signs.draw(frame, whole);
     }
 

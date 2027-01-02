@@ -2,6 +2,7 @@ package com.openggf.game.sonic2.specialstage.look;
 
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
+import com.openggf.game.specialstage.look.StageLook;
 
 import java.io.IOException;
 
@@ -19,30 +20,15 @@ final class PlainPipe implements AutoCloseable {
     /** Marks the pipe's end wall, for {@code plain/pipe.vert}. */
     private static final float LID = 1000;
 
-    private final LookKit.Program pipe, shapes;
+    private final LookKit.Program pipe = new LookKit.Program("plain/pipe.vert", "plain/pipe.frag");
+    private final LookKit.Program shapes = new LookKit.Program("plain/shape.vert", "plain/shape.frag");
     private final TrackSpace track = new TrackSpace(BEHIND + 1, AHEAD + 4);
     private final LookKit.Mesh pipeMesh = new LookKit.Mesh(2).vertices(grid());
     private final LookKit.Mesh shapeMesh = new LookKit.Mesh(new int[0], new int[] {4});
     private final float[] hoops = new float[HOOPS * 4], leans = new float[HOOPS];
     private float[] shapeData = new float[4 * 256];
 
-    PlainPipe() throws IOException {
-        this(pipeProgram(), shapeProgram());
-    }
-
-    /** Takes both programs over. */
-    PlainPipe(LookKit.Program pipe, LookKit.Program shapes) {
-        this.pipe = pipe;
-        this.shapes = shapes;
-    }
-
-    static LookKit.Program pipeProgram() throws IOException {
-        return new LookKit.Program("plain/pipe.vert", "plain/pipe.frag");
-    }
-
-    static LookKit.Program shapeProgram() throws IOException {
-        return new LookKit.Program("plain/shape.vert", "plain/shape.frag");
-    }
+    PlainPipe() throws IOException { }
 
     /** Two triangles per cell, and a wall across the far end, because the ROM never shows sky down the pipe. */
     private static float[] grid() {
@@ -134,6 +120,15 @@ final class PlainPipe implements AutoCloseable {
             }
         }
         shapeMesh.instances(shapeData, n).drawInstances(GL_TRIANGLE_STRIP, 4);
+    }
+
+    /** See {@link StageLook#rehearse}. */
+    void rehearse() {
+        glEnable(GL_DEPTH_TEST);
+        pipe.use();
+        pipeMesh.draw(GL_TRIANGLES, 0, 3);
+        shapes.use();
+        shapeMesh.instances(new float[4], 4).drawInstances(GL_TRIANGLE_STRIP, 4);
     }
 
     private int shape(int n, double x, double y, double s, double radius) {

@@ -2,7 +2,6 @@ package com.openggf.game.sonic3k.specialstage;
 
 import com.openggf.game.specialstage.look.LookImage;
 import com.openggf.game.specialstage.look.LookKit;
-import com.openggf.game.specialstage.look.LookPace;
 import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.game.specialstage.look.modern.Copies;
@@ -109,10 +108,9 @@ final class S3kLookCheck {
 
     /** A blue sphere outside the original picture turns red on the very next picture. */
     private static void modern(LookImage stars, LookImage tile) throws Exception {
-        var pace = new LookPace();
         // Like the larger planet, this mark occupies the corners of four tiles.
         for (int y = 26; y < 38; y++) Arrays.fill(stars.pixels, y * stars.width + 130, y * stars.width + 142, (byte) 41);
-        try (var check = new StageLookCheck<>("Modern", () -> new S3kModernLook(pace), stars, true)) {
+        try (var check = new StageLookCheck<>("Modern", S3kModernLook::new, stars, true)) {
             for (int width : new int[]{400, 800}) {
                 var target = new LookTarget(0, 0, 0, width, 224, width, 0, 1);
                 var view = new S3kLookMotion.View(100, 0, 0, 36, 17, 145, 165, 0, 0);
@@ -154,7 +152,7 @@ final class S3kLookCheck {
                         checkChaosEmerald(check, view, tile, target);
                         checkTurning(check, view, tile, target);
                     }
-                    if (width == 800 && type == 1) checkCounter(check, pace, frame, target, seen);
+                    if (width == 800 && type == 1) checkCounter(check, frame, target, seen);
                 }
             }
         }
@@ -239,14 +237,10 @@ final class S3kLookCheck {
     }
 
     /** Give the scene half the pixels. The digits and icon inside the opaque panel should be unchanged. */
-    private static void checkCounter(StageLookCheck<S3kLookFrame> check, LookPace pace, S3kLookFrame frame,
-                                     LookTarget target, byte[] full) throws Exception {
-        for (int i = 1; i <= 8; i++) pace.picture(i / 30.0);
-        while (pace.timing()) {
-            var size = pace.scaled(target);
-            pace.took(size.height == target.height ? 0.020 : 0.011, size.width * size.height);
-        }
-        byte[] reduced = check.draw("Modern on a slow device", frame, target, true);
+    private static void checkCounter(StageLookCheck<S3kLookFrame> check, S3kLookFrame frame, LookTarget target,
+                                     byte[] full) throws Exception {
+        var slow = new LookTarget(0, 0, 0, target.width, 224, target.width, 0, 1, 158);
+        byte[] reduced = check.draw("Modern on a slow device", frame, slow, true);
         if (Arrays.equals(full, reduced)) throw new AssertionError("Scene did not shrink");
         for (int y = 13; y <= 27; y++) {
             int at = 4 * ((223 - y) * target.width + 266);

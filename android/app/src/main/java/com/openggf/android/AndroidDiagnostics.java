@@ -24,13 +24,7 @@ final class AndroidDiagnostics extends FrameDiagnostics implements AutoCloseable
         this.session = session;
         this.started = lastPhase = started;
         power = application.getSystemService(PowerManager.class);
-        if ("priority".equals(BuildConfig.PERF_TRIAL)) {
-            try {
-                Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND);
-            } catch (SecurityException denied) {
-                Log.w("OpenGGF", "Foreground priority unavailable", denied);
-            }
-        } else if ("adpf".equals(BuildConfig.PERF_TRIAL) && Build.VERSION.SDK_INT >= 31) {
+        if ("adpf".equals(BuildConfig.PERF_TRIAL) && Build.VERSION.SDK_INT >= 31) {
             hints = Hints.open(application);
         }
         Log.i("OpenGGF", "perf trial=" + BuildConfig.PERF_TRIAL + " hints=" + (hints != null)

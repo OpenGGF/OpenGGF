@@ -2,40 +2,23 @@ package com.openggf.game.sonic2.specialstage.look.modern;
 
 import com.openggf.game.specialstage.look.LookImage;
 import com.openggf.game.specialstage.look.LookKit;
-import com.openggf.game.specialstage.look.StageLook;
 
 import java.nio.ByteBuffer;
 import java.util.Arrays;
-import java.util.Queue;
 import java.util.stream.IntStream;
 
 import static com.openggf.platform.gl.GL.*;
 
 /** Pictures made in code: soft noise, and the sky's colours from top to bottom. */
 final class Textures {
-    private static final int NOISE = 128, ROWS = 8;
+    private static final int NOISE = 128;
 
     private Textures() { }
 
     /** Repeating cloud noise in red; green is finer. */
-    static void noise(int texture, Queue<StageLook.Step> steps) {
+    static int noise() {
         ByteBuffer out = ByteBuffer.allocateDirect(NOISE * NOISE * 4);
-        for (int i = 0; i < NOISE; i += ROWS) {
-            int from = i;
-            steps.add(() -> noise(out, from));
-        }
-        steps.add(() -> {
-            glActiveTexture(GL_TEXTURE0);
-            glBindTexture(GL_TEXTURE_2D, texture);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, NOISE, NOISE, 0, GL_RGBA, GL_UNSIGNED_BYTE, out.flip());
-            LookKit.filter(GL_LINEAR, GL_REPEAT);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-            glGenerateMipmap(GL_TEXTURE_2D);
-        });
-    }
-
-    private static void noise(ByteBuffer out, int from) {
-        for (int y = from; y < from + ROWS; y++) {
+        for (int y = 0; y < NOISE; y++) {
             for (int x = 0; x < NOISE; x++) {
                 double cloud = 0, fine = 0;
                 for (int o = 0; o < 4; o++) cloud += value(x / (32.0 / (1 << o)), y / (32.0 / (1 << o)), 4 << o, o) / (2 << o);
@@ -43,6 +26,14 @@ final class Textures {
                 out.put((byte) Math.round(cloud / 0.9375 * 255)).put((byte) Math.round(fine / 0.875 * 255)).put((byte) 0).put((byte) 255);
             }
         }
+        int texture = glGenTextures();
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, NOISE, NOISE, 0, GL_RGBA, GL_UNSIGNED_BYTE, out.flip());
+        LookKit.filter(GL_LINEAR, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glGenerateMipmap(GL_TEXTURE_2D);
+        return texture;
     }
 
     private static double value(double x, double y, int wrap, int seed) {

@@ -14,8 +14,14 @@ public final class LookTarget {
     public final int trackLines;
     /** Width of one native dot, in units of a scanline. */
     public final float pixelAspect;
+    /** How many lines there is time to draw the scene with. Counters and messages always have all of the screen's. */
+    public final int sceneLines;
 
     public LookTarget(int framebuffer, int x, int y, int width, int height, float logicalWidth, int trackLines, float pixelAspect) {
+        this(framebuffer, x, y, width, height, logicalWidth, trackLines, pixelAspect, height);
+    }
+
+    public LookTarget(int framebuffer, int x, int y, int width, int height, float logicalWidth, int trackLines, float pixelAspect, int sceneLines) {
         this.framebuffer = framebuffer;
         this.x = x;
         this.y = y;
@@ -24,6 +30,13 @@ public final class LookTarget {
         this.logicalWidth = logicalWidth;
         this.trackLines = trackLines;
         this.pixelAspect = pixelAspect;
+        this.sceneLines = sceneLines;
+    }
+
+    /** The picture of the scene alone. On a slow device it is smaller than the screen. */
+    public LookTarget scene() {
+        if (sceneLines == height) return this;
+        return new LookTarget(framebuffer, 0, 0, Math.round((float) width * sceneLines / height), sceneLines, logicalWidth, trackLines, pixelAspect);
     }
 
     /** Real pixels per 224-high unit. */

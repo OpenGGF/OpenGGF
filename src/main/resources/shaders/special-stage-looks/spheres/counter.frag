@@ -55,9 +55,11 @@ void main()
         c = mix(c, ink, cover(0.295 - edge, w));
         c = mix(c, iconRing(p, w), cover(0.194 - edge, w));
     } else {
-        if (seal) alpha = cover(1.0 - length(p), w);
+        float ball = cover(1.0 - length(p), w);
+        if (seal) alpha = ball;
         else c = mix(c, ink, cover(1.12 - length(p), w));
-        c = mix(c, icon(p, seal ? 1.0 : 2.0, w), seal ? 1.0 : cover(1.0 - length(p), w));
+        // The crystal is a lot of work, and the plate around it is much larger.
+        if (ball > 0.0) c = mix(c, icon(p, seal ? 1.0 : 2.0, w), seal ? 1.0 : ball);
     }
     outColour = vec4(romFade(c), 1.0) * alpha;
 }

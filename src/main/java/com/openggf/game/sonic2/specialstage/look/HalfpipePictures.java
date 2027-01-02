@@ -38,7 +38,7 @@ public final class HalfpipePictures {
     public static byte[] draw(HalfpipeTrack track, View[] views, int dots) throws IOException {
         int width = dots * ACROSS, height = (views.length + ACROSS - 1) / ACROSS * LINES;
         ByteBuffer pixels = ByteBuffer.allocateDirect(width * height * 4);
-        try (PlainPipe pipe = new PlainPipe(); LookKit.Canvas canvas = new LookKit.Canvas(1)) {
+        try (PlainPipe pipe = new PlainPipe(); LookKit.Canvas canvas = new LookKit.Canvas(true)) {
             canvas.begin(width, height);
             glDisable(GL_BLEND);
             glClearColor(0, 0, 0, 0);

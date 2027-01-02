@@ -6,11 +6,13 @@ import java.nio.IntBuffer;
 import java.util.Objects;
 import java.util.ServiceLoader;
 
-/** The engine's GL entry points. The host owns the current context and driver. */
+/** The engine's GL entry points. The host owns the current context and driver. A {@link GlAside} has its own. */
 public final class GL {
     private GL() {}
 
     private static volatile GlDriver installed;
+    /** How many threads besides the engine's are drawing. Each of them sees at least itself, as it starts after this has changed. */
+    static int asides;
 
     /** Install before starting the engine. Offscreen hosts may replace it after retiring their context. */
     public static void install(GlDriver driver) {
@@ -18,6 +20,7 @@ public final class GL {
     }
 
     public static GlDriver driver() {
+        if (asides != 0 && Thread.currentThread() instanceof GlAside.Worker worker) return worker.driver;
         GlDriver current = installed;
         return current != null ? current : desktopDefault();
     }
@@ -523,6 +526,10 @@ public final class GL {
 
     public static int glGetUniformi(int program, int location) {
         return driver().glGetUniformi(program, location);
+    }
+
+    public static void glInvalidateFramebuffer(int target, int[] attachments) {
+        driver().glInvalidateFramebuffer(target, attachments);
     }
 
     public static boolean glIsEnabled(int cap) {

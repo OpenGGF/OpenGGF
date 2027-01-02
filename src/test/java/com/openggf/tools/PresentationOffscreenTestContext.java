@@ -1,6 +1,7 @@
 package com.openggf.tools;
 
 import com.openggf.desktop.DesktopGlProfile;
+import com.openggf.platform.gl.GlAside;
 import org.junit.jupiter.api.Assumptions;
 import org.lwjgl.opengl.GL;
 
@@ -120,6 +121,7 @@ public final class PresentationOffscreenTestContext implements AutoCloseable {
             if (egl != null) {
                 egl.close();
             } else {
+                GlAside.closeAll();
                 glfwMakeContextCurrent(NULL);
                 glfwDestroyWindow(window);
             }

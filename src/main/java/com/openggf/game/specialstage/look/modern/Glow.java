@@ -4,6 +4,7 @@ import com.openggf.game.specialstage.look.LookFrame;
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
 
+import java.io.IOException;
 import java.util.List;
 
 import static com.openggf.platform.gl.GL.*;
@@ -11,17 +12,16 @@ import static com.openggf.platform.gl.GL.*;
 /** Draw the scene into a canvas. Alpha holds how much shines through into successively wider haloes. */
 public final class Glow implements AutoCloseable {
     private final ModernScene scene;
-    private final LookKit.Canvas canvas;
+    private final LookKit.Canvas canvas = new LookKit.Canvas(true);
     private final LookKit.Canvas[] small = new LookKit.Canvas[4];
-    private LookKit.Program glow, spread, finish;
+    private final LookKit.Program glow, spread, finish;
 
-    public Glow(ModernScene scene, int samples) {
+    public Glow(ModernScene scene) throws IOException {
         this.scene = scene;
-        scene.program("common/fullscreen.vert", "modern/glow.frag", made -> glow = made);
-        scene.program("common/fullscreen.vert", "modern/spread.frag", made -> spread = made);
-        scene.program("common/fullscreen.vert", "modern/finish.frag", made -> finish = made);
-        canvas = new LookKit.Canvas(samples);
-        for (int i = 0; i < small.length; i++) small[i] = new LookKit.Canvas(1);
+        glow = new LookKit.Program("common/fullscreen.vert", "modern/glow.frag");
+        spread = new LookKit.Program("common/fullscreen.vert", "modern/spread.frag");
+        finish = new LookKit.Program("common/fullscreen.vert", "modern/finish.frag");
+        for (int i = 0; i < small.length; i++) small[i] = new LookKit.Canvas(false);
         scene.rehearse(true, () -> {
             for (LookKit.Program each : List.of(glow, spread, finish)) {
                 each.use();
@@ -30,15 +30,15 @@ public final class Glow implements AutoCloseable {
         });
     }
 
-    public void begin(LookTarget target) {
-        canvas.begin(target.width, target.height);
+    /** @param samples for every pixel: see {@link LookKit#samples} */
+    public void begin(LookTarget target, int samples) {
+        canvas.begin(target.width, target.height, samples);
         glClearColor(0, 0, 0, 0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 
-    public void finish(LookFrame frame, LookTarget target, LookTarget whole, boolean shining) {
-        int picture = canvas.finish();
-        int halo = shining ? bloom(target, picture) : 0;
+    public void finish(LookFrame frame, LookTarget target, LookTarget whole) {
+        int picture = canvas.finish(), halo = bloom(target, picture);
         LookKit.begin(whole);
         finish.use().texture("uPicture", 0, picture).texture("uBloom", 1, halo).fade(frame);
         scene.screen.draw();
@@ -64,7 +64,7 @@ public final class Glow implements AutoCloseable {
             spread.texture("uPicture", 0, textures[i + 1]).set("uStep", 0.5f / w, 0.5f / h, 0, 0.8f);
             w = Math.max(1, target.width / 4 >> i);
             h = Math.max(1, target.height / 4 >> i);
-            small[i].begin(w, h);
+            small[i].resume();
             scene.screen.draw();
         }
         glDisable(GL_BLEND);

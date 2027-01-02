@@ -56,14 +56,13 @@ final class S3kLookMotion extends LookMotion<S3kLookMotion.View> {
 
     private View last;
     private double lastDraw;
-    private boolean paused;
     /** The update in which each sphere begins to turn red, or as a negative number the first in which it may. */
     private final long[] red = new long[GRID_CELL_COUNT];
 
     S3kLookMotion() {
         // Keep contact on its own picture, at any refresh rate.
         // Even if two updates arrive together the screen has a direction to follow.
-        super(60, 0, 2.5);
+        super(60, 2.5);
     }
 
     /**
@@ -85,15 +84,8 @@ final class S3kLookMotion extends LookMotion<S3kLookMotion.View> {
     void accept(View view, double now) {
         if (newest() != null && view.update != newest().update + 1) reset();
         remember(view, now);
-        if (paused) {
-            // A manual step shows the accepted pose and ring phase together.
-            last = view;
-            shown = newest;
-        }
-    }
-
-    void paused(boolean paused) {
-        this.paused = paused;
+        // A manual step shows the accepted pose and ring phase together.
+        if (paused) last = view;
     }
 
     /**

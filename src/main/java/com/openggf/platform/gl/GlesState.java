@@ -332,6 +332,7 @@ public final class GlesState implements GlDriver {
     }
 
     @Override public void initializeContext() { gl.initializeContext(); }
+    @Override public GlAside.Context aside() { return gl.aside(); }
     @Override public Object contextIdentity() { return gl.contextIdentity(); }
     @Override public boolean isEmbedded() { return gl.isEmbedded(); }
     @Override public int desktopGlslVersion() { return gl.desktopGlslVersion(); }
@@ -348,6 +349,8 @@ public final class GlesState implements GlDriver {
         apply(GL_SCISSOR_TEST);
         gl.glBlitFramebuffer(srcX0, srcY0, srcX1, srcY1, dstX0, dstY0, dstX1, dstY1, mask, filter);
     }
+
+    @Override public void glInvalidateFramebuffer(int target, int[] attachments) { gl.glInvalidateFramebuffer(target, attachments); }
 
     @Override public void glBufferData(int target, FloatBuffer data, int usage) {
         bindBuffer();

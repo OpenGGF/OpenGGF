@@ -37,8 +37,6 @@ public final class HalfpipeFrame extends LookFrame {
     public List<LookSprite> spilledRings = List.of();
     /** HUD, banner, messages, checkpoint rainbow and hand, furthest back first. */
     public List<LookSprite> overlay = List.of();
-    /** The ROM's own shadows, furthest back first, for looks that do not cast theirs. */
-    public List<LookSprite> shadows = List.of();
     /** What happened in the last three seconds, newest last. */
     public List<Event> events = List.of();
 

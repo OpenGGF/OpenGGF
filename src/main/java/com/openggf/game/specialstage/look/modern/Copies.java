@@ -14,7 +14,9 @@ import static com.openggf.platform.gl.GL.*;
  * asked for more than ever before may have to stop and find the memory, and that can cost a picture.</p>
  */
 public final class Copies implements AutoCloseable {
-    private final int array = glGenVertexArrays(), shape, numbers, vertices, each;
+    private final int[] sizes, eachSizes;
+    private final int shape, numbers, vertices, each;
+    private final LookKit.Inputs inputs = new LookKit.Inputs();
     private FloatBuffer upload;
     private int count;
 
@@ -24,29 +26,18 @@ public final class Copies implements AutoCloseable {
      * there is {@code room} for are drawn as well; only the first such picture takes longer.
      */
     public Copies(int[] sizes, float[] points, int[] eachSizes, int room) {
+        this.sizes = sizes;
+        this.eachSizes = eachSizes;
         int floats = Arrays.stream(sizes).sum();
         vertices = floats == 0 ? 4 : points.length / floats;
         each = Arrays.stream(eachSizes).sum();
         upload = LookKit.floats(room * each);
-        glBindVertexArray(array);
-        shape = inputs(sizes, 0, 0);
-        if (floats > 0) glBufferData(GL_ARRAY_BUFFER, LookKit.floats(points.length).put(points).flip(), GL_STATIC_DRAW);
-        numbers = inputs(eachSizes, sizes.length, 1);
-        glBindVertexArray(0);
-    }
-
-    private static int inputs(int[] sizes, int first, int divisor) {
-        if (sizes.length == 0) return 0;
-        int buffer = glGenBuffers(), stride = Arrays.stream(sizes).sum() * 4;
-        long offset = 0;
-        glBindBuffer(GL_ARRAY_BUFFER, buffer);
-        for (int i = 0; i < sizes.length; i++) {
-            glEnableVertexAttribArray(first + i);
-            glVertexAttribPointer(first + i, sizes[i], GL_FLOAT, false, stride, offset);
-            glVertexAttribDivisor(first + i, divisor);
-            offset += sizes[i] * 4L;
+        shape = floats == 0 ? 0 : glGenBuffers();
+        if (shape != 0) {
+            glBindBuffer(GL_ARRAY_BUFFER, shape);
+            glBufferData(GL_ARRAY_BUFFER, LookKit.floats(points.length).put(points).flip(), GL_STATIC_DRAW);
         }
-        return buffer;
+        numbers = glGenBuffers();
     }
 
     /** The numbers of all the copies there are now, one copy after the other. */
@@ -63,7 +54,7 @@ public final class Copies implements AutoCloseable {
 
     public void draw(int mode) {
         if (count == 0) return;
-        glBindVertexArray(array);
+        if (inputs.use()) inputs.from(shape, sizes, 0, 0).from(numbers, eachSizes, sizes.length, 1);
         glDrawArraysInstanced(mode, 0, vertices, count);
     }
 
@@ -73,7 +64,7 @@ public final class Copies implements AutoCloseable {
     }
 
     @Override public void close() {
-        glDeleteVertexArrays(array);
+        inputs.close();
         if (shape != 0) glDeleteBuffers(shape);
         glDeleteBuffers(numbers);
     }

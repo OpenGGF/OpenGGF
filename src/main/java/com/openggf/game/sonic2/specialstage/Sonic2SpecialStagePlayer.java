@@ -498,24 +498,8 @@ public class Sonic2SpecialStagePlayer {
     }
 
     private void ssPlayerMove(int heldButtons) {
-        int d2 = inertia;
-        boolean left = (heldButtons & 0x04) != 0;
-        boolean right = (heldButtons & 0x08) != 0;
-
-        if (left) {
-            d2 += MOVE_ACCEL;
-            if (d2 > MAX_INERTIA) {
-                d2 = MAX_INERTIA;
-            }
-            inertia = d2;
-            statusSlowing = false;
-            ssSlideTimer = 0;
-        } else if (right) {
-            d2 -= MOVE_ACCEL;
-            if (d2 < -MAX_INERTIA) {
-                d2 = -MAX_INERTIA;
-            }
-            inertia = d2;
+        inertia = pushed(heldButtons);
+        if (steering(heldButtons)) {
             statusSlowing = false;
             ssSlideTimer = 0;
         } else {
@@ -524,15 +508,45 @@ public class Sonic2SpecialStagePlayer {
                 ssSlideTimer = SLIDE_TIMER_INIT;
             }
 
-            int friction = d2 >> FRICTION_SHIFT;
-            d2 -= friction;
-
-            inertia = d2;
-
             if (ssSlideTimer > 0) {
                 ssSlideTimer--;
             }
         }
+    }
+
+    private static boolean steering(int heldButtons) {
+        return (heldButtons & 0x0C) != 0;
+    }
+
+    /** The inertia after one more update with these buttons held. */
+    private int pushed(int heldButtons) {
+        if ((heldButtons & 0x04) != 0) {
+            return Math.min(inertia + MOVE_ACCEL, MAX_INERTIA);
+        }
+        if ((heldButtons & 0x08) != 0) {
+            return Math.max(inertia - MOVE_ACCEL, -MAX_INERTIA);
+        }
+        return inertia - (inertia >> FRICTION_SHIFT);
+    }
+
+    /**
+     * The angle after the next update, if the player keeps holding the same buttons. Nothing in the stage depends on it:
+     * a display that draws between updates moves the runner this way until the next one arrives.
+     */
+    int expectedAngle() {
+        if (isHurt()) return angle + inertia / 256;
+        int held = ctrlRecordBuf[0], push = pushed(held);
+        if (steering(held) || ssSlideTimer <= 1) push += traction();
+        return angle + push / 256;
+    }
+
+    private int traction() {
+        // Original uses d1 (cosine) from CalcSine, not d0 (sine)
+        // This creates a restoring force: cos(0x40) = 0 at center,
+        // positive on one side, negative on other
+        int cosine = calcCosine(angle);
+
+        return (cosine * TRACTION_FACTOR) >> 8;
     }
 
     private void ssPlayerTraction() {
@@ -543,13 +557,7 @@ public class Sonic2SpecialStagePlayer {
         // gravity/traction addition to inertia; the routine=8 (MdAir)
         // transition below is evaluated on every pass regardless.
         if (ssSlideTimer == 0) {
-            // Original uses d1 (cosine) from CalcSine, not d0 (sine)
-            // This creates a restoring force: cos(0x40) = 0 at center,
-            // positive on one side, negative on other
-            int cosine = calcCosine(angle);
-
-            int traction = (cosine * TRACTION_FACTOR) >> 8;
-            inertia += traction;
+            inertia += traction();
         }
 
         int a = angle & 0xFF;
@@ -1015,6 +1023,8 @@ public class Sonic2SpecialStagePlayer {
     public int getSSZPos() { return ssZPos; }
     public int getAngle() { return angle; }
     public int getInertia() { return inertia; }
+    int getXVel() { return xVel; }
+    int getYVel() { return yVel; }
     public int getPriority() { return priority; }
     public int getMappingFrame() { return mappingFrame; }
     public int getAnim() { return anim; }

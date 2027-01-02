@@ -7,6 +7,7 @@ flat in vec3 vCentre;
 flat in vec4 vStands;
 flat in vec3 vSize;
 flat in float vStays;
+flat in vec4 vGlow;
 out vec4 outColour;
 
 void main()
@@ -29,13 +30,11 @@ void main()
     }
     if (glows) {
         // The air around a crystal. It hides a little of what is behind, or on a pale floor the glow would be white.
-        // Beyond the crest it sets together with the top of the ball.
         float near = clamp((2.8 - r) / 1.8, 0.0, 1.0);
-        float top = clamp(-insideBall(vAt - (p + vec2(0.0, 1.0)) * vDetail.w) / vDetail.w, 0.0, 1.0);
-        c += (1.0 - covered) * near * near * near * max(vDetail.y, top) * vStays * vec4(0.45 * glowOf(turning(vDetail.x, r)), 0.20);
+        vec3 light = vDetail.x > 1.0 && vDetail.x < 2.0 ? glowOf(turning(vDetail.x, r)) : vGlow.rgb;
+        c += (1.0 - covered) * near * near * near * vGlow.a * vStays * vec4(0.45 * light, 0.20);
     }
-    float past = 1.0 - smoothstep(-0.20, 0.20, insideBall(vAt));
-    c *= mix(vDetail.y, 1.0, past);
-    if (c.a <= 0.001) discard;
+    // The planet hides a part of a ball that is not quite over the crest.
+    if (vDetail.y < 1.0) c *= mix(1.0, vDetail.y, smoothstep(-0.20, 0.20, insideBall(vAt)));
     outColour = c;
 }

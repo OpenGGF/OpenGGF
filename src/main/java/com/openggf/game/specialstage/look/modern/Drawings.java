@@ -2,6 +2,7 @@ package com.openggf.game.specialstage.look.modern;
 
 import com.openggf.game.specialstage.look.LookKit;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
@@ -24,8 +25,6 @@ final class Drawings implements AutoCloseable {
     private static final double SMALL_WIDE = 0.86, SMALL_HIGH = 7 / TALL;
     private static final int SHEET_WIDE = 1024, SHEET_HIGH = 1280, ROW = 2048, ROWS = 2;
     private static final int GL_RGBA32F = 0x8814;
-    /** How many letters one step of the opening works out. */
-    private static final int AT_ONCE = 6;
 
     /** A drawing's place on the sheet from 0 to 1, and its box in units with the room around it. {@code advance} is its own width. */
     record Cell(double u, double v, double uWide, double vHigh, double left, double top, double width, double height, double advance) { }
@@ -35,33 +34,25 @@ final class Drawings implements AutoCloseable {
 
     final int sheet = glGenTextures();
     private final Cell[] tall = new Cell[128], small = new Cell[128];
-    Cell frame, wing, hand;
+    final Cell frame, wing, hand;
 
-    private LookKit.Program program;
-    private final int buffer = glGenFramebuffers(), pieces = glGenTextures();
     private final FloatBuffer lines = LookKit.floats(ROW * ROWS * 2 * 4);
     private final List<Job> jobs = new ArrayList<>();
     private int count, shelfX, shelfY, shelfHeight;
 
-    Drawings(ModernScene scene) {
-        for (int i = 0; i < LETTERS.length; i += AT_ONCE) {
-            int from = i, to = Math.min(i + AT_ONCE, LETTERS.length);
-            scene.making.add(() -> { for (int k = from; k < to; k++) letter(LETTERS[k]); });
-        }
-        scene.making.add(() -> {
-            area(frame = cell(0, 0, 52, 26), 0, FRAME);
-            wing = cell(8, -26, 48, 20);
-            area(wing, 0, WING);
-            strokes(wing, 1, WING_LINES);
-            strokes(wing, 2, WING_SHINE);
-            hand = cell(-24, -27, 26, 22);
-            area(hand, 0, GLOVE);
-            strokes(hand, 1, CREASES);
-            area(hand, 2, CUFF);
-            strokes(hand, 3, FOLDS);
-        });
-        scene.program("common/fullscreen.vert", "modern/draw.frag", made -> program = made);
-        scene.making.add(() -> make(scene.screen));
+    Drawings() throws IOException {
+        for (String[] letter : LETTERS) letter(letter);
+        area(frame = cell(0, 0, 52, 26), 0, FRAME);
+        wing = cell(8, -26, 48, 20);
+        area(wing, 0, WING);
+        strokes(wing, 1, WING_LINES);
+        strokes(wing, 2, WING_SHINE);
+        hand = cell(-24, -27, 26, 22);
+        area(hand, 0, GLOVE);
+        strokes(hand, 1, CREASES);
+        area(hand, 2, CUFF);
+        strokes(hand, 3, FOLDS);
+        make();
     }
 
     /** One drawing, which may stand for several characters. */
@@ -184,7 +175,8 @@ final class Drawings implements AutoCloseable {
         count++;
     }
 
-    private void make(LookKit.Screen screen) {
+    private void make() throws IOException {
+        int buffer = glGenFramebuffers(), pieces = glGenTextures();
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, sheet);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, SHEET_WIDE, SHEET_HIGH, 0, GL_RGBA, GL_UNSIGNED_BYTE, (ByteBuffer) null);
@@ -198,22 +190,23 @@ final class Drawings implements AutoCloseable {
         glDisable(GL_DEPTH_TEST);
         glClearColor(0, 0, 0, 0);
         glClear(GL_COLOR_BUFFER_BIT);
-        program.use().texture("uPieces", 0, pieces);
         glViewport(0, 0, SHEET_WIDE, SHEET_HIGH);
         glEnable(GL_SCISSOR_TEST);
-        for (Job job : jobs) {
-            Cell cell = job.cell;
-            int x = (int) Math.round(cell.u * SHEET_WIDE), y = (int) Math.round(cell.v * SHEET_HIGH), layer = job.layer;
-            glScissor(x, y, (int) Math.ceil(cell.width * PER_UNIT), (int) Math.ceil(cell.height * PER_UNIT));
-            glColorMask(layer == 0, layer == 1, layer == 2, layer == 3);
-            program.set("uCorner", x, y, (float) cell.left, (float) cell.top).set("uPerUnit", (float) PER_UNIT, (float) REACH)
-                    .set("uFirst", job.first).set("uCount", job.count).set("uLines", job.lines ? 1 : 0)
-                    .set("uSize", (float) job.wide, (float) job.high);
-            screen.draw();
+        try (var program = new LookKit.Program("common/fullscreen.vert", "modern/draw.frag"); var screen = new LookKit.Screen()) {
+            program.use().texture("uPieces", 0, pieces);
+            for (Job job : jobs) {
+                Cell cell = job.cell;
+                int x = (int) Math.round(cell.u * SHEET_WIDE), y = (int) Math.round(cell.v * SHEET_HIGH), layer = job.layer;
+                glScissor(x, y, (int) Math.ceil(cell.width * PER_UNIT), (int) Math.ceil(cell.height * PER_UNIT));
+                glColorMask(layer == 0, layer == 1, layer == 2, layer == 3);
+                program.set("uCorner", x, y, (float) cell.left, (float) cell.top).set("uPerUnit", (float) PER_UNIT, (float) REACH)
+                        .set("uFirst", job.first).set("uCount", job.count).set("uLines", job.lines ? 1 : 0)
+                        .set("uSize", (float) job.wide, (float) job.high);
+                screen.draw();
+            }
         }
         glColorMask(true, true, true, true);
         glDisable(GL_SCISSOR_TEST);
-        program.close();
         glDeleteFramebuffers(buffer);
         glDeleteTextures(pieces);
     }

@@ -39,6 +39,7 @@ public class Sonic3kSpecialStageProvider implements SpecialStageProvider, Specia
         com.openggf.game.nativemenu.NativeMenuSpecialStage, com.openggf.game.internal.SpecialStageEntryWhiteOut {
     @Override public SonicConfiguration displaySetting() { return SonicConfiguration.S3K_SPECIAL_STAGE_DISPLAY; }
     @Override public boolean smooth() { return manager.looks().smooth(); }
+    @Override public Shown shown() { return manager.looks().shown(); }
     @Override public void displayClock(java.util.function.LongSupplier nanoseconds) { manager.looks().setClock(nanoseconds); }
     @Override public void displayPaused(boolean paused) { manager.looks().paused(paused); }
 

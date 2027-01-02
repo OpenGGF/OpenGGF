@@ -20,7 +20,6 @@ vec2 onBall(vec3 m, float tilt)
     return vec2(m.x, -m.y * c - m.z * s) * (1.74 / (1.0 + m.z * c - m.y * s));
 }
 
-float box(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return r - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0); }
 float wire(vec2 p, vec2 from, vec2 to) { vec2 d = to - from, q = p - from; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)); }
 float gleam(vec3 n, vec3 back) { return max(dot(n, normalize(LAMP + back)), 0.0); }
 

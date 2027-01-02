@@ -4,6 +4,8 @@ import com.openggf.game.specialstage.look.LookFrame;
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
 
+import java.io.IOException;
+
 import static com.openggf.platform.gl.GL.*;
 
 /** Sharp shapes laid on the finished picture, first the outlines and then the ink. */
@@ -13,14 +15,14 @@ public abstract class Lettering implements AutoCloseable {
     protected static final double[] WHITE = {1, 1, 1}, GREY = {0.72, 0.76, 0.86};
 
     private final Drawings drawings;
-    private LookKit.Program program;
-    private Copies copies;
+    private final LookKit.Program program;
+    private final Copies copies;
     protected final Floats list = new Floats();
 
-    protected Lettering(ModernScene scene) {
-        drawings = new Drawings(scene);
-        scene.program("modern/sign.vert", "modern/sign.frag", made -> program = made);
-        scene.making.add(() -> copies = new Copies(new int[0], new float[0], new int[] {4, 4, 4, 4, 4, 4}, 96));
+    protected Lettering(ModernScene scene) throws IOException {
+        drawings = new Drawings();
+        program = new LookKit.Program("modern/sign.vert", "modern/sign.frag");
+        copies = new Copies(new int[0], new float[0], new int[] {4, 4, 4, 4, 4, 4}, 96);
         scene.rehearse(false, () -> {
             program.use().texture("uDrawings", 0, drawings.sheet);
             copies.rehearse(GL_TRIANGLE_STRIP);

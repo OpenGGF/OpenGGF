@@ -8,7 +8,6 @@ import com.openggf.game.sonic2.specialstage.look.HalfpipeTrack;
 import com.openggf.game.sonic2.specialstage.look.PlainLook;
 import com.openggf.game.sonic2.specialstage.look.modern.ModernLook;
 import com.openggf.game.specialstage.look.LookImage;
-import com.openggf.game.specialstage.look.LookPace;
 import com.openggf.game.specialstage.look.LookSprite.Role;
 import com.openggf.game.specialstage.look.LookSprite;
 import com.openggf.game.specialstage.look.LookTarget;
@@ -52,31 +51,26 @@ final class HalfpipeLookCheck {
     }
 
     void run(Path pictures) throws Exception {
-        run("Plain", PlainLook::new, pictures, 112, 224, 0);
-        run("Modern", () -> new ModernLook(new LookPace()), pictures, 0);
-        LookPace slow = new LookPace();
-        for (int i = 0; i < 20; i++) {
-            slow.picture(i);
-            double pixels = 400.0 * slow.lines(400, 896);
-            if (slow.timing()) slow.took(pixels, pixels);
-        }
-        run("Modern on a slow device", () -> new ModernLook(slow), pictures, 0);
+        run("Plain", PlainLook::new, pictures, 224, 112, 224, 0);
+        run("Modern", ModernLook::new, pictures, 224, 0);
+        run("Plain on a slow device", PlainLook::new, pictures, 150, 0);
+        run("Modern on a slow device", ModernLook::new, pictures, 150, 0);
     }
 
-    private void run(String name, Supplier<StageLook<HalfpipeFrame>> maker, Path pictures, int... resolutions) throws Exception {
+    private void run(String name, Supplier<StageLook<HalfpipeFrame>> maker, Path pictures, int lines, int... resolutions) throws Exception {
         try (var check = new StageLookCheck<>(name, maker, sky, true)) {
             for (int trackLines : resolutions) {
                 for (int width : new int[] {320, 400, 528, 800}) {
-                    play(name + ", " + width + " wide, " + trackLines + " track lines", check, width, trackLines,
+                    play(name + ", " + width + " wide, " + trackLines + " track lines", check, width, lines, trackLines,
                             pictures == null || width != 400 ? null : pictures.resolve(name + ".png"));
                 }
             }
         }
     }
 
-    private void play(String name, StageLookCheck<HalfpipeFrame> check, int width, int trackLines, Path picture) throws Exception {
+    private void play(String name, StageLookCheck<HalfpipeFrame> check, int width, int lines, int trackLines, Path picture) throws Exception {
         HalfpipeMotion motion = new HalfpipeMotion();
-        LookTarget target = new LookTarget(0, 0, 0, width, 224, width, trackLines, LookTarget.H32_PIXEL_ASPECT);
+        LookTarget target = new LookTarget(0, 0, 0, width, 224, width, trackLines, LookTarget.H32_PIXEL_ASPECT, lines);
         for (int update = 0; update < UPDATES; update++) {
             double now = update / 39.0;
             motion.add(tick(update), now);
@@ -102,14 +96,16 @@ final class HalfpipeLookCheck {
 
     HalfpipeTick tick(int update) {
         double s = update / 5.0;
-        double swing = Math.sin(update * 0.03) * 1.3;
+        double swing = Math.sin(update * 0.03) * 1.3, next = Math.sin((update + 1) * 0.03) * 1.3;
         boolean jumping = update % 150 > 100 && update % 150 < 140, hurt = update % 230 > 200;
         double z = 110, lift = jumping ? 0.5 : 1;
         List<HalfpipeTick.Player> players = new ArrayList<>();
         players.add(new HalfpipeTick.Player(Role.TAILS, update % 230 < 200 || update % 2 == 0, body, tails, 3, 120, 170,
-                Math.sin(swing * 0.8) * z, Math.cos(swing * 0.8) * z, z, false, false, false, 1, null));
+                Math.sin(swing * 0.8) * z, Math.cos(swing * 0.8) * z, z, Math.sin(next * 0.8) * z, Math.cos(next * 0.8) * z,
+                false, false, false, 1, null));
         players.add(new HalfpipeTick.Player(Role.SONIC, true, body, null, update / 4 % 4, 128, 176,
-                Math.sin(swing) * z * lift, Math.cos(swing) * z * lift, z, jumping, hurt, hurt, 2,
+                Math.sin(swing) * z * lift, Math.cos(swing) * z * lift, z, Math.sin(next) * z * lift, Math.cos(next) * z * lift,
+                jumping, hurt, hurt, 2,
                 sprite(80, Role.SHADOW, text, 128, 200, '\0')));
         List<HalfpipeTick.Item> items = new ArrayList<>();
         for (int i = 0; i < 60; i++) {
@@ -127,11 +123,9 @@ final class HalfpipeLookCheck {
             items.add(new HalfpipeTick.Item(9, ItemKind.EMERALD, s + (won ? 2.5 : 2.5 + (640 - update) / 8.0), 0x40, won,
                     new LookSprite(9, Role.EMERALD, small, 128, 90, 0, '\0', 5), null));
         }
-        List<LookSprite> overlay = new ArrayList<>(), spilled = new ArrayList<>(), shadows = new ArrayList<>();
-        overlay.add(sprite(20, Role.HUD, plate, 24, 24, '\0'));
-        overlay.add(sprite(21, Role.HUD, plate, 200, 24, '\0'));
-        overlay.add(sprite(24, Role.HUD, text, 128, 24, '\0'));
-        overlay.add(sprite(22, Role.NUMBER, small, 70, 24, '4'));
+        List<LookSprite> overlay = new ArrayList<>(), spilled = new ArrayList<>();
+        List<LookSprite> counters = List.of(sprite(20, Role.HUD, plate, 24, 24, '\0'), sprite(21, Role.HUD, plate, 200, 24, '\0'),
+                sprite(24, Role.HUD, text, 128, 24, '\0'), sprite(22, Role.NUMBER, small, 70, 24, '4'));
         if (update < 60) overlay.add(sprite(23, Role.BANNER, text, 128, 4 - Math.max(0, update - 40) * 4, '\0'));
         if (update > 60 && update < 130) {
             for (int i = 0; i < 5; i++) {
@@ -146,8 +140,7 @@ final class HalfpipeLookCheck {
         if (update % 230 > 200) {
             for (int i = 0; i < 8; i++) spilled.add(sprite(60 + i, Role.RING, ring, 128 + (i - 4) * (update % 230 - 200) * 2, 150, '\0'));
         }
-        for (int i = 0; i < 4; i++) shadows.add(sprite(70 + i, Role.SHADOW, text, 60 + i * 40, 190, '\0'));
-        return new HalfpipeTick(update, update / 39.0, 0, track, s, players, items, spilled, overlay, shadows,
+        return new HalfpipeTick(update, update / 39.0, 0, track, s, players, items, spilled, overlay, counters,
                 update / 20, update / 50, update / 14, Math.max(0, 40 - update / 14), update > 200, update / 9 % 256, update / 13 % 256);
     }
 
