@@ -17,8 +17,8 @@ public enum GroundWallCheckAngleGate {
         return switch (this) {
             case SIGN_EXCEPT_CARDINAL -> false;
             case SIGN -> true;
-            // The shared racing build and existing movies used the S3K check.
-            case SIGN_UNLESS_PUBLISHED -> !GameplayRunRouting.usesPublishedRunRules();
+            // Hosted runs and OpenGGF recordings used the S3K check. ROM movies follow the host.
+            case SIGN_UNLESS_PUBLISHED -> !GameplayRunRouting.usesLegacyGroundWallCheck();
         };
     }
 

@@ -20,7 +20,9 @@ under the matching area heading; see the
   peluche for testing on the Galaxy Tab A7 Lite!
 - Sonic and Tails no longer stop too early at the top of a fast loop in
   Chemical Plant. They can still lose their speed further round, just as in
-  the original. The same fix applies to Sonic 1. Thanks to SYM for reporting this (#1991).
+  the original. The same fix applies to Sonic 1. Time Attack, races, Boss Rush,
+  mod scenes and OpenGGF recordings keep the earlier behaviour for now.
+  Thanks to SYM for reporting this (#1991).
 
 - In widescreen, Sonic CD monitors now show the right item at the edge of the
   screen instead of briefly showing a 1-up. Thanks to SYM for reporting this!
