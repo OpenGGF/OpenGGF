@@ -1,6 +1,9 @@
 package com.openggf.game;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.game.ghost.GhostFrameSampler;
+import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.sonic2.Sonic2LevelEventManager;
 import com.openggf.game.sonic2.constants.Sonic2AnimationIds;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
@@ -59,6 +62,39 @@ class TestS1DonorPosesInS3k {
             assertEquals(0x11, sonic.getAnimationId(), "Recordings keep Sonic 2's carried animation ID");
             assertEquals(0x92, sonic.getMappingFrame());
             assertEquals(sonic.getMappingFrame(), PlayableSpriteInternalAccess.drawnMappingFrame(sonic));
+        }
+    }
+
+    /** A Player 2 grab follows Sonic's Animate call, so its first picture precedes the first carry mapping. */
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void playerTwoGrabDrawsTheFirstGripBeforeTheCarryWritesAMapping() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "s2",
+                RomTestUtils.ensureSonic2RomAvailable().toPath(), null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            // Only a native Tails can fly to Sonic; a whole-team Sonic 2 donation disables the grab.
+            var config = GameServices.configuration();
+            config.setSessionOverride(SonicConfiguration.CROSS_GAME_SOURCE, DonationPlan.CUSTOM);
+            config.setSessionOverride(SonicConfiguration.CROSS_GAME_DONATIONS, "s2,s3k");
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_AIZ, 0, settings);
+            var sonic = session.player();
+            var tails = GameServices.sprites().getSidekicks().getFirst();
+            for (int i = 0; i < 120 && !sonic.isObjectControlled(); i++) {
+                if (tails.getDoubleJumpFlag() != 0) {
+                    NativePositionOps.writeXPosPreserveSubpixel(sonic, tails.getCentreX());
+                    NativePositionOps.writeYPosPreserveSubpixel(sonic, tails.getCentreY() + 0x26);
+                    sonic.setAir(true);
+                    sonic.setXSpeed((short) 0);
+                    sonic.setYSpeed((short) 0);
+                }
+                int jump = (i & 4) != 0 ? AbstractPlayableSprite.INPUT_JUMP : 0;
+                session.step(new Bk2FrameInput(i, 0, 0, false, jump, jump != 0 ? 1 : 0, false, "P2 flight"));
+            }
+            assertTrue(tails.getTailsCarryController().isCarrying(sonic), "Player 2 picks Sonic up");
+            assertNotEquals(0x91, sonic.getMappingFrame(), "The carry has not written a mapping yet");
+            assertEquals(0x91, PlayableSpriteInternalAccess.drawnMappingFrame(sonic));
+            session.step(null);
+            assertEquals(0x91, sonic.getMappingFrame(), "The next carry pass writes the same grip");
         }
     }
 
