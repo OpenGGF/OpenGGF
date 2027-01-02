@@ -8,6 +8,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestLevelSpritePresentation {
+    @Test void aPrimitiveOnlyTallyStillHasAResultsLayer() {
+        var letter = new SpritePresentation.Primitive(0, SpritePresentation.Layer.RESULTS, (x, y) -> null);
+        var frame = new SpritePresentation.Frame(List.of(), List.of(letter), java.util.Map.of());
+        assertTrue(frame.hasLayer(layer -> layer == SpritePresentation.Layer.RESULTS));
+    }
+
     @Test void cinematicViewRebasesOnlyForegroundOriginsKeepingDeformationAndBackgroundPhase() {
         var mask = new com.openggf.graphics.ArenaMaskState(0, 320, 7);
         var registers = new LevelScrollPresentation.Registers(100, 200, 103,

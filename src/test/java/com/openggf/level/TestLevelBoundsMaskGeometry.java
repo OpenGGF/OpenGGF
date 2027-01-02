@@ -1,8 +1,22 @@
 package com.openggf.level;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.game.session.SessionManager;
+import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.camera.CameraBoundaryPresentation;
+import com.openggf.debug.playback.Bk2FrameInput;
+import com.openggf.game.GameServices;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -12,6 +26,152 @@ class TestLevelBoundsMaskGeometry {
     /** Built-in defaults: the worktree's config.yaml is the user's own and may be widescreen. */
     private com.openggf.configuration.SonicConfigurationService defaultConfig() {
         return com.openggf.configuration.SonicConfigurationService.createStandalone(configDir);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "0, 1, 8032, 930, 800",  // Green Hill 2 ends at x=8448
+            "3, 0, 6736, 232, 800",  // Labyrinth 1 floor starts in the next row
+            "5, 1, 7904, 1444, 800", // Scrap Brain 2 continues into the corridor
+            "5, 1, 7904, 1444, 528"
+    })
+    @RequiresRom(SonicGame.SONIC_1)
+    void signpostCoverFollowsTheExit(int zone, int act, int signX, int signY, int width) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off", null,
+                signX - (zone == 5 ? 128 : 48), signY - 8,
+                null, false, false, null, null, false, null, false, false, zone == 5 ? "NATIVE" : "EDGE", "NORMAL");
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), zone, act, settings);
+            var camera = GameServices.camera();
+            camera.setMaxY((short) Math.max(camera.getMaxY(), signY - 112));
+            camera.updatePosition(true);
+            var run = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "R");
+            if (zone == 5) {
+                // Signpost art preloads and raises the left limit before contact.
+                for (int i = 0; i < 80 && camera.getMinX() == 0; i++) session.step(run);
+                assertEquals(camera.getMaxX() - 0x100, camera.getMinX());
+                assertTrue(session.player().getCentreX() < signX);
+                assertEquals(0, LevelScrollPresentation.captureArenaMask(GameServices.level()).left());
+            }
+            for (int i = 0; i < 320; i++) session.step(run);
+            assertTrue(GameServices.gameState().isActCompletionSignalActive());
+            assertEquals(camera.getMaxX(), camera.getMinX());
+            var mask = LevelScrollPresentation.captureArenaMask(GameServices.level());
+            assertEquals(0, mask.left());
+            assertEquals(width, mask.right());
+            if (zone == 3) {
+                // The water crosses the tally. Clearing only the margin must leave
+                // the entire uncovered picture in the same sprite order.
+                var transition = GameServices.level().spritePresentationRenderer().boundsMask;
+                int right = 617;
+                transition.reset();
+                transition.advance(new com.openggf.graphics.ArenaMaskState(0, right, 0), camera.getX(), width);
+                var covered = session.render();
+                transition.reset();
+                transition.advance(new com.openggf.graphics.ArenaMaskState(0, 800, 0), camera.getX(), 800);
+                var clear = session.render();
+                assertNotEquals(covered.argb(790, 0), clear.argb(790, 0));
+                for (int y = 0; y < covered.height(); y++) {
+                    for (int x = 0; x < right; x++) assertEquals(clear.argb(x, y), covered.argb(x, y));
+                }
+            }
+            if (zone == 5) {
+                // The oval has left by the first scroll step, while the results
+                // controller is still live. Its $20C exit X is inside this viewport.
+                int lock = camera.getMaxX();
+                for (int i = 0; i < 1200 && camera.getMaxX() == lock; i++) session.step(run);
+                assertEquals(lock + 2, camera.getMaxX());
+                int ovalX = (width - 320) / 2 + 0x20C - 128;
+                assertTrue((session.render().argb(ovalX, 76) & 0xff) < 64, "oval still visible during scroll");
+
+                // Got_SBZ2_Boundary reaches $2100 after the boss lock and sign unload.
+                int left = CameraPresentationAccess.leftWithShake(camera);
+                for (int i = 0; i < 400 && camera.getMaxX() < 0x2100; i++) {
+                    session.step(run);
+                    var corridor = LevelScrollPresentation.captureArenaMask(GameServices.level());
+                    assertEquals(0, corridor.left());
+                    assertEquals(width, corridor.right());
+                    int next = CameraPresentationAccess.leftWithShake(camera);
+                    assertTrue(next >= left && next <= left + 4, "the opening corridor must not jump");
+                    left = next;
+                }
+                assertEquals(0x2100, camera.getMaxX());
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({"400,NATIVE", "528,NATIVE", "800,NATIVE", "800,EDGE"})
+    void palmtreePanicHoldsAtTheLastColumnAcrossRewind(int width, String mode) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off", null, 10290, 456,
+                null, false, false, null, null, false, null, false, false, mode, "NORMAL");
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
+             var session = new GameplayCaptureSession(settings)) {
+            session.boot(disc, new SonicCdGameModule(), 0, 0, settings);
+            var run = new Bk2FrameInput(0, AbstractPlayableSprite.INPUT_RIGHT, 0, false, "R");
+            var camera = GameServices.camera();
+            for (int i = 0; i < 175; i++) session.step(run);
+            var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var approach = registry.capture();
+            int[] positions = new int[140];
+            for (int pass = 0; pass < 2; pass++) {
+                if (pass == 1) registry.restore(approach);
+                for (int i = 0; i < positions.length; i++) {
+                    session.step(run);
+                    int left = CameraPresentationAccess.leftWithShake(camera);
+                    if (pass == 0) positions[i] = left;
+                    else assertEquals(positions[i], left);
+                    assertTrue(left + width <= 10752);
+                    if (i > 0) assertTrue(Math.abs(left - positions[i - 1]) <= 6);
+                }
+                assertTrue(GameServices.gameState().isActCompletionSignalActive());
+                assertFalse(LevelScrollPresentation.captureArenaMask(GameServices.level()).visible(width));
+            }
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
+    void slidingResultsLettersCrossTheCoveredMargin() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(800, "sonic", "", "off", null, null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), 3, 1, settings);
+            for (int i = 0; i < 200; i++) session.step(null);
+            var camera = GameServices.camera();
+            camera.setMinX((short) (session.player().getCentreX() - 160));
+            camera.setMaxX(camera.getMinX());
+            com.openggf.camera.NativeViewportFraming.frameArena(camera);
+            camera.updatePosition(true);
+            GameServices.level().getObjectManager().createDynamicObject(() ->
+                    new com.openggf.game.sonic3k.objects.S3kResultsScreenObjectInstance(
+                            com.openggf.game.PlayerCharacter.SONIC_ALONE, 0));
+            for (int i = 0; i <= 40; i++) session.step(null);
+            var picture = session.render();
+            int edge = LevelScrollPresentation.captureArenaMask(GameServices.level()).right();
+            assertTrue(edge < 700);
+            for (int x = edge; x < picture.width(); x++) {
+                for (int y = 48; y < 116; y++) {
+                    if ((picture.argb(x, y) & 0xffffff) == 0xffffff) return;
+                }
+            }
+            fail("the incoming white letters were hidden by the cover");
+        }
+    }
+
+    @Test void twoPlayerSignKeepsBothCameraLimits() {
+        var f = new com.openggf.sprites.playable.Sonic2CompetitionObjectFixture();
+        var camera = spy(f.cameras[0]);
+        doReturn((short) 800).when(camera).getWidth();
+        camera.setX((short) 800);
+        camera.setMinX((short) 800);
+        camera.setMaxX((short) 800);
+        f.level.camera = camera;
+        f.level.level = mock(Level.class);
+        when(f.level.level.getBlockPixelSize()).thenReturn(128);
+        f.level.objectManager = f.objects;
+        var spawn = new com.openggf.level.objects.ObjectSpawn(960, 64, 0x0D, 0, 0, false, 0);
+        f.objects.addDynamicObject(new com.openggf.game.sonic2.objects.SignpostObjectInstance(spawn, "Signpost"));
+        assertEquals(new LevelBoundsMaskGeometry.Bounds(800, 800), LevelBoundsMaskGeometry.select(f.level, 800, true));
     }
 
     /** An entrance limit stops the camera without a border over the act behind it; an arena wall keeps its own. */

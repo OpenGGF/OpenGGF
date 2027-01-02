@@ -32,7 +32,8 @@ import java.util.List;
  * tallies.
  */
 @com.openggf.level.objects.CameraRelativeDraw(com.openggf.level.objects.CameraRelativeDraw.Use.SCREEN_POSITION)
-public final class CdResults extends CdObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable {
+public final class CdResults extends CdObject implements ObjectVisualFacing.NonDirectional, SpawnRewindRecreatable,
+        com.openggf.level.LevelSpritePresentation.ActResults {
     /** USA: move.w #480,oResultsTimer (Results/Main.asm:96-98, 107-109). */
     private static final int LINE_TIMER = 480;
     /** USA: cmpi.w #472,oResultsTimer; bcc .End (Results/Main.asm:171-176). */

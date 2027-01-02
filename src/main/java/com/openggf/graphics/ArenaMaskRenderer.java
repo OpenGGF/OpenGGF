@@ -14,6 +14,72 @@ public final class ArenaMaskRenderer {
         graphics.drawArenaMask(state);
     }
 
+    /** Replay screen-space art only over the non-transparent runs of the frozen mask.
+     * During a fade these can differ from the target left and right edges. */
+    public static void drawOverCover(GraphicsManager graphics, ArenaMaskState mask, int width, Runnable draw) {
+        for (int x = 0; x < width; ) {
+            if (mask.opacityAt(x) <= 0) {
+                x++;
+                continue;
+            }
+            int start = x++;
+            while (x < width && mask.opacityAt(x) > 0) x++;
+            var clip = new CoverClip(start, x, width);
+            graphics.registerCommand(clip::begin);
+            try {
+                draw.run();
+            } finally {
+                graphics.flushPatternBatch();
+                graphics.registerCommand(clip);
+            }
+        }
+    }
+
+    private static final class CoverClip implements GLCommandable {
+        private final int start, end, width;
+        private final int[] viewport = new int[4], previous = new int[4];
+        private boolean enabled, active;
+
+        CoverClip(int start, int end, int width) {
+            this.start = start;
+            this.end = end;
+            this.width = width;
+        }
+
+        private int edge(int x) {
+            // Inverse of shader_arena_mask.frag at physical pixel centres.
+            return viewport[0] + (int) Math.ceil((double) x * viewport[2] / width - 0.5);
+        }
+
+        void begin(int cameraX, int cameraY, int w, int h) {
+            glGetIntegerv(GL_VIEWPORT, viewport);
+            enabled = glIsEnabled(GL_SCISSOR_TEST);
+            glGetIntegerv(GL_SCISSOR_BOX, previous);
+            int left = edge(start), right = edge(end);
+            int bottom = viewport[1], top = bottom + viewport[3];
+            if (enabled) {
+                left = Math.max(left, previous[0]);
+                right = Math.min(right, previous[0] + previous[2]);
+                bottom = Math.max(bottom, previous[1]);
+                top = Math.min(top, previous[1] + previous[3]);
+            }
+            active = true;
+            glEnable(GL_SCISSOR_TEST);
+            glScissor(left, bottom, Math.max(0, right - left), Math.max(0, top - bottom));
+        }
+
+        @Override public void execute(int cameraX, int cameraY, int w, int h) {
+            if (!active) return;
+            glScissor(previous[0], previous[1], previous[2], previous[3]);
+            if (!enabled) glDisable(GL_SCISSOR_TEST);
+            active = false;
+        }
+
+        @Override public void unwindAfterFailure(int cameraX, int cameraY, int w, int h) {
+            execute(cameraX, cameraY, w, h);
+        }
+    }
+
     private ShaderProgram shader;
     private int vao, opacityTexture;
     private int viewportLocation, logicalSizeLocation, noiseFrameLocation, opacityLocation;

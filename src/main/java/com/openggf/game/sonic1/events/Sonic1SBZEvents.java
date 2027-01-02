@@ -1,6 +1,8 @@
 package com.openggf.game.sonic1.events;
 
 import com.openggf.camera.NativeViewportFraming;
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SimulationViewport;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FZBossInstance;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance;
 import com.openggf.game.sonic1.objects.bosses.Sonic1ScrapEggmanInstance;
@@ -110,6 +112,7 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
             case 2 -> updateSBZ2Boss();     // DLE_SBZ2boss
             case 4 -> updateSBZ2Boss2();    // DLE_SBZ2boss2
             case 6 -> updateSBZ2End();      // DLE_SBZ2end
+            case 8 -> closeBehindPartners();
         }
     }
 
@@ -206,6 +209,20 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
      * Otherwise, locks left boundary.
      */
     private void updateSBZ2End() {
+        // DLE_SBZ2_End / DLE_SBZ2_SetBoundary (_inc/DynamicLevelEvents.asm:737-745)
+        // uses the left edge as a wall. In a wide view anchor that wall to the
+        // bridge instead. The normal player boundary works at every height.
+        if (CameraPresentationAccess.width(camera()) > SimulationViewport.NATIVE_WIDTH
+                && levelManager().getObjectManager().activeObjectsOfType(Sonic1ScrapEggmanInstance.class)
+                        .stream().anyMatch(Sonic1ScrapEggmanInstance::closesBridge)) {
+            int left = Sonic1ScrapEggmanInstance.BRIDGE_LEFT;
+            eventRoutine += 2; // Stop ratcheting this wall with the picture.
+            closeBehindPartners();
+            if (camera().getMinX() > left) camera().setMinX((short) left);
+            NativeViewportFraming.shutEntrance(camera(), left, Math.min(left, camera().getX()));
+            return;
+        }
+
         int camX = camera().getX() & 0xFFFF;
 
         // cmpi.w #boss_sbz2_x,(v_screenposx).w
@@ -215,6 +232,21 @@ class Sonic1SBZEvents extends Sonic1ZoneEvents {
 
         // loc_72C2
         lockLeftBoundary();
+    }
+
+    private void closeBehindPartners() {
+        int left = Sonic1ScrapEggmanInstance.BRIDGE_LEFT;
+        // Sonic_LevelBound adds 16 to the left limit. Keep each late runner's
+        // approach open until they clear the wall, then close it behind them.
+        boolean waiting = false;
+        for (var partner : participants(null)) {
+            var cpu = partner.getCpuController();
+            if (cpu == null) continue;
+            boolean outside = partner.getCentreX() < left + 16;
+            waiting |= outside;
+            cpu.setLevelBounds(outside ? cpu.getMinXBound(camera().getMinX()) : left, null, null);
+        }
+        if (!waiting) eventRoutine += 2;
     }
 
     // ---- SBZ Act 3 (DLE_SBZ3) ----

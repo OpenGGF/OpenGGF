@@ -45,6 +45,13 @@ public final class CameraBoundaryPresentation {
         }
     }
 
+    /** A running finish keeps its approach in the picture as the sign locks the camera. */
+    public static void walkOff(Camera camera, int end, int signLimit) {
+        var destination = camera.boundaryDestination;
+        if (destination == null) return;
+        destination.exit = end == 0 ? null : new Destination.Exit(end, signLimit);
+    }
+
     static final class Destination implements RewindSnapshottable<Destination.State> {
         static final Entrance OPEN = new Entrance(false, Integer.MIN_VALUE, Integer.MIN_VALUE, false);
         private static final State NONE = new State(false, 0, 0, null, OPEN);
@@ -54,11 +61,13 @@ public final class CameraBoundaryPresentation {
          */
         record Entrance(boolean shut, int pictureLeft, int actLeft, boolean held) { }
         /** Left edge of the picture at the end of the previous step, and the camera it belonged to. */
-        record Drawn(int left, int cameraX) { }
+        record Drawn(int left, int cameraX, int end) { }
+        record Exit(int end, int signLimit) { }
+        Exit exit;
         record State(boolean pending, int minX, int maxX, NativeViewportFraming.Arena arena, Entrance entrance,
-                     boolean framesRoom, Drawn drawn) {
+                     boolean framesRoom, Drawn drawn, Exit exit) {
             State(boolean pending, int minX, int maxX, NativeViewportFraming.Arena arena, Entrance entrance) {
-                this(pending, minX, maxX, arena, entrance, false, null);
+                this(pending, minX, maxX, arena, entrance, false, null, null);
             }
         }
         private State state = NONE;
@@ -66,16 +75,19 @@ public final class CameraBoundaryPresentation {
         private boolean framesRoom;
         private boolean drawn;
         private int drawnLeft;
-        private int drawnCameraX;
+        private int drawnCameraX, drawnEnd;
         void rememberDrawn(int left, int cameraX) {
             drawn = true;
             drawnLeft = left;
             drawnCameraX = cameraX;
+            drawnEnd = exit == null ? 0 : exit.end();
         }
         void forgetDrawn() { drawn = false; }
         boolean fitsAnnouncedRoom() { return framesRoom && state.pending(); }
         void copyDrawn(Destination source) {
             framesRoom = source.framesRoom;
+            exit = source.exit;
+            drawnEnd = source.drawnEnd;
             if (source.fitsAnnouncedRoom()) {
                 state = new State(true, source.state.minX(), source.state.maxX(), state.arena(), state.entrance());
             }
@@ -87,6 +99,8 @@ public final class CameraBoundaryPresentation {
         int easedLeft(int left, int cameraX) {
             if (!drawn) return left;
             int step = Math.max(Camera.BOUNDARY_EASE_STEP, Math.abs(cameraX - drawnCameraX));
+            // A corridor can open faster than the native camera advances.
+            if (exit != null && drawnEnd != 0) step = Math.max(step, exit.end() - drawnEnd);
             return Math.clamp(left, drawnLeft - step, drawnLeft + step);
         }
         NativeViewportFraming.Arena arena() { return state.arena(); }
@@ -110,20 +124,25 @@ public final class CameraBoundaryPresentation {
         }
         @Override public String key() { return "camera-boundary-presentation"; }
         @Override public State capture() {
-            return !framesRoom ? state : new State(state.pending(), state.minX(), state.maxX(), state.arena(),
-                    state.entrance(), true, drawn ? new Drawn(drawnLeft, drawnCameraX) : null);
+            return !framesRoom && exit == null ? state : new State(state.pending(), state.minX(), state.maxX(), state.arena(),
+                    state.entrance(), framesRoom, drawn ? new Drawn(drawnLeft, drawnCameraX, drawnEnd) : null, exit);
         }
         @Override public void restore(State saved) {
             forgetDrawn();
             framesRoom = saved.framesRoom();
-            if (saved.drawn() != null) rememberDrawn(saved.drawn().left(), saved.drawn().cameraX());
-            if (framesRoom) {
+            exit = saved.exit();
+            if (saved.drawn() != null) {
+                rememberDrawn(saved.drawn().left(), saved.drawn().cameraX());
+                drawnEnd = saved.drawn().end();
+            }
+            if (framesRoom || exit != null) {
                 saved = new State(saved.pending(), saved.minX(), saved.maxX(), saved.arena(), saved.entrance());
             }
             state = saved;
         }
         @Override public void resetForMissingSnapshot() {
             state = NONE;
+            exit = null;
             framesRoom = false;
             forgetDrawn();
         }

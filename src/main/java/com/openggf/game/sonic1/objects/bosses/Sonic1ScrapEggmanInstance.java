@@ -1,5 +1,10 @@
 package com.openggf.game.sonic1.objects.bosses;
 
+import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.configuration.SimulationViewport;
+import com.openggf.game.session.GameplayRunRouting;
+import com.openggf.level.LevelFrameRuntimeAccess;
+import com.openggf.level.PatternDesc;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.constants.Sonic1ObjectIds;
@@ -46,6 +51,11 @@ public class Sonic1ScrapEggmanInstance extends AbstractObjectInstance
     // ---- Position constants from disassembly ----
     private static final int BOSS_SBZ2_X = Sonic1Constants.BOSS_SBZ2_X;
     private static final int BOSS_SBZ2_Y = Sonic1Constants.BOSS_SBZ2_Y;
+
+    // FFloor_Main / FFloor_Solid (_incObj/82, 83 SBZ Eggman Cutscene and Crumbling Floor.asm:220-280).
+    // The eight 32-pixel blocks end at the green wall on the right.
+    private static final int RIGHT_WALL = BOSS_SBZ2_X + 0xB0;
+    public static final int BRIDGE_LEFT = RIGHT_WALL - 8 * 32;
 
     /** Eggman initial position: (BOSS_SBZ2_X + 0x110, BOSS_SBZ2_Y + 0x94) */
     private static final int EGGMAN_INIT_X = BOSS_SBZ2_X + 0x110; // 0x2160
@@ -248,6 +258,13 @@ public class Sonic1ScrapEggmanInstance extends AbstractObjectInstance
         speedToPos();
     }
 
+    /** SEgg_ChkSonic has latched the encounter with the player already across the bridge. */
+    public boolean closesBridge() {
+        return phase != PHASE_CHK_SONIC && CameraPresentationAccess.width(services().camera()) > SimulationViewport.NATIVE_WIDTH
+                && !GameplayRunRouting.usesPublishedEventGates(
+                        LevelFrameRuntimeAccess.enteringEncounter(services().levelManager()));
+    }
+
     // ---- Phase 2: SEgg_PreLeap ----
     // Count down 180-frame timer. When expired, start jump animation and prepare leap.
     private void updatePreLeap() {
@@ -446,6 +463,17 @@ public class Sonic1ScrapEggmanInstance extends AbstractObjectInstance
         }
 
         renderer.drawFrameIndex(mappingFrame, currentX, currentY, false, false);
+        if (closesBridge() && CameraPresentationAccess.leftWithShake(services().camera()) < BRIDGE_LEFT) {
+            // Repeat the right wall's ROM tiles on the fixed lip, outside the falling blocks.
+            var level = services().levelManager();
+            var graphics = services().graphicsManager();
+            for (int y = BOSS_SBZ2_Y; y < BOSS_SBZ2_Y + 0xB0; y += 8) {
+                for (int x = 0; x < 16; x += 8) {
+                    int tile = level.getForegroundTileDescriptorAtWorld(RIGHT_WALL + x, y);
+                    graphics.renderPattern(new PatternDesc(tile), BRIDGE_LEFT - 16 + x, y);
+                }
+            }
+        }
     }
 
     /**

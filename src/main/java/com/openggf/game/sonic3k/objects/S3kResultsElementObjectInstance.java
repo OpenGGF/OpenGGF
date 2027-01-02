@@ -23,7 +23,7 @@ import java.util.List;
  * rewind identity, and act-transition carry all observe the native SST graph.
  */
 public final class S3kResultsElementObjectInstance extends AbstractObjectInstance
-        implements RewindRecreatable {
+        implements RewindRecreatable, com.openggf.level.LevelSpritePresentation.ActResults {
     static final int ENTRY_COUNT = 12;
     private static final int VDP_OFFSET = 128;
     private static final int SLIDE_IN_SPEED = 16;

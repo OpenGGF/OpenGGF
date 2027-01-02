@@ -200,6 +200,16 @@ final class ObjectRenderParts {
         }
     }
     static void appendRenderCommands(RenderEntry entry, List<GLCommand> commands, int bucket, ObjectServices services) {
+        if (entry.instance() instanceof com.openggf.level.LevelSpritePresentation.ActResults && services != null) {
+            com.openggf.graphics.SpritePresentation.withLayer(services.graphicsManager(),
+                    com.openggf.graphics.SpritePresentation.Layer.RESULTS,
+                    () -> appendObject(entry, commands, bucket, services));
+        } else {
+            appendObject(entry, commands, bucket, services);
+        }
+    }
+
+    private static void appendObject(RenderEntry entry, List<GLCommand> commands, int bucket, ObjectServices services) {
         if (entry.instance() instanceof ExternalSprite) {
             appendRenderCommands(entry, commands, bucket);
             return;

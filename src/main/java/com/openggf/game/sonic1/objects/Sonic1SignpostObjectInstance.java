@@ -45,7 +45,8 @@ import java.util.logging.Logger;
  * </ul>
  */
 public class Sonic1SignpostObjectInstance extends AbstractObjectInstance
-        implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SpawnRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        com.openggf.level.LevelSpritePresentation.WalkOffSignpost {
 
 // Sign spin portraits and sparkle children belong to a sign, without a logical horizontal facing.
     public static final String AUTHORED_GOAL_KEY = "openggf:authored-goal";
@@ -143,6 +144,13 @@ public class Sonic1SignpostObjectInstance extends AbstractObjectInstance
     // Walk-off state
     private boolean resultsSpawned;
     private boolean initialized;
+
+    @Override
+    public int groundY() {
+        // Map_Sign_internal (_maps/Signpost.asm:11-15): the pole spans y+$10..y+$1F.
+        // In Labyrinth the base is in the next layout row.
+        return getY() + 0x1F;
+    }
 
     public Sonic1SignpostObjectInstance(ObjectSpawn spawn) {
         super(spawn, "Signpost");

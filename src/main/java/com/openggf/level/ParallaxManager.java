@@ -484,7 +484,7 @@ public class ParallaxManager implements RewindSnapshottable<ParallaxSnapshot> {
                         com.openggf.level.scroll.DirectedScrollPresentation.class) != null;
         // A NATIVE widescreen picture held at a camera bound resamples the background
         // from this phase (LevelScrollPresentation.insetForPresentation).
-        boolean heldPicture = camera != null && com.openggf.camera.CameraPresentationAccess.hasMargin(camera);
+        boolean heldPicture = camera != null && com.openggf.camera.CameraPresentationAccess.projectsPicture(camera);
         if (!directed && (!(motionCaptureEnabled || heldPicture)
                 || !(handler instanceof com.openggf.level.scroll.ScrollProjectionSource))) {
             projectionPhase = null;

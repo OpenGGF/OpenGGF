@@ -341,8 +341,20 @@ no discrepancy entry was added or reclassified by the cutover.
 62. [Hosted S3K Sky Sanctuary GHZ-room runway lock (2026-12-15)](#hosted-s3k-sky-sanctuary-ghz-room-runway-lock-2026-12-15) — Engine feature
 63. [Sonic 1 Japanese level select](#sonic-1-japanese-level-select) — Engine feature
 64. [Cutscene control and powered forms](#cutscene-control-and-powered-forms) — Engine feature
+65. [Scrap Brain 2 widescreen barrier](#scrap-brain-2-widescreen-barrier) — Engine feature
 
 ---
+
+## Scrap Brain 2 widescreen barrier
+
+**Kind:** Engine feature
+
+In Sonic 1, the left edge of the screen keeps Sonic on the collapsing bridge
+once Eggman starts laughing. Widescreen can show solid ground behind him.
+In both Native and Edge, a second energy barrier closes on the fixed ledge
+beside the first block. A partner still on the approach can run through it
+to join Sonic. The original 320-pixel view, races and recorded runs keep the
+original screen boundary.
 
 ## Sonic 1 Japanese level select
 

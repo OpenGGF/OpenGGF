@@ -16,6 +16,21 @@ import com.openggf.sprites.managers.SpriteManager;
 public final class LevelSpritePresentation {
     private LevelSpritePresentation() { }
 
+    /** The act continues beyond the sign even after the sign object unloads. */
+    public interface SignpostContinuation {
+        boolean continuesPastSign();
+        int corridorMaxX();
+    }
+
+    /** A running finish closes the camera behind the player, without enclosing an arena. */
+    public interface WalkOffSignpost extends com.openggf.level.objects.ObjectInstance {
+        default boolean endsInWalkOff() { return true; }
+        default int groundY() { return getY(); }
+    }
+
+    /** Screen-space tally admitted with the objects but shown above the widescreen cover. */
+    public interface ActResults { }
+
     /** Immutable displayed SAT, read by captured presentation consumers independently of GPU drawing. */
     public static SpritePresentation.Frame published(LevelManager level) {
         var renderer = level == null ? null : level.spritePresentationRenderer();

@@ -15,7 +15,7 @@ import java.util.function.Predicate;
 /** CPU sprite-table presentation. Contains logical ROM-cache addresses, never GL commands or atlas UVs. */
 public final class SpritePresentation {
     public enum Layer {
-        PLAYER, OBJECT, RINGS, HUD, HUD_COUNTERS;
+        PLAYER, OBJECT, RINGS, HUD, HUD_COUNTERS, RESULTS;
         public boolean isHud() { return this == HUD || this == HUD_COUNTERS; }
     }
     private static final Layer[] LAYERS = Layer.values();
@@ -336,8 +336,11 @@ public final class SpritePresentation {
 
         public int tileCount() { return tiles.length / TILE_INTS; }
 
-        /** Tests the layers used by tiles without materializing the tile view. */
+        /** Tests the layers used by primitives and tiles without materializing the tile view. */
         public boolean hasLayer(Predicate<Layer> test) {
+            for (var primitive : primitives) {
+                if (test.test(primitive.layer())) return true;
+            }
             // Every packed style is referenced by at least one tile.
             for (int flags = 8; flags < styles.length; flags += STYLE_INTS) {
                 if (test.test(LAYERS[styles[flags] & 0xF])) return true;

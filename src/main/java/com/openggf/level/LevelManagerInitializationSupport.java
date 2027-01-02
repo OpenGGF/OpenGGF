@@ -97,6 +97,7 @@ final class LevelManagerInitializationSupport {
 
     static void setHorizontalBounds(Camera camera, Level level) {
         camera.setFrozen(false);
+        com.openggf.camera.CameraBoundaryPresentation.walkOff(camera, 0, 0);
         camera.setMinX((short) level.getMinX());
         camera.setMaxX((short) level.getMaxX());
     }

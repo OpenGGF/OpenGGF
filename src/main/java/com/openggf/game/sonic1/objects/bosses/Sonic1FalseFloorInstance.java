@@ -3,6 +3,7 @@ package com.openggf.game.sonic1.objects.bosses;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.PlayableEntity;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.internal.HostedEncounterEntry;
 import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
@@ -156,7 +157,7 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
         switch (routine) {
             case ROUTINE_INIT -> updateInit();
             case ROUTINE_SOLID_WAITING -> updateSolidWaiting();
-            case ROUTINE_DISINTEGRATING -> updateDisintegrating();
+            case ROUTINE_DISINTEGRATING -> updateDisintegrating(player);
             case ROUTINE_CLEANUP -> updateCleanup(player);
         }
 
@@ -204,7 +205,7 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
     // ---- Routine 4: Sequential disintegration ----
     // ROM: subi.b #$E,obTimeFrame(a0); bcc.s FFloor_Solid2
     // Uses unsigned byte subtraction - borrow triggers next child break.
-    private void updateDisintegrating() {
+    private void updateDisintegrating(AbstractPlayableSprite player) {
         int oldTimer = disintegrateTimer & 0xFF;
         int newTimer = oldTimer - TIMER_DECREMENT;
         boolean borrow = newTimer < 0; // carry set = borrow occurred
@@ -223,7 +224,9 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
 
             // Check if all children have been signaled (ROM: cmpi.b #8,obFrame)
             if (currentFrame >= CHILD_COUNT) {
-                routine = ROUTINE_CLEANUP;
+                // FFloor_Break branches straight to FFloor_AllGone on the last block
+                // (_incObj/82, 83 SBZ Eggman Cutscene and Crumbling Floor.asm:294-307).
+                updateCleanup(player);
                 return;
             }
         }
@@ -235,13 +238,28 @@ public class Sonic1FalseFloorInstance extends AbstractObjectInstance
     // ---- Routine 6: Cleanup ----
     // ROM: bclr #3,obStatus(a0); bclr #3,(v_player+obStatus).w; bra DeleteObject
     private void updateCleanup(AbstractPlayableSprite player) {
+        // Published runs remove just the ride record, one step later.
+        boolean published = GameplayRunRouting.usesPublishedEventGates(
+                LevelFrameRuntimeAccess.enteringEncounter(services().levelManager()));
+        if (published && routine != ROUTINE_CLEANUP) {
+            routine = ROUTINE_CLEANUP;
+            return;
+        }
         ObjectManager objectManager = services().objectManager();
         if (objectManager != null) {
             ObjectPlayerQuery query = new ObjectPlayerQuery(
                     () -> player,
                     () -> services().playerQuery().sidekicks());
             for (PlayableEntity participant : query.playersFor(CLEANUP_PARTICIPATION)) {
-                objectManager.clearRidingObject(participant);
+                if (published) {
+                    objectManager.clearRidingObject(participant);
+                    continue;
+                }
+                // A surviving standing flag skips Sonic_AnglePos's terrain check.
+                if (participant == player || objectManager.getRidingObject(participant) == this) {
+                    participant.setOnObject(false);
+                }
+                objectManager.releaseRidingObject(participant, this);
             }
         }
 

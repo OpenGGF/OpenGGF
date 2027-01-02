@@ -19,7 +19,8 @@ import java.util.logging.Logger;
  * - Slide animation calculations
  * - Score updating
  */
-public abstract class AbstractResultsScreen extends AbstractObjectInstance implements ResultsScreen {
+public abstract class AbstractResultsScreen extends AbstractObjectInstance implements ResultsScreen,
+        com.openggf.level.LevelSpritePresentation.ActResults {
     private static final Logger LOGGER = Logger.getLogger(AbstractResultsScreen.class.getName());
 
     // States

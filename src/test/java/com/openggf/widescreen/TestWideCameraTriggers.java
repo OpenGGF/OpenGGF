@@ -109,10 +109,12 @@ class TestWideCameraTriggers {
         }
     }
 
-    @Test
+    @ParameterizedTest
+    @CsvSource({"800,EDGE,true", "528,NATIVE,true", "800,NATIVE,true", "320,EDGE,false", "800,EDGE,false"})
     @RequiresRom(SonicGame.SONIC_1)
-    void runningRightFromTheScrapBrainSignReachesEggmanAcrossTheFalseFloor() throws Exception {
-        var settings = edgeStart(800, 0x1E40, 0x59C, false);
+    void scrapBrainDropsSonicEvenAtTheEndsOfTheFalseFloor(int width, String mode, boolean turnBack) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(width, "sonic", "", "off", null, 0x1E40, 0x59C,
+                null, false, false, null, null, false, null, false, false, mode, "NORMAL");
         try (var session = new GameplayCaptureSession(settings)) {
             session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), Sonic1ZoneConstants.ZONE_SBZ, 1, settings);
             var objects = GameServices.level().getObjectManager();
@@ -122,6 +124,17 @@ class TestWideCameraTriggers {
             }
             assertFalse(objects.activeObjectsOfType(Sonic1FalseFloorInstance.class).isEmpty());
             assertFalse(objects.activeObjectsOfType(Sonic1ScrapEggmanInstance.class).isEmpty());
+            var runner = session.player();
+            // The spawn step can already put Sonic near Eggman. Let the boss
+            // lock take effect and SEgg_ChkSonic see the approach before turning.
+            session.step(RIGHT);
+            for (int i = 0; i < 300 && runner.getCentreX() < 0x20F0; i++) session.step(RIGHT);
+            assertTrue(runner.getCentreX() >= 0x20F0);
+            for (int i = 0; i < 450 && runner.getCentreY() <= 0x5E0; i++) {
+                session.step(turnBack ? LEFT : RIGHT);
+                assertTrue(runner.getCentreX() >= 0x2010, "escaped onto the fixed ledge");
+            }
+            assertTrue(runner.getCentreY() > 0x5E0, "the bridge must drop the runner");
         }
     }
 
