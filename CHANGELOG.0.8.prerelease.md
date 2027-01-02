@@ -68,6 +68,9 @@ under the matching area heading; see the
   in Sonic 2. Once the opening scene finishes, you can dash and boost as usual.
   If two mods need sole control, the games menu names both and leaves your
   choices alone. Thanks to Amar Aliji for reporting this (#2007)!
+- **Infinite Sonic** does less work on every picture and pauses for less time when it
+  lays out the next stretch of ground. We're still looking into the lag some of you
+  see on Windows (#1533). Thanks to Amar Aliji, MILES, Flowery and Wafi for the reports!
 
 ## Setup
 
