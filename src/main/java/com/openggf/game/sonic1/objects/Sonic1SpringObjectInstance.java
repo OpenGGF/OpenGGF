@@ -333,11 +333,7 @@ public class Sonic1SpringObjectInstance extends AbstractObjectInstance
             animationState.setAnimId(ANIM_TRIGGERED);
         }
 
-        try {
-            services().playSfx(Sonic1Sfx.SPRING.id);
-        } catch (Exception e) {
-            // Prevent audio failure from breaking game logic
-        }
+        services().playStockSfx(com.openggf.audio.GameSound.SPRING, Sonic1Sfx.SPRING.id);
     }
 
     @Override

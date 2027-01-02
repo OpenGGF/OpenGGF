@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.openggf.game.ModKeySyntax;
+import com.openggf.game.SfxTarget;
 import com.openggf.io.ModAssetRoot;
 
 import java.io.IOException;
@@ -20,18 +21,24 @@ import java.util.OptionalLong;
 import java.util.Set;
 
 /**
- * Custom music tracks (WAV/OGG) and baked art overrides (.ggfs) attached to an editor project.
+ * Custom music and effects (WAV/OGG) and baked art overrides (.ggfs) attached to an editor project.
  *
  * <p>Paths are normalized and relative to the containing {@code .ogfproject} file's parent folder.
  * On export, {@link EditorCampaignExportService} validates formats and size budgets, copies the
  * files into the mod JAR, generates {@code audio/audio-manifest.yaml}, and populates
- * {@code audioOverrides} and {@code artOverrides} in the mod manifest.
+ * {@code audioOverrides}, {@code sfxOverrides} and {@code artOverrides} in the mod manifest.
  */
-public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> artOverrides) {
+public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> artOverrides,
+                                 Map<String, String> soundEffects) {
+    public EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> artOverrides) {
+        this(tracks, artOverrides, Map.of());
+    }
+
     /** Sentinel owner used in {@code ExportMusic.Track} when a level picks its own custom track. */
     public static final String PROJECT_MUSIC_OWNER = "project";
     public static final int MAX_TRACKS = 64;
     public static final int MAX_ART_OVERRIDES = 256;
+    public static final int MAX_SOUND_EFFECTS = 256;
     public static final EditorProjectMedia EMPTY = new EditorProjectMedia(List.of(), Map.of());
 
     /** One custom WAV or OGG track carried by the project. */
@@ -149,10 +156,16 @@ public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> a
             validatedArt.put(key, path);
         }
         artOverrides = Collections.unmodifiableMap(validatedArt);
+        if (soundEffects.size() > MAX_SOUND_EFFECTS) {
+            throw new IllegalArgumentException("Too many project sound effects");
+        }
+        var sounds = new java.util.TreeMap<String, String>();
+        soundEffects.forEach((cue, path) -> sounds.put(new SfxTarget(0, cue).cue(), requireRelativeAudioPath(path)));
+        soundEffects = Collections.unmodifiableMap(sounds);
     }
 
     public boolean isEmpty() {
-        return tracks.isEmpty() && artOverrides.isEmpty();
+        return tracks.isEmpty() && artOverrides.isEmpty() && soundEffects.isEmpty();
     }
 
     public CustomTrack findTrack(String localName) {
@@ -169,29 +182,57 @@ public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> a
         for (int i = 0; i < next.size(); i++) {
             if (next.get(i).localName().equals(track.localName())) {
                 next.set(i, track);
-                return new EditorProjectMedia(next, artOverrides);
+                return new EditorProjectMedia(next, artOverrides, soundEffects);
             }
         }
         next.add(track);
-        return new EditorProjectMedia(next, artOverrides);
+        return new EditorProjectMedia(next, artOverrides, soundEffects);
     }
 
     public EditorProjectMedia withoutTrack(String localName) {
         return new EditorProjectMedia(
                 tracks.stream().filter(t -> !t.localName().equals(localName)).toList(),
-                artOverrides);
+                artOverrides, soundEffects);
     }
 
     public EditorProjectMedia withArtOverride(String key, String relativePath) {
         Map<String, String> next = new LinkedHashMap<>(artOverrides);
         next.put(requireArtKey(key), requireRelativeArtPath(relativePath));
-        return new EditorProjectMedia(tracks, next);
+        return new EditorProjectMedia(tracks, next, soundEffects);
     }
 
     public EditorProjectMedia withoutArtOverride(String key) {
         Map<String, String> next = new LinkedHashMap<>(artOverrides);
         next.remove(key);
-        return new EditorProjectMedia(tracks, next);
+        return new EditorProjectMedia(tracks, next, soundEffects);
+    }
+
+    public EditorProjectMedia withSoundEffect(String cue, String relativePath) {
+        var next = new LinkedHashMap<>(soundEffects);
+        next.put(cue, relativePath);
+        return new EditorProjectMedia(tracks, artOverrides, next);
+    }
+
+    public EditorProjectMedia withoutSoundEffect(String cue) {
+        var next = new LinkedHashMap<>(soundEffects);
+        next.remove(cue);
+        return new EditorProjectMedia(tracks, artOverrides, next);
+    }
+
+    /** Share a file across several cues. Different acts can reuse the same relative filename. */
+    public record EffectClip(String path, String localName, String assetPath, List<SfxTarget> targets) { }
+
+    public List<EffectClip> effectClips(int act) {
+        Map<String, List<SfxTarget>> byFile = new LinkedHashMap<>();
+        soundEffects.forEach((cue, path) -> byFile.computeIfAbsent(path, ignored -> new ArrayList<>())
+                .add(new SfxTarget(act, cue)));
+        var clips = new ArrayList<EffectClip>();
+        byFile.forEach((path, targets) -> {
+            String name = "act-" + act + "-clip-" + (clips.size() + 1);
+            String ext = path.toLowerCase(Locale.ROOT).endsWith(".ogg") ? ".ogg" : ".wav";
+            clips.add(new EffectClip(path, name, "audio/effects/" + name + ext, List.copyOf(targets)));
+        });
+        return List.copyOf(clips);
     }
 
     public static ObjectNode toJson(EditorProjectMedia media) {
@@ -224,6 +265,10 @@ public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> a
         for (Map.Entry<String, String> entry : media.artOverrides().entrySet()) {
             artNode.put(entry.getKey(), entry.getValue());
         }
+        if (!media.soundEffects().isEmpty()) {
+            var effects = root.putObject("soundEffects");
+            media.soundEffects().forEach(effects::put);
+        }
         return root;
     }
 
@@ -231,8 +276,9 @@ public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> a
         if (node == null || node.isNull()) {
             return EMPTY;
         }
-        if (!node.isObject() || node.size() != 2 || !node.has("tracks") || !node.has("artOverrides")) {
-            throw new IOException("Project media must contain exactly tracks and artOverrides");
+        if (!node.isObject() || node.size() != (node.has("soundEffects") ? 3 : 2)
+                || !node.has("tracks") || !node.has("artOverrides")) {
+            throw new IOException("Project media requires tracks, artOverrides and optional soundEffects");
         }
         JsonNode tracksNode = node.get("tracks");
         if (!tracksNode.isArray() || tracksNode.size() > MAX_TRACKS) {
@@ -286,7 +332,17 @@ public record EditorProjectMedia(List<CustomTrack> tracks, Map<String, String> a
                 var entry = fields.next();
                 art.put(entry.getKey(), text(entry.getValue(), "artOverride path"));
             }
-            return new EditorProjectMedia(tracks, art);
+            Map<String, String> sounds = new LinkedHashMap<>();
+            JsonNode soundNode = node.get("soundEffects");
+            if (soundNode != null) {
+                if (!soundNode.isObject() || soundNode.size() > MAX_SOUND_EFFECTS) {
+                    throw new IOException("Project soundEffects must be a bounded mapping");
+                }
+                for (var entry : soundNode.properties()) {
+                    sounds.put(entry.getKey(), text(entry.getValue(), "sound effect file"));
+                }
+            }
+            return new EditorProjectMedia(tracks, art, sounds);
         } catch (IllegalArgumentException invalid) {
             throw new IOException("Invalid project media: " + invalid.getMessage(), invalid);
         }

@@ -139,7 +139,7 @@ public class CheckpointObjectInstance extends BoxObjectInstance implements Rewin
             int y = ((short) (actor.getCentreY() - spawn.y()) + 0x40) & 0xFFFF;
             if (x >= 0x10 || y >= 0x68) continue;
             // Native 2P never reaches the ordinary special-star allocation branch.
-            services().playSfx(Sonic2Sfx.CHECKPOINT.id);
+            services().playStockSfx(com.openggf.audio.GameSound.CHECKPOINT, Sonic2Sfx.CHECKPOINT.id);
             spawnDongle();
             lifecycle.saveCheckpoint(slot, spawn.subtype(), spawn.x(), spawn.y());
             activated = dongleActive = true;
@@ -221,11 +221,7 @@ public class CheckpointObjectInstance extends BoxObjectInstance implements Rewin
         mappingFrame = FRAME_NO_BALL;
 
         // Play checkpoint sound
-        try {
-            services().playSfx(Sonic2Sfx.CHECKPOINT.id);
-        } catch (Exception e) {
-            // Don't let audio failure break game logic
-        }
+        services().playStockSfx(com.openggf.audio.GameSound.CHECKPOINT, Sonic2Sfx.CHECKPOINT.id);
 
         // Save checkpoint state
         checkpointState.saveCheckpoint(getCheckpointIndex(),

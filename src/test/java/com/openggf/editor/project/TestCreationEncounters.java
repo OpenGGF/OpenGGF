@@ -607,6 +607,71 @@ class TestCreationEncounters {
         }
     }
 
+    @Test
+    void exportedPlayerBadnikAndBossRecordingsPlayOnlyForTheirEvents() throws Exception {
+        var act = act(GameId.S2, ModLevelSettings.DEFAULT,
+                enemy("aim", 16, Movement.STILL, 0, 0, 1,
+                        new Actions(Map.of(ATTACK, 2, SECONDS, 1, LIMIT, 1), "", "")),
+                enemy("king", 16, Movement.STILL, 0, 0, 2, Actions.NONE.set(BOSS, 1)),
+                enemy("snail", 16, Movement.STILL, 0, 0, 1, Actions.NONE));
+        place(act, "king", 220, 150);
+        place(act, "snail", 40, 150);
+        act.setMedia(EditorProjectMedia.EMPTY.withSoundEffect("sprite/king/hit", "hit.wav")
+                .withSoundEffect("sprite/king/defeat", "end.wav").withSoundEffect("jump", "hit.wav")
+                .withSoundEffect("ring", "end.wav").withSoundEffect("sprite/aim/action", "hit.wav"));
+        var folder = directory.resolve("recordings");
+        java.nio.file.Files.createDirectories(folder);
+        for (String name : List.of("hit", "end")) {
+            byte[] impulse = {(byte) (name.equals("hit") ? 64 : 96), 32, 0, 0};
+            var format = new javax.sound.sampled.AudioFormat(22050, 16, 1, true, false);
+            try (var sound = new javax.sound.sampled.AudioInputStream(new java.io.ByteArrayInputStream(impulse), format, 2)) {
+                javax.sound.sampled.AudioSystem.write(sound, javax.sound.sampled.AudioFileFormat.Type.WAVE,
+                        folder.resolve(name + ".wav").toFile());
+            }
+        }
+        playIn(folder, GameId.S2, () -> {
+            // The capture harness installs the level separately. Install its real packed audio as the launcher does.
+            var limits = com.openggf.io.ModInputLimits.production();
+            var catalog = new com.openggf.mods.ModCatalogValidator(folder, limits, com.openggf.StockMusicDomains::containsSupported)
+                    .validate(new com.openggf.mods.DefaultModRepositoryScanner().scan(folder));
+            var packed = assertInstanceOf(com.openggf.mods.ModDescriptor.class, catalog.entries().getFirst());
+            assertFalse(packed.hasErrors(), () -> packed.findings().toString());
+            var audio = GameServices.audio();
+            var factory = com.openggf.ModSubsystem.preparedAudioFactory(new com.openggf.mods.ModAudioPreparer(folder,
+                    limits, new com.openggf.mods.ModRuntimeFindingStore(), failed -> fail(failed.toString())),
+                    new com.openggf.mods.EffectiveModCatalog(List.of(packed)), catalog.registry(), catalog.sfxRegistry());
+            var view = factory.prepare(audio.outputSampleRate(), "s2");
+            audio.installStreamedMusicPort(view.streamedMusicPort());
+            try {
+                var sounds = manager.getGameModule().getGameService(CreationSounds.class);
+                assertEquals(List.of(sounds.id(CreationSound.POP)),
+                        heardWhile(() -> named("snail").onPlayerAttack(session.player(), null)));
+                stand("king", -70);
+                step(4);
+                int before = audio.commandTimeline().entries().size();
+                com.openggf.sprites.playable.PlayerAbilityAudio.play(session.player(), com.openggf.audio.GameSound.JUMP);
+                audio.playSecondarySfx(com.openggf.audio.GameSound.RING);
+                var thrower = new CreationInstance(spawn("aim", 16, 16, 160, 110, -1));
+                manager.getObjectManager().addDynamicObject(thrower);
+                for (int tick = 0; tick < 70; tick++) thrower.update(tick, session.player());
+                manager.getObjectManager().removeDynamicObject(thrower);
+                var heard = heardWhile(() -> beat(named("king")));
+                assertFalse(heard.contains(sounds.id(CreationSound.HIT)), "no second hit sound");
+                assertFalse(heard.contains(sounds.id(CreationSound.BOOM)), "no repeating explosion over the recording");
+                var names = audio.commandTimeline().entries().stream().skip(before)
+                        .map(entry -> entry.command())
+                        .filter(com.openggf.audio.rewind.AudioCommand.PlayNamespacedSfx.class::isInstance)
+                        .map(com.openggf.audio.rewind.AudioCommand.PlayNamespacedSfx.class::cast)
+                        .map(command -> command.sfx().name()).toList();
+                var bindings = packed.manifest().sfxOverrides();
+                assertEquals(List.of("jump", "ring", "sprite/aim/action", "sprite/king/hit", "sprite/king/defeat")
+                        .stream().map(cue -> bindings.get(new com.openggf.game.SfxTarget(1, cue))).toList(), names);
+            } finally {
+                audio.resetStreamedMusicPort();
+            }
+        }, act);
+    }
+
     private static CreationDefinition sounding(String id, CreationBehaviour behaviour, CreationSound sound) {
         return CreationDefinition.blank(id, id, 16, 16, 0, behaviour.withActions(behaviour.actions().set(SOUND, sound.ordinal())));
     }
@@ -635,13 +700,16 @@ class TestCreationEncounters {
     // ---- Harness ----
 
     private void play(GameId game, Play body, EditorProjectDocument... acts) throws Exception {
+        playIn(java.nio.file.Files.createTempDirectory(directory, "act"), game, body, acts);
+    }
+
+    private void playIn(Path folder, GameId game, Play body, EditorProjectDocument... acts) throws Exception {
         var rom = switch (game) {
             case S1 -> RomTestUtils.ensureSonic1RomAvailable();
             case S3K -> RomTestUtils.ensureSonic3kRomAvailable();
             default -> RomTestUtils.ensureSonic2RomAvailable();
         };
         assumeTrue(rom != null, "Configured host ROM required");
-        var folder = java.nio.file.Files.createTempDirectory(directory, "act");
         var files = new ArrayList<Path>();
         for (var act : acts) {
             files.add(folder.resolve("act-" + files.size() + ".ogfproject"));

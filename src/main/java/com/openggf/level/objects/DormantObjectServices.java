@@ -56,6 +56,7 @@ final class DormantObjectServices extends DefaultObjectServices {
     @Override public void requestZoneAndAct(int zone, int act, boolean deactivateLevelNow, int musicId) { }
     @Override public void playSfx(int soundId) { }
     @Override public void playSfx(GameSound sound) { }
+    @Override public void playStockSfx(GameSound cue, int nativeId) { }
     @Override public void playMusic(int musicId) { }
     @Override public void fadeOutMusic() { }
     @Override public void spawnLostRings(PlayableEntity player, int frameCounter) { }

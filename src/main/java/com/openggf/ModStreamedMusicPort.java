@@ -1,6 +1,9 @@
 package com.openggf;
 
+import com.openggf.audio.CreationSoundPort;
+import com.openggf.audio.GameSound;
 import com.openggf.audio.NativeMusicOverridePort;
+import com.openggf.game.SfxTarget;
 import com.openggf.game.session.PlayedZone;
 import com.openggf.mods.ModMusicResolver;
 import com.openggf.mods.PreparedModMusic;
@@ -18,14 +21,21 @@ import java.util.Objects;
 import java.util.Optional;
 
 /** Mod-runtime adapter for the audio-owned streamed presentation boundary. */
-public final class ModStreamedMusicPort implements NativeMusicOverridePort {
+public final class ModStreamedMusicPort implements NativeMusicOverridePort, CreationSoundPort {
     private final PreparedModMusic music;
     private final ModMusicResolver resolver;
     private final StreamedMusicPlayer player;
     private final String gameCode;
+    private final String playtestOwner;
     private boolean closed;
 
     public ModStreamedMusicPort(PreparedModMusic music, StreamedMusicPlayer player, String gameCode) {
+        this(music, player, gameCode, null);
+    }
+
+    /** During a playtest a single document supplies the act without registering a campaign. */
+    ModStreamedMusicPort(PreparedModMusic music, StreamedMusicPlayer player, String gameCode, String playtestOwner) {
+        this.playtestOwner = playtestOwner;
         this.music = Objects.requireNonNull(music, "music");
         this.resolver = ModMusicResolver.from(music);
         this.player = Objects.requireNonNull(player, "player");
@@ -110,6 +120,28 @@ public final class ModStreamedMusicPort implements NativeMusicOverridePort {
         PreparedTrack prepared = resolver.resolve(toTrackKey(track)).orElseThrow(() ->
                 new IllegalArgumentException("Unknown namespaced streamed track: " + track));
         player.play(prepared);
+    }
+
+    @Override
+    public Optional<SfxRef> stockSfx(GameSound sound) {
+        requireOpen();
+        String cue = SfxTarget.stockCue(sound);
+        return cue == null ? Optional.empty() : Optional.ofNullable(effect(cue));
+    }
+
+    @Override
+    public SfxRef creationSound(String spriteId, Moment moment) {
+        requireOpen();
+        if (!music.hasEffectOverrides()) return null;
+        return effect("sprite/" + spriteId + "/" + moment.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private SfxRef effect(String cue) {
+        if (!music.hasEffectOverrides()) return null;
+        String owner = playtestOwner == null ? PlayedZone.owner() : playtestOwner;
+        int act = playtestOwner == null ? PlayedZone.actNumber() : 1;
+        SfxKey effect = music.effectOverride(gameCode, owner, act, cue);
+        return effect == null ? null : new SfxRef(effect.modId(), effect.localName());
     }
 
     @Override

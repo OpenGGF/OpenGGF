@@ -24,6 +24,136 @@
   "@share.menu.music_note": {
     "description": "Short consequence line shown under the Level music command in the project menu"
   },
+  "share.effects.title": "Sound effects",
+  "@share.effects.title": {
+    "description": "Project menu and command palette entry for replacing short sounds"
+  },
+  "share.effects.note": "Choose sounds for the player and your sprites",
+  "@share.effects.note": {
+    "description": "Description of the sound effects command"
+  },
+  "share.effects.subtitle": "Choose when a sound should play.",
+  "@share.effects.subtitle": {
+    "description": "Instruction above the list of sound cues"
+  },
+  "share.effects.player": "Player",
+  "@share.effects.player": {
+    "description": "Heading for cues shared by players in this act"
+  },
+  "share.effects.level": "Level",
+  "@share.effects.level": {
+    "description": "Heading for named level sounds"
+  },
+  "share.effects.jump": "Jump",
+  "@share.effects.jump": {
+    "description": "Player jump sound"
+  },
+  "share.effects.ring": "Collect a ring",
+  "@share.effects.ring": {
+    "description": "Picking up a ring"
+  },
+  "share.effects.spill": "Lose rings",
+  "@share.effects.spill": {
+    "description": "Dropping rings after taking damage"
+  },
+  "share.effects.roll": "Roll",
+  "@share.effects.roll": {
+    "description": "Curling up to roll"
+  },
+  "share.effects.skid": "Skid",
+  "@share.effects.skid": {
+    "description": "Braking whilst running"
+  },
+  "share.effects.hurt": "Take damage",
+  "@share.effects.hurt": {
+    "description": "Standard player damage sound"
+  },
+  "share.effects.spike": "Touch spikes",
+  "@share.effects.spike": {
+    "description": "Spikes hurting the player"
+  },
+  "share.effects.checkpoint": "Pass a checkpoint",
+  "@share.effects.checkpoint": {
+    "description": "Activating a checkpoint"
+  },
+  "share.effects.spring": "Bounce on a spring",
+  "@share.effects.spring": {
+    "description": "Spring launch sound"
+  },
+  "share.effects.badnik": "Defeat a badnik",
+  "@share.effects.badnik": {
+    "description": "The host game’s named badnik destruction sound"
+  },
+  "share.effects.boss": "Boss · {name}",
+  "@share.effects.boss": {
+    "description": "Group heading for a boss made in Sprite Studio",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "share.effects.enemy": "Badnik · {name}",
+  "@share.effects.enemy": {
+    "description": "Group heading for a badnik made in Sprite Studio",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "share.effects.hit": "When hit",
+  "@share.effects.hit": {
+    "description": "A hit before the enemy is defeated"
+  },
+  "share.effects.unused": "Unused sounds",
+  "@share.effects.unused": {
+    "description": "Sounds whose sprite or moment has been removed"
+  },
+  "share.effects.usual": "Usual sound",
+  "@share.effects.usual": {
+    "description": "No recording is assigned here"
+  },
+  "share.effects.custom": "File",
+  "@share.effects.custom": {
+    "description": "Badge for an assigned recording"
+  },
+  "share.effects.choose": "Choose a sound file",
+  "@share.effects.choose": {
+    "description": "Opens the file browser to copy in a recording"
+  },
+  "share.effects.hint": "WAV or Ogg Vorbis, up to 30 seconds",
+  "@share.effects.hint": {
+    "description": "File formats and duration limit for a single effect"
+  },
+  "share.effects.listen": "Listen",
+  "@share.effects.listen": {
+    "description": "Previews the assigned sound once"
+  },
+  "share.effects.restore": "Use the usual sound",
+  "@share.effects.restore": {
+    "description": "Remove this recording from one cue"
+  },
+  "share.effects.keep": "Keeps the file in your project folder",
+  "@share.effects.keep": {
+    "description": "Removing a recording leaves the file on disk"
+  },
+  "share.effects.save": "Save the project before adding a sound.",
+  "@share.effects.save": {
+    "description": "Missing project folder"
+  },
+  "share.effects.checking": "Checking the recording…",
+  "@share.effects.checking": {
+    "description": "Validating and decoding a short clip"
+  },
+  "share.effects.invalid": "Choose a 16-bit WAV or Ogg Vorbis file up to 30 seconds long.",
+  "@share.effects.invalid": {
+    "description": "Clip cannot be read or exceeds the one-shot limit"
+  },
+  "share.effects.playtest_fallback": "Some files couldn't be played. You'll hear the level's usual music and sounds.",
+  "@share.effects.playtest_fallback": {
+    "description": "Editor status when a project with recordings cannot play its custom audio during a playtest"
+  },
   "share.form.title": "Share level",
   "@share.form.title": {
     "description": "Page title of the form that creates a single-level shareable mod file"

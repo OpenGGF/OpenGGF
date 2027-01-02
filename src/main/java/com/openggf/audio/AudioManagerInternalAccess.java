@@ -8,6 +8,15 @@ import java.util.Objects;
 public final class AudioManagerInternalAccess {
     private AudioManagerInternalAccess() { }
 
+    public static void playStockSfx(AudioManager manager, GameSound cue, int nativeId) {
+        manager.playStockSfx(Objects.requireNonNull(cue, "cue"), nativeId);
+    }
+
+    /** The authored sound, if any, for one sprite event in the current act. */
+    public static StreamedMusicPort.SfxRef creationSound(AudioManager manager, String id, CreationSoundPort.Moment moment) {
+        return manager == null ? null : manager.creationSound(id, moment);
+    }
+
     /** Whether a scene may admit a creator clip now (not during rewind replay or a held restore). */
     public static boolean admitsSceneSfx(AudioManager manager) {
         return Objects.requireNonNull(manager, "manager").admitsSceneSfx();

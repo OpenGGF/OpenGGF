@@ -18,6 +18,21 @@ is immutable. Maintenance releases on the same line must match it exactly.
 The [candidate list](../../src/test/resources/mods/mod-api-signatures-0.9.txt) on `next`
 may add to it and must match the source. It can't remove or change a published signature.
 
+## Sound effects in the 0.9 candidate
+
+[Sound packs](../modding/music-packs.md#replace-a-sound-effect) can use
+`sfxOverrides` in the mod manifest. Use `engineApiRange: "0.9.0"` with this
+field or the new methods. The 0.8.0 signature list and existing manifest
+requirements stay unchanged.
+
+- `ModContext.soundEffect(localName)` creates a reference owned by the
+  registering mod for the existing `ObjectServices.playSfx(SfxRef)`.
+- `StreamedMusicPort.stockSfx(cue)` returns an optional recording. Its
+  default is empty, so existing port implementations opt out.
+- `ObjectServices.playStockSfx(cue, nativeId)` names a sound whose original
+  request uses a specific operand. Its default passes that operand through
+  unchanged. Use `playSfx(GameSound)` for a regular named event.
+
 ## Development history and migration notes
 
 ### Hard boss encounters in the 0.9 candidate

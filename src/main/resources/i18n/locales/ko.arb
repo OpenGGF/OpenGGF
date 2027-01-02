@@ -38817,6 +38817,246 @@
       "reviewed": false
     }
   },
+  "share.effects.title": "효과음",
+  "@share.effects.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "94d13a29dfd31ec8fe3c9412dc09b0ba27e2cfb905cfac4c27f2c7be903e73a4",
+      "reviewed": false
+    }
+  },
+  "share.effects.note": "플레이어와 스프라이트의 소리를 고르세요",
+  "@share.effects.note": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c337ed353f5e6e5928cbf032a289728e2c476728ce96001c517dfb5618f9c793",
+      "reviewed": false
+    }
+  },
+  "share.effects.subtitle": "소리를 재생할 때를 고르세요.",
+  "@share.effects.subtitle": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "790e18eb8d8399e52dea2c33d7c21310b81fa71308a4179ed6a63492b8f40efb",
+      "reviewed": false
+    }
+  },
+  "share.effects.player": "플레이어",
+  "@share.effects.player": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c00cb23af2a559edb26ab6b9b096a152ba582e0157d79b7d9bae781b61834c2d",
+      "reviewed": false
+    }
+  },
+  "share.effects.level": "레벨",
+  "@share.effects.level": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "e79c4bfbfb2d7743ce5abb91551e834b943ea13afac19204886b1b387a489822",
+      "reviewed": false
+    }
+  },
+  "share.effects.jump": "점프",
+  "@share.effects.jump": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9d57f0481cd57c4ae1ee859ba1de1ba99b4b5bf5a56a035b12a9c0084a8fa3f7",
+      "reviewed": false
+    }
+  },
+  "share.effects.ring": "링 획득",
+  "@share.effects.ring": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a93fc31015d0b7f2460b42592877cf13155bf0b03915d06e226e66969cab765e",
+      "reviewed": false
+    }
+  },
+  "share.effects.spill": "링 잃기",
+  "@share.effects.spill": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "eed88a403f96c65bf3512a9a077396abc7518ef83a8a0682e35315df88ae992c",
+      "reviewed": false
+    }
+  },
+  "share.effects.roll": "구르기",
+  "@share.effects.roll": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "71341658d43b5d1cefbf2351c05ef581e93594162370b0fea71e70c726a2b058",
+      "reviewed": false
+    }
+  },
+  "share.effects.skid": "미끄러지며 멈추기",
+  "@share.effects.skid": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a90dc0e16c7e8dcb55970812e7a44b985f711c8d78b3b59188302892d6b3d044",
+      "reviewed": false
+    }
+  },
+  "share.effects.hurt": "피해 입기",
+  "@share.effects.hurt": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0eec04a821680e49ef62d4ad1c272fa09b4338562bd9a6468f7b7862b64e5aa3",
+      "reviewed": false
+    }
+  },
+  "share.effects.spike": "가시 접촉",
+  "@share.effects.spike": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "3920198ecb1ae653749045b2690040f3c57beb26e9dfcc245695086858e6e856",
+      "reviewed": false
+    }
+  },
+  "share.effects.checkpoint": "체크포인트 통과",
+  "@share.effects.checkpoint": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9304646c1df564cc5753b49494a3f49c28bb80b83e6e9d957d555ec19f5330ed",
+      "reviewed": false
+    }
+  },
+  "share.effects.spring": "스프링으로 튀어 오르기",
+  "@share.effects.spring": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "35acbe59b0ebbebbec417ae89b2f2d8abbea21cfff0011f9c8f3dd3fa3ceac45",
+      "reviewed": false
+    }
+  },
+  "share.effects.badnik": "적 처치",
+  "@share.effects.badnik": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5a3209ca285b48e79ed84ade3691bd1510c1873630f3fed171133c2f736402d3",
+      "reviewed": false
+    }
+  },
+  "share.effects.boss": "보스 · {name}",
+  "@share.effects.boss": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "02b9592d558eddbb6041ef6ce4b60a9da2f12d781aac2f79441b5b3eae1a9402",
+      "reviewed": false
+    }
+  },
+  "share.effects.enemy": "적 · {name}",
+  "@share.effects.enemy": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "43da9d20ce39a2100201bd532c60a89d35ca8563ff7464df60a78049d376aefa",
+      "reviewed": false
+    }
+  },
+  "share.effects.hit": "공격을 받았을 때",
+  "@share.effects.hit": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "15c1ecb7a2852cb5e0aefc7a1c77e614b26840f54e8fa043cb5324bd67448f77",
+      "reviewed": false
+    }
+  },
+  "share.effects.unused": "사용하지 않는 소리",
+  "@share.effects.unused": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "a30ce9bb21d6cea952a309fc6c5bb99a4c4cab5be7f0fec5906fa97cf81e09b4",
+      "reviewed": false
+    }
+  },
+  "share.effects.usual": "기본 소리",
+  "@share.effects.usual": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "25279213cdc02d2457020a70f9a0dfa2d6daf92ef843801046edf6b622f7eef0",
+      "reviewed": false
+    }
+  },
+  "share.effects.custom": "파일",
+  "@share.effects.custom": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "5819858636a894ced6970c1795ed267925568edbb4f56203b3ef20fb797ffe4e",
+      "reviewed": false
+    }
+  },
+  "share.effects.choose": "소리 파일 선택",
+  "@share.effects.choose": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "194ae104993711e55e43cf4b3f04cf73044bf29cbbdb3320774bc43771beb2e4",
+      "reviewed": false
+    }
+  },
+  "share.effects.hint": "30초 이하의 WAV 또는 Ogg Vorbis",
+  "@share.effects.hint": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "acd3657b4ecd1c175ce0c1cf665bee49377c764b1b1967cbdf9201ce9327107f",
+      "reviewed": false
+    }
+  },
+  "share.effects.listen": "미리 듣기",
+  "@share.effects.listen": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "95360f1e1411b852b97cc0dd66de1615f5662a428219bffd8c6c20ff60d8d27f",
+      "reviewed": false
+    }
+  },
+  "share.effects.restore": "기본 소리로 되돌리기",
+  "@share.effects.restore": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "c4d4592fa8b1eb7fd0df0e9140ecc304798b4b44b0617f947014c9e17bc46214",
+      "reviewed": false
+    }
+  },
+  "share.effects.keep": "파일은 프로젝트 폴더에 남습니다",
+  "@share.effects.keep": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "472113d84d5eae1d971e9ec8b741397063c5f64f16eb977f6c729c43b8a03709",
+      "reviewed": false
+    }
+  },
+  "share.effects.save": "소리를 추가하기 전에 프로젝트를 저장하세요.",
+  "@share.effects.save": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "173351fd14dd3a39bb395ea0e2306be209e27a1129b28f22d767093d281c3308",
+      "reviewed": false
+    }
+  },
+  "share.effects.checking": "녹음 확인 중…",
+  "@share.effects.checking": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "04e7f8e3449fb1867f1d3c66a57830842773e304f4d41fb5b6a3b5796364297d",
+      "reviewed": false
+    }
+  },
+  "share.effects.invalid": "30초 이하의 16비트 WAV 또는 Ogg Vorbis 파일을 고르세요.",
+  "@share.effects.invalid": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "666f3124e234f42ad6baa5ae48926549f8b24a6b5ccc4c3dcb6543f479184a61",
+      "reviewed": false
+    }
+  },
+  "share.effects.playtest_fallback": "일부 파일을 재생할 수 없어 레벨의 기본 음악과 효과음을 사용합니다.",
+  "@share.effects.playtest_fallback": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "945ba621a381d374a166aa356b7e581aa551550cf13e8c2024ad9886d93d7a72",
+      "reviewed": false
+    }
+  },
   "share.form.title": "레벨 공유",
   "@share.form.title": {
     "x-openggf": {

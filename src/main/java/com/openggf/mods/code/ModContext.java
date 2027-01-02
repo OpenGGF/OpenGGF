@@ -95,6 +95,16 @@ public final class ModContext {
 
     /** Returns the manifest id that namespaces every local registration. */
     public String ownerModId() { return owner; }
+
+    /**
+     * Reference an effect from this mod's audio manifest. Keep the reference for
+     * {@code services().playSfx(ref)}. Playback checks that the clip was prepared.
+     */
+    public com.openggf.audio.StreamedMusicPort.SfxRef soundEffect(String localName) {
+        requireOpen();
+        ModKeySyntax.requireOwnedKey(owner, localName);
+        return new com.openggf.audio.StreamedMusicPort.SfxRef(owner, localName);
+    }
     /** Returns the stock game id (or {@code any} for shared scenes, title entries, mutators or per-game patches), or null for standalone. */
     public String baseGameId() { return baseGame; }
     /** Returns the immutable bounded asset snapshot while registration is open. */

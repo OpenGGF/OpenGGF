@@ -3,6 +3,7 @@ package com.openggf.editor.share;
 import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.editor.persistence.LevelExportValidationException;
 import com.openggf.editor.project.EditorCampaignExportService;
+import com.openggf.editor.project.EditorCampaignResources;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMedia;
 import com.openggf.editor.project.EditorProjectMetadata;
@@ -282,8 +283,19 @@ public final class LevelShareCheck {
         }
 
         long mediaBytes = 0L;
+        var audio = new ModAudioAssetValidation(limits);
         for (EditorProjectMedia.CustomTrack track : document.media().tracks()) {
-            mediaBytes += checkCustomTrack(track, assetRoot, limits, messages, issues);
+            mediaBytes += checkAudio(track.assetPath(), assetRoot, limits, messages, issues, bytes -> {
+                String ext = track.assetPath().toLowerCase(Locale.ROOT).endsWith(".ogg") ? ".ogg" : ".wav";
+                var modTrack = new ModAudioTrack(new TrackKey("check-mod", track.localName()),
+                        "audio/" + track.localName() + ext, track.loop(), track.loopStartFrame(),
+                        track.loopEndFrame(), track.gain(), track.tempoEffects());
+                audio.checkTrack(modTrack, bytes);
+            });
+        }
+        for (var clip : document.media().effectClips(1)) {
+            mediaBytes += checkAudio(clip.path(), assetRoot, limits, messages, issues,
+                    bytes -> audio.checkEffect(clip.assetPath(), bytes));
         }
         for (Map.Entry<String, String> art : document.media().artOverrides().entrySet()) {
             mediaBytes += checkArtOverride(art.getKey(), art.getValue(), metadata.gameId().code(),
@@ -439,39 +451,36 @@ public final class LevelShareCheck {
         };
     }
 
-    private static long checkCustomTrack(EditorProjectMedia.CustomTrack track, Path assetRoot,
-                                         ModInputLimits limits, LocaleView messages, List<Issue> issues) {
+    @FunctionalInterface
+    private interface AudioCheck { void validate(byte[] bytes) throws IOException; }
+
+    private static long checkAudio(String path, Path assetRoot, ModInputLimits limits, LocaleView messages,
+                                   List<Issue> issues, AudioCheck check) {
         if (assetRoot == null) {
             issues.add(new Issue(IssueCode.MEDIA_UNSAVED, Severity.ERROR,
                     messages.text("share.check.issue.media_unsaved.summary",
-                            Map.of("file", track.assetPath())),
+                            Map.of("file", path)),
                     messages.text("share.check.issue.media_unsaved.next")));
             return 0L;
         }
-        Path resolved = resolveSafe(assetRoot, track.assetPath(), messages, issues);
+        Path resolved = resolveSafe(assetRoot, path, messages, issues);
         if (resolved == null) return 0L;
         try {
             long size = Files.size(resolved);
             if (size > limits.maxAssetBytes()) {
                 issues.add(new Issue(IssueCode.MEDIA_TOO_LARGE, Severity.ERROR,
                         EditorCampaignExportService.formatSizeExceeded(
-                                track.assetPath(), size, limits.maxAssetBytes(), messages),
+                                path, size, limits.maxAssetBytes(), messages),
                         messages.text("share.check.issue.media_too_large.next")));
                 return size;
             }
-            byte[] bytes = Files.readAllBytes(resolved);
-            String ext = track.assetPath().toLowerCase(Locale.ROOT).endsWith(".ogg") ? ".ogg" : ".wav";
-            var modTrack = new ModAudioTrack(new TrackKey("check-mod", track.localName()),
-                    "audio/" + track.localName() + ext,
-                    track.loop(), track.loopStartFrame(), track.loopEndFrame(),
-                    track.gain(), track.tempoEffects());
-            ModAudioAssetValidation.decodeAndValidate(modTrack, bytes, limits);
+            check.validate(EditorCampaignResources.read(assetRoot, path, limits.maxAssetBytes(), "audio"));
             return size;
         } catch (IOException | IllegalArgumentException invalid) {
-            LOG.log(Level.WARNING, "Custom track validation failed for " + track.assetPath(), invalid);
+            LOG.log(Level.WARNING, "Audio validation failed for " + path, invalid);
             issues.add(new Issue(IssueCode.AUDIO_INVALID, Severity.ERROR,
                     messages.text("share.check.issue.audio_invalid.summary",
-                            Map.of("file", track.assetPath())),
+                            Map.of("file", path)),
                     messages.text("share.check.issue.audio_invalid.next")));
             return 0L;
         }

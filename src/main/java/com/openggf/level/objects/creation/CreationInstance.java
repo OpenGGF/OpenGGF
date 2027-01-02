@@ -1,6 +1,9 @@
 package com.openggf.level.objects.creation;
 
 import com.openggf.game.PlayableEntity;
+import com.openggf.audio.AudioManagerInternalAccess;
+import com.openggf.audio.CreationSoundPort.Moment;
+import com.openggf.audio.StreamedMusicPort;
 import com.openggf.audio.GameMusic;
 import com.openggf.audio.GameSound;
 import com.openggf.graphics.GLCommand;
@@ -60,8 +63,21 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         lastPress = 3;
     }
 
+    private StreamedMusicPort.SfxRef clip(Moment moment) {
+        return AudioManagerInternalAccess.creationSound(services().audioManager(), id, moment);
+    }
+
+    private boolean hasDefeatSound() {
+        return behaviour().actions().has(BEATEN_SOUND) || clip(Moment.DEFEAT) != null;
+    }
+
     /** A moment that can be heard: what the creator chose for it, or its usual sound. */
     private void sound(Option moment) {
+        var recording = clip(moment == BEATEN_SOUND ? Moment.DEFEAT : Moment.ACTION);
+        if (recording != null) {
+            services().playSfx(recording);
+            return;
+        }
         var sounds = services().gameModule().getGameService(CreationSounds.class);
         int effect = sounds==null ? -1 : sounds.effect(behaviour(),moment);
         if (effect>=0) services().playSfx(effect);
@@ -299,7 +315,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         if (!services().objectManager().hasFreeDynamicSlot()) return;
         var sounds = services().gameModule().getGameService(CreationSounds.class);
         // A sound of the creator's own was heard once as the boss was beaten.
-        int explosion = sounds==null || behaviour().actions().has(BEATEN_SOUND) ? -1 : sounds.id(CreationSound.BOOM);
+        int explosion = sounds==null || hasDefeatSound() ? -1 : sounds.id(CreationSound.BOOM);
         int atX = getX() + (fighting ? (burst*13%41)-20 : 0);
         int atY = getY() + (fighting ? (burst*17%33)-16 : 0);
         if (fighting && sounds!=null && services().renderManager().getBossExplosionRenderer()!=null)
@@ -482,7 +498,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
             int rings = p.reward()==Reward.RINGS && com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(services())
                     ? p.amount() : 0;
             if (!allowsAction(rings,0)) return;
-            boolean usual = !p.actions().has(SOUND);
+            boolean usual = !p.actions().has(SOUND) && clip(Moment.ACTION) == null;
             if (!usual) sound(SOUND);
             reward(player,p,usual);
             complete(player);
@@ -530,11 +546,16 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         }
         if (++wounds < e.hits()) {
             flash = 48;
+            var hit = clip(Moment.HIT);
+            if (hit != null) {
+                services().playSfx(hit);
+                return;
+            }
             var sounds = services().gameModule().getGameService(CreationSounds.class);
             if (sounds != null) services().playSfx(sounds.id(CreationSound.HIT));
             return;
         }
-        if (e.actions().has(BEATEN_SOUND)) sound(BEATEN_SOUND);
+        if (hasDefeatSound()) sound(BEATEN_SOUND);
         if (fighting) {
             burst = defeat = 81;
             return;
@@ -551,7 +572,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         releaseArena();
         complete(player);
         var config = services().gameModule().getGameService(DestructionEffects.DestructionConfig.class);
-        if (behaviour().actions().has(BEATEN_SOUND)) config = new DestructionEffects.DestructionConfig(-1,config.animalFactory(),
+        if (hasDefeatSound()) config = new DestructionEffects.DestructionConfig(-1,config.animalFactory(),
                 config.useRespawnTracking(),config.pointsFactory(),config.explosionFactory(),config.pointsAllocatedBeforeAnimal());
         int slot = ObjectLifetimeOps.detachSlotForTransfer(this);
         ObjectLifetimeOps.destroyLatched(this);
@@ -815,7 +836,7 @@ public final class CreationInstance extends AbstractObjectInstance implements Sp
         flash = 48;
         if (returned && allowsAction(0,1)) {
             burst = defeat = 1;
-            if (behaviour().actions().has(BEATEN_SOUND)) sound(BEATEN_SOUND);
+            if (hasDefeatSound()) sound(BEATEN_SOUND);
         }
         returned = true;
     }

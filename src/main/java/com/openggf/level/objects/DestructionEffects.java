@@ -215,7 +215,7 @@ public final class DestructionEffects {
         // --- Play explosion SFX ---
         if (services != null) {
             if(config.sound()!=null)config.sound().play(services);
-            else if(config.sfxId()>=0)services.playSfx(config.sfxId());
+            else if (config.sfxId() >= 0) services.playStockSfx(com.openggf.audio.GameSound.BADNIK_HIT, config.sfxId());
         }
     }
 
