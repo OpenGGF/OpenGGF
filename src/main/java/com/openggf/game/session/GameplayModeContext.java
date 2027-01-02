@@ -1359,6 +1359,8 @@ public final class GameplayModeContext implements ModeContext {
 
     void attachHeroesMode(HeroesModeRuntime runtime) {
         this.heroesMode = runtime;
+        rewindRegistry.deregisterPostRestoreCallback("heroes-life-icon");
+        rewindRegistry.registerPostRestoreCallback("heroes-life-icon", runtime::afterRewindRestore);
     }
 
     /**

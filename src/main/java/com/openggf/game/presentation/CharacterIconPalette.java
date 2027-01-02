@@ -12,9 +12,13 @@ public final class CharacterIconPalette {
     private CharacterIconPalette() { }
 
     public static boolean hasHudIcon() throws IOException {
-        var presentation = StageCharacterPresentation.active();
+        return hudIcon(StageCharacterPresentation.active()) != null;
+    }
+
+    /** A creator character's HUD face for the running game, or null. */
+    public static CharacterPresentation.Image hudIcon(CharacterPresentation presentation) {
         // Stock characters have no creator presentation; only a creator leader needs its host.
-        if (presentation == null) return false;
+        if (presentation == null) return null;
         var host = switch (GameServices.module().getGameId()) {
             case S1 -> CharacterPresentation.Host.S1;
             case S2 -> CharacterPresentation.Host.S2;
@@ -23,13 +27,21 @@ public final class CharacterIconPalette {
             case STANDALONE -> null;
         };
         var art = host == null ? null : presentation.art().get(host);
-        return art != null && art.hudLifeIcon() != null;
+        return art == null ? null : art.hudLifeIcon();
     }
 
-    /** The palette context is installed by playable art initialization before the first draw. */
+    /**
+     * The starting character's line: these icons are loaded for that character and stay when Heroes
+     * mode changes leader. The palette context is installed by playable art initialization before
+     * the first draw.
+     */
     public static int activeLine(int fallback) {
-        var sprites = GameServices.spritesOrNull();
-        var player = sprites == null ? null : sprites.getMainPlayable();
+        return line(com.openggf.sprites.managers.SpriteManagerInternalAccess.builtInMainBody(
+                GameServices.spritesOrNull()), fallback);
+    }
+
+    /** A creator character's private line, or {@code fallback} for a stock one. */
+    public static int line(com.openggf.sprites.playable.AbstractPlayableSprite player, int fallback) {
         if (player == null || player.characterKey().isBuiltin()) return fallback;
         var renderer = player.getSpriteRenderer();
         var context = renderer == null ? null : renderer.getRenderContext();

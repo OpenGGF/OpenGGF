@@ -228,11 +228,13 @@ the Obj38 shield (`s2.asm:42382-42410`, `Ani_obj38` `s2.asm:42682`) with colours
 2-5 from `CyclingPal_SSTransformation` frame 13 (`s2.asm:3240-3241`). It is drawn
 over the body and never changes the body's real shield state.
 
-The HUD life icon follows the controlled member where the ROM has that icon:
-Sonic, Tails and Knuckles in Sonic 3&K, and Sonic and Tails in Sonic 2
-(`PlrList_TailsLife`, `s2.asm:89488-89490`). Sonic 2 Knuckles and mod characters
-keep the starting character's icon. The 1-up monitor icon stays the load-time
-icon.
+The HUD life icon follows the controlled member in all four games. The host's own
+icon is used where its ROM has one: Sonic, Tails and Knuckles in Sonic 3&K, Sonic
+and Tails in Sonic 2 (`PlrList_TailsLife`, `s2.asm:89488-89490`), and Sonic in
+Sonic 1 and Sonic CD. A borrowed member shows its own cartridge's icon, and a
+creator character its HUD icon. Sonic CD's icon isn't lent to other games, so its
+Sonic shows the host's. A member with no icon keeps the starting character's. The
+1-up monitor icon stays the load-time icon.
 
 The fixed air-countdown slots (S3K `Breathing_bubbles` and
 `Breathing_bubbles_P2`, the Sonic 2 pair, the Sonic 1 single slot) move their
