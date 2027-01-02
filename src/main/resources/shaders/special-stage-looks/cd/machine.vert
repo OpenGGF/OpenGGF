@@ -54,6 +54,12 @@ void main()
     vAction = aAction;
     if (uMirror != 0) p.z = -2.0 * SEA * low - p.z;
     gl_Position = uViewProjection * vec4(p - uEye, 1.0);
+    if (part == 0) {
+        // A craft keeps the disc's shape wherever it is on the screen. Seen
+        // truly, one at the side of a wide picture is twice as wide.
+        vec4 middle = uViewProjection * vec4(aPlace.xy - uEye.xy, -uEye.z, 1.0);
+        gl_Position.x += middle.x / middle.w * (gl_Position.w - middle.w);
+    }
     if (part == 0 && uMirror == 0) {
         // Sonic has priority over the saucers even as they meet. Compress
         // only their nearest depths behind him, keeping their own ordering.
