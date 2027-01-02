@@ -58,6 +58,8 @@ final class CdLevelEventProvider implements LevelEventProvider,
         var sprites = player.currentSpriteManagerOrNull();
         if (player.hasSpeedShoes() || player.getInvincibleFrames() > 0) return -1;
         if (sprites != null) {
+            var leader = sprites.getMainPlayable();
+            if (leader != null && leader.getDead()) return -1;
             for (var member : SpriteManagerInternalAccess.teamOrder(sprites)) {
                 if (member != player && !member.getDead() && (member.hasSpeedShoes() || member.getInvincibleFrames() > 0)) return -1;
             }
