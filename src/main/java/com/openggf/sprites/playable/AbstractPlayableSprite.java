@@ -927,6 +927,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         }
 
         public void resetState() {
+                PlayerAbilityAudio.stopHeld(this);
                 controller.cutsceneControl = 0;
                 controller.clearCarryAndReleaseMain();
                 nativeSpeedWords.forget();
@@ -2825,6 +2826,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
         @EngineOnly
         public void setSpindash(boolean spindash) {
+                if (this.spindash && !spindash) PlayerAbilityAudio.stopCharge(this);
                 this.spindash = spindash;
         }
 
@@ -2950,6 +2952,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
 
         @EngineOnly
         public void setDead(boolean dead) {
+                if (dead) PlayerAbilityAudio.stopHeld(this);
                 this.dead = dead;
                 controller.clearTailsFlightIf(dead && getSecondaryAbility() == SecondaryAbility.FLY);
         }
@@ -3076,6 +3079,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         springingFrames = 0;
                         return;
                 }
+                PlayerAbilityAudio.stopHeld(this);
                 springing = true;
                 springingFrames = frames;
         }
@@ -3658,6 +3662,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                 this.objectControlGeneration++;
                 this.objectControlled = objectControlled;
                 if (objectControlled) {
+                        PlayerAbilityAudio.stopCharge(this);
                         controller.clearTailsFlightIf(getSecondaryAbility() == SecondaryAbility.FLY);
                         this.deferredObjectControlRelease = false;
                         this.objectControlSuppressesMovement = true;
@@ -4913,9 +4918,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         public void setRolling(boolean rolling) {
                 if (!rolling && com.openggf.game.mode.ControlledFrameRuntime.retainRolling(this)) return;
                 if (this.rolling == rolling) {
-                        if (rolling) {
-                                applyRollAnimationFromProfile(); setSkidding(false);
-                        }
+                        if (rolling) setRollingFlagPreserveRadii(true);
                         return;
                 }
 
@@ -4935,10 +4938,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         applyStandingRadii(false);
                 }
 
-                this.rolling = rolling;
-                if (rolling) {
-                        applyRollAnimationFromProfile(); setSkidding(false);
-                }
+                setRollingFlagPreserveRadii(rolling);
         }
 
         private void applyRollAnimationFromProfile() {
@@ -4953,7 +4953,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         @EngineOnly
         public void clearRollingFlagPreserveRadii() {
-                this.rolling = false;
+                setRollingFlagPreserveRadii(false);
         }
 
         /**
@@ -4962,6 +4962,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         @EngineOnly
         public void setRollingFlagPreserveRadii(boolean rolling) {
+                if (!rolling) PlayerAbilityAudio.stopRoll(this);
                 this.rolling = rolling;
                 if (rolling) {
                         applyRollAnimationFromProfile(); setSkidding(false);

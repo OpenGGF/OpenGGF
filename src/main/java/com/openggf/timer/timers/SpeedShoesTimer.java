@@ -143,7 +143,7 @@ public class SpeedShoesTimer extends AbstractTimer implements DisplayPhaseTimer 
         // Deactivate speed shoes on the sprite
         sprite.deactivateSpeedShoes();
 
-        // Slow down the music
+        // The host owns the music even when the character borrows another game’s moves.
         var audioManager = sprite.currentAudioManager();
         GameAudioProfile audioProfile = audioManager.getAudioProfile();
         if (audioProfile != null) {
@@ -153,8 +153,15 @@ public class SpeedShoesTimer extends AbstractTimer implements DisplayPhaseTimer 
                 // normalized normal-speed multiplier is one.
                 audioManager.setSpeedMultiplier(1);
             } else {
-                audioManager.playMusic(
-                        audioProfile.getSpeedShoesOffCommandId());
+                int command = audioProfile.getSpeedShoesOffCommandId();
+                if (command >= 0) {
+                    audioManager.playMusic(command);
+                } else {
+                    var host = sprite.currentGameModule();
+                    if (host != null && host.getLevelEventProvider() instanceof com.openggf.game.internal.PowerUpMusic music) {
+                        music.afterSpeedShoes(sprite);
+                    }
+                }
             }
         }
         return true;

@@ -103,6 +103,17 @@ public final class CdFmSoundAssets {
         return unsignedWordLE(INDEX + 2 * index(soundId));
     }
 
+    /** PlaySFX (Sound Drivers/FM/_Driver.asm:818-845) copies six bytes per track.
+     * The second byte selects the channel, zero for the rolling sound's FM1. */
+    boolean usesFirstFmChannel(int soundId) {
+        int header = sfxHeaderAddress(soundId);
+        int count = bank.unsignedByte(header + 3);
+        for (int i = 0; i < count; i++) {
+            if (bank.unsignedByte(header + 5 + 6 * i) == 0) return true;
+        }
+        return false;
+    }
+
     /** Exact79 declared priority bytes, FM/Data.asm:103-182; there are80 SFX pointers, not80 declarations. */
     public CdAssetBytes declaredPriorities() { return readZ80(PRIORITIES, PRIORITY_BYTES); }
 

@@ -40,6 +40,10 @@ under the matching area heading; see the
 - When the leader dies, Sonic and other partners who can't fly now slow down
   or land, and stand still on paused platforms and bridges. They leave rings
   and enemies alone until play resumes. Thanks to SYM for reporting this (#1976).
+- **Sonic CD** plays the level music again when the Speed Shoes wear off.
+  Thanks to SYM for reporting this!
+- **Sonic CD's rolling sound** stops when you stop rolling, even with moves
+  from another game. Thanks to SYM for reporting this!
 
 - In widescreen, Sonic CD monitors now show the right item at the edge of the
   screen instead of briefly showing a 1-up. Thanks to SYM for reporting this!
