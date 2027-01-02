@@ -71,6 +71,7 @@ import static com.openggf.platform.gl.GL.GL_VIEWPORT;
 import static com.openggf.platform.gl.GL.glBindTexture;
 import static com.openggf.platform.gl.GL.glBlendFunc;
 import static com.openggf.platform.gl.GL.glIsEnabled;
+import static com.openggf.platform.gl.GL.glScissor;
 import static com.openggf.platform.gl.GL.glDisable;
 import static com.openggf.platform.gl.GL.glEnable;
 import static com.openggf.platform.gl.GL.glGetIntegerv;
@@ -175,6 +176,8 @@ public final class LevelRenderer {
     private int pendingFboScreenW;
     private int pendingFboScreenH;
     private float pendingFboFgWorldOffsetX;
+    private int pendingFboSceneryWidth;
+    private int pendingFboFrontWidth;
     private float pendingFboFgWorldOffsetY;
     private Integer pendingFboAtlasId;
     private Integer pendingFboPaletteId;
@@ -528,6 +531,54 @@ public final class LevelRenderer {
     private final GLCommand reversedRearHighCommand = new GLCommand(GLCommand.CommandType.CUSTOM,
             (cx, cy, cw, ch) -> renderReversedRearHighTiles(false));
 
+    /** How much of the picture, from its left edge, lies before a level column. */
+    private int columnsBefore(int end) {
+        return (int) Math.clamp((long) end - presentationCameraXWithShake(), 0, lm.cachedScreenWidth);
+    }
+
+    /** Whether the picture being drawn already has the repeating floor. It can be a step late. */
+    boolean showsRunwayFloor() {
+        return lm.runway != null && lm.runway.onStrip()
+                && lm.runway.shown(currentScrollPresentation).roomEnd() != Integer.MAX_VALUE;
+    }
+
+    boolean drawsExchangedPlanes() { return currentAdvancedRenderFrameState.reversePlaneAssignment(); }
+
+    int shownRunwayTravel() {
+        return lm.runway == null ? 0 : lm.runway.shown(currentScrollPresentation).travel();
+    }
+
+    /** A hosted exit keeps the waves or lava the fought room had in view, and lays none over the strip. */
+    void drawInRoom(GraphicsManager graphics, Runnable draw) {
+        drawColumns(graphics, 0, roomColumns(), draw);
+    }
+
+    /** What lies behind the strip, when the fought room still shows another view. */
+    void drawPastRoom(GraphicsManager graphics, Runnable draw) {
+        drawColumns(graphics, roomColumns(), lm.cachedScreenWidth, draw);
+    }
+
+    private int roomColumns() {
+        return lm.runway == null ? lm.cachedScreenWidth
+                : columnsBefore(lm.runway.shown(currentScrollPresentation).roomEnd());
+    }
+
+    private void drawColumns(GraphicsManager graphics, int first, int end, Runnable draw) {
+        if (first >= end) return;
+        int screenWidth = lm.cachedScreenWidth;
+        boolean cut = first > 0 || end < screenWidth;
+        if (cut) graphics.registerCommand((x, y, width, height) -> {
+            int[] viewport = new int[4];
+            glGetIntegerv(GL_VIEWPORT, viewport);
+            int left = Math.ceilDiv(viewport[2] * first, screenWidth);
+            glScissor(viewport[0] + left, viewport[1],
+                    Math.ceilDiv(viewport[2] * end, screenWidth) - left, viewport[3]);
+            glEnable(GL_SCISSOR_TEST);
+        });
+        draw.run();
+        if (cut) graphics.registerCommand((x, y, width, height) -> glDisable(GL_SCISSOR_TEST));
+    }
+
     private void renderPriorityMask(TilePriorityFBO terrain) {
         TilePriorityFBO tileFbo = lm.graphicsManager.getTilePriorityFBO();
         TilemapGpuRenderer tilemapRenderer = lm.graphicsManager.getTilemapGpuRenderer();
@@ -551,14 +602,29 @@ public final class LevelRenderer {
             } else if (background != null && isBackgroundCompositeCurrent(tilemapRenderer)) {
                 // Reuse the completed rear compositor's exact window, scroll,
                 // priority and transparency, including reversed plane assignment.
-                // On a hosted strip the old arena is scenery. Its high-priority
-                // tiles (e.g. a recessed door) must not occlude the runner.
-                if (!lm.runway.onStrip() && !drawingLinkedStop()) BackgroundRendererInternalAccess.renderPriorityMask(background);
+                // A hosted strip's runner stays in front of them.
+                if (pendingFboSceneryWidth > 0 && !drawingLinkedStop()) {
+                    boolean cut = pendingFboSceneryWidth < pendingFboScreenW;
+                    if (cut) {
+                        glEnable(GL_SCISSOR_TEST);
+                        glScissor(0, 0, pendingFboSceneryWidth, pendingFboScreenH);
+                    }
+                    try {
+                        BackgroundRendererInternalAccess.renderPriorityMask(background);
+                    } finally {
+                        if (cut) glDisable(GL_SCISSOR_TEST);
+                    }
+                }
             } else if (currentAdvancedRenderFrameState.reversePlaneAssignment()) {
                 // Indexed/outline scene terrain bypasses the rear compositor.
                 renderReversedRearHighTiles(true);
             }
-            if (terrain == null && !pendingFboSuppressFrontScenery) {
+            if (terrain == null && !pendingFboSuppressFrontScenery && pendingFboFrontWidth > 0) {
+                boolean cut = pendingFboFrontWidth < pendingFboScreenW;
+                if (cut) {
+                    glEnable(GL_SCISSOR_TEST);
+                    glScissor(0, 0, pendingFboFrontWidth, pendingFboScreenH);
+                }
                 applyForegroundScrollFeatures(tilemapRenderer);
                 enableForegroundPerColumnVScroll(tilemapRenderer);
                 tilemapRenderer.render(
@@ -573,6 +639,7 @@ public final class LevelRenderer {
                         pendingFboAtlasId,
                         pendingFboPaletteId,
                         0, 1, pendingFgVerticalWrap, true, false, 0.0f);
+                if (cut) glDisable(GL_SCISSOR_TEST);
             }
             lm.graphicsManager.executeCapturedCommands(
                     () -> dispatchSpecialRenderEffects(SpecialRenderEffectStage.SPRITE_PRIORITY_MASK, pendingFrameCounter),
@@ -736,7 +803,7 @@ public final class LevelRenderer {
 
         private final FrameCommandPool pool;
         private final int[] viewport = new int[4];
-        private final int[] ints = new int[24];
+        private final int[] ints = new int[26];
         private final float[] floats = new float[18];
         private final boolean[] bools = new boolean[8];
         private final Object[] refs = new Object[9];
@@ -840,6 +907,8 @@ public final class LevelRenderer {
             ints[21] = r.pendingBgTilePassContentGeneration;
             ints[22] = r.pendingBgProjectionPeriod;
             ints[23] = r.pendingBgProjectionHeight;
+            ints[24] = r.pendingFboSceneryWidth;
+            ints[25] = r.pendingFboFrontWidth;
             floats[0] = r.pendingWaterlineScreenY;
             floats[1] = r.pendingFgWorldOffsetX_low;
             floats[2] = r.pendingFgWorldOffsetY_low;
@@ -938,6 +1007,8 @@ public final class LevelRenderer {
             r.pendingBgTilePassContentGeneration = ints[21];
             r.pendingBgProjectionPeriod = ints[22];
             r.pendingBgProjectionHeight = ints[23];
+            r.pendingFboSceneryWidth = ints[24];
+            r.pendingFboFrontWidth = ints[25];
             r.pendingWaterlineScreenY = floats[0];
             r.pendingFgWorldOffsetX_low = floats[1];
             r.pendingFgWorldOffsetY_low = floats[2];
@@ -1592,12 +1663,12 @@ public final class LevelRenderer {
                 lm.parallaxManager.getVScrollPerColumnBGForShader(), lm.parallaxManager.getBgPeriodWidth());
     }
 
-    private int presentationCameraX() {
+    int presentationCameraX() {
         return currentScrollPresentation == null ? lm.camera.getX()
                 : currentScrollPresentation.registers().cameraX();
     }
 
-    private int presentationCameraY() {
+    int presentationCameraY() {
         return currentScrollPresentation == null ? lm.camera.getY()
                 : currentScrollPresentation.registers().cameraY();
     }
@@ -2122,7 +2193,7 @@ public final class LevelRenderer {
         if (reversedSceneTerrain) {
             // In a reversed VDP assignment, the rear pass reads native foreground terrain.
             // Draw it directly so transparent terrain pixels do not acquire the BG backdrop fill.
-            lm.ensureForegroundTilemapData();
+            lm.ensureForegroundTilemapData(lm.runway.drawnStrip(currentScrollPresentation));
             enqueueForegroundTilemapPass(0, false);
             if (sceneScope != null) lm.graphicsManager.registerCommand(sceneScope.beginTerrainCommand());
             lm.graphicsManager.registerCommand(frameCommandPool.obtain(this, FrameCommand.Kind.REVERSED_REAR_ALL));
@@ -2142,8 +2213,18 @@ public final class LevelRenderer {
             int[] scroll = presentationHScroll();
             boolean perLine = currentAdvancedRenderFrameState.enableForegroundHeatHaze()
                     || currentAdvancedRenderFrameState.enablePerLineForegroundScroll();
-            int top = (int) foregroundOriginY();
-            var floor = lm.runway.retainGround(cameraX, top, perLine ? scroll : null);
+            // A reversed assignment draws the ground as its rear plane.
+            // An ordinary background can hold a wall in front of it.
+            boolean reversed = currentAdvancedRenderFrameState.reversePlaneAssignment();
+            int top = (int) (reversed ? backgroundVScroll(currentAdvancedRenderFrameState, presentationForegroundY())
+                    : foregroundOriginY());
+            LevelRunway.Deck deck = null;
+            var wall = lm.runway.backgroundOverGround();
+            if (wall != null) {
+                deck = new LevelRunway.Deck((short) -scroll[0],
+                        (int) backgroundVScroll(currentAdvancedRenderFrameState, presentationBackgroundY()), wall.columns());
+            }
+            var floor = lm.runway.retainGround(cameraX, top, perLine && !reversed ? scroll : null, deck);
             // Allocate the sky and capture the stock rows on the last
             // seeding draw. The next draw can then upload the actual bank
             // and runner without also creating both framebuffer targets.
@@ -2168,12 +2249,20 @@ public final class LevelRenderer {
         // retained scroll presentation: ROM DrawTilesAsYouMove writes Plane A
         // from the live CPU camera inside ScreenEvents.
         profiler.beginSection("render.fg");
-        lm.ensureForegroundTilemapData();
-        if (!replaceFrontScenery) enqueueForegroundTilemapPass(0);
-        if (currentAdvancedRenderFrameState.reversePlaneAssignment() && !reversedSceneTerrain) {
+        lm.ensureForegroundTilemapData(lm.runway.drawnStrip(currentScrollPresentation));
+        // A hosted strip is ordinary foreground. Its room keeps a reversed assignment until it has gone.
+        boolean reversed = currentAdvancedRenderFrameState.reversePlaneAssignment();
+        if (reversed) {
+            enqueueForegroundTilemapPass(0, false);
+            drawPastRoom(lm.graphicsManager, () -> lm.graphicsManager.registerCommand(
+                    frameCommandPool.obtain(this, FrameCommand.Kind.REVERSED_REAR_ALL)));
+        }
+        if (!replaceFrontScenery) drawFrontPlane(reversed, 0);
+        if (reversed && !reversedSceneTerrain) {
             // VDP order: B-low, A-low, B-high, A-high. The normal background
             // composite includes both priorities, so replay B-high above A-low.
-            lm.graphicsManager.registerCommand(frameCommandPool.obtain(this, FrameCommand.Kind.REVERSED_REAR_HIGH));
+            drawInRoom(lm.graphicsManager, () -> lm.graphicsManager.registerCommand(
+                    frameCommandPool.obtain(this, FrameCommand.Kind.REVERSED_REAR_HIGH)));
         }
 
         // Generate collision debug overlay commands (independent of GPU/CPU path)
@@ -2229,7 +2318,7 @@ public final class LevelRenderer {
         // CNZ slot overlay and other AFTER_FOREGROUND effects.
 
         // Draw Foreground (Layer 0) high-priority pass to screen
-        if (!replaceFrontScenery) enqueueForegroundTilemapPass(1);
+        if (!replaceFrontScenery) drawFrontPlane(reversed, 1);
         if (sceneScope != null && !currentAdvancedRenderFrameState.reversePlaneAssignment())
             lm.graphicsManager.registerCommand(sceneScope.endTerrainCommand());
     }
@@ -2725,7 +2814,8 @@ public final class LevelRenderer {
                 }
                 if (objectPass != null) {
                     SpritePresentation.layer(graphicsManager, SpritePresentation.Layer.OBJECT);
-                    objectPass.draw(bucket, attractedRings == null ? java.util.List.of() : attractedRings.slottedAttracted(bucket));
+                    objectPass.draw(bucket, lm.runway.withRemnants(bucket, satAccess,
+                            attractedRings == null ? java.util.List.of() : attractedRings.slottedAttracted(bucket)));
                 }
                 if (placedRings == null || placedRings == PlacedRings.OBJECT_SLOTS_WITH_LAYOUT_MARGINS) {
                     drawStageRingsForBucket(ringManager, graphicsManager, bucket, placedRings != null);
@@ -2936,6 +3026,11 @@ public final class LevelRenderer {
                 priorityPass, pendingFgVerticalWrap, mask, !mask && pendingFgUseUnderwater_low, waterline);
     }
 
+    private void drawFrontPlane(boolean reversed, int priorityPass) {
+        if (reversed) drawInRoom(lm.graphicsManager, () -> enqueueForegroundTilemapPass(priorityPass));
+        else enqueueForegroundTilemapPass(priorityPass);
+    }
+
     private void enqueueForegroundTilemapPass(int priorityPass) { enqueueForegroundTilemapPass(priorityPass, true); }
 
     private void enqueueForegroundTilemapPass(int priorityPass, boolean draw) {
@@ -3045,6 +3140,9 @@ public final class LevelRenderer {
         pendingFboScreenW = screenW;
         pendingFboScreenH = screenH;
         pendingFboFgWorldOffsetX = fgWorldOffsetX;
+        pendingFboSceneryWidth = lm.runway == null ? screenW
+                : columnsBefore(lm.runway.shown(currentScrollPresentation).sceneryEnd());
+        pendingFboFrontWidth = currentAdvancedRenderFrameState.reversePlaneAssignment() ? roomColumns() : screenW;
         pendingFboFgWorldOffsetY = fgWorldOffsetY;
         pendingFboAtlasId = atlasId;
         pendingFboPaletteId = paletteId;

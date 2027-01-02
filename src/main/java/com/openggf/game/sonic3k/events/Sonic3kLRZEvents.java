@@ -705,7 +705,7 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         if (renderer == null) {
             return;
         }
-        renderer.advanceWindow(lrz, camera().getX());
+        renderer.advanceWindow(lrz, camera().getX() - com.openggf.level.LevelFrameRuntimeAccess.runwayRoomShift(levelManager()));
     }
 
     private LrzRockSpriteRenderer rockSpriteRenderer() {

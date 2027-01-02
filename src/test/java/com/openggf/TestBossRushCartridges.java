@@ -197,6 +197,86 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         approach("SYZ");
     }
 
+    /** Eggman's machine, its pillars and the wall behind them leave by scrolling, never in view. */
+    @Test
+    void finalZoneStaysInThePictureUntilTheRunnerLeavesItBehind() throws Exception {
+        screenWidth = 400;
+        try (var context = PresentationOffscreenTestContext.openConfigured(screenWidth, HEIGHT,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            try {
+                boot(true, List.of("s1"));
+                open(new BossRushTestDriver("FZ", "GHZ").withPitStops("OFF"));
+                approach("FZ");
+                resolve("FZ");
+                input.handleKeyEvent(right, GLFW_PRESS);
+                advanceUntil(driver::startsRunway, 900, "Final Zone escape");
+                var level = GameServices.level();
+                var camera = GameServices.camera();
+                drawGameplay();
+                var before = drawGameplay();
+                int left = camera.getX();
+                tick();
+                double kept = sharedPicture(before, drawGameplay(), camera.getX() - left);
+                assertTrue(kept > 0.8, "the room must not change when the floor starts to repeat: " + kept);
+                assertTrue(level.getObjectManager().getActiveObjects().stream()
+                        .noneMatch(AbstractBossInstance.class::isInstance), "what is left is only a picture");
+
+                var registry = SessionManager.getCurrentGameplayMode().getRewindRegistry();
+                var inRoom = registry.capture();
+                for (int i = 0; i < 20; i++) tick();
+                var first = drawGameplay();
+                registry.restore(inRoom);
+                for (int i = 0; i < 20; i++) tick();
+                assertEquals(1, sharedPicture(first, drawGameplay(), 0), "the room comes back with a rewind");
+
+                advanceUntil(() -> com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(level), 200,
+                        "nothing of the room is kept once it has scrolled away");
+                assertFalse(player().getDead());
+            } finally {
+                close();
+                GraphicsManager.getInstance().cleanup();
+            }
+        }
+    }
+
+    /** Two rings stand on the Wing Fortress deck when its exit starts to repeat. */
+    @Test
+    void ringsLeftInTheRoomCannotBeCollected() throws Exception {
+        boot(false, List.of("s2"));
+        open(new BossRushTestDriver("WFZ", "EHZ").withPitStops("OFF"));
+        approach("WFZ");
+        resolve("WFZ");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(driver::startsRunway, 900, "Wing Fortress escape");
+        tick();
+        var level = GameServices.level();
+        var rings = level.getRingManager();
+        var ring = rings.getActiveSpawns().stream()
+                .filter(r -> !rings.isCollected(r) && Math.abs(r.y() - player().getCentreY()) < 8).findFirst().orElseThrow();
+        int held = player().getRingCount();
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        player().setXSpeed((short) 0);
+        player().setGSpeed((short) 0);
+        com.openggf.sprites.NativePositionOps.writeXPosPreserveSubpixel(player(), ring.x());
+        tick();
+        assertTrue(Math.abs(player().getCentreX() - ring.x()) < 8, "the runner must touch the ring");
+        assertTrue(com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level));
+        assertFalse(rings.isCollected(ring), "a ring in the kept room is only scenery");
+        assertEquals(held, player().getRingCount());
+    }
+
+    /** How much of the picture clear of the HUD is the same once the camera's step is taken out. */
+    private static double sharedPicture(com.openggf.graphics.RgbaImage before, com.openggf.graphics.RgbaImage after,
+            int scroll) {
+        int same = 0, all = 0;
+        for (int y = 60; y < 200; y++) {
+            for (int x = 110; x < before.width() - 30; x++, all++) {
+                if (before.argb(x + scroll, y) == after.argb(x, y)) same++;
+            }
+        }
+        return same / (double) all;
+    }
+
     @ParameterizedTest
     @ValueSource(ints = {320, 400, 800})
     void scrapBrainReachesTheFinalZoneThroughTheSupplyStop(int width) throws Exception {

@@ -178,10 +178,13 @@ public final class LrzRockSpriteRenderer {
      * a viewport larger than the 320x224 it was written for; at 320x224 this is the ROM's exact set.
      */
     public void draw(GraphicsManager graphics, LrzZoneRuntimeState state,
-                     int cameraX, int cameraY, int viewportWidth, int viewportHeight) {
-        forEachVisibleRock(state, cameraX, cameraY, viewportWidth, viewportHeight,
-                record -> drawRock(graphics, placementSpriteIndex[record],
-                        placementX[record], placementY[record]));
+                     int cameraX, int cameraY, int roomShift, int viewportWidth, int viewportHeight) {
+        var level = com.openggf.game.GameServices.levelOrNull();
+        forEachVisibleRock(state, cameraX - roomShift, cameraY, viewportWidth, viewportHeight, record -> {
+            if (com.openggf.level.LevelFrameRuntimeAccess.showsLevelArt(level, placementX[record])) {
+                drawRock(graphics, placementSpriteIndex[record], placementX[record] + roomShift, placementY[record]);
+            }
+        });
     }
 
     /** One placement record the ROM would emit this frame, in sprite-table order. */

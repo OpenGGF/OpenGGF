@@ -541,7 +541,7 @@ public final class HostedGameHandoff {
         }
         if (!advancing || player.getGSpeed() < player.getMax() || shield == 0
                 || undulating && !track.bank.canDepart(
-                        player.getCentreX() - track.foregroundStrip().recipe().left(), player)) return false;
+                        player.getCentreX() - track.ground().recipe().left(), player)) return false;
         var pose = new Stride(player.getMappingFrame(), player.getAnimationFrameIndex(),
                 player.getAnimationTick(), shield, cursor);
         if (departure != null && !departure.equals(pose)) return false;

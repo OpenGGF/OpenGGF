@@ -357,6 +357,51 @@ public final class ObjectDrawInternalAccess {
             }
         }
 
+        /** Draws each chosen object once into a table nobody replays, and keeps the pieces the picture shows. */
+        List<RunwayRemnant> captureRemnants(java.util.function.Predicate<ObjectInstance> chosen,
+                com.openggf.level.scroll.ScrollView picture) {
+            ensureBuckets.run();
+            var gfx = graphicsManager;
+            if (gfx == null) return List.of();
+            var remnants = new java.util.ArrayList<RunwayRemnant>();
+            var masks = new java.util.ArrayList<com.openggf.graphics.SpriteSatEntry>();
+            var table = satAccess(gfx);
+            var outer = priorityGraphics;
+            priorityGraphics = gfx;
+            try {
+                com.openggf.level.render.SpritePresentationRenderer.prepare(gfx, picture.cameraX(), picture.cameraY(), () -> {
+                    gfx.setUseSpritePriorityShader(true);
+                    gfx.setCurrentSpriteHighPriority(false);
+                    table.beginLogicalCollection(com.openggf.graphics.SpriteSatMaskPostProcessor.LogicalViewport.h40(
+                            picture.cameraX(), picture.cameraY(), picture.width(), picture.height()));
+                    enableVerticalWrapIfNeeded();
+                    for (int bucket = RenderPriority.MIN; bucket <= RenderPriority.MAX; bucket++) {
+                        gfx.setCurrentSpriteSatBucket(bucket);
+                        for (var entry : unifiedBuckets[bucket - RenderPriority.MIN].reversed()) {
+                            if (!chosen.test(entry.instance())) continue;
+                            int target = bucket;
+                            var pieces = table.withhold(masks, () ->
+                                    objectCallbacks.run(entry.instance(), this, entry, target, DRAW_PRIORITY_ENTRY));
+                            if (pieces.stream().noneMatch(piece -> shows(picture, piece.piece()))) continue;
+                            remnants.add(new RunwayRemnant(entry.slot() & 0x3FFF, bucket,
+                                    ObjectRenderParts.tileOcclusionPaletteMask(entry), pieces));
+                        }
+                    }
+                });
+            } finally {
+                renderCommands.clear();
+                gfx.disableVerticalWrapAdjust();
+                priorityGraphics = outer;
+            }
+            return List.copyOf(remnants);
+        }
+
+        private static boolean shows(com.openggf.level.scroll.ScrollView picture,
+                com.openggf.graphics.SpritePiece piece) {
+            return piece.endXExclusive() > picture.cameraX() && piece.x() < picture.cameraX() + picture.width()
+                    && piece.endYExclusive() > picture.cameraY() && piece.y() < picture.cameraY() + picture.height();
+        }
+
         /** Graphics of the innermost priority pass; read by {@link #DRAW_PRIORITY_ENTRY}. */
         private GraphicsManager priorityGraphics;
         /** Idle native-slot set, reused by the next priority pass. */

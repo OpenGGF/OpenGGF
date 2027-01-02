@@ -11,8 +11,10 @@ import com.openggf.game.sonic3k.objects.FlickyAttackTarget;
 import com.openggf.game.sonic3k.objects.LrzPostDefeatCameraReleaseInstance;
 import com.openggf.game.sonic3k.objects.S3kBossDefeatSignpostFlow;
 import com.openggf.game.sonic3k.objects.LrzEndBossExplosion;
+import com.openggf.game.sonic3k.objects.LrzEndBossPaletteRestore;
 import com.openggf.game.sonic3k.objects.SongFadeTransitionInstance;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
+import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectPlayerParticipationPolicy;
 import com.openggf.level.objects.ObjectPlayerQuery;
@@ -922,6 +924,12 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         // (sonic3k.asm:180905-180915). The calling routine's Obj_Wait tail then spends one
         // entry on this dispatch, before Wait_FadeToLevelMusic takes over.
         waitTimer = BOSS_DEFEATED_WAIT;
+        if (LrzEndBossPaletteRestore.coolsWithTheWin(services())) {
+            // loc_78AA8 runs the same script, but only after results this fight never shows.
+            S3kRuntimeStates.currentLrz(services().zoneRuntimeRegistry()).orElseThrow()
+                    .bossAct().setCapsuleOpened(true);
+            spawnFreeChild(LrzEndBossPaletteRestore::new);
+        }
         beginDefeat();
     }
 

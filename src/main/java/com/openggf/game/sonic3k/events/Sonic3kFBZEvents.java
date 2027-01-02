@@ -486,6 +486,11 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
         requireAct2("background event");
         Objects.requireNonNull(effects, "effects");
         if (bossBackgroundStage == 16) {
+            // A hosted exit leads back inside the ship, which has the ordinary planes. The
+            // cloud room keeps the exchanged pair until it has left the picture.
+            if (ownsActiveRuntime() && LevelFrameRuntimeAccess.runwayOwnsPicture(levelManager())) {
+                planeAssignmentMode = PlaneAssignmentMode.NORMAL;
+            }
             if (ownsActiveRuntime()) publishDeformation(levelManager().getFrameCounter(), camera().getXCopy(), camera().getYCopy());
             applyPendingBossLoadNormalization();
             return;
@@ -1464,7 +1469,9 @@ public final class Sonic3kFBZEvents extends Sonic3kZoneEvents {
      * and before FBZ2BGE_BossEvent's load-position normalization.
      */
     public void publishDeformation(int levelFrameCounter, int cameraX, int shakenCameraY) {
-        int mode = act == 1 && bossBackgroundStage == 16 ? 2 : backgroundOutdoor ? 1 : 0;
+        boolean cloudRoom = act == 1 && bossBackgroundStage == 16
+                && planeAssignmentMode == PlaneAssignmentMode.REVERSED;
+        int mode = cloudRoom ? 2 : backgroundOutdoor ? 1 : 0;
         if (mode == 2) {
             int drift = sampleBossHScrollAccumulator(levelFrameCounter);
             int fixed = ((short) (cameraX - 0x2600 - bossBackgroundOffsetX) << 16) >> 4;

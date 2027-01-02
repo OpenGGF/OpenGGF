@@ -50,6 +50,16 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
         vscrollFactorBG = (short) ((short) cameraY >> (desert ? 4 : 1));
     }
 
+    /** Let the door behind the Golem scroll away with the room, across the widest picture. The
+     * wall past it repeats with each wrap of the strip, so it can hold there until the next act. */
+    private static final int PYRAMID_WALL_TRAVEL = 0x680;
+
+    /** What the strip has carried the foreground beyond that wall. */
+    private static int pastWall(int act) {
+        return act != 0 ? 0 : Math.max(0, com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(
+                com.openggf.game.GameServices.levelOrNull()) - PYRAMID_WALL_TRAVEL);
+    }
+
     @Override public void update(int[] buffer, int cameraX, int cameraY,
                                  int levelFrameCounter, int actId) {
         desert = actId == 0;
@@ -58,8 +68,10 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
         var runtime = com.openggf.game.GameServices.hasRuntime()
                 ? com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(
                         com.openggf.game.GameServices.zoneRuntimeRegistry()).orElse(null) : null;
-        if (runtime != null && runtime.actIndex() == actId && !runtime.departingDesert()) {
-            cameraX = com.openggf.game.GameServices.camera().getXCopy();
+        if (runtime != null && runtime.actIndex() == actId) {
+            cameraX = com.openggf.game.GameServices.camera().getXCopy()
+                    + com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(
+                            com.openggf.game.GameServices.levelOrNull());
             cameraY = com.openggf.game.GameServices.camera().getYCopy();
         }
         foregroundY = (short) cameraY;
@@ -108,7 +120,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
                 ?com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentSoz(com.openggf.game.GameServices.zoneRuntimeRegistry()).orElse(null):null;
         if(arenaState!=null && arenaState.actIndex()==0 && arenaState.backgroundPlaneWindowActive()){
             // sub_55DB6 + sub_55E4C: equal foreground/background shimmer phase.
-            bgX=(short)(cameraX-0x3CD0);
+            bgX=(short)(cameraX-pastWall(actId)-0x3CD0);
             vscrollFactorBG=(short)(cameraY-0x900+arenaState.events().sandHeight());
             int phase=(((short)levelFrameCounter>>1)+2*(short)cameraY)&0x3E;
             for(int line=0;line<224;line++){
@@ -147,7 +159,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
                                         com.openggf.game.GameServices.zoneRuntimeRegistry())
                                 .orElse(null)
                         : null;
-        boolean matching = state != null && state.actIndex() == context.act() && !state.departingDesert();
+        boolean matching = state != null && state.actIndex() == context.act();
         int stage = matching ? state.events().backgroundRoutine() : 0;
         int bossX = matching ? state.events().bossX() : 0;
         int bossY = matching ? state.events().bossY() : 0;
@@ -161,9 +173,13 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
         int[] bands = bandHeights.clone();
         int copyX =
                 matching
-                        ? com.openggf.game.GameServices.camera().getXCopy() - context.cameraX()
+                        ? com.openggf.game.GameServices.camera().getXCopy()
+                                + com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(
+                                        com.openggf.game.GameServices.levelOrNull())
+                                - context.cameraX()
                         : 0;
         int copyY = foregroundY - (short) context.cameraY();
+        int pastWall = pastWall(context.act());
         return view -> {
             int x = view.cameraX() + copyX;
             int y = (short) (view.cameraY() + copyY);
@@ -191,7 +207,7 @@ public final class SwScrlSoz extends SwScrlS3kDefault {
                 }
             } else {
                 if (pyramid) {
-                    bx = (short) (x - 0x3CD0);
+                    bx = (short) (x - pastWall - 0x3CD0);
                     by = (short) (y - 0x900 + sand);
                 }
                 int base = (((short) x) << 16) >> 4;

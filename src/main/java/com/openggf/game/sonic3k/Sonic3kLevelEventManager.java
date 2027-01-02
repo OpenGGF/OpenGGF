@@ -331,6 +331,20 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     }
 
     @Override
+    public Wall backgroundOverRunway() {
+        return GameServices.zoneRuntimeState() instanceof
+                com.openggf.game.sonic3k.runtime.SozZoneRuntimeState state
+                && state.actIndex() == 0 && state.backgroundPlaneWindowActive()
+                ? new Wall(Sonic3kZoneFeatureProvider::sozPyramidColumn, Sonic3kZoneFeatureProvider.SOZ_PYRAMID_END) : null;
+    }
+
+    @Override
+    public int fallenPlatformRight() {
+        return com.openggf.game.GameServices.zoneRuntimeState() instanceof
+                com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState state ? state.breakFrontier() : 0;
+    }
+
+    @Override
     public java.util.OptionalInt scriptedApproachFloor() {
         if (currentZone == Sonic3kZoneIds.ZONE_DEZ_BOSS_SS_ARENA && currentAct == 0) {
             return java.util.OptionalInt.of(com.openggf.game.sonic3k.objects.DezFinalArenaFloor.SURFACE_Y);

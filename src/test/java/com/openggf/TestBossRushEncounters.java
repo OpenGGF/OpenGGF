@@ -819,6 +819,10 @@ class TestBossRushEncounters extends BossRushSceneFixture {
         defeat(elapsed);
         advanceUntil(() -> !driver.handle.bossDefeatPlaying(), 900, "the escape ends");
         input.handleKeyEvent(right, GLFW_PRESS);
+        // As above: wait for the build itself, not for however many unpaced steps it takes.
+        advanceUntil(() -> LevelFrameRuntimeAccess.onRunwayStrip(GameServices.level()), 850, "the second runway starts");
+        for (int i = 0; i < 5; i++) tick();
+        PreparedLevelWorkerTestSync.awaitSubmittedWork();
         advanceUntil(() -> GameServices.level().getCurrentZone() == 4 || driver.step.playerDead(), 2_000,
                 "the runway hands over to Hill Top");
         assertFalse(driver.step.playerDead(), "the runner survives the hand-over");

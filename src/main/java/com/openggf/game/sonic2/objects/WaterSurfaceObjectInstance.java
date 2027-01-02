@@ -9,7 +9,8 @@ import com.openggf.level.objects.SpawnRewindRecreatable;
 import java.util.List;
 
 /** One of Level_ChkWater's two permanent Obj04 slots. Both share the staged surface renderer. */
-public final class WaterSurfaceObjectInstance extends AbstractObjectInstance implements SpawnRewindRecreatable {
+public final class WaterSurfaceObjectInstance extends AbstractObjectInstance implements SpawnRewindRecreatable,
+        com.openggf.game.internal.HostedEncounterEntry.CarriedEffect {
     // Anim_obj04 (s2.asm:46356-46361): every 16-pass section alternates two frames.
     private static final int[] CHEMICAL_FRAMES = {0, 1, 1, 2, 2, 1, 1, 0};
 
@@ -47,6 +48,11 @@ public final class WaterSurfaceObjectInstance extends AbstractObjectInstance imp
     public void positionForNextFrame(int cameraX, int levelFrame) {
         // With the shipped fixBugs=0 path the odd-frame shift is unconditional.
         x = (short) (cameraX + getSpawn().x() + ((levelFrame & 1) << 5));
+    }
+
+    /** Both halves follow the camera, and the runway keeps the level's water. */
+    @Override public void rebaseWorldX(int delta) {
+        x = (short) (x + delta);
     }
 
     public int mappingFrame() {

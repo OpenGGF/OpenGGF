@@ -18,7 +18,8 @@ import java.util.List;
  * Uses ArtNem_FieryExplosion with mappings from Obj58_MapUnc_2D50A.
  */
 public class BossExplosionObjectInstance extends AbstractObjectInstance
-        implements SpawnTrailingZeroIntsRewindRecreatable, ObjectVisualFacing.NonDirectional {
+        implements SpawnTrailingZeroIntsRewindRecreatable, ObjectVisualFacing.NonDirectional,
+        com.openggf.game.internal.HostedEncounterEntry.Burst {
     private static final int FRAME_DELAY = 7;
     private static final int LAST_FRAME = 6;
 
@@ -75,6 +76,9 @@ public class BossExplosionObjectInstance extends AbstractObjectInstance
         }
     }
 
+    @Override public boolean burning() { return initialized; }
+    @Override public void rebaseWorldX(int delta) { updateDynamicSpawn(getX() + delta, getY()); }
+
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
         if (isDestroyed()) {
@@ -94,7 +98,7 @@ public class BossExplosionObjectInstance extends AbstractObjectInstance
         if (renderer == null || !renderer.isReady()) {
             return;
         }
-        renderer.drawFrameIndex(mappingFrame, spawn.x(), spawn.y(), false, false);
+        renderer.drawFrameIndex(mappingFrame, getX(), getY(), false, false);
     }
 
     @Override
