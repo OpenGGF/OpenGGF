@@ -2,6 +2,7 @@ package com.openggf.game.sonic3k.objects;
 
 import com.openggf.level.objects.ObjectVisualFacing;
 
+import com.openggf.camera.Camera;
 import com.openggf.debug.DebugRenderContext;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.solid.PlayerSolidContactResult;
@@ -12,6 +13,7 @@ import com.openggf.game.sonic3k.constants.Sonic3kAnimationIds;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.graphics.GLCommand;
 import com.openggf.graphics.RenderPriority;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectDrawInternalAccess;
 import com.openggf.level.objects.ObjectInstance;
@@ -384,14 +386,22 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
         return null;
     }
 
+    /**
+     * Delete_Sprite_If_Not_In_Range and Sprite_OnScreen_Test share this window: the
+     * object's X with the low 7 bits cleared, minus Camera_X_pos_coarse_back, compared
+     * unsigned against $280 (sonic3k.asm:37342-37348). A wide picture places the bridge
+     * further ahead, so keep it in the window that loaded it.
+     */
+    private static boolean outsideCoarseWindow(Camera camera, int objectX, int wideRange) {
+        int range = LevelFrameRuntimeAccess.usesWideEventWindow(camera) ? wideRange : 0x280;
+        return isCoarseXOutOfRange(objectX, camera.getX(), range);
+    }
+
     private void deleteSpriteIfNotInRange(PlayableEntity updatePlayer) {
         if (isDestroyed()) {
             return;
         }
-        // AIZCollapsingLogBridge_FireSolid (sonic3k.asm:59386-59394) and the
-        // display child share the coarse window. Keep the native $280 at 320
-        // and match wider placement, so an on-screen bridge survives its first pass.
-        if (!isInRangeAt(x)) {
+        if (outsideCoarseWindow(services().camera(), x, coarseXCullRange())) {
             // loc_2AE98/loc_2AF06/loc_2AF70 all tail-call
             // Delete_Sprite_If_Not_In_Range, which clears the respawn bit
             // before deleting so the layout entry can reload on camera return.
@@ -631,7 +641,7 @@ public class AizCollapsingLogBridgeObjectInstance extends AbstractObjectInstance
             if (isDestroyed()) {
                 return;
             }
-            if (!isInRangeAt(spawn.x())) {
+            if (outsideCoarseWindow(services().camera(), spawn.x(), coarseXCullRange())) {
                 setDestroyed(true);
             }
         }

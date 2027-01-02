@@ -1,6 +1,7 @@
 package com.openggf;
 
 import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
@@ -98,6 +99,14 @@ final class HostedRunController {
     private boolean retryRequested;
     private RunEndReason leaveReason;
     private boolean actCompleteSeen;
+    private static final int NATIVE_SCREEN = 320;
+    private static final int NATIVE_SCREEN_HEIGHT = 224;
+    /** The launching scene asked for every entrance of this run to be closed behind the player. */
+    private boolean closesEntrances;
+    /** The entrance stays shut behind the player until this arrival's arena takes over. */
+    private boolean entranceShut;
+    /** The picture has started at the entrance, so a later write only moves the limit. */
+    private boolean entranceFramed;
     private boolean spectating;
     private boolean spectateActive;
     private int spectateDx;
@@ -156,7 +165,18 @@ final class HostedRunController {
         hudLives = -1;
         hudTimeFrames = -1;
         hudTimeHundredths = false;
+        closesEntrances = false;
+        entranceShut = false;
         return handle;
+    }
+
+    /**
+     * Shuts the act behind each entrance of this run until its first arena starts. An engine-side
+     * choice for one bundled mode: {@link com.openggf.mods.run.RunArea} promises every other host
+     * that an unfenced area leaves the level its own bounds.
+     */
+    void closeEntrances() {
+        closesEntrances = true;
     }
 
     /** The run plays behind {@code overlay}, which then owns Start and the pause key. */
@@ -202,10 +222,64 @@ final class HostedRunController {
         }
     }
 
+    /**
+     * Keeps the act behind an entrance shut until the first arena takes over. The level's
+     * own left limit does the stopping. Some acts write a lower one on every frame (loc_5770C,
+     * sonic3k.asm:116339-116388) or open their bounds after the load, so a single write is not enough.
+     * A runner who drops somewhere that only leads back from outside the entrance starts the
+     * approach again, at no cost: the fight and its clock have not begun.
+     */
+    private void holdEntrance(LevelManager level) {
+        var area = spec.area();
+        var camera = GameServices.cameraOrNull();
+        if (!entranceShut || area.cameraFenced() || level == null || camera == null
+                || LevelFrameRuntimeAccess.onRunwayStrip(level)) {
+            return;
+        }
+        var runner = camera.getFocusedSprite();
+        if (runner != null && !runner.getDead()
+                && LevelFrameRuntimeAccess.belowEntrance(level, runner.getCentreX(), runner.getCentreY())) {
+            retryRequested = true;
+            if (runner.getCentreY() > camera.getMaxY() + NATIVE_SCREEN_HEIGHT - 32) {
+                // The act plays on while it fades. Let the runner leave the picture without dying.
+                camera.setFrozen(true);
+                camera.setMaxY(runner.getCentreY());
+            }
+            return;
+        }
+        // The ground before the bar belongs to the arrival until it has scrolled away.
+        // Every other entrance starts with the runner mid-screen in the native picture.
+        var approach = LevelFrameRuntimeAccess.approachLeft(level);
+        int edge = approach.orElse(Math.max(0, area.spawnX() - NATIVE_SCREEN / 2));
+        int limit = Math.min(edge, camera.getMaxX());
+        int left = camera.getMinX();
+        if (left < limit && approach.isEmpty() && area.spawnX() - left <= NATIVE_SCREEN) {
+            // This limit belongs to the room: a scripted entrance, or an arena lock before the boss.
+            NativeViewportFraming.openEntrance(camera);
+            return;
+        }
+        // A wide picture may still scroll back until the act's right edge leaves it.
+        int pictureLeft = approach.isPresent() ? limit
+                : Math.max(0, Math.min(NativeViewportFraming.visibleLeft(limit, camera.getWidth()),
+                        camera.getMaxX() + NATIVE_SCREEN - camera.getWidth()));
+        // The act can open its right edge while the runner is still here (loc_5777E, sonic3k.asm:116388-116390).
+        // Let the picture follow the runner to the new limit. Moving it there at once is a visible jump.
+        if (entranceFramed && approach.isEmpty()) pictureLeft = Math.min(pictureLeft, Math.max(0, camera.getX()));
+        if (!NativeViewportFraming.shutEntrance(camera, limit, pictureLeft)) return;
+        if (!entranceFramed && camera.getX() < pictureLeft && runner != null) {
+            // The load placed the camera under the act's opening bounds, which can end far behind the spawn.
+            camera.updatePosition(true);
+            camera.setXCopy(camera.getX());
+            camera.setYCopy(camera.getY());
+        }
+        entranceFramed |= limit == edge;
+    }
+
     /** Holds the camera inside the run area after anything (level events) rewrote its bounds. */
     private void holdArea() {
         com.openggf.mods.run.RunArea area = spec == null ? null : spec.area();
         var level = GameServices.levelOrNull();
+        if (area != null) holdEntrance(level);
         if (area == null || LevelFrameRuntimeAccess.releasesLaunchArea(level)) {
             return;
         }
@@ -257,6 +331,11 @@ final class HostedRunController {
         return hudTimeFrames;
     }
 
+    /** The lives the run shows in the HUD, or -1 for the act's own (tests). */
+    int hudLives() {
+        return hudLives;
+    }
+
     /** True while the run asks for hundredths in the HUD's TIME (tests). */
     boolean hudTimeHundredths() {
         return hudTimeHundredths;
@@ -288,6 +367,8 @@ final class HostedRunController {
         spec = new RunSpec(GameServices.module().getGameCode(), level.getCurrentZone(), level.getCurrentAct(),
                 spec.character(), spec.policy(), com.openggf.mods.run.RunArea.entryAt(change.entranceX(), change.entranceY(),
                         level.getApparentAct()));
+        entranceShut = closesEntrances;
+        entranceFramed = true;
         var mode = com.openggf.game.session.SessionManager.getCurrentGameplayMode();
         raceSwaps = com.openggf.game.arena.RaceSwapRuntime.applier(mode.getWorldSession().getGameModule());
         if (raceSwaps != null) raceSwaps.reset();
@@ -377,10 +458,13 @@ final class HostedRunController {
         attachRenderer(GameServices.ghostRenderRegistryOrNull());
         stopSpectating();
         actCompleteSeen = false;
-        if (spec.area() != null && !LevelFrameRuntimeAccess.releasesLaunchArea(GameServices.levelOrNull())) {
+        entranceShut = closesEntrances;
+        entranceFramed = false;
+        if (spec.area() != null) {
             holdArea();
             var camera = GameServices.cameraOrNull();
-            if (spec.area().cameraFenced() && camera != null && camera.getFocusedSprite() != null) {
+            if (spec.area().cameraFenced() && !LevelFrameRuntimeAccess.releasesLaunchArea(GameServices.levelOrNull())
+                    && camera != null && camera.getFocusedSprite() != null) {
                 camera.updatePosition(true);
             }
         }
@@ -648,10 +732,18 @@ final class HostedRunController {
         if (host == null) {
             return;
         }
-        holdArea();
         var sprites = GameServices.spritesOrNull();
         var level = GameServices.levelOrNull();
         var gameState = GameServices.gameStateOrNull();
+        boolean arenaActive = gameState != null && gameState.hostedBossArenaActive()
+                && !LevelFrameRuntimeAccess.onRunwayStrip(level);
+        if (arenaActive && entranceShut) {
+            // The step that starts the fight can also write its walls. Labyrinth and Sandopolis 2
+            // write none, so they need the act's own limit back.
+            entranceShut = false;
+            NativeViewportFraming.openEntrance(GameServices.camera());
+        }
+        holdArea();
         if (sprites == null || level == null || gameState == null) {
             return;
         }
@@ -674,7 +766,7 @@ final class HostedRunController {
                 raceSwaps==null ? com.openggf.game.arena.RaceEventResult.NONE : raceSwaps.consumeApplied(),
                 checkpointState == null ? 0 : checkpointState.getSavedX(),
                 checkpointState == null ? 0 : checkpointState.getSavedY(),
-                gameState.hostedBossArenaActive() && !LevelFrameRuntimeAccess.onRunwayStrip(level),
+                arenaActive,
                 gameState.isBossDefeatConfirmedThisStep(), player.getDead());
         // The same trigger sample opens the next split in the host. The
         // first chargeable gameplay frame follows it, even after a retry.
