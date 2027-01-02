@@ -19,6 +19,9 @@ under the matching area heading; see the
   level when it prepares objects at the sides of the screen. Thanks to Ralsei
   peluche for testing on the Galaxy Tab A7 Lite!
 
+- In widescreen, Sonic CD monitors now show the right item at the edge of the
+  screen instead of briefly showing a 1-up. Thanks to SYM for reporting this!
+
 ## Mods
 
 ## Setup
