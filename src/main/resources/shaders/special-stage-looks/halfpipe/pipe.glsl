@@ -3,8 +3,8 @@
 out vec2 vPlace;       // s, degrees around the pipe
 out vec3 vAt;          // from the eye
 out vec3 vView;        // the same, in the pipe's own right, up and forward
-out vec4 vGlass;       // the glass here, and in alpha the lamplight
-out vec4 vEnamel;      // the enamel here, and in alpha how much the glass hides
+out mediump vec4 vGlass;       // the glass here, and in alpha the lamplight
+out mediump vec4 vEnamel;      // the enamel here, and in alpha how much the glass hides
 out float vRoll;       // how far round the rolled lip, in radians
 flat out float vLip;   // 1 for a triangle of the lip; its last corner decides, the one further right
 

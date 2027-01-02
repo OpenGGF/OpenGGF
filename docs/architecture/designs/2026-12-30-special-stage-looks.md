@@ -237,6 +237,14 @@ and Modern look after themselves in all three games. `LookPace` decides and `Loo
   worth it even on a phone that is quick enough for more. At full size a Galaxy S21 Ultra
   got warm after seven minutes, cut its chip to less than half its speed, and fell to 30
   pictures a second.
+- **Colours and light are worked out in half precision, places in full.** A phone's chip
+  does two of the smaller sums at once, and no one can see what they round off. An edge in
+  half precision would jitter. `modern/light.glsl` says how to write it, for some drivers
+  take a precision statement inside a function for all the rest of the shader too. A
+  computer takes no notice of any of this.
+- **What nobody would see isn't worked out.** Engravings finer than two pixels, lamps too
+  far off to light a place, and everything beside the outline of a star or a stone are
+  left out before their sums begin. The sky's colours lie ready in a table.
 - **A device that keeps up is left alone.** Nothing is timed there, and apart from that
   limit it draws every pixel. Films never adapt either, because they tell the time by their
   own pictures.

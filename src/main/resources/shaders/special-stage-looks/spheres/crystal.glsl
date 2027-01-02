@@ -1,6 +1,8 @@
 // The blue and red spheres: crystals in glass.
 #include "modern/crystal.glsl"
 
+precision mediump float;
+
 vec3 crystal(Ball b, vec3 m, vec3 n, float type, float w)
 {
     // It keeps its place on the ground. A small one shows the average of what is in it, and turns red all at once.
@@ -29,3 +31,5 @@ vec3 crystal(Ball b, vec3 m, vec3 n, float type, float w)
     vec3 mirror = reflect(-b.back, n);
     return glazed(c, tint, m, n, mirror, around(b, n, mirror, 0.05));
 }
+
+precision highp float;

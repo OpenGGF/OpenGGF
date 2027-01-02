@@ -32,7 +32,7 @@ void main()
     top = normalize(top - back * dot(top, back) - right * dot(top, right));
     vec3 rod = r * cos(aPlace.w) + u * sin(aPlace.w);
     // The lowest two would be half inside the pipe's rim, so they hang a little beside the rod's middle.
-    float aside = (sign(aPlace.x) * ARCH_WIDE * sqrt(max(1.0 - sq(aPlace.y / ARCH_HIGH), 0.0)) - aPlace.x) / RADIUS;
+    float high = aPlace.y / ARCH_HIGH, aside = (sign(aPlace.x) * ARCH_WIDE * sqrt(max(1.0 - high * high, 0.0)) - aPlace.x) / RADIUS;
     vec3 half_ = rod * sqrt(1.0 - aside * aside);
     vIn = (r * aside - half_) * mat3(right, top, back);
     vOut = (r * aside + half_) * mat3(right, top, back);

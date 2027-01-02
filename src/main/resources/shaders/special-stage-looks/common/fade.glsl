@@ -1,7 +1,9 @@
 // The console's palette fade for colours that did not come from its palette. It moves one channel
 // at a time: blue, green, red up from black; red, green, blue down to black; red, green, blue up
 // to white; all three together down from white.
-uniform vec2 uFade; // x: 0 none, 1 from black, 2 to black, 3 from white, 4 to white; y: 0..3 channels moved
+uniform mediump vec2 uFade; // x: 0 none, 1 from black, 2 to black, 3 from white, 4 to white; y: 0..3 channels moved
+
+precision mediump float;
 
 vec3 romFade(vec3 c)
 {
@@ -26,3 +28,5 @@ vec3 romFade(vec3 c)
     left -= g - c.g;
     return vec3(r, g, min(c.b + left, 1.0));
 }
+
+precision highp float;
