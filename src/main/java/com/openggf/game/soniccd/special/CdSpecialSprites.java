@@ -66,9 +66,9 @@ final class CdSpecialSprites {
     // Present only while producing an update for a wide screen. It never takes a native slot.
     private Sides sides;
     // A smooth display also sees complete mappings behind the clipping edges.
-    private CdLookPictures pictures;
+    private CdLookPose pictures;
 
-    void observe(CdLookPictures pictures) {
+    void observe(CdLookPose pictures) {
         this.pictures = pictures;
     }
 
@@ -142,22 +142,22 @@ final class CdSpecialSprites {
         boolean visible = (s.flags & NO_DRAW) == 0;
         if (pictures != null) pictures.drawn(s, script.frames()[s.anim.frame], visible);
         if (!visible && (sides == null || !sides.inFront.getOrDefault(s, false))) return;
-        pieces(s, script.frames()[s.anim.frame], s.x, visible, sides, null);
+        pieces(s, script.frames()[s.anim.frame], s.x, visible, sides, null, s.tile);
     }
 
     /** Read an existing mapping without stepping its animation or touching the object's flag. */
     void title(Sides output, Sprite text, int x) {
-        pieces(text, text.scripts.script(text.anim.anim).frames()[text.anim.frame], x + 128, false, output, null);
+        pieces(text, text.scripts.script(text.anim.anim).frames()[text.anim.frame], x + 128, false, output, null, text.tile);
     }
 
-    List<CdProgramScreenRenderer.Sprite> mapping(Sprite sprite, int pointer) {
+    List<CdProgramScreenRenderer.Sprite> mapping(int tile, int pointer) {
         List<CdProgramScreenRenderer.Sprite> result = new ArrayList<>();
-        pieces(sprite, pointer, 0, false, null, result);
+        pieces(null, pointer, 0, false, null, result, tile);
         return result;
     }
 
     private void pieces(Sprite s, int pointer, int origin, boolean visible, Sides output,
-                        List<CdProgramScreenRenderer.Sprite> mapping) {
+                        List<CdProgramScreenRenderer.Sprite> mapping, int baseTile) {
         int flip = (pointer >>> 24) & 0xFF;
         int at = (pointer & 0xFFFFFF) - ORIGIN;
         int count = program[at];
@@ -168,7 +168,7 @@ final class CdSpecialSprites {
             if (entries.size() >= 0x50 && output == null && mapping == null) return;
             int yOff = program[at];
             int size = program[at + 1] & 0xFF;
-            int tile = ((((program[at + 2] & 0xFF) << 8) | (program[at + 3] & 0xFF)) + s.tile) & 0xFFFF;
+            int tile = ((((program[at + 2] & 0xFF) << 8) | (program[at + 3] & 0xFF)) + baseTile) & 0xFFFF;
             int xOff = program[at + 4];
             int y;
             int x;

@@ -16,8 +16,17 @@ and are part of this branch too. Add entries under the matching area heading; se
   around you. **3D (L)** keeps the chunky pixels of the original 224 lines.
   **3D (M)** keeps those sharp edges at 448 lines. Both keep nearby rails
   crisp and reduce shimmer on the road ahead. **3D (H)** uses the full
-  resolution of your window. **Original** is still the default. You can
-  switch while playing or paused.
+  resolution of your window. In **Modern**, all eight stages are solid race
+  courses with raised kerbs and pools that reflect the UFOs. The rails
+  give way on impact, springs launch Sonic and trapdoors slide open
+  under him. Around you are cut crystals in flowing light, towering
+  clouds, a base on the sea bed, floating islands, a city at night, a
+  castle in a sky of flowing colours and a pyramid under a huge green
+  planet. In the secret stage Eggman himself rises from the sea.
+  **Original** is still the default. You can switch while playing or paused.
+- **Sonic CD**’s special stages fade in from white as they do on the disc,
+  through light blue and blue. The fade used to run twice. The screen stayed
+  white for longer, and then the stage came up pink and purple.
 - The special stages in **Sonic 3 & Knuckles**, **Sonic & Knuckles** and
   the **Blue Spheres** game now fill a wide screen. You can see the chequered
   ball curving away beneath the stars, with more spheres and rings on either

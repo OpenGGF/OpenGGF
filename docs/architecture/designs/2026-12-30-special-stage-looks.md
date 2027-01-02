@@ -141,6 +141,7 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
 | Physics and replays are identical | A checksum of the whole stage after every row of a recorded stage, with the original only and with the displays taking turns (`TestSonic2SpecialStageDisplays`, `look.sh check`) |
 | A display can start at any moment | Every tested frame is drawn by a look that has been running and by one that another thread has just opened; the pictures must match (`TestHalfpipeLook`, `TestS3kLook`, `look.sh check`). A made-up display that takes as long as it likes to open must not hold the game up (`TestLookHost`, `TestGlAside`). The wide original has to be ready when the white screen goes, whichever display had the last turn there (`TestSonic2SpecialStageDisplays`) |
 | Switching moves nothing | The counters are compared dot by dot between the displays, in both places the player can put them. Modern writes in letters of its own, which have to lie within a dot of the original's |
+| Sonic CD fades in once | The third picture of the fade equals the disc's, dot by dot (`TestCdSpecialStageScreenshotNative`). Every display is there from the first picture that isn't white, and loses red, green and blue at the same moments (`look.sh check scd`) |
 | Low-end graphics | `look.sh check` repeats the test on an OpenGL ES 3.2 context, using ES 3.0 features only |
 | Nothing shows late | On screens of 60 to 144 Hz every jump, landing, touch and count has to be in the first picture after its update, and the scene within one update of the stage (`TestHalfpipeLook`) |
 | Movement is even | The smoothing gets pictures that begin up to 3 ms late, miss a turn or move to another screen (`TestHalfpipeLook`). The frame loop runs against screens of 120 to 240 Hz (`TestLiveFrameLoadShedding`). Skipped updates must leave no gap in the numbers (`Sonic2SpecialStageBootstrapCadenceTest`) |
@@ -552,11 +553,13 @@ all three 60 Hz waits, including the ones between copies. A picture on a
 copy is at the start of a leg of the interpolation, the next two a third
 and two thirds of the way along it. A faster screen sees more steps.
 The clock follows the average when two updates arrive together. A
-rewind discards that history. On a first choice during play the previous
-display stays up while two poses arrive. A first choice while paused
-or just after a rewind uses the camera in the saved stage, with the
-pieces and Sonic tiles already copied to the screen. The live objects
-may have moved a whole UFO width farther on.
+rewind resets the clock and restores the poses at that point in play.
+Even on Original, `CdLookPose.History` keeps the two sides of the last
+sprite copy and the next update in progress. It records the numbers
+in place. Only a smooth display needs to unpack the drawings. On the
+first switch while paused the 3D sizes keep the pieces and Sonic tiles
+already copied to the screen. Modern builds the scene from the same
+poses. The live objects may have moved a whole UFO width farther on.
 
 Move the eye and the flying UFOs in map coordinates. Interpolate the
 disc's rounding error multiplied by depth and divide by the new depth.
@@ -566,6 +569,23 @@ would send it flying back across the screen in stage 4. Measure the
 painted width and height of each distance drawing separately and scale
 about the anchor. The drawings, hits, items and effects change on their
 own copy. The counters still read the program's current tiles.
+
+The disc starts a stage on a white screen. One update runs behind it. Then
+`FadeFromWhite` (scddisasm/src/Special Stage/Main.asm:2493-2525) takes out
+the red, the green and the blue in turn, in eight steps each. The engine used
+to lay the fade of its own levels over that. The stage stayed white for eight
+pictures too long and came in through pink and purple, where the disc goes
+through light blue and blue. Two native recordings of stage 8 settled it: the
+third picture is white with one step less red. Now only the disc's own fade
+runs (`SpecialStageOwnFade`). The first three pictures are wholly white, so the
+display that the player chose opens there and fades in with the stage. 3D takes
+its colours from the stage's palette anyway. Modern paints in the colours that
+the fade is heading for, and `romFade` takes out the three lights at the end.
+Original has to wait for the first sprite copy and the first finished floor.
+The smooth displays know the pose after that first update, so Sonic, the
+track and the saucers are there at once. Original shows the saucers from
+frame 33 on, when the disc's draw delay has run out. The title slides in from
+beyond the edge.
 
 Both planes follow the same clock as the floor. Take the completed
 line scroll from the three sections of the turn. For a row scroll,
@@ -608,12 +628,174 @@ transparent all the way down to the last mip level.
 
 The floor has 224 or 448 lines in 3D (L) and (M). At full size 3D (H)
 draws straight to the screen, with no multisampling. The sky and sprites
-keep the screen's resolution. Modern has a separate clock for slow
-devices and currently uses the same pictures as 3D (H).
+keep the screen's resolution.
+
+## Sonic CD in Modern
+
+The disc supplies the plan and colours of all eight courses and the
+footprints of their machines. Only the picture has height. Sonic still
+hits a bumper when a corner eight dots from his centre enters its cell.
+He drops into the water at the same place and loses the same time.
+
+| Stage | Ground | Rough or green | Water | What to look for |
+| --- | --- | --- | --- | --- |
+| 1 | Khaki concrete | Thick turf inside a yellow kerb | Light blue | Light plays on the bottom. Grates, drains and slotted covers sink into the road |
+| 2 | Grey concrete | Shallow beds of gravel | Deep blue | Blue channels with rollers. A channel keeps its depth through the join between two stamps |
+| 3 | Blue-grey concrete | Short grass with a thin yellow edge | Deep blue with points of light | A fine black line belongs to the kerb. A patch of black beside it is deep water |
+| 4 | Peach sandstone | Lawn mown in checks | Blue | Two steel ladder tracks lie flush with the stone. Their rungs pass under Sonic while the long rails stay sharp |
+| 5 | Grey deck with engraved circuits | Rusty pipes and housings | Black | Lamps keep their places on the water as the reflections turn. The rim of the landing pad runs across four stamps |
+| 6 | Lavender granite | Green and gold paving | Wine purple | The green blocks have brass studs. To tell a dark chip from a shadow, compare the same stone in sunlight |
+| 7 | Blue-green granite and steel plates | Bright grass and a red-and-white kerb | Crimson | The platforms stand on steel feet. The white joints between the tiles on the pool floor bend a little as the water moves |
+| 8 | Khaki concrete | Thick turf | Light blue | The secret course uses the first course's materials on a map of its own. Its empty border has the type of a rail but no rail on it |
+
+`CdCourse` reads a machine's direction as the game does for a booster.
+Paint and fittings follow the art instead. Mirror X before turning a
+stamp or one bank of a channel will have its warning stripes on the
+wrong side. The two-by-two launchers and fans have one centre apiece.
+
+`CdCourseAtlas` groups four stamps at a time. The middle of that square
+covers the join. Its sixteen dots of margin on each side give the
+graphics chip room to measure distances to each material and smooth a
+curve along its tangent. Paint and relief have separate indices so that
+a change of stripe needn't duplicate a shoreline. The fullest atlas is on
+stage 4, with 1,513 of 1,536 tiles in use. Each tile is 32 dots square
+with a dot of gutter on each side. At 1,088 by 1,632 texels it takes
+6.77 MiB. The temporary masks go away once the outlines are ready.
+
+The drawing order keeps the most expensive work off hidden pixels.
+
+1. Reflect nearby rails, star bumpers and UFOs at half size. Draw the solid
+   objects into the main picture from near to far. Distant rails lose
+   their bolts and clamps and eventually blend into the mipmapped course.
+   A lamp reduced to a single bright pixel used to blink on alternate
+   pictures as it crossed the horizon.
+2. In the remaining ground pixels, follow the line of sight from the
+   raised kerb to the road and down the quay to the pool. At a grazing
+   angle six steps can end just short of the kerb. Intersect the last
+   segment if its ends are on opposite sides. Otherwise a smooth curve
+   grows teeth. The fittings cut holes into the road with lit walls.
+3. Draw the backdrop behind the course. The shared Modern scene handles
+   the runner, rings, cut stone, glints, glow and lettering. Sonic has
+   priority over a UFO he hits. A machine in front of him can still
+   hide his feet. Each saucer has its own centre of perspective so a
+   round saucer stays round at the edge of a wide screen. Its depth
+   still decides whether a rail hides it.
+
+At speed a chip in the concrete can travel forty pixels in one picture.
+The surface texture uses the footprint swept in two fifths of a picture.
+Its long and short axes supply the two gradients for mipmapping. Only
+that texture requests anisotropic filtering, up to four samples on
+desktop GL or two on ES where available. The broad stains, chips in
+the paint and scuffs in both directions share a single sample. Lines
+that guide the player stay sharp. In the distance two samples along
+the road read the average of the finished materials. Each mip level
+keeps the fraction of the ground covered by water. Far enough away,
+that part of the pixel shows the same sea that lies beyond the map.
+A clear dot in the pool reveals the painted band on the back plane.
+On stage 7 that band runs from crimson through two pinks to white.
+
+A machine reacts to the update that set Sonic's routine or bumper flag.
+`CdMachineHit` records the contact before his forward move. Working back
+from his current heading several updates later could make a neighbouring
+spring recoil instead. Poses and rewind points share the immutable list
+of unexpired contacts. The stage never reads it. `check scd` pauses on
+each of the three waits after a rail hit, switches from Original for the
+first time and rewinds from beyond the recoil. Each picture must agree
+with one drawn by Modern throughout the run.
+
+## Behind the course in Sonic CD's Modern
+
+`CdModernSky` draws what stands above the horizon, and the sea that runs out to it.
+The disc has two planes there, 512 dots wide and 128 lines high, and every line scrolls
+for itself. We read them once, when the display opens, and as facts: which colour number
+lies where, next to which, in what shape. The graphics card then paints each thing as what
+it is, with up to six texels to a dot. So the files hold rules, materials and light, and
+nothing of the disc's pictures. In some lines of stages 3, 4 and 7 the plane that is behind
+everywhere else comes in front. The painters get both planes whole, and each thing keeps the
+order that the disc gives it.
+
+`CdSkyPlace` is the table of the places. A *plate* in it is a thing that is painted once.
+Whatever reaches all the way round is a strip of one large texture. A thing that stands by
+itself, such as a planet rising from the clouds, gets a texture of its own. A tile repeats in
+both directions, and a map is only read by the plates after it. The place's own shader puts
+them together in every picture. It moves each by the scroll of the lines that it was on, and
+adds what moves or shines. A pixel takes one to five reads.
+
+| Place | What the dots tell | What we make of it |
+| --- | --- | --- |
+| 1, space | Fifteen colours of the flowing light are heights, and the palette runs down them | `CdFlow` smooths them into one slope. The light that runs down it is spun of fine upright rays, as northern lights are. They lean with the disc's lines |
+| | Outline of the crystals | A peak is a stone of that height. The stones are ours: twelve planes each, with a ray followed through them |
+| | Ground of the planets | A ball in sunlight. Noise bends the borders of its land into coasts. Earth's pale blues are cloud, and wind draws their edges out. The moons' two tones are one slope with craters in it |
+| 2, clouds | A cloud's colour falls from white to blue on the way down. Where it turns white again, a nearer one begins | Three banks, paler and bluer the farther away. `CdClouds` fills each with round heads from its outline down, large ones first. `cumulus.glsl` follows the light through them, and smaller bumps sit only on some. A bump grows out of a head and nowhere else, or scraps of cloud float beside the bank |
+| | The giant's seven browns are steps on one scale | Belts with curled borders. Its radius comes from its top and its width at the horizon |
+| 3, sea bed | Three silhouettes behind the base, with light between the lowest, and black rocks in front of it | `ridges.frag` gives them crests and gullies, and haze at their feet. Where the disc has light between the rocks, mist glows. Those in front catch the light of the water on their crests |
+| | Blue half rounds in front are domes: their width, their top and their foot | `base.frag` builds them of glass, with struts, a lamp, and a house in three lit storeys with gardens on its decks |
+| | Halls, tanks and pipes, in five steps from dark to light | Painted steel with rivets, and rust that runs down from the seams. Narrow upright ones are round |
+| | Dots whose colours take turns | Strings of bubbles. They rise as fast as the colours run |
+| | Light patches at the top | The surface from below. It lies flat on the map, as the sea does, so it turns with the camera. `ripples.frag` paints the light that waves gather |
+| 4, islands | Browns, greens and blues in boulders, bushes and pools. Blue dots in narrow, high columns are falling water | `land.frag` takes the light on each boulder from the disc. The stone is ours: sandstone in thin layers, split into columns and blocks. Water falls in threads, each at its own speed, and ends in spray. Cloud is `cumulus.glsl` again |
+| | White and grey dots beside each other are a town. A round body gets brighter towards its middle, so the next one begins where it gets brighter again | Round towers with courses of blocks and windows. The dots show the sun on the right, so it stands there for everything |
+| | A ring above the town, a roof on columns, a cap between two masts | A clock with gold hands, a pavilion and two observatories, built from a few round slabs at the place and the size that the disc gives |
+| | A blue strip whose colours run downwards, along the whole horizon | A curtain of falling water |
+| 5, city | Two lines of three equal bright dots are a wall in full light. A bright dot by itself is a window | Walls of slabs, with a pane in each window and lamps on top |
+| | The ribs stand as far apart in each line as a half ball is wide there | Steel boxes on that ball. They also go on where the disc's picture ends |
+| 6, dream | Thirteen colours of the field form a ring, and the palette turns it | `CdFlow` lays the ring out as one height that can be read between the dots. The field hangs in folds like silk, with the light on its right. A stripe thinner than half a line runs into one colour with the next |
+| | Each line of the field is moved by up to 16 dots against the one above it | That is a wave running up the picture, so we draw the wave |
+| | Each square of 8 dots is a part of a building, such as a dome, a pier or a row of arches | `CdCastle` tells them apart by how many of their dots are dark, bright or empty. `castle.frag` builds them in dressed stone. The towers are round, and the arches are open |
+| | Green half rounds on straight stems | Clipped hedges, with bumps of leaves in three sizes |
+| 7, green night | In one line every tower runs from grey through black to lime, and its windows are brighter dots at the same columns | `CdTowers` measures each: its middle, its width, its roof and the light of every ring of windows. `towers.frag` rolls sheets of steel round it, which mirror the horizon on the right |
+| | Two edges that run apart below a flat roof | A pyramid in tiers, with a stair up to its gate. Every fourth tier is fully lit, where the disc has its rows of lights |
+| | Tanks, silos and pumps along the horizon. Each kind has a pair of dots in a colour and at a distance that no other has | `CdWorks` tells them by that pair, and builds each of a few round and flat pieces. Pipes on legs are left to `built.glsl` |
+| | Rocks and bushes before the light | The ground of stage 4's islands (`ground.glsl`), with redder stone in deeper shade |
+| | A round edge with clouds at its left and nothing else on it | A planet with its sun behind it, so only that edge has day |
+| 8, the doctor | How wide the skull, a lens and the nose are in each line | `CdDoctor` lays ovals through them. `doctor.frag` makes one relief of them, in which the glasses and the nose throw shadows. He frowns, and his glasses mirror a horizon |
+| | Brown to both sides of him, with two gaps at each end | A moustache in three parts a side. `moustache.frag` lays six layers of locks along them, and each lock shines for itself |
+| | A bar with a star before it and two balls at each end | Gold, steel and enamel. `badge.frag` has the pieces, and the disc their sizes and places |
+| | Six white stars with pale blue tips | Stars of light |
+
+**What people have built** has one painter, `built.glsl`, for all places. A small map says
+what each dot is, such as a wall, a window or the dark between two houses, and how much light
+falls on it. Every surface then is the side of a body, with a lit edge and a dark one. A
+stair of dots is a straight edge through the middle of its steps. What the place adds is its
+own rule for the map, the colour of its walls, and what they are made of.
+
+The sea is one shader for all of them. It lies flat on the map, so it turns with the camera,
+and mirrors a picture of the sky with an eighth of the lines. Stage 7's crimson mirrors little,
+because green on crimson turns brown.
+
+**Noise in three directions** is dear when it is worked out on the spot: the three banks of
+cloud took 15 ms of a fast graphics card. `billows.frag` therefore paints a block of round
+bumps first, as 64 slices in one small texture. A read from it costs next to nothing, and the
+banks take 4 ms.
+
+**Time and motion.** The colours that cycle on the disc are worked out from the stage's time,
+blended between two steps. No picture needs to know the one before. Stage 1's planets and
+crystals, for example, turn at different speeds because the disc has them that way. Only
+stage 2's middle bank is ours to place, and it goes at the mean speed of the two planes.
+
+**On a wide screen** the picture starts again after 512 dots. At 32:9 that would show two
+giants or two Earths at once. The one farther from the middle sinks behind the clouds, or
+turns into a crescent, between 250 and 400 dots out. At 16:9 nothing of that is in the picture.
+The doctor doesn't repeat. He stands in the middle, his strips are only as wide as he is, and
+his sky runs on at both sides.
+
+**Opening** has to be quick, because someone who always plays in Modern waits for it. What
+takes long is the driver's compiler. It works on threads of its own, so all programs are
+made before the first is used. A loop whose length it can see it writes out in full, and that
+took 0.1 s for the city. `once()` in `cd/plate.glsl` hides the length. When the loops of the
+clouds got it, they were ready in 10 ms instead of 44. It also writes out a
+function wherever it is called, so a long one is called in one place, inside a loop. And it
+may still be at work on a better version when a program has done its job. Who deletes the
+program then waits for that, 40 ms in one case, so all of them stay until the display closes.
+Every plate is painted in eight parts, and a game that goes on meanwhile waits for one of
+them at most.
+
+`look.sh check scd` compares a sky that has been on through a whole stage with one that another
+thread has just opened.
 
 ## Try it
 
-Choose **S2 Special Stage display** or **S3K Special Stage display** under
+Choose **S2**, **S3K** or **Sonic CD Special Stage display** under
 **Settings → Display → Picture**, or press H during a stage. `tools/special-stage-looks/look.sh film` films any part of a recorded stage as
 one display or two side by side, also with another team or a mod's characters, and
 `look.sh check` runs the checks above for Sonic 2. Use `look.sh check s3k` for Blue Spheres.
@@ -648,7 +830,16 @@ the host can spread work over several pictures. Each switch contributes
 its slowest draw through the first picture in the requested display,
 including the wait for the graphics chip.
 
+For a close pass use `tour`. The first triple places Sonic at map X, Y
+and a heading in 512ths of a turn after the title card. Each following
+triple gives the X and Y to steer towards and the radius at which to
+turn to the next point. After the start only pad input changes. Add
+`30-82:32` to hold C from row 30 of the drive up to row 82, for example.
+The film's own row numbers still count from entry to the stage.
+
 ```bash
+tools/special-stage-looks/look.sh tour 2190,1672,128 2368,1664,20 2800,1690,20 2770,1500,20 \
+  --scd-stage 1 --display MODERN --rows 328-531 --out target/look-cd-springs
 tools/special-stage-looks/look.sh film \
   --recording src/test/resources/traces/scd/runs/special-won-full/001-special \
   --size 1280x720 --out target/look-cd-win
@@ -692,7 +883,9 @@ display from the best parts of all six:
   original's code did it in about one start of five, until it became a method of
   its own. Test a new look with the compiler's `StressIGVN` and `RepeatCompilation`
   options.
-- Every display holds 60 pictures a second on a Galaxy S21 Ultra at its full 3200x1440.
+- Every display of Sonic 2 and Blue Spheres holds 60 pictures a second on a Galaxy S21 Ultra
+  at its full 3200x1440. Sonic CD's haven't been timed on a phone yet. On a PC its Modern
+  takes the graphics card about as long as Sonic 2's.
   Of the 16.7 ms that allows, none takes more than 5 on the graphics chip. About one picture
   in a thousand stays for a second turn because Android lets the game wait for a processor
   (see the [results from that phone](../validation/performance/2026-12-26-android-performance.md#results-from-a-galaxy-s21-ultra)).

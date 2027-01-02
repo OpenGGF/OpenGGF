@@ -141,9 +141,15 @@ public final class CdStampFloor {
         return stampColour(stampSpace, entry, px, py);
     }
 
-    static int stampColour(byte[] stampSpace, int entry, int px, int py) {
+    /** The number of the stamp to draw, or zero for an empty part of the map. */
+    static int artNumber(int entry) {
         int number = CdStampGeometry.stampNumber(entry, STAMP_EDGE);
-        if (number == 0 || number >= FIRST_UNWRITTEN_STAMP) return 0;
+        return number < FIRST_UNWRITTEN_STAMP ? number : 0;
+    }
+
+    static int stampColour(byte[] stampSpace, int entry, int px, int py) {
+        int number = artNumber(entry);
+        if (number == 0) return 0;
         int nibble = (number << 8) + CdStampGeometry.artNibble(STAMP_EDGE, entry >>> 13, px & (STAMP_EDGE - 1),
                 py & (STAMP_EDGE - 1));
         int pair = stampSpace[nibble >>> 1] & 0xFF;

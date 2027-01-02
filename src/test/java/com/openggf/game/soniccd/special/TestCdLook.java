@@ -1,16 +1,19 @@
 package com.openggf.game.soniccd.special;
 
 import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.tools.StageLookCheck;
 import org.junit.jupiter.api.Test;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 import static com.openggf.game.soniccd.special.CdLookFrame.*;
+import static com.openggf.platform.gl.GL.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the actual look and its clock without disc art, a disc image or a window. */
@@ -78,7 +81,7 @@ class TestCdLook {
 
     @Test
     void fliesOutPastTheEdgeBeforeGoingBehindTheEye() {
-        Tick a = passing(1, 54, -105, 174), b = passing(2, 84, 244, 103);
+        Tick a = passing(11, 54, -105, 174), b = passing(12, 84, 244, 103);
         Actor first = CdLookMotion.between(a, b, 0, List.of()).actors.getFirst();
         assertEquals(-105, first.x(), 1e-6);
         assertEquals(174, first.y(), 1e-6);
@@ -93,7 +96,7 @@ class TestCdLook {
 
     private static Tick passing(int tick, int y, int xOnScreen, int yOnScreen) {
         var actor = new Actor(Kind.UFO, 0, 0, 0, null, xOnScreen, yOnScreen,
-                tick == 1 ? new Size(48, 40) : new Size(60, 47));
+                tick == 11 ? new Size(48, 40) : new Size(60, 47));
         var ufo = new Flight(0, false, 1, 1, 0, tick, 18, y);
         return new Tick(tick, new Eye(0, 0, 352, 0, 352), 1, 0, 100, 1, null,
                 List.of(ufo), List.of(actor), new float[256]);
@@ -214,6 +217,145 @@ class TestCdLook {
                     if (yaw == 0) assertEquals(255, red, 20, "looking down the rail at " + height);
                     else assertEquals(128, red, 12, "looking across the rails at " + height);
                 }
+            }
+        }
+    }
+
+    @Test
+    void secretCourseDoesNotPutRailsInTheEmptyBorder() {
+        byte[] types = new byte[512];
+        types[2] = types[511] = 1;
+        short[] cells = new short[128 * 128];
+        cells[0] = (short) 0xffff;
+        cells[1] = 2 << 2;
+        var map = new CdLookMap(new byte[CdStampFloor.stampSpaceBytes()], types, cells, new int[0][], new int[0][]);
+        var course = new CdCourse(map, 7);
+        assertEquals(List.of(new CdCourse.Machine(CdCourse.Part.RAIL, 48, 16, 0)), course.machines);
+    }
+
+    @Test
+    void aLauncherFiresOnceForEachTimeHeRollsAcrossIt() {
+        byte[] types = new byte[512];
+        types[2] = 7;
+        short[] cells = new short[128 * 128];
+        for (int i : new int[]{0, 1, 128, 129}) cells[i] = 2 << 2;
+        var course = new CdCourse(new CdLookMap(new byte[CdStampFloor.stampSpaceBytes()], types, cells, new int[0][], new int[0][]), 0);
+        var first = new CdMachineHit[course.machines.size()];
+        assertEquals(1, first.length);
+        for (var back : new CdMachineHit[]{null, new CdMachineHit(20, 40, CdCourse.Part.LAUNCHER, 30, 30, null)}) {
+            var hits = back;
+            for (int update = 12; update >= 10; update--) hits = new CdMachineHit(update, update + 20, CdCourse.Part.LAUNCHER, 30, 30, hits);
+            CdMachines.contacts(course, hits, first);
+            assertEquals(back == null ? 10 : 20, first[0].update());
+        }
+    }
+
+    @Test
+    void seventhPoolStaysCrimsonInTheDistantMapEvenUnderAPlatform() {
+        // An empty stamp beside one shaded by the platform. The two
+        // transparent inks are green, but the water behind them is red.
+        byte[] art = new byte[CdStampFloor.stampSpaceBytes()];
+        Arrays.fill(art, 512, 1024, (byte) 0x88);
+        byte[] types = new byte[512];
+        types[1] = 3;
+        short[] cells = new short[128 * 128];
+        cells[1] = 4;
+        var map = new CdLookMap(art, types, cells, new int[0][], new int[0][]);
+        short[] palette = new short[32];
+        palette[0] = palette[16] = 0x040;
+        palette[24] = 0x40e;
+        byte[] water = new CdCourseAtlas(new CdCourse(map, 6), palette).distant;
+        assertEquals(255, water[0] & 255);
+        assertEquals(0, water[1]);
+        assertEquals(73, water[2]);
+        int shade = 8 * 4;
+        int red = water[shade] & 255;
+        assertTrue(red > 90 && red < 160, "Shaded red " + red);
+        assertEquals(0, water[shade + 1]);
+        assertEquals(red * 2 / 7, water[shade + 2], 1);
+    }
+
+    @Test
+    void warningStripesFaceOneAnotherOnMirroredBanks() throws Exception {
+        // Two copies of the same fitting as on the two banks in the first course.
+        // The right-hand stamp is mirrored before the turn. An inverse turn
+        // alone puts the chevrons on the wrong side of the plate.
+        byte[] art = new byte[CdStampFloor.stampSpaceBytes()];
+        Arrays.fill(art, 10 * 512, 11 * 512, (byte) 0x55);
+        short[] cells = new short[128 * 128];
+        cells[64 * 128 + 63] = (short) (0x6000 | 10 << 2);
+        cells[64 * 128 + 64] = (short) (0xE000 | 10 << 2);
+        var map = new CdLookMap(art, new byte[512], cells, new int[0][], new int[0][]);
+        var eye = new Eye(2048, 2096, 352, 0, 352);
+        var tick = new Tick(1, eye, 1, 0, 100, 6, map.at(0, 0), List.of(), List.of(), new float[256]);
+        var frame = CdLookMotion.between(tick, tick, 0, List.of());
+        frame.plainPalette[18 * 3] = frame.plainPalette[18 * 3 + 1] = 1;
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(400, 224,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
+             var scene = new CdScene(new CdCourse(map, 0), new short[16]);
+             var output = new LookKit.Canvas(false)) {
+            output.begin(400, 224);
+            glClearColor(0, 0, 0, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            scene.begin(frame, new LookTarget(0, 0, 0, 400, 224, 400, 0, 1));
+            scene.environment(scene.track.distant);
+            scene.road(scene.track.distant);
+            var pixels = ByteBuffer.allocateDirect(80 * 16 * 4);
+            glReadPixels(160, 29, 80, 16, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+            int left = 0, right = 0;
+            for (int i = 0; i < 80 * 16; i++) {
+                if ((pixels.get(4 * i) & 255) < 170 || (pixels.get(4 * i + 1) & 255) < 140
+                        || (pixels.get(4 * i + 2) & 255) > 80) continue;
+                int x = i % 80 - 40;
+                assertTrue(x >= -13 && x < 13, "Warning stripe facing away at " + x);
+                if (x < 0) left++;
+                else right++;
+            }
+            assertTrue(left > 20 && right > 20, "Yellow pixels on each bank " + left + ", " + right);
+        }
+    }
+
+    @Test
+    void farPoolsContinueIntoTheSeaEvenBeyondTheCornersOfTheMap() throws Exception {
+        // The left half has the disc's coloured pool stamps. On the right the
+        // stamps are unwritten. At this distance only the reflection remains.
+        byte[] art = new byte[CdStampFloor.stampSpaceBytes()];
+        Arrays.fill(art, 512, 1024, (byte) 0xbb);
+        short[] cells = new short[128 * 128];
+        for (int y = 0; y < 128; y++) Arrays.fill(cells, y * 128, y * 128 + 64, (short) 4);
+        var map = new CdLookMap(art, new byte[512], cells, new int[0][], new int[0][]);
+        var eye = new Eye(2048, 2048, 352, 0, 352);
+        var tick = new Tick(1, eye, 1, 0, 100, 6, map.at(0, 0), List.of(), List.of(), new float[256]);
+        var frame = CdLookMotion.between(tick, tick, 0, List.of());
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(800, 224,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
+             var scene = new CdScene(new CdCourse(map, 1), new short[16]);
+             var sea = new LookKit.Canvas(false);
+             var output = new LookKit.Canvas(false)) {
+            sea.begin(400, 112);
+            glClearColor(0.25f, 0.50f, 1, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            int reflection = sea.finish();
+            output.begin(800, 224);
+            glClearColor(0, 0, 0, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            scene.begin(frame, new LookTarget(0, 0, 0, 800, 224, 800, 0, 1));
+            scene.environment(reflection);
+            scene.road(reflection);
+            // Near the camera the second course's deep blue must show
+            // through the reflection, on both sides of the stamp boundary.
+            var near = ByteBuffer.allocateDirect(24 * 4);
+            glReadPixels(388, 8, 24, 1, GL_RGBA, GL_UNSIGNED_BYTE, near);
+            for (int i = 0; i < near.capacity(); i += 4) {
+                int red = near.get(i) & 255, blue = near.get(i + 2) & 255;
+                assertTrue(blue > 150 && 4 * red < blue, "Water lost its blue at " + i / 4 + ": " + red + ", " + blue);
+            }
+            var top = ByteBuffer.allocateDirect(800 * 12 * 4);
+            glReadPixels(0, 84, 800, 12, GL_RGBA, GL_UNSIGNED_BYTE, top);
+            for (int i = 0; i < top.capacity(); i += 4) {
+                assertEquals(64, top.get(i) & 255, 1);
+                assertEquals(128, top.get(i + 1) & 255, 1);
+                assertEquals(255, top.get(i + 2) & 255, 1);
             }
         }
     }

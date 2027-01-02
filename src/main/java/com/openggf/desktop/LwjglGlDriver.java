@@ -32,6 +32,12 @@ public sealed class LwjglGlDriver implements GlDriver, GlFrameProfile.Source per
         return false;
     }
 
+    @Override public int maxAnisotropy() {
+        var caps = GL.getCapabilities();
+        return caps.OpenGL46 || caps.GL_ARB_texture_filter_anisotropic || caps.GL_EXT_texture_filter_anisotropic
+                ? GL11.glGetInteger(GL46.GL_MAX_TEXTURE_MAX_ANISOTROPY) : 1;
+    }
+
     @Override public int desktopGlslVersion() {
         return DesktopGlProfile.current().glslVersion();
     }

@@ -1,6 +1,7 @@
 package com.openggf.game.specialstage.look;
 
 import com.openggf.graphics.ShaderLoader;
+import com.openggf.platform.gl.GlAside;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -680,6 +681,15 @@ public final class LookKit {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+    }
+
+    /**
+     * Between the parts of long work. On a thread beside the game's own it waits until the graphics card is done with this
+     * part, so that the game's next picture waits for no more than one of them.
+     */
+    public static void giveWay() {
+        if (GlAside.here()) glFinish();
+        else glFlush();
     }
 
     /** Smaller copies of the bound texture, for where it is seen from far away. */

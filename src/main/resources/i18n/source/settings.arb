@@ -204,7 +204,7 @@
   "@settings.key.scd_special_stage_display.label": {
     "description": "Settings label for stable configuration key SCD_SPECIAL_STAGE_DISPLAY (display.scdSpecialStage)."
   },
-  "settings.key.scd_special_stage_display.help": "Original uses the game's own pictures. In 3D the floor turns smoothly. L keeps the original pixels, M makes them half as big and H uses the full screen resolution. Modern currently looks like H.",
+  "settings.key.scd_special_stage_display.help": "Original uses the game's own pictures. In 3D the floor turns smoothly. L keeps the original pixels, M makes them half as big and H uses the full screen resolution. Modern gives you a solid course with real bumpers and water.",
   "@settings.key.scd_special_stage_display.help": {
     "description": "Settings help for SCD_SPECIAL_STAGE_DISPLAY in the UFO stage. Original, L, M, H and Modern correspond to settings.value.ORIGINAL, 3D_LOW, 3D_MEDIUM, 3D_HIGH and MODERN."
   },

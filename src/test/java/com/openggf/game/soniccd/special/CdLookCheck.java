@@ -5,13 +5,21 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.WidescreenAspect;
 import com.openggf.game.GameServices;
 import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.specialstage.look.LookTarget;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
+import com.openggf.game.specialstage.look.LookArt;
+import com.openggf.game.specialstage.look.LookTarget;
+import com.openggf.game.specialstage.look.modern.ModernScene;
+import com.openggf.game.specialstage.look.modern.ModernStage;
 import com.openggf.graphics.OrthoMatrix;
 import com.openggf.tools.HeadlessGameBoot;
 import com.openggf.tools.SpecialStagePilot;
+import com.openggf.tools.StageLookCheck;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -43,6 +51,9 @@ final class CdLookCheck {
             var provider = new CdSpecialStageProvider(() -> disc);
             try (var grabber = new GlReadPixelsGrabber(WIDTH, HEIGHT)) {
                 var check = new CdLookCheck(provider, grabber);
+                check.fadeIn();
+                check.pausedSteps();
+                check.pausedImpact();
                 int paused = 0;
                 for (int row = 1783; row <= 1785; row++) for (int early = 0; early <= 3; early++) paused += check.pausedTurn(row, early);
                 System.out.println("First switch in a pause and up to an update before it held " + paused + " sprite pixels.");
@@ -63,6 +74,209 @@ final class CdLookCheck {
                 GameServices.graphics().cleanup();
             }
         }
+    }
+
+    /**
+     * The disc fades in from white itself: red first, then green, then blue. Every display is there from the first picture
+     * that isn't white, and the title comes in at one speed.
+     */
+    private void fadeIn() throws Exception {
+        var config = GameServices.configuration();
+        for (String display : List.of("ORIGINAL", "3D_LOW", "3D_HIGH", "MODERN")) {
+            config.setSessionOverride(provider.displaySetting(), display);
+            provider.begin(CdSpecialStageEntry.normal(0, 0));
+            double was = 0;
+            // The title's last step, after this, is a shorter one.
+            for (int frame = 0; frame <= 36; frame++) {
+                now = frame * 1_000_000_000L / 60;
+                if (frame > 0) provider.update();
+                byte[] seen = draw(WIDTH, false, false);
+                String when = display + ", frame " + frame;
+                int red = darkest(seen, 0), green = darkest(seen, 1), blue = darkest(seen, 2);
+                if ((red > 250) != (frame <= 2) || (green > 250) != (frame <= 10) || (blue > 250) != (frame <= 18)) {
+                    throw new AssertionError("Faded to " + red + ", " + green + ", " + blue + " in " + when);
+                }
+                if (frame <= 2) continue;
+                if (!provider.shown().display().equals(display)) throw new AssertionError("Not there yet in " + when);
+                if (display.equals("ORIGINAL")) continue;
+                double title = provider.looks.frame(GameServices.graphics()).actors.stream()
+                        .filter(a -> a.kind() == CdLookFrame.Kind.TEXT).findFirst().orElseThrow().x();
+                if (frame > 3 && Math.abs(was - title - CdSpecialStageTitleCard.TEXT_STEP / 3.0) > 0.01) {
+                    throw new AssertionError("The title moved by " + (was - title) + " in " + when);
+                }
+                was = title;
+            }
+        }
+        // The second update takes over from the first on frame 27. The view stands still, and the targets fly on evenly.
+        config.setSessionOverride(provider.displaySetting(), "3D_HIGH");
+        int followed = 0;
+        for (int stage = 1; stage <= 8; stage++) {
+            provider.begin(SpecialStagePilot.entry(stage));
+            now = 0;
+            draw(WIDTH, false, false);
+            CdLookFrame before = null, last = null;
+            for (int frame = 1; frame <= 36; frame++) {
+                now = frame * 1_000_000_000L / 60;
+                provider.update();
+                var f = provider.looks.frame(GameServices.graphics());
+                String when = "stage " + stage + ", frame " + frame;
+                if (last != null && !f.eye.equals(last.eye)) throw new AssertionError("The view moved in " + when + " from " + last.eye + " to " + f.eye);
+                if (before != null) for (var a : f.actors) {
+                    if (a.kind() != CdLookFrame.Kind.UFO) continue;
+                    Double x = across(last, a.id()), earlier = across(before, a.id());
+                    if (Math.abs(a.x() - 128) > WIDTH / 2) continue;
+                    // Its first step from a standing start is measured by the next one.
+                    if (x != null && x.equals(earlier)) continue;
+                    if (x == null || earlier == null || Math.abs(a.x() - 2 * x + earlier) > 2.5) {
+                        throw new AssertionError("Target " + a.id() + " jumped in " + when + ": " + earlier + ", " + x + ", " + a.x());
+                    }
+                    followed++;
+                }
+                before = last;
+                last = f;
+            }
+        }
+        if (followed < 60) throw new AssertionError("Hardly a target in sight: " + followed);
+        config.setSessionOverride(provider.displaySetting(), "ORIGINAL");
+        System.out.println("Every display fades in once, in the disc's own order. The title and " + followed + " places of targets move evenly through it.");
+    }
+
+    private static Double across(CdLookFrame frame, int target) {
+        for (var a : frame.actors) if (a.kind() == CdLookFrame.Kind.UFO && a.id() == target) return a.x();
+        return null;
+    }
+
+    private static int darkest(byte[] picture, int channel) {
+        int least = 255;
+        for (int i = channel; i < picture.length; i += 4) least = Math.min(least, picture[i] & 255);
+        return least;
+    }
+
+    /** One wait after another in a pause. What was saved there has to bring back the same picture. */
+    private void pausedSteps() throws Exception {
+        var config = GameServices.configuration();
+        for (String display : List.of("3D_HIGH", "MODERN")) {
+            config.setSessionOverride(provider.displaySetting(), display);
+            provider.begin(SpecialStagePilot.entry(1));
+            for (int frame = 0; frame < 460; frame++) {
+                now = frame * 1_000_000_000L / 60;
+                provider.handleInput(SpecialStagePilot.pad(provider.session().stage()), 0);
+                provider.update();
+                // Once every update has been on the screen, the clock of the display is in step with the stage.
+                if (frame % 60 == 0 || frame > 400) draw(WIDTH, false, false);
+            }
+            provider.displayPaused(true);
+            for (int step = 0; step < 4; step++) {
+                if (step > 0) provider.update();
+                byte[] seen = draw(WIDTH, false, false).clone();
+                provider.restore(provider.capture());
+                if (!samePicture(seen, draw(WIDTH, false, false))) {
+                    throw new AssertionError("Restoring what was saved after " + step + " steps in a pause changed " + display);
+                }
+            }
+            provider.displayPaused(false);
+        }
+        // A corner in a rail and the centre on a spring, in one update.
+        var stage = provider.session().stage();
+        stage.sonic().flags |= CdSpecialStageSonic.FLAG_BUMP;
+        stage.sonic().routine = CdSpecialStageSonic.JUMP;
+        stage.sonic().spriteYVel = -0x100000;
+        var hits = CdMachineHit.observe(stage, null);
+        if (hits.part() != CdCourse.Part.RAIL || hits.next() == null || hits.next().part() != CdCourse.Part.SPRING
+                || hits.x() != hits.next().x() || hits.y() != hits.next().y()) {
+            throw new AssertionError("One of two machines touched at once is missing: " + hits);
+        }
+        config.setSessionOverride(provider.displaySetting(), "ORIGINAL");
+    }
+
+    /** A straight run into a rail. Compare a cold switch with an uninterrupted
+     * Modern run on each of the three waits, then rewind from beyond the recoil. */
+    private void pausedImpact() throws Exception {
+        var config = GameServices.configuration();
+        byte[][] warm = new byte[3][];
+        for (int attempt = -1; attempt < 3; attempt++) {
+            boolean cold = attempt >= 0;
+            config.setSessionOverride(provider.displaySetting(), cold ? "ORIGINAL" : "MODERN");
+            provider.begin(CdSpecialStageEntry.normal(0, 0));
+            var game = provider.session();
+            var player = game.stage().sonic();
+            now = 0;
+            draw(WIDTH, false, false);
+            while (game.phase() != 0 || game.stage().stageInactive()
+                    || player.routine != CdSpecialStageSonic.GROUND || game.titleX() <= 400) {
+                if (game.frameCount() > 500) throw new AssertionError("No running start");
+                now = (game.frameCount() + 1L) * 1_000_000_000L / 60;
+                provider.update();
+                if (!cold) draw(WIDTH, false, false);
+            }
+            player.x = 1650 << 16;
+            player.y = 1616 << 16;
+            player.yaw = 384 << 16;
+            player.speed = 0xA00;
+            int hit = -1;
+            while (true) {
+                now = (game.frameCount() + 1L) * 1_000_000_000L / 60;
+                provider.update();
+                if (game.frameCount() > 450) throw new AssertionError("No bumper contact");
+                if (hit < 0 && (player.flags & CdSpecialStageSonic.FLAG_BUMP) != 0) hit = game.frameCount();
+                // The contact first reaches the screen at the next update's sprite copy.
+                int wait = hit < 0 ? -1 : game.frameCount() - hit - 4;
+                if (!cold) {
+                    byte[] seen = draw(WIDTH, false, false);
+                    if (wait >= 0) warm[wait] = seen.clone();
+                    if (wait == 2) break;
+                } else if (wait == attempt) {
+                    int row = game.frameCount();
+                    provider.displayPaused(true);
+                    config.setSessionOverride(provider.displaySetting(), "MODERN");
+                    var coldPicture = draw(WIDTH, false, false);
+                    if (!provider.shown().display().equals("MODERN") || !samePicture(warm[wait], coldPicture)) {
+                        throw new AssertionError("Paused switch moved the impact on wait " + wait);
+                    }
+                    var frame = provider.looks.frame(GameServices.graphics());
+                    var course = new CdCourse(game.stage().floor().pictures(), 0);
+                    var contact = frame.tick.hits();
+                    if (contact == null || contact.update() != frame.tick.update()) throw new AssertionError("Late hit");
+                    var beam = contact.which(course);
+                    if (beam == null || beam.part() != CdCourse.Part.RAIL) throw new AssertionError("Wrong beam");
+                    var state = provider.capture();
+                    provider.displayPaused(false);
+                    for (int i = 0; i < 60; i++) {
+                        now += 1_000_000_000L / 60;
+                        provider.update();
+                    }
+                    for (var h = provider.looks.frame(GameServices.graphics()).tick.hits(); h != null; h = h.next()) {
+                        if (h.update() == contact.update()) throw new AssertionError("Recoil never ended");
+                    }
+                    provider.displayPaused(true);
+                    provider.restore(state);
+                    byte[] restored = draw(WIDTH, false, false);
+                    if (game.frameCount() != row || !samePicture(warm[wait], restored)
+                            || !contact.equals(provider.looks.frame(GameServices.graphics()).tick.hits())) {
+                        throw new AssertionError("Rewind lost the impact on wait " + wait);
+                    }
+                    if (wait == 2) {
+                        // Rehearse on a second context. Check for objects left there, as well as visible changes.
+                        var gm = GameServices.graphics();
+                        provider.looks.colours(gm, frame);
+                        try (var check = new StageLookCheck<>("CD Modern", () -> new CdModernLook(game),
+                                provider.looks.sky(gm), true)) {
+                            check.draw("Bumper hit", frame, new LookTarget(0, 0, 0, WIDTH, HEIGHT, WIDTH, 0, 1), true);
+                        }
+                    }
+                    provider.displayPaused(false);
+                    break;
+                }
+            }
+        }
+        config.setSessionOverride(provider.displaySetting(), "ORIGINAL");
+        System.out.println("A first paused switch and rewind held the same bumper hit on all three waits.");
+    }
+
+    // The final pass can round a colour one level either way on a freshly linked program.
+    private static boolean samePicture(byte[] a, byte[] b) {
+        for (int i = 0; i < a.length; i++) if (Math.abs((a[i] & 255) - (b[i] & 255)) > 1) return false;
+        return true;
     }
 
     // During the fast turn the running stage is a whole UFO width ahead of
@@ -117,6 +331,7 @@ final class CdLookCheck {
         now = 0;
         draw(WIDTH, false, false);
         config.setSessionOverride(SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+        var frames = new ArrayList<CdLookFrame>();
         for (int row = 0; !game.ended(); row++) {
             if (row > 12000) throw new AssertionError("Stage " + number + " did not finish");
             now = (row + 1L) * 1_000_000_000L / 60;
@@ -153,6 +368,7 @@ final class CdLookCheck {
                     // possible dot of a piece that DrawObject could emit.
                     byte[] bare = draw(WIDTH, false, true);
                     checkSky(bare, high);
+                    frames.add(provider.looks.frame(GameServices.graphics()));
                     for (int i = 0; i < bare.length; i += 4) {
                         if (Arrays.equals(bare, i, i + 4, all, i, i + 4)) continue;
                         int x = i / 4 % WIDTH - (WIDTH - 256) / 2;
@@ -164,7 +380,47 @@ final class CdLookCheck {
             }
         }
         measurements.report("Stage " + number);
+        checkModernSky(number, frames);
         counters(SpecialStagePilot.entry(number));
+    }
+
+    /** It must look the same whether or not the display has been on all along. */
+    private void checkModernSky(int number, List<CdLookFrame> frames) throws Exception {
+        var screen = new LookTarget(glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING), 0, 0, WIDTH, HEIGHT, WIDTH, 0, 1);
+        try (var check = new StageLookCheck<>("Sky of stage " + number, () -> new Sky(number),
+                provider.looks.sky(GameServices.graphics()), true)) {
+            for (int i = 0; i < frames.size(); i++) check.draw("Sky of stage " + number + ", picture " + i, frames.get(i), screen, i % 4 == 3);
+            // Stage 1's light leans by such a number, stage 5's farther houses go a quarter faster, and stage 8 stands still.
+            if (number == 1 || number == 5 || number == 8) return;
+            // The planes have gone round after 512 dots. Nothing in the sky may look different then.
+            var frame = frames.getFirst();
+            byte[] once = check.draw("Sky of stage " + number, frame, screen, true);
+            for (int i = 0; i < frame.scroll.length; i++) frame.scroll[i] += 512;
+            byte[] again = check.draw("Sky of stage " + number + ", once round", frame, screen, true);
+            int others = 0;
+            for (int i = 0; i < once.length; i++) if (Math.abs((once[i] & 255) - (again[i] & 255)) > 8) others++;
+            if (others > 200) throw new AssertionError(others + " other values once the sky of stage " + number + " has gone round");
+        }
+    }
+
+    /** Modern's sky without the course that hides most of it. */
+    private static final class Sky extends ModernStage<CdLookFrame, Sky.Scene> {
+        private static final class Scene extends ModernScene<CdLookFrame> { }
+        private final int stage;
+        private CdModernSky sky;
+
+        private Sky(int stage) { this.stage = stage; }
+
+        @Override protected Scene newScene(LookArt art) { return new Scene(); }
+        @Override protected void furnish(LookArt art) throws IOException { sky = new CdModernSky(scene, art, stage); }
+        @Override protected int ground() { return 0; }
+        @Override protected void gather() { }
+        @Override protected void prepare() { sky.prepare(frame, target); }
+        @Override protected void paint() {
+            sky.draw(frame, target);
+            sky.sea(frame, target, target.height);
+        }
+        @Override protected void write(LookTarget screen) { }
     }
 
     // Compare where the planes have reached the same columns. In particular,
@@ -203,19 +459,36 @@ final class CdLookCheck {
 
     private void checkCounters(int width, byte[] original, byte[] smooth) {
         var frame = provider.looks.frame(GameServices.graphics());
-        int checked = 0;
+        boolean redrawn = provider.shown().display().equals("MODERN");
+        int checked = 0, missed = 0;
         for (var counter : frame.counters) {
             for (int i = 0; i < 64; i++) {
                 if (counter.image().pixels[i] == 0) continue;
                 int x = (width - 256) / 2 + (int) counter.x() + i % 8, y = (int) counter.y() + i / 8;
                 int offset = ((HEIGHT - 1 - y) * WIDTH + x) * 4;
-                if (!Arrays.equals(original, offset, offset + 3, smooth, offset, offset + 3)) {
+                if (redrawn) {
+                    // The fonts differ. Look for the yellow and white strokes within a dot of the originals.
+                    if (!bright(original, offset)) continue;
+                    if (!stroke(smooth, offset)) missed++;
+                } else if (!Arrays.equals(original, offset, offset + 3, smooth, offset, offset + 3)) {
                     throw new AssertionError("Counter at " + x + "," + y + " on update " + frame.tick.update());
                 }
                 checked++;
             }
         }
-        if (checked < 80) throw new AssertionError("Missing HUD");
+        if (checked < 80 || missed * 20 > checked) throw new AssertionError("Missing HUD at " + width
+                + ", checked " + checked + ", missed " + missed);
+    }
+
+    private static boolean bright(byte[] image, int i) {
+        return (image[i] & 255) > 140 && (image[i + 1] & 255) > 140;
+    }
+
+    private static boolean stroke(byte[] image, int i) {
+        for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+            if (bright(image, i + 4 * (dy * WIDTH + dx))) return true;
+        }
+        return false;
     }
 
     // OpenGL reads bottom up. Only the parts of a crossing UFO that the old shadow
@@ -245,7 +518,7 @@ final class CdLookCheck {
     private void counters(CdSpecialStageEntry entry) throws Exception {
         provider.begin(entry);
         for (int i = 0; i < 335; i++) provider.update();
-        // A first switch while paused has no history. It must work without
+        // A first switch while paused must work without
         // stepping the character, animations or timer to get the new picture.
         provider.displayPaused(true);
         var config = GameServices.configuration();

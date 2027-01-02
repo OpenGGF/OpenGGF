@@ -27943,11 +27943,11 @@
       "reviewed": false
     }
   },
-  "settings.key.scd_special_stage_display.help": "Original nutzt die Bilder des Spiels. In 3D dreht sich der Boden flüssig. L behält die ursprüngliche Pixelgröße bei, M halbiert sie und H nutzt die volle Bildschirmauflösung. Modern sieht derzeit aus wie H.",
+  "settings.key.scd_special_stage_display.help": "Original nutzt die Bilder des Spiels. In 3D dreht sich der Boden flüssig. L behält die ursprüngliche Pixelgröße bei, M halbiert sie und H nutzt die volle Bildschirmauflösung. Modern zeigt eine massive Strecke mit echten Bumpern und echtem Wasser.",
   "@settings.key.scd_special_stage_display.help": {
     "x-openggf": {
-      "origin": "openai-codex-gpt-6",
-      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "origin": "claude-opus-5-6",
+      "sourceHash": "998cb501e7e0f2160811e01eaccaa6722c0b3885b685e2c5ad6a3482597e522d",
       "reviewed": false
     }
   },

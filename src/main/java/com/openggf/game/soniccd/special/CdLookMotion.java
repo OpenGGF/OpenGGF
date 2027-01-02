@@ -84,11 +84,15 @@ final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
             double high = (double) next.size().height() / s.size().height();
             actors.add(s.at(x, y, mix(1, wide, Math.min(1, t)), mix(1, high, Math.min(1, t))));
         }
-        return new CdLookFrame(a, t, eye, actors, flights, scroll, counters);
+        return new CdLookFrame(a, q, t, eye, actors, flights, scroll, counters);
     }
 
     private static Actor match(Actor s, List<Actor> actors) {
-        for (var p : actors) if (p.kind() == s.kind() && p.id() == s.id()) return p;
+        for (var p : actors) {
+            if (p.kind() != s.kind() || p.id() != s.id()) continue;
+            // A stone's clock repeats with each facet. A younger effect is another object in this slot.
+            if (s.kind() == STONE || p.age() >= s.age()) return p;
+        }
         return s;
     }
 
@@ -99,6 +103,8 @@ final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
     }
 
     private static CdSpecialStageCamera.Point correction(Tick tick, Actor s) {
+        // The first update places the targets as seen by a camera that looks another way. On the disc they are still hidden.
+        if (tick.update() <= 1) return new CdSpecialStageCamera.Point(0, 0);
         var u = tick.flights().get(s.id());
         var at = tick.eye().camera().project(u.x(), u.y(), rise(s, tick.eye()));
         if (at.depth() < 2 || Math.abs(at.x()) > 1024 || Math.abs(at.y()) > 1024) {

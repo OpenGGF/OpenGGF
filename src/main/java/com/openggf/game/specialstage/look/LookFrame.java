@@ -23,8 +23,11 @@ public abstract class LookFrame {
     /** How far that fade has gone: 0 at its start, 1 at its end. */
     public float fadeProgress;
 
-    /** The console fades one colour channel at a time, so black goes cold and white goes warm first. */
-    public enum Fade { NONE, FROM_BLACK, TO_BLACK, FROM_WHITE, TO_WHITE }
+    /**
+     * The console fades one colour channel at a time, so black goes cold and white goes warm first. The cartridges come back
+     * from white with all three at once. Sonic CD does that in turn as well.
+     */
+    public enum Fade { NONE, FROM_BLACK, TO_BLACK, FROM_WHITE, TO_WHITE, FROM_WHITE_IN_TURN }
 
     final void colours(GraphicsManager graphics, int[] paletteLines, int paletteLineCount, Palette[] plain) {
         for (int line = 0; line < paletteLineCount; line++) {

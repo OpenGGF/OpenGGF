@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.special;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.internal.SpecialStageDisplays;
+import com.openggf.game.internal.SpecialStageOwnFade;
 import com.openggf.game.soniccd.CdDiscWork;
 import com.openggf.game.timing.DiscWorkRole;
 import com.openggf.game.GameMode;
@@ -40,7 +41,7 @@ import java.util.function.Supplier;
  * reported, for development. When it ends, {@link #result()} is the exit contract.
  */
 public final class CdSpecialStageProvider implements SpecialStageProvider, NativeMenuSpecialStage, SpecialStageStartInput,
-        NativeSpecialStageResultsSetup, SpecialStageDisplays {
+        NativeSpecialStageResultsSetup, SpecialStageDisplays, SpecialStageOwnFade {
     private final Supplier<CdDiscDataSource> disc;
     private CdSpecialStageAssets assets;
     private CdSpecialStageSession session;
@@ -122,7 +123,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
         boolean pendingCampaignLoad = pending != null && pending.stageId() == stageIndex;
         pending = null;
         if (session != null) looks.close(GameServices.graphics());
-        session = new CdSpecialStageSession(assets, entry, GameServices.graphics().getProjectionWidth());
+        session = new CdSpecialStageSession(assets, entry, GameServices.graphics().getProjectionWidth(), looks.poses());
         var runtime = SessionManager.getCurrentGameplayMode();
         if (visit == null && pendingCampaignLoad && runtime != null
                 && runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.DISC_WORK)
@@ -152,11 +153,11 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
             runtime.hardwareTiming().claim(entryLoad);
             entryLoad = null;
         }
-        looks.before();
+        looks.before(session);
         try {
             session.frame(held, GameServices.graphics().getProjectionWidth());
         } finally {
-            looks.after();
+            looks.after(session);
         }
         // PlaySubFMSounds: the update's FM requests reach the driver when its output is collected
         // (Main.asm:3233, 2686-2696). They are requested by native FM ID.
@@ -319,7 +320,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
 
     State capture() {
         return new State(session, session == null ? null : session.capture(), pending, timeStones,
-                held, reported, ended, entryLoad);
+                held, reported, ended, entryLoad, looks.contacts());
     }
 
     void restore(State s) {
@@ -331,12 +332,13 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
         reported = s.reported();
         ended = s.ended();
         entryLoad = s.entryLoad();
-        looks.rewind();
+        looks.rewind(s.contacts());
         renderer.reset(); // the restored screen re-uploads every tile
         floorSidesRenderer.reset();
     }
 
     record State(CdSpecialStageSession owner, CdSpecialStageSession.State session,
                  CdSpecialStageEntry pending, int timeStones, int held,
-                 boolean reported, CdSpecialStageResult ended, HardwareWorkHandle entryLoad) { }
+                 boolean reported, CdSpecialStageResult ended, HardwareWorkHandle entryLoad,
+                 CdLookPose.History contacts) { }
 }

@@ -59,7 +59,7 @@ final class CdPlainLook extends PlainStage<CdLookFrame> {
     }
 
     /** The backdrop colour shows through plane B, which has the rows from 128 on. */
-    private static LookImage backed(LookImage sky) {
+    static LookImage backed(LookImage sky) {
         byte[] pixels = sky.pixels.clone();
         for (int i = 128 * sky.width; i < pixels.length; i++) if (pixels[i] == 0) pixels[i] = 32;
         return new LookImage(0, sky.width, sky.height, 0, 0, pixels);

@@ -46,6 +46,10 @@ public final class GL {
         return driver().supportsPixelPackBuffers();
     }
 
+    public static int maxAnisotropy() {
+        return driver().maxAnisotropy();
+    }
+
     public static boolean isEmbedded() {
         return driver().isEmbedded();
     }
@@ -127,6 +131,7 @@ public final class GL {
     public static final int GL_MAX = 0x8008;
     public static final int GL_MAX_COLOR_ATTACHMENTS = 0x8CDF;
     public static final int GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS = 0x8B4D;
+    public static final int GL_MAX_TEXTURE_MAX_ANISOTROPY = 0x84FF;
     public static final int GL_MAX_TEXTURE_SIZE = 0xD33;
     public static final int GL_MIRRORED_REPEAT = 0x8370;
     public static final int GL_NEAREST = 0x2600;
@@ -202,6 +207,7 @@ public final class GL {
     public static final int GL_TEXTURE_2D = 0xDE1;
     public static final int GL_TEXTURE_BINDING_2D = 0x8069;
     public static final int GL_TEXTURE_MAG_FILTER = 0x2800;
+    public static final int GL_TEXTURE_MAX_ANISOTROPY = 0x84FE;
     public static final int GL_TEXTURE_MIN_FILTER = 0x2801;
     public static final int GL_TEXTURE_WRAP_S = 0x2802;
     public static final int GL_TEXTURE_WRAP_T = 0x2803;
@@ -214,6 +220,7 @@ public final class GL {
     public static final int GL_UNPACK_SKIP_ROWS = 0xCF3;
     public static final int GL_UNSIGNED_BYTE = 0x1401;
     public static final int GL_RENDERER = 0x1F01;
+    public static final int GL_EXTENSIONS = 0x1F03;
     public static final int GL_VERSION = 0x1F02;
     public static final int GL_VERTEX_ARRAY_BINDING = 0x85B5;
     public static final int GL_VERTEX_SHADER = 0x8B31;

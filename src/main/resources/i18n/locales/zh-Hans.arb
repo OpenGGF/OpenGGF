@@ -27941,11 +27941,11 @@
       "reviewed": false
     }
   },
-  "settings.key.scd_special_stage_display.help": "“原版”使用游戏自带的画面。在 3D 模式下，地面会平滑旋转。L 保持原版的像素大小，M 将像素边长减半，H 使用屏幕的完整分辨率。目前“现代”的画面与 H 相同。",
+  "settings.key.scd_special_stage_display.help": "“原版”使用游戏自带的画面。在 3D 模式下，地面会平滑旋转。L 保持原版的像素大小，M 将像素边长减半，H 使用屏幕的完整分辨率。“现代”会显示立体赛道，配有真实的弹球器和水面。",
   "@settings.key.scd_special_stage_display.help": {
     "x-openggf": {
-      "origin": "openai-codex-gpt-6",
-      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "origin": "claude-opus-5-6",
+      "sourceHash": "998cb501e7e0f2160811e01eaccaa6722c0b3885b685e2c5ad6a3482597e522d",
       "reviewed": false
     }
   },

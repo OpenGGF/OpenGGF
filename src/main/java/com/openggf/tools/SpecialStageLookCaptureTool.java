@@ -16,6 +16,7 @@ import com.openggf.game.internal.SpecialStageDisplays;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.special.CdSpecialStageProvider;
+import com.openggf.game.soniccd.special.CdSpecialStageSession;
 import com.openggf.graphics.FadeManager;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.graphics.OrthoMatrix;
@@ -36,6 +37,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.ToIntFunction;
 
 import static com.openggf.platform.gl.GL.GL_SCISSOR_TEST;
 import static com.openggf.platform.gl.GL.glDisable;
@@ -118,10 +120,15 @@ public final class SpecialStageLookCaptureTool {
     private int query;
 
     public static void main(String[] args) throws Exception {
-        new SpecialStageLookCaptureTool().run(args);
+        filmCdDrive(args, null);
     }
 
-    private void run(String[] args) throws Exception {
+    /** Also used by the test-side tour to film a short drive with the same switches and comparisons. */
+    public static void filmCdDrive(String[] args, ToIntFunction<CdSpecialStageSession> driver) throws Exception {
+        new SpecialStageLookCaptureTool().run(args, driver);
+    }
+
+    private void run(String[] args, ToIntFunction<CdSpecialStageSession> driver) throws Exception {
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--recording" -> recording = Path.of(args[++i]);
@@ -162,6 +169,9 @@ public final class SpecialStageLookCaptureTool {
             throw new IllegalArgumentException("Use --out and either --recording or --scd-stage");
         }
         if (cdStage != null && (cdStage < 1 || cdStage > 8)) throw new IllegalArgumentException("Use --scd-stage 1 to 8");
+        if (driver != null && (cdStage == null || to == Integer.MAX_VALUE)) {
+            throw new IllegalArgumentException("A drive needs --scd-stage and --rows");
+        }
         String game = cdStage == null ? TraceMetadata.load(recording.resolve("metadata.json")).game() : "scd";
         spheres = "s3k".equals(game);
         cd = "scd".equals(game);
@@ -202,7 +212,7 @@ public final class SpecialStageLookCaptureTool {
             // A standalone CD visit has no enclosing campaign to receive its exit.
             stage = cd ? new CdSpecialStageProvider(() -> disc) : GameServices.module().getSpecialStageProvider();
             try (var run = cdStage == null ? new SpecialStageRecording(recording, stage)
-                    : new SpecialStageRecording(cdStage, (CdSpecialStageProvider) stage)) {
+                    : new SpecialStageRecording(cdStage, (CdSpecialStageProvider) stage, driver)) {
                 film(run);
             } finally {
                 stage.reset();

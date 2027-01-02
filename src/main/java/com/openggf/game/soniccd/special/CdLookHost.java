@@ -2,12 +2,12 @@ package com.openggf.game.soniccd.special;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
+import com.openggf.game.specialstage.look.LookFrame;
 import com.openggf.game.specialstage.look.LookHost;
 import com.openggf.game.specialstage.look.LookImage;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.Palette;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -19,13 +19,12 @@ final class CdLookHost extends LookHost<CdLookFrame, CdLookMotion> {
     private CdLookPictures pictures;
     private CdLookMap map;
     private Tick previous, current;
-    private int yaw, z, margin;
-    private float[] start;
-    private boolean ready;
+    private CdLookPose.History history = new CdLookPose.History();
+    private List<Actor> copied;
+    private int margin;
 
     CdLookHost(Supplier<CdSpecialStageSession> session) {
-        // Modern has its own pace. For now it uses the same art as High.
-        super(new CdLookMotion(), 1, CdSpecialStageScreen.HEIGHT, () -> plain(session.get()), () -> plain(session.get()));
+        super(new CdLookMotion(), 1, CdSpecialStageScreen.HEIGHT, () -> plain(session.get()), () -> new CdModernLook(session.get()));
     }
 
     private static CdPlainLook plain(CdSpecialStageSession session) {
@@ -43,108 +42,91 @@ final class CdLookHost extends LookHost<CdLookFrame, CdLookMotion> {
             pictures = new CdLookPictures(game);
             map = game.stage().floor().pictures();
         }
-        // A cold switch can fall between two 60 Hz waits. Start the clock on
-        // a real wait, even on a display that draws several pictures per wait.
-        // In a pause there is no second one to wait for.
-        boolean cold = current == null || !ready && !game.fadingIn();
-        if (cold && (paused() || game.fadingIn())) still();
-        // Keep Original during the entry fade, and while collecting the first
-        // two poses after a cold mid-stage change. Paused choices work at once.
-        if (!ready && !paused()) {
-            pictures.scenery(6);
-            motion.follow(now());
-            return false;
+        // The player can pause with Original still on screen while the
+        // other display opens. Hold its sprite copy even with warm poses.
+        boolean fromOriginal = paused() && !history.holding && smooth() && shown().display().equals("ORIGINAL");
+        if (current == null || fromOriginal) {
+            history.holding |= paused();
+            resume();
         }
         margin = width > 320 && "LEFT_EDGE".equals(GameServices.configuration()
                 .getString(SonicConfiguration.DISPLAY_HUD_ANCHOR)) ? (width - CdSpecialStageScreen.WIDTH) / 2 : 0;
-        return draw(graphics, true, width);
+        // The displays open behind the white that the fade starts from.
+        return draw(graphics, !game.fadingIn() || game.fadedIn() > 0, width);
     }
 
-    /** No pair to interpolate on a first paused choice or on restoring an
-     * earlier frame. Hold the restored pose until the next sprite copy. */
-    private void still() {
-        var view = game.stage().view();
-        yaw = view.yaw();
-        z = view.cameraZ();
-        pictures.read();
-        current = sample(pictures.actors(game.titleX()));
-        previous = game.fadingIn() ? current : sample(pictures.copied(game));
-        start = null;
-        ready = !game.fadingIn();
-        motion.accept(game.frameCount(), previous, current, 0, now());
+    /** Start halfway through a turn, even on a first switch while paused. */
+    private void resume() {
+        current = history.sample(game, pictures, map, false);
+        previous = history.sample(game, pictures, map, true);
+        if (previous == null) previous = current;
+        copied = history.holding ? pictures.copied(game) : null;
+        accept();
     }
 
-    void before() {
-        if (pictures == null || game.fadingIn() || game.phase() != 0) return;
-        var stage = game.stage();
-        yaw = stage.view().yaw();
-        z = stage.view().cameraZ();
-        start = game.screen().sceneryScroll(null);
-        pictures.begin();
-        stage.sprites().observe(pictures);
-    }
+    void before(CdSpecialStageSession session) { history.before(session); }
 
-    void after() {
+    void after(CdSpecialStageSession session) {
+        history.after(session);
         if (pictures == null) return;
-        game.stage().sprites().observe(null);
-        // CopySprites (scddisasm/src/Special Stage/Main.asm:1013-1016) runs on wait two.
-        if (game.phase() == 2 && start != null) {
+        copied = null;
+        if (game.phase() == 2 && !game.ended()) {
             previous = current;
-            current = sample(pictures.actors(game.titleX()));
-            ready = previous != null && previous.update() + 1 == current.update();
-            if (previous == null) previous = current;
-            start = null;
-        } else if (game.phase() == 2 && current != null && !game.ended()) {
-            // Restored between the update and its second wait.
-            previous = sample(pictures.copied(game));
+            current = history.sample(game, pictures, map, false);
         }
-        if (current == null) return;
+        accept();
+    }
+
+    private void accept() {
+        int waits = game.waitsForTitle();
+        if (waits > 0) {
+            int updates = Math.ceilDiv(waits, CdSpecialStageSession.FRAMES_PER_UPDATE);
+            motion.accept(game.frameCount(), current.earlier(updates), current.earlier(updates - 1),
+                    Math.floorMod(-waits, CdSpecialStageSession.FRAMES_PER_UPDATE), now());
+            return;
+        }
         int part = switch (game.phase()) { case 2 -> 0; case 0 -> 1; default -> 2; };
         motion.accept(game.frameCount(), previous, current, part, now());
     }
 
-    private Tick sample(List<Actor> actors) {
-        var stage = game.stage();
-        var player = stage.sonic();
-        var floor = stage.floor();
-        var eye = new Eye(player.x / 65536.0, player.y / 65536.0, player.z >> 16, yaw, z);
-        var flights = new ArrayList<Flight>();
-        for (var u : stage.ufos().ufos()) add(flights, u);
-        if (stage.ufos().timeUfo() != null) add(flights, stage.ufos().timeUfo());
-        return new Tick(stage.updates(), eye, player.routine, stage.rings(), stage.timer(), stage.ufoCount(),
-                map.at(floor.hazardAnimFrame() >> 1, floor.fanAnimFrame() >> 1), List.copyOf(flights),
-                actors, game.screen().sceneryScroll(start));
-    }
-
-    private static void add(List<Flight> flights, CdSpecialStageUfos.Ufo u) {
-        flights.add(new Flight(flights.size(), u.timeUfo, u.item, u.routine, u.timer, u.pathIndex / 5,
-                u.x / 65536.0, u.y / 65536.0));
-    }
-
-    @Override protected LookImage sky(GraphicsManager graphics) { return pictures.scenery(28); }
+    @Override protected LookImage sky(GraphicsManager graphics) { return pictures.scenery(); }
 
     @Override protected CdLookFrame frame(GraphicsManager graphics) {
-        return motion.show(now(), pictures.counters(margin));
+        CdLookFrame frame = motion.show(now(), pictures.counters(margin));
+        if (copied != null) frame.actors = copied;
+        return frame;
     }
 
     @Override protected void colours(GraphicsManager graphics, CdLookFrame frame) {
         var screen = game.screen();
-        var colour = new Palette.Color();
-        for (int i = 0; i < 64; i++) {
-            colour.fromSegaFormat(screen.cram[i]);
-            frame.palette[i * 3] = (colour.r & 255) / 255f;
-            frame.palette[i * 3 + 1] = (colour.g & 255) / 255f;
-            frame.palette[i * 3 + 2] = (colour.b & 255) / 255f;
-        }
-        System.arraycopy(frame.palette, 0, frame.plainPalette, 0, frame.plainPalette.length);
+        colours(screen.cram, frame.palette);
+        boolean fading = game.fadingIn();
+        colours(fading ? screen.fadeTarget : screen.cram, frame.plainPalette);
+        frame.fade = fading ? LookFrame.Fade.FROM_WHITE_IN_TURN : LookFrame.Fade.NONE;
+        frame.fadeProgress = game.fadedIn() / 3;
     }
 
-    void rewind() {
+    private static void colours(int[] console, float[] out) {
+        var colour = new Palette.Color();
+        for (int i = 0; i < console.length; i++) {
+            colour.fromSegaFormat(console[i]);
+            out[i * 3] = (colour.r & 255) / 255f;
+            out[i * 3 + 1] = (colour.g & 255) / 255f;
+            out[i * 3 + 2] = (colour.b & 255) / 255f;
+        }
+    }
+
+    /** For a new stage to fill in from its first update on. */
+    CdLookPose.History poses() { return history; }
+
+    CdLookPose.History contacts() { return new CdLookPose.History(history); }
+
+    void rewind(CdLookPose.History contacts) {
+        history = contacts == null ? new CdLookPose.History() : new CdLookPose.History(contacts);
         motion.reset();
         previous = current = null;
-        ready = false;
-        start = null;
-        if (pictures != null) still();
+        copied = null;
+        if (pictures != null) resume();
     }
 
     @Override public void close(GraphicsManager graphics) {
@@ -152,6 +134,6 @@ final class CdLookHost extends LookHost<CdLookFrame, CdLookMotion> {
         pictures = null;
         map = null;
         game = null;
-        rewind();
+        rewind(null);
     }
 }
