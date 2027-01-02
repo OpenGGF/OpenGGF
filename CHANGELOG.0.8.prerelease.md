@@ -25,7 +25,8 @@ under the matching area heading; see the
   **Spring Yard**, **Flying Battery**'s Laser or **Hydrocity 2** and the fight starts.
   Spring Yard's floor used to come too late, and the others could be run right past.
   The log bridges in **Angel Island** are also there at 800 wide, in Boss Rush and
-  ordinary play.
+  ordinary play. The sky beside the Laser no longer fills with scrambled
+  graphics in wider Edge pictures.
 - **Solid ground before the bar in Boss Rush:** stopping just left of the bar
   and jumping no longer drops you through the floor before Angel Island 1 or 2.
   Other entrances with solid ground underneath now catch fast falls too. Thanks
