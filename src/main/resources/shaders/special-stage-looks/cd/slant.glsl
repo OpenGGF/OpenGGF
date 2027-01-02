@@ -15,18 +15,16 @@ float slant(vec2 at, out ivec2 other)
         int i = k / 4;
         p += i < 3 ? ivec2(i * s.x, 0) : ivec2(0, (i - 2) * s.y);
         // A corner, with the same beyond it on both sides and across it.
-        vec4 near[4];
-        for (int j = 0; j < 4 * once(); j++) near[j] = dot_(p + ivec2(j & 1, j >> 1) * s);
-        bvec4 same = bvec4(alike(near[0], its), alike(near[0], near[1]), alike(near[0], near[2]), alike(near[1], near[2]));
-        if (!same.x || same.y || same.z || !same.w || alike(near[0], near[3])) continue;
+        vec4 near = dot_(p), beside = dot_(p + ivec2(s.x, 0)), over_ = dot_(p + ivec2(0, s.y));
+        if (!alike(near, its) || alike(near, beside) || alike(near, over_) || !alike(beside, over_) || alike(near, dot_(p + s))) continue;
         // How far each of its edges runs on until the next step. Less than 0 if it turns back there, as a box does, or goes on and on.
         ivec2 leg = ivec2(-LONGEST);
         for (int j = 0; j < 2 * LONGEST * once(); j++) {
             int way = j / LONGEST, far = j % LONGEST + 1;
             if (leg[way] != -LONGEST) continue;
             ivec2 q = p - (way == 0 ? ivec2(far * s.x, 0) : ivec2(0, far * s.y));
-            if (!alike(dot_(q), near[0])) leg[way] = -far;
-            else if (alike(dot_(q + (way == 0 ? ivec2(0, s.y) : ivec2(s.x, 0))), near[0])) leg[way] = far;
+            if (!alike(dot_(q), near)) leg[way] = -far;
+            else if (alike(dot_(q + (way == 0 ? ivec2(0, s.y) : ivec2(s.x, 0))), near)) leg[way] = far;
         }
         // A flange or a rail is only one dot thick and has corners, and where a rail meets a wall it stays a corner too.
         if (leg.x < 0 && leg.y < 0 || leg.x * leg.y == -1 || kind(its) < WALL && min(leg.x, leg.y) < 0) continue;

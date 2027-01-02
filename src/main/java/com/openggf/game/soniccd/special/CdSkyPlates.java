@@ -33,8 +33,8 @@ final class CdSkyPlates implements LookKit.Resource {
     private int numbers, lines;
     /** The strips, a thing that stands by itself, and a map of what each dot is or how high a wave is there. */
     private int sheet, single, map, billows, banks, bank;
-    /** What is largest: stage 1's Earth, stage 2's giant or stage 5's dome. */
-    private float[] ball = {0, 0, 1};
+    /** What is largest: stage 1's Earth, stage 2's giant or stage 5's dome. Then up to four things that hover. */
+    private float[] ball = {0, 0, 1}, hovering = new float[16];
 
     /**
      * The driver goes on translating the shaders on threads of its own. So they all come first, with those that stay
@@ -47,10 +47,10 @@ final class CdSkyPlates implements LookKit.Resource {
         int strips = 0;
         for (Plate each : place.plates) {
             if (!paints.containsKey(each.shader())) paints.put(each.shader(), new LookKit.Program("common/fullscreen.vert", each.shader()));
-            if (each.kind() == Kind.SINGLE) layout.add("SINGLE vec3(" + each.from() + ", " + each.to() + ", " + each.wide() + ")");
+            int from = each.from() - each.plane(), to = each.to() - each.plane();
+            if (each.kind() == Kind.SINGLE) layout.add("SINGLE vec3(" + from + ", " + to + ", " + each.wide() + ")");
             if (each.kind() != Kind.STRIP) continue;
-            layout.add("STRIP" + strips++ + " vec4(" + each.from() + ", " + each.to() + ", "
-                    + (lines + ROOM - each.from() / (float) each.far()) + ", " + each.far() + ")");
+            layout.add("STRIP" + strips++ + " vec4(" + from + ", " + to + ", " + (lines + ROOM - from / (float) each.far()) + ", " + each.far() + ")");
             lines += high(each);
         }
         layout.add("SHEET " + (float) lines);
@@ -120,8 +120,18 @@ final class CdSkyPlates implements LookKit.Resource {
                 paint.texture("uStones", 1, numbers(CdCrystals.COLUMNS, crystals.lines(), crystals.data()));
             }
             case "cd/clouds.frag" -> {
-                if (banks == 0) banks = numbers(CdClouds.MOST, 3 * DOTS / CdClouds.STRIP, CdClouds.banks(dots.pixels));
+                if (banks == 0) {
+                    bank = place == SKY ? 0 : 2;
+                    var heads = place == SKY ? CdClouds.banks(dots.pixels) : CdClouds.bank(dots.pixels);
+                    banks = numbers(CdClouds.MOST, heads.capacity() / 4 / CdClouds.MOST, heads);
+                }
                 paint.texture("uBillows", 1, billows).texture("uHeads", 3, banks).set("uBank", bank++);
+            }
+            case "cd/land.frag" -> {
+                paint.texture("uBillows", 1, billows);
+                ball = plate.from() < HORIZON / 2 ? CdBalls.clock(dots.pixels) : new float[3];
+                if (plate.kind() == Kind.SINGLE) left = CdBalls.hovering(dots.pixels, plate, hovering, ball);
+                paint.array("uBalls", plate.kind() == Kind.STRIP && plate.from() > BACK ? CdBalls.observatories(dots.pixels) : new float[8]);
             }
             case "cd/base.frag" -> paint.array("uBalls", CdBalls.domes(dots.pixels));
             case "cd/giant.frag" -> {
@@ -187,7 +197,7 @@ final class CdSkyPlates implements LookKit.Resource {
 
     /** @param pixel how many lines there are to one */
     void show(LookKit.Program sky, double pixel) {
-        sky.texture("uSheet", 0, sheet).texture("uSingle", 1, single).texture("uMap", 2, map).set("uBall", ball[0], ball[1], ball[2])
+        sky.texture("uSheet", 0, sheet).texture("uSingle", 1, single).texture("uMap", 2, map).set("uBall", ball[0], ball[1], ball[2]).array("uBalls", hovering)
                 .set("uFine", (float) (Math.log(fine * pixel) / Math.log(2)));
     }
 

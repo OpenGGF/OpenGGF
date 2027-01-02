@@ -92,6 +92,17 @@ final class CdClouds {
         return lists(new CdClouds(smooth(tops[0], 5), 0), new CdClouds(smooth(tops[1], 5), 1), new CdClouds(smooth(tops[2], 2), 2));
     }
 
+    /** Stage 4's one bank. It lies before the feet of the cliffs, and water begins at its own foot. */
+    static FloatBuffer bank(byte[] dots) {
+        double[] top = new double[WIDE];
+        for (int x = 0; x < WIDE; x++) {
+            int y = HORIZON - 14;
+            while (dots[y * WIDE + x] == 17 || dots[y * WIDE + x] == 34 || dots[y * WIDE + x] == 40) y--;
+            top[x] = Math.max(17, HORIZON - 1 - y);
+        }
+        return lists(new CdClouds(smooth(top, 2), 3));
+    }
+
     private static boolean cloud(int number) { return number >= WHITE && number <= DARK; }
 
     /** The first line of cloud in a column of a plane. */

@@ -634,13 +634,17 @@ adds what moves or shines. A pixel takes one to five reads.
 | 1, space | Fifteen colours of the flowing light are heights, and the palette runs down them | `CdFlow` smooths them into one slope. The light that runs down it is spun of fine upright rays, as northern lights are. They lean with the disc's lines |
 | | Outline of the crystals | A peak is a stone of that height. The stones are ours: twelve planes each, with a ray followed through them |
 | | Ground of the planets | A ball in sunlight. Noise bends the borders of its land into coasts. Earth's pale blues are cloud, and wind draws their edges out. The moons' two tones are one slope with craters in it |
-| 2, clouds | A cloud's colour falls from white to blue on the way down. Where it turns white again, a nearer one begins | Three banks, paler and bluer the farther away. `CdClouds` fills each with round heads from its outline down, large ones first. `cumulus.glsl` follows the light through them, and smaller bumps sit only on some |
+| 2, clouds | A cloud's colour falls from white to blue on the way down. Where it turns white again, a nearer one begins | Three banks, paler and bluer the farther away. `CdClouds` fills each with round heads from its outline down, large ones first. `cumulus.glsl` follows the light through them, and smaller bumps sit only on some. A bump grows out of a head and nowhere else, or scraps of cloud float beside the bank |
 | | The giant's seven browns are steps on one scale | Belts with curled borders. Its radius comes from its top and its width at the horizon |
 | 3, sea bed | Three silhouettes behind the base, with light between the lowest, and black rocks in front of it | `ridges.frag` gives them crests and gullies, and haze at their feet. Where the disc has light between the rocks, mist glows. Those in front catch the light of the water on their crests |
 | | Blue half rounds in front are domes: their width, their top and their foot | `base.frag` builds them of glass, with struts, a lamp, and a house in three lit storeys with gardens on its decks |
 | | Halls, tanks and pipes, in five steps from dark to light | Painted steel with rivets, and rust that runs down from the seams. Narrow upright ones are round |
 | | Dots whose colours take turns | Strings of bubbles. They rise as fast as the colours run |
 | | Light patches at the top | The surface from below. It lies flat on the map, as the sea does, so it turns with the camera. `ripples.frag` paints the light that waves gather |
+| 4, islands | Browns, greens and blues in boulders, bushes and pools. Blue dots in narrow, high columns are falling water | `land.frag` takes the light on each boulder from the disc. The stone is ours: sandstone in thin layers, split into columns and blocks. Water falls in threads, each at its own speed, and ends in spray. Cloud is `cumulus.glsl` again |
+| | White and grey dots beside each other are a town. A round body gets brighter towards its middle, so the next one begins where it gets brighter again | Round towers with courses of blocks and windows. The dots show the sun on the right, so it stands there for everything |
+| | A ring above the town, a roof on columns, a cap between two masts | A clock with gold hands, a pavilion and two observatories, built from a few round slabs at the place and the size that the disc gives |
+| | A blue strip whose colours run downwards, along the whole horizon | A curtain of falling water |
 | 5, city | Two lines of three equal bright dots are a wall in full light. A bright dot by itself is a window | Walls of slabs, with a pane in each window and lamps on top |
 | | The ribs stand as far apart in each line as a half ball is wide there | Steel boxes on that ball. They also go on where the disc's picture ends |
 
@@ -670,7 +674,8 @@ turns into a crescent, between 250 and 400 dots out. At 16:9 nothing of that is 
 **Opening** has to be quick, because someone who always plays in Modern waits for it. What
 takes long is the driver's compiler. It works on threads of its own, so all programs are
 made before the first is used. A loop whose length it can see it writes out in full, and that
-took 0.1 s for the city. `once()` in `cd/plate.glsl` hides the length. It also writes out a
+took 0.1 s for the city. `once()` in `cd/plate.glsl` hides the length. When the loops of the
+clouds got it, they were ready in 10 ms instead of 44. It also writes out a
 function wherever it is called, so a long one is called in one place, inside a loop. And it
 may still be at work on a better version when a program has done its job. Who deletes the
 program then waits for that, 40 ms in one case, so all of them stay until the display closes.
