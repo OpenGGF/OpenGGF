@@ -24,6 +24,10 @@ final class LevelBoundsMaskTransition implements RewindSnapshottable<LevelBounds
     }
 
     void advance(ArenaMaskState geometry, int cameraX, int width, boolean roomSpansView) {
+        advance(geometry, cameraX, width, roomSpansView, false);
+    }
+
+    void advance(ArenaMaskState geometry, int cameraX, int width, boolean roomSpansView, boolean keepRightFade) {
         if (state != null && state.tick() == geometry.noiseFrame() && state.width() == width) return;
         boolean sameWidth = state != null && state.width() == width;
         boolean history = sameWidth && Math.abs((long) cameraX - state.cameraX()) < width;
@@ -33,7 +37,7 @@ final class LevelBoundsMaskTransition implements RewindSnapshottable<LevelBounds
         // A pan can open the room in a single tick. Clearing both rows now
         // prevents a previous lock from painting noise across playable space
         // for the next 23 frames, including after a rewind.
-        if (unmasked(geometry, width)) {
+        if (unmasked(geometry, width) && !keepRightFade) {
             ArenaMaskState clear = settledClear ? state.sample().withGeometry(geometry)
                     : mask(geometry, new float[width]);
             Edge edge = settledEdge(clear);
@@ -51,7 +55,7 @@ final class LevelBoundsMaskTransition implements RewindSnapshottable<LevelBounds
         // edge. Drop the released wing immediately. Its old fade would cover
         // playable terrain throughout the first part of the pan.
         boolean keepLeft = history && (!roomSpansView || geometry.left() > 0);
-        boolean keepRight = history && (!roomSpansView || geometry.right() < width);
+        boolean keepRight = history && (keepRightFade || !roomSpansView || geometry.right() < width);
         Edge left = advanceEdge(geometry, cameraX, width, true, keepLeft ? state.left() : null);
         Edge right = advanceEdge(geometry, cameraX, width, false, keepRight ? state.right() : null);
         float[] opacity = opacityRow = row(opacityRow, width);

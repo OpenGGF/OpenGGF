@@ -159,8 +159,10 @@ final class LevelScrollPresentation {
         var bounds = arenaLimits(level);
         var mask = captureArenaMask(level, bounds);
         int width = CameraPresentationAccess.width(level.camera);
-        transition.advance(mask, CameraPresentationAccess.leftWithShake(level.camera), width,
-                (long) bounds.maxX() - bounds.minX() + ArenaMaskState.NATIVE_WIDTH >= width);
+        int viewX = CameraPresentationAccess.leftWithShake(level.camera);
+        transition.advance(mask, viewX, width,
+                (long) bounds.maxX() - bounds.minX() + ArenaMaskState.NATIVE_WIDTH >= width,
+                bounds.keepRightFade(viewX, width));
     }
 
     static ArenaMaskState captureArenaMask(LevelManager level) {

@@ -72,6 +72,14 @@ class TestLevelBoundsMaskTransition {
         assertTrue(transition.sample().opacityAt(20)<1);
     }
 
+    @Test void revealingTheApproachDoesNotSkipTheRightEdgeFade() {
+        var transition = new LevelBoundsMaskTransition();
+        var corridor = new LevelBoundsMaskGeometry.Bounds(0, 308, 200);
+        transition.advance(new ArenaMaskState(0, 527, 0), 100, 528);
+        transition.advance(new ArenaMaskState(0, 528, 1), 100, 528, true, corridor.keepRightFade(100, 528));
+        assertEquals(22f / 23, transition.sample().opacityAt(527), 0.000001);
+    }
+
     @Test void openingTheSecondRoomClearsBothWingsWhenTheViewFits() {
         var transition = new LevelBoundsMaskTransition();
         int width = 426;

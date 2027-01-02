@@ -146,12 +146,6 @@ public class Sonic1SignpostObjectInstance extends AbstractObjectInstance
     private boolean initialized;
 
     @Override
-    public boolean endsInWalkOff() {
-        // Got_Move2 opens the corridor in the same level after the cards slide away.
-        return !Sonic1ResultsScreenObjectInstance.continuesPastSign(services());
-    }
-
-    @Override
     public int groundY() {
         // Map_Sign_internal (_maps/Signpost.asm:11-15): the pole spans y+$10..y+$1F.
         // In Labyrinth the base is in the next layout row.

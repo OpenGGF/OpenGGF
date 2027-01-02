@@ -7,7 +7,16 @@ import com.openggf.graphics.ArenaMaskState;
 final class LevelBoundsMaskGeometry {
     private LevelBoundsMaskGeometry() { }
 
-    record Bounds(int minX, int maxX) {
+    record Bounds(int minX, int maxX, int roomMinX) {
+        Bounds(int minX, int maxX) { this(minX, maxX, minX); }
+
+        // Revealing the ground behind the runner must not cut short the other
+        // edge's fade while the camera still overhangs a narrow moving room.
+        boolean keepRightFade(int viewX, int width) {
+            return minX < roomMinX && viewX < roomMinX
+                    && (long) maxX - roomMinX + ArenaMaskState.NATIVE_WIDTH < width;
+        }
+
         /** Covers any viewport without overflowing the mask's edge arithmetic. */
         static final Bounds UNMASKED = new Bounds(Integer.MIN_VALUE / 4, Integer.MAX_VALUE / 4);
     }
@@ -21,8 +30,8 @@ final class LevelBoundsMaskGeometry {
         if (level.runway != null && level.runway.extendingExit()) {
             return new Bounds(level.camera.getMinX(), Bounds.UNMASKED.maxX());
         }
-        if (level.getZoneFeatureProvider() instanceof
-                com.openggf.game.internal.NativeArenaCameraFraming framing) {
+        var features = level.getZoneFeatureProvider();
+        if (features instanceof com.openggf.game.internal.NativeArenaCameraFraming framing) {
             var origin = framing.presentationNativeHorizontalOrigin();
             if (origin.isPresent()) return new Bounds(origin.getAsInt(), origin.getAsInt());
             if (framing.ownsWidescreenMargins()) return Bounds.UNMASKED;
@@ -30,6 +39,16 @@ final class LevelBoundsMaskGeometry {
             // world-anchored fade trailing 4px/frame into the native window, and each loop
             // wrap (a camera jump wider than the picture) restarted it as full margins.
             if (framing.nativeBoundsFollowAutoScroll()) return Bounds.UNMASKED;
+        }
+        // The sign locks the camera behind the runner. A continuing scene can
+        // then advance both limits and unload the sign. Keep the approach visible
+        // throughout, while the scene still owns the entire right boundary.
+        if (features instanceof LevelSpritePresentation.SignpostContinuation scene
+                && scene.continuesPastSign() && level.level != null
+                && CameraPresentationAccess.width(level.camera) > ArenaMaskState.NATIVE_WIDTH) {
+            int left = level.boundaryGameState().isActCompletionSignalActive()
+                    ? level.level.getMinX() : level.camera.getMinX();
+            return new Bounds(left, currentMaxX, level.camera.getMinX());
         }
         // A signpost closes the camera behind a runner. A capsule can raise the same
         // completion signal in a boss arena, so recognise the actual sign on approach.

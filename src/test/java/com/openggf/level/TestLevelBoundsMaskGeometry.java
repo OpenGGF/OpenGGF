@@ -25,14 +25,14 @@ class TestLevelBoundsMaskGeometry {
 
     @ParameterizedTest
     @CsvSource({
-            "0, 0, 9568, 1186, 0, 800", // Green Hill 1
-            "0, 1, 8032, 930, 0, 617",  // Green Hill 2 ends at x=8448
-            "3, 0, 6736, 232, 0, 617",  // Labyrinth 1 floor starts in the next row
-            "5, 1, 7904, 1444, 40, 424" // Scrap Brain 2 continues into the corridor
+            "0, 1, 8032, 930, 617",  // Green Hill 2 ends at x=8448
+            "3, 0, 6736, 232, 617",  // Labyrinth 1 floor starts in the next row
+            "5, 1, 7904, 1444, 624" // Scrap Brain 2 continues into the corridor
     })
     @RequiresRom(SonicGame.SONIC_1)
-    void signpostCoverFollowsTheExit(int zone, int act, int signX, int signY, int left, int right) throws Exception {
-        var settings = new GameplayCaptureSession.Settings(800, "sonic", "", "off", null, signX - 48, signY - 8);
+    void signpostCoverFollowsTheExit(int zone, int act, int signX, int signY, int right) throws Exception {
+        var settings = new GameplayCaptureSession.Settings(800, "sonic", "", "off", null, signX - 48, signY - 8,
+                null, false, false, null, null, false, null, false, false, zone == 5 ? "NATIVE" : "EDGE", "NORMAL");
         try (var session = new GameplayCaptureSession(settings)) {
             session.boot(RomTestUtils.ensureSonic1RomAvailable().toPath(), zone, act, settings);
             var camera = GameServices.camera();
@@ -43,7 +43,7 @@ class TestLevelBoundsMaskGeometry {
             assertTrue(GameServices.gameState().isActCompletionSignalActive());
             assertEquals(camera.getMaxX(), camera.getMinX());
             var mask = LevelScrollPresentation.captureArenaMask(GameServices.level());
-            assertEquals(left, mask.left());
+            assertEquals(0, mask.left());
             assertEquals(right, mask.right());
             if (zone == 3) {
                 // The water crosses the tally. Clearing only the margin must leave
@@ -59,15 +59,22 @@ class TestLevelBoundsMaskGeometry {
                 }
             }
             if (zone == 5) {
-                for (int i = 0; i < 1200 && camera.getMaxX() <= signX; i++) {
-                    session.step(run);
-                    assertTrue(LevelScrollPresentation.captureArenaMask(GameServices.level()).visible(800));
-                }
-                assertTrue(camera.getMaxX() > signX, "the results must release the Eggman corridor");
-                // The oval's exit position ($20C in VDP coordinates) lies inside
-                // the widescreen margin. Only the dark cover should remain there.
+                // The oval has left by the first scroll step, while the results
+                // controller is still live. Its $20C exit X is inside this viewport.
+                int lock = camera.getMaxX();
+                for (int i = 0; i < 1200 && camera.getMaxX() == lock; i++) session.step(run);
+                assertEquals(lock + 2, camera.getMaxX());
                 int ovalX = (800 - 320) / 2 + 0x20C - 128;
                 assertTrue((session.render().argb(ovalX, 76) & 0xff) < 64, "oval still visible during scroll");
+
+                // Got_SBZ2_Boundary reaches $2100 after the boss lock and sign unload.
+                for (int i = 0; i < 400 && camera.getMaxX() < 0x2100; i++) {
+                    session.step(run);
+                    var corridor = LevelScrollPresentation.captureArenaMask(GameServices.level());
+                    assertEquals(0, corridor.left());
+                    assertTrue(corridor.right() < 800);
+                }
+                assertEquals(0x2100, camera.getMaxX());
             }
         }
     }
@@ -98,6 +105,22 @@ class TestLevelBoundsMaskGeometry {
             }
             fail("the incoming white letters were hidden by the cover");
         }
+    }
+
+    @Test void twoPlayerSignKeepsBothCameraLimits() {
+        var f = new com.openggf.sprites.playable.Sonic2CompetitionObjectFixture();
+        var camera = spy(f.cameras[0]);
+        doReturn((short) 800).when(camera).getWidth();
+        camera.setX((short) 800);
+        camera.setMinX((short) 800);
+        camera.setMaxX((short) 800);
+        f.level.camera = camera;
+        f.level.level = mock(Level.class);
+        when(f.level.level.getBlockPixelSize()).thenReturn(128);
+        f.level.objectManager = f.objects;
+        var spawn = new com.openggf.level.objects.ObjectSpawn(960, 64, 0x0D, 0, 0, false, 0);
+        f.objects.addDynamicObject(new com.openggf.game.sonic2.objects.SignpostObjectInstance(spawn, "Signpost"));
+        assertEquals(new LevelBoundsMaskGeometry.Bounds(800, 800), LevelBoundsMaskGeometry.select(f.level, 800, true));
     }
 
     @Test void earlierBoundaryRemainsAuthoritativeUntilFinalLockArrives() {

@@ -2,12 +2,12 @@ package com.openggf.game.sonic1.objects;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.sonic1.Sonic1CharacterPresentation;
+import com.openggf.game.sonic1.Sonic1ZoneFeatureProvider;
 import com.openggf.game.sonic1.audio.Sonic1Music;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic1.audio.Sonic1Sfx;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.resources.Sonic1PlcService;
-import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
 import com.openggf.level.objects.AbstractResultsScreen;
 import com.openggf.level.objects.FixedRuntimeObjectInstance;
 import com.openggf.graphics.GLCommand;
@@ -521,10 +521,9 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
      * Checks whether the current level is SBZ Act 2 (zone word $0501).
      * ROM: cmpi.w #(id_SBZ<<8)+1,(v_zone).w
      */
-    static boolean continuesPastSign(ObjectServices services) {
+    private static boolean continuesPastSign(ObjectServices services) {
         return services.currentLevel() != null
-                && services.romZoneId() == Sonic1ZoneConstants.ZONE_SBZ
-                && services.currentAct() == 1;
+                && Sonic1ZoneFeatureProvider.continuesPastSign(services.romZoneId(), services.currentAct());
     }
 
     /**
@@ -613,9 +612,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        // Got_SBZ2_StartCutscene (3A Got Through Card.asm:258-269) deletes the
-        // cards. Only the invisible ring bonus controller survives to scroll.
-        if (!plcReadinessPassed || state == STATE_SBZ2_SCROLL) {
+        if (!plcReadinessPassed) {
             return;
         }
         var camera = services().camera();
@@ -656,6 +653,8 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         for (int i = 0; i < CARD_PARTS.length; i++) {
             CardPart part = CARD_PARTS[nativeOrder ? i : CARD_PARTS.length - 1 - i];
             int element = part.element();
+            // Got_SBZ2_StartCutscene (3A Got Through Card.asm:258-269) retires
+            // each piece individually. The last one only controls scrolling.
             if (elemExited[element]) continue;
             int frame = element == ELEM_ACT ? FRAME_ACT_BASE + actNumber - 1 : part.frame();
             if (element == ELEM_SONIC_HAS) {
@@ -796,7 +795,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
         // Convert VDP X to screen-relative for placeholder boxes
         // "SONIC HAS" - blue
         int sonicHasScreenX = elemCurrentX[ELEM_SONIC_HAS] - 128 + offset;
-        if (sonicHasScreenX >= 0 && sonicHasScreenX < liveWidth + 100) {
+        if (!elemExited[ELEM_SONIC_HAS] && sonicHasScreenX >= 0 && sonicHasScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
                     pictureLeft + sonicHasScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_SONIC_HAS],
@@ -805,7 +804,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
 
         // "PASSED" - blue
         int passedScreenX = elemCurrentX[ELEM_PASSED] - 128 + offset;
-        if (passedScreenX >= -100 && passedScreenX < liveWidth + 100) {
+        if (!elemExited[ELEM_PASSED] && passedScreenX >= -100 && passedScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
                     pictureLeft + passedScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_PASSED],
@@ -814,7 +813,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
 
         // "ACT N" - green
         int actScreenX = elemCurrentX[ELEM_ACT] - 128 + offset;
-        if (actScreenX >= 0 && actScreenX < liveWidth + 100) {
+        if (!elemExited[ELEM_ACT] && actScreenX >= 0 && actScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
                     pictureLeft + actScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_ACT],
@@ -823,7 +822,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
 
         // Score - yellow
         int scoreScreenX = elemCurrentX[ELEM_SCORE] - 128 + offset;
-        if (scoreScreenX >= 0 && scoreScreenX < liveWidth + 100) {
+        if (!elemExited[ELEM_SCORE] && scoreScreenX >= 0 && scoreScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
                     pictureLeft + scoreScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_SCORE],
@@ -832,7 +831,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
 
         // Time Bonus - yellow
         int timeBonusScreenX = elemCurrentX[ELEM_TIME_BONUS] - 128 + offset;
-        if (timeBonusScreenX >= 0 && timeBonusScreenX < liveWidth + 100) {
+        if (!elemExited[ELEM_TIME_BONUS] && timeBonusScreenX >= 0 && timeBonusScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
                     pictureLeft + timeBonusScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_TIME_BONUS],
@@ -841,7 +840,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
 
         // Ring Bonus - orange
         int ringBonusScreenX = elemCurrentX[ELEM_RING_BONUS] - 128 + offset;
-        if (ringBonusScreenX >= 0 && ringBonusScreenX < liveWidth + 100) {
+        if (!elemExited[ELEM_RING_BONUS] && ringBonusScreenX >= 0 && ringBonusScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
                     pictureLeft + ringBonusScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_RING_BONUS],
@@ -850,7 +849,7 @@ public class Sonic1ResultsScreenObjectInstance extends AbstractResultsScreen
 
         // Oval - grey
         int ovalScreenX = elemCurrentX[ELEM_OVAL] - 128 + offset;
-        if (ovalScreenX >= 0 && ovalScreenX < liveWidth + 100) {
+        if (!elemExited[ELEM_OVAL] && ovalScreenX >= 0 && ovalScreenX < liveWidth + 100) {
             renderPlaceholderBox(commands,
                     pictureLeft + ovalScreenX,
                     worldBaseY + ELEM_SCREEN_Y[ELEM_OVAL],

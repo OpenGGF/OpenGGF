@@ -16,6 +16,11 @@ import com.openggf.sprites.managers.SpriteManager;
 public final class LevelSpritePresentation {
     private LevelSpritePresentation() { }
 
+    /** The act continues beyond the sign even after the sign object unloads. */
+    public interface SignpostContinuation {
+        boolean continuesPastSign();
+    }
+
     /** A running finish closes the camera behind the player, without enclosing an arena. */
     public interface WalkOffSignpost extends com.openggf.level.objects.ObjectInstance {
         default boolean endsInWalkOff() { return true; }
