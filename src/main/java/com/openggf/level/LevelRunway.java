@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.camera.CameraBoundaryPresentation;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.GameServices;
@@ -813,6 +814,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
         camera.setXAfterRenderCopy((short) (camera.getX() - delta));
         camera.setXCopy((short) (camera.getXCopy() - delta));
+        CameraBoundaryPresentation.rebase(camera, -delta);
         state = new State(strip, state.distance() + delta, state.retaining(), -1);
         if (stop != null) {
             stop.shift(-delta);

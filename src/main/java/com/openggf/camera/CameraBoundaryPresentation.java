@@ -28,6 +28,13 @@ public final class CameraBoundaryPresentation {
         camera.boundaryDestination.resetForMissingSnapshot();
     }
 
+    /** A runway's wrap moves the camera and everything in view together, so the picture itself has not moved. */
+    public static void rebase(Camera camera, int dx) {
+        Destination destination = camera.boundaryDestination;
+        if (destination == null || !destination.drawn) return;
+        destination.rememberDrawn(destination.drawnLeft + dx, destination.drawnCameraX + dx);
+    }
+
     /**
      * Starts a level step: remembers where the picture was last drawn. A room that locks moves
      * the limits a wider picture is fitted to in one write, and the picture then slides to its

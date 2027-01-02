@@ -2203,6 +2203,33 @@ class TestBossRushIsland extends BossRushClassicRoute {
         });
     }
 
+    /** Every runway wraps before a wide Native picture meets the end of the map, and a slide still under way goes on. */
+    @ParameterizedTest
+    @CsvSource({"ARZ,CNZ", "OOZ,MTZ"})
+    void aWideNativePictureScrollsSteadilyAlongARunway(String id, String next) throws Exception {
+        screenWidth = 800;
+        installed = List.of("s2");
+        withGame(false, () -> {
+            segment = "Native runway";
+            GameServices.configuration().setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
+            open(BossRushTestDriver.cartridges("sonic", id, next).withPitStops("OFF"));
+            approach(id);
+            resolve(id);
+            var level = GameServices.level();
+            buttons(INPUT_RIGHT);
+            int left = seenLeft();
+            for (int i = 0; i < 1800; i++) {
+                if (i % 60 == 4) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+                stepProtected();
+                if (GameServices.level() != level) break;
+                int from = left;
+                left = seenLeft();
+                assertTrue(Math.abs(left - from) <= 16, () -> status("the picture jumps from " + from));
+            }
+            assertNotSame(level, GameServices.level(), () -> status("the next act takes over"));
+        });
+    }
+
     private static int seenLeft() {
         return com.openggf.camera.CameraPresentationAccess.leftWithShake(GameServices.camera())
                 + com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(GameServices.level());
