@@ -12,13 +12,16 @@ enum CdSkyPlace {
             map("cd/cells3.frag", CdSkyPlace.DOTS, CdSkyPlace.HORIZON), tile("modern/ripples.frag", 256),
             strip("cd/ridges.frag", 46, 72, 2), strip("cd/ridges.frag", 69, 83, 2), strip("cd/ridges.frag", 78, 112, 2),
             strip("cd/base.frag", 86, 128, 1), strip("cd/ridges.frag", 110, 128, 1)),
-    ISLANDS(null, 6, null, null),
+    ISLANDS("cd/islands.frag", 5, new float[] {0.28f, 0.43f, 1, 0.28f, 0.43f, 1}, new int[] {101, 120, 200},
+            map("modern/billows.frag", 528, 528), map("cd/dots4.frag", CdSkyPlace.DOTS, 2 * CdSkyPlace.HORIZON), map("cd/cells4.frag", CdSkyPlace.DOTS, 2 * CdSkyPlace.HORIZON),
+            strip("cd/land.frag", 24, 112, 1), strip("cd/clouds.frag", 84, 118, 1), strip("cd/land.frag", CdSkyPlace.BACK + 86, CdSkyPlace.BACK + 128, 1),
+            single("cd/land.frag", CdSkyPlace.BACK + 24, CdSkyPlace.BACK + 72, 208)),
     CITY("cd/night.frag", 6, new float[] {0.02f, 0.06f, 0.10f, 0, 0, 0.02f}, new int[] {48, 255},
             map("cd/cells5.frag", CdSkyPlace.DOTS, CdSkyPlace.HORIZON), strip("cd/city.frag", 20, 128, 1), strip("cd/skyline.frag", 84, 128, 2),
             single("cd/rib.frag", 0, 128, 40));
 
-    /** The disc's picture is so many dots wide, and ends at this line. */
-    static final int DOTS = 512, HORIZON = 128;
+    /** The disc's picture is so many dots wide, and ends at this line. The farther plane's lines come right after the nearer one's. */
+    static final int DOTS = 512, HORIZON = 128, BACK = 128;
 
     /**
      * How a plate is kept. What reaches all the way round is a strip of one large sheet. A thing that stands by itself has
@@ -34,7 +37,10 @@ enum CdSkyPlace {
      * @param wide  how many of its columns
      * @param far   how many of the disc's dots share the texels of one. Hazy things need fewer
      */
-    record Plate(Kind kind, String shader, int from, int to, int wide, int far) { }
+    record Plate(Kind kind, String shader, int from, int to, int wide, int far) {
+        /** The first line of the plane that it is taken from. */
+        int plane() { return from / BACK * BACK; }
+    }
 
     private static Plate strip(String shader, int from, int to, int far) { return new Plate(Kind.STRIP, shader, from, to, DOTS, far); }
 

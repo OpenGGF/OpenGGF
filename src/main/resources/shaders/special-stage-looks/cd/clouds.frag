@@ -5,7 +5,7 @@
 uniform highp sampler2D uHeads;    // for every 8 columns of each bank, far to near, the large heads around them
 uniform int uBank;
 
-vec4 head(int i) { return i > 39 ? vec4(0.0) : texelFetch(uHeads, ivec2(i, uBank * 64 + (int(here().x) & 511) / 8), 0); }
+vec4 head(int i) { return i > 39 ? vec4(0.0) : texelFetch(uHeads, ivec2(i, (uBank * 64 + (int(here().x) & 511) / 8) % textureSize(uHeads, 0).y), 0); }
 
 #include "modern/billows.glsl"
 #include "modern/cumulus.glsl"

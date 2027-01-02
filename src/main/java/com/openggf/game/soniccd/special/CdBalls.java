@@ -94,6 +94,76 @@ final class CdBalls {
     }
 
     /**
+     * Stage 4's things that hover by themselves in the farther plane. Some are alike, and the first of those is painted
+     * for all. Returns the first column of the plate. {@code out} gets, for each, its middle, half its width, and how far
+     * to the right and down from there the middle and the top of its drawing lie, from the middle of the plate. {@code ball}
+     * gets the first one's middle, its eave, which is its first line of full width, and half that width.
+     */
+    static int hovering(byte[] dots, CdSkyPlace.Plate plate, float[] out, float[] ball) {
+        int[] lefts = new int[4], tops = new int[4], sizes = new int[4];
+        int n = 0, left = -1, top = plate.to();
+        for (int x = 0; x < DOTS && n < 4; x++) {
+            int high = plate.to();
+            for (int y = plate.to() - 1; y >= plate.from(); y--) if (solid(dots, x, y)) high = y;
+            if (high < plate.to() && left < 0) left = x;
+            top = Math.min(top, high);
+            if (high < plate.to() || left < 0) continue;
+            lefts[n] = left;
+            tops[n] = top;
+            sizes[n++] = x - left;
+            left = -1;
+            top = plate.to();
+        }
+        int first = lefts[0] - 4, eave = tops[0];
+        while (!solid(dots, lefts[0], eave) || !solid(dots, lefts[0] + sizes[0] - 1, eave)) eave++;
+        ball[0] = lefts[0] + sizes[0] / 2f;
+        ball[1] = eave + 1;
+        ball[2] = sizes[0] / 2f;
+        for (int i = 0; i < n; i++) {
+            int same = 0;
+            while (sizes[same] != sizes[i]) same++;
+            out[i * 4] = lefts[i] + sizes[i] / 2f;
+            out[i * 4 + 1] = sizes[i] / 2f + 1;
+            out[i * 4 + 2] = lefts[same] - lefts[i] + out[i * 4] - first - plate.wide() / 2f;
+            out[i * 4 + 3] = tops[same] - tops[i];
+        }
+        return first;
+    }
+
+    /** Stage 4's two observatories on their pillars: the middle of each, the line below its deck, and half the deck's width. */
+    static float[] observatories(byte[] dots) {
+        float[] out = new float[8];
+        int n = 0;
+        for (int x = 0; x < DOTS && n < out.length; x++) for (int y = BACK + 88; y < BACK + 98; y++) {
+            int wide = 0;
+            while (wide < 20 && solid(dots, x + wide, y)) wide++;
+            if (wide < 14 || wide > 18) continue;
+            out[n] = x + wide / 2f;
+            out[n + 1] = y + 1;
+            out[n + 2] = wide / 2f;
+            n += 4;
+            x += wide;
+            break;
+        }
+        return out;
+    }
+
+    /** Stage 4's clock, the highest thing in front that isn't a mast: its middle and its radius. */
+    static float[] clock(byte[] dots) {
+        for (int y = 0; ; y++) for (int x = 0; x < DOTS - 3; x++) {
+            if (!solid(dots, x, y) || !solid(dots, x + 1, y) || !solid(dots, x + 2, y)) continue;
+            // It gets wider down to its middle.
+            int left = x, right = x;
+            for (int line = y; line < y + 8; line++) {
+                while (solid(dots, left - 1, line)) left--;
+                while (solid(dots, right + 1, line)) right++;
+            }
+            float radius = (right + 1 - left) / 2f;
+            return new float[] {left + radius, y + radius, radius};
+        }
+    }
+
+    /**
      * Stage 3's strings of bubbles. The colours of their dots take turns. For every eight columns: the middle of the
      * nearest string, its top, its foot, and 1 if it comes near.
      */
