@@ -46,6 +46,24 @@ class TestS1DonorPosesInS3k {
 
     @Test
     @RequiresRom(SonicGame.SONIC_3K)
+    void carnivalNightCarryDrawsTheHostMappingOnBorrowedHostArt() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "tails", "s2",
+                RomTestUtils.ensureSonic2RomAvailable().toPath(), null, null);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_CNZ, 0, settings);
+            var sonic = session.player();
+            for (int i = 0; i < 100 && sonic.getMappingFrame() != 0x92; i++) {
+                session.step(null);
+            }
+            assertTrue(sonic.isObjectMappingFrameControl());
+            assertEquals(0x11, sonic.getAnimationId(), "Recordings keep Sonic 2's carried animation ID");
+            assertEquals(0x92, sonic.getMappingFrame());
+            assertEquals(sonic.getMappingFrame(), PlayableSpriteInternalAccess.drawnMappingFrame(sonic));
+        }
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_3K)
     void borrowedS1SonicIsVisibleOnAizVineAndAllS3kObjectPoses() throws Exception {
         Path s3kRom = RomTestUtils.ensureSonic3kRomAvailable().toPath();
         Path s1Rom = RomTestUtils.ensureSonic1RomAvailable().toPath();

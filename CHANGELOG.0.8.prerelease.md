@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In **Sonic 3 & Knuckles**, Sonic borrowed from **Sonic 1**, **Sonic 2** or
+  **Sonic CD** now hangs from Tails’ feet instead of walking in mid-air.
+  Thanks to SuperSpongy for spotting this!
+
 ## Mods
 
 ## Setup
