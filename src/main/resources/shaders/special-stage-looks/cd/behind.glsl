@@ -1,5 +1,5 @@
 // What all backdrops need to put themselves together. Needs modern/light.glsl.
-// SHEET is how many lines the sheet has, and STRIP0, STRIP1 and so on are the strips in it: the first of the disc's lines
+// SHEET is how many columns and lines the sheet has, and STRIP0, STRIP1 and so on are the strips in it: the first of the disc's lines
 // and the last, where line 0 would be, and how many dots share the texels of one.
 // SINGLE is a thing with a texture of its own: its first line and its last, and how many columns.
 #ifndef MOVED
@@ -7,7 +7,7 @@
 #endif
 #ifndef SHEET
 // The Android packaging builds every shader by itself, without the layout that CdSkyPlates gives it.
-#define SHEET 1.0
+#define SHEET vec2(1.0)
 #define STRIP0 vec4(0.0, 1.0, 0.0, 1.0)
 #define STRIP1 STRIP0
 #define STRIP2 STRIP0
@@ -30,7 +30,7 @@ precision mediump float;
 vec4 strip(highp vec4 its, highp float moved)
 {
     if (vAt.y < its.x) return vec4(0.0);
-    highp vec2 at = vec2((vAt.x - moved) / (512.0 * its.w), (its.z + min(vAt.y, its.y) / its.w) / SHEET);
+    highp vec2 at = vec2((vAt.x - moved) / its.w, its.z + min(vAt.y, its.y) / its.w) / SHEET;
     vec4 c = textureLod(uSheet, at, uFine - log2(its.w));
     return vec4(lin(c.rgb), c.a);
 }

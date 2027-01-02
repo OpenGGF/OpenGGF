@@ -15,14 +15,6 @@ vec3 gas(float level)
     return mix(c, vec3(0.960, 0.920, 0.840), smoothstep(4.8, 6.1, level));
 }
 
-// Which way the gas turns: round the hills and hollows of a noise, so that it curls and never piles up.
-vec2 curl(vec2 p)
-{
-    const float E = 0.07;
-    float o = cloud(p, 1024.0, 3, 0.5);
-    return vec2(cloud(p + vec2(0.0, E), 1024.0, 3, 0.5) - o, o - cloud(p + vec2(E, 0.0), 1024.0, 3, 0.5)) / E;
-}
-
 float step_(int n) { return n == 33 ? 6.0 : n < 45 ? float(n - 39) : float(46 - n); }
 
 void main()

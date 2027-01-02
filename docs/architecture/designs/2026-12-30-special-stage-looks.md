@@ -725,6 +725,15 @@ adds what moves or shines. A pixel takes one to five reads.
 | | Each line of the field is moved by up to 16 dots against the one above it | That is a wave running up the picture, so we draw the wave |
 | | Each square of 8 dots is a part of a building, such as a dome, a pier or a row of arches | `CdCastle` tells them apart by how many of their dots are dark, bright or empty. `castle.frag` builds them in dressed stone. The towers are round, and the arches are open |
 | | Green half rounds on straight stems | Clipped hedges, with bumps of leaves in three sizes |
+| 7, green night | In one line every tower runs from grey through black to lime, and its windows are brighter dots at the same columns | `CdTowers` measures each: its middle, its width, its roof and the light of every ring of windows. `towers.frag` rolls sheets of steel round it, which mirror the horizon on the right |
+| | Two edges that run apart below a flat roof | A pyramid in tiers, with a stair up to its gate. Every fourth tier is fully lit, where the disc has its rows of lights |
+| | Tanks, silos and pumps along the horizon. Each kind has a pair of dots in a colour and at a distance that no other has | `CdWorks` tells them by that pair, and builds each of a few round and flat pieces. Pipes on legs are left to `built.glsl` |
+| | Rocks and bushes before the light | The ground of stage 4's islands (`ground.glsl`), with redder stone in deeper shade |
+| | A round edge with clouds at its left and nothing else on it | A planet with its sun behind it, so only that edge has day |
+| 8, the doctor | How wide the skull, a lens and the nose are in each line | `CdDoctor` lays ovals through them. `doctor.frag` makes one relief of them, in which the glasses and the nose throw shadows. He frowns, and his glasses mirror a horizon |
+| | Brown to both sides of him, with two gaps at each end | A moustache in three parts a side. `moustache.frag` lays six layers of locks along them, and each lock shines for itself |
+| | A bar with a star before it and two balls at each end | Gold, steel and enamel. `badge.frag` has the pieces, and the disc their sizes and places |
+| | Six white stars with pale blue tips | Stars of light |
 
 **What people have built** has one painter, `built.glsl`, for all places. A small map says
 what each dot is, such as a wall, a window or the dark between two houses, and how much light
@@ -733,7 +742,8 @@ stair of dots is a straight edge through the middle of its steps. What the place
 own rule for the map, the colour of its walls, and what they are made of.
 
 The sea is one shader for all of them. It lies flat on the map, so it turns with the camera,
-and mirrors a picture of the sky with an eighth of the lines.
+and mirrors a picture of the sky with an eighth of the lines. Stage 7's crimson mirrors little,
+because green on crimson turns brown.
 
 **Noise in three directions** is dear when it is worked out on the spot: the three banks of
 cloud took 15 ms of a fast graphics card. `billows.frag` therefore paints a block of round
@@ -748,6 +758,8 @@ stage 2's middle bank is ours to place, and it goes at the mean speed of the two
 **On a wide screen** the picture starts again after 512 dots. At 32:9 that would show two
 giants or two Earths at once. The one farther from the middle sinks behind the clouds, or
 turns into a crescent, between 250 and 400 dots out. At 16:9 nothing of that is in the picture.
+The doctor doesn't repeat. He stands in the middle, his strips are only as wide as he is, and
+his sky runs on at both sides.
 
 **Opening** has to be quick, because someone who always plays in Modern waits for it. What
 takes long is the driver's compiler. It works on threads of its own, so all programs are

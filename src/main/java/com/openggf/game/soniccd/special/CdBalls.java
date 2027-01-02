@@ -70,6 +70,17 @@ final class CdBalls {
         return new float[] {left + half, top + radius, radius};
     }
 
+    /** Stage 7's planet, which reaches out of the picture: its middle and its radius, from its lowest line and from how wide it is in the first. */
+    static float[] overhead(byte[] dots) {
+        int left = 0, right, low = 0;
+        while (!solid(dots, left, BACK)) left++;
+        for (right = left; solid(dots, right, BACK); ) right++;
+        float middle = (left + right) / 2f, half = (right - left) / 2f;
+        while (solid(dots, (int) middle, BACK + low)) low++;
+        float high = low - 0.5f, radius = (half * half + high * high) / (2 * high);
+        return new float[] {middle, low - radius, radius};
+    }
+
     /** Stage 3's domes: the middle, the radius, the top and the foot of each. Nothing else in front is blue there. */
     static float[] domes(byte[] dots) {
         float[] out = new float[16];

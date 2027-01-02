@@ -3,6 +3,8 @@
 #include "modern/noise.glsl"
 uniform sampler2D uSky;    // the sky, small and soft, from the horizon upwards
 uniform mediump vec3 uFar, uNear;  // its own colour at the horizon and close by
+uniform mediump float uMirror;     // how much of the sky it throws back
+uniform mediump vec2 uRun;         // after how many lines it has its own colour, and how many are lost in the light at the horizon
 uniform vec3 uEye;         // where Sonic is on the map, and how high the camera stands
 uniform vec2 uAngle;       // sine and cosine of its turn
 uniform float uWidth;      // dots across the picture
@@ -27,9 +29,10 @@ void main()
     vec2 p = uEye.xy + side * (128.0 - vAt.x) * scale + ahead * (128.0 * scale - 64.0);
     mediump vec2 lean = swell(p + uTime * vec2(9.0, 5.0), 34.0, reach) + 0.6 * swell(p.yx - uTime * vec2(6.0, 11.0), 13.0, reach);
     mediump float facing = down / length(vec3(vAt.x - 128.0, down, 128.0)), away = 1.0 - clamp(facing + 0.18 * lean.y, 0.0, 1.0);
-    mediump float mirror = 0.03 + 0.97 * sq(sq(away)) * away, close_ = smoothstep(0.0, 22.0, down);
+    mediump float mirror = 0.03 + 0.97 * sq(sq(away)) * away, close_ = smoothstep(0.0, uRun.x, down);
     vec2 up = vec2((vAt.x - 128.0) / uWidth + 0.5, down * 1.3 / 128.0) + lean * vec2(0.04, 0.18);
     mediump vec3 own = mix(lin(uFar), lin(uNear), close_) * (0.85 + 0.6 * lean.x);
     mediump vec3 sky = lin(textureLod(uSky, clamp(up, vec2(0.0), vec2(1.0, 0.98)), 0.0).rgb);
-    outColour = vec4(shown(mix(own, sky * 0.8 + own * 0.35, mirror * 0.75)), 0.0);
+    mediump vec3 c = mix(own, sky * 0.8 + own * 0.35, mirror * uMirror);
+    outColour = vec4(shown(mix(vec3(1.0), c, smoothstep(0.0, max(uRun.y, 0.01), down))), 0.0);
 }
