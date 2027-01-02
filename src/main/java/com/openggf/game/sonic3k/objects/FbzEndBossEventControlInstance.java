@@ -135,6 +135,8 @@ public final class FbzEndBossEventControlInstance extends AbstractObjectInstance
     @Override
     public void update(int vIntRunCount, PlayableEntity mainPlayer) {
         if (!initialized) initializeNativeBounds();
+        // The ship's sky stays behind the departing runner. Flying on would end it.
+        if (com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(services().levelManager())) return;
         Phase before = phase();
         NativeState next = stepNative(state(), mainPlayer == null ? 0 : mainPlayer.getCentreX(),
                 mainPlayer == null ? 0 : mainPlayer.getCentreY(), services().camera().getY(),

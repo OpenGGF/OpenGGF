@@ -117,8 +117,9 @@ Opening the runway starts preparation of the next act. Sonic 2 keeps its boss ID
 set until a load, so the mod watches for the viewport or player to pass the
 old arena limit. The expanded native camera bounds make that movement
 possible during the boss's escape. The runway retires the outgoing arena and
-capsule objects, including loose rings on the exit. Run out of the stop and clear
-the old arena. The track repeats until you reach a running stride on
+capsule objects as soon as it opens, including loose rings on the exit. What was in
+view stays in the picture until it has scrolled away, but it can't hurt or block
+anyone. Run out of the stop and clear the old arena. The track repeats until you reach a running stride on
 the ground with the destination ready. The next boss's own event locks the
 camera and starts the split.
 

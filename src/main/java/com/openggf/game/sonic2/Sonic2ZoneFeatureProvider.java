@@ -24,7 +24,6 @@ import com.openggf.game.sonic2.objects.WaterSurfaceObjectInstance;
 import com.openggf.game.sonic2.render.HtzEarthquakeBgOverlayEffect;
 import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
 import com.openggf.graphics.GraphicsManager;
-import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.graphics.PreparedLevelGraphics;
 import com.openggf.level.render.BackgroundRendererInternalAccess;
 import com.openggf.graphics.ShaderProgram;
@@ -176,7 +175,7 @@ public class Sonic2ZoneFeatureProvider implements ZoneFeatureProvider {
                 // The pair shares one staged renderer to preserve the established surface picture.
                 var owner = NativeSstSlotAccess.currentOwner(objects, FIRST_WATER_SURFACE_SLOT);
                 if (owner instanceof WaterSurfaceObjectInstance surface) {
-                    GraphicsSceneInternalAccess.drawWaterSurface(context.graphicsManager(),
+                    com.openggf.level.LevelFrameRuntimeAccess.drawWaterSurface(context.levelManager(), context.graphicsManager(),
                             () -> waterSurfaceManager.render(context.camera(), context.frameCounter(), surface));
                 }
             }

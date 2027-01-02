@@ -7,6 +7,15 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 public final class RingManagerInternalAccess {
     private RingManagerInternalAccess() { }
 
+    /** A runway's ground replaces the layout outside {@code left}..{@code right}. */
+    public static void retireOutside(RingManager rings, int left, int right) {
+        if (rings != null) rings.retireOutside(left, right);
+    }
+
+    public static void rebaseAttracted(RingManager rings, int dx) {
+        if (rings != null) rings.rebaseAttracted(dx);
+    }
+
     /** Process_Sprites adds its descending slot counter to V_int_run_count
      * for the ring probe. Include the fixed tail after the dynamic slots
      * (sonic3k.asm:35664-35672,36005-36020). Overflow slots extend the count

@@ -105,7 +105,8 @@ final class SozAct1Events extends Sonic3kZoneEvents {
         if(events.screenShakeFlag()<0 && ((levelFrameCounter-1)&15)==0)audio().playSfx(Sonic3kSfx.RUMBLE_2.id);
     }
     private boolean readyToEnterDoor(SozZoneRuntimeState state){
-        if(state.sandCorkBackgroundFlag()!=0x55)return false;
+        if(state.sandCorkBackgroundFlag()!=0x55
+                || com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(levelManager()))return false;
         var player=spriteManager().getMainPlayable();
         if((player.getCentreX()&65535)<0x4378 || (player.getCentreY()&65535)<0x9A8)return false;
         PlayableEntity second=objectServices().playerQuery().nativeP2OrNull();

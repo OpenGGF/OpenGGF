@@ -29,7 +29,8 @@ import java.util.List;
  * $F4 = end (calls Go_Delete_Sprite via $34 callback).
  */
 public class S3kBossExplosionChild extends AbstractObjectInstance
-        implements SpawnCoordinateRewindRecreatable, RomWorldPositionedObject {
+        implements SpawnCoordinateRewindRecreatable, RomWorldPositionedObject,
+        com.openggf.game.internal.HostedEncounterEntry.Burst {
     private int rawCursor;
     private int mappingFrame;
     private int rawTimer;
@@ -73,6 +74,9 @@ public class S3kBossExplosionChild extends AbstractObjectInstance
         // via SetUp_ObjAttributes (sonic3k.asm:176992-177005).
         writeNativePositionWords(getX() + offsetX, getY() + offsetY);
     }
+
+    @Override public boolean burning() { return !nativeInitSfx || nativeInitSfxPlayed; }
+    @Override public void rebaseWorldX(int delta) { writeNativePositionWords(getX() + delta, getY()); }
 
     @Override
     public boolean isPersistent() {

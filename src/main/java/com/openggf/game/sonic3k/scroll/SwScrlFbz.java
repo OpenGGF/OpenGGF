@@ -172,7 +172,7 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         presentationBob = state.scrollPublication().bob();
         presentationForegroundY = state.scrollPublication().foregroundY();
         int shake = presentationShake;
-        int bgY = composeCloudBoss(composer, hScrollTable, cameraX, cameraY, presentationOffsetX,
+        int bgY = composeCloudBoss(composer, hScrollTable, cameraX, travel(), cameraY, presentationOffsetX,
                 presentationOffsetY, shake, presentationForegroundY, presentationDrift);
         int cloudY = (short) (bgY - shake);
         cloudY >>= 1;
@@ -193,8 +193,15 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         cloudPositionCount = CLOUD_POSITION_FRAME_DATA.length;
     }
 
+    /** The cloud room has one sky, held behind a departing runner. Its plane is in the
+     * foreground word, which the runway moves back into the strip after this pass. */
+    private static int travel() {
+        return GameServices.hasRuntime()
+                ? com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(GameServices.levelOrNull()) : 0;
+    }
+
     private static int composeCloudBoss(ScrollEffectComposer composer, ScrollValueTable hScrollTable,
-                                        int cameraX, int cameraY, int offsetX, int offsetY, int shake,
+                                        int cameraX, int travel, int cameraY, int offsetX, int offsetY, int shake,
                                         int foregroundY, int drift) {
         int bgY = (short) (cameraY - 0x300 + offsetY + shake);
         int bgX = (short) (cameraX - 0x2600 - offsetX);
@@ -208,7 +215,7 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
         }
         composer.setVscrollFactorBG((short) bgY);
         composer.setVscrollFactorFG((short) foregroundY);
-        composer.fillPackedScrollWords(0, composer.visibleLineCount(), negWord(bgX), negWord(cameraX));
+        composer.fillPackedScrollWords(0, composer.visibleLineCount(), negWord(bgX + travel), negWord(cameraX));
         return bgY;
     }
 
@@ -327,10 +334,11 @@ public final class SwScrlFbz extends AbstractZoneScrollHandler implements FbzClo
             nativeCloudX[slot] = cloudPositionSlots[slot].x();
             nativeCloudY[slot] = cloudPositionSlots[slot].y();
         }
+        int travel = travel();
         return view -> {
             var output = new ScrollEffectComposer(view.height());
             var table = ScrollValueTable.ofLength(256);
-            if (mode == 2) composeCloudBoss(output, table, view.cameraX(), (short) (view.cameraY() + cameraCopyDeltaY), offsetX,
+            if (mode == 2) composeCloudBoss(output, table, view.cameraX() - travel, travel, (short) (view.cameraY() + cameraCopyDeltaY), offsetX,
                     offsetY, shake, foregroundY, drift);
             else if (mode == 1) composeOutdoor(output, table, view.cameraX(), bob, drift);
             else composeIndoor(output, table, view.cameraX(), (short) (view.cameraY() + cameraCopyDeltaY));

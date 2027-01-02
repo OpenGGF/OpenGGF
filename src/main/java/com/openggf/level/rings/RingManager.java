@@ -191,10 +191,27 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         }
     }
 
+    /** A runway has replaced the ground out there. Rings nobody has seen go with it. */
+    void retireOutside(int left, int right) {
+        for (RingSpawn ring : placement.getAllSpawns()) {
+            if (ring.x() < left || ring.x() >= right) placement.markCollected(placement.getSpawnIndex(ring));
+        }
+    }
+
+    /** A runway's wraps carry the ring in flight along with the player it follows. */
+    void rebaseAttracted(int dx) {
+        for (AttractedRing ring : attractedRings) if (ring != null && ring.active) ring.x += dx;
+    }
+
+    /** How far the runway's wraps have moved the fought room, and its rings, from the layout. */
+    private int layoutShift() {
+        return com.openggf.level.LevelFrameRuntimeAccess.runwayRoomShift(levelManager);
+    }
+
     private boolean ringsAllowed() {
-        // The repeated strip has replaced the arena. Layout rings have a
-        // separate draw and touch window from ordinary object placement.
-        return !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(levelManager)
+        // Once the repeated strip has replaced the arena, its rings go too. Layout
+        // rings have a separate draw and touch window from ordinary object placement.
+        return !com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(levelManager)
                 && com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(mutatorWorld, acquisitionDomain);
     }
 
@@ -246,7 +263,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             var roster = nativeCompetitionRoster();
             nativeCompetitionStreaming.update(roster.camera(0).getX(), roster.camera(1).getX());
             refreshNativeCompetitionRingInterest();
-        } else placement.update(placementCameraCoordinate(cameraX));
+        } else placement.update(placementCameraCoordinate(cameraX - layoutShift()));
         if (nativeCompetitionStreamingActive()) {
             if (collectStageRingsInUpdate && !stageRingsUseObjectTouchCollection) {
                 // Native RunObjects reaches MainCharacter before Sidekick.
@@ -332,7 +349,8 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
             return;
         }
         RingRules ringRules = playerRingRules(player);
-        int pcx = player.getCentreX();
+        int shift = layoutShift();
+        int pcx = player.getCentreX() - shift;
         int pcy = player.getCentreY();
         int ringHalf = ringRules != null ? ringRules.ringCollisionWidth() : RING_COLLISION_HALF;
         int effectiveHalf = ATTRACT_BOX_HALF + ringHalf;
@@ -348,7 +366,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
                         && nativeAttractionAxisOverlaps(pcy, ring.y(), ringHalf)
                     : Math.abs(pcx - ring.x()) <= effectiveHalf && Math.abs(pcy - ring.y()) <= effectiveHalf;
             if (overlaps) {
-                if (!addAttractedRing(index, ring.x(), ring.y())) {
+                if (!addAttractedRing(index, ring.x() + shift, ring.y())) {
                     // Test_Ring_Collisions_AttractRing loc_EB16 rejoins
                     // loc_EAC6 when AllocateObject fails: give this ring
                     // directly, then continue scanning the attraction box.
@@ -484,7 +502,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         }
 
         RingRules ringRules = playerRingRules(player);
-        int playerLeft = player.getCentreX() - 8;
+        int playerLeft = player.getCentreX() - 8 - layoutShift();
         // ROM ReactToItem/Test_Ring_Collisions uses obHeight-3 for Sonic's
         // touch box before the ducking special-case; this is not limited to
         // rolling frames. Using the full standing radius makes airborne ring
@@ -859,7 +877,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         }
         try {
             int spin = stageRingFrame(frameCounter);
-            for (RingSpawn ring : dormant) renderer.drawFrameIndex(spin, ring.x(), ring.y());
+            for (RingSpawn ring : dormant) renderer.drawFrameIndex(spin, ring.x() + layoutShift(), ring.y());
         } finally {
             if (greyscale) {
                 graphics.flushPatternBatch();
@@ -885,9 +903,10 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
      */
     List<RingSpawn> dormantMarginRings(Camera camera) {
         if (camera == null || !com.openggf.camera.CameraPresentationAccess.hasMargin(camera)) return List.of();
-        int nativeLeft = camera.getX();
+        int shift = layoutShift();
+        int nativeLeft = camera.getX() - shift;
         int nativeRight = nativeLeft + camera.getWidth();
-        int viewLeft = com.openggf.camera.CameraPresentationAccess.leftWithShake(camera) - DORMANT_RING_MARGIN;
+        int viewLeft = com.openggf.camera.CameraPresentationAccess.leftWithShake(camera) - shift - DORMANT_RING_MARGIN;
         int viewRight = viewLeft + com.openggf.camera.CameraPresentationAccess.width(camera) + 2 * DORMANT_RING_MARGIN;
         int top = camera.getYWithShake() - DORMANT_RING_MARGIN;
         int span = camera.getHeight() + 2 * DORMANT_RING_MARGIN;
@@ -964,7 +983,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         int index = placement.getSpawnIndex(ring);
         if (index < 0) return;
         if (!placement.isCollected(index)) {
-            renderer.drawFrameIndex(stageRingFrame(frameCounter), ring.x(), drawY);
+            renderer.drawFrameIndex(stageRingFrame(frameCounter), ring.x() + layoutShift(), drawY);
             return;
         }
         int started = placement.getSparkleStartFrame(index);
@@ -972,7 +991,7 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
         int elapsed = Math.max(0, frameCounter - started);
         int offset = elapsed / renderer.getSparkleFrameDelay();
         if (offset < renderer.getSparkleFrameCount()) {
-            renderer.drawFrameIndex(renderer.getSparkleStartIndex() + offset, ring.x(), drawY);
+            renderer.drawFrameIndex(renderer.getSparkleStartIndex() + offset, ring.x() + layoutShift(), drawY);
         }
         // Rendering never clears placement state; its object/collection owner controls lifetime.
     }

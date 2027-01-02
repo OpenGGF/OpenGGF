@@ -104,6 +104,18 @@ public record SpriteSatEntry(
                 replayFragments, tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner, unbudgeted);
     }
 
+    /** The same picture {@code dx} pixels across, on the row the live vertical wrap gives it. */
+    SpriteSatEntry moved(int bucket, int dx, java.util.function.IntUnaryOperator row) {
+        int y = row.applyAsInt(piece.y()), dy = y - piece.y();
+        if (bucket == priorityBucket && dx == 0 && dy == 0) return this;
+        return new SpriteSatEntry(bucket, piece.movedTo(piece.x() + dx, y),
+                visibleTopY == UNCLIPPED_TOP ? UNCLIPPED_TOP : visibleTopY + dy,
+                visibleBottomY == UNCLIPPED_BOTTOM ? UNCLIPPED_BOTTOM : visibleBottomY + dy,
+                presentationSubject, replayFragments == null ? null
+                        : replayFragments.stream().map(part -> part.moved(part.priorityBucket, dx, row)).toList(),
+                tileOcclusionPaletteMask, pixelOperation, ghost, motionOwner, unbudgeted);
+    }
+
     /** One hardware admission piece may replay scattered, immutable ROM-backed art fragments. */
     public SpriteSatEntry withReplayFragments(java.util.List<SpriteSatEntry> fragments) {
         return new SpriteSatEntry(priorityBucket, piece, visibleTopY, visibleBottomY, presentationSubject,

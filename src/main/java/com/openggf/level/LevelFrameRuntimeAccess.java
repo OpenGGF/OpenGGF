@@ -93,6 +93,33 @@ public final class LevelFrameRuntimeAccess {
         return level != null && level.runway != null && level.runway.onStrip();
     }
 
+    /** True once the fought room has scrolled away too. Until then its planes, water and
+     * overlays stay as they were, even though the strip already carries the runner. */
+    public static boolean runwayOwnsPicture(LevelManager level) {
+        return level != null && level.runway != null && level.runway.ownsPicture();
+    }
+
+    /** How far the wraps have carried the runner. Arena planes read the raw camera, which hops back. */
+    public static int runwayTravel(LevelManager level) {
+        return level == null || level.runway == null ? 0 : level.runway.distance();
+    }
+
+    /** Whether art a zone draws from its own list still belongs in the picture at level column {@code x}. */
+    public static boolean showsLevelArt(LevelManager level, int x) {
+        return level == null || level.runway == null || level.runway.showsLevelArt(x);
+    }
+
+    /** Draw a level's waves, which a hosted exit leaves behind with the fought room. */
+    public static void drawWaterSurface(LevelManager level, com.openggf.graphics.GraphicsManager graphics, Runnable draw) {
+        if (level == null) com.openggf.graphics.GraphicsSceneInternalAccess.drawWaterSurface(graphics, draw);
+        else level.spritePresentationRenderer().drawWaterSurface(graphics, draw);
+    }
+
+    /** How far the wraps have moved the fought room while it is still in the picture. */
+    public static int runwayRoomShift(LevelManager level) {
+        return level == null || level.runway == null ? 0 : level.runway.roomShift();
+    }
+
     /** Height changes follow the original 320px window. Only EDGE shifts the
      * simulation camera left. A wall clamping the visible edge still uses getX(). */
     public static short levelLimitX(Camera camera) {
