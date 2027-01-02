@@ -34,7 +34,7 @@ final class CdScene extends ModernScene<CdLookFrame> {
                 (float) (frame.turn * SHUTTER)));
         fact("uFlash", (p, name) -> p.set(name, 1, 1, 0, 0));
         if (course.place == null || course.place.sea == null) {
-            colour("uPool", 16);
+            colour("uPool", course.poolInk());
         } else {
             float[] sea = course.place.sea;
             fact("uPool", (p, name) -> p.set(name, sea[3], sea[4], sea[5]));

@@ -25,7 +25,7 @@ final class CdCourseAtlas {
     private final Map<ByteBuffer, Integer> numbers = new HashMap<>();
     private final List<Long> corners = new ArrayList<>();
     private final Map<Long, Integer> tiles = new HashMap<>();
-    private final float[][] light = new float[16][3];
+    private final float[][] light;
     private final CdCourse course;
 
     // Upper half locates the two outline tiles, lower half the fitting, its turn and profile.
@@ -39,7 +39,8 @@ final class CdCourseAtlas {
     CdCourseAtlas(CdCourse course, short[] colours) {
         this.course = course;
         var colour = new Palette.Color();
-        for (int i = 0; i < 16; i++) {
+        light = new float[colours.length][3];
+        for (int i = 0; i < colours.length; i++) {
             colour.fromSegaFormat(colours[i]);
             light[i][0] = colour.rFloat() * colour.rFloat();
             light[i][1] = colour.gFloat() * colour.gFloat();
@@ -167,7 +168,10 @@ final class CdCourseAtlas {
                     if (course.ground == CdCourse.Ground.GRAVEL && (c == 0 || c == 8)) c = 9;
                     // The seventh pool draws the white grid at depth. Keep the
                     // surface and all its mips free of the unrefracted lines.
-                    if (course.ground == CdCourse.Ground.PLATFORM) c = c == 5 || c == 8 ? 8 : 0;
+                    if (course.ground == CdCourse.Ground.PLATFORM) {
+                        c = course.poolInk() - 16; // Pal_SS begins with the second palette.
+                        scale = (paint[i] & SHADOW) != 0 ? 0.24f : 1.0f;
+                    }
                 }
             } else if (part == Part.STONE) {
                 if ((paint[i] & WHITE) != 0) scale = 0.75f;

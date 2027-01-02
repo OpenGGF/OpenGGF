@@ -412,7 +412,7 @@ mediump vec3 quay(vec2 p, float z, float low, vec3 view)
     // continues under the platform, in the shadow of the overhang.
     vec2 ray = -view.xy / view.z;
     vec2 under = p + ray * ((SEA - depth) * low + 12.0 / max(1.0, length(ray) / 1.5));
-    mediump vec3 dark = lin(uPool) * 0.15 + vec3(0.06, 0.09, 0.075) * poolGrid(under);
+    mediump vec3 dark = mix(lin(uPool) * 0.24, vec3(0.16), poolGrid(under));
     float leg = mod(along, 32.0) - 16.0;
     float flange = smoothstep(1.7, 2.1, abs(depth - 5.25));
     float radius = 3.1 + 1.55 * flange;
@@ -452,7 +452,8 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
     swell += (grain(WAVES, p + vec2(-1.4, 0.86) * uTime, 49.0).gb - 0.5) * 0.35 * calm;
 #endif
     swell *= mix(0.35, 1.0, calm);
-    vec2 dive = p + ray * (12.0 / max(1.0, length(ray) / 1.5)) + swell * 6.0;
+    vec2 bed = p + ray * (12.0 / max(1.0, length(ray) / 1.5));
+    vec2 dive = bed + swell * 6.0;
     mediump vec4 caustic = grain(WAVES, dive + 0.64 * uTime, 64.0);
     mediump float net = caustic.r;
 #ifndef PHONE
@@ -473,12 +474,13 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
     mediump vec3 bottom = deep * (0.84 + 0.56 * swell.x + 0.37 * net * detail);
     bottom *= 0.42 + 0.58 * smoothstep(0.0, 14.0 * low + 1.0, bank);
 #elif defined(STAGE_7)
-    // The white grid lies on the bed. Refract it through the moving
-    // surface and keep the disc's long shadows under the platforms.
+    // White joints in the crimson tiles on the bed. They bend much less
+    // than the caustics, and stay visible in the shade of the platforms.
     mediump float sun = smoothstep(-1.6, 1.6, field(p, true).a);
-    mediump vec3 bottom = deep * (0.83 + 0.68 * net * detail + 0.25 * swell.x);
-    bottom += vec3(0.50, 0.68, 0.59) * poolGrid(dive) * (0.84 + 0.48 * net);
-    bottom *= 0.16 + 0.84 * sun;
+    mediump float open = smoothstep(0.0, 11.0 * low + 0.5, bank);
+    mediump vec3 tile = deep * vec3(1.45, 1.0, 1.0) * (0.92 + 0.35 * net * detail + 0.16 * swell.x);
+    mediump vec3 bottom = mix(tile, vec3(1.38, 1.12, 1.15), poolGrid(bed + swell * 2.0));
+    bottom *= 0.24 + 0.76 * sun * open;
 #elif defined(STAGE_6)
     // Dark wine along the quay and a clear purple pool beyond.
     mediump vec3 bottom = mix(own, deep, 0.45) * (0.78 + 0.57 * net + 0.36 * swell.x);
@@ -517,7 +519,12 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
     vec2 wobble = vec2(dot(swell, uRight.xy), dot(swell, uForward.xy)) * vec2(0.012, 0.030) * (0.3 + low);
     mediump vec4 reflected = textureLod(uReflection, vScreen + wobble, 0.0);
     sky = mix(sky, lin(reflected.rgb), reflected.a);
+#ifdef STAGE_7
+    // Keep the reflected light of the green banks from muddying the red.
+    mediump vec3 colour = mix(bottom, sky * vec3(1.0, 0.25, 0.63), 0.045 + fresnel * 0.34);
+#else
     mediump vec3 colour = mix(bottom, sky, min(fresnel * 0.84 + 0.07, 0.62));
+#endif
     mediump float foam = exp(-max(bank, 0.0) / (1.3 * low + 0.1));
     colour = mix(colour, own * 0.8 + 0.12, foam * 0.35 * detail);
     mediump float hot = max(dot(normalize(vec3(swell * 0.40, 1.0)), normalize(SUN - view)), 0.0);

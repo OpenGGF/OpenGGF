@@ -234,6 +234,31 @@ class TestCdLook {
     }
 
     @Test
+    void seventhPoolStaysCrimsonInTheDistantMapEvenUnderAPlatform() {
+        // An empty stamp beside one shaded by the platform. The two
+        // transparent inks are green, but the water behind them is red.
+        byte[] art = new byte[CdStampFloor.stampSpaceBytes()];
+        Arrays.fill(art, 512, 1024, (byte) 0x88);
+        byte[] types = new byte[512];
+        types[1] = 3;
+        short[] cells = new short[128 * 128];
+        cells[1] = 4;
+        var map = new CdLookMap(art, types, cells, new int[0][], new int[0][]);
+        short[] palette = new short[32];
+        palette[0] = palette[16] = 0x040;
+        palette[24] = 0x40e;
+        byte[] water = new CdCourseAtlas(new CdCourse(map, 6), palette).distant;
+        assertEquals(255, water[0] & 255);
+        assertEquals(0, water[1]);
+        assertEquals(73, water[2]);
+        int shade = 8 * 4;
+        int red = water[shade] & 255;
+        assertTrue(red > 90 && red < 160, "Shaded red " + red);
+        assertEquals(0, water[shade + 1]);
+        assertEquals(red * 2 / 7, water[shade + 2], 1);
+    }
+
+    @Test
     void warningStripesFaceOneAnotherOnMirroredBanks() throws Exception {
         // Two copies of the same fitting as on the two banks in the first course.
         // The right-hand stamp is mirrored before the turn. An inverse turn

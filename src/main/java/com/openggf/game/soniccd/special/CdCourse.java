@@ -77,6 +77,16 @@ final class CdCourse {
 
     Cell at(int x, int y) { return cells[y * MAP_STAMPS + x]; }
 
+    // A clear dot in the floor reveals plane B. The first ink of the
+    // background palette (32) is itself clear. Use the filled lower band.
+    int poolInk() {
+        return switch (ground) {
+            case PLATFORM -> 40;
+            case CONCRETE -> 28;
+            default -> 32;
+        };
+    }
+
     private void fittings() {
         fit(Part.GRATE, 0, ground.grate);
         if (ground == Ground.LAWN || ground == Ground.SANDSTONE || ground == Ground.DECK) {
