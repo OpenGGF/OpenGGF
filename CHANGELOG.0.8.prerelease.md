@@ -8,6 +8,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In Native widescreen, strips of ice wall no longer cover the mountains
+  while Sonic snowboards down **Ice Cap 1**. Thanks to Ralsei peluche for
+  reporting this! We also fixed a black gap behind the capsule after the
+  **Sandopolis 2** boss.
+
 - The pipe under Eggman’s ship in **Star Light** now flashes with the ship when
   you hit it. Thanks to Amar Aliji for spotting the black patch! We also corrected
   the colours of Spring Yard’s spike, Final Zone’s plasma balls and boss effects
