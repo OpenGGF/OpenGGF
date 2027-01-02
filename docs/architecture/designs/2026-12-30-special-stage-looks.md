@@ -141,6 +141,7 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
 | Physics and replays are identical | A checksum of the whole stage after every row of a recorded stage, with the original only and with the displays taking turns (`TestSonic2SpecialStageDisplays`, `look.sh check`) |
 | A display can start at any moment | Every tested frame is drawn by a look that has been running and by one that another thread has just opened; the pictures must match (`TestHalfpipeLook`, `TestS3kLook`, `look.sh check`). A made-up display that takes as long as it likes to open must not hold the game up (`TestLookHost`, `TestGlAside`). The wide original has to be ready when the white screen goes, whichever display had the last turn there (`TestSonic2SpecialStageDisplays`) |
 | Switching moves nothing | The counters are compared dot by dot between the displays, in both places the player can put them. Modern writes in letters of its own, which have to lie within a dot of the original's |
+| Sonic CD fades in once | The third picture of the fade equals the disc's, dot by dot (`TestCdSpecialStageScreenshotNative`). Every display is there from the first picture that isn't white, and loses red, green and blue at the same moments (`look.sh check scd`) |
 | Low-end graphics | `look.sh check` repeats the test on an OpenGL ES 3.2 context, using ES 3.0 features only |
 | Nothing shows late | On screens of 60 to 144 Hz every jump, landing, touch and count has to be in the first picture after its update, and the scene within one update of the stage (`TestHalfpipeLook`) |
 | Movement is even | The smoothing gets pictures that begin up to 3 ms late, miss a turn or move to another screen (`TestHalfpipeLook`). The frame loop runs against screens of 120 to 240 Hz (`TestLiveFrameLoadShedding`). Skipped updates must leave no gap in the numbers (`Sonic2SpecialStageBootstrapCadenceTest`) |
@@ -568,6 +569,23 @@ would send it flying back across the screen in stage 4. Measure the
 painted width and height of each distance drawing separately and scale
 about the anchor. The drawings, hits, items and effects change on their
 own copy. The counters still read the program's current tiles.
+
+The disc starts a stage on a white screen. One update runs behind it. Then
+`FadeFromWhite` (scddisasm/src/Special Stage/Main.asm:2493-2525) takes out
+the red, the green and the blue in turn, in eight steps each. The engine used
+to lay the fade of its own levels over that. The stage stayed white for eight
+pictures too long and came in through pink and purple, where the disc goes
+through light blue and blue. Two native recordings of stage 8 settled it: the
+third picture is white with one step less red. Now only the disc's own fade
+runs (`SpecialStageOwnFade`). The first three pictures are wholly white, so the
+display that the player chose opens there and fades in with the stage. 3D takes
+its colours from the stage's palette anyway. Modern paints in the colours that
+the fade is heading for, and `romFade` takes out the three lights at the end.
+Original has to wait for the first sprite copy and the first finished floor.
+The smooth displays know the pose after that first update, so Sonic, the
+track and the saucers are there at once. Original shows the saucers from
+frame 33 on, when the disc's draw delay has run out. The title slides in from
+beyond the edge.
 
 Both planes follow the same clock as the floor. Take the completed
 line scroll from the three sections of the turn. For a row scroll,

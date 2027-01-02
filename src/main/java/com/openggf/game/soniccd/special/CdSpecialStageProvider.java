@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.special;
 
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.internal.SpecialStageDisplays;
+import com.openggf.game.internal.SpecialStageOwnFade;
 import com.openggf.game.soniccd.CdDiscWork;
 import com.openggf.game.timing.DiscWorkRole;
 import com.openggf.game.GameMode;
@@ -40,7 +41,7 @@ import java.util.function.Supplier;
  * reported, for development. When it ends, {@link #result()} is the exit contract.
  */
 public final class CdSpecialStageProvider implements SpecialStageProvider, NativeMenuSpecialStage, SpecialStageStartInput,
-        NativeSpecialStageResultsSetup, SpecialStageDisplays {
+        NativeSpecialStageResultsSetup, SpecialStageDisplays, SpecialStageOwnFade {
     private final Supplier<CdDiscDataSource> disc;
     private CdSpecialStageAssets assets;
     private CdSpecialStageSession session;
@@ -122,7 +123,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
         boolean pendingCampaignLoad = pending != null && pending.stageId() == stageIndex;
         pending = null;
         if (session != null) looks.close(GameServices.graphics());
-        session = new CdSpecialStageSession(assets, entry, GameServices.graphics().getProjectionWidth());
+        session = new CdSpecialStageSession(assets, entry, GameServices.graphics().getProjectionWidth(), looks.poses());
         var runtime = SessionManager.getCurrentGameplayMode();
         if (visit == null && pendingCampaignLoad && runtime != null
                 && runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.DISC_WORK)

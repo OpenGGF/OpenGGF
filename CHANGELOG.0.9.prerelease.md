@@ -20,8 +20,13 @@ and are part of this branch too. Add entries under the matching area heading; se
   courses with raised kerbs and pools that reflect the UFOs. The rails
   give way on impact, springs launch Sonic and trapdoors slide open
   under him. Around you are cut crystals in flowing light, towering
-  clouds, a base on the sea bed, floating islands and a city at night.
+  clouds, a base on the sea bed, floating islands, a city at night, a
+  castle in a sky of flowing colours and a pyramid under a huge green
+  planet. In the secret stage Eggman himself rises from the sea.
   **Original** is still the default. You can switch while playing or paused.
+- **Sonic CD**’s special stages fade in from white as they do on the disc,
+  through light blue and blue. The fade used to run twice. The screen stayed
+  white for longer, and then the stage came up pink and purple.
 - The special stages in **Sonic 3 & Knuckles**, **Sonic & Knuckles** and
   the **Blue Spheres** game now fill a wide screen. You can see the chequered
   ball curving away beneath the stars, with more spheres and rings on either

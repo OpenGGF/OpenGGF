@@ -18,8 +18,8 @@ final class CdLookPictures {
     private final CdSpecialStageScreen screen;
     private final Map<Long, LookImage> cache = new HashMap<>();
     private final Map<Integer, Size> sizes = new HashMap<>();
-    private int serial, nextRow;
-    private final LookImage scenery = new LookImage(++serial, 512, 352, 0, 0, new byte[512 * 352]);
+    private int serial;
+
     CdLookPictures(CdSpecialStageSession game) {
         stage = game.stage();
         screen = game.screen();
@@ -123,12 +123,10 @@ final class CdLookPictures {
         }
     }
 
-    /** Build the two planes a few tile rows at a time as the first poses arrive.
-     * The bottom 96 lines of B show through transparent map dots. */
-    LookImage scenery(int rows) {
-        int end = Math.min(28, nextRow + rows);
-        while (nextRow < end) {
-            int row = nextRow++;
+    /** The two planes. The bottom 96 lines of B show through transparent map dots. */
+    LookImage scenery() {
+        var scenery = new LookImage(++serial, 512, 352, 0, 0, new byte[512 * 352]);
+        for (int row = 0; row < 28; row++) {
             boolean swap = row < 16 && screen.bInFront(row);
             for (int col = 0; col < 64; col++) {
                 int index = row * 64 + col;

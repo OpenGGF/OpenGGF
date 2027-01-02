@@ -103,6 +103,8 @@ final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
     }
 
     private static CdSpecialStageCamera.Point correction(Tick tick, Actor s) {
+        // The first update places the targets as seen by a camera that looks another way. On the disc they are still hidden.
+        if (tick.update() <= 1) return new CdSpecialStageCamera.Point(0, 0);
         var u = tick.flights().get(s.id());
         var at = tick.eye().camera().project(u.x(), u.y(), rise(s, tick.eye()));
         if (at.depth() < 2 || Math.abs(at.x()) > 1024 || Math.abs(at.y()) > 1024) {

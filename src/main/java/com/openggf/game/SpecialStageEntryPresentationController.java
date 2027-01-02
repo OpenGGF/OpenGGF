@@ -1,6 +1,7 @@
 package com.openggf.game;
 
 import com.openggf.graphics.FadeManager;
+import com.openggf.game.internal.SpecialStageOwnFade;
 import com.openggf.game.resources.NativeFadeLifecycle;
 
 import java.util.Objects;
@@ -12,7 +13,7 @@ import java.util.Objects;
  * last frame and then parks white until the provider reports its reveal
  * boundary; a black entry (a screen a native owner already holds black) simply
  * keeps that hold. Either way the reveal starts the stage music and the fade
- * back exactly once.
+ * back exactly once. A {@link SpecialStageOwnFade} fades itself in.
  */
 public final class SpecialStageEntryPresentationController {
     private boolean pending;
@@ -32,7 +33,7 @@ public final class SpecialStageEntryPresentationController {
         Objects.requireNonNull(musicStart, "musicStart");
         clear();
         if (provider.isEntryPresentationReady()) {
-            reveal(fromBlack, fade, musicStart, lifecycle);
+            reveal(provider, fromBlack, fade, musicStart, lifecycle);
             return;
         }
         pending = true;
@@ -56,7 +57,7 @@ public final class SpecialStageEntryPresentationController {
     public void update(SpecialStageProvider provider, FadeManager fade, Runnable musicStart,
                        NativeFadeLifecycle lifecycle) {
         if (pending && provider.isEntryPresentationReady()) {
-            reveal(revealFromBlack, fade, musicStart, lifecycle);
+            reveal(provider, revealFromBlack, fade, musicStart, lifecycle);
         }
     }
 
@@ -74,10 +75,14 @@ public final class SpecialStageEntryPresentationController {
         return pending;
     }
 
-    private void reveal(boolean fromBlack, FadeManager fade, Runnable musicStart,
+    private void reveal(SpecialStageProvider provider, boolean fromBlack, FadeManager fade, Runnable musicStart,
                         NativeFadeLifecycle lifecycle) {
         pending = false;
         musicStart.run();
+        if (provider instanceof SpecialStageOwnFade) {
+            fade.clearOverlayForImmediatePaletteLoad();
+            return;
+        }
         Runnable completion = lifecycle.beginNativeBlockingFade()
                 .wrapCompletion(() -> { });
         if (fromBlack) {

@@ -153,6 +153,27 @@ class TestLookHost {
         });
     }
 
+    /** Some stages hide no more than a picture or two behind the white. */
+    @Test
+    void theChosenDisplayIsTheFirstToOpenBehindTheWhiteScreen() throws Exception {
+        on(0, (phone, unused) -> {
+            Slow three = new Slow(64), modern = new Slow(128);
+            three.mayOpen.countDown();
+            modern.mayOpen.countDown();
+            Host host = new Host(() -> three, () -> modern, null);
+            for (String each : List.of("3D_HIGH", "MODERN")) {
+                host.choice = each;
+                host.draw(host.graphics, false, 400);
+            }
+            host.close(host.graphics);
+            three.openedOn = modern.openedOn = null;
+            assertTrue(host.draw(host.graphics, false, 400), "the next stage");
+            assertNull(three.openedOn);
+            assertEquals(128, seen(host));
+            host.close(host.graphics);
+        });
+    }
+
     @Test
     void aStageThatEndsWhileADisplayOpensWaitsForIt() throws Exception {
         on(0, (phone, unused) -> {

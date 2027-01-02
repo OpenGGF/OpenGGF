@@ -37,7 +37,6 @@ public final class CdSpecialStageScreen {
     boolean cramPending;
     final int[] scrollA = new int[HEIGHT];
     final int[] scrollB = new int[HEIGHT];
-    boolean display;
     final List<CdProgramScreenRenderer.Sprite> sprites = new ArrayList<>();
     private final boolean lineScroll;
     private final short[] numUpper;
@@ -63,6 +62,9 @@ public final class CdSpecialStageScreen {
         this.lineScroll = stage == 0 || stage == 4 || stage == 5; // CheckLineScroll (scddisasm/src/Special Stage/Main.asm:2221-2229)
         this.numUpper = assets.wordTable("NumTilesUpper");
         this.numLower = assets.wordTable("NumTilesLower");
+        // The display is off until the first VSync (Main.asm:163-165) and shows the backdrop, which is
+        // white: the level ends with FadeToWhite (scddisasm/src/Level/Main.asm:67-69).
+        Arrays.fill(cram, 0xEEE);
         start();
     }
 
@@ -139,7 +141,7 @@ public final class CdSpecialStageScreen {
     /** {@code PrepFadeFromWhite} (scddisasm/src/Special Stage/Main.asm:2474-2487). */
     void prepFadeFromWhite() {
         System.arraycopy(palette, 0, fadeTarget, 0, 64);
-        java.util.Arrays.fill(palette, 0x0EEE);
+        Arrays.fill(palette, 0x0EEE);
         cramPending = true;
     }
 
@@ -559,7 +561,7 @@ public final class CdSpecialStageScreen {
     CdProgramScreenRenderer.Frame frame(List<CdProgramScreenRenderer.Sprite> picture) {
         int[] a = scrollA.clone(), b = scrollB.clone();
         return new CdProgramScreenRenderer.Frame(tiles, dirty, planeA, planeB, cram,
-                line -> a[line], line -> b[line], picture, WIDTH, display);
+                line -> a[line], line -> b[line], picture, WIDTH, true);
     }
 
     // COPYIMG stages 256 then 128 tiles, unlike the row-major session buffer halves.
@@ -573,7 +575,7 @@ public final class CdSpecialStageScreen {
     }
 
     State capture() { return new State(
-            new TileRanges(tiles), spriteTable, cramPending, display, scrollDisable, ss1Shift, ss5ShiftOrWave,
+            new TileRanges(tiles), spriteTable, cramPending, scrollDisable, ss1Shift, ss5ShiftOrWave,
             bgScrollMode, scrollFlags, timeStonePalDelay, planeA, palette, fadeTarget, cram, scrollA, scrollB,
             bgHScroll, bgHScrollFrac, scrollOffset, cycle); }
     void restore(State s) {
@@ -581,7 +583,6 @@ public final class CdSpecialStageScreen {
         copySprites(s.spriteTable(), s.tiles.sonic);
         dirty.set(0, tiles.length / 32);
         cramPending = s.cramPending();
-        display = s.display();
         scrollDisable = s.scrollDisable();
         ss1Shift = s.ss1Shift();
         ss5ShiftOrWave = s.ss5ShiftOrWave();
@@ -601,7 +602,7 @@ public final class CdSpecialStageScreen {
     }
     record State(
             TileRanges tiles, List<CdSpecialSprites.Entry> spriteTable, boolean cramPending,
-            boolean display, boolean scrollDisable, int ss1Shift, int ss5ShiftOrWave, int bgScrollMode,
+            boolean scrollDisable, int ss1Shift, int ss5ShiftOrWave, int bgScrollMode,
             int scrollFlags, int timeStonePalDelay, int[] planeA, int[] palette, int[] fadeTarget, int[] cram,
             int[] scrollA, int[] scrollB, int[] bgHScroll, int[] bgHScrollFrac, int[] scrollOffset, int[] cycle) {
         State {

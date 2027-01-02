@@ -41,6 +41,13 @@ final class CdLookFrame extends LookFrame {
              List<Flight> flights, List<Actor> actors, float[] scroll) {
             this(update, eye, routine, rings, timer, left, cells, flights, actors, scroll, null);
         }
+
+        /** So many updates before the first one. Everything stands still until then but the title, which is on its way. */
+        Tick earlier(int updates) {
+            if (updates == 0) return this;
+            return new Tick(update - updates, eye, routine, rings, timer, left, cells, flights, actors.stream().map(a ->
+                    a.kind() == Kind.TEXT ? a.at(a.x() + updates * CdSpecialStageTitleCard.TEXT_STEP, a.y(), 1, 1) : a).toList(), scroll, hits);
+        }
     }
 
     final Tick tick;

@@ -81,7 +81,7 @@ class TestCdLook {
 
     @Test
     void fliesOutPastTheEdgeBeforeGoingBehindTheEye() {
-        Tick a = passing(1, 54, -105, 174), b = passing(2, 84, 244, 103);
+        Tick a = passing(11, 54, -105, 174), b = passing(12, 84, 244, 103);
         Actor first = CdLookMotion.between(a, b, 0, List.of()).actors.getFirst();
         assertEquals(-105, first.x(), 1e-6);
         assertEquals(174, first.y(), 1e-6);
@@ -96,7 +96,7 @@ class TestCdLook {
 
     private static Tick passing(int tick, int y, int xOnScreen, int yOnScreen) {
         var actor = new Actor(Kind.UFO, 0, 0, 0, null, xOnScreen, yOnScreen,
-                tick == 1 ? new Size(48, 40) : new Size(60, 47));
+                tick == 11 ? new Size(48, 40) : new Size(60, 47));
         var ufo = new Flight(0, false, 1, 1, 0, tick, 18, y);
         return new Tick(tick, new Eye(0, 0, 352, 0, 352), 1, 0, 100, 1, null,
                 List.of(ufo), List.of(actor), new float[256]);

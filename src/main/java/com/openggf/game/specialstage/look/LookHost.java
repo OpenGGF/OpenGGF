@@ -169,9 +169,11 @@ public abstract class LookHost<F extends LookFrame, M extends LookMotion<?>> {
             if (picture == 0) chosen.pace.again();
             if (chosen.pace.timing()) return chosen;
         }
+        // There may be time for no more than one of them, so the player's choice comes first.
         List<Display> turns = new ArrayList<>();
-        for (Painter painter : painters) if (painter.latest != null) turns.add(painter.latest);
-        turns.add(null);
+        turns.add(chosen);
+        for (Painter painter : painters) if (painter.latest != null && painter.latest != chosen) turns.add(painter.latest);
+        if (chosen != null) turns.add(null);
         return turns.get(picture % turns.size());
     }
 
@@ -240,6 +242,8 @@ public abstract class LookHost<F extends LookFrame, M extends LookMotion<?>> {
                 LookArt pictures = art;
                 if (!atOnce) {
                     painter.opening = GlAside.start(() -> {
+                        // Some of what a look paints is numbers. LookState turns this off on the engine's own context.
+                        glDisable(GL_DITHER);
                         look.open(pictures);
                         look.rehearse();
                     });

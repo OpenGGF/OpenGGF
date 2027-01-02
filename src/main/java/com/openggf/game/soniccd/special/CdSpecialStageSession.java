@@ -71,13 +71,21 @@ public final class CdSpecialStageSession {
     }
 
     CdSpecialStageSession(CdSpecialStageAssets assets, CdSpecialStageEntry entry, int logicalWidth) throws IOException {
+        this(assets, entry, logicalWidth, new CdLookPose.History());
+    }
+
+    /** @param poses sees every update from the one that runs before the fade */
+    CdSpecialStageSession(CdSpecialStageAssets assets, CdSpecialStageEntry entry, int logicalWidth, CdLookPose.History poses)
+            throws IOException {
         Objects.requireNonNull(entry, "entry");
         this.stage = new CdSpecialStage(assets, entry.stageId(), entry.flags(), entry.timeStones());
         this.demo = entry.flags().demoInput() ? assets.demo(entry.stageId() == 5 ? 5 : 0) : null;
         // Start (Main.asm:146-170): one update renders the first floor, then the fade from white.
         this.screen = new CdSpecialStageScreen(assets, entry.stageId(), entry.flags());
+        poses.before(this);
         update(0, 0, logicalWidth);
         stage.finishUpdate(0);
+        poses.updated(this);
         collect();
         fadeFrames = FADE_IN_FRAMES;
     }
@@ -147,7 +155,6 @@ public final class CdSpecialStageSession {
             else screen.fadeFromWhiteStep(step - 1);
             vblankFirst(1);
             readController(padHold);
-            screen.display = true; // bset #6,ipxVDPReg1+1 after the first VSync (Main.asm:163-165)
             if (--fadeFrames == 0) {
                 demoActive = demo != null; // Main.asm:168
             }
@@ -244,11 +251,13 @@ public final class CdSpecialStageSession {
 
     int titleX() { return textX; }
 
+    /** How long until CopySprites first shows the card, two waits after the fade. Recorded lag holds it up. 0 from then on. */
+    int waitsForTitle() { return pass == 0 ? fadeFrames + 2 : pass == 1 && phase == 1 ? 1 : 0; }
+
     List<Sprite> wideSprites(int width) {
-        if (pass != 0 && !(pass == 1 && phase == 1)) return shownWide;
-        // CopySprites first shows the card two waits after the fade. Work backwards from
-        // there, one 32-dot step per pass. Recorded lag also holds this approach still.
-        int waits = pass == 0 ? fadeFrames + 2 : 1;
+        int waits = waitsForTitle();
+        if (waits == 0) return shownWide;
+        // Work backwards from there, one 32-dot step per pass.
         var sides = new CdSpecialSprites.Sides(width, false);
         stage.sprites().title(sides, stage.titleCard().textSprite, TEXT_START + (waits - 1) / FRAMES_PER_UPDATE * TEXT_STEP);
         return sides.picture();
@@ -278,6 +287,13 @@ public final class CdSpecialStageSession {
     public int frameCount() { return frame; }
     public int phase() { return phase; }
     public boolean fadingIn() { return fadeFrames > 0; }
+
+    /** How many colours the fade from white has finished: red, then green, then blue. At 0 everything is still white. */
+    float fadedIn() {
+        // The first wait shows the white palette, and so does a colour's first step of eight.
+        int step = FADE_IN_FRAMES - 2 - fadeFrames;
+        return step < 0 ? 0 : step / 8 + step % 8 / 7f;
+    }
     /** The floor image on screen this frame (row-major 256 x 96 colour indices, palette line 1). */
     public byte[] displayedFloor() { return buffers[shownBuffer]; }
     byte[] pendingSonicArt() { return phase == 1 ? collectedArt : stage.sonicArt; }

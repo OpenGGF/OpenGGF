@@ -4,6 +4,7 @@ import com.openggf.game.soniccd.CdDiscDataSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -71,6 +73,16 @@ class TestCdSpecialStageScreenshotNative {
         assertEquals(List.of(), failures);
     }
 
+    /** Red goes first. Here it is a step on its way, and the other two colours are still at their brightest. */
+    @ParameterizedTest
+    @ValueSource(strings = {"ss8-soundtest", "ss8-terrain"})
+    void theThirdPictureOfTheFadeFromWhiteEqualsNative(String name) throws Exception {
+        Path run = CdSpecialNative.run(name);
+        CdSpecialStageSession session = new CdSpecialStageSession(assets, new CdSpecialStageEntry(7, CdSpecialStageFlags.SECRET, 0));
+        for (int i = 0; i < 3; i++) session.frame(0);
+        assertArrayEquals(ppmLevels(run.resolve("postframe-02600.ppm")), compose(session.screen()));
+    }
+
     static int level(int cramWord) {
         return ((cramWord >> 1) & 7) << 6 | ((cramWord >> 5) & 7) << 3 | ((cramWord >> 9) & 7);
     }
@@ -78,9 +90,6 @@ class TestCdSpecialStageScreenshotNative {
     /** The displayed picture as palette levels, layered by priority. */
     static int[] compose(CdSpecialStageScreen screen) {
         int[] out = new int[256 * 224];
-        if (!screen.display) {
-            return out;
-        }
         int[] spriteColor = new int[256];
         boolean[] spriteHigh = new boolean[256];
         for (int y = 0; y < 224; y++) {

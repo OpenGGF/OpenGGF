@@ -33,14 +33,18 @@ final class CdLookPose implements Cloneable {
 
         void after(CdSpecialStageSession game) {
             holding = false;
-            var stage = game.stage();
             if (game.phase() == 1) {
-                hits = CdMachineHit.observe(stage, hits);
-                at(stage.updates()).finish(game, hits);
+                updated(game);
             } else if (game.phase() == 2) {
                 // CopySprites (scddisasm/src/Special Stage/Main.asm:1013-1016) runs on wait two.
-                at(stage.updates()).copied(game.screen());
+                at(game.stage().updates()).copied(game.screen());
             }
+        }
+
+        void updated(CdSpecialStageSession game) {
+            var stage = game.stage();
+            hits = CdMachineHit.observe(stage, hits);
+            at(stage.updates()).finish(game, hits);
         }
 
         private CdLookPose at(int update) { return poses[update % poses.length]; }
@@ -76,7 +80,8 @@ final class CdLookPose implements Cloneable {
         stage.sprites().observe(this);
     }
 
-    void delay(CdSpecialSprites.Sprite body) { delayed[hidden++] = body; }
+    /** The disc hides a new target for two updates. At the start they may fly from the first picture on, which has the track as well. */
+    void delay(CdSpecialSprites.Sprite body) { if (stage.updates() > 1) delayed[hidden++] = body; }
 
     void drawn(CdSpecialSprites.Sprite s, int pointer, boolean visible) {
         for (int i = 0; i < hidden; i++) if (delayed[i] == s) return;
@@ -144,6 +149,11 @@ final class CdLookPose implements Cloneable {
             add(s, s.anim.currentMapping(), TEXT, 0, game.titleX(), 112, 0);
         }
         update = stage.updates();
+        if (update == 1) {
+            // This one began with the camera at nought, and has just put it behind Sonic.
+            yaw = stage.view().yaw();
+            previousZ = stage.view().cameraZ();
+        }
         var player = stage.sonic();
         x = player.x;
         y = player.y;
