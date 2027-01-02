@@ -196,7 +196,10 @@ final class TouchEditorTools {
             Action current = pressed != null ? pressed : focus;
             String caption = current != null && !dragging && (pressed != null || !trying && !hidden)
                     ? label(current, draft) : null;
-            if (overlap) caption = caption == null ? text("overlap") : text("overlap") + "  •  " + caption;
+            if (overlap) {
+                String warning = UiMessages.text("settings.touch.editor.overlap");
+                caption = caption == null ? warning : warning + "  •  " + caption;
+            }
             if (error) caption = UiMessages.text("settings.touch.save_error");
             if (caption == null && width < FULL_WIDTH) caption = size;
             if (caption != null) {
@@ -225,26 +228,47 @@ final class TouchEditorTools {
                 draft, pictures.get(action), trying);
     }
 
-    private static String text(String key) { return UiMessages.text("settings.touch.editor." + key); }
     private static String percent(int value) {
         return UiMessages.text("settings.touch.percent", java.util.Map.of("value", Integer.toString(value)));
     }
 
     private String label(Action action, TouchPreferences draft) {
         return switch (action) {
-            case SINGLE -> text("jump");
-            case TOOLS -> text("show");
-            case TRY -> text(trying ? "edit" : "try");
-            case PAD -> text(draft.profile().fixed() ? "fixed" : "stick");
-            case LOOK -> text(switch (draft.profile().look()) {
-                case CLASSIC -> "classic";
-                case OUTLINE -> "outline";
-                case CONTRAST -> "contrast";
-            });
+            case TOOLS -> UiMessages.text("settings.touch.editor.show");
+            case TRY -> UiMessages.text(trying ? "settings.touch.editor.edit" : "settings.touch.editor.try");
+            case MOVE -> UiMessages.text("settings.touch.editor.move");
+            case STYLE -> UiMessages.text("settings.touch.editor.style");
+            case PRESETS -> UiMessages.text("settings.touch.editor.presets");
+            case BUTTONS -> UiMessages.text("settings.touch.editor.buttons");
+            case SINGLE -> UiMessages.text("settings.touch.editor.jump");
+            case SIX -> UiMessages.text("settings.touch.editor.six");
+            case DEBUG -> UiMessages.text("settings.touch.editor.debug");
+            case NEXT -> UiMessages.text("settings.touch.editor.next");
+            case SMALLER -> UiMessages.text("settings.touch.editor.smaller");
+            case BIGGER -> UiMessages.text("settings.touch.editor.bigger");
+            case LEFT -> UiMessages.text("settings.touch.editor.left");
+            case UP -> UiMessages.text("settings.touch.editor.up");
+            case DOWN -> UiMessages.text("settings.touch.editor.down");
+            case RIGHT -> UiMessages.text("settings.touch.editor.right");
+            case RESET -> UiMessages.text("settings.touch.editor.reset");
+            case RESET_ALL -> UiMessages.text("settings.touch.editor.reset_all");
+            case PAD -> UiMessages.text(draft.profile().fixed()
+                    ? "settings.touch.editor.fixed" : "settings.touch.editor.stick");
+            case LOOK -> switch (draft.profile().look()) {
+                case CLASSIC -> UiMessages.text("settings.touch.editor.classic");
+                case OUTLINE -> UiMessages.text("settings.touch.editor.outline");
+                case CONTRAST -> UiMessages.text("settings.touch.editor.contrast");
+            };
             case OPACITY -> UiMessages.text("settings.touch.editor.opacity", java.util.Map.of("value", percent(draft.opacity())));
-            case VIBRATION -> text(draft.vibration() ? "vibrate" : "silent");
+            case VIBRATION -> UiMessages.text(draft.vibration()
+                    ? "settings.touch.editor.vibrate" : "settings.touch.editor.silent");
+            case ORIGINAL -> UiMessages.text("settings.touch.editor.original");
+            case MIRROR -> UiMessages.text("settings.touch.editor.mirror");
+            case MOBILE -> UiMessages.text("settings.touch.editor.mobile");
+            case LARGE -> UiMessages.text("settings.touch.editor.large");
             case CANCEL -> UiMessages.text("settings.touch.cancel");
-            default -> text(action.name().toLowerCase(java.util.Locale.ROOT));
+            case UNDO -> UiMessages.text("settings.touch.editor.undo");
+            case DONE -> UiMessages.text("settings.touch.editor.done");
         };
     }
 }
