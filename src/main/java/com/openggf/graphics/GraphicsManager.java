@@ -1146,6 +1146,16 @@ public class GraphicsManager {
 		return true;
 	}
 
+    ScreenBandBatch beginScreenBands() {
+        var renderer = stripGridRenderer(0);
+        if (renderer == null || renderer.batchHeight() != 224 || commandCaptureTarget != null
+                || isVerticalWrapAdjustEnabled() || isUseSpritePriorityShader() || nativeSpriteOwnershipActive()
+                || isUseUnderwaterPaletteForBackground() || isGhostRenderEffectActive()
+                || getShaderProgram() instanceof WaterShaderProgram || getProjectionMatrixBuffer() == null
+                || getViewportHeight() < 224 || getProjectionWidth() > 16368) return null;
+        return renderer.beginScreenBands();
+    }
+
     // A whole grid has no callbacks between strips. Keep the ordinary admission
     // path for custom managers, palette replay, and non-instanced batches.
     InstancedPatternRenderer stripGridRenderer(int cells) {

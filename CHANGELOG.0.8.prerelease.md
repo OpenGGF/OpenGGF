@@ -200,6 +200,9 @@ under the matching area heading; see the
 
 ## Android
 
+- **Sonic CD** now draws the scrolling scenery in Special Stages in fewer
+  passes on tablets. Thanks to Ralsei peluche for testing on the Galaxy Tab A7 Lite!
+
 - On the **Sonic 3 & Knuckles** level select, tap **C** or the character
   number to change who you play as. You can also use **A**, **B** and **C**
   on the Sound Test row. Thanks to Ralsei peluche for reporting the missing

@@ -42,6 +42,14 @@ public class InstancedPatternRenderer {
     private final int screenHeight;
     private final float[] instanceData;
     private SoftwarePatternBatch triangles;
+    private ScreenBandBatch screenBands;
+
+    ScreenBandBatch beginScreenBands() {
+        if (triangles != null) return null;
+        if (screenBands == null) screenBands = new ScreenBandBatch(graphicsManager);
+        screenBands.begin();
+        return screenBands;
+    }
     private final boolean drainGlErrors;
 
     private int instanceCount;
@@ -421,6 +429,10 @@ public class InstancedPatternRenderer {
 
     public void cleanup() {
         cancelBatch();
+        if (screenBands != null) {
+            screenBands.cleanup();
+            screenBands = null;
+        }
         if (vaoId != 0) {
             glDeleteVertexArrays(vaoId);
         }
