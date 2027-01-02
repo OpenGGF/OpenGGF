@@ -23,7 +23,7 @@ import static com.openggf.platform.gl.GL.*;
  * meshes, an anti-aliased canvas and the ROM's sprites in one draw call.
  *
  * <p>Shader files live under {@code resources/shaders/special-stage-looks/}. They have no
- * {@code #version} line, and {@code #include "common/track.glsl"} pastes another file in. On a phone they
+ * {@code #version} line, and {@code #include "halfpipe/track.glsl"} pastes another file in. On a phone they
  * find {@code PHONE} defined.</p>
  */
 public final class LookKit {
@@ -69,7 +69,7 @@ public final class LookKit {
         private final int id;
         private final Map<String, Integer> locations = new HashMap<>();
 
-        /** Paths are below {@code special-stage-looks/}, such as {@code "plain/pipe.vert"}. Both shaders see the given names as defined. */
+        /** Paths are below {@code special-stage-looks/}, such as {@code "halfpipe/plain-pipe.vert"}. Both shaders see the given names as defined. */
         public Program(String vertex, String fragment, String... defined) throws IOException {
             int vertexShader = compile(vertex, GL_VERTEX_SHADER, defined), fragmentShader = compile(fragment, GL_FRAGMENT_SHADER, defined);
             id = glCreateProgram();
@@ -186,6 +186,12 @@ public final class LookKit {
         /** One of the 64 ROM colours, without its fade. */
         public Program colour(String name, LookFrame frame, int entry) {
             float[] p = frame.plainPalette;
+            return set(name, p[entry * 3], p[entry * 3 + 1], p[entry * 3 + 2]);
+        }
+
+        /** One of the colours that are on the screen now. */
+        public Program live(String name, LookFrame frame, int entry) {
+            float[] p = frame.palette;
             return set(name, p[entry * 3], p[entry * 3 + 1], p[entry * 3 + 2]);
         }
 
@@ -640,6 +646,12 @@ public final class LookKit {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
+    }
+
+    /** Smaller copies of the bound texture, for where it is seen from far away. */
+    public static void mipmaps() {
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        glGenerateMipmap(GL_TEXTURE_2D);
     }
 
     /** {@code a} times {@code b}, column-major. */

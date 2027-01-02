@@ -61,9 +61,9 @@ public final class ModernLook extends ModernStage<HalfpipeFrame, Scene> {
     @Override protected void furnish(LookArt art) throws IOException {
         track = new Track(scene);
         sky = new Sky(scene);
-        mark = scene.brush("modern/mark.vert", "modern/mark.frag");
-        bomb = scene.brush("modern/bomb.vert", "modern/bomb.frag");
-        streak = scene.brush("modern/streak.vert", "modern/streak.frag");
+        mark = scene.brush("halfpipe/mark.vert", "halfpipe/mark.frag");
+        bomb = scene.brush("halfpipe/bomb.vert", "halfpipe/bomb.frag");
+        streak = scene.brush("halfpipe/streak.vert", "halfpipe/streak.frag");
         // Each has room for about twice as many as the seven stages ever show at once.
         marks = scene.keep(new Copies(new int[] {2}, Shapes.patch(12, 4), new int[] {4, 4, 2}, 80));
         bombs = scene.keep(new Copies(new int[] {4, 3}, Shapes.bomb(24, 14), new int[] {4, 4}, 48));

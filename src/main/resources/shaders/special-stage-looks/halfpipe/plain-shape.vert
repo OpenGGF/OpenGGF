@@ -1,4 +1,4 @@
-#include "common/track.glsl"
+#include "halfpipe/track.glsl"
 layout(location = 0) in vec4 aPlace; // a ball: x, y, place along the track, radius (negative for yellow). A rail: x (1 for its ledge), start, end, 0
 uniform vec2 uLens; // the projection's x and y scale
 uniform vec3 uRight, uAhead; // the camera's right and forward

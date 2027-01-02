@@ -4,50 +4,48 @@ import com.openggf.game.specialstage.look.LookArt;
 import com.openggf.game.specialstage.look.LookImage;
 import com.openggf.game.specialstage.look.LookKit;
 import com.openggf.game.specialstage.look.LookTarget;
-import com.openggf.game.specialstage.look.StageLook;
+import com.openggf.game.specialstage.look.PlainStage;
 
 import java.io.IOException;
 import java.nio.FloatBuffer;
-import java.util.Arrays;
 
 import static com.openggf.game.soniccd.special.CdSpecialStageCamera.*;
 import static com.openggf.game.soniccd.special.CdStampFloor.*;
 import static com.openggf.platform.gl.GL.*;
 
 /** The CD program's colours and drawings on one flat, continuously moving map. */
-final class CdPlainLook implements StageLook<CdLookFrame> {
+final class CdPlainLook extends PlainStage<CdLookFrame> {
     private static final int GL_RG32F = 0x8230, GL_RG = 0x8227, GL_RGBA16F = 0x881A;
-    private static final String VERTEX = "common/fullscreen.vert";
     private static final int CORNERS = MAP_STAMPS + 1;
+    /** Mirrored dots around each stamp. Mipmaps filter right to the join without picking up another drawing. */
+    private static final int GUTTER = 8, CELL = STAMP_EDGE + 2 * GUTTER, ACROSS = 16;
     private final CdLookMap map;
     private final boolean fixed;
-    private LookKit.Screen screen;
-    private LookKit.Sprites sprites;
-    private LookKit.Program paint, reduce, sky, floor, layer;
-    private final LookKit.Canvas scenery = new LookKit.Canvas(false), colours = new LookKit.Canvas(false),
-            distant = new LookKit.Canvas(false), dots = new LookKit.Canvas(false);
+    private LookKit.Program reduce, sky, floor;
+    private final LookKit.Canvas distant = keep(new LookKit.Canvas(false));
     private final FloatBuffer scroll = LookKit.floats(256), corners = LookKit.floats(CORNERS * CORNERS * 4);
-    private final float[] palette = new float[64 * 3];
     private final int[] slot = new int[1 << 14]; // the low two bits are unused for 32-dot stamps
-    private int backdrop, stamps, offsets, grid, atlasRows, background, near, far;
+    private Painting planes, stamps;
+    private int offsets, grid, far;
     private CdLookMap.Cells placed;
 
     CdPlainLook(CdLookMap map, boolean fixed) {
+        super(false, false, HORIZON);
         this.map = map;
         this.fixed = fixed;
     }
 
-    @Override public void open(LookArt art) throws IOException {
-        sprites = new LookKit.Sprites(false);
-        floor = new LookKit.Program(VERTEX, "cd/floor.frag");
-        sky = new LookKit.Program(VERTEX, "cd/sky.frag");
-        paint = new LookKit.Program(VERTEX, "cd/paint.frag");
-        reduce = new LookKit.Program(VERTEX, "cd/reduce.frag");
-        layer = new LookKit.Program(VERTEX, "plain/layer.frag");
-        screen = new LookKit.Screen();
-        backdrop = LookKit.entries(art.sky());
+    @Override protected void furnish(LookArt art) throws IOException {
+        floor = cover("cd/floor.frag");
+        sky = cover("cd/sky.frag");
+        reduce = cover("cd/reduce.frag");
+        planes = new Painting(backed(art.sky()), true, GL_LINEAR);
         offsets = dataTexture(GL_RG32F, GL_RG, 128, 1);
         grid = dataTexture(GL_RGBA16F, GL_RGBA, CORNERS, CORNERS);
+        keep(() -> {
+            glDeleteTextures(offsets);
+            glDeleteTextures(grid);
+        });
         pack();
     }
 
@@ -60,6 +58,13 @@ final class CdPlainLook implements StageLook<CdLookFrame> {
         return id;
     }
 
+    /** The backdrop colour shows through plane B, which has the rows from 128 on. */
+    private static LookImage backed(LookImage sky) {
+        byte[] pixels = sky.pixels.clone();
+        for (int i = 128 * sky.width; i < pixels.length; i++) if (pixels[i] == 0) pixels[i] = 32;
+        return new LookImage(0, sky.width, sky.height, 0, 0, pixels);
+    }
+
     /** One drawing per distinct, oriented stamp. Slot zero is transparent outside the map. */
     private void pack() {
         int[] entries = new int[1 + 512 * 8], count = {1};
@@ -68,20 +73,25 @@ final class CdPlainLook implements StageLook<CdLookFrame> {
             slot[raw >> 2] = count[0];
             entries[count[0]++] = raw;
         });
-        atlasRows = (count[0] + 15) / 16;
-        int width = 16 * STAMP_EDGE;
-        byte[] pixels = new byte[width * STAMP_EDGE * atlasRows];
-        for (int s = 0; s < atlasRows * 16; s++) {
-            int at = s / 16 * width * STAMP_EDGE + s % 16 * STAMP_EDGE;
-            for (int y = 0; y < STAMP_EDGE; y++) for (int x = 0; x < STAMP_EDGE; x++) {
-                int c = map.dot(entries[s], x, y);
+        int width = ACROSS * CELL, height = (count[0] + ACROSS - 1) / ACROSS * CELL;
+        byte[] pixels = new byte[width * height];
+        for (int s = 1; s < count[0]; s++) {
+            int at = s / ACROSS * width * CELL + s % ACROSS * CELL;
+            for (int y = 0; y < CELL; y++) for (int x = 0; x < CELL; x++) {
+                int c = map.dot(entries[s], mirrored(x), mirrored(y));
                 if (c != 0) pixels[at + y * width + x] = (byte) (16 + c);
             }
         }
-        stamps = LookKit.entries(new LookImage(0, width, atlasRows * STAMP_EDGE, 0, 0, pixels));
+        stamps = new Painting(new LookImage(0, width, height, 0, 0, pixels), true, GL_LINEAR_MIPMAP_LINEAR);
         var initial = map.at(0, 0);
         for (int y = 0; y < MAP_STAMPS; y++) for (int x = 0; x < MAP_STAMPS; x++) put(initial, x, y);
         arrange(initial);
+    }
+
+    private static int mirrored(int place) {
+        int dot = place - GUTTER;
+        dot = Math.max(dot, -dot - 1);
+        return Math.min(dot, 2 * STAMP_EDGE - 1 - dot);
     }
 
     /** Each stamp meets four corners. Write its slot into a different
@@ -95,132 +105,47 @@ final class CdPlainLook implements StageLook<CdLookFrame> {
 
     private void arrange(CdLookMap.Cells cells) {
         cells.changesSince(placed, i -> put(cells, i % MAP_STAMPS, i / MAP_STAMPS));
+        glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, grid);
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, CORNERS, CORNERS, GL_RGBA, GL_FLOAT, corners);
         placed = cells;
     }
 
     /** Only a palette change repaints the artwork. A fan or hazard changes just the map. */
-    private void prepare(CdLookFrame frame) {
+    @Override protected void prepare(CdLookFrame frame) {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, offsets);
         glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 1, GL_RG, GL_FLOAT, scroll.clear().put(frame.scroll).flip());
         boolean moved = placed != frame.tick.cells();
         if (moved) arrange(frame.tick.cells());
-        boolean repaint = near == 0 || !Arrays.equals(frame.palette, 48, 96, palette, 48, 96);
-        if (background == 0 || !Arrays.equals(frame.palette, 0, palette.length, palette, 0, palette.length)) {
-            paintBackground();
-            System.arraycopy(frame.palette, 0, palette, 0, palette.length);
-        }
-        if (repaint) paintStamps();
-        if (moved || repaint) paintDistance();
-    }
-
-    private void paintBackground() {
-        scenery.begin(512, 352);
-        paint.use().texture("uEntries", 0, backdrop).texture("uPalette", 1, sprites.palette()).set("uStamps", 0);
-        screen.draw();
-        background = scenery.finish();
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, background);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    }
-
-    private void paintStamps() {
-        colours.begin(16 * 48, atlasRows * 48);
-        paint.use().texture("uEntries", 0, stamps).texture("uPalette", 1, sprites.palette()).set("uStamps", 1);
-        screen.draw();
-        near = mipmaps(colours);
+        if (moved || stamps.changed()) paintDistance();
     }
 
     /** One texel per 8x8 square, then halve across cell boundaries all the way to one texel. */
     private void paintDistance() {
         distant.begin(MAP_PIXELS / 8, MAP_PIXELS / 8);
-        reduce.use().texture("uGrid", 0, grid).texture("uAtlas", 1, near);
+        reduce.use().texture("uGrid", 0, grid).texture("uAtlas", 1, stamps.texture());
         screen.draw();
-        far = mipmaps(distant);
+        far = distant.finish();
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, far);
+        LookKit.mipmaps();
     }
 
-    /** The colours aren't known yet. So the first picture paints the artwork once more. */
-    @Override public void rehearse() {
-        paintBackground();
-        paintStamps();
+    @Override protected void warmUp() {
         paintDistance();
-        dots.begin(16, 16);
-        // They may not read what they draw on.
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, near);
-        drawWith(sky, floor);
-        blend();
-        drawWith(floor, layer);
-        sprites.rehearse();
-        for (var canvas : new LookKit.Canvas[] {scenery, colours, distant, dots}) canvas.close();
-        background = near = far = 0;
+        distant.close();
     }
 
-    private void drawWith(LookKit.Program... programs) {
-        for (var program : programs) {
-            program.use();
-            screen.draw();
-        }
-    }
-
-    private static int mipmaps(LookKit.Canvas canvas) {
-        int id = canvas.finish();
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, id);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-        glGenerateMipmap(GL_TEXTURE_2D);
-        return id;
-    }
-
-    @Override public void draw(CdLookFrame frame, LookTarget target) {
-        sprites.begin(frame, target);
-        prepare(frame);
-        var scene = target.scene();
-        boolean full = target.trackLines == 0;
-        int lines = full ? scene.height : target.trackLines;
-        int reduced = 0;
-        if (!full || lines < target.height) {
-            int width = full ? scene.width : Math.round(target.logicalWidth * lines / 224);
-            dots.begin(width, lines);
-            drawFloor(frame, target);
-            reduced = dots.finish();
-        }
-        LookKit.begin(target);
-        sky.use().texture("uBackground", 0, background).texture("uScroll", 1, offsets)
+    @Override protected void backdrop(CdLookFrame frame, LookTarget target) {
+        sky.use().texture("uBackground", 0, planes.texture()).texture("uScroll", 1, offsets)
                 .set("uWidth", target.logicalWidth).set("uFixed", fixed ? 1 : 0);
         screen.draw();
-
-        blend();
-        glEnable(GL_SCISSOR_TEST);
-        glScissor(target.x, target.y, target.width, (target.height * IMAGE_HEIGHT + 223) / 224);
-        if (reduced == 0) {
-            drawFloor(frame, target);
-        } else {
-            layer.use().texture("uPicture", 0, reduced).set("uSmooth", full ? 1f : 0f);
-            // Fractional window scales must not mix the palette dots again.
-            LookKit.filter(full ? GL_LINEAR : GL_NEAREST, GL_CLAMP_TO_EDGE);
-            screen.draw();
-        }
-        glDisable(GL_SCISSOR_TEST);
-
-        float left = (target.logicalWidth - IMAGE_WIDTH) / 2;
-        // The first mapping in the CD sprite table covers the later ones.
-        for (int i = frame.actors.size() - 1; i >= 0; i--) add(frame.actors.get(i), left);
-        for (var counter : frame.counters) add(counter, left);
-        sprites.flush();
     }
 
-    private static void blend() {
-        glEnable(GL_BLEND);
-        glBlendEquation(GL_FUNC_ADD);
-        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-    }
-
-    private void drawFloor(CdLookFrame frame, LookTarget target) {
+    @Override protected void ground(CdLookFrame frame, LookTarget target, boolean smooth) {
         var eye = frame.eye.camera();
-        floor.use().texture("uGrid", 0, grid).texture("uAtlas", 1, near).texture("uDistant", 2, far)
+        floor.use().texture("uGrid", 0, grid).texture("uAtlas", 1, stamps.texture()).texture("uDistant", 2, far)
                 .set("uOrigin", (float) eye.x(), (float) eye.y(), (float) eye.height())
                 .set("uAngle", (float) eye.sin(), (float) eye.cos())
                 .set("uCamera", FOCAL, HORIZON, BEHIND, (float) STEP)
@@ -228,16 +153,20 @@ final class CdPlainLook implements StageLook<CdLookFrame> {
         screen.draw();
     }
 
+    /** The palette's own colours, whatever the size of the window. */
+    @Override protected boolean exact() {
+        return true;
+    }
+
+    @Override protected void front(CdLookFrame frame, LookTarget target) {
+        float left = (target.logicalWidth - IMAGE_WIDTH) / 2;
+        // The first mapping in the CD sprite table covers the later ones.
+        for (int i = frame.actors.size() - 1; i >= 0; i--) add(frame.actors.get(i), left);
+        for (var counter : frame.counters) add(counter, left);
+    }
+
     private void add(CdLookFrame.Actor actor, float left) {
         sprites.add(actor.image(), left + (float) actor.x(), (float) actor.y(),
                 (float) actor.scaleX(), (float) actor.scaleY(), 0, -1, 1, 1, 1, 1, 0, 0, 0, 0);
-    }
-
-    @Override public void close() {
-        for (int id : new int[]{backdrop, stamps, offsets, grid}) glDeleteTextures(id);
-        for (var canvas : new LookKit.Canvas[]{scenery, colours, distant, dots}) canvas.close();
-        for (var program : new LookKit.Program[]{paint, reduce, sky, floor, layer}) program.close();
-        sprites.close();
-        screen.close();
     }
 }

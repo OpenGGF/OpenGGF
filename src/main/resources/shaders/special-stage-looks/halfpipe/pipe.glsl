@@ -1,5 +1,5 @@
 // A corner of the pipe or of a hoop on it, with all of its light that changes slowly.
-#include "modern/scene.glsl"
+#include "halfpipe/scene.glsl"
 out vec2 vPlace;       // s, degrees around the pipe
 out vec3 vAt;          // from the eye
 out vec3 vView;        // the same, in the pipe's own right, up and forward

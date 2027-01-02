@@ -82,11 +82,11 @@ public final class HalfpipeTrack {
     /** The ROM paints three flat shades, changing at these distances from the camera. */
     public static final double MIDDLE_SHADE = 2.75, FAR_SHADE = 4.6;
     /**
-     * How much the ROM shows: hoops this far away, arches this far, and then the pipe ends in a wall in the
-     * far shade. Its top is {@link #END_TOP} below the rim, with a lip in the far stripe colour. The ROM's
-     * arrows begin 14 away. Its pictures change too seldom for anyone to see them come.
+     * How much the ROM shows: hoops, arrows and arches this far away, and then the pipe ends in a wall in the far
+     * shade. Its top is {@link #END_TOP} below the rim, with a lip in the far stripe colour. Its pictures change too
+     * seldom for anyone to see the markings come. In a display that moves smoothly they come out of the far end.
      */
-    public static final double HOOPS_SHOWN = 10, ARCHES_SHOWN = 22, END = 32;
+    public static final double HOOPS_SHOWN = 10, ARROWS_SHOWN = 14, ARCHES_SHOWN = 22, END = 32;
     public static final double END_TOP = 0.18, END_LIP = 0.24;
 
     public enum Kind {

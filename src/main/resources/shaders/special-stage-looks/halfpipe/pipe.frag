@@ -1,6 +1,6 @@
 // The pipe and the hoops on it: panes of coloured glass, engraved with diamonds, in one raised frame of enamel with
 // polished edges. What changes slowly comes from the corners. Here are the lines, and what the glass shows of its world.
-#include "modern/scene.glsl"
+#include "halfpipe/scene.glsl"
 uniform float uCut;        // how far through a diamond of the engraving this picture's s = 0 lies
 uniform sampler2D uBeyond; // the sky behind the glass
 uniform vec2 uPixel;       // one pixel, as a part of the picture

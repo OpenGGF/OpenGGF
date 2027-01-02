@@ -1,5 +1,5 @@
 // Polished fittings: the arches' rods and what holds the rails.
-#include "modern/scene.glsl"
+#include "halfpipe/scene.glsl"
 in vec3 vNormal;
 in vec3 vAt;
 in vec2 vLight;

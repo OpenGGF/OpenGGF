@@ -1,4 +1,4 @@
-#include "modern/scene.glsl"
+#include "halfpipe/scene.glsl"
 #include "spheres/ball.glsl"
 #include "modern/crystal.glsl"
 layout(location = 0) in vec2 aCorner;  // on the unit circle

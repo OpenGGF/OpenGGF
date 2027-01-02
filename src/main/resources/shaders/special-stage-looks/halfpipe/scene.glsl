@@ -1,5 +1,5 @@
 // What every part of the scene agrees on: units, colours, light, the metal and the sky.
-#include "modern/track.glsl"
+#include "halfpipe/track.glsl"
 #include "modern/light.glsl"
 const float UNITS = 1.462;                                   // a usual picture, in pipe radii
 const float ARCH_WIDE = 0.95, ARCH_HIGH = 0.88, BALL = 0.135;

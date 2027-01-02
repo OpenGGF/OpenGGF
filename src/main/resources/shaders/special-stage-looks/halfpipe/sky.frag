@@ -1,5 +1,5 @@
 // The night sky: the ROM's colours gathered along the horizon, stars, and its diamonds as cut stones.
-#include "modern/scene.glsl"
+#include "halfpipe/scene.glsl"
 uniform vec2 uTurned;      // lines the sky has turned to the left, never wrapped, and rolled down the screen
 uniform float uRepeat;     // from one great diamond to the next, in lines
 uniform float uWhole;      // 0 for the small one behind the glass, which has no use for what is small
