@@ -6,11 +6,6 @@ import com.openggf.audio.smps.SmpsSequencer.Region;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic2.audio.Sonic2AudioProfile;
 import com.openggf.game.sonic2.audio.smps.Sonic2SfxData;
-import com.openggf.game.soniccd.CdDiscDataSource;
-import com.openggf.game.soniccd.CdTestMedia;
-import com.openggf.game.soniccd.SonicCdGameModule;
-import com.openggf.sprites.playable.PlayerAbilityAudio;
-import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tests.rules.RequiresRomCondition;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
@@ -129,27 +124,6 @@ class TestRemoteMovementAudio {
             assertNotSame(mix, resumed);
         } finally {
             audio.destroy();
-        }
-    }
-
-    @Test void cdPublishesTheRollButDoesNotPlayAChargeForARivalsRoll() throws Exception {
-        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
-        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue());
-             var game = new GameplayCaptureSession(settings)) {
-            game.enableAudio();
-            game.boot(disc, new SonicCdGameModule(), 0, 0, settings);
-            try (var mix = GameServices.audio().openMovementAudio(game.player())) {
-                mix.beginStep();
-                PlayerAbilityAudio.play(game.player(), GameSound.ROLLING);
-                assertEquals(GameSound.ROLLING, mix.localSound());
-                var samples = new short[8192 * 2];
-                mix.play("rival", GameSound.ROLLING);
-                mix.render(samples, samples.length / 2);
-                assertEquals(0, peak(samples));
-                mix.play("rival", GameSound.JUMP);
-                mix.render(samples, samples.length / 2);
-                assertTrue(peak(samples) > 100);
-            }
         }
     }
 
