@@ -170,7 +170,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
             renderer.drawWideSpecialStage(frame, session.screen().fixedScenery(), () -> floorSidesRenderer.draw(
                     GameServices.graphics(), viewport.innerH32OriginX(), session.displayedFloorSides()));
         } else {
-            renderer.draw(frame);
+            renderer.drawWideSpecialStage(frame, false, null);
         }
     }
 

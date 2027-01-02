@@ -63,7 +63,7 @@ public final class CdProgramScreenRenderer {
     }
 
     public void draw(Frame frame) {
-        draw(frame, PlaneFill.WHOLE_PLANE, null);
+        draw(frame, PlaneFill.WHOLE_PLANE, null, false);
     }
 
     /** Map words for the cells on either side of a program's native picture; column 0 is the picture's left edge. */
@@ -101,10 +101,11 @@ public final class CdProgramScreenRenderer {
 
     /**
      * Extends the scenery outside the stage's native H32 floor, HUD and sprite region.
+     * Pass a null floor callback to keep both planes inside H32 at native width.
      * {@code fixedScenery} is for a backdrop that never scrolls and is drawn for one native screen only.
      */
     public void drawWideSpecialStage(Frame frame, boolean fixedScenery, Runnable drawFloorSides) {
-        draw(frame, fixedScenery ? PlaneFill.HOLD_SCREEN_EDGE : PlaneFill.WHOLE_PLANE, drawFloorSides);
+        draw(frame, fixedScenery ? PlaneFill.HOLD_SCREEN_EDGE : PlaneFill.WHOLE_PLANE, drawFloorSides, true);
     }
 
     /** The extra land (low) and clouds (high) outside the title's native picture. */
@@ -164,7 +165,7 @@ public final class CdProgramScreenRenderer {
         }
     }
 
-    private void draw(Frame frame, PlaneFill sceneryFill, Runnable drawFloorSides) {
+    private void draw(Frame frame, PlaneFill sceneryFill, Runnable drawFloorSides, boolean specialStage) {
         GraphicsManager gm = GameServices.graphics();
         if (gm.isHeadlessMode()) return;
         upload(gm, frame);
@@ -178,10 +179,10 @@ public final class CdProgramScreenRenderer {
         for (int priority = 0; priority < 2; priority++) {
             boolean high = priority == 1;
             if (drawFloorSides == null) {
-                plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, nativeRegion);
-                plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset, nativeRegion);
+                plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, nativeRegion, specialStage);
+                plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset, nativeRegion, specialStage);
             } else {
-                plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, scenery);
+                plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, scenery, true);
                 plane(gm, frame.planeB(), frame.scrollB(), frame.vscrollB(), high, offset, floorBackdrop);
                 specialStageForeground(gm, frame, offset, scenery, high);
                 if (!high) {
@@ -234,7 +235,7 @@ public final class CdProgramScreenRenderer {
         plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset,
                 new PlaneRegion(0, frame.width(), 0, 24));
         plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset,
-                new PlaneRegion(wide.left(), wide.right(), 24, 128, wide.fill()));
+                new PlaneRegion(wide.left(), wide.right(), 24, 128, wide.fill()), true);
         plane(gm, frame.planeA(), frame.scrollA(), frame.vscrollA(), high, offset,
                 new PlaneRegion(0, frame.width(), 128, 224));
     }
@@ -242,6 +243,11 @@ public final class CdProgramScreenRenderer {
     /** A 64x32 plane, in runs of lines that share one horizontal scroll value. */
     private void plane(GraphicsManager gm, int[] map, IntUnaryOperator scroll, int vscroll,
                        boolean high, int offset, PlaneRegion region) {
+        plane(gm, map, scroll, vscroll, high, offset, region, false);
+    }
+
+    private void plane(GraphicsManager gm, int[] map, IntUnaryOperator scroll, int vscroll,
+                       boolean high, int offset, PlaneRegion region, boolean allowBands) {
         PatternDesc desc = new PatternDesc();
         int v = vscroll & 0xFF;
         // Only an integral viewport puts every logical scanline on a physical pixel edge.
@@ -249,12 +255,18 @@ public final class CdProgramScreenRenderer {
         int height = gm.getViewportHeight();
         boolean integral = height > 0 && height % 224 == 0;
         boolean batchingRows = false;
+        boolean bands = false;
         int top = region.top();
         while (top < region.bottom()) {
             int value = scroll.applyAsInt(top) & 0x1FF;
             int bottom = top;
             while (bottom + 1 < region.bottom() && (scroll.applyAsInt(bottom + 1) & 0x1FF) == value) bottom++;
             boolean drawn = batchingRows;
+            int low = 0, edge = 0;
+            if (allowBands && !integral) {
+                low = clipBottom(gm, bottom, v);
+                edge = Math.max(low + 1, clipTop(gm, top));
+            }
             for (int screenRow = (top + (v & 7)) >> 3; screenRow <= (bottom + (v & 7)) >> 3; screenRow++) {
                 // Screen line l shows plane line (l + vscroll) mod 256.
                 int row = (screenRow + (v >> 3)) & 31;
@@ -269,13 +281,18 @@ public final class CdProgramScreenRenderer {
                     if (!drawn) {
                         // The water scrolls every line, so skip the draw when a run has no tiles at this priority.
                         gm.beginPatternBatch();
-                        if (integral && bottom + 1 < region.bottom()) {
+                        if ((integral || allowBands) && bottom + 1 < region.bottom()) {
                             if (rows == null || !rows.boundTo(gm)) rows = PresentationGraphicsAccess.batch(gm);
-                            batchingRows = rows.maskIsPerInstance();
+                            bands = !integral && rows.beginScreenBands();
+                            batchingRows = bands || (integral && rows.maskIsPerInstance());
                         }
                         clip(gm, offset + region.left(), region.right() - region.left(),
                                 batchingRows ? region.top() : top, batchingRows ? region.bottom() - 1 : bottom, v);
                         drawn = true;
+                    }
+                    if (bands) {
+                        rows.screenBandTile(BASE + (word & 0x7FF), word, offset + screenX, screenY, low, edge);
+                        continue;
                     }
                     desc.set(word);
                     int id = BASE + desc.getPatternIndex();
@@ -289,6 +306,7 @@ public final class CdProgramScreenRenderer {
                 }
             }
             if (drawn && (!batchingRows || bottom + 1 == region.bottom())) {
+                if (bands) rows.finishScreenBands();
                 gm.flushPatternBatch();
                 gm.flushScreenSpace();
             }
@@ -323,17 +341,25 @@ public final class CdProgramScreenRenderer {
     /** Scissor to the program's active display lines [top, bottom], in the window's pixels. */
     private static void clip(GraphicsManager gm, int offset, int width, int top, int bottom, int vscroll) {
         int projection = Math.max(320, gm.getProjectionWidth());
-        float sy = (float) gm.getViewportHeight() / 224;
         int x = gm.getViewportX() + firstPixel(offset, gm.getViewportWidth(), projection);
+        int y = clipBottom(gm, bottom, vscroll);
+        // Neighbours share an edge: rounding a size on its own can leave a one-pixel gap at fractional scales.
+        int right = gm.getViewportX() + firstPixel(offset + width, gm.getViewportWidth(), projection);
+        int edge = clipTop(gm, top);
+        gm.enableScissor(x, y, right - x, Math.max(1, edge - y));
+    }
+
+    private static int clipTop(GraphicsManager gm, int top) {
+        return gm.getViewportY() + Math.round((224 - top) * ((float) gm.getViewportHeight() / 224));
+    }
+
+    private static int clipBottom(GraphicsManager gm, int bottom, int vscroll) {
+        float sy = (float) gm.getViewportHeight() / 224;
         int below = 223 - bottom;
         // Where runs meet on a tile edge, each draws only its own tile. If that edge lands exactly on a pixel row's
         // centre, the GPU decides which tile owns the row, so both runs must include it or it can stay unpainted.
         boolean tileEdge = ((bottom + 1 + vscroll) & 7) == 0;
-        int y = gm.getViewportY() + (tileEdge ? firstPixel(below, gm.getViewportHeight(), 224) : Math.round(below * sy));
-        // Neighbours share an edge: rounding a size on its own can leave a one-pixel gap at fractional scales.
-        int right = gm.getViewportX() + firstPixel(offset + width, gm.getViewportWidth(), projection);
-        int edge = gm.getViewportY() + Math.round((224 - top) * sy);
-        gm.enableScissor(x, y, right - x, Math.max(1, edge - y));
+        return gm.getViewportY() + (tileEdge ? firstPixel(below, gm.getViewportHeight(), 224) : Math.round(below * sy));
     }
 
     /**

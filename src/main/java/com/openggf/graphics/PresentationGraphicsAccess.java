@@ -101,6 +101,22 @@ public final class PresentationGraphicsAccess {
                                    boolean priority, int x, int y, int start, int end) {
             graphics.renderPatternRowsWithId(id, descriptor, palette, hFlip, vFlip, priority, x, y, start, end);
         }
+        private ScreenBandBatch bands;
+        /** Only inside a fresh screen-space pattern batch. Finish before changing the scissor. */
+        public boolean beginScreenBands() {
+            bands = graphics.beginScreenBands();
+            return bands != null;
+        }
+
+        public void screenBandTile(int id, int word, int x, int y, int bottom, int top) {
+            bands.tile(id, word, x, y, bottom, top);
+        }
+
+        public void finishScreenBands() {
+            bands.finish();
+            bands = null;
+        }
+
         public boolean maskIsPerInstance() { return graphics.presentationMaskIsPerInstance(); }
         public Viewport viewport() { return currentViewport(graphics); }
         /** {@code tint} is 0xAARRGGBB: alpha blends the shaded picture toward the RGB colour. */
