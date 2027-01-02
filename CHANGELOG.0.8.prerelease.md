@@ -8,6 +8,10 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- Starting **Ice Cap 2** in Edge widescreen now shows the same bright sky
+  and mountains as the original. You still get the darker colours when
+  you arrive from Act 1.
+
 - The pipe under Eggman’s ship in **Star Light** now flashes with the ship when
   you hit it. Thanks to Amar Aliji for spotting the black patch! We also corrected
   the colours of Spring Yard’s spike, Final Zone’s plasma balls and boss effects
