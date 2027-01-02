@@ -7,6 +7,7 @@ import android.opengl.EGLSurface;
 import android.os.Process;
 
 import com.openggf.platform.gl.GL;
+import com.openggf.platform.gl.GlAside;
 
 import static android.opengl.EGL14.*;
 
@@ -100,6 +101,7 @@ final class OffscreenEgl implements AutoCloseable {
 
     @Override public void close() {
         if (display == EGL_NO_DISPLAY) return;
+        GlAside.closeAll();
         eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
         if (surface != EGL_NO_SURFACE) eglDestroySurface(display, surface);
         if (context != EGL_NO_CONTEXT) eglDestroyContext(display, context);

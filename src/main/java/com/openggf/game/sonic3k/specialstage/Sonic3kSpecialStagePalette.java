@@ -26,6 +26,8 @@ import java.util.logging.Logger;
 public class Sonic3kSpecialStagePalette {
     private static final Logger LOGGER = Logger.getLogger(Sonic3kSpecialStagePalette.class.getName());
 
+    static final int WHITE_STEP = 37;
+
     /** The 4 active palette lines. */
     private final Palette[] palettes = new Palette[4];
 
@@ -177,19 +179,48 @@ public class Sonic3kSpecialStagePalette {
             }
             for (int c = 0; c < 16; c++) {
                 Palette.Color color = palette.getColor(c);
-                int r = color.r & 0xFF;
-                int g = color.g & 0xFF;
-                int b = color.b & 0xFF;
-                if (r < 255) {
-                    color.r = (byte) Math.min(255, r + step);
-                } else if (g < 255) {
-                    color.g = (byte) Math.min(255, g + step);
-                } else if (b < 255) {
-                    color.b = (byte) Math.min(255, b + step);
-                }
+                whiten(color, step);
             }
         }
         uploadCharacterPalette();
+    }
+
+    private static void whiten(Palette.Color color, int step) {
+        int r = color.r & 0xFF;
+        int g = color.g & 0xFF;
+        int b = color.b & 0xFF;
+        if (r < 255) {
+            color.r = (byte) Math.min(255, r + step);
+        } else if (g < 255) {
+            color.g = (byte) Math.min(255, g + step);
+        } else if (b < 255) {
+            color.b = (byte) Math.min(255, b + step);
+        }
+    }
+
+    /**
+     * Rotate_SSPal (sonic3k.asm:11053-11079) gives each colour four consecutive
+     * slots. The first and fifth are always opposite. Find their order from the
+     * live colours, even on restoring a spin, when rotation has stopped but the
+     * palette itself is still fading. Only local copies of the ROM pair change.
+     */
+    int firstCheckerColour() {
+        Palette.Color a = new Palette.Color(), b = new Palette.Color();
+        a.fromSegaFormat(stagePaletteData, 0x10);
+        b.fromSegaFormat(stagePaletteData, 0x18);
+        var left = palettes[3].getColor(8);
+        var right = palettes[3].getColor(12);
+        for (int fade = 0; fade <= 21; fade++) {
+            if (same(a, left) && same(b, right)) return 56;
+            if (same(a, right) && same(b, left)) return 60;
+            whiten(a, WHITE_STEP);
+            whiten(b, WHITE_STEP);
+        }
+        return 56;
+    }
+
+    private static boolean same(Palette.Color a, Palette.Color b) {
+        return a.r == b.r && a.g == b.g && a.b == b.b;
     }
 
     public void setFadeActive(boolean active) {

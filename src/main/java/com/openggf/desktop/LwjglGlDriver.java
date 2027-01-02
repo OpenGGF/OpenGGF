@@ -1,5 +1,6 @@
 package com.openggf.desktop;
 
+import com.openggf.platform.gl.GlAside;
 import com.openggf.platform.gl.GlDriver;
 import com.openggf.platform.gl.GlFrameProfile;
 import org.lwjgl.opengl.*;
@@ -22,8 +23,19 @@ public sealed class LwjglGlDriver implements GlDriver, GlFrameProfile.Source per
         return GL.getCapabilities();
     }
 
+    @Override public GlAside.Context aside() {
+        var capabilities = GL.getCapabilities();
+        return DesktopAside.open(new LwjglGlDriver(), () -> GL.setCapabilities(capabilities), () -> GL.setCapabilities(null));
+    }
+
     @Override public boolean isEmbedded() {
         return false;
+    }
+
+    @Override public int maxAnisotropy() {
+        var caps = GL.getCapabilities();
+        return caps.OpenGL46 || caps.GL_ARB_texture_filter_anisotropic || caps.GL_EXT_texture_filter_anisotropic
+                ? GL11.glGetInteger(GL46.GL_MAX_TEXTURE_MAX_ANISOTROPY) : 1;
     }
 
     @Override public int desktopGlslVersion() {

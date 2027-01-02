@@ -147,12 +147,16 @@ ui:
 | `DISPLAY_SHADER_DEFAULT_PHASE` | `display.shaderDefaultPhase` | enum | `"PRESENTATION"` | Fallback render phase for standalone display shaders. Accepted values: `"SCENE"`, `"PRESENTATION"`, `"FINAL"`. |
 | `WIDESCREEN_DEADZONE_MODE` | `display.deadzoneMode` | string | `"PROPORTIONAL"` | Camera horizontal deadzone behaviour on wide screens: `"CENTER_SCALED"` keeps the native 16px deadzone band; `"PROPORTIONAL"` scales the band width with the screen width. **EXPERIMENTAL** — takes effect only when a widescreen preset is active. |
 | `WIDESCREEN_DORMANT_STYLE` | `display.widescreenDormantStyle` | string | `"NORMAL"` | Appearance of dormant objects and rings in the extra width when using `display.widescreenDrawMode: "NATIVE"`. Use `"GREYSCALE"` for opaque desaturation or `"HIDDEN"` to hide them. Takes effect at the next level load. |
-| `DISPLAY_HUD_ANCHOR` | `display.hudAnchor` | string | `"DEFAULT"` | Horizontal position of the score/time/rings/lives HUD on widescreen profiles: `"DEFAULT"` keeps the centered native-frame position; `"LEFT_EDGE"` anchors it to the screen's left edge. Both settings produce the same position at native 4:3. |
+| `DISPLAY_HUD_ANCHOR` | `display.hudAnchor` | string | `"DEFAULT"` | `"DEFAULT"` keeps the HUD in its original position. `"LEFT_EDGE"` moves the score, time, rings and lives to the left edge of a wide screen. In Blue Spheres it puts the sphere and ring counters in opposite corners. In Sonic CD’s special stages it does the same for UFOs and rings, leaving the timer in the middle. This works in both widescreen draw modes. Both settings give the same picture at 4:3. |
 | `DISPLAY_HUD_TIME_HUNDREDTHS` | `display.hudTimeHundredths` | bool | `false` | Show hundredths of a second in the HUD's TIME (`0:00.00`), as Sonic CD does, in each game's own HUD digits (the point is the lower dot of the game's colon). The original three games show whole seconds. Read when a level starts. Mods can also ask for it during a run (`RunHandle.setHudTimeHundredths`). |
 | `DISPLAY_INPUT_VISUALISER` | `display.inputVisualiser` | bool | `false` | Highlight player one’s held Mega Drive buttons on a small controller during play and replays. Takes effect on save. |
 | `DISPLAY_SPRITE_SCANLINE_LIMIT` | `display.spriteScanlineLimit` | bool | `false` | Settings → Display → Picture: Sprite scanline limit. Enforce the original per-scanline sprite-piece and declared-pixel-width budgets (H40: 20 pieces / 320 pixels; H32: 16 / 256). Turn off to remove both per-line budgets, overflow carry and total sprite-table capacity. Explicit sprite masks still apply. Objects wholly outside the picture take no place in the table, as in the original games, and partners beyond the original roster take none either. Normal play defaults to off. TraceCaptureTool temporarily enables native budgets for ROM image comparisons and restores the caller preference on completion or failure. Other visual parity probes must explicitly enable it. Applies when preparing the next sprite table after saving; does not change gameplay or trace comparison state. |
 | `DISPLAY_JAPANESE_GRAPHICS` | `display.japaneseGraphics` | bool | `false` | **Settings → Display → Picture → Japanese graphics** selects the Japanese artwork in Sonic 2 and Sonic 3 & Knuckles on the next launch. The games show Miles where the international graphics say Tails and omit the corresponding trademark symbols. Menu language and PAL/NTSC timing are independent. |
 | `DISPLAY_HUB_SCREENSAVER` | `display.hubScreensaver` | bool | `true` | **Settings → Display → Picture → Hub screensaver** shows the flying OpenGGF letters after one minute without input on the games shelf. The first key, controller input, mouse movement, click, scroll or tap returns you to the same selection. Takes effect on save. |
+| `S2_SPECIAL_STAGE_DISPLAY` | `display.s2SpecialStage` | enum | `"ORIGINAL"` | **Settings → Display → Picture → S2 Special Stage display** chooses how Sonic 2's special stage is drawn. `"ORIGINAL"` uses the game's own pictures and carries the track on to the edges of a wider screen. `"3D_LOW"`, `"3D_MEDIUM"` and `"3D_HIGH"` (shown as 3D (L), 3D (M) and 3D (H)) draw a track that moves smoothly at your rendering rate, even with `display.interpolation` off (60 pictures a second on phones and tablets): with 112 lines like the original, with 224, or at the full resolution of the window. Characters, rings and counters are the ROM's own in all four. `"MODERN"` moves just as smoothly and gives the whole stage a new look at the full resolution of the window: a lit glass track, solid rings and bombs, characters smoothed from the ROM's pictures, and counters and messages with sharp letters. On a device too slow for `"3D_HIGH"` or `"MODERN"`, the track gets fewer pixels by itself, or 30 pictures a second if that isn't enough, and the counters and messages stay sharp. The stage, replays and rewinds are identical whichever is showing. Takes effect at once, even during a stage. Competition's split-screen special stage always uses the original pictures. |
+| `S3K_SPECIAL_STAGE_DISPLAY` | `display.s3kSpecialStage` | enum | `"ORIGINAL"` | **Settings → Display → Picture → S3K Special Stage display** applies to Sonic 3 & Knuckles, Sonic & Knuckles and the separate Blue Spheres game. `"ORIGINAL"` uses the game's pictures and extends them to the sides of a wide screen. `"3D_LOW"` draws a smoothly rolling ball at 224 lines, `"3D_MEDIUM"` at 448 and `"3D_HIGH"` at the full resolution of the window. `"MODERN"` draws spheres of crystal, steel and rubber, gold rings and cut emeralds on a globe of cut glass. On a device too slow for `"3D_HIGH"` or `"MODERN"`, the scene gets fewer pixels by itself, or 30 pictures a second if that isn't enough, and the counters and messages stay sharp. The 3D and Modern displays follow the screen's refresh rate even with `display.interpolation` off (60 pictures a second on phones and tablets). The choice takes effect during play and leaves timing, input, replays and rewinds unchanged. |
+| `SCD_SPECIAL_STAGE_DISPLAY` | `display.scdSpecialStage` | enum | `"ORIGINAL"` | **Settings → Display → Picture → Sonic CD Special Stage display** chooses how the UFO stage is drawn. `"ORIGINAL"` keeps the game's pictures and extends them on wide screens. `"3D_LOW"`, `"3D_MEDIUM"` and `"3D_HIGH"` move the floor, scenery and sprites smoothly at the screen's refresh rate, even with interpolation off. The floor uses 224 lines, 448 lines or the window's full resolution. `"MODERN"` turns all eight stages into solid courses with raised kerbs, reflective pools and working springs, bumpers and trapdoors, and gives each one new scenery. Slower devices may show a smaller floor or keep a scene for two refreshes. The counters and sprites stay sharp. Switching during play or pause leaves timing, input, replays and rewinds unchanged. |
+| `SPECIAL_STAGE_DISPLAY_TOGGLE_KEY` | `display.specialStageToggleKey` | key | `H` | Runtime key to change how a special stage is drawn while you play it, or while it is paused. A tap of View on a controller does the same. The choice is saved to `config.yaml` and shown briefly in the bottom-left corner. |
 
 ### Object slots
 
@@ -498,7 +502,8 @@ marks a player with overrides. Choose **Done** to return to the draft.
 Back from the team page cancels those edits.
 
 **Screen** holds Aspect ratio. **Extras** holds Rewind, Debug tools and Mods.
-Sonic 3 & Knuckles groups these under **Options** alongside **Soundtrack**.
+Sonic 3 & Knuckles groups these under **Options** alongside **Soundtrack**
+and **Knuckles intro**.
 Up/Down moves between rows. Left/Right or `Enter` changes the value.
 `Backspace` (controller north button) resets the focused row.
 
@@ -507,6 +512,17 @@ the original songs from the Sonic 3 half of the same ROM, including the title,
 Data Select, Knuckles' theme, minibosses, extra lives and credits. Sound effects
 stay the same. The hub's optional music follows the saved choice. A
 suspended game keeps its current soundtrack until you start a new game.
+
+**Knuckles intro** is off by default. Turn it on and save, then start
+**Sonic 3 & Knuckles**. On Data Select, choose Knuckles alone on **No Save**
+or an empty slot. Play starts beside the palm on Angel Island. Press
+**Start** on either controller to skip the scene and play from the same
+spot. Head left to collect the rings on the way back to the waterfall.
+
+If Knuckles loses a life before the first star post, he starts by the
+palm again without replaying the scene. Star posts still work as usual.
+Loading a save, using Level Select or setting `debug.startup.s3kSkipIntros`
+keeps the usual start.
 
 Rewind, Debug tools and Aspect ratio follow the all-games Settings value until a
 game overrides them. Those rows show **Use global (Off)**, with the current all-games
@@ -699,6 +715,7 @@ Stock defaults:
 | `LAUNCH_S3K_MAIN_CHARACTER` | `launch.s3k.mainCharacter` | string | `"sonic"` | Main character code for Game Setup, including available mod characters. |
 | `LAUNCH_S3K_SIDEKICK` | `launch.s3k.sidekick` | string | `"tails"` | Ordered comma-separated sidekicks for Game Setup. Use `"none"` for solo play. |
 | `LAUNCH_S3K_SOUNDTRACK` | `launch.s3k.soundtrack` | enum | `"s3k"` | Use `"s3k"` for Sonic 3 & Knuckles music or `"s3"` for the Sonic 3 versions. Applies on the next manual launch. |
+| `LAUNCH_S3K_KNUCKLES_INTRO` | `launch.s3k.knucklesIntro` | bool | `false` | Start a new solo game as Knuckles with the opening by the palm on Angel Island. Applies on the next manual launch. |
 
 Launch profile values
 
@@ -1457,7 +1474,9 @@ Game Setup and saves and closes it, like Tab. In play, hold View alone for
 one second on any pad to return to the shelf, even during fast-forward.
 Pressing another button, pulling a trigger or moving either stick past halfway
 on the same pad cancels the hold until View is released. Release View
-before pressing it to open Game Setup. These shortcuts are fixed.
+before pressing it to open Game Setup. In a special stage, a tap of View
+changes how it is drawn, like `SPECIAL_STAGE_DISPLAY_TOGGLE_KEY`. These
+shortcuts are fixed.
 
 | `PAUSE_KEY` | `input.pause` | `257` | Enter | Pause / unpause the game (`userPaused`): shows the top-right `PAUSE` plate and halts audio. Live Player 1 Start can also toggle this pause. In campaign levels with the cartridge slow-motion cheat unlocked, both bindings enter the cartridge pause loop, where A exits to title, held B plays every other frame, C advances one frame, and Start resumes. |
 | `FRAME_STEP_KEY` | `debug.keys.frameStep` | `81` | Q | Advance one frame while paused. The gamepad right bumper (RB/R1) on the primary connected pad also steps a frame, unconditionally (not remappable). |

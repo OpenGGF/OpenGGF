@@ -53,6 +53,12 @@ final class Sonic2SpecialStageSpriteAssembly {
     }
 
     private final Sonic2TailsName tailsName;
+    private int countersOut;
+
+    /** On a wide screen, moves each runner's own counter this many pixels out towards its side. */
+    void setCountersOut(int pixels) {
+        countersOut = pixels;
+    }
 
     Sonic2SpecialStageSpriteAssembly(Sonic2SpecialStageDataLoader loader, ArtBases art, int originX,
                                      Sonic2TailsName tailsName) {
@@ -89,8 +95,10 @@ final class Sonic2SpecialStageSpriteAssembly {
                         } else {
                             var payload = payloads.get(state.identity().handle());
                             if (payload != null && payload.displayed()) {
+                                boolean runners = state.identity().kind() == Kind.PLAYER_COUNTER && team(composition);
                                 for (var digit : payload.digits()) {
-                                    mapping(state, Family.DIGITS, digit.mappingFrame(), digit.x(), digit.y(),
+                                    int out = !runners ? 0 : digit.x() < 0x80 ? -countersOut : countersOut;
+                                    mapping(state, Family.DIGITS, digit.mappingFrame(), digit.x() + out, digit.y(),
                                             2, tile -> art.hud + tile, result);
                                 }
                             }
@@ -127,19 +135,24 @@ final class Sonic2SpecialStageSpriteAssembly {
     private void hud(Sonic2SpecialStageSlotPool.RenderState state,
                      Sonic2SpecialStageRenderer.RingHudState composition,
                      List<Group> result) {
-        boolean team = composition.sonicActive() && composition.tailsActive();
+        boolean team = team(composition);
         int x = team ? 0x80 : composition.tailsActive() ? 0x38 : 0xD4;
+        int out = team ? countersOut : 0;
         if (composition.sonicActive()) {
-            mapping(state, Family.HUD, 0, x, 0, 0,
+            mapping(state, Family.HUD, 0, x - out, 0, 0,
                     tile -> !loader.showMainPlayerHudName() && tile < 5 ? -1 : art.hud + tile,
                     result);
         }
         if (composition.tailsActive()) {
-            mapping(state, Family.HUD, tailsName.nameFrame, x, 0, 0,
+            mapping(state, Family.HUD, tailsName.nameFrame, x + out, 0, 0,
                     tile -> tile >= 0x5AA ? art.tailsText + tile - 0x5AA : art.hud + tile,
                     result);
         }
         if (team) mapping(state, Family.HUD, 3, x, 0, 0, tile -> art.hud + tile, result);
+    }
+
+    private static boolean team(Sonic2SpecialStageRenderer.RingHudState composition) {
+        return composition.sonicActive() && composition.tailsActive();
     }
 
     private int resolveArt(Sonic2SpecialStageSlotPool.RenderState state, int tile) {

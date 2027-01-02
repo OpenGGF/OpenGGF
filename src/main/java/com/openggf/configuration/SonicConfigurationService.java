@@ -933,6 +933,10 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS, false);
 		putDefault(SonicConfiguration.DISPLAY_SPRITE_SCANLINE_LIMIT, false);
 		putDefault(SonicConfiguration.DISPLAY_HUB_SCREENSAVER, true);
+		putDefault(SonicConfiguration.S2_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+		putDefault(SonicConfiguration.S3K_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+		putDefault(SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY, "ORIGINAL");
+		putDefaultKey(SonicConfiguration.SPECIAL_STAGE_DISPLAY_TOGGLE_KEY, GLFW_KEY_H);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_AUTOSIZE, true);
 		putDefault(SonicConfiguration.DISPLAY_WINDOW_MODE, "WINDOWED");
 		putDefault(SonicConfiguration.DISPLAY_SCALING, "INTEGER");
@@ -1132,6 +1136,8 @@ public class SonicConfigurationService {
 		putDefault(SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails");
 		putDefault(SonicConfiguration.LAUNCH_S3K_SOUNDTRACK, "s3k");
 		putDefault(SonicConfiguration.S3K_USE_SONIC_3_MUSIC, false);
+		putDefault(SonicConfiguration.LAUNCH_S3K_KNUCKLES_INTRO, false);
+		putDefault(SonicConfiguration.S3K_KNUCKLES_INTRO, false);
 		putDefault(SonicConfiguration.TEST_MODE_ENABLED, false);
 		putDefault(SonicConfiguration.TRACE_CATALOG_DIR, "src/test/resources/traces");
 		putDefault(SonicConfiguration.DISCORD_RICH_PRESENCE_ENABLED, true);

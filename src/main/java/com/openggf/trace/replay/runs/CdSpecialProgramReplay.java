@@ -108,7 +108,7 @@ final class CdSpecialProgramReplay {
         return Integer.parseUnsignedInt(value, 16);
     }
 
-    private static int nativePad(Bk2FrameInput input) {
+    static int nativePad(Bk2FrameInput input) {
         int actions = input.p1ActionMask();
         return (input.p1InputMask() & 0x0F) | ((actions & 1) << 6) | ((actions & 2) << 3)
                 | ((actions & 4) << 3) | (input.p1StartPressed() ? 0x80 : 0);

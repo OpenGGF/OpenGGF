@@ -5,7 +5,8 @@ Reports [#1143](https://github.com/OpenGGF/OpenGGF/issues/1143) and
 route. Record model, OS, refresh setting, build, game and act, mods, display
 settings, FM core, rewind and audio route. Separate cold launch from relaunch,
 audio glitches from slowed gameplay, and synthetic stalls from ordinary play.
-Keep the recorder off. No physical tablet or phone result is claimed here.
+Keep the recorder off. The only results so far come from
+[one phone](#results-from-a-galaxy-s21-ultra).
 
 ## Capture
 
@@ -50,11 +51,10 @@ off as well, since summary formatting and logging take time.
    interpolation or display refresh at a time. Compare Stock, Balanced and
    Enhanced separately. Try speaker, wired and Bluetooth. Check focus loss,
    unplug, resume and route changes for stale sound.
-3. Change only the build property to `priority` (foreground engine thread) or
-   `adpf` (API 31+ hint session for tick and draw work per iteration, excluding
-   swap waits). Check the logged priority and hint availability. Reject a trial
-   if improvement falls within run variation or heat, UI or audio worsens.
-   Neither experiment applies to signed releases.
+3. Change only the build property to `adpf` (API 31+ hint session for tick and
+   draw work per iteration, excluding swap waits). Check the logged hint
+   availability. Reject a trial if improvement falls within run variation or
+   heat, UI or audio worsens. The experiment doesn't apply to signed releases.
 
 Aim for 99.5% of region updates or better over five minutes without sustained
 wall-time loss, and no steady underruns or drops. Target p95 displayed gaps
@@ -75,3 +75,38 @@ dependencies and verification before use. Check GPU work on physical hardware
 before changing batching, shaders, framebuffer lifetimes or dormant work.
 Preserve fractional-scale pixel parity, rewind reflection and deterministic
 PCM. The setup option changes no existing preset or saved game override.
+
+## Results from a Galaxy S21 Ultra
+
+1 January 2027, SM-G998B with Android 15, at 3200x1440 and 60 Hz. The blue
+spheres stage in its Modern display, left to play by itself. SurfaceFlinger's
+own statistics (`dumpsys SurfaceFlinger --timestats`) counted what the screen
+showed, and nothing else asked the phone anything in between.
+
+**The engine thread's priority is now `THREAD_PRIORITY_DISPLAY`.** When a
+picture comes late, the thread has usually waited 3 to 13 ms for a processor.
+Six runs of 125 seconds in turns, 7,800 pictures each:
+
+| Priority | Handed over more than 22 ms after the one before | On the screen for a second turn |
+| --- | ---: | ---: |
+| 0, as before | 15, 15 | 9, 8 |
+| -4, display | 6, 9 | 7, 7 |
+| -8, urgent display | 7, 6 | 7, 6 |
+
+The sound had no gaps either way, and its own thread stays ahead at -8.
+
+**Rejected: leaving a picture out when Android has one more than usual waiting.**
+After a hold-up every later picture reaches the screen one turn late, and this
+takes that turn back (34 ms from hand-over to screen instead of 48). But in four
+minutes the screen repeated 21 pictures and 9 were left out, against 13 repeats
+without it.
+
+**Rejected: giving every picture its time with `eglPresentationTimeANDROID`.**
+It saves 6 to 12 ms, but 2 to 4% of the pictures then come late.
+
+**Heat.** At the screen's full size this display took 11 ms of the graphics chip
+for each picture and held 60 a second. After seven minutes the phone was warm and
+cut the chip from 858 to 403 MHz, and the game fell to 30. With 720 lines the
+phone stayed cool for twelve minutes, with the chip at 130 to 403 MHz. On a phone
+that was already hot and held its chip at 403 MHz, 720 lines still gave 60 pictures
+a second and the full size 43.

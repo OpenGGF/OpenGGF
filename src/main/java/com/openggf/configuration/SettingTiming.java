@@ -52,6 +52,7 @@ public enum SettingTiming {
                     // Applied to the live palettes after saving (Full/Limited RGB range).
                     DISPLAY_COLOR_EXPANSION, DISPLAY_SPRITE_SCANLINE_LIMIT, DISPLAY_HUB_SCREENSAVER,
                     DISPLAY_INPUT_VISUALISER,
+                    S2_SPECIAL_STAGE_DISPLAY, S3K_SPECIAL_STAGE_DISPLAY, SCD_SPECIAL_STAGE_DISPLAY, SPECIAL_STAGE_DISPLAY_TOGGLE_KEY,
                     FPS, DISPLAY_PACING, DISPLAY_INTERPOLATION,
                     // Read by the audio presentation every frame.
                     AUDIO_MUSIC_VOLUME, AUDIO_SFX_VOLUME, AUDIO_FM_CORE, AUDIO_FM_CORE_TOGGLE_KEY -> NOW;
@@ -79,7 +80,7 @@ public enum SettingTiming {
                     LAUNCH_S2_MAIN_CHARACTER, LAUNCH_S2_SIDEKICK,
                     LAUNCH_S3K_REWIND, LAUNCH_S3K_CROSS_GAME_SOURCE, LAUNCH_S3K_DEBUG_TOOLS, LAUNCH_S3K_ASPECT,
                     LAUNCH_S3K_MAIN_CHARACTER, LAUNCH_S3K_SIDEKICK, LAUNCH_S3K_SOUNDTRACK,
-                    S3K_USE_SONIC_3_MUSIC -> NEXT_GAME;
+                    S3K_USE_SONIC_3_MUSIC, LAUNCH_S3K_KNUCKLES_INTRO, S3K_KNUCKLES_INTRO -> NEXT_GAME;
             // SCALE has no runtime reader today; kept with the other window settings.
             case SCREEN_WIDTH, SCREEN_HEIGHT, SCALE, AUDIO_ENABLED,
                     DISPLAY_COLOR_PROFILE, DISPLAY_COLOR_PROFILE_TOGGLE_KEY, DISPLAY_INTERPOLATION_TOGGLE_KEY,

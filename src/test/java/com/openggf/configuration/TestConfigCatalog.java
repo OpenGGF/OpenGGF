@@ -145,6 +145,7 @@ class TestConfigCatalog {
         assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER, "sonic");
         assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails");
         assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_SOUNDTRACK, "s3k");
+        assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_KNUCKLES_INTRO, false);
     }
 
     @Test
@@ -266,7 +267,8 @@ class TestConfigCatalog {
                 SonicConfiguration.LAUNCH_S3K_ASPECT,
                 SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER,
                 SonicConfiguration.LAUNCH_S3K_SIDEKICK,
-                SonicConfiguration.LAUNCH_S3K_SOUNDTRACK
+                SonicConfiguration.LAUNCH_S3K_SOUNDTRACK,
+                SonicConfiguration.LAUNCH_S3K_KNUCKLES_INTRO
         };
     }
 }

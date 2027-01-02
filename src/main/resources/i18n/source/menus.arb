@@ -3534,6 +3534,14 @@
   "@hub.chip.sonic_3_music_summary": {
     "description": "Soundtrack choice in the list of Game Setup changes on the hub."
   },
+  "hub.chip.knuckles_intro": "KNUCKLES INTRO",
+  "@hub.chip.knuckles_intro": {
+    "description": "Short label when the Knuckles opening is turned on for Sonic 3 & Knuckles."
+  },
+  "hub.chip.knuckles_intro_summary": "intro",
+  "@hub.chip.knuckles_intro_summary": {
+    "description": "The Knuckles opening in the list of Game Setup changes on the hub. Keep it very short: the whole list shares one line."
+  },
   "hub.chip.debug": "DEBUG {state, select, on {ON} other {OFF}}",
   "@hub.chip.debug": {
     "description": "OpenGGF host UI: hub.chip.debug. Translate the complete message; preserve named arguments.",
@@ -5766,6 +5774,16 @@
   "menu.display_toast.colour_ntsc_soft": "Colour: Soft NTSC",
   "@menu.display_toast.colour_ntsc_soft": {
     "description": "Gameplay toast after the colour profile shortcut selects the soft NTSC television profile. Use the same profile name as settings.value.NTSC_SOFT. One line over gameplay."
+  },
+  "menu.display_toast.special_stage": "Special stage: {display}",
+  "@menu.display_toast.special_stage": {
+    "description": "Gameplay toast after the shortcut changes how the special stage on screen is drawn. display is the choice's name, such as settings.value.ORIGINAL or settings.value.3D_HIGH. One line over gameplay.",
+    "placeholders": {
+      "display": {
+        "type": "String",
+        "example": "3D (H)"
+      }
+    }
   },
   "menu.display_toast.shader": "Shader: {name}",
   "@menu.display_toast.shader": {

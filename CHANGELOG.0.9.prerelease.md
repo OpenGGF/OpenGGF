@@ -7,15 +7,73 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- In **Sonic CD**’s special stages you can follow a UFO and its shadow
+  past the edges of the old picture on a wide screen. The title card
+  slides all the way out, too. If you put the HUD at the edge, the UFO
+  and ring counters move to the corners and the clock stays in the middle.
+  Press H or choose **Sonic CD Special Stage display** in Settings → Display
+  → Picture to watch the floor turn smoothly beneath you and the UFOs glide
+  around you. **3D (L)** keeps the chunky pixels of the original 224 lines.
+  **3D (M)** keeps those sharp edges at 448 lines. Both keep nearby rails
+  crisp and reduce shimmer on the road ahead. **3D (H)** uses the full
+  resolution of your window. In **Modern**, all eight stages are solid race
+  courses with raised kerbs and pools that reflect the UFOs. The rails
+  give way on impact, springs launch Sonic and trapdoors slide open
+  under him. Around you are cut crystals in flowing light, towering
+  clouds, a base on the sea bed, floating islands, a city at night, a
+  castle in a sky of flowing colours and a pyramid under a huge green
+  planet. In the secret stage Eggman himself rises from the sea.
+  **Original** is still the default. You can switch while playing or paused.
+- **Sonic CD**’s special stages fade in from white as they do on the disc,
+  through light blue and blue. The fade used to run twice. The screen stayed
+  white for longer, and then the stage came up pink and purple.
+- The special stages in **Sonic 3 & Knuckles**, **Sonic & Knuckles** and
+  the **Blue Spheres** game now fill a wide screen. You can see the chequered
+  ball curving away beneath the stars, with more spheres and rings on either
+  side. Press H during a stage or choose **S3K Special Stage display** in
+  Settings → Display → Picture to make the ball roll and turn smoothly,
+  even at 120 or 144 Hz. Pick **3D (L)** for the original 224 lines,
+  **3D (M)** for 448 or **3D (H)** for the full resolution of the window.
+  In **Modern** you run across a globe of cut glass set in brass.
+  The blue and red spheres glow, with a crystal glinting inside each one.
+  A blue one lights up under your feet, and then red spreads from its heart.
+  The bumpers are sand-blasted steel, with red stars that roll down as they
+  approach, and the yellow spheres are rubber with a spring moulded into
+  them. The round Chaos Emerald and wider Super Emerald each have their own cut.
+  **Original** is still the default. All five play the same.
+- In the **Blue Spheres** game, the counter on the right now shows how many
+  rings are left, as on the console. It used to count the ones you had.
+- On phones the **Modern** special stages use fewer lines than the screen has.
+  You can hardly tell, and the phone keeps cool and holds 60 pictures a second.
+  If a phone still can't keep up with **3D (H)** or **Modern**, the scene loses
+  a little more sharpness. The slowest phones show 30 pictures a second. The
+  counters always stay sharp.
+- On Android the game waits less often for a processor, so fewer pictures come
+  late.
+- The **performance panel** (press P) now covers special stages in all three
+  games. It names the display, shows the size it's drawn at and times the
+  graphics chip.
+- **Sonic 2**’s special stage can now move smoothly. Pick **S2 Special Stage
+  display** in Settings → Display, or press H during a stage to switch at any
+  time. On a controller, tap View. On a phone or tablet, pause and tap
+  **Special stage**. **3D (L)** is as
+  blocky as the original, **3D (M)** is finer and **3D (H)** is sharp. **Modern**
+  gives the whole stage a new look, with a shiny glass track, glowing crystal
+  balls on the arches and solid rings and bombs. All of them can use the full
+  speed of a 120 or 144 Hz screen. It plays
+  exactly the same whichever you choose, and jumps and pick-ups show at the
+  same moment as in **Original**. The stage carries on while a new display gets
+  ready. **Original** is still the default, and now fills the whole screen in
+  widescreen. Thanks to moomeow96 for asking!
+- **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.
+  Linux now tries OpenGL ES 3.0 if it can’t open an OpenGL 3.3 core window.
+  Thanks to MILES for asking about the Anbernic RG40XX H. We haven’t tested
+  the handheld itself yet.
 - **OpenGGF updates** on desktop. OpenGGF checks when you start it and asks
   before downloading. The update installs when you quit. Open **Extras →
   OpenGGF updates** to check now, turn on automatic downloads or switch to
   manual checks. Thanks to MILES and Wave3prime15_YT for
   [suggesting this](https://github.com/OpenGGF/OpenGGF/issues/1539).
-- **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.
-  Linux now tries OpenGL ES 3.0 if it can’t open an OpenGL 3.3 core window.
-  Thanks to MILES for asking about the Anbernic RG40XX H. We haven’t tested
-  the handheld itself yet.
 
 - In **Sonic & Knuckles** on its own, ordinary giant rings now take Sonic and
   Knuckles to the cartridge’s own Special Stages to earn Chaos Emeralds.
@@ -48,6 +106,11 @@ and are part of this branch too. Add entries under the matching area heading; se
   Resume a level from the hub to fit a new screen size. Gameplay keeps its
   original width. Ralsei peluche suggested this experimental option
   ([#1352](https://github.com/OpenGGF/OpenGGF/issues/1352)).
+- In **Sonic 3 & Knuckles**, turn on **Knuckles intro** in Game Setup
+  and start a new game as Knuckles alone. A coconut wakes him up. He
+  checks the wrong side of the palm and nods off just in time for
+  EggRobo's bomb. Play starts beside the palm even if you press
+  **Start** to skip the scene.
 
 ## Modding and tools
 
