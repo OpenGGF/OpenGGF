@@ -83,7 +83,7 @@ public final class PpzSwing extends CdObject implements ReevaluatingSolidObject,
     private boolean init() {
         var provider = artProvider();
         if (provider == null) return false;
-        var entry = PpzObjectCatalogue.entry(provider.payload());
+        var entry = PpzObjectCatalogue.entry(provider.image());
         priority = 3;
         tileWord = provider.objectTileId(PpzObjectArt.TILE_ID_SWING, subtype2());
         width = 0x18;

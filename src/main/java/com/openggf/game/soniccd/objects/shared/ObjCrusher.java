@@ -73,21 +73,21 @@ public final class ObjCrusher extends CdObject implements ReevaluatingSolidObjec
         var image = provider.image();
         int subtype = getSpawn().subtype() & 0xFF;
         priority = 3;
-        tileWord = SharedObjectCatalogue.offset(payload, "crusherTile");
+        tileWord = SharedObjectCatalogue.constant(payload, "crusherTile");
         baseY = y;
         ySpeed = 0;
-        phase = image.u16(SharedObjectCatalogue.offset(payload, "crusherPhases") + ((subtype & 0x30) >> 3));
-        amplitude = (short) image.u16(SharedObjectCatalogue.offset(payload, "crusherAmplitudes") + ((subtype & 0x40) >> 5));
+        phase = image.u16(SharedObjectCatalogue.offset(artProvider().image(), "crusherPhases") + ((subtype & 0x30) >> 3));
+        amplitude = (short) image.u16(SharedObjectCatalogue.offset(artProvider().image(), "crusherAmplitudes") + ((subtype & 0x40) >> 5));
         y = sineY();
         form = subtype & 3;
-        int steps = SharedObjectCatalogue.offset(payload, "crusherSteps");
+        int steps = SharedObjectCatalogue.offset(artProvider().image(), "crusherSteps");
         if (form == 1) {
             mapFrame = 1;
             width = 0x20;
             yRadius = 0x60;
             step = image.u16(steps + ((subtype & 4) >> 1));
             // CrusherObject_1_Routine2: ext.w d1; andi.w #8,d1; lsr.w #2,d1; the pause byte at d1 (:91-105).
-            pause = image.u8(SharedObjectCatalogue.offset(payload, "crusherPauses") + ((subtype & 8) >> 2));
+            pause = image.u8(SharedObjectCatalogue.offset(artProvider().image(), "crusherPauses") + ((subtype & 8) >> 2));
             holding = false;
         } else {
             mapFrame = 0;

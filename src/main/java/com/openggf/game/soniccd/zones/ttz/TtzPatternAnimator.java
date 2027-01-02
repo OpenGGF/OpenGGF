@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.zones.ttz;
 
 import com.openggf.camera.Camera;
 import com.openggf.game.GameServices;
-import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.zones.CdScriptedTiles;
 import com.openggf.level.Level;
@@ -43,10 +42,10 @@ final class TtzPatternAnimator extends CdScriptedTiles {
     private final CdStageImage image;
     private final List<Script> scripts = new ArrayList<>();
 
-    TtzPatternAnimator(CdStagePayload payload, Level level, CdStageImage image) {
+    TtzPatternAnimator(Level level, CdStageImage image) {
         super(level, 3);
         this.image = image;
-        for (TtzCatalogue.Row row : TtzCatalogue.rows(payload, "anim")) {
+        for (TtzCatalogue.Row row : TtzCatalogue.rows(image, "anim")) {
             scripts.add(readScript(image, row.a(), row.b() / Pattern.PATTERN_SIZE_IN_ROM));
         }
         int required = 0;
@@ -55,8 +54,8 @@ final class TtzPatternAnimator extends CdScriptedTiles {
         for (Script script : scripts) addWindow(script.destinationTile(), FRAME_TILES);
     }
 
-    static boolean hasAnimation(CdStagePayload payload) {
-        return !TtzCatalogue.rows(payload, "anim").isEmpty();
+    static boolean hasAnimation(CdStageImage image) {
+        return !TtzCatalogue.rows(image, "anim").isEmpty();
     }
 
     /** Script (:99-157): count, pad, count x {delay, frame}, then eight frame pointers (:78 movea.l 2(a1,d0.w)). */

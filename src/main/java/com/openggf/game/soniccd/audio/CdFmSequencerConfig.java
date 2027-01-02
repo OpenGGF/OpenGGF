@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.audio;
 
 import com.openggf.audio.smps.CoordFlagHandler;
 import com.openggf.audio.smps.SmpsSequencerConfig;
+import com.openggf.game.soniccd.CdReleaseVariant;
 
 import java.util.Collections;
 
@@ -15,7 +16,8 @@ import java.util.Collections;
  *       tracks on each overflow ({@code InitDriver}, {@code ResetTimerB}, FM/_Driver.asm:87-126), not on
  *       V-int. Timer B counts once every 16 samples of 144 master clocks
  *       ({@code NukedOpn2.doTimerB}, ym3438.c:1115), so one service is
- *       144 * 16 * (256 - C8h) = 129024 clocks of the 53693175/7 Hz NTSC YM clock.</li>
+ *       144 * 16 * (256 - C8h) = 129024 ticks of the YM clock (one seventh of the
+ *       selected release's master clock).</li>
  *   <li>Command numbering: {@link CdFmCoordFlagHandler}.</li>
  *   <li>A new effect is updated in the service that admits it: {@code UpdateTracks} calls
  *       {@code PlaySoundID} before walking the tracks ({@code UpdateTracks}, FM/_Driver.asm:132-150); Sonic 3&amp;K walks first.</li>
@@ -34,15 +36,13 @@ import java.util.Collections;
  * vibrato speed and low frequency byte cleared on a new note ({@code .Finish}, FM/_Driver.asm:372-391).
  */
 public final class CdFmSequencerConfig {
-    /** NTSC master clock; the YM2612 runs at a seventh of it. */
-    public static final int MASTER_CLOCK_HZ = 53_693_175;
     /** Master clocks per service: 7 * 144 * 16 * (256 - C8h). */
     public static final int MASTER_CLOCKS_PER_SERVICE = 7 * 144 * 16 * (256 - 0xC8);
 
     private CdFmSequencerConfig() {
     }
 
-    public static SmpsSequencerConfig create(CoordFlagHandler handler) {
+    private static SmpsSequencerConfig create(CoordFlagHandler handler, CdReleaseVariant variant) {
         return new SmpsSequencerConfig.Builder()
                 .speedUpTempos(Collections.emptyMap())
                 .tempoMode(SmpsSequencerConfig.TempoMode.OVERFLOW)
@@ -71,13 +71,13 @@ public final class CdFmSequencerConfig {
                 .fmSfxTakeoverMode(SmpsSequencerConfig.FmSfxTakeoverMode.REGISTER_SEQUENCE)
                 .fmSfxReleaseMode(SmpsSequencerConfig.FmSfxReleaseMode.ROM_VOICE_RESTORE_PRESERVE_REST)
                 .sfxChannelOwnershipMode(SmpsSequencerConfig.SfxChannelOwnershipMode.ADMISSION)
-                .serviceClockNumerator(MASTER_CLOCK_HZ)
+                .serviceClockNumerator(variant.masterClockHz())
                 .serviceClockDenominator(MASTER_CLOCKS_PER_SERVICE)
                 .build();
     }
 
     /** Configuration with a handler over its own runtime state, for direct sequencer use. */
-    public static SmpsSequencerConfig standalone() {
-        return create(new CdFmCoordFlagHandler(new CdFmDriverState()));
+    static SmpsSequencerConfig standalone(CdReleaseVariant variant) {
+        return create(new CdFmCoordFlagHandler(new CdFmDriverState()), variant);
     }
 }

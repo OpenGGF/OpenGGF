@@ -35,7 +35,6 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.player.CdAnimationIds;
@@ -1511,7 +1510,7 @@ class TestTeamDonations {
     void cdSonicHangsOnTheHydrocityBeltAndUsesHisDiscPosesAndColours() throws Exception {
         var stage = CdStagePayload.R41A;
         var image = new CdStageLoader(DISC.borrow()).readStage(stage);
-        var entry = CdStageCatalogue.entry(stage);
+        var entry = image.entry();
         var fixture = boot(MasterTitleScreen.GameEntry.SONIC_3K, List.of("sonic", "sonic", "sonic"),
                 "s3k,scd,s1", Sonic3kZoneIds.ZONE_HCZ, 0);
         fixture.stepIdleFrames(90);

@@ -191,7 +191,7 @@ pickup count for its tank and upgrades.
 
 CD runs admit native Sonic alone. Zone indices are 0–6; act indices include time
 period (0–3 for act 1, 4–7 for act 2, 8–9 for act 3). The launcher opens the
-verified USA disc and keeps backup RAM local to the session. When an act
+configured retail disc and keeps backup RAM local to the session. When an act
 returns to its host, the selected period stays fixed and time posts are
 inactive. The special-stage ring follows `specialStageEntry`. CD does not
 provide hosted arenas. Stageplay, route tapes and editor imports remain

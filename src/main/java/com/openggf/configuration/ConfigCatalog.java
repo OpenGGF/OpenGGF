@@ -212,6 +212,9 @@ public final class ConfigCatalog {
                 "Quietly loop music from the selected game in the hub"));
         put(AUDIO_HUB_MUSIC_VOLUME, of("audio", "hubMusicVolume", INT,
                 "Hub music volume from 0 to 100 percent; dialogs duck the filtered theme"));
+        put(AUDIO_SONIC_CD_SOUNDTRACK, ofEnum("audio", "sonicCdSoundtrack",
+                "Sonic CD music disc. GAME follows the game disc. Missing or unverified music falls back to it.",
+                Set.of("GAME", "USA", "JAPAN", "EUROPE")));
         put(REGION, ofEnum("audio", "region", "Region for simulation and audio timing", Set.of("NTSC", "PAL")));
         put(DAC_INTERPOLATE, of("audio", "dacInterpolate", BOOL, "DAC interpolation (optional smoothing; disabled for hardware parity)"));
         put(AUDIO_FM_CORE, ofEnum("audio", "fmCore",
@@ -230,6 +233,9 @@ public final class ConfigCatalog {
 
         // hub history (owned by the hub, hidden from Settings)
         put(HUB_LAST_GAME, of("hub", "lastGame", STRING, "Last selected game or standalone content ID"));
+        put(HUB_SONIC_CD_USA, of("hub", "sonicCdUsa", STRING, "USA Sonic CD disc found by Setup"));
+        put(HUB_SONIC_CD_JAPAN, of("hub", "sonicCdJapan", STRING, "Japanese Sonic CD disc found by Setup"));
+        put(HUB_SONIC_CD_EUROPE, of("hub", "sonicCdEurope", STRING, "European Sonic CD disc found by Setup"));
         put(HUB_DISMISSED_NOTICES, of("hub", "dismissedNotices", STRING,
                 "Game support notices hidden with Don't show again (game:stage, comma-separated)"));
         put(SETUP_GUIDE, of("hub", "setupGuide", STRING,
@@ -263,7 +269,7 @@ public final class ConfigCatalog {
         put(SONIC_2_ROM, of("roms", "sonic2", STRING, "Filename of the Sonic 2 ROM"));
         put(SONIC_3K_ROM, of("roms", "sonic3k", STRING, "Filename of the Sonic 3&K ROM"));
         put(SONIC_CD_DISC, of("roms", "soniccd", STRING,
-                "Path of the Sonic CD (USA) disc's .cue sheet or lossless .chd; blank finds the disc in roms.directory"));
+                "Path to a Japanese, European or USA Sonic CD .cue or lossless .chd. Leave blank to search roms.directory"));
         put(SONIC_3_ROM, of("roms", "sonic3", STRING, "Path to the Sonic 3 half of a split pair"));
         put(SONIC_KNUCKLES_ROM, of("roms", "sonicKnuckles", STRING, "Path to the Sonic & Knuckles half of a split pair"));
         put(KNUCKLES_IN_SONIC_2_ROM, of("roms", "knucklesInSonic2", STRING,

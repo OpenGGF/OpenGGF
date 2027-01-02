@@ -80,7 +80,7 @@ public final class ObjKabasira extends SszBadnik implements SpawnRewindRecreatab
 
     /** KabasiraObject (objects/r7/kabasira.asm:3-33) resumes the part's saved animation. */
     private void bindAnimationScript(CdObjectArtProvider provider) {
-        animator.bindScript(provider.image(), SszObjectCatalogue.entry(provider.payload()).kabasiraAnimations());
+        animator.bindScript(provider.image(), SszObjectCatalogue.entry(provider.image()).kabasiraAnimations());
     }
 
     @Override protected String sheetKind() { return SszObjectArt.KABASIRA; }

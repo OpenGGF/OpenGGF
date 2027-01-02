@@ -24,6 +24,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -49,9 +50,17 @@ public final class SetupGuideLibrary {
 
     /** What a scan or a chosen file found for one game: its file, kind and exact English diagnostic. */
     public record Finding(String gameId, Path file, MediaKind kind, String detail, List<Path> paths,
-                          Map<SonicConfiguration, String> settings) {
-        Finding(String gameId, Path file, MediaKind kind, String detail) {
-            this(gameId, file, kind, detail, List.of(file), Map.of());
+                          Map<SonicConfiguration, String> settings, int scanOrder) {
+        public Finding(String gameId, Path file, MediaKind kind, String detail, List<Path> paths,
+                       Map<SonicConfiguration, String> settings) {
+            this(gameId, file, kind, detail, paths, settings, 0);
+        }
+
+        Finding(Game game, Path file, HostedGameMedia.Inspection inspection) {
+            this(game.id(), file, inspection.kind(), inspection.detail(), List.of(file),
+                    inspection.libraryKey() == null ? Map.of(game.key(), file.toString())
+                            : Map.of(game.key(), file.toString(), inspection.libraryKey(), file.toString()),
+                    inspection.scanOrder());
         }
 
         public boolean usable() { return kind == MediaKind.READY; }
@@ -321,6 +330,8 @@ public final class SetupGuideLibrary {
             checkInterrupted();
             hosted.addAll(inspect(file, hostedGames));
         }
+        hosted.sort(Comparator.comparingInt(Finding::scanOrder)
+                .thenComparing(f -> f.file().toString(), String.CASE_INSENSITIVE_ORDER));
         var games = new EnumMap<GameEntry, List<Path>>(GameEntry.class);
         var settings = new EnumMap<SonicConfiguration, String>(SonicConfiguration.class);
         var catalogue = RomImageCatalogue.forDiscovery(cartridges, preferComposite);
@@ -342,11 +353,12 @@ public final class SetupGuideLibrary {
                     }
                 });
             } else {
-                hosted.stream().filter(Finding::usable).filter(f -> f.gameId().equals(game.gameId)).findFirst()
-                        .map(Finding::file).ifPresent(path -> {
-                    games.put(game, List.of(path));
-                    settings.put(game.romConfigKey, path.toString());
-                });
+                // One shelf entry, but preserve each release from a folder or multi-file import.
+                for (Finding image : hosted) {
+                    if (!image.usable() || !image.gameId().equals(game.gameId)) continue;
+                    games.putIfAbsent(game, image.paths());
+                    image.settings().forEach(settings::putIfAbsent);
+                }
             }
         }
         // The chip's source is the lock-on dump even when the catalogue prefers composites.
@@ -385,7 +397,7 @@ public final class SetupGuideLibrary {
             var choice = found.best(game.id()).filter(Finding::usable).orElse(null);
             if (choice == null) continue;
             var latest = inspect(choice.file(), List.of(game));
-            if (latest.stream().anyMatch(Finding::usable)) continue;
+            if (latest.contains(choice)) continue;
             var checked = new ArrayList<>(found.findings());
             checked.remove(choice);
             checked.addAll(0, latest);
@@ -410,6 +422,11 @@ public final class SetupGuideLibrary {
     private static Findings findings(DiscoveryResult result, boolean includeNotice, List<Game> games) {
         List<Finding> findings = new ArrayList<>();
         for (Game game : games) {
+            if (game.hosted()) {
+                result.hostedFindings().stream().filter(Finding::usable)
+                        .filter(f -> f.gameId().equals(game.id())).forEach(findings::add);
+                continue;
+            }
             var entry = MasterTitleScreen.GameEntry.fromGameId(game.id());
             var paths = result.games().get(entry);
             if (paths == null) continue;
@@ -447,13 +464,21 @@ public final class SetupGuideLibrary {
             if (found.isEmpty()) continue;
             Finding finding = found.get();
             Path file = finding.file().toAbsolutePath().normalize();
-            var settings = finding.settings().isEmpty() ? Map.of(game.key(), file.toString()) : finding.settings();
+            var settings = game.hosted() ? hostedSettings(game, findings)
+                    : finding.settings().isEmpty() ? Map.of(game.key(), file.toString()) : finding.settings();
             var tierTwo = SonicConfiguration.KNUCKLES_IN_SONIC_2_ROM;
             if (settings.containsKey(tierTwo) && !current.hasTierTwoDump()) writes.put(tierTwo, settings.get(tierTwo));
             if (current.available(game)) {
                 Optional<Path> existing = current.file(game);
-                if (existing.isPresent() && (finding.paths().size() > 1 || !same(existing.get(), file)))
+                if (existing.isPresent() && (finding.paths().size() > 1 || !same(existing.get(), file))) {
                     conflicts.add(new Conflict(game, existing.get(), file, finding.paths(), settings));
+                } else if (game.hosted()) {
+                    // No replacement prompt. Add any other discovered releases without pinning
+                    // a game the player may have left on automatic discovery.
+                    settings.forEach((key, path) -> {
+                        if (!finding.settings().containsKey(key)) writes.put(key, path);
+                    });
+                }
                 continue;
             }
             writes.putAll(settings);
@@ -465,14 +490,38 @@ public final class SetupGuideLibrary {
         return new Plan(writes, added, conflicts);
     }
 
+    private static Map<SonicConfiguration, String> hostedSettings(Game game, Findings findings) {
+        var settings = new EnumMap<SonicConfiguration, String>(SonicConfiguration.class);
+        for (Finding image : findings.findings()) {
+            if (!image.usable() || !image.gameId().equals(game.id())) continue;
+            image.settings().forEach(settings::putIfAbsent);
+        }
+        return settings;
+    }
+
     /** Applies a plan's writes atomically; nothing is written when it has none. */
     public static void apply(SonicConfigurationService config, Plan plan) throws IOException {
         if (!plan.writes().isEmpty()) ConfigurationPersistence.apply(config, plan.writes());
     }
 
-    /** Replaces one game's file after the player chose the new file in the conflict prompt. */
-    public static void replace(SonicConfigurationService config, Conflict conflict) throws IOException {
-        ConfigurationPersistence.apply(config, Map.copyOf(conflict.settings()));
+    /** Keep or replace the game, retaining the other releases in either case. */
+    static boolean resolve(SonicConfigurationService config, Conflict conflict, boolean replace) throws IOException {
+        var writes = new LinkedHashMap<SonicConfiguration, Object>(conflict.settings());
+        Game game = conflict.game();
+        if (!replace) writes.remove(game.key());
+        if (game.hosted()) {
+            // A manually configured game might not have been imported by the guide.
+            for (var current : inspect(conflict.current(), List.of(game))) {
+                if (!current.usable()) continue;
+                current.settings().forEach((key, path) -> {
+                    if (replace) writes.putIfAbsent(key, path);
+                    else writes.remove(key);
+                });
+            }
+        }
+        if (writes.isEmpty()) return false;
+        ConfigurationPersistence.apply(config, writes);
+        return true;
     }
 
     /** A game's status for the guide's list, combining the live library with this visit's findings. */
@@ -501,7 +550,7 @@ public final class SetupGuideLibrary {
             if (media.isEmpty() || !media.get().candidate(file)) continue;
             var inspection = media.get().inspect(file);
             if (inspection.kind() != MediaKind.NOT_THIS_GAME)
-                found.add(new Finding(game.id(), file, inspection.kind(), inspection.detail()));
+                found.add(new Finding(game, file, inspection));
         }
         return found;
     }

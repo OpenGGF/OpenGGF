@@ -2,6 +2,8 @@ package com.openggf.game.soniccd.program;
 
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdNativeFile;
+import com.openggf.game.soniccd.CdProgramCatalogue;
+import com.openggf.game.soniccd.CdReleaseVariant;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -27,11 +29,17 @@ public final class CdProgramData {
     private static final Map<String, Entry> ENTRIES = load();
 
     private final CdDiscDataSource disc;
+    private final CdProgramCatalogue catalogue;
     private final Map<CdNativeFile, byte[]> files = new EnumMap<>(CdNativeFile.class);
 
     public CdProgramData(CdDiscDataSource disc) {
         this.disc = Objects.requireNonNull(disc, "disc");
+        this.catalogue = CdProgramCatalogue.forRelease(disc.variant());
     }
+
+    public CdReleaseVariant variant() { return catalogue.release(); }
+
+    CdProgramCatalogue catalogue() { return catalogue; }
 
     /** The named blob, exactly as long as the catalogue records it. */
     public byte[] bytes(String name) {
@@ -63,10 +71,12 @@ public final class CdProgramData {
         });
     }
 
-    private static Entry entry(String name) {
+    private Entry entry(String name) {
         Entry entry = ENTRIES.get(name);
         if (entry == null) throw new IllegalArgumentException("No program asset " + name);
-        return entry;
+        var range = CdProgramLayout.range(variant(), entry.file().isoName().replace(";1", ""),
+                name, entry.offset(), entry.length());
+        return new Entry(entry.file(), range.offset(), range.length());
     }
 
     private static Map<String, Entry> load() {

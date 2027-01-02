@@ -359,6 +359,14 @@ Sonic CD is hosted under the same [reimplementation boundary](../architecture/en
 as the cartridge games. Live play omits exact 68000, VBlank service and
 disc-drive timing. The cases below describe how those limits affect play.
 
+The [Japanese and European releases](../architecture/validation/2026-11-18-sonic-cd-regional-media.md)
+use the USA load estimates where the file location, length and graphics
+queue match. The 70 retail stage files have the same locations and lengths
+on all three discs. Japanese and European load times remain unmeasured.
+The European FM driver and its effects use the PAL clock. The engine
+samples queued sound requests once per video frame, so a request can
+start on a different timer tick.
+
 - **Lag frames.** When a main-loop pass overruns its frame, `VInterrupt`
   (Level/Main.asm:681-686) finds `vintRoutine` clear and takes `VInt_Lag`
   (Level/Main.asm:738-766): no pad read, DMA or tile work that frame, then

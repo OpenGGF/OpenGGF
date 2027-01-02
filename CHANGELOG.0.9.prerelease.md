@@ -7,6 +7,16 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- **Sonic CD** now plays the Japanese and European retail discs as well as
+  the USA release. Choose your disc in **Settings → Files → Sonic CD disc**.
+  Europe runs at 50 Hz, Japan and the USA at 60 Hz. Recordings, playback
+  and the 3D and Modern special stages follow the game disc’s speed.
+  All three releases share your save.
+  Have more than one disc? **Settings → Sound → Sonic CD soundtrack**
+  lets you play the USA release with the Japanese music, for example.
+  It defaults to the disc you’re playing and goes back to it if the music
+  disc is missing. Thanks to PappyGD for the suggestion ([#1934](https://github.com/OpenGGF/OpenGGF/issues/1934)).
+
 - In **Sonic CD**’s special stages you can follow a UFO and its shadow
   past the edges of the old picture on a wide screen. The title card
   slides all the way out, too. If you put the HUD at the edge, the UFO

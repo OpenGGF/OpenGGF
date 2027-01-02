@@ -304,7 +304,7 @@ public final class TtzScrollHandler extends AbstractZoneScrollHandler implements
     private byte[] wobbleTable() {
         if (wobble == null) {
             CdStageImage image = stage.get();
-            if (image != null) wobble = image.slice(TtzCatalogue.wobbleOffset(payload), 256);
+            if (image != null) wobble = image.slice(TtzCatalogue.wobbleOffset(image), 256);
         }
         return wobble;
     }

@@ -15,7 +15,7 @@ import java.util.stream.Stream;
  * The one resolver for the Sonic CD tests' optional user media; nothing here is bundled and absent inputs skip.
  *
  * <ul>
- *   <li>The USA disc ({@link #usaCue}): {@code -Dsoniccd.media.root=<dir with USA/*.cue or .chd>} when it is set,
+ *   <li>The primary disc ({@link #usaCue}): {@code -Dsoniccd.media.root=<dir with USA/*.cue or .chd>} when it is set,
  *   else {@code -Dsoniccd.disc.path=<the .cue or .chd>}, which the queued test wrapper sets from a verified CHD in
  *   the ROM folder ({@link CdHostedMedia#propertyDisc()}, the locator's property path).</li>
  *   <li>Another release, or a check of the sheet layout itself ({@link #regionCue}): only the media root's
@@ -32,8 +32,9 @@ public final class CdTestMedia {
     private CdTestMedia() { }
 
     /**
-     * The USA disc image: its CUE sheet, or a CHD ({@code soniccd.disc.path} may name either; the name predates CHD
-     * support). Skips the test when neither disc property is set.
+     * The primary disc. The media root chooses USA. An explicit {@code soniccd.disc.path} can name a
+     * CUE or CHD of any supported release. The method name predates regional and CHD support.
+     * Skips the test when neither disc property is set.
      */
     public static Path usaCue() throws IOException {
         Optional<Path> disc = CdHostedMedia.propertyDisc();
@@ -42,7 +43,7 @@ public final class CdTestMedia {
         return disc.get();
     }
 
-    /** The configured USA disc, or empty (no skip). */
+    /** The primary disc, or empty (no skip). */
     public static Optional<Path> optionalUsaDisc() throws IOException { return CdHostedMedia.propertyDisc(); }
 
     /** {@code -Dsoniccd.media.root}, for checks that need the regional layout; skips when it is not set. */
@@ -67,7 +68,7 @@ public final class CdTestMedia {
         }
     }
 
-    /** The release's disc: USA from {@link #usaCue}, another release from {@link #regionCue}. */
+    /** With a media root, resolve the requested release in its own directory. */
     public static Path disc(CdReleaseVariant variant) throws IOException {
         return switch (variant) {
             case USA -> usaCue();

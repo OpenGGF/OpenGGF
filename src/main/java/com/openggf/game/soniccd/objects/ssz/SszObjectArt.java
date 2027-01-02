@@ -4,7 +4,6 @@ import com.openggf.game.soniccd.objects.common.CdAnimalArt;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdObjectCatalogue;
@@ -56,19 +55,21 @@ public final class SszObjectArt {
     private static final String PREFIX = "cd.ssz.";
 
     private final CdStagePayload loaded;
+    private final CdStageImage image;
     private final SszObjectCatalogue.Entry entry;
     private final List<CdStageVram> sectionVram = new ArrayList<>();
     private int[] sectionBounds = new int[0];
     private final Map<String, String> sheets = new HashMap<>();
 
-    private SszObjectArt(CdStagePayload loaded) {
-        this.loaded = loaded;
-        this.entry = SszObjectCatalogue.entry(loaded);
+    private SszObjectArt(CdStageImage image) {
+        this.image = image;
+        this.loaded = image.payload();
+        this.entry = SszObjectCatalogue.entry(image);
     }
 
     /** Registers the Stardust Speedway sheets for the loaded stage ({@link SszObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
-        art.zoneArt(SszObjectArt.class, () -> new SszObjectArt(art.payload())).registerAll(art, art.image(), art.image().reader());
+        art.zoneArt(SszObjectArt.class, () -> new SszObjectArt(art.image())).registerAll(art, art.image(), art.image().reader());
     }
 
     /** The renderer key of a Stardust Speedway sheet in the level's chosen section, or {@code null} when not loaded. */
@@ -86,7 +87,7 @@ public final class SszObjectArt {
         if (entry.meshMappings() < 0 && entry.boosterMappings() < 0 && entry.pathSwapMappings() < 0) {
             return;                                                  // not a Stardust Speedway stage
         }
-        var stageEntry = CdStageCatalogue.entry(loaded);
+        var stageEntry = image.entry();
         if (entry.sectionRanges() >= 0) {
             // SectionGfxRanges, SectionGfxUpdateLists, SectionGfxInitLists: equal-length word lists, the
             // first ending in $FFFF (r7/section_gfx_1a.asm:48-58; InitSectionGfx :3-11).
@@ -112,12 +113,12 @@ public final class SszObjectArt {
         }
         art.useSections(sectionVram, this::section);
         CdAnimalArt.register(art,
-                SszObjectCatalogue.offset(loaded, "animalBaseTiles"),
-                SszObjectCatalogue.offset(loaded, "flyingAnimalMappings"),
+                SszObjectCatalogue.offset(image, "animalBaseTiles"),
+                SszObjectCatalogue.offset(image, "flyingAnimalMappings"),
                 -1,
-                SszObjectCatalogue.offset(loaded, "flyingAnimalAnimations"),
+                SszObjectCatalogue.offset(image, "flyingAnimalAnimations"),
                 0, 12, sectionVram);
-        sheet(art, reader, GROUND_ANIMAL, SszObjectCatalogue.offset(loaded, "groundAnimalMappings"),
+        sheet(art, reader, GROUND_ANIMAL, SszObjectCatalogue.offset(image, "groundAnimalMappings"),
                 groundAnimalTile(art));
         sheet(art, reader, MESH, entry.meshMappings(), MESH_TILE);
         sheet(art, reader, SPARKS, entry.sparksMappings(), SPARKS_TILE);
@@ -133,10 +134,10 @@ public final class SszObjectArt {
         sheet(art, reader, KABASIRA, entry.kabasiraMappings(), KABASIRA_TILE);
         // Dango, the shared badnik: its tiles ($245D, or $23E9 in the past, objects/r7/dango.asm:46-50) are section art too.
         for (String column : new String[] {"dangoTile", "dangoTilePast"}) {
-            int tile = com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(loaded, column);
+            int tile = com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(image, column);
             if (tile < 0) continue;
-            sheet(art, reader, DANGO1, com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(loaded, "dangoMappings1"), tile);
-            sheet(art, reader, DANGO2, com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(loaded, "dangoMappings2"), tile);
+            sheet(art, reader, DANGO1, com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(image, "dangoMappings1"), tile);
+            sheet(art, reader, DANGO2, com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue.offset(image, "dangoMappings2"), tile);
         }
         for (int tile : new int[] {HOTARU_TILE, HOTARU_TILE_ACT3}) {
             sheet(art, reader, HOTARU1, entry.hotaruMappings1(), tile);
@@ -157,7 +158,7 @@ public final class SszObjectArt {
         // sub_20E97C (objects/r7/animal.asm:193-201).
         var payload = art.payload();
         int index = (payload.stage().actNumber() - 1) * 4 + CdLevel.nativeTimeZone(payload.stage().period());
-        return art.image().u16(SszObjectCatalogue.offset(payload, "animalBaseTiles") + index * 2);
+        return art.image().u16(SszObjectCatalogue.offset(art.image(), "animalBaseTiles") + index * 2);
     }
 
     /** Registers the kind's sheet for every section, sharing one renderer between sections with equal tiles. */

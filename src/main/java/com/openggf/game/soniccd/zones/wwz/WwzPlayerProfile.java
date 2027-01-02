@@ -4,7 +4,6 @@ import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.player.CdZonePlayerProfile;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
@@ -181,7 +180,7 @@ public final class WwzPlayerProfile implements CdZonePlayerProfile {
         act = payload.stage().actNumber() - 1;
         this.image = Objects.requireNonNull(image, "image");
         // LevelDataIndex +8: the chunk table, as CdLevel's chunk loader reads it.
-        chunksOffset = image.offsetOf(image.u32(CdStageCatalogue.entry(payload).levelDataIndex() + 8));
+        chunksOffset = image.offsetOf(image.u32(image.entry().levelDataIndex() + 8));
     }
 
     /**

@@ -91,7 +91,7 @@ class TestCczDrumClock {
     }
 
     private static byte[] drumArt(CdLevel level) {
-        var windows = CczDiscTables.rows(CdStagePayload.R32A, "dma");
+        var windows = CczDiscTables.rows(level.objectImage(), "dma");
         int count = windows.stream().mapToInt(w -> w.a() * 2 / Pattern.PATTERN_SIZE_IN_ROM).sum();
         byte[] pixels = new byte[count * Pattern.PATTERN_SIZE_IN_MEM];
         int offset = 0;

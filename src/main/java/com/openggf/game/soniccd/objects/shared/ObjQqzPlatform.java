@@ -71,18 +71,18 @@ public final class ObjQqzPlatform extends CdObject
         if (provider == null || level == null) return false;
         routine = 2;
         priority = 3;
-        tileWord = SharedObjectCatalogue.offset(level.payload(), act() == 2 ? "qqzPlatformTileAct3" : "qqzPlatformTile");
+        tileWord = SharedObjectCatalogue.constant(level.payload(), act() == 2 ? "qqzPlatformTileAct3" : "qqzPlatformTile");
         originX = x;
         originY = y;
         yRadius = 0x10;
         var image = provider.image();
         int type = getSpawn().subtype() & 0x1F;
         if (type >= TYPES) return false;
-        int properties = SharedObjectCatalogue.offset(level.payload(), "qqzPlatformProperties") + type * 2;
+        int properties = SharedObjectCatalogue.offset(artProvider().image(), "qqzPlatformProperties") + type * 2;
         frame = image.u8(properties);
         width = image.u8(properties + 1);
-        flags = image.u8(SharedObjectCatalogue.offset(level.payload(), "qqzPlatformConveyorFlags") + type);
-        int springs = image.u8(SharedObjectCatalogue.offset(level.payload(), "qqzPlatformSpringCounts") + type);
+        flags = image.u8(SharedObjectCatalogue.offset(artProvider().image(), "qqzPlatformConveyorFlags") + type);
+        int springs = image.u8(SharedObjectCatalogue.offset(artProvider().image(), "qqzPlatformSpringCounts") + type);
         switch (springs) {
             case 1 -> spawnSpring(0);
             case 2 -> { spawnSpring(-0x10); spawnSpring(0x10); }

@@ -51,7 +51,7 @@ final class QqzBombDropper extends QqzBossPiece {
             default -> { }
         }
         if (skipDraw) return;
-        animate(QqzBossCatalogue.offset(payload(), "dropperAnimations"));   // AnimateObject, then DrawObject
+        animate(QqzBossCatalogue.offset(stageImage(), "dropperAnimations"));   // AnimateObject, then DrawObject
     }
 
     /** BombDropperObject_0_Routine0 (objects/r5/boss.asm:611-618). */

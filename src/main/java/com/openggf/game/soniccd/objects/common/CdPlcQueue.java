@@ -1,8 +1,6 @@
 package com.openggf.game.soniccd.objects.common;
 
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
-import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.level.resources.PlcParser;
 
 /**
@@ -23,8 +21,8 @@ public final class CdPlcQueue {
     private CdPlcQueue() { }
 
     /** Level frames from the queueing frame until the queue is empty again. */
-    public static int framesToDrain(CdStageImage image, CdStagePayload payload, int plcId, int batch) {
-        return framesToDrain(image, CdStageCatalogue.entry(payload).plcLists(), plcId, batch);
+    public static int framesToDrain(CdStageImage image, int plcId, int batch) {
+        return framesToDrain(image, image.entry().plcLists(), plcId, batch);
     }
 
     public static int framesToDrain(CdStageImage image, int plcLists, int plcId, int batch) {

@@ -67,7 +67,7 @@ public final class TtzDoor extends TtzObject implements ReevaluatingSolidObject,
         int subtype = getSpawn().subtype() & 0xFF;
         switchIndex = subtype & 0xF;
         kind = (subtype >> 4) & 0xF;
-        int row = TtzObjectCatalogue.offset(provider.payload(), "doorSizes") + kind * 4;
+        int row = TtzObjectCatalogue.offset(provider.image(), "doorSizes") + kind * 4;
         var image = provider.image();
         width = image.u8(row);
         yRadius = image.u8(row + 1);

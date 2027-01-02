@@ -1,6 +1,8 @@
 package com.openggf.game.soniccd.zones.wwz;
 
 import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.level.CdStageTables;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -20,7 +22,8 @@ import java.util.Map;
  */
 final class WwzCatalogue {
     private static final String RESOURCE = "/soniccd/wwz-presentation.tsv";
-    private static final Map<CdStagePayload, List<Row>> ROWS = load();
+    private static final CdStageTables<Map<CdStagePayload, List<Row>>> ROWS =
+            CdStageTables.load(RESOURCE, WwzCatalogue::load);
 
     /**
      * One located table. {@code kind}: {@code script} (a CycleColor script {@code a} and its colours {@code b}),
@@ -32,18 +35,18 @@ final class WwzCatalogue {
 
     private WwzCatalogue() { }
 
-    static List<Row> rows(CdStagePayload payload) {
-        return ROWS.getOrDefault(payload, List.of());
+    static List<Row> rows(CdStageImage image) {
+        return ROWS.forRelease(image.variant()).getOrDefault(image.payload(), List.of());
     }
 
-    static List<Row> rows(CdStagePayload payload, String kind) {
-        return rows(payload).stream().filter(row -> row.kind().equals(kind)).toList();
+    static List<Row> rows(CdStageImage image, String kind) {
+        return rows(image).stream().filter(row -> row.kind().equals(kind)).toList();
     }
 
-    private static Map<CdStagePayload, List<Row>> load() {
+    private static Map<CdStagePayload, List<Row>> load(String resource) {
         Map<CdStagePayload, List<Row>> rows = new EnumMap<>(CdStagePayload.class);
-        try (InputStream stream = WwzCatalogue.class.getResourceAsStream(RESOURCE)) {
-            if (stream == null) throw new IllegalStateException("Missing " + RESOURCE);
+        try (InputStream stream = WwzCatalogue.class.getResourceAsStream(resource)) {
+            if (stream == null) throw new IllegalStateException("Missing " + resource);
             var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.US_ASCII));
             boolean header = false;
             for (String line; (line = reader.readLine()) != null; ) {
@@ -51,7 +54,7 @@ final class WwzCatalogue {
                 String[] cells = line.split("\t");
                 if (!header) {
                     if (!List.of(cells).equals(List.of("stage", "kind", "slot", "a", "b", "c"))) {
-                        throw new IllegalStateException(RESOURCE + " has unexpected columns");
+                        throw new IllegalStateException(resource + " has unexpected columns");
                     }
                     header = true;
                     continue;

@@ -24307,7 +24307,7 @@
   "@menu.setup.games.wrong_release": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "97780253c899667d8c4ebf0876eba0d5c312f6c52ce06b51c4c4b6328b48e641",
+      "sourceHash": "24db52cc7892e6a9e1107eb393a148c6150417e1bb0feb91409236edc6cdadc1",
       "reviewed": false
     }
   },
@@ -24319,11 +24319,11 @@
       "reviewed": false
     }
   },
-  "menu.setup.games.cd_hint": "Sonic CD-র জন্য মার্কিন ডিস্ক লাগবে: সব 35টি ট্র্যাক ফাইলসহ .cue, বা সেগুলো থেকে বানানো .chd।",
+  "menu.setup.games.cd_hint": "জাপান, ইউরোপ বা যুক্তরাষ্ট্রের Sonic CD ডিস্ক ব্যবহার করুন। সব 35টি ট্র্যাকসহ .cue বা লসলেস .chd বেছে নিন।",
   "@menu.setup.games.cd_hint": {
     "x-openggf": {
       "origin": "claude-opus-5-5",
-      "sourceHash": "07f0e25809279f346f0c3cd2e2eae25052f8050acccd274d18be9fd9f25de906",
+      "sourceHash": "c944e71c79dd0b2bdcbbfbb7ab95d9a20218e9964ff1bb9d52cf047ed1394146",
       "reviewed": false
     }
   },
@@ -28287,10 +28287,10 @@
       "reviewed": false
     }
   },
-  "settings.key.sonic_cd_disc.help": "Sonic CD (USA) ডিস্কের .cue শিট বা লসলেস .chd-এর পথ; খালি রাখলে ROM ফোল্ডারে খোঁজে",
+  "settings.key.sonic_cd_disc.help": "Sonic CD ডিস্কের .cue শিট বা লসলেস .chd-এর পথ; খালি রাখলে ROM ফোল্ডারে খোঁজে",
   "@settings.key.sonic_cd_disc.help": {
     "x-openggf": {
-      "sourceHash": "f167aa7c19af86525d12591587cd6f712b9ef04ec6a655c1a1be98c80331ecba",
+      "sourceHash": "b77bf48952b9faff50f32a9071ce14162ac424684e734ec4f64aa2edb612018f",
       "origin": "gemini-4-neon",
       "reviewed": false
     }
@@ -29823,27 +29823,27 @@
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.config_not_a_file": "roms.soniccd-এ {path} উল্লেখ আছে, যা কোনো ফাইল নয়। এটি Sonic CD (USA) ডিস্কের .cue শিট বা .chd-এ সেট করুন, অথবা ROM ফোল্ডারে খুঁজতে ফাঁকা রাখুন।",
+  "menu.soniccd.disc.config_not_a_file": "roms.soniccd-এ {path} উল্লেখ আছে, যা কোনো ফাইল নয়। এটি Sonic CD ডিস্কের .cue শিট বা .chd-এ সেট করুন, অথবা ROM ফোল্ডারে খুঁজতে ফাঁকা রাখুন।",
   "@menu.soniccd.disc.config_not_a_file": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "e7394090e4b99755f5f39183af4199c69390b6e13f7b0fca7761b489d11bd6a4",
+      "sourceHash": "1f1523e15cedf052400eed4ec558dd11854edc09ec20f7d45729578de0460f3f",
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.rom_folder_missing": "ROM ফোল্ডার {folder} নেই। Sonic CD (USA) ডিস্ক ইমেজ — সব ৩৫টি ট্র্যাক ফাইলসহ .cue শিট বা সেগুলো থেকে তৈরি লসলেস .chd — আপনার ROM ফোল্ডারের (config.yaml-এ roms.directory) ভেতরে একটি ফোল্ডারে রাখুন।",
+  "menu.soniccd.disc.rom_folder_missing": "ROM ফোল্ডার {folder} নেই। Sonic CD ডিস্ক ইমেজ — সব ৩৫টি ট্র্যাক ফাইলসহ .cue শিট বা সেগুলো থেকে তৈরি লসলেস .chd — আপনার ROM ফোল্ডারের (config.yaml-এ roms.directory) ভেতরে একটি ফোল্ডারে রাখুন।",
   "@menu.soniccd.disc.rom_folder_missing": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "a58ba3392e101fd70608d6f0ee30d80f74388f74ac5a9f6cbc057e701ddcec4d",
+      "sourceHash": "7b89bb3680ccb61a8841dbec3f675d36a09d7fc44a217c53aa66a9da803df302",
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.not_found": "{where}-এ কোনো Sonic CD ডিস্ক ইমেজ পাওয়া যায়নি। Sonic CD (USA) ডিস্ক ইমেজ — সব ৩৫টি ট্র্যাক ফাইলসহ .cue শিট বা সেগুলো থেকে তৈরি লসলেস .chd — আপনার ROM ফোল্ডারের (config.yaml-এ roms.directory) ভেতরে একটি ফোল্ডারে রাখুন।",
+  "menu.soniccd.disc.not_found": "{where}-এ কোনো Sonic CD ডিস্ক ইমেজ পাওয়া যায়নি। Sonic CD ডিস্ক ইমেজ — সব ৩৫টি ট্র্যাক ফাইলসহ .cue শিট বা সেগুলো থেকে তৈরি লসলেস .chd — আপনার ROM ফোল্ডারের (config.yaml-এ roms.directory) ভেতরে একটি ফোল্ডারে রাখুন।",
   "@menu.soniccd.disc.not_found": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "dd061a59227dd580e481de6bba2c571c33458a5a1baa4967479eb0c9b1b9beff",
+      "sourceHash": "9e1d8f8f1be892d60da744a84da6aa14d8b5448b5ac5947ce752a5350963b153",
       "reviewed": false
     }
   },
@@ -29871,43 +29871,27 @@
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.usa_only": "OpenGGF শুধু Sonic CD-এর USA সংস্করণ চালায়।",
-  "@menu.soniccd.disc.usa_only": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "94dd293675685c5a5dd61013ce59035db6a3a65432ce43022dfa519594e77abb",
-      "reviewed": false
-    }
-  },
-  "menu.soniccd.disc.verify_other_release": "{file} অপরিবর্তিত Sonic CD (USA) ডিস্ক নয়: এটি {release, select, JAPAN {জাপান} EUROPE {ইউরোপ} USA {ইউএসএ} other {অজানা}} সংস্করণের সাথে মেলে। OpenGGF শুধু USA সংস্করণ (Redump 29188) চালায়।",
-  "@menu.soniccd.disc.verify_other_release": {
-    "x-openggf": {
-      "origin": "gemini-4-neon",
-      "sourceHash": "7b019044e3bb6c075a948dcf840d7cdab4ed71f62323f0cc14529ea25b255177",
-      "reviewed": false
-    }
-  },
-  "menu.soniccd.disc.verify_modified": "{file} অপরিবর্তিত Sonic CD (USA) ডিস্ক নয়: এর ট্র্যাকগুলো USA সংস্করণ থেকে ভিন্ন (ক্ষতিগ্রস্ত, প্রতিস্থাপিত বা পুনরায় এনকোড করা ট্র্যাক)। OpenGGF শুধু USA সংস্করণ (Redump 29188) চালায়।",
+  "menu.soniccd.disc.verify_modified": "{file} জাপান, ইউরোপ বা যুক্তরাষ্ট্রের সম্পূর্ণ Sonic CD ডিস্কের সঙ্গে মেলে না। সব 35টি ট্র্যাক পরীক্ষা করুন।",
   "@menu.soniccd.disc.verify_modified": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "79bdaf55ad2e6046927cbfcabcbcbc80710589faef48722cac25b746b209a7a6",
+      "sourceHash": "0f116350b87104a3cf4a185ac405b9d330fcf83be5fc5bfed3adc926493ebd5a",
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.replay_other_release": "রিপ্লে মিডিয়া অপরিবর্তিত Sonic CD (USA) ডিস্ক নয়: এটি {release, select, JAPAN {জাপান} EUROPE {ইউরোপ} USA {ইউএসএ} other {অজানা}} সংস্করণের সাথে মেলে। OpenGGF শুধু USA সংস্করণ (Redump 29188) চালায়।",
+  "menu.soniccd.disc.replay_other_release": "রিপ্লে মিডিয়া অপরিবর্তিত Sonic CD (USA) ডিস্ক নয়: এটি {release, select, JAPAN {জাপান} EUROPE {ইউরোপ} USA {ইউএসএ} other {অজানা}} সংস্করণের সাথে মেলে। এই রিপ্লের জন্য Sonic CD-র অপরিবর্তিত মার্কিন ডিস্ক (Redump 29188) প্রয়োজন।",
   "@menu.soniccd.disc.replay_other_release": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "af4cc08a5f642d5611ab16948f3f7733f664bf7220b85d18deab599aea43eefa",
+      "sourceHash": "edcabf9b2645155e2a816184b4071089554c5b016494ca63ed9d315404869a54",
       "reviewed": false
     }
   },
-  "menu.soniccd.disc.replay_modified": "রিপ্লে মিডিয়া অপরিবর্তিত Sonic CD (USA) ডিস্ক নয়: এর ট্র্যাকগুলো USA সংস্করণ থেকে ভিন্ন (ক্ষতিগ্রস্ত, প্রতিস্থাপিত বা পুনরায় এনকোড করা ট্র্যাক)। OpenGGF শুধু USA সংস্করণ (Redump 29188) চালায়।",
+  "menu.soniccd.disc.replay_modified": "এই রিপ্লের জন্য Sonic CD-র অপরিবর্তিত মার্কিন ডিস্ক (Redump 29188) প্রয়োজন।",
   "@menu.soniccd.disc.replay_modified": {
     "x-openggf": {
       "origin": "gemini-4-neon",
-      "sourceHash": "360773b1c6889567dc7f4e379011089ef35595774b4b536880919dde30cf1f1f",
+      "sourceHash": "723cbe0ce0bbb61f7aa35f8344c67add74e117a9a275f008e138e0cdb789af50",
       "reviewed": false
     }
   },
@@ -46910,6 +46894,102 @@
     "x-openggf": {
       "origin": "claude-opus-5-6",
       "sourceHash": "ce86466010ea3cb9e3bdd0294ce31ba3db537b24b826ea2d5c118ddd3b5645d5",
+      "reviewed": false
+    }
+  },
+  "settings.key.audio_sonic_cd_soundtrack.label": "Sonic CD-এর সংগীত",
+  "@settings.key.audio_sonic_cd_soundtrack.label": {
+    "x-openggf": {
+      "sourceHash": "9b8f022b731a77ac97426af29239d6183ea38cb703487f0b89dd9d50a3d7ef94",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.audio_sonic_cd_soundtrack.help": "সংগীতের ডিস্ক বেছে নিন। সেটি না পেলে গেমের ডিস্ক থেকে সংগীত বাজবে।",
+  "@settings.key.audio_sonic_cd_soundtrack.help": {
+    "x-openggf": {
+      "sourceHash": "1f14f6739ae3536cafd8d3599ead48b5af245ca0cb8c49e6ec6b09f038925fa2",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.GAME": "গেমের ডিস্ক",
+  "@settings.value.GAME": {
+    "x-openggf": {
+      "sourceHash": "02ca83454e1fe8b43baaf2cb912fcf2884b40cd4399dbe59017afc89b466aa07",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.USA": "যুক্তরাষ্ট্র",
+  "@settings.value.USA": {
+    "x-openggf": {
+      "sourceHash": "0f1e33ef38e6874f6b7d60f191a50875b9477fb32bc01518cbf13ebc4330fdad",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_usa.label": "Sonic CD (যুক্তরাষ্ট্র)",
+  "@settings.key.hub_sonic_cd_usa.label": {
+    "x-openggf": {
+      "sourceHash": "69154ec46c9aa8e65d608e2c77e1b4055a23cd41eb4fd3c49466f641e5987dc9",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_usa.help": "সেটআপে পাওয়া Sonic CD ডিস্ক (যুক্তরাষ্ট্র)",
+  "@settings.key.hub_sonic_cd_usa.help": {
+    "x-openggf": {
+      "sourceHash": "96d389a5f279d048655a83fe4b1b39278805fcc309acf9b00918f2154e9ea041",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.JAPAN": "জাপান",
+  "@settings.value.JAPAN": {
+    "x-openggf": {
+      "sourceHash": "cd6a69a80ebdabdb6d5d88fce880f56bf9d54a0307e4a4cf48bebaca8d80516b",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_japan.label": "Sonic CD (জাপান)",
+  "@settings.key.hub_sonic_cd_japan.label": {
+    "x-openggf": {
+      "sourceHash": "458a85cb89c71e77f4bf63558aa184cd0bd2ae387281b3a91d55914a7d3f79f5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_japan.help": "সেটআপে পাওয়া Sonic CD ডিস্ক (জাপান)",
+  "@settings.key.hub_sonic_cd_japan.help": {
+    "x-openggf": {
+      "sourceHash": "683cb6f478f739d2d608d6ba9c8bbb0ee2973d438b23aaef7b11ca1b302229d0",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.EUROPE": "ইউরোপ",
+  "@settings.value.EUROPE": {
+    "x-openggf": {
+      "sourceHash": "44fff135c90a436491ea80730ef33b395683d4369c71cf750b64fd5c089fd7e5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_europe.label": "Sonic CD (ইউরোপ)",
+  "@settings.key.hub_sonic_cd_europe.label": {
+    "x-openggf": {
+      "sourceHash": "a948929bc5cb60237c4a8d8062c09a8b8e96ff09035e1791c014f868db87ef0e",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.hub_sonic_cd_europe.help": "সেটআপে পাওয়া Sonic CD ডিস্ক (ইউরোপ)",
+  "@settings.key.hub_sonic_cd_europe.help": {
+    "x-openggf": {
+      "sourceHash": "1a6a414fd016c29800bf9d78427added2e20a05ae70d85f96872695f811b238f",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   }

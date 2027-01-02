@@ -3,6 +3,8 @@ package com.openggf.game.soniccd.level;
 import com.openggf.data.RomByteReader;
 import com.openggf.data.RomChannel;
 import com.openggf.data.compression.NemesisReader;
+import com.openggf.game.soniccd.CdReleaseVariant;
+import com.openggf.game.soniccd.CdStagePayload;
 
 import java.io.IOException;
 import java.util.Objects;
@@ -17,10 +19,28 @@ public final class CdStageImage {
     public static final int WORD_RAM = 0x200000;
 
     private final RomByteReader reader;
+    private final CdReleaseVariant variant;
+    private final CdStageCatalogue.Entry entry;
 
+    /** A stand-alone byte reader for decoding probes, without any catalogue lookups. */
     public CdStageImage(byte[] bytes) {
-        reader = RomByteReader.fromBytes(Objects.requireNonNull(bytes, "bytes"));
+        this(bytes, null, null);
     }
+
+    /** Binds a detached stage copy to the same tables as a native program read. */
+    public static CdStageImage forStage(byte[] bytes, CdStagePayload payload, CdReleaseVariant variant) {
+        return new CdStageImage(bytes, variant, CdStageCatalogue.entry(payload, variant));
+    }
+
+    CdStageImage(byte[] bytes, CdReleaseVariant variant, CdStageCatalogue.Entry entry) {
+        reader = RomByteReader.fromBytes(Objects.requireNonNull(bytes, "bytes"));
+        this.variant = variant;
+        this.entry = entry;
+    }
+
+    public CdReleaseVariant variant() { return Objects.requireNonNull(variant, "Unbound stage image"); }
+    public CdStageCatalogue.Entry entry() { return Objects.requireNonNull(entry, "Unbound stage image"); }
+    public CdStagePayload payload() { return entry().payload(); }
 
     public int size() { return reader.size(); }
 

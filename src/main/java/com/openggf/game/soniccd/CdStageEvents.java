@@ -9,7 +9,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
  * src/common/events.asm, src/r4/events.asm and src/r8/events.asm). The USA build calls it
  * first in {@code LevelScroll}, before {@code ScrollCamX} and {@code ScrollCamY}
  * (Palmtree Panic/Scroll (Act 1 Present).asm:189-192), so it reads the previous frame's
- * camera and this frame's scroll clamps to the boundary it leaves. Each zone's events set
+ * camera and this frame's scroll clamps to the boundary it leaves. Japan and Europe call it after both axes have
+ * scrolled (Palmtree Panic/Scroll (Act 1 Present).asm:192-196). Each zone's events set
  * the target ({@code destBottomBound}) or write the boundary itself; the tail then moves
  * the live boundary 4 pixels toward the target, 16 on the way down while the camera is
  * within 8 pixels of it and the player is airborne, and sets {@code btmBoundShift}

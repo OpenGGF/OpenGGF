@@ -88,7 +88,7 @@ final class SszBossBlock extends SszBossPiece implements ReevaluatingSolidObject
     private void resize() {
         CdStageImage image = stageImage();
         if (image == null || payload() == null) return;
-        int[] size = SszBossCatalogue.blockSize(image, payload(), mapFrame & 0xFF);
+        int[] size = SszBossCatalogue.blockSize(image, mapFrame & 0xFF);
         width = size[0];
         yRadius = size[1];
     }

@@ -1,7 +1,6 @@
 package com.openggf.game.soniccd.objects.ttz;
 
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
@@ -136,18 +135,20 @@ public final class TtzObjectArt {
     );
 
     private final CdStagePayload loaded;
+    private final CdStageImage image;
     private final List<CdStageVram> sectionVram = new ArrayList<>();
     private int[] sectionBounds = new int[0];
     private final Map<String, String> sheets = new HashMap<>();
 
-    private TtzObjectArt(CdStagePayload loaded) {
-        this.loaded = loaded;
+    private TtzObjectArt(CdStageImage image) {
+        this.image = image;
+        this.loaded = image.payload();
     }
 
     /** Registers the Tidal Tempest sheets for the loaded stage ({@link TtzObjects#registerArt}). */
     static void register(CdObjectArtProvider art) throws IOException {
         if (!art.payload().name().startsWith("R4")) return;
-        TtzObjectArt state = art.zoneArt(TtzObjectArt.class, () -> new TtzObjectArt(art.payload()));
+        TtzObjectArt state = art.zoneArt(TtzObjectArt.class, () -> new TtzObjectArt(art.image()));
         state.registerAll(art, art.image());
     }
 
@@ -164,12 +165,12 @@ public final class TtzObjectArt {
 
     /** An animator over one of the stage's script tables, or {@code null} before art is loaded. */
     public static CdAnimator animator(CdObjectArtProvider art, String column, int anim) {
-        return art == null ? null : new CdAnimator(art.image(), TtzObjectCatalogue.offset(art.payload(), column), anim);
+        return art == null ? null : new CdAnimator(art.image(), TtzObjectCatalogue.offset(art.image(), column), anim);
     }
 
     private void registerAll(CdObjectArtProvider art, CdStageImage stage) throws IOException {
-        var stageEntry = CdStageCatalogue.entry(loaded);
-        int ranges = TtzObjectCatalogue.offset(loaded, "sectionRanges");
+        var stageEntry = image.entry();
+        int ranges = TtzObjectCatalogue.offset(image, "sectionRanges");
         if (ranges >= 0) {
             // SectionGfxRanges, SectionGfxUpdateLists, SectionGfxInitLists: equal-length word lists, the first
             // ending in $FFFF (src/r4/section_gfx_2a.asm:52-70).
@@ -195,10 +196,10 @@ public final class TtzObjectArt {
         }
         art.useSections(sectionVram, this::section);
         for (var shape : ObjVerticalMoveBlock.Shape.values()) {
-            add(art, shape.sheet, TtzObjectCatalogue.offset(loaded, shape.mappingColumn), ObjVerticalMoveBlock.TILE);
+            add(art, shape.sheet, TtzObjectCatalogue.offset(image, shape.mappingColumn), ObjVerticalMoveBlock.TILE);
         }
         for (Spec spec : SPECS) {
-            for (int tile : spec.tileWords()) add(art, spec.kind(), TtzObjectCatalogue.offset(loaded, spec.mappingsColumn()), tile);
+            for (int tile : spec.tileWords()) add(art, spec.kind(), TtzObjectCatalogue.offset(image, spec.mappingsColumn()), tile);
         }
     }
 

@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.zones.ssz;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.ssz.SszStageLayer;
 import com.openggf.game.soniccd.player.CdPlayerStageTables;
@@ -48,15 +47,15 @@ public final class SszPlayerProfile implements CdZonePlayerProfile {
     private final int chunksOffset;
 
     public SszPlayerProfile(CdStagePayload payload, CdStageImage image) {
-        this.chunks = CdSpecialChunks.forStage(payload, image, -1, CdSpecialChunks.SpecialLoopRule.STARDUST_QUADRANTS);
+        this.chunks = CdSpecialChunks.forStage(image, -1, CdSpecialChunks.SpecialLoopRule.STARDUST_QUADRANTS);
         CdPeriod period = payload.stage().period();
         int timeZone = CdLevel.nativeTimeZone(period);
         // time_zone & $7F, plus good_future in the future (player_block_check.asm:19-25).
         int list = timeZone == 2 && period == CdPeriod.GOOD_FUTURE ? 3 : timeZone;
-        this.sparkBlocks = CdPlayerStageTables.sparkBlocks(payload, image, list);
+        this.sparkBlocks = CdPlayerStageTables.sparkBlocks(image, list);
         this.image = image;
         // LevelDataIndex +8: the chunk table (CdLevel reads the same pointer).
-        this.chunksOffset = image.offsetOf(image.u32(CdStageCatalogue.entry(payload).levelDataIndex() + 8));
+        this.chunksOffset = image.offsetOf(image.u32(image.entry().levelDataIndex() + 8));
     }
 
     @Override

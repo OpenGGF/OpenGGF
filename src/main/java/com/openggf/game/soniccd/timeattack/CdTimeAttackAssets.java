@@ -3,6 +3,7 @@ package com.openggf.game.soniccd.timeattack;
 import com.openggf.data.compression.EnigmaReader;
 import com.openggf.data.compression.NemesisReader;
 import com.openggf.game.soniccd.CdNativeFile;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.media.CdMmdHeader;
 import com.openggf.game.soniccd.program.CdProgramData;
 
@@ -28,16 +29,14 @@ import java.util.Map;
 public final class CdTimeAttackAssets {
     static final int WORD_RAM = CdMmdHeader.WORD_RAM_ADDRESS;
     private final byte[] file;
+    private final CdReleaseVariant variant;
     private final int origin;
     private final int copied;
     private final Map<String, Integer> labels;
 
     public CdTimeAttackAssets(CdProgramData data) {
-        this(data.file(CdNativeFile.TIMEATKMAIN));
-    }
-
-    CdTimeAttackAssets(byte[] file) {
-        this.file = file;
+        variant = data.variant();
+        file = data.file(CdNativeFile.TIMEATKMAIN);
         try {
             CdMmdHeader header = CdMmdHeader.parse(Arrays.copyOf(file, CdMmdHeader.HEADER_BYTES));
             origin = CdMmdHeader.nativeAddress(header.origin());
@@ -47,6 +46,8 @@ public final class CdTimeAttackAssets {
         }
         labels = load();
     }
+
+    CdReleaseVariant variant() { return variant; }
 
     /** The program's load address ($FF2000). */
     int origin() { return origin; }

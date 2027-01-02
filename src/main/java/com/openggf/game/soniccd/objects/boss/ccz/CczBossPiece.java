@@ -107,9 +107,8 @@ abstract class CczBossPiece extends CdBossPart {
      */
     final void spawnTimedExplosion(String column) {
         CdStageImage image = stageImage();
-        CdStagePayload payload = payload();
-        if (image == null || payload == null) return;
-        int table = CczBossCatalogue.offset(payload, column);
+        if (image == null) return;
+        int table = CczBossCatalogue.offset(image, column);
         if (table < 0) return;
         int timer = sequenceTimer & 0xFFFF;
         int interval = image.u16(table);

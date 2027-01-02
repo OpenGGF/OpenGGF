@@ -551,7 +551,7 @@ public final class MenuSetupGuide {
             case FOLDER_LIMIT -> { if (consequential) openBrowser(true); }
             case CONFLICT -> {
                 var conflict = conflicts.poll();
-                if (conflict != null && consequential) useReplacement(conflict);
+                if (conflict != null && (consequential || conflict.game().hosted())) resolveConflict(conflict, consequential);
                 refreshLibrary();
                 if (!conflicts.isEmpty()) { prompt = Prompt.CONFLICT; promptChoice = 0; }
             }
@@ -566,17 +566,19 @@ public final class MenuSetupGuide {
 
     // ------------------------------------------------------------------ files
 
-    private void useReplacement(SetupGuideLibrary.Conflict conflict) {
+    private void resolveConflict(SetupGuideLibrary.Conflict conflict, boolean replace) {
         if (conflict.game().hosted()) {
             findings = SetupGuideLibrary.recheckHosted(findings, List.of(conflict.game()));
-            if (findings.best(conflict.game().id()).filter(SetupGuideLibrary.Finding::usable).isEmpty()) {
+            // A different release under the same name is not the disc the player confirmed.
+            if (findings.best(conflict.game().id()).filter(SetupGuideLibrary.Finding::usable)
+                    .filter(image -> image.file().equals(conflict.found()))
+                    .filter(image -> conflict.settings().entrySet().containsAll(image.settings().entrySet())).isEmpty()) {
                 message = UiMessages.text("menu.onboarding.could_not_read_this_file");
                 return;
             }
         }
         try {
-            SetupGuideLibrary.replace(config, conflict);
-            host.libraryChanged();
+            if (SetupGuideLibrary.resolve(config, conflict, replace)) host.libraryChanged();
         } catch (IOException failure) {
             message = UiMessages.text("menu.onboarding.could_not_save_check_settings_file_access");
         }

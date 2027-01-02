@@ -4,7 +4,6 @@ import com.openggf.game.soniccd.CdCommand;
 import com.openggf.game.soniccd.CdNativeProgram;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdProgramCatalogue;
-import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.backupram.CdBackupRam;
 import com.openggf.game.soniccd.backupram.CdSaveVariables;
@@ -43,7 +42,6 @@ public final class CdProgramFlow {
     /** {@code .Demos} (IPX.asm:948-954); {@code moveq #(.DemosEnd-.Demos)/2-1,d1} is the last id. */
     private static final CdNativeProgram[] DEMOS = {CdNativeProgram.OPENING, CdNativeProgram.R11ADEMO,
             CdNativeProgram.SPECSTAGE, CdNativeProgram.R43CDEMO, CdNativeProgram.SPECSTAGE, CdNativeProgram.R82ADEMO};
-    private static final CdProgramCatalogue CATALOGUE = CdProgramCatalogue.forRelease(CdReleaseVariant.USA);
 
     private final List<CdStageSelection> selections;
     /** {@code R11SubCmds..R83SubCmds} (IPX.asm:651-704): [zone][act][present, past, good, bad] or [good, bad]. */
@@ -68,7 +66,7 @@ public final class CdProgramFlow {
     private int timeAttackLevel;
     private int lives;
     /** {@code TimeAttack .Selections} (IPX.asm:1245-1281): menu level to {@code StageSels} row, or {@code -n} for special stage n. */
-    private byte[] timeAttackSelections;
+    private final byte[] timeAttackSelections;
     // Per-run variables.
     private int zone;
     private int act;
@@ -79,15 +77,14 @@ public final class CdProgramFlow {
     /** {@code plcLoadFlags} bit 0 (Level/Main.asm:39-55): set once a run's first {@code LevelStart} reset lives and score. */
     private boolean levelLoaded;
 
-    public CdProgramFlow(List<CdStageSelection> selections, byte[] levelSubCmds) {
-        this.selections = List.copyOf(selections);
-        this.rounds = rounds(Objects.requireNonNull(levelSubCmds, "levelSubCmds"));
+    private CdProgramFlow(CdProgramData data) {
+        this.selections = CdStageSelection.read(data);
+        this.rounds = rounds(data.catalogue(), data.bytes("levelSubCmds"));
+        this.timeAttackSelections = data.bytes("timeAttackSelections");
     }
 
     public static CdProgramFlow read(CdProgramData data) {
-        CdProgramFlow flow = new CdProgramFlow(CdStageSelection.read(data), data.bytes("levelSubCmds"));
-        flow.timeAttackSelections = data.bytes("timeAttackSelections");
-        return flow;
+        return new CdProgramFlow(data);
     }
 
     /**
@@ -499,7 +496,7 @@ public final class CdProgramFlow {
         return new NotHosted(program, caller, new Title());
     }
 
-    private static CdStagePayload[][][] rounds(byte[] table) {
+    private static CdStagePayload[][][] rounds(CdProgramCatalogue catalogue, byte[] table) {
         if (table.length != 7 * (4 + 4 + 2)) throw new IllegalArgumentException("SubCmds table is 70 bytes");
         CdStagePayload[][][] out = new CdStagePayload[7][3][];
         int at = 0;
@@ -509,7 +506,7 @@ public final class CdProgramFlow {
                 out[z][a] = new CdStagePayload[count];
                 for (int i = 0; i < count; i++) {
                     CdCommand command = CdCommand.fromId(table[at++] & 0xFF);
-                    out[z][a][i] = CATALOGUE.stageForCommand(command).orElseThrow(() ->
+                    out[z][a][i] = catalogue.stageForCommand(command).orElseThrow(() ->
                             new IllegalStateException("SubCmds entry is not a stage: " + command));
                 }
             }

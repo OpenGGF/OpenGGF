@@ -59,7 +59,7 @@ final class SszPaletteCycle extends CdPaletteCycle {
         // The gameplay session owns the registry and begins its frame (GameplayModeContext).
         this.registry = GameServices.paletteOwnershipRegistry();
         int act = payload.stage().actNumber() - 1;             // STAGE_ACT is 0-based
-        for (SszCatalogue.Row row : SszCatalogue.rows(payload, "script")) {
+        for (SszCatalogue.Row row : SszCatalogue.rows(image, "script")) {
             boolean chosen = row.c() == 0 || (row.c() == 1) == (act == 0);   // tst.b act ; bne.s (palette_cycle_d.asm:22-24)
             if (!chosen) continue;
             while (scripts.size() <= row.slot()) scripts.add(null);
@@ -68,8 +68,8 @@ final class SszPaletteCycle extends CdPaletteCycle {
     }
 
     /** True when {@code CyclePalette} of this stage does anything (Present and Bad Future). */
-    static boolean hasCycle(CdStagePayload payload) {
-        return !SszCatalogue.rows(payload, "script").isEmpty();
+    static boolean hasCycle(CdStageImage image) {
+        return !SszCatalogue.rows(image, "script").isEmpty();
     }
 
     /** Script layout (palette_cycle_a.asm:19-37): colour index, count, then count {length, colour pick} pairs. */

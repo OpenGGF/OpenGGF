@@ -29,7 +29,7 @@ public final class WwzBossObjects implements CdBossFragment {
     @Override
     public void registerArt(CdObjectArtProvider art) throws IOException {
         WwzBossArt.register(art);
-        if (WwzBossCatalogue.offset(art.payload(), "eggmanMappings") >= 0) {
+        if (WwzBossCatalogue.offset(art.image(), "eggmanMappings") >= 0) {
             CdCapsule.registerArt(art, WwzBossArt.bossVram(art));
         }
     }

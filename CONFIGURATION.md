@@ -279,7 +279,7 @@ costs a few header reads at startup.
 | `SONIC_1_ROM` | `roms.sonic1` | string | `"s1.gen"` | Explicit image for Sonic 1. May name any image that contains it, including an S&K + Sonic 1 lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies; any other missing file is an error. |
 | `SONIC_2_ROM` | `roms.sonic2` | string | `"s2.gen"` | Explicit image for Sonic 2. May name any image that contains it, including an S&K + Sonic 2 lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies; any other missing file is an error. |
 | `SONIC_3K_ROM` | `roms.sonic3k` | string | `"s3k.gen"` | Explicit image for Sonic 3 & Knuckles: a 4 MiB lock-on dump. Blank, or the default name when that file is absent, means the catalogue scan applies (including the Sonic 3 + Sonic & Knuckles composite); any other missing file is an error. |
-| `SONIC_CD_DISC` | `roms.soniccd` | string | `""` | Path of the Sonic CD (USA) disc image, relative to the working directory: its `.cue` sheet with the 35 track files beside it, or a lossless `.chd` made from them with MAME's chdman (CHD v5, codecs `cdzl`, `cdlz`, `cdfl`, `cdzs` or none). Blank means the disc is found by its CHD raw-data digest or its data-track header in `roms.directory` and two sub-folders below. A path that is not the USA disc is refused, not replaced by the search. |
+| `SONIC_CD_DISC` | `roms.soniccd` | string | `""` | Path to a Sonic CD disc from Japan, Europe or the USA, relative to the working directory. Use its `.cue` sheet with the 35 track files beside it, or a lossless `.chd` made from them with MAME's chdman (CHD v5, codecs `cdzl`, `cdlz`, `cdfl`, `cdzs` or none). Blank means the disc is found by its CHD raw-data digest or its data-track header in `roms.directory` and two sub-folders below. Select a file to choose a release. A failed check of that file stops the launch. |
 | `SONIC_3_ROM` | `roms.sonic3` | string | `""` | Path to the Sonic 3 half of a split pair. Blank or unrecognized images leave normal catalogue discovery in effect. |
 | `SONIC_KNUCKLES_ROM` | `roms.sonicKnuckles` | string | `""` | Path to the Sonic & Knuckles half of a split pair. Blank or unrecognized images leave normal catalogue discovery in effect. |
 | `KNUCKLES_IN_SONIC_2_ROM` | `roms.knucklesInSonic2` | string | `""` | Path to the optional Knuckles in Sonic 2 lock-on dump. Blank or unrecognized images leave normal catalogue discovery in effect. |
@@ -322,7 +322,7 @@ playability is tracked by the KiS2 patch design, not by this table.
 
 The hub's **Scan a folder** recognizes cartridge ROMs, split Sonic 3 and
 Sonic & Knuckles, the optional Knuckles in Sonic 2 lock-on dump, and Sonic CD
-(USA) disc images. It records the selected paths and leaves the files in place.
+disc images from Japan, Europe and the USA. It records the selected paths and leaves the files in place.
 A split pair can be in different subfolders. Onboarding saves both component
 paths and clears `roms.sonic3k` so the catalogue can assemble them.
 
@@ -332,12 +332,24 @@ A player's Sonic CD disc is resolved in this order, first match wins:
    `soniccd.disc.path` system property;
 2. `roms.soniccd` (`SONIC_CD_DISC`), the path of the disc's `.cue` sheet or `.chd`;
 3. when that key is blank, the ROM folder (`roms.directory`, default the working
-   directory) and up to two sub-folders below it: the `.cue` sheet or `.chd` whose data track
-   carries the USA release's header (sheets are probed before CHDs).
+   directory) and up to two sub-folders below it: CUE sheets first, then CHDs.
+   A USA disc takes precedence when more than one release is present.
 
-A configured sheet that is not the USA disc is refused with the same message as a
-wrong disc found by the search. The disc is verified against the USA release when
-the game starts. For a direct launch set `roms.default` to `scd` and
+The engine verifies all 35 tracks against the release identified by the
+data header. If a chosen image fails, it reports that file and stops.
+Selecting a European disc runs the game at 50 Hz. Japanese and USA discs
+run at 60 Hz. The player keeps the same save across releases.
+
+`audio.sonicCdSoundtrack` selects the source of the CD audio tracks separately.
+The default `GAME` uses the game disc. Setup remembers one path per release in
+`hub.sonicCdUsa`, `hub.sonicCdJapan` and `hub.sonicCdEurope`, including discs
+imported from separate folders. The picker also checks the ROM folder.
+An unavailable or unverified music disc leaves the game disc in charge of
+the music. The saved preference survives so it works again at the next
+launch with that disc available. The game disc still supplies the movie
+sound, Past music and sound effects.
+
+For a direct launch set `roms.default` to `scd` and
 `startup.masterTitleScreen` to `false`. The hub saves Sonic CD's **Game Setup**
 under `launch.cd`. The game keeps its saves in `<save root>/soniccd/slot0.json`. Tests and tools name the disc, and the
 native recordings the tests compare with, by JVM system properties
@@ -347,7 +359,7 @@ native recordings the tests compare with, by JVM system properties
 | Property | Read by | Meaning |
 |----------|---------|---------|
 | `soniccd.media.root` | Sonic CD tests, `GameplayCaptureTool --game scd`, `TraceCaptureTool` for CD traces, `SonicCdEndingCaptureTool` and the launcher | Directory containing `USA/`. The launcher prefers the first `.cue` with its track files. If no `.cue` is present it looks for a `.chd` there. When set, it wins over `roms.soniccd` and the ROM-folder search. If unset, the launcher and tools check `soniccd.disc.path` before the configured disc and folder. Tests needing a regional layout still require the root. |
-| `soniccd.disc.path` | Sonic CD tests; the same tools and the launcher | The USA disc's `.cue` sheet or `.chd` itself. Used when `soniccd.media.root` is unset; like it, wins over `roms.soniccd` and the ROM-folder search, and a disc that is not the USA one is refused. The queued test wrappers set it from a USA CHD in the worktree, `--rom-dir` or the main checkout, identified by the CHD v5 header's raw-data SHA-1. Tests that need the regional folders or a CUE sheet still need `soniccd.media.root`. |
+| `soniccd.disc.path` | Sonic CD tests; the same tools and the launcher | A Japanese, European or USA retail disc's `.cue` sheet or `.chd`. Used when `soniccd.media.root` is unset. It wins over `roms.soniccd` and the ROM-folder search. Existing trace replays require the USA disc. The queued test wrappers set it from a USA CHD in the worktree, `--rom-dir` or the main checkout, identified by the CHD v5 header's raw-data SHA-1. Tests that need the regional folders or a CUE sheet still need `soniccd.media.root`. |
 | `soniccd.native.root` | Sonic CD tests | Root of the user-local BizHawk recordings (traces, movies, screenshots, RAM probes). Default `<soniccd.media.root>/../native` when a media root is set, else none (the tests skip). Absent files skip the test. |
 | `soniccd.fixtures.root` | `TestSonicCdFixtureFrontier`, `TestObj3Probe` | Fixture set to replay. Default `<native root>/rehost-fixtures` (14-second stage fixtures); `<native root>/rehost-long` holds the full-act routes. |
 | `soniccd.fixture.payloads` | `TestSonicCdFixtureFrontier` | Comma-separated stage programs (`R11A,R31B`); default all 70. |
@@ -772,6 +784,7 @@ chosen.
 | `AUDIO_SFX_VOLUME` | `audio.sfxVolume` | int | `100` | Sound-effect volume, 0–100 percent, applied the same way. |
 | `AUDIO_HUB_MUSIC_ENABLED` | `audio.hubMusicEnabled` | bool | `false` | Loop music from the selected game's ROM or disc in the hub. |
 | `AUDIO_HUB_MUSIC_VOLUME` | `audio.hubMusicVolume` | int | `20` | Hub theme volume, 0–100 percent; the theme is filtered and quieter while a child menu is open. |
+| `AUDIO_SONIC_CD_SOUNDTRACK` | `audio.sonicCdSoundtrack` | enum | `"GAME"` | `GAME` follows the [played disc](#sonic-cd-disc-and-native-captures). Select `USA`, `JAPAN` or `EUROPE` to use another supplied disc's music in the hub and on the next Sonic CD launch. |
 | `REGION` | `audio.region` | string | `"NTSC"` | Hardware region: `"NTSC"` (60 Hz) or `"PAL"` (50 Hz). Selects the outer simulation/audio service cadence and affects SMPS tempo timing and DAC sample rates. Under NTSC, each region service advances the sound chips by one NTSC hardware frame (896,040 master clocks), so at a 60 Hz service cadence music sounds about 1.29 per mille higher and faster than on a 59.92 Hz console. Under PAL, each region service advances the chips by 1/50 s, because PAL chip clocks are not modelled. |
 | `DAC_INTERPOLATE` | `audio.dacInterpolate` | bool | `false` | Optional smoothing with no hardware counterpart: `true` writes a linearly interpolated value between DAC (drum) samples when the chip bus is idle. Off by default to preserve the hardware's stepped output; it never changes sample pitch or length. |
 | `AUDIO_FM_CORE` | `audio.fmCore` | string | `"fast"` | Which FM synthesis core renders music and SFX. `"accurate"` is the cycle-exact Nuked-OPN2 port and the audio parity oracle; `"fast"` is the default register-level clean-room core (lower CPU cost, not bit-exact). Existing explicit selections are preserved. Unknown values fall back to `"accurate"`. Changes apply live via a standby warm-up and 20 ms crossfade without restarting the game (either from Settings or via the optional `debug.keys.fmCoreToggle` hotkey); rewind restores whichever core was live at that checkpoint. Physical audio parity captures remain locked to the accurate core. |

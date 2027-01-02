@@ -30,7 +30,7 @@ public final class ObjSparks extends SszObject
 
     /** SparksObject_0_Routine2 (objects/r7/sparks.asm:25-27). */
     private void bindAnimationScript(CdObjectArtProvider provider) {
-        var entry = SszObjectCatalogue.entry(provider.payload());
+        var entry = SszObjectCatalogue.entry(provider.image());
         animator.bindScript(provider.image(), entry.sparksAnimations());
     }
 

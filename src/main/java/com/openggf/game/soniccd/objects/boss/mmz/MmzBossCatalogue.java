@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.objects.boss.mmz;
 
-import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.level.CdStageTables;
 import com.openggf.game.soniccd.objects.art.CdObjectTables;
 
 /**
@@ -10,11 +11,11 @@ import com.openggf.game.soniccd.objects.art.CdObjectTables;
  * objects; no value is transcribed.
  */
 public final class MmzBossCatalogue {
-    private static final CdObjectTables TABLES = CdObjectTables.load("bossmmz");
+    private static final CdStageTables<CdObjectTables> TABLES = CdObjectTables.regional("bossmmz");
 
     private MmzBossCatalogue() { }
 
-    public static int offset(CdStagePayload payload, String column) {
-        return payload == null ? -1 : TABLES.offset(payload, column);
+    public static int offset(CdStageImage image, String column) {
+        return image == null ? -1 : TABLES.forRelease(image.variant()).offset(image.payload(), column);
     }
 }

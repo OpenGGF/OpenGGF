@@ -7,7 +7,6 @@ import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.audio.CdSoundRequests;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.ccz.CczFlipperLaunch;
 import com.openggf.game.soniccd.objects.ccz.CczFlipperObject;
@@ -62,8 +61,8 @@ public final class CczPlayerProfile implements CdZonePlayerProfile {
         int timeZone = CdLevel.nativeTimeZone(period);
         // time_zone & $7F, plus good_future in the future (player_block_check.asm:208-218).
         int list = timeZone == 2 && period == CdPeriod.GOOD_FUTURE ? 3 : timeZone;
-        this.blocks = CdPlayerStageTables.playerBlocks(payload, image, list);
-        this.chunksOffset = image.offsetOf(image.u32(CdStageCatalogue.entry(payload).levelDataIndex() + 8));
+        this.blocks = CdPlayerStageTables.playerBlocks(image, list);
+        this.chunksOffset = image.offsetOf(image.u32(image.entry().levelDataIndex() + 8));
     }
 
     /** Only Act 1 Present runs the opening chase (objects/r3/intro.asm:204-209). */
@@ -199,7 +198,7 @@ public final class CczPlayerProfile implements CdZonePlayerProfile {
             int ly = py & 0xF;
             int lx = px & 0xF;
             if (!hFlip) lx = (0xF - lx) & 0xFF;                            // neg.b d3; addi.b #$F,d3
-            int height = CdPlayerStageTables.bumperSlope(payload, image, which / 2, lx);
+            int height = CdPlayerStageTables.bumperSlope(image, which / 2, lx);
             if (ly < height) return false;                                  // cmp.b; bcc loc_206AFC
         }
         reflect(player, hFlip);
