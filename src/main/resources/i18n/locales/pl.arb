@@ -13799,11 +13799,11 @@
       "reviewed": false
     }
   },
-  "launch.ui.21_9_and_32_9_are_experimental": "21:9 i 32:9 są EKSPERYMENTALNE.",
+  "launch.ui.21_9_and_32_9_are_experimental": "Wypełnij ekran, 21:9 i 32:9 to opcje eksperymentalne.",
   "@launch.ui.21_9_and_32_9_are_experimental": {
     "x-openggf": {
-      "sourceHash": "3f726b0fcc08fcbb2301153471f9e303a55b7499692da5f5105ffd754250ec7f",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "302fcf95ad1710eef0d9188331d97486e0cf6ca8400072978a9a312bb59eaca8",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   },
@@ -15079,11 +15079,11 @@
       "reviewed": false
     }
   },
-  "settings.key.display_aspect.help": "Wybierz kształt ekranu gry.",
+  "settings.key.display_aspect.help": "Opcja „Wypełnij ekran” dopasowuje obraz do okna przy rozpoczęciu gry lub wznowieniu poziomu. Poszerza tylko widok.",
   "@settings.key.display_aspect.help": {
     "x-openggf": {
-      "sourceHash": "d2ce73184a5fefc222b840f4088349ac27d8dda2be0ab1b903e53b5feeedc00a",
-      "origin": "claude-haiku-5-5",
+      "sourceHash": "b372bfe1d84534ac989e7ae516e4db0defab94c849da193e699c3781b436cfd2",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   },
@@ -17895,6 +17895,46 @@
       "reviewed": false
     }
   },
+  "settings.value.ORIGINAL": "Oryginał",
+  "@settings.value.ORIGINAL": {
+    "x-openggf": {
+      "sourceHash": "dab275b8f7e96ff7421c776d1d30a61e043a76b2cd3ac28899de298aa4090034",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.3D_LOW": "3D (L)",
+  "@settings.value.3D_LOW": {
+    "x-openggf": {
+      "sourceHash": "8cd22e264c16eb6991d46efe4475be824e6fca8ae2f05084f89ac0ea9083a884",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.3D_MEDIUM": "3D (M)",
+  "@settings.value.3D_MEDIUM": {
+    "x-openggf": {
+      "sourceHash": "4d1beeae5557c6f5ef81086c5d8e984de008ea675a2a0eef094ada271be6f3c4",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.3D_HIGH": "3D (H)",
+  "@settings.value.3D_HIGH": {
+    "x-openggf": {
+      "sourceHash": "0be3f54679494f3c3fd83cb158e79568e8ea51902b55f3f7b696f783df0e65b7",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.value.MODERN": "Nowoczesny",
+  "@settings.value.MODERN": {
+    "x-openggf": {
+      "sourceHash": "2280dd4c7f32f6c0e17cd1356b2132f96a70f9fd98e639cc32cdd1b345d7b1da",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "settings.value.CENTER_SCALED": "Oryginalna środkowa martwa strefa",
   "@settings.value.CENTER_SCALED": {
     "x-openggf": {
@@ -18228,6 +18268,14 @@
     "x-openggf": {
       "sourceHash": "7578a13a5c3a248c03ddb57843b281f7b5e823adaa9c658e0741c2b70802a903",
       "origin": "claude-haiku-5-5",
+      "reviewed": false
+    }
+  },
+  "settings.value.FILL_SCREEN": "Wypełnij ekran",
+  "@settings.value.FILL_SCREEN": {
+    "x-openggf": {
+      "sourceHash": "e5508070d90f02ca2df1fc9e8e52a9177f87d3747eee16a4ef18c899315cac6a",
+      "origin": "openai-codex-gpt-6",
       "reviewed": false
     }
   },
@@ -27855,6 +27903,70 @@
       "reviewed": false
     }
   },
+  "settings.key.s2_special_stage_display.label": "Wygląd etapu specjalnego S2",
+  "@settings.key.s2_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "d842b8e417de365e39b9a7bc7f39e7dbb25401097cd9e04e9ab355fd33c02bb3",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s2_special_stage_display.help": "Oryginał używa obrazów z gry. W 3D tor porusza się płynnie: L jest tak samo kanciaste jak oryginał, M dokładniejsze, a H ostre. Nowoczesny to zupełnie nowy wygląd.",
+  "@settings.key.s2_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "c3b2c1e426389b38c850751d7cc01ae1a686d39240e39db1dfbecd045b272b7f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s3k_special_stage_display.label": "Wygląd etapu specjalnego S3K",
+  "@settings.key.s3k_special_stage_display.label": {
+    "x-openggf": {
+      "sourceHash": "bcdbe162478500e825aa97d225068bc33d37ef52b5094029ce3c0e31232e24d5",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.s3k_special_stage_display.help": "Oryginał używa obrazów z gry. W 3D kula toczy się płynnie. L jest tak samo kanciaste jak oryginał, M dokładniejsze, a H ostre. W trybie Nowoczesny widać szklane kule i złote pierścienie.",
+  "@settings.key.s3k_special_stage_display.help": {
+    "x-openggf": {
+      "sourceHash": "4cc9ed904b4e8b59515617ee9dcfb0a8c5276ef0b2a1d7ea1664e4dad909a876",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.scd_special_stage_display.label": "Wygląd etapu specjalnego Sonic CD",
+  "@settings.key.scd_special_stage_display.label": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "fee7e029007a7dcab14403d180cfaeee6f9c716fa8cedebe9d4fd432c83967d6",
+      "reviewed": false
+    }
+  },
+  "settings.key.scd_special_stage_display.help": "Oryginał używa obrazów z gry. W 3D podłoże obraca się płynnie. L zachowuje pierwotny rozmiar pikseli, M zmniejsza go o połowę, a H wykorzystuje pełną rozdzielczość ekranu. W trybie Nowoczesny tor jest przestrzenny, z prawdziwymi odbijaczami i wodą.",
+  "@settings.key.scd_special_stage_display.help": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "998cb501e7e0f2160811e01eaccaa6722c0b3885b685e2c5ad6a3482597e522d",
+      "reviewed": false
+    }
+  },
+  "settings.key.special_stage_display_toggle_key.label": "Skrót wyglądu etapu specjalnego",
+  "@settings.key.special_stage_display_toggle_key.label": {
+    "x-openggf": {
+      "sourceHash": "6c390d29c6f8c1a1b787b989c6ff78b437d849be8825b8f5c1925287beed4e5f",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
+  "settings.key.special_stage_display_toggle_key.help": "Zmienia wygląd etapu specjalnego podczas gry.",
+  "@settings.key.special_stage_display_toggle_key.help": {
+    "x-openggf": {
+      "sourceHash": "72e691748edcb1a32e1e02477f7d2838b26aeb35bc036b93aadc4e1dd46e2c7c",
+      "origin": "claude-opus-5-6",
+      "reviewed": false
+    }
+  },
   "settings.key.display_interpolation_toggle_key.help": "Przełącz i zapisz interpolację ruchu w trakcie gry. Zmiany przypisań działają po ponownym uruchomieniu.",
   "@settings.key.display_interpolation_toggle_key.help": {
     "x-openggf": {
@@ -29668,6 +29780,14 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "772c58bc6ffa1cc8f1fa922e94bea08d8b9b468bf4051e78dc2f92d7e64f5890",
+      "reviewed": false
+    }
+  },
+  "menu.display_toast.special_stage": "Etap specjalny: {display}",
+  "@menu.display_toast.special_stage": {
+    "x-openggf": {
+      "sourceHash": "cd806b146e85fad8aa9c8c0b737d39c290f10ec222c7790a7c36112c9b0304f7",
+      "origin": "claude-opus-5-6",
       "reviewed": false
     }
   },
@@ -32548,6 +32668,38 @@
     "x-openggf": {
       "origin": "openai-codex-gpt-6",
       "sourceHash": "e6433a1df0a05f83fcff3eb667c3ed5dcfa77834ba610893b6416ab911bc2c44",
+      "reviewed": false
+    }
+  },
+  "hub.chip.knuckles_intro": "INTRO KNUCKLESA",
+  "@hub.chip.knuckles_intro": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "bb1ea71d79c0125077b3c73eee58d091f6cdf2eafc331c70fcf4d15c4f4bb80d",
+      "reviewed": false
+    }
+  },
+  "hub.chip.knuckles_intro_summary": "intro",
+  "@hub.chip.knuckles_intro_summary": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "ef0329f111d5d9f24abafb2425e9d26f9f5d86f870921ad6cadb63fdd1e51638",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s3k_knuckles_intro.label": "Intro Knucklesa",
+  "@settings.key.launch_s3k_knuckles_intro.label": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "7de0e67aac4fba597f89e9e719420d710277d7b2b2d6343f9c12a535e63531b4",
+      "reviewed": false
+    }
+  },
+  "settings.key.launch_s3k_knuckles_intro.help": "W nowej grze solo Knuckles zaczyna przy palmie na Angel Island. Naciśnij Start, aby pominąć scenę.",
+  "@settings.key.launch_s3k_knuckles_intro.help": {
+    "x-openggf": {
+      "origin": "claude-opus-5-6",
+      "sourceHash": "42555d2149dfee42dee0f6b9c5c8e01654290f57974b54ed897bdb1983a1a4e8",
       "reviewed": false
     }
   },

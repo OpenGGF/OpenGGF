@@ -333,6 +333,8 @@ See the [Competition swap design](architecture/designs/2026-11-07-s3k-competitio
 36. [Cutscene control](#cutscene-control) — Engine feature
 37. [Death Egg escape ship on widescreen](#death-egg-escape-ship-on-widescreen) — Engine feature
 38. [Death Egg chest laser on widescreen](#death-egg-chest-laser-on-widescreen) — Engine feature
+39. [Optional Knuckles opening on Angel Island](#optional-knuckles-opening-on-angel-island) — Engine feature
+40. [Blue Spheres on widescreen](#blue-spheres-on-widescreen) — Engine feature
 
 ---
 
@@ -424,6 +426,34 @@ guards, bounded playback trace, and three-ROM audio suites are recorded in
 
 
 
+
+## Optional Knuckles opening on Angel Island
+
+**Kind** — Engine feature
+
+The locked-on game starts Knuckles by the waterfall on Angel Island.
+Game Setup keeps that start by default. **Knuckles intro** stages a new
+scene in a palm grove using the poses, bomb and EggRobo from the
+standalone Mushroom Hill opening,
+`CutsceneKnux_SKIntro` (sonic3k.asm:130611-130698).
+
+The coconut bounces off his head to the left. Knuckles sits up, looks
+right and lies back down. EggRobo drops the bomb where he just looked.
+The blast throws Knuckles across the trunk to the spot where play
+starts. The camera settles as EggRobo leaves.
+
+The [scene and its skip](architecture/validation/levels/s3k-aiz1-sonic.md#knuckles-opening-on-angel-island)
+both start play at `$1B1F, $03DC`. This puts the first stretch of the
+act behind Knuckles. He can still go left to the waterfall. A retry
+before the first star post keeps the palm start and skips the scene.
+A big ring returns Knuckles to the ring without setting a checkpoint.
+Loading an existing save keeps the normal entry.
+
+The act title uses the short hold so it clears before the first jump.
+On wide screens the patrol on this shelf waits for the central 320
+pixels to reach it. Otherwise the Rhinobot can cross the shelf and
+hit a player who has yet to move. Standalone Sonic & Knuckles keeps
+its own opening.
 
 ## AIZ Intro Object Spawn Source
 
@@ -1650,6 +1680,29 @@ position state stays synchronized to native x/y, without a custom restore hook.
   displayed vertical scroll, eliminating the blank entering frame. Rewind
   re-render restores the displayed mode and intermediate HScroll words.
 
+
+## Blue Spheres on widescreen
+
+**Kind:** Engine feature
+
+The [wide picture](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-on-a-wide-screen)
+continues the stars, ball and grid past both edges. The extra cells only
+draw. The ROM drops a whole sphere once its centre passes the edge of the
+picture. Here it carries on along the same path, so for a few steps part of
+it still covers the outer 16 of the original columns. Messages travel on to
+the wider edges. The rest of the middle 320 columns stays the same in
+Original unless the player moves the counters to the corners.
+
+The optional [3D displays](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-in-3d)
+move between the ROM pictures. During a turn the far cells follow the
+curvature of the floor as it changes direction. Their centres can differ
+from the table positions near the horizon. The game always uses the
+same grid to decide what the player touches.
+
+[Modern](architecture/designs/2026-12-30-special-stage-looks.md#blue-spheres-in-modern)
+uses the same camera as 3D. It draws its own tiles, spheres, jewellery and
+lettering, smooths the runners and adds reflections. The game still supplies
+the palettes, poses, counters and the moment each cell changes.
 
 ## Blue Sphere player projection and shadows (local correction, 2026-10-17)
 

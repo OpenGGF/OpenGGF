@@ -1,7 +1,6 @@
 package com.openggf.configuration;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -240,8 +239,7 @@ public final class EngineSettingsDraft {
         switch (meta.type()) {
             case BOOL -> set(key, Boolean.toString(!Boolean.parseBoolean(text(key))));
             case ENUM -> {
-                List<String> options = new ArrayList<>(meta.allowedValues());
-                options.sort(String::compareTo);
+                List<String> options = meta.choices();
                 set(key, options.get(Math.floorMod(options.indexOf(text(key)) + direction, options.size())));
             }
             case INT -> set(key, Long.toString(Long.parseLong(text(key)) + direction));

@@ -2,6 +2,7 @@ package com.openggf.desktop;
 
 import com.openggf.platform.HostWindow.TextInput;
 import com.openggf.platform.HostWindow;
+import com.openggf.platform.gl.GlAside;
 import org.lwjgl.glfw.GLFWDropCallback;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.system.NativeResource;
@@ -178,6 +179,7 @@ final class GlfwHostWindow implements HostWindow {
     }
 
     @Override public void close() {
+        GlAside.closeAll();
         if (binding != null) {
             binding.free();
             binding = null;

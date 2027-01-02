@@ -30,6 +30,7 @@ import com.openggf.game.patch.GameplayLaunchRequest;
 import com.openggf.game.patch.ModuleResolutionService;
 import com.openggf.game.timing.HardwareReadinessAdmissionPolicy;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.platform.gl.GlAside;
 import com.openggf.trace.replay.TraceReplaySessionBootstrap;
 
 import org.lwjgl.glfw.GLFWErrorCallback;
@@ -945,6 +946,7 @@ public final class HeadlessGameBoot implements AutoCloseable {
                     eglContext = null;
                 }
                 if (window != NULL) {
+                    GlAside.closeAll();
                     glfwDestroyWindow(window);
                     window = NULL;
                 }

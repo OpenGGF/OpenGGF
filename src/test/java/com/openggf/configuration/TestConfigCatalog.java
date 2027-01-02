@@ -145,6 +145,7 @@ class TestConfigCatalog {
         assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER, "sonic");
         assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_SIDEKICK, "tails");
         assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_SOUNDTRACK, "s3k");
+        assertLaunchDefault(cfg, SonicConfiguration.LAUNCH_S3K_KNUCKLES_INTRO, false);
     }
 
     @Test
@@ -199,7 +200,7 @@ class TestConfigCatalog {
     @Test
     void launchProfileEnumKeysHaveExactAllowedValues() {
         Set<String> aspectValues = Set.of("global", "NATIVE_4_3", "WIDE_16_10", "WIDE_16_9",
-                "ULTRA_21_9", "SUPER_32_9");
+                "ULTRA_21_9", "SUPER_32_9", "FILL_SCREEN");
         Set<String> crossGameValues = Set.of("off", "custom", "s1", "s2", "s3k", "scd");
 
         assertLaunchEnum("soundtrack", Set.of("s3k", "s3"), SonicConfiguration.LAUNCH_S3K_SOUNDTRACK);
@@ -266,7 +267,8 @@ class TestConfigCatalog {
                 SonicConfiguration.LAUNCH_S3K_ASPECT,
                 SonicConfiguration.LAUNCH_S3K_MAIN_CHARACTER,
                 SonicConfiguration.LAUNCH_S3K_SIDEKICK,
-                SonicConfiguration.LAUNCH_S3K_SOUNDTRACK
+                SonicConfiguration.LAUNCH_S3K_SOUNDTRACK,
+                SonicConfiguration.LAUNCH_S3K_KNUCKLES_INTRO
         };
     }
 }

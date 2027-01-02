@@ -158,10 +158,10 @@ def terminal_source(source, established):
     replacements = []
 
     def engine_only_tail(start, end):
-        # ModApiSignatureSurface excludes @EngineOnly fields. Accept only a
-        # suffix of plain constants so every public name and ordinal remains
-        # visible. Leave constructors, anonymous bodies and other annotations
-        # to the conservative declaration check.
+        # ModApiSignatureSurface excludes @EngineOnly fields. Accept only the
+        # last run of plain constants, after every public one, so every public
+        # name and ordinal remains visible. Leave constructors, anonymous bodies
+        # and other annotations to the conservative declaration check.
         annotation = tokens('com.openggf.game.EngineOnly')
         declaration = ['import', *annotation, ';']
         imported = (any(ts[i:i + len(declaration)] == declaration
@@ -185,8 +185,6 @@ def terminal_source(source, established):
                 else:
                     return
             else:
-                # A public constant pins every preceding ordinal, including any
-                # earlier host fields. Only a new suffix after it can be omitted.
                 first = None
             if i >= end or not re.fullmatch(r'[A-Za-z_$][\w$]*', ts[i]):
                 return

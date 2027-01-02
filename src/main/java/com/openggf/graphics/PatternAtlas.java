@@ -685,6 +685,18 @@ public class PatternAtlas {
         return cachePatternHeadless(pattern, patternId);
     }
 
+    /** Copies a resident tile's 64 colour numbers, top row first. False when the ID has no tile. */
+    boolean copyTile(int patternId, byte[] out) {
+        Entry entry = getEntry(patternId);
+        if (entry == null || cpuPixels == null) return false;
+        byte[] page = cpuPixels[entry.atlasIndex()];
+        int from = (entry.tileY() * atlasWidth + entry.tileX()) * TILE_SIZE;
+        for (int row = 0; row < TILE_SIZE; row++, from += atlasWidth) {
+            System.arraycopy(page, from, out, row * TILE_SIZE, TILE_SIZE);
+        }
+        return true;
+    }
+
     public Entry getEntry(int patternId) {
         if (patternId >= 0 && patternId < FAST_ENTRIES_SIZE) {
             return fastEntries[patternId];

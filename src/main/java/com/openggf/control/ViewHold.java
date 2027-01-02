@@ -12,6 +12,8 @@ import static com.openggf.control.PhysicalGamepad.BUTTON_DPAD_LEFT;
  */
 public final class ViewHold {
     private static final float STICK_THRESHOLD = 0.5f;
+    /** Up to here it is a tap, and the toast that counts down to the shelf stays away. */
+    private static final long TAP_NANOS = 250_000_000L;
     private final long pressedNanos;
     private final String label;
     private boolean cancelled;
@@ -22,17 +24,18 @@ public final class ViewHold {
         label = ControllerPromptStyle.forName(pad.name()).button(BUTTON_BACK);
     }
 
-    static void observe(Map<Integer, ViewHold> holds, GamepadStateSource.DeviceState pad, long timestamp) {
+    /** @return whether this pad has just let go after a tap, with or without other buttons */
+    static boolean observe(Map<Integer, ViewHold> holds, GamepadStateSource.DeviceState pad, long timestamp) {
         if (!pad.buttonDown(BUTTON_BACK)) {
-            holds.remove(pad.joystickId());
-            return;
+            var ended = holds.remove(pad.joystickId());
+            return ended != null && timestamp - ended.pressedNanos <= TAP_NANOS;
         }
         var press = holds.get(pad.joystickId());
         if (press == null) {
             press = new ViewHold(pad, timestamp);
             holds.put(pad.joystickId(), press);
         }
-        if (press.cancelled()) return;
+        if (press.cancelled()) return false;
         for (int button = 0; button <= BUTTON_DPAD_LEFT; button++) {
             if (button != BUTTON_BACK && pad.buttonDown(button)) press.cancelled = true;
         }
@@ -40,10 +43,16 @@ public final class ViewHold {
                 || Math.abs(pad.rightX()) > STICK_THRESHOLD || Math.abs(pad.rightY()) > STICK_THRESHOLD
                 || pad.leftTrigger() > GamepadInputManager.TRIGGER_PULLED
                 || pad.rightTrigger() > GamepadInputManager.TRIGGER_PULLED) press.cancelled = true;
+        return false;
     }
 
     public static ViewHold current(InputHandler input) {
         return input.viewHold();
+    }
+
+    /** Whether a pad's View was tapped since the last frame. */
+    public static boolean tapped(InputHandler input) {
+        return input.viewTapped();
     }
 
     public double heldSeconds(InputHandler input) {

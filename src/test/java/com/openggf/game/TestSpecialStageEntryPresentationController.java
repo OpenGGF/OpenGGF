@@ -1,5 +1,6 @@
 package com.openggf.game;
 
+import com.openggf.game.internal.SpecialStageOwnFade;
 import com.openggf.graphics.FadeManager;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -18,6 +19,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 class TestSpecialStageEntryPresentationController {
 
@@ -36,6 +38,21 @@ class TestSpecialStageEntryPresentationController {
         order.verify(music).run();
         order.verify(fade).startFadeFromWhite(any());
         assertFalse(controller.isPending());
+    }
+
+    @Test
+    void aStageWithAFadeOfItsOwnGetsNoOther() {
+        SpecialStageProvider provider = mock(SpecialStageProvider.class, withSettings().extraInterfaces(SpecialStageOwnFade.class));
+        FadeManager fade = mock(FadeManager.class);
+        Runnable music = mock(Runnable.class);
+        when(provider.isEntryPresentationReady()).thenReturn(true);
+
+        new SpecialStageEntryPresentationController().begin(provider, false, fade, music);
+
+        InOrder order = inOrder(music, fade);
+        order.verify(music).run();
+        order.verify(fade).clearOverlayForImmediatePaletteLoad();
+        verifyNoMoreInteractions(fade);
     }
 
     @Test

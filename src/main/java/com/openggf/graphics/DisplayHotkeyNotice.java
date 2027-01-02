@@ -14,6 +14,11 @@ public sealed interface DisplayHotkeyNotice {
     /** Frame interpolation was switched on or off. */
     record Interpolation(boolean enabled) implements DisplayHotkeyNotice { }
 
+    /** The special stage on the screen is now drawn another way; {@code display} is its setting's value. */
+    record SpecialStage(String display) implements DisplayHotkeyNotice {
+        public SpecialStage { Objects.requireNonNull(display, "display"); }
+    }
+
     /** The display colour profile advanced to {@code profile}. */
     record ColorProfile(DisplayColorProfile profile) implements DisplayHotkeyNotice {
         public ColorProfile { Objects.requireNonNull(profile, "profile"); }

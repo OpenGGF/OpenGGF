@@ -188,6 +188,12 @@ A few things to try in **Game Setup**:
 - **Rewind mistakes.** Turn on [rewind](configuration.md#how-do-i-enable-live-rewind).
 - **Hear Sonic 3's original music.** For Sonic 3 & Knuckles, set **Soundtrack** to
   **Sonic 3**. Both soundtracks are in the same ROM.
+- **Give Knuckles an opening scene.** In Sonic 3 & Knuckles, turn on
+  **Knuckles intro** and save. On Data Select, choose Knuckles alone on
+  **No Save** or an empty slot. He starts asleep under a palm on Angel
+  Island. Press **Start** on either controller to skip the scene. Either
+  way, you take control beside the palm. Go right after EggRobo or head
+  left to pick up the rings back towards the waterfall.
 
 ## Get Mods
 

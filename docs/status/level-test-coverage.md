@@ -89,6 +89,13 @@ ride from a swinging platform. The same check applies to Sonic CD springs
 and launchers. These cases cover slot reuse and leave later collisions
 to the individual route checks.
 
+The optional [Knuckles opening](../architecture/validation/levels/s3k-aiz1-sonic.md#knuckles-opening-on-angel-island)
+covers the coconut reaction, Start on either pad, rewind and taking
+control at the palm in both widescreen modes. Route checks go left to
+the waterfall and right past the first patrol and spikes. They also
+cover retries with and without a star post.
+The remainder of the Knuckles route still needs a full matrix.
+
 The [Angel Island Act 1 rewind check](../architecture/validation/levels/s3k-aiz1-sonic.md#rewinding-the-intro-terrain-swap)
 follows Sonic and Tails from the plane intro through the first terrain
 change. It checks the spike and spring art against the ROM and compares

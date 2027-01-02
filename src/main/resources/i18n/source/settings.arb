@@ -28,7 +28,7 @@
   "@settings.key.display_aspect.label": {
     "description": "Settings label for stable configuration key DISPLAY_ASPECT (display.aspect)."
   },
-  "settings.key.display_aspect.help": "Choose the shape of the game screen.",
+  "settings.key.display_aspect.help": "Fill the screen fits the window when you start a game or resume a level. Only the view widens.",
   "@settings.key.display_aspect.help": {
     "description": "Settings help for stable configuration key DISPLAY_ASPECT. Technical YAML documentation remains separate."
   },
@@ -183,6 +183,38 @@
   "settings.key.display_color_profile_toggle_key.help": "Cycle the colour profile during play.",
   "@settings.key.display_color_profile_toggle_key.help": {
     "description": "Settings help for stable configuration key DISPLAY_COLOR_PROFILE_TOGGLE_KEY. Technical YAML documentation remains separate."
+  },
+  "settings.key.s2_special_stage_display.label": "S2 Special Stage display",
+  "@settings.key.s2_special_stage_display.label": {
+    "description": "Settings label for stable configuration key S2_SPECIAL_STAGE_DISPLAY (display.s2SpecialStage)."
+  },
+  "settings.key.s2_special_stage_display.help": "Original uses the game's own pictures. 3D moves the track smoothly: L is as blocky as the original, M is finer and H is sharp. Modern is a whole new look.",
+  "@settings.key.s2_special_stage_display.help": {
+    "description": "Settings help for stable configuration key S2_SPECIAL_STAGE_DISPLAY, which chooses how Sonic 2's half-pipe is drawn. Original, L, M, H and Modern are its choices: see settings.value.ORIGINAL, settings.value.3D_LOW, 3D_MEDIUM, 3D_HIGH and MODERN. Technical YAML documentation remains separate."
+  },
+  "settings.key.s3k_special_stage_display.label": "S3K Special Stage display",
+  "@settings.key.s3k_special_stage_display.label": {
+    "description": "Settings label for stable configuration key S3K_SPECIAL_STAGE_DISPLAY (display.s3kSpecialStage)."
+  },
+  "settings.key.s3k_special_stage_display.help": "Original uses the game's own pictures. In 3D the ball rolls smoothly. L is as blocky as the original, M is finer and H is sharp. Modern gives you glass spheres and gold rings.",
+  "@settings.key.s3k_special_stage_display.help": {
+    "description": "Settings help for S3K_SPECIAL_STAGE_DISPLAY, which draws the chequered ball in Blue Spheres. Original, L, M, H and Modern correspond to settings.value.ORIGINAL, 3D_LOW, 3D_MEDIUM, 3D_HIGH and MODERN."
+  },
+  "settings.key.scd_special_stage_display.label": "Sonic CD Special Stage display",
+  "@settings.key.scd_special_stage_display.label": {
+    "description": "Settings label for stable configuration key SCD_SPECIAL_STAGE_DISPLAY (display.scdSpecialStage)."
+  },
+  "settings.key.scd_special_stage_display.help": "Original uses the game's own pictures. In 3D the floor turns smoothly. L keeps the original pixels, M makes them half as big and H uses the full screen resolution. Modern gives you a solid course with real bumpers and water.",
+  "@settings.key.scd_special_stage_display.help": {
+    "description": "Settings help for SCD_SPECIAL_STAGE_DISPLAY in the UFO stage. Original, L, M, H and Modern correspond to settings.value.ORIGINAL, 3D_LOW, 3D_MEDIUM, 3D_HIGH and MODERN."
+  },
+  "settings.key.special_stage_display_toggle_key.label": "Special stage display shortcut",
+  "@settings.key.special_stage_display_toggle_key.label": {
+    "description": "Settings label for stable configuration key SPECIAL_STAGE_DISPLAY_TOGGLE_KEY (display.specialStageToggleKey)."
+  },
+  "settings.key.special_stage_display_toggle_key.help": "Change how a special stage is drawn while you play it.",
+  "@settings.key.special_stage_display_toggle_key.help": {
+    "description": "Settings help for stable configuration key SPECIAL_STAGE_DISPLAY_TOGGLE_KEY. Technical YAML documentation remains separate."
   },
   "settings.key.display_interpolation_toggle_key.label": "Interpolation shortcut",
   "@settings.key.display_interpolation_toggle_key.label": {
@@ -1088,6 +1120,14 @@
   "@settings.key.launch_s3k_soundtrack.help": {
     "description": "Help for the Sonic 3 & Knuckles soundtrack selection."
   },
+  "settings.key.launch_s3k_knuckles_intro.label": "Knuckles intro",
+  "@settings.key.launch_s3k_knuckles_intro.label": {
+    "description": "Row in Sonic 3 & Knuckles Game Setup that turns the staged Knuckles opening on or off."
+  },
+  "settings.key.launch_s3k_knuckles_intro.help": "In a new solo game, Knuckles starts by the palm on Angel Island. Press Start to skip the scene.",
+  "@settings.key.launch_s3k_knuckles_intro.help": {
+    "description": "A new game with Knuckles alone begins by the palm on Angel Island. The Start button skips the scene and keeps the palm as the starting point."
+  },
   "settings.key.launch_s3k_sidekick.label": "S3K: Sidekick",
   "@settings.key.launch_s3k_sidekick.label": {
     "description": "Settings label for stable configuration key LAUNCH_S3K_SIDEKICK (launch.s3k.sidekick)."
@@ -1604,6 +1644,26 @@
   "@settings.value.RAW_RGB": {
     "description": "OpenGGF host UI: settings.value.RAW_RGB. Translate the complete message; preserve named arguments."
   },
+  "settings.value.ORIGINAL": "Original",
+  "@settings.value.ORIGINAL": {
+    "description": "Choice for how a special stage is drawn: the game's own pictures. Also shown in menu.display_toast.special_stage."
+  },
+  "settings.value.3D_LOW": "3D (L)",
+  "@settings.value.3D_LOW": {
+    "description": "Choice for how a special stage is drawn: in 3D, at a low resolution. L, M and H are the names of these choices in every language."
+  },
+  "settings.value.3D_MEDIUM": "3D (M)",
+  "@settings.value.3D_MEDIUM": {
+    "description": "Choice for how a special stage is drawn: in 3D, at a medium resolution. L, M and H are the names of these choices in every language."
+  },
+  "settings.value.3D_HIGH": "3D (H)",
+  "@settings.value.3D_HIGH": {
+    "description": "Choice for how a special stage is drawn: in 3D, at the screen's own resolution. L, M and H are the names of these choices in every language."
+  },
+  "settings.value.MODERN": "Modern",
+  "@settings.value.MODERN": {
+    "description": "Choice for how a special stage is drawn: a new look, with light, glass and smooth shapes. Also shown in menu.display_toast.special_stage."
+  },
   "settings.value.CENTER_SCALED": "Native centre deadzone",
   "@settings.value.CENTER_SCALED": {
     "description": "OpenGGF host UI: settings.value.CENTER_SCALED. Translate the complete message; preserve named arguments."
@@ -1863,6 +1923,10 @@
   "settings.value.SUPER_32_9": "Super-wide 32:9",
   "@settings.value.SUPER_32_9": {
     "description": "OpenGGF host UI: settings.value.SUPER_32_9. Translate the complete message; preserve named arguments."
+  },
+  "settings.value.FILL_SCREEN": "Fill the screen",
+  "@settings.value.FILL_SCREEN": {
+    "description": "Aspect ratio option. Match the picture to the available display without stretching it."
   },
   "settings.value.unbound": "Unbound",
   "@settings.value.unbound": {

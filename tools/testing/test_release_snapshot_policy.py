@@ -813,18 +813,19 @@ public record Rules(int value) {
         before = ('import com.openggf.game.EngineOnly;\n'
                   '@ModApi public enum Value { ONE, @EngineOnly EARLY, TWO, @EngineOnly LAST; }')
         after = before.replace('LAST;', 'LAST, @EngineOnly OTHER;')
-        self.check_api_source_change(before, after, None)
         self.record_change(before, after, None)
 
-    def test_mixed_enum_keeps_public_names_and_ordinals_visible(self):
+    def test_host_preferences_can_follow_a_public_constant_added_after_older_ones(self):
         before = ('import com.openggf.game.EngineOnly;\n'
-                  '@ModApi public enum Value { ONE, @EngineOnly EARLY, TWO, @EngineOnly LAST; }')
+                  '@ModApi public enum Value { ONE, @EngineOnly INTERNAL, TWO, @EngineOnly LAST; }')
         path = 'src/main/java/example/Value.java'
+        self.check_api_source_change(before, before.replace('LAST;', 'LAST, @EngineOnly OTHER;'), None)
         self.write(path, before)
-        self.base = self.commit('existing mixed enum')
-        for after in (before.replace('TWO', 'THREE'),
-                      before.replace('TWO', '@EngineOnly INSERTED, TWO'),
-                      before.replace('@EngineOnly EARLY, ', ''),
+        self.base = self.commit('public constant between host settings')
+        for after in (before.replace('TWO', 'TWO, NEW'),
+                      before.replace('TWO', 'THREE'),
+                      before.replace(' @EngineOnly INTERNAL,', ''),
+                      before.replace('INTERNAL,', 'INTERNAL, @EngineOnly OTHER,'),
                       before.replace('TWO', '@EngineOnly TWO'),
                       before.replace('LAST;', 'LAST, NEW;')):
             with self.subTest(after=after):

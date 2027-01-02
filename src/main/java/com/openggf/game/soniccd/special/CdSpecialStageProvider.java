@@ -1,5 +1,8 @@
 package com.openggf.game.soniccd.special;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.internal.SpecialStageDisplays;
+import com.openggf.game.internal.SpecialStageOwnFade;
 import com.openggf.game.soniccd.CdDiscWork;
 import com.openggf.game.timing.DiscWorkRole;
 import com.openggf.game.GameMode;
@@ -28,6 +31,7 @@ import java.io.UncheckedIOException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -37,10 +41,11 @@ import java.util.function.Supplier;
  * reported, for development. When it ends, {@link #result()} is the exit contract.
  */
 public final class CdSpecialStageProvider implements SpecialStageProvider, NativeMenuSpecialStage, SpecialStageStartInput,
-        NativeSpecialStageResultsSetup {
+        NativeSpecialStageResultsSetup, SpecialStageDisplays, SpecialStageOwnFade {
     private final Supplier<CdDiscDataSource> disc;
     private CdSpecialStageAssets assets;
     private CdSpecialStageSession session;
+    final CdLookHost looks = new CdLookHost(() -> session);
     private HardwareWorkHandle entryLoad;
     /** Draws the program's picture ({@link CdSpecialStageScreen}): planes, HUD, sprites and fades. */
     private final CdProgramScreenRenderer renderer = new CdProgramScreenRenderer();
@@ -58,6 +63,12 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
     public CdSpecialStageProvider(Supplier<CdDiscDataSource> disc) {
         this.disc = Objects.requireNonNull(disc, "disc");
     }
+
+    @Override public SonicConfiguration displaySetting() { return SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY; }
+    @Override public boolean smooth() { return looks.smooth(); }
+    @Override public Shown shown() { return looks.shown(); }
+    @Override public void displayClock(LongSupplier nanoseconds) { looks.setClock(nanoseconds); }
+    @Override public void displayPaused(boolean paused) { looks.paused(paused); }
 
     private Consumer<CdSpecialStageResult> onEnded = result -> { };
     private boolean reported;
@@ -111,7 +122,8 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
                 : CdSpecialStageEntry.normal(stageIndex, timeStones);
         boolean pendingCampaignLoad = pending != null && pending.stageId() == stageIndex;
         pending = null;
-        session = new CdSpecialStageSession(assets, entry, GameServices.graphics().getProjectionWidth());
+        if (session != null) looks.close(GameServices.graphics());
+        session = new CdSpecialStageSession(assets, entry, GameServices.graphics().getProjectionWidth(), looks.poses());
         var runtime = SessionManager.getCurrentGameplayMode();
         if (visit == null && pendingCampaignLoad && runtime != null
                 && runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.DISC_WORK)
@@ -141,7 +153,12 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
             runtime.hardwareTiming().claim(entryLoad);
             entryLoad = null;
         }
-        session.frame(held, GameServices.graphics().getProjectionWidth());
+        looks.before(session);
+        try {
+            session.frame(held, GameServices.graphics().getProjectionWidth());
+        } finally {
+            looks.after(session);
+        }
         // PlaySubFMSounds: the update's FM requests reach the driver when its output is collected
         // (Main.asm:3233, 2686-2696). They are requested by native FM ID.
         for (CdSpecialSound sound : session.takeSounds()) GameServices.audio().playSfx(sound.fmId());
@@ -165,12 +182,14 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
     @Override
     public void draw() {
         if (session == null) return;
-        var frame = session.screen().frame();
+        if (looks.draw(GameServices.graphics(), session, viewport.logicalWidth())) return;
         if (viewport.logicalWidth() > SpecialStageViewport.NATIVE_WIDTH) {
+            var picture = session.wideSprites(viewport.logicalWidth());
+            var frame = picture.isEmpty() ? session.screen().frame() : session.screen().frame(picture);
             renderer.drawWideSpecialStage(frame, session.screen().fixedScenery(), () -> floorSidesRenderer.draw(
                     GameServices.graphics(), viewport.innerH32OriginX(), session.displayedFloorSides()));
         } else {
-            renderer.draw(frame);
+            renderer.draw(session.screen().frame());
         }
     }
 
@@ -184,6 +203,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
     @Override public boolean isFinished() { return session != null && session.ended(); }
     @Override
     public void reset() {
+        if (session != null) looks.close(GameServices.graphics());
         session = null;
         entryLoad = null;
         activeVisit = null;
@@ -300,7 +320,7 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
 
     State capture() {
         return new State(session, session == null ? null : session.capture(), pending, timeStones,
-                held, reported, ended, entryLoad);
+                held, reported, ended, entryLoad, looks.contacts());
     }
 
     void restore(State s) {
@@ -312,11 +332,13 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
         reported = s.reported();
         ended = s.ended();
         entryLoad = s.entryLoad();
+        looks.rewind(s.contacts());
         renderer.reset(); // the restored screen re-uploads every tile
         floorSidesRenderer.reset();
     }
 
     record State(CdSpecialStageSession owner, CdSpecialStageSession.State session,
                  CdSpecialStageEntry pending, int timeStones, int held,
-                 boolean reported, CdSpecialStageResult ended, HardwareWorkHandle entryLoad) { }
+                 boolean reported, CdSpecialStageResult ended, HardwareWorkHandle entryLoad,
+                 CdLookPose.History contacts) { }
 }

@@ -95,7 +95,7 @@ connected pad:
 | Right bumper | RB | R1 | Advance one frame while paused (`debug.keys.frameStep`) |
 | Left trigger | LT | L2 | [Heroes mode](#heroes-mode): take control of the previous team member |
 | Right trigger | RT | R2 | [Heroes mode](#heroes-mode): take control of the next team member |
-| Back button | View | Share / Select | Open or close Game Setup on the shelf (`Tab`). In play, hold alone for one second to return to the shelf. |
+| Back button | View | Share / Select | Open or close Game Setup on the shelf (`Tab`). In play, hold alone for one second to return to the shelf. In a special stage, tap to change how it looks. |
 | Start | Start | Options | Pause / unpause (`input.pause`, same as Enter -- shows the top-right `PAUSE` plate and halts audio). Keyboard Player 1 Start uses this same pause. |
 
 ## Level select
@@ -336,6 +336,11 @@ the driver version reported by OpenGL, followed by the OpenGGF version and your
 operating system, version and architecture. If OpenGGF can't identify the card,
 the report says `Graphics: unknown` and still includes the statistics.
 
+In a special stage the panel also names the display on the screen and the size in
+pixels it's drawn at. `display` is the processor time it takes, and `gpu` the time
+the graphics chip takes for one picture. To find that out, the panel waits for the
+chip once a second, so one picture a second can be a little late.
+
 F12 on its own saves a screenshot as `screenshot_yyyyMMdd_HHmmss.png` in the
 working directory, with or without debug tools. PNG encoding and disk writing run in the background, with at most
 two screenshots in flight. If both slots are busy, the new request is skipped
@@ -563,7 +568,8 @@ that pad cancels the hold until you release View. Once on the shelf,
 release View and press it again to open
 **Game Setup**.
 
-A tap of Escape shows the hint. A tap of View does nothing in normal play.
+A tap of Escape shows the hint. A tap of View does nothing in levels. In a
+special stage it changes how the stage looks, like `H`.
 Mods still receive the button and may use it themselves. On the shelf,
 Escape goes back to the game card, then opens **Quit OpenGGF?**.
 

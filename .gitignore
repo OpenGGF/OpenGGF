@@ -97,6 +97,7 @@ tools/*
 !tools/project_atlas/
 !tools/performance/
 !tools/media/
+!tools/special-stage-looks/
 !tools/stageplay/
 !tools/stageplay/*.py
 /tools/stageplay/__pycache__/

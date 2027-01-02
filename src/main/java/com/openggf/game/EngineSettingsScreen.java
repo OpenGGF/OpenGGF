@@ -1104,7 +1104,7 @@ public final class EngineSettingsScreen {
         }
         return optionCache.computeIfAbsent(selected(), key -> {
             if (ConfigCatalog.meta(key).type() == ConfigType.BOOL) return List.of("false", "true");
-            return ConfigCatalog.meta(key).allowedValues().stream().sorted().toList();
+            return ConfigCatalog.meta(key).choices();
         });
     }
 

@@ -224,7 +224,7 @@ public enum SonicConfiguration {
 	DISPLAY_COLOR_PROFILE_TOGGLE_KEY,
 	DISPLAY_INTERPOLATION_TOGGLE_KEY,
 
-	/** Display aspect preset (NATIVE_4_3, WIDE_16_10, WIDE_16_9, ULTRA_21_9, SUPER_32_9). Resolves to SCREEN_WIDTH_PIXELS; height stays 224. */
+	/** A fixed {@link WidescreenAspect} or FILL_SCREEN resolves to SCREEN_WIDTH_PIXELS. Height stays 224. */
 	DISPLAY_ASPECT,
 	/** Camera horizontal deadzone behaviour on wide screens: CENTER_SCALED keeps the native 16px deadzone band; PROPORTIONAL scales the band width with the screen width. */
 	WIDESCREEN_DEADZONE_MODE,
@@ -751,7 +751,7 @@ public enum SonicConfiguration {
 	/** How NATIVE draw mode presents not-yet-loaded objects in the margins: GREYSCALE, NORMAL or HIDDEN. */
 	WIDESCREEN_DORMANT_STYLE,
 	/**
-	 * Path to a Japanese, European or USA Sonic CD image. Use its {@code .cue} sheet, whose track files sit beside it, or a
+	 * Path of the Sonic CD (USA) disc image: its {@code .cue} sheet, whose track files sit beside it, or a
 	 * lossless chdman {@code .chd} (YAML {@code roms.soniccd}, listed with the other games' ROM keys). Blank means the disc is
 	 * found by its header in {@code roms.directory}. Appended to preserve existing enum ordinals.
 	 */
@@ -808,6 +808,21 @@ public enum SonicConfiguration {
 
 	/** Let the games shelf show the OpenGGF screensaver after a minute without input. */
 	@EngineOnly DISPLAY_HUB_SCREENSAVER,
+
+	/** Knuckles opening saved in Sonic 3 &amp; Knuckles Game Setup. */
+	@EngineOnly LAUNCH_S3K_KNUCKLES_INTRO,
+
+	/** Running game's Knuckles opening choice, independent of edits made while suspended. */
+	@EngineOnly S3K_KNUCKLES_INTRO,
+
+	/** How Sonic 2's special stage is drawn. It plays the same either way. */
+	@EngineOnly S2_SPECIAL_STAGE_DISPLAY,
+	/** Key that changes how the special stage on the screen is drawn. */
+	@EngineOnly SPECIAL_STAGE_DISPLAY_TOGGLE_KEY,
+	/** How the ball is drawn in the special stages and the Blue Spheres game. */
+	@EngineOnly S3K_SPECIAL_STAGE_DISPLAY,
+	/** How Sonic CD's UFO stage is drawn. */
+	@EngineOnly SCD_SPECIAL_STAGE_DISPLAY,
 
 	/** GAME follows the played disc. An explicit release selects its CD audio only. */
 	@EngineOnly AUDIO_SONIC_CD_SOUNDTRACK,

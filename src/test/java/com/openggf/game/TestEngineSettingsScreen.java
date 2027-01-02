@@ -3,6 +3,7 @@ package com.openggf.game;
 import com.openggf.InputBindingFactory;
 import com.openggf.configuration.EngineSettingsDraft;
 import com.openggf.configuration.ConfigCatalog;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.GamepadStateSource;
 import com.openggf.control.InputHandler;
@@ -19,6 +20,8 @@ import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.StorageLocations;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -182,6 +185,71 @@ class TestEngineSettingsScreen {
         assertTrue(f.screen.consumeApplied());
         assertFalse(f.config.getBoolean(DISPLAY_HUB_SCREENSAVER));
         assertFalse(SonicConfigurationService.createStandalone(directory).getBoolean(DISPLAY_HUB_SCREENSAVER));
+    }
+
+    @Test
+    void specialStageDisplaysRunFromTheOriginalToModern() {
+        Fixture f = new Fixture();
+        f.focus(S2_SPECIAL_STAGE_DISPLAY);
+        for (String next : List.of("Original", "3D (L)", "3D (M)", "3D (H)", "Modern", "Original", "3D (L)")) {
+            assertTrue(f.texts().contains(next), next);
+            f.press(GLFW_KEY_RIGHT);
+        }
+        f.assertTextBounds(320);
+        f.assertTextBounds(400);
+        f.press(GLFW_KEY_ENTER);
+        var texts = f.texts();
+        assertTrue(texts.indexOf("Original") < texts.indexOf("3D (L)") && texts.indexOf("3D (L)") < texts.lastIndexOf("3D (M)")
+                && texts.lastIndexOf("3D (M)") < texts.lastIndexOf("3D (H)") && texts.lastIndexOf("3D (H)") < texts.lastIndexOf("Modern"), texts.toString());
+        f.press(GLFW_KEY_ESCAPE, 2);
+        f.press(GLFW_KEY_ENTER);
+        assertEquals("3D_MEDIUM", SonicConfigurationService.createStandalone(directory).getString(S2_SPECIAL_STAGE_DISPLAY));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = SonicConfiguration.class,
+            names = {"S3K_SPECIAL_STAGE_DISPLAY", "SCD_SPECIAL_STAGE_DISPLAY"})
+    void eachGameHasItsOwnDisplaySetting(SonicConfiguration setting) {
+        Fixture f = new Fixture();
+        f.focus(setting);
+        assertTrue(f.texts().contains(setting == SCD_SPECIAL_STAGE_DISPLAY
+                ? "Sonic CD Special Stage display" : "S3K Special Stage display"));
+        f.press(GLFW_KEY_RIGHT, 3);
+        assertTrue(f.texts().contains("3D (H)"));
+        f.assertTextBounds(320);
+        f.assertTextBounds(400);
+        f.press(GLFW_KEY_RIGHT);
+        assertTrue(f.texts().contains("Modern"));
+        f.assertTextBounds(320);
+        f.assertTextBounds(400);
+        f.press(GLFW_KEY_RIGHT);
+        assertFalse(f.texts().contains("Modern"));
+        f.press(GLFW_KEY_LEFT);
+        assertEquals("ORIGINAL", f.config.getString(setting), "only the draft has changed");
+        f.press(GLFW_KEY_ESCAPE);
+        f.press(GLFW_KEY_ENTER);
+        assertTrue(f.screen.consumeApplied());
+        var saved = SonicConfigurationService.createStandalone(directory);
+        assertEquals("MODERN", saved.getString(setting));
+        assertEquals("ORIGINAL", saved.getString(S2_SPECIAL_STAGE_DISPLAY));
+    }
+
+    @Test
+    void choosingFillOnDisplayPreservesTheGameSetupOverride() {
+        var f = new Fixture(EngineSettingsScreen.Scope.MAIN,
+                config -> config.setConfigValue(LAUNCH_S2_ASPECT, "WIDE_16_9"));
+        f.focus(DISPLAY_ASPECT);
+        f.press(GLFW_KEY_ENTER);
+        f.assertTextBounds(320);
+        int y = f.line("Fill the screen").y() + 3;
+        f.screen.update(f.input, new MenuInput.Pointer(25, y, true, true, false, 0));
+        assertEquals("NATIVE_4_3", f.config.getString(DISPLAY_ASPECT), "the choice is still a draft");
+        f.press(GLFW_KEY_ESCAPE);
+        f.press(GLFW_KEY_ENTER);
+        assertTrue(f.screen.consumeApplied());
+        var saved = SonicConfigurationService.createStandalone(directory);
+        assertEquals("FILL_SCREEN", saved.getString(DISPLAY_ASPECT));
+        assertEquals("WIDE_16_9", saved.getString(LAUNCH_S2_ASPECT));
     }
 
     @Test
@@ -578,7 +646,7 @@ class TestEngineSettingsScreen {
         assertTrue(f.descriptionLines().contains("Save your changes and return to the menu."));
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_DOWN);
-        assertEquals(List.of(EngineSettingLabels.description(DISPLAY_ASPECT)), f.descriptionLines());
+        assertEquals(EngineSettingLabels.description(DISPLAY_ASPECT), String.join(" ", f.descriptionLines()));
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_UP);
         f.padPress(GLFW_GAMEPAD_BUTTON_DPAD_UP);
         f.padPress(GLFW_GAMEPAD_BUTTON_A);
