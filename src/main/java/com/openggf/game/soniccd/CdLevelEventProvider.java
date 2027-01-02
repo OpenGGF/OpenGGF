@@ -3,6 +3,8 @@ package com.openggf.game.soniccd;
 import com.openggf.game.GameServices;
 import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.soniccd.level.CdLevel;
+import com.openggf.game.soniccd.timetravel.CdTimeZone;
+import com.openggf.sprites.managers.SpriteManagerInternalAccess;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.LevelEventProvider;
 import com.openggf.game.internal.StagePaletteWait;
@@ -32,9 +34,60 @@ final class CdLevelEventProvider implements LevelEventProvider,
             var flags = cd.flags();
             boolean borrowed = flags.borrowedRevert;
             flags.borrowedRevert = false;
-            if (borrowed || flags.bossMusic || player.hasSpeedShoes()) return -1;
+            if (borrowed) return -1;
+        }
+        return resumeStageMusic(player, levelMusic);
+    }
+
+    @Override
+    public void afterSpeedShoes(AbstractPlayableSprite player) {
+        var level = player.currentLevelManagerIfAvailable();
+        if (level == null) return;
+        if (level.getCurrentLevel() instanceof CdLevel cd && cd.flags().stageRestoredDuringShoes) {
+            cd.flags().stageRestoredDuringShoes = anySpeedShoes(player);
+            return;
+        }
+        int music = resumeStageMusic(player, level.getCurrentLevelMusicId());
+        if (music >= 0) player.currentAudioManager().playMusic(music);
+    }
+
+    static boolean anySpeedShoes(AbstractPlayableSprite player) {
+        if (player.hasSpeedShoes()) return true;
+        var sprites = player.currentSpriteManagerOrNull();
+        if (sprites != null) {
+            for (var member : SpriteManagerInternalAccess.teamOrder(sprites)) {
+                if (!member.getDead() && member.hasSpeedShoes()) return true;
+            }
+        }
+        return false;
+    }
+
+    // ObjSonic_Display (Level/_Objects/Sonic/Main.asm:397-438). Both timers
+    // have the same music tail. In a team the stage has only one soundtrack.
+    private int resumeStageMusic(AbstractPlayableSprite player, int levelMusic) {
+        var level = player.currentLevelManagerIfAvailable();
+        if (levelMusic < 0 || level == null || !(level.getCurrentLevel() instanceof CdLevel cd)
+                || cd.flags().bossMusic || timeTravel.get().warping() || player.getDead()) return -1;
+        var state = player.currentGameStateOrNull();
+        if (state != null && (state.isActCompletionSignalActive() || state.isEndOfLevelActive())) return -1;
+        var sprites = player.currentSpriteManagerOrNull();
+        if (ownsPowerUpMusic(player)) return -1;
+        if (sprites != null) {
+            var leader = sprites.getMainPlayable();
+            if (leader != null && leader.getDead()) return -1;
+            for (var member : SpriteManagerInternalAccess.teamOrder(sprites)) {
+                if (member != player && !member.getDead() && ownsPowerUpMusic(member)) return -1;
+            }
+        }
+        if (timeTravel.get().timeZone() == CdTimeZone.PAST) {
+            player.currentAudioManager().playMusic(CdCommand.FADECDA.id());
         }
         return levelMusic;
+    }
+
+    // A borrowed form plays through the donor mixer. Its own revert restores the CD track.
+    private static boolean ownsPowerUpMusic(AbstractPlayableSprite player) {
+        return player.hasSpeedShoes() || player.getInvincibleFrames() > 0 || player.isSuperSonic();
     }
 
     private final java.util.function.Supplier<com.openggf.game.soniccd.timetravel.CdTimeTravel> timeTravel;

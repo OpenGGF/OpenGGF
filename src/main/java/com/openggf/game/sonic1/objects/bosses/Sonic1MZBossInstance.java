@@ -501,13 +501,6 @@ public class Sonic1MZBossInstance extends AbstractS1EggmanBossInstance
     }
 
     @Override
-    protected int getAccessoryPaletteOverride() {
-        // BossMarble_TubeMain (_incObj/73, 74 Boss - MZ Main and Fire.asm:501-513)
-        // gives the nozzle Tile_Pal2, the same palette as the hull.
-        return 1;
-    }
-
-    @Override
     protected void updateHitFlashPalette() {
         // BMZ_ShipUpdate (_incObj/73, 74 Boss - MZ Main and Fire.asm:132-144)
         // toggles v_palette+$22 from black to white before decrementing $28.

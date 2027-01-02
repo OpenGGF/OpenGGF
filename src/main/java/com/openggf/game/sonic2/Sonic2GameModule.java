@@ -474,6 +474,12 @@ public class Sonic2GameModule implements GameModule, com.openggf.game.internal.S
     @Override
     public <T> T getGameService(Class<T> type) {
         if (unofferedServices.contains(type)) return null;
+        // Obj01_CheckWallsOnGround (s2.asm:36817-36834) and Obj02_CheckWallsOnGround
+        // (s2.asm:39835-39852): fixBugs=0 omits the fixed branch's cardinal exception.
+        // Lock-on Knuckles uses the same test (docs/kis2disasm/s2.asm:39390-39397).
+        if (type == com.openggf.game.internal.GroundWallCheckAngleGate.class) {
+            return type.cast(com.openggf.game.internal.GroundWallCheckAngleGate.SIGN_UNLESS_PUBLISHED);
+        }
         if (type == com.openggf.game.internal.NativeLetteringSource.class) {
             return type.cast(Sonic2NativeLettering.INSTANCE);
         }

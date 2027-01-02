@@ -32,6 +32,7 @@ import com.openggf.graphics.PreparedLevelGraphics;
 import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.objects.PowerUpSheet;
 import com.openggf.level.render.ScenePresentationPass;
 import com.openggf.level.resources.PreparableLevelLoader;
 import com.openggf.level.resources.PreparedLevelBuild;
@@ -333,6 +334,9 @@ public final class HostedGameHandoff {
         }
         var frames = new java.util.ArrayList<com.openggf.level.render.SpriteMappingFrame>(source.getFrameCount());
         for (int i = 0; i < source.getFrameCount(); i++) frames.add(source.getFrame(i));
+        if (source instanceof PowerUpSheet shield) {
+            return new PowerUpSheet(patterns, frames, shield);
+        }
         return new ObjectSpriteSheet(patterns, frames, source.getPaletteIndex(), source.getFrameDelay());
     }
 

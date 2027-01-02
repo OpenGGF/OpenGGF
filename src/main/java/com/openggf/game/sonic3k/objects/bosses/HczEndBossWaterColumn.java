@@ -114,6 +114,10 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
 
     private static final Logger LOG = Logger.getLogger(HczEndBossWaterColumn.class.getName());
 
+    // HCZEndBossPlatform_ObjData, HCZEndBossSplash_ObjData and HCZEndBossDebris_ObjData
+    // (sonic3k.asm:142229-142247) select line 0. The spray and waterline inherit it.
+    static final int WATER_PALETTE = 0;
+
     // =========================================================================
     // State machine routines (ROM stride 2)
     // =========================================================================
@@ -1212,7 +1216,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
         // ---------------------------------------------------------------
         if (routine == ROUTINE_ANIMATE) {
             int frame = SPINUP_FRAMES[Math.min(spinupIndex, SPINUP_FRAMES.length - 1)];
-            renderer.drawFrameIndex(frame, currentX, currentY, false, false);
+            renderer.drawFrameIndex(frame, currentX, currentY, false, false, WATER_PALETTE);
             return;
         }
 
@@ -1224,7 +1228,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
 
         // 1) Column platform frame — ROM Draw_Sprite renders ONE frame
         int columnFrame = COLUMN_FRAMES[columnAnimIndex % COLUMN_FRAMES.length];
-        renderer.drawFrameIndex(columnFrame, currentX, currentY, false, false);
+        renderer.drawFrameIndex(columnFrame, currentX, currentY, false, false, WATER_PALETTE);
 
         // 2) Spray body — inline rendering of what loc_6B3DE would draw
         //    The spray child picks animation table and Y position based on
@@ -1244,7 +1248,7 @@ public class HczEndBossWaterColumn extends AbstractBossChild implements S3kTopSo
                     SPRAY_Y_OFFSETS.length - 1)];
             int sprayY = waterY + sprayYOffset;
 
-            renderer.drawFrameIndex(sprayFrame, currentX, sprayY, false, false);
+            renderer.drawFrameIndex(sprayFrame, currentX, sprayY, false, false, WATER_PALETTE);
         }
     }
 }

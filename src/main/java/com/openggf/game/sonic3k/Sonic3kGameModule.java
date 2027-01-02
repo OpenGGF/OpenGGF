@@ -703,6 +703,11 @@ public class Sonic3kGameModule implements GameModule, com.openggf.game.internal.
     @Override
     public <T> T getGameService(Class<T> type) {
         if (unofferedServices.contains(type)) return null;
+        // Sonic loc_11350 (sonic3k.asm:22747-22755), Tails loc_14B7A (sonic3k.asm:27997-28005)
+        // and Knuckles loc_17382 (sonic3k.asm:32025-32033) all exempt exact cardinal angles.
+        if (type == com.openggf.game.internal.GroundWallCheckAngleGate.class) {
+            return type.cast(com.openggf.game.internal.GroundWallCheckAngleGate.SIGN_EXCEPT_CARDINAL);
+        }
         if (type == com.openggf.game.PlayableSkinDomain.class) {
             return type.cast(new com.openggf.game.PlayableSkinDomain(
                     java.util.Map.of("sonic", 251, "tails", 251, "knuckles", 251)));
