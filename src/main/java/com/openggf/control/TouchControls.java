@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.LongSupplier;
 
 import static com.openggf.control.TouchControlContext.Action.*;
@@ -283,6 +284,16 @@ public final class TouchControls implements GamepadStateSource {
     private boolean enabled;
     private boolean physicalActive;
 
+    // Bounded one-entry cache for immutable Layout.fit results (including null on invalid viewports).
+    private boolean hasCachedLayout;
+    private int cachedFbWidth, cachedFbHeight, cachedVpX, cachedVpWidth, cachedVpHeight;
+    private HostWindow.Insets cachedSafe;
+    private long cachedPixelsPerMmBits;
+    private TouchControlContext cachedLayoutContext;
+    private boolean cachedRewindAllowed;
+    private TouchPreferences cachedPreferences;
+    private Layout cachedLayout;
+
     public TouchControls(GamepadStateSource physical) {
         this(physical, System::nanoTime);
     }
@@ -291,6 +302,45 @@ public final class TouchControls implements GamepadStateSource {
         this.physical = physical;
         this.clock = clock;
         lastTouch = clock.getAsLong();
+    }
+
+    /**
+     * Returns the fitted layout for these inputs, reusing the previous immutable result
+     * while every geometry, inset, density, context, rewind and preference input matches.
+     */
+    public Layout layout(int framebufferWidth, int framebufferHeight, int viewportX,
+                         int viewportWidth, int viewportHeight, HostWindow.Insets safe,
+                         double pixelsPerMm, TouchControlContext context, boolean rewindAllowed,
+                         TouchPreferences preferences) {
+        long densityBits = Double.doubleToLongBits(pixelsPerMm);
+        if (hasCachedLayout
+                && cachedFbWidth == framebufferWidth
+                && cachedFbHeight == framebufferHeight
+                && cachedVpX == viewportX
+                && cachedVpWidth == viewportWidth
+                && cachedVpHeight == viewportHeight
+                && cachedPixelsPerMmBits == densityBits
+                && cachedLayoutContext == context
+                && cachedRewindAllowed == rewindAllowed
+                && Objects.equals(cachedSafe, safe)
+                && Objects.equals(cachedPreferences, preferences)) {
+            return cachedLayout;
+        }
+        Layout fitted = Layout.fit(framebufferWidth, framebufferHeight, viewportX, viewportWidth, viewportHeight,
+                safe, pixelsPerMm, context, rewindAllowed, preferences);
+        cachedFbWidth = framebufferWidth;
+        cachedFbHeight = framebufferHeight;
+        cachedVpX = viewportX;
+        cachedVpWidth = viewportWidth;
+        cachedVpHeight = viewportHeight;
+        cachedSafe = safe;
+        cachedPixelsPerMmBits = densityBits;
+        cachedLayoutContext = context;
+        cachedRewindAllowed = rewindAllowed;
+        cachedPreferences = preferences;
+        cachedLayout = fitted;
+        hasCachedLayout = true;
+        return fitted;
     }
 
     public void context(TouchControlContext next) {

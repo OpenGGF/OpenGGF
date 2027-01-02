@@ -78,6 +78,8 @@ under the matching area heading; see the
 
 ## Android
 
+- Touch controls now reuse their layout between taps and draws until the
+  screen, game mode or control settings change.
 - **Sonic CD** now draws the scrolling scenery in Special Stages in fewer
   passes on tablets. Thanks to Ralsei peluche for testing on the Galaxy Tab A7 Lite!
 
