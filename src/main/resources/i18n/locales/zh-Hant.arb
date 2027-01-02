@@ -33749,6 +33749,78 @@
       "reviewed": false
     }
   },
+  "achievements.title": "成就",
+  "achievements.game": "遊戲",
+  "achievements.local": "儲存在這部裝置上",
+  "achievements.unsaved": "無法儲存成就",
+  "achievements.shield": "取得護盾",
+  "achievements.shoes": "取得加速鞋",
+  "achievements.hundred": "同時持有 100 枚金環",
+  "achievements.finish": "完成一幕",
+  "achievements.bank": "帶著至少 50 枚金環過關",
+  "@achievements.title": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9f8104d991bec5ab00ffad4ae883677ceea85a7cc9969985966d46544d81e010",
+      "reviewed": false
+    }
+  },
+  "@achievements.game": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "f54ffbfe2d7e7d6672dad6f52c6f4b5eaafa774f48b07443a90f1e62655a6e88",
+      "reviewed": false
+    }
+  },
+  "@achievements.local": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "59b7c7450128e81cfc0fcde6f20302e5cfe7a8601e876e55f26b13feec6eba73",
+      "reviewed": false
+    }
+  },
+  "@achievements.unsaved": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "b1fecfc4467da6321248fa88cf6a48a03f7db2ae0628c98bf3fc1fc36ae74950",
+      "reviewed": false
+    }
+  },
+  "@achievements.shield": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "05c0278f6a84e678edd050b0748d19fb1d447358f0f5fe30cdd95168510ced1a",
+      "reviewed": false
+    }
+  },
+  "@achievements.shoes": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "754dbdf34948ff18c82e7551ad9420a4b8d8526e591231fe8f070ce1098bd0a6",
+      "reviewed": false
+    }
+  },
+  "@achievements.hundred": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "2ea318a4857ddac6b40f2f5a136bbaa3881c84bf7bce6a1e29535a7dda986f40",
+      "reviewed": false
+    }
+  },
+  "@achievements.finish": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "9e2cac686c02f2c1f710f9dec767fcbd2c35c3774fcb3be2a60e93ca967a2333",
+      "reviewed": false
+    }
+  },
+  "@achievements.bank": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "eef25a5e5e07464b2185df4d369c673ab419cdb9335b67a3e45eba7b7b976f90",
+      "reviewed": false
+    }
+  },
   "updates.whatsNew": "更新內容",
   "@updates.whatsNew": {
     "x-openggf": {

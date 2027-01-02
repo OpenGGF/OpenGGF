@@ -166,6 +166,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private final PerformanceProfiler profiler;
 
 	private final GameLoop gameLoop;
+	private final com.openggf.game.achievements.LocalAchievements achievements;
 	private final EngineRenderDispatcher renderDispatcher = new EngineRenderDispatcher();
 	private final EngineRenderDispatcher.ClearActions clearActions = new EngineClearActions();
 	private final EngineRenderDispatcher.DrawActions drawActions = new EngineDrawActions();
@@ -445,6 +446,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				graphicsManager.cachePaletteTexture(levelEditorController.currentLevel().getPalette(line), line);
 		});
 		this.gameLoop = new GameLoop(engineServices, true);
+		achievements = PlatformRuntime.host() == null || PlatformRuntime.host() instanceof WorkerHost
+				|| configService.getBoolean(SonicConfiguration.TEST_MODE_ENABLED) ? null
+				: new com.openggf.game.achievements.LocalAchievements(PlatformRuntime.storage().saves());
+		if (achievements != null) {
+			gameLoop.liveCampaignFrame = session -> achievements.playedFrame(session, editorProjectPlaytestActive
+					|| (session != null && nativeEditorSession != null && nativeEditorSession.level() == session.getWorldSession().getCurrentLevel())
+					|| configService.getBoolean(SonicConfiguration.DEBUG_VIEW_ENABLED));
+		}
 		this.gameLoop.setCharacterAvailabilitySupplier(() -> modRuntime.characterAvailability());
 		this.gameLoop.setEditorStateSyncHandler(this::syncEditorState);
 		this.gameLoop.setMasterTitleScreenSupplier(() -> masterTitleScreen);
@@ -3291,6 +3300,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 				});
 		screen.setModCoverProvider(com.openggf.mods.ui.ShelfCover::card);
 		screen.setPlaybackSelectionMemory(playbackSelection);
+		if (achievements != null) screen.setAchievements(achievements);
 		screen.setCoopStarts(coopStarts);
 		if (PlatformRuntime.capabilities().editors()) {
 			screen.setEditorProjectsOpenHandler(editorProjects::openHub);
@@ -5364,6 +5374,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		EscapeToMasterTitleController controller = gameLoop.getEscapeToMasterTitleController();
 		if (controller == null || controller.presence() <= 0f) {
 			escapeToastMotion.reset();
+			if (achievements != null && getCurrentGameMode() == GameMode.LEVEL && levelManager != null
+					&& !gameLoop.isPaused() && gameLoop.liveRewindEffectIntensity() == 0) {
+				var unlock = achievements.noticeFor(levelManager.getCurrentLevel());
+				if (unlock != null) {
+					menuOverlayTextRenderer.setProjectionMatrix(getProjectionMatrixBuffer());
+					AchievementPage.drawNotice(menuOverlayTextRenderer.font(), (int) projectionWidth, unlock);
+				}
+			}
 			return;
 		}
 		if (postFadeRecorder != null) {
@@ -6227,6 +6245,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		});
 		cleanupStep("editor window chrome", this::closeEditorChrome);
 		cleanupStep("graphics manager", graphicsManager::cleanup);
+		if (achievements != null) cleanupStep("local achievements", achievements::close);
 		cleanupStep("presence", gameLoop::closePresence);
 		cleanupStep("compiled mod resolver", () -> ModSubsystem.current().installRewindClassResolver(
 				com.openggf.level.objects.RewindClassResolver.ENGINE_ONLY));

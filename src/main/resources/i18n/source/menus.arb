@@ -6965,6 +6965,42 @@
   "@menu.mods.discover.show_card": {
     "description": "Button in the details of a mod that is on. Closes Mods and selects its card on the title. Keep it short."
   },
+  "achievements.title": "Achievements",
+  "@achievements.title": {
+    "description": "Title and Extras entry for the local checklist."
+  },
+  "achievements.game": "Game",
+  "@achievements.game": {
+    "description": "Left and right change the game shown in this list."
+  },
+  "achievements.local": "Saved on this device",
+  "@achievements.local": {
+    "description": "Progress stays on this device."
+  },
+  "achievements.unsaved": "Couldn’t save achievements",
+  "@achievements.unsaved": {
+    "description": "Warning when achievements cannot be saved. Gameplay continues."
+  },
+  "achievements.shield": "Pick up a shield",
+  "@achievements.shield": {
+    "description": "A goal on the achievement checklist. Also shown briefly with a check mark when earned."
+  },
+  "achievements.shoes": "Pick up Speed Shoes",
+  "@achievements.shoes": {
+    "description": "A goal on the achievement checklist. Also shown briefly with a check mark when earned."
+  },
+  "achievements.hundred": "Hold 100 rings at once",
+  "@achievements.hundred": {
+    "description": "A goal on the achievement checklist. Also shown briefly with a check mark when earned."
+  },
+  "achievements.finish": "Finish an act",
+  "@achievements.finish": {
+    "description": "A goal on the achievement checklist. Also shown briefly with a check mark when earned."
+  },
+  "achievements.bank": "Finish with 50 rings or more",
+  "@achievements.bank": {
+    "description": "A goal on the achievement checklist. Also shown briefly with a check mark when earned."
+  },
   "updates.title": "OpenGGF updates",
   "@updates.title": {
     "description": "Extras entry and title of the desktop update page."
