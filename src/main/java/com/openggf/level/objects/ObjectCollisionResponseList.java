@@ -367,9 +367,42 @@ final class ObjectCollisionResponseList {
      * (sonic3k.asm:20694-20699): a slot freed after listing resolves to nothing,
      * and a reused slot to its new occupant.
      */
-    void configureSlotAddressedEntries(IntFunction<ObjectInstance> slotOccupant) {
-        configureNativePointerProjection(slotOccupant);
+    void configureSlotAddressedEntries(ObjectManager manager, IntPredicate processedSlot) {
+        configureNativePointerProjection(new SlotOwners(manager, processedSlot));
         slotAddressedEntries = true;
+    }
+
+    /** The slot address is stable within one native list read. Its occupant can
+     * change before the next read, even between the two players in one frame. */
+    private static final class SlotOwners implements IntFunction<ObjectInstance> {
+        private final ObjectManager manager;
+        private final IntPredicate processedSlot;
+        private final ObjectNativeSstOverwrite.OwnerIndex index = new ObjectNativeSstOverwrite.OwnerIndex();
+
+        SlotOwners(ObjectManager manager, IntPredicate processedSlot) {
+            this.manager = manager;
+            this.processedSlot = processedSlot;
+        }
+
+        @Override
+        public ObjectInstance apply(int slot) {
+            var owner = processedSlot.test(slot) ? manager.currentNativeSstOwner(slot) : null;
+            return owner instanceof TouchResponseProvider ? owner : null;
+        }
+
+        void project(List<Integer> slots, List<ObjectInstance> objects) {
+            var population = manager.population();
+            index.rebuild(population.placed.values(), population.dynamic, manager.objectCallbacks());
+            try {
+                for (int slot : slots) {
+                    if (!processedSlot.test(slot)) continue;
+                    var owner = index.owner(slot);
+                    if (owner instanceof TouchResponseProvider) objects.add(owner);
+                }
+            } finally {
+                index.clear();
+            }
+        }
     }
 
     private int addressOf(ObjectInstance instance, ObjectCallbackRouter callbacks) {
@@ -390,6 +423,12 @@ final class ObjectCollisionResponseList {
 
     private void project(List<Integer> slots, List<ObjectInstance> objects) {
         objects.clear();
+        // With only one or two words the scans are cheap enough to skip building the index.
+        if (slots.size() > 2 && nativePointerResolver instanceof SlotOwners owners
+                && owners.manager.objectCallbacks().canIndexNativeSlots()) {
+            owners.project(slots, objects);
+            return;
+        }
         for (int slot : slots) {
             ObjectInstance owner = slot < 0 ? null : nativePointerResolver.apply(slot);
             if (owner != null) objects.add(owner);

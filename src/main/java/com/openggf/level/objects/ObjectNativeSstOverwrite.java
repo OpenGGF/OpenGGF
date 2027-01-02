@@ -181,10 +181,10 @@ final class ObjectNativeSstOverwrite {
     }
 
     /**
-     * One render pass's slot lookup: the same answer (and the same duplicate-owner failure) as
+     * One read-only pass's slot lookup: the same answer (and the same duplicate-owner failure) as
      * {@link #currentOwner} for every slot, provided the population and slot indices do not change
      * between {@link #rebuild} and the lookups. Slot indices are read once per pass instead of
-     * scanning every object for every queued sprite; destruction is still read at lookup time,
+     * scanning every object for every slot; destruction is still read at lookup time,
      * only for that slot's candidates, in the original placed-then-dynamic order.
      */
     static final class OwnerIndex {
@@ -205,6 +205,15 @@ final class ObjectNativeSstOverwrite {
             this.placed = placed;
             this.dynamic = dynamic;
             this.callbacks = callbacks;
+            built = false;
+        }
+
+        /** Drop the pass's occupants even when the next list is empty. */
+        void clear() {
+            java.util.Arrays.fill(candidates, null);
+            placed = null;
+            dynamic = null;
+            callbacks = null;
             built = false;
         }
 
