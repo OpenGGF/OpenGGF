@@ -18,6 +18,9 @@ class TestSonic1ObjectArtZones {
 
         for (int zone : new int[] {-1, ZONE_GHZ, ZONE_SLZ, ZONE_MZ, ZONE_SYZ, ZONE_LZ, ZONE_SBZ, -1}) {
             art.loadArtForZone(zone);
+            var stars = art.getSheet(INVINCIBILITY_STARS);
+            assertTrue(stars.getFrame(0).pieces().isEmpty(), "the invincibility trail blinks off");
+            assertFalse(stars.getFrame(4).pieces().isEmpty(), "the first star keeps its ROM index");
             requireSheets(art, SCENERY, BRIDGE, ROCK, GHZ_EDGE_WALL, BREAKABLE_WALL);
             requireSheets(art, CRABMEAT, BUZZ_BOMBER, CHOPPER, MOTOBUG, NEWTRON, CATERKILLER, BATBRAIN, YADRIN, ROLLER);
         }

@@ -13,6 +13,8 @@ under the matching area heading; see the
   peluche for testing on the Galaxy Tab A7 Lite!
 - Fixed Sonic CD’s shield flashing the wrong pictures and the invincibility
   stars flickering out. Thanks to SYM for reporting both.
+- Sonic 1’s invincibility stars now leave the original gaps in the trail
+  behind Sonic.
 
 ## Mods
 

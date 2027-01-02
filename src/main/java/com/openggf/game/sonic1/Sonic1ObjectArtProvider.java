@@ -8,6 +8,7 @@ import com.openggf.game.CrossGameFeatureInternalAccess;
 import com.openggf.game.GameId;
 import com.openggf.game.GameServices;
 import com.openggf.game.ObjectArtProvider;
+import com.openggf.game.common.CommonSpriteDataLoader;
 import com.openggf.game.internal.HudSatLayout;
 import com.openggf.game.internal.HudSatLayoutSource;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
@@ -160,9 +161,7 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
         // Load explosion art (used by monitors and badniks)
         loadExplosionArt(art);
 
-        // Load shield art
-        loadShieldArt(art);
-        loadInvincibilityStarsArt(art);
+        loadPowerUpArt(art, reader);
 
         // Load spring art (all zones)
         loadSpringArt(art);
@@ -565,39 +564,23 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
                 Sonic1Constants.ART_NEM_EXPLOSION_ADDR, Sonic1Constants.MAP_EXPLOSION_ADDR, 0, 1));
     }
 
-    private void loadShieldArt(Sonic1ObjectArt art) {
-        List<SpriteMappingFrame> shieldMappings = createShieldMappingsFromRom(art);
-        Pattern[] patterns = art.loadNemesisPatterns(Sonic1Constants.ART_NEM_SHIELD_ADDR);
-        if (patterns.length == 0) return;
-        // Ani_Shield (_anim/Shield and Invincibility.asm:5-13), including the blank picture.
-        registerSheet(ObjectArtKeys.SHIELD, new PowerUpSheet(patterns, shieldMappings, 0,
-                new SpriteAnimationScript(1, List.of(1, 0, 2, 0, 3, 0), SpriteAnimationEndAction.LOOP, 0)));
-    }
-
-    private List<SpriteMappingFrame> createShieldMappingsFromRom(Sonic1ObjectArt art) {
-        List<SpriteMappingFrame> romFrames = art.loadMappingFrames(Sonic1Constants.MAP_SHIELD_ADDR, 8);
-        if (romFrames.size() < 4) {
-            return List.of();
+    private void loadPowerUpArt(Sonic1ObjectArt art, RomByteReader reader) {
+        // Map_Shield_internal (_maps/Shield and Invincibility.asm:4-12) points frame 0
+        // inside .shield1 at an empty piece count. Ani_Shield (_anim/Shield and Invincibility.asm:5-37)
+        // uses that blank between the shield pictures and between stars 4–7.
+        var frames = art.loadMappingFrames(Sonic1Constants.MAP_SHIELD_ADDR, 8);
+        if (frames.size() < 8) return;
+        var scripts = CommonSpriteDataLoader.loadAnimationSet(reader, resolve(reader, Sonic1Constants.ANI_SHIELD_ADDR), 5);
+        var shield = art.loadNemesisPatterns(Sonic1Constants.ART_NEM_SHIELD_ADDR);
+        if (shield.length != 0) {
+            registerSheet(ObjectArtKeys.SHIELD, new PowerUpSheet(shield, List.copyOf(frames.subList(0, 4)), 0,
+                    scripts.getScript(0)));
         }
-
-        List<SpriteMappingFrame> shieldFrames = new ArrayList<>(4);
-        // Map_Shield's first pointer deliberately targets a zero byte inside .shield1,
-        // producing the completely invisible frame used between the three full frames.
-        shieldFrames.add(romFrames.get(0));
-        shieldFrames.add(romFrames.get(1));
-        shieldFrames.add(romFrames.get(2));
-        shieldFrames.add(romFrames.get(3));
-        return List.copyOf(shieldFrames);
-    }
-
-    private void loadInvincibilityStarsArt(Sonic1ObjectArt art) {
-        List<SpriteMappingFrame> romFrames = art.loadMappingFrames(Sonic1Constants.MAP_SHIELD_ADDR, 8);
-        List<SpriteMappingFrame> starMappings = romFrames.size() >= 8
-                ? List.copyOf(romFrames.subList(4, 8))
-                : List.of();
-        registerSheet(ObjectArtKeys.INVINCIBILITY_STARS, art.buildArtSheet(
-                Sonic1Constants.ART_NEM_INVINCIBILITY_STARS_ADDR,
-                starMappings, 0, 1));
+        var stars = art.loadNemesisPatterns(Sonic1Constants.ART_NEM_INVINCIBILITY_STARS_ADDR);
+        if (stars.length != 0) {
+            registerSheet(ObjectArtKeys.INVINCIBILITY_STARS, new PowerUpSheet(stars, frames, 0,
+                    scripts.getScript(1), scripts.getScript(2), scripts.getScript(3), scripts.getScript(4)));
+        }
     }
 
     /**

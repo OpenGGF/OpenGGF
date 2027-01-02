@@ -96,17 +96,9 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
     final int[] nativeDisplayPose() { return nativeDisplayPose.clone(); }
 
 
-    // ── S1 trail mode constants (unchanged) ──
+    // Shi_Stars (_incObj/38 Shield and Invincibility.asm:80-107) and ObjPowerup_ShowStars
+    // (Level/_Objects/Powerup/Main.asm:104-133) use the same six-position spacing and phase.
     private static final int S1_TRAIL_PHASE_COUNT = 6;
-    private static final int[][] S1_ANIMATION_SEQUENCES = {
-            { 0, 1, 2, 3 },
-            { 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 2, 2, 0, 2, 2, 0, 3, 3, 0, 3, 3, 0 },
-            { 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 2, 2, 0, 2, 0, 0, 3, 3, 0, 3, 0, 0 },
-            { 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 2, 0, 0, 2, 0, 0, 3, 0, 0, 3, 0, 0 }
-    };
-    private static final int[] S1_ANIMATION_SPEEDS = { 6, 1, 1, 1 };
-
-    // ── S1 trail mode mutable state ──
     // All four scripts start together. Rewind only needs the number of active ticks.
     private int trailTick = -2;
 
@@ -234,6 +226,7 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
     private void appendSonic1TrailRenderCommands(PatternSpriteRenderer renderer, ObjectRenderManager renderManager) {
         if (trailTick < 0 || PowerUpDisplayOverride.active(tryServices())) return;
         var trail = PowerUpSheet.find(renderManager, ObjectArtKeys.INVINCIBILITY_STARS);
+        if (trail == null) return;
         boolean hFlip = player.getDirection() == Direction.LEFT;
 
         for (int i = 0; i < STAR_COUNT; i++) {
@@ -242,9 +235,8 @@ public class InvincibilityStarsObjectInstance extends AbstractObjectInstance
             int framesBehind = s1FramesBehindForStar(i, trailTick) - 1;
             int starX = player.getCentreX(framesBehind);
             int starY = player.getCentreY(framesBehind);
-            int[] frames = trail != null ? trail[i].frames() : S1_ANIMATION_SEQUENCES[i];
-            int ticks = trail != null ? trail[i].ticks() : S1_ANIMATION_SPEEDS[i];
-            int frameIndex = frames[(trailTick / ticks) % frames.length];
+            var loop = trail[i];
+            int frameIndex = loop.frames()[(trailTick / loop.ticks()) % loop.frames().length];
             renderer.drawFrameIndex(frameIndex, starX, starY, hFlip, false);
         }
     }
