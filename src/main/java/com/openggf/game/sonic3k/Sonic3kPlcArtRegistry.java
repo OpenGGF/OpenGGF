@@ -2399,6 +2399,29 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ARTTILE_MHZ1_CUTSCENE_BUTTON, 0, null));
     }
 
+    private static final StandaloneArtEntry INTRO_GRAB = new StandaloneArtEntry(Sonic3kObjectArtKeys.SK_INTRO_KNUCKLES_GRAB,
+            Sonic3kConstants.ART_UNC_HPZ_KNUCKLES_GRAB_ADDR, CompressionType.UNCOMPRESSED,
+            Sonic3kConstants.ART_UNC_HPZ_KNUCKLES_GRAB_SIZE, Sonic3kConstants.MAP_HPZ_KNUCKLES_GRAB_ADDR, 0,
+            Sonic3kConstants.DPLC_HPZ_KNUCKLES_GRAB_ADDR);
+    private static final StandaloneArtEntry INTRO_EGG_ROBO = new StandaloneArtEntry(Sonic3kObjectArtKeys.SSZ_EGG_ROBO,
+            Sonic3kConstants.ART_KOSM_EGG_ROBO_BADNIK_ADDR, CompressionType.KOSINSKI_MODULED,
+            0, Sonic3kConstants.MAP_EGG_ROBO_ADDR, 0, -1);
+    private static final StandaloneArtEntry INTRO_BOMB = new StandaloneArtEntry(Sonic3kObjectArtKeys.SK_INTRO_BOMB,
+            0x165000, CompressionType.KOSINSKI_MODULED, 0, 0x67412, 1, -1);
+    private static final StandaloneArtEntry INTRO_LAYING = new StandaloneArtEntry(Sonic3kObjectArtKeys.KNUX_INTRO_LAYING,
+            Sonic3kConstants.ART_UNC_KNUX_INTRO_LAYING_ADDR,
+            CompressionType.UNCOMPRESSED,
+            Sonic3kConstants.ART_UNC_KNUX_INTRO_LAYING_SIZE,
+            Sonic3kConstants.MAP_KNUX_INTRO_LAYING_ADDR, 0,
+            Sonic3kConstants.DPLC_KNUX_INTRO_LAYING_ADDR);
+
+    /** Extend only the running AIZ1 presentation. Prepared stock plans stay reusable. */
+    static ZoneArtPlan withKnucklesIntro(ZoneArtPlan plan) {
+        var sheets = new ArrayList<>(plan.standaloneArt());
+        sheets.addAll(List.of(INTRO_LAYING, INTRO_GRAB, INTRO_EGG_ROBO, INTRO_BOMB));
+        return new ZoneArtPlan(List.copyOf(sheets), plan.levelArt());
+    }
+
     private static void addMhzAct1Art(List<StandaloneArtEntry> standalone,
                                       List<LevelArtEntry> levelArt) {
         // CutsceneKnux_SKIntro switches between the laying, native-player and
@@ -2408,15 +2431,9 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ART_UNC_KNUCKLES_SIZE, Sonic3kConstants.MAP_KNUCKLES_ADDR, 0,
                 Sonic3kConstants.DPLC_KNUCKLES_ADDR,
                 S3kSpriteDataLoader.MappingFormat.STANDARD, -1, 0, DplcLayout.PLAYER));
-        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.SK_INTRO_KNUCKLES_GRAB,
-                Sonic3kConstants.ART_UNC_HPZ_KNUCKLES_GRAB_ADDR, CompressionType.UNCOMPRESSED,
-                Sonic3kConstants.ART_UNC_HPZ_KNUCKLES_GRAB_SIZE, Sonic3kConstants.MAP_HPZ_KNUCKLES_GRAB_ADDR, 0,
-                Sonic3kConstants.DPLC_HPZ_KNUCKLES_GRAB_ADDR));
-        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.SSZ_EGG_ROBO,
-                Sonic3kConstants.ART_KOSM_EGG_ROBO_BADNIK_ADDR, CompressionType.KOSINSKI_MODULED,
-                0, Sonic3kConstants.MAP_EGG_ROBO_ADDR, 0, -1));
-        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.SK_INTRO_BOMB,
-                0x165000, CompressionType.KOSINSKI_MODULED, 0, 0x67412, 1, -1));
+        standalone.add(INTRO_GRAB);
+        standalone.add(INTRO_EGG_ROBO);
+        standalone.add(INTRO_BOMB);
         standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.MHZ_MINIBOSS,
                 Sonic3kConstants.ART_KOSM_MHZ_MINIBOSS_ADDR,
                 CompressionType.KOSINSKI_MODULED, 0,
@@ -2425,12 +2442,7 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ART_KOSM_MHZ_MINIBOSS_LOG_ADDR,
                 CompressionType.KOSINSKI_MODULED, 0,
                 Sonic3kConstants.MAP_MHZ_MINIBOSS_LOG_ADDR, 3, -1));
-        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.KNUX_INTRO_LAYING,
-                Sonic3kConstants.ART_UNC_KNUX_INTRO_LAYING_ADDR,
-                CompressionType.UNCOMPRESSED,
-                Sonic3kConstants.ART_UNC_KNUX_INTRO_LAYING_SIZE,
-                Sonic3kConstants.MAP_KNUX_INTRO_LAYING_ADDR, 0,
-                Sonic3kConstants.DPLC_KNUX_INTRO_LAYING_ADDR));
+        standalone.add(INTRO_LAYING);
         standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.CUTSCENE_KNUCKLES,
                 Sonic3kConstants.ART_UNC_CUTSCENE_KNUX_ADDR,
                 CompressionType.UNCOMPRESSED,

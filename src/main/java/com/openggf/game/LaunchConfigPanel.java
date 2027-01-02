@@ -51,6 +51,7 @@ public final class LaunchConfigPanel {
         REWIND(LaunchProfile.Row.REWIND, "launch.item.rewind", 122),
         DEBUG(LaunchProfile.Row.DEBUG_TOOLS, "launch.item.debug", 135),
         SOUNDTRACK(LaunchProfile.Row.SOUNDTRACK, "settings.key.launch_s3k_soundtrack.label", 135),
+        KNUCKLES_INTRO(LaunchProfile.Row.KNUCKLES_INTRO, "settings.key.launch_s3k_knuckles_intro.label", 135),
         MODS(null, "launch.item.mods", 148),
         SAVE(null, "launch.item.save", 209);
 
@@ -319,7 +320,7 @@ public final class LaunchConfigPanel {
         String next = presets.get(current < 0 ? 0 : Math.floorMod(current + (forward ? 1 : -1), presets.size()));
         if (DonationPlan.CUSTOM.equals(next)) return profile.withDonations(customDraft.donations());
         return store.sanitize(new LaunchProfile(profile.rewind(), next, profile.debugTools(), profile.aspect(),
-                profile.mainCharacter(), profile.sidekick(), profile.sonic3Music()), entry);
+                profile.mainCharacter(), profile.sidekick(), profile.sonic3Music(), profile.knucklesIntro()), entry);
     }
 
     private LaunchProfile resetRow(Item item) {
@@ -327,11 +328,11 @@ public final class LaunchConfigPanel {
         LaunchProfile p = profile;
         LaunchProfile reset = switch (item) {
             case REWIND -> new LaunchProfile(stock.rewind(), p.crossGameSource(), p.debugTools(), p.aspect(),
-                    p.mainCharacter(), p.sidekick(), p.sonic3Music(), p.donations());
+                    p.mainCharacter(), p.sidekick(), p.sonic3Music(), p.knucklesIntro(), p.donations());
             case DEBUG -> new LaunchProfile(p.rewind(), p.crossGameSource(), stock.debugTools(), p.aspect(),
-                    p.mainCharacter(), p.sidekick(), p.sonic3Music(), p.donations());
+                    p.mainCharacter(), p.sidekick(), p.sonic3Music(), p.knucklesIntro(), p.donations());
             case ASPECT -> new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), stock.aspect(),
-                    p.mainCharacter(), p.sidekick(), p.sonic3Music(), p.donations());
+                    p.mainCharacter(), p.sidekick(), p.sonic3Music(), p.knucklesIntro(), p.donations());
             case BORROW -> p.withDonations(null);
             case TEAM -> {
                 if (p.donations() != null) {
@@ -341,9 +342,10 @@ public final class LaunchConfigPanel {
                     if (!resetTeam.equals(nativeTeam)) yield p.withDonations(resetTeam);
                 }
                 yield new LaunchProfile(p.rewind(), p.crossGameSource(), p.debugTools(), p.aspect(),
-                        stock.mainCharacter(), stock.sidekick(), p.sonic3Music());
+                        stock.mainCharacter(), stock.sidekick(), p.sonic3Music(), p.knucklesIntro());
             }
             case SOUNDTRACK -> p.withSonic3Music(stock.sonic3Music());
+            case KNUCKLES_INTRO -> p.withKnucklesIntro(stock.knucklesIntro());
             default -> p;
         };
         return store.sanitize(reset, entry);
@@ -614,6 +616,8 @@ public final class LaunchConfigPanel {
         } else if (item == Item.ASPECT && view(item).experimental()) {
             lines.add(UiMessages.text("launch.ui.21_9_and_32_9_are_experimental"));
             colors.add(MenuChrome.RED);
+        } else if (item == Item.KNUCKLES_INTRO) {
+            lines.add(UiMessages.text("settings.key.launch_s3k_knuckles_intro.help"));
         } else if (item == Item.SAVE) {
             lines.add(UiMessages.text("launch.save_count", java.util.Map.of("count", unsavedCount())));
         } else if (item == Item.MODS) {
@@ -796,6 +800,7 @@ public final class LaunchConfigPanel {
         items.add(Item.REWIND);
         items.add(Item.DEBUG);
         if (hasSoundtrack()) items.add(Item.SOUNDTRACK);
+        if (profile.isVisibleInLaunchPanel(LaunchProfile.Row.KNUCKLES_INTRO, entry)) items.add(Item.KNUCKLES_INTRO);
         if (PlatformRuntime.capabilities().modManager()) items.add(Item.MODS);
         if (!InputHandlerInternalAccess.touchPresentation(lastInput) && unsavedCount() != 0) items.add(Item.SAVE);
         return items;
@@ -900,6 +905,7 @@ public final class LaunchConfigPanel {
                         && Objects.equals(profile.donations(), originalProfile.donations());
                 case SIDEKICK -> true; // included in the Team row
                 case SOUNDTRACK -> profile.sonic3Music() == originalProfile.sonic3Music();
+                case KNUCKLES_INTRO -> profile.knucklesIntro() == originalProfile.knucklesIntro();
             };
             if (!same) count++;
         }

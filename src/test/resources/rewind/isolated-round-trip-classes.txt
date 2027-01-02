@@ -344,6 +344,7 @@ com.openggf.game.sonic3k.objects.AizForegroundPlantInstance
 com.openggf.game.sonic3k.objects.AizGiantRideVineObjectInstance
 com.openggf.game.sonic3k.objects.AizHollowTreeObjectInstance
 com.openggf.game.sonic3k.objects.AizHollowTreeObjectInstance$AizTreeRevealControlObjectInstance
+com.openggf.game.sonic3k.objects.AizKnucklesIntroInstance
 com.openggf.game.sonic3k.objects.AizLrzRockObjectInstance
 com.openggf.game.sonic3k.objects.AizMinibossCutsceneInstance
 com.openggf.game.sonic3k.objects.AizMinibossDebrisChild

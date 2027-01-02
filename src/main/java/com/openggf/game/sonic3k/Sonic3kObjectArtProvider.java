@@ -345,6 +345,12 @@ public class Sonic3kObjectArtProvider implements ObjectArtProvider, com.openggf.
         issueRuntimeArtAdmissionLease(RuntimeArtAdmissionOwnerKind.TITLE_OWNER);
         Sonic3kPlcArtRegistry.ZoneArtPlan plan =
                 Sonic3kPlcArtRegistry.getPlan(zoneIndex, currentActIndex);
+        if (Sonic3kBootstrapResolver.stageKnucklesIntro(zoneIndex, currentActIndex)) {
+            plan = Sonic3kPlcArtRegistry.withKnucklesIntro(plan);
+            Rom rom = GameServices.rom().getRom();
+            var art = new Sonic3kObjectArt(null, RomByteReader.fromRom(rom));
+            registerSheet(Sonic3kObjectArtKeys.AIZ_KNUCKLES_BLAST, art.loadKnucklesBlastPose(rom));
+        }
         loadStandaloneFromRegistry(plan, zoneIndex);
         // PLC-based boss art stays separate for now
         if (zoneIndex == 0x00) {
