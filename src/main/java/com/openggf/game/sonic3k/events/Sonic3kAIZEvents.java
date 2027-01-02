@@ -48,6 +48,7 @@ import com.openggf.game.sonic3k.objects.AizMinibossInstance;
 import com.openggf.game.sonic3k.objects.AizPlaneIntroInstance;
 import com.openggf.game.sonic3k.objects.CutsceneKnucklesAiz1Instance;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelConstants;
 import com.openggf.level.Level;
 import com.openggf.level.LevelManager;
@@ -920,8 +921,10 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             applyKnucklesAiz1Line4Patch();
             releaseAizIntroSidekickMarker();
             paletteSwapped = true;
-            LOG.info("AIZ1: loaded main palette (PalPointers #0x2A) at cameraX=0x"
-                    + Integer.toHexString(frameEndCameraX));
+            if (LOG.isLoggable(java.util.logging.Level.FINE)) {
+                LOG.fine("AIZ1: loaded main palette (PalPointers #0x2A) at cameraX=0x"
+                        + Integer.toHexString(frameEndCameraX));
+            }
         }
 
         // --- Routine 2: Terrain swap at camera X >= $1400 ---
@@ -962,7 +965,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
             // AFTER MoveCameraX/MoveCameraY have committed the new Camera_X_pos. So the
             // resize threshold scan sees the same Camera_X_pos that Process_Sprites will
             // observe on the *next* main-loop iteration.
-            resizeMaxYFromX(frameEndCameraX);
+            resizeMaxYFromX(LevelFrameRuntimeAccess.levelLimitX(camera()) & 0xFFFF);
             applyResizeMinYFromX(frameEndCameraX);
             applyResizePaletteMutation(frameEndCameraX);
             applyAct1FireMinXResize(frameEndCameraX);
@@ -1130,7 +1133,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     }
 
     /**
-     * ROM: Resize_MaxYFromX with word_1AA84 table.
+     * ROM: Resize_MaxYFromX with word_1C60A (sonic3k.asm:39048-39054).
      * Scans table entries until cameraX <= triggerX, then sets max Y.
      * All entries have bit 15 set (immediate, not eased).
      */
@@ -2087,7 +2090,7 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
 
     /** ROM: AIZ2_KnuxResize3 — target maxY=$820 at camera X >= $11A0. */
     private void updateAiz2KnuxResize3() {
-        if (camera().getX() < AIZ2_KNUX_RESIZE3_TRIGGER_X) {
+        if (LevelFrameRuntimeAccess.levelLimitX(camera()) < AIZ2_KNUX_RESIZE3_TRIGGER_X) {
             return;
         }
         camera().setMaxYTarget((short) AIZ2_KNUX_RESIZE3_TARGET_MAX_Y);

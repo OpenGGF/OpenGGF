@@ -3,6 +3,14 @@ package com.openggf.level;
 import com.openggf.camera.Camera;
 import com.openggf.data.Rom;
 import com.openggf.game.ZoneFeatureProvider;
+import com.openggf.game.internal.BackgroundRowLayout;
+import com.openggf.game.sonic2.Sonic2Level;
+import com.openggf.game.sonic2.scroll.Sonic2ZoneConstants;
+import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.CdTestMedia;
+import com.openggf.game.soniccd.SonicCdZoneRegistry;
+import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.tests.TestEnvironment;
 import com.openggf.game.session.SessionManager;
 import com.openggf.graphics.GraphicsManager;
@@ -13,17 +21,21 @@ import com.openggf.graphics.TilemapTextureUploadOps;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.rings.RingSpawn;
 import com.openggf.level.rings.RingSpriteSheet;
+import com.openggf.level.scroll.BgTilemapUpdateMode;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -216,6 +228,37 @@ public class TestIncrementalBgTilemapWindow {
         assertEquals(3, manager.bgFullRebuildCount, "generic dirty must force full rebuild");
         assertEquals(0, manager.bgIncrementalShiftCount);
         assertArrayEquals(fullRebuildAt(528, zfp), manager.getBackgroundTilemapData());
+    }
+
+    @Test
+    void periodChangeRebuildsOnlyAWindowAndPreservesEarlierInvalidation() {
+        MutableWrapZoneFeatures features = new MutableWrapZoneFeatures();
+        LevelTilemapManager manager = newManager(0, features);
+        byte[] image = manager.getBackgroundTilemapData();
+
+        selectPeriod(manager, features, 2 * PERIOD_PX);
+        ensure(manager, features);
+        assertEquals(2 * PERIOD_PX, manager.getCurrentBgPeriodWidth());
+        assertSame(image, manager.getBackgroundTilemapData());
+        assertEquals(1, manager.bgFullRebuildCount);
+
+        manager.setBackgroundTilemapDirty(true);
+        selectPeriod(manager, features, PERIOD_PX);
+        ensure(manager, features);
+        assertEquals(2, manager.bgFullRebuildCount);
+
+        features.wraps = true;
+        ensure(manager, features);
+        assertEquals(PERIOD_PX / Pattern.PATTERN_WIDTH, manager.getBackgroundTilemapWidthTiles());
+        selectPeriod(manager, features, 2 * PERIOD_PX);
+        ensure(manager, features);
+        assertEquals(2 * PERIOD_PX / Pattern.PATTERN_WIDTH, manager.getBackgroundTilemapWidthTiles());
+        assertEquals(4, manager.bgFullRebuildCount);
+    }
+
+    private void selectPeriod(LevelTilemapManager manager, MutableWrapZoneFeatures features, int period) {
+        LevelManager.applyBackgroundTilemapWindowSelection(manager, 0, BgTilemapUpdateMode.STATIC_WINDOW,
+                false, false, features.wraps, period, BG_WIDTH_PX, manager.getBgLoopBandBaseY());
     }
 
     @Test
@@ -905,6 +948,121 @@ public class TestIncrementalBgTilemapWindow {
                 manager.getBackgroundVdpWrapHeightTiles());
         assertEquals(32, manager.getBackgroundVdpWrapHeightTiles());
         assertArrayEquals(referenceOut.getBackgroundTilemapData(), manager.getBackgroundTilemapData());
+    }
+
+    @Test
+    void fullPlaneMatchesAnEquallyWideWindowAcrossRepeatedBlocksAndEdits() {
+        // Repeat a real block across rows and include a missing block. The
+        // window path expands each chunk separately, including the fixture's
+        // flipped descriptors, priority bits and out-of-range chunk indices.
+        level.getMap().setValue(1, 7, 1, (byte) 0);
+        level.getMap().setValue(1, 8, 1, (byte) 0xff);
+        var features = new StubZoneFeatures(false, false);
+        var manager = newManager(0, features);
+        byte[] before = manager.getBackgroundTilemapData().clone();
+        assertArrayEquals(wholeWidthWindow(), before);
+
+        level.getBlock(0).setChunkDesc(0, 0, new ChunkDesc(2));
+        manager.invalidateAllTilemaps();
+        ensure(manager, features);
+        assertFalse(Arrays.equals(before, manager.getBackgroundTilemapData()));
+        assertArrayEquals(wholeWidthWindow(), manager.getBackgroundTilemapData());
+    }
+
+    @Test
+    void repeatsAnIncompleteFinalStripAndFallsBackForUnalignedWidths() {
+        for (int repeat : new int[]{144, 7}) {
+            class StripedLevel extends DelegatingLevel implements BackgroundRowLayout.Repeating {
+                StripedLevel(Level source) { super(source); }
+                @Override public int backgroundRowPeriod(int y, int width) {
+                    return y < 32 ? repeat : 0;
+                }
+            }
+            var striped = new LevelGeometry(new StripedLevel(level),
+                    BG_WIDTH_PX, BG_HEIGHT_PX, BG_WIDTH_PX, BG_CONTIGUOUS_PX, BG_HEIGHT_PX, BLOCK_PX, 8);
+            var plane = new LevelTilemapManager(striped, graphicsManager, null);
+            var window = new LevelTilemapManager(striped, graphicsManager, null);
+            window.setCurrentBgPeriodWidth(BG_WIDTH_PX);
+            ensure(plane, new StubZoneFeatures(false, false));
+            ensure(window, new StubZoneFeatures(true, false));
+            assertArrayEquals(window.getBackgroundTilemapData(), plane.getBackgroundTilemapData(), "strip " + repeat);
+        }
+    }
+
+    @Test
+    void cdFullBackgroundPreservesStaticRowsAndReusesDirectColumns() throws Exception {
+        compareCdBackgrounds(List.of(CdStagePayload.R11A, CdStagePayload.R31A,
+                CdStagePayload.R61A, CdStagePayload.R71C));
+    }
+
+    @Test
+    @Tag("exhaustive-audit")
+    void everyCdBackgroundMatchesTheFullWidthWindow() throws Exception {
+        compareCdBackgrounds(List.of(CdStagePayload.values()));
+    }
+
+    private void compareCdBackgrounds(List<CdStagePayload> payloads) throws Exception {
+        try (var disc = CdDiscDataSource.open(CdTestMedia.usaCue())) {
+            var loader = new CdStageLoader(disc);
+            for (var payload : payloads) {
+                int zone = SonicCdZoneRegistry.zoneIndex(payload);
+                var stage = loader.load(payload, zone, false);
+                var layout = LevelGeometry.forLevel(stage);
+                var full = new LevelTilemapManager(layout, graphicsManager, null);
+                var reference = new LevelTilemapManager(layout, graphicsManager, null);
+                reference.setCurrentBgPeriodWidth(layout.bgWidthPx());
+                int[] lookups = {0};
+                LevelTilemapManager.BlockLookup read = (layer, x, y) -> {
+                    lookups[0]++;
+                    return LevelLayoutLookup.blockAt(stage, layout, false, layer, x, y);
+                };
+                full.ensureBackgroundTilemapData(read, new StubZoneFeatures(false, false), zone, null, false);
+                int fullLookups = lookups[0];
+                lookups[0] = 0;
+                reference.ensureBackgroundTilemapData(read, new StubZoneFeatures(true, false), zone, null, false);
+                assertArrayEquals(reference.getBackgroundTilemapData(), full.getBackgroundTilemapData(), payload.name());
+                assertTrue(fullLookups < lookups[0], payload + " should reuse repeated blocks");
+            }
+        }
+    }
+
+    @Test
+    void aquaticRuinRepeatsOnlyTheMountainRowsOfAnOtherwiseIdenticalBlock() throws Exception {
+        // Only column zero references the second block, whose chunks start
+        // with pattern 1. At X=512 the mountains wrap to zero within a block.
+        byte[] background = new byte[8 * 5];
+        for (int y = 0; y < 5; y++) background[8 * y] = 1;
+        byte[] blocks = new byte[2 * 8 * 8 * 2];
+        for (int i = blocks.length / 2 + 1; i < blocks.length; i += 2) blocks[i] = 1;
+        byte[] chunks = new byte[2 * Chunk.CHUNK_SIZE_IN_ROM];
+        chunks[Chunk.CHUNK_SIZE_IN_ROM + 1] = 1;
+        var arz = Sonic2Level.inMemoryBuilder(Sonic2ZoneConstants.ROM_ZONE_ARZ,
+                        new byte[2 * Pattern.PATTERN_SIZE_IN_ROM], chunks, blocks)
+                .layout(8, 5, new byte[background.length], background)
+                .paletteLines(new byte[4][Palette.PALETTE_SIZE_IN_ROM])
+                .solidProfiles(new byte[16], new byte[16], new byte[1])
+                .collisionIndices(new int[2], new int[2])
+                .boundaries(0, 1023, 0, 639)
+                .spawns(List.of(), List.of(), new RingSpriteSheet(new Pattern[0], List.of(), 1, 8, 0, 0))
+                .build();
+        var layout = LevelGeometry.forLevel(arz);
+        var manager = new LevelTilemapManager(layout, graphicsManager, null);
+        manager.ensureBackgroundTilemapData(
+                (layer, x, y) -> LevelLayoutLookup.blockAt(arz, layout, false, layer, x, y),
+                new StubZoneFeatures(false, false), Sonic2ZoneConstants.ROM_ZONE_ARZ, null, false);
+        byte[] image = manager.getBackgroundTilemapData();
+        for (int y : new int[]{320, 336, 560, 576}) {
+            int offset = (y / Pattern.PATTERN_HEIGHT * manager.getBackgroundTilemapWidthTiles()
+                    + 512 / Pattern.PATTERN_WIDTH) * 4;
+            assertEquals(y == 336 || y == 560 ? 1 : 0, image[offset], "pattern at Y=" + y);
+        }
+    }
+
+    private byte[] wholeWidthWindow() {
+        var manager = new LevelTilemapManager(geometry, graphicsManager, null);
+        manager.setCurrentBgPeriodWidth(BG_WIDTH_PX);
+        ensure(manager, new StubZoneFeatures(true, false));
+        return manager.getBackgroundTilemapData();
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────

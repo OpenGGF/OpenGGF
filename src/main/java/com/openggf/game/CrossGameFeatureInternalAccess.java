@@ -59,8 +59,9 @@ public final class CrossGameFeatureInternalAccess {
                                                             com.openggf.game.rules.GameRules host) {
         var root = GameServices.crossGameFeatures();
         var team = root.team();
-        if (team == null) return root.getHybridPolicies() == null ? host : root.getHybridPolicies().rules();
-        return team.rulesFor(player, host);
+        if (team != null) return team.rulesFor(player, host);
+        var preset = root.presetFor(player);
+        return preset == null ? host : preset.rules();
     }
 
     /** Returns null when the player has the host's own moves, even with borrowed sprites. */

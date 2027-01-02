@@ -141,18 +141,18 @@ public final class PpzSwing extends CdObject implements ReevaluatingSolidObject,
     /** ObjSwing_Solid / ObjSwing_SolidPlayer (:37-69): height 8 then $C, and lift the player onto the top. */
     private void solid(PlayableEntity player) {
         yRadius = 8;
-        boolean contact = solidObject(Entry.TOP);
-        if (!contact) {
+        if (!onSolidContact(Entry.TOP, player, this::seat)) {
             yRadius = 0xC;
-            contact = solidObject(Entry.TOP);
-        }
-        if (contact) {
-            yRadius = 8;
-            if (player != null && (y & 0xFFFF) >= (player.getCentreY() & 0xFFFF)) {   // cmp.w oY(a1),d0; bcs.s .End
-                NativePositionOps.writeYPosPreserveSubpixel(player, y - yRadius - player.getYRadius() + 2);
-            }
+            onSolidContact(Entry.TOP, player, this::seat);
         }
         yRadius = 8;
+    }
+
+    private void seat(PlayableEntity rider) {
+        yRadius = 8;
+        if ((y & 0xFFFF) >= (rider.getCentreY() & 0xFFFF)) {
+            NativePositionOps.writeYPosPreserveSubpixel(rider, y - yRadius - rider.getYRadius() + 2);
+        }
     }
 
     @Override

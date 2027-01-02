@@ -8,6 +8,50 @@ import static org.junit.jupiter.api.Assertions.*;
 public class TestPatternAtlasSlotReclamation {
 
     @Test
+    void levelReclaimKeepsSessionAliasesAndReusesEachPagesSlotsInReverseOrder() {
+        var atlas = new PatternAtlas(16, 8); // two slots per page
+        var tile = new Pattern();
+        tile.setPixel(1, 2, (byte) 5);
+        int objects = PatternAtlasRange.OBJECTS.base();
+        int hud = PatternAtlasRange.HUD.base();
+        for (int offset : new int[]{2, 1, 3, 0}) atlas.cachePatternHeadless(tile, objects + offset);
+        assertEquals(0, atlas.availableSlots());
+        assertTrue(atlas.aliasEntry(hud, objects));
+        assertTrue(atlas.aliasEntry(objects + 4, hud));
+        var kept = atlas.cachePatternHeadless(tile, hud);
+        var sample = atlas.scenePatternSample(hud);
+        assertNotNull(sample);
+
+        atlas.reclaimLevelPatterns();
+        atlas.reclaimLevelPatterns();
+        assertEquals(3, atlas.availableSlots());
+        assertTrue(atlas.usesMultiplePages());
+        assertSame(kept, atlas.getEntry(hud));
+        assertSame(sample, atlas.scenePatternSample(hud));
+        for (int i = 0; i < 5; i++) {
+            assertNull(atlas.getEntry(objects + i));
+            assertNull(atlas.scenePatternSample(objects + i));
+        }
+
+        // The first page released slot 1 then slot 0. The second page
+        // released only slot 0, despite both level aliases going away.
+        for (int i = 0; i < 3; i++) {
+            var next = atlas.cachePatternHeadless(tile, objects + i);
+            assertEquals(i / 2, next.atlasIndex());
+            assertEquals(i % 2, next.slot());
+        }
+        assertEquals(0, atlas.availableSlots());
+        assertTrue(atlas.removeEntry(hud));
+        assertEquals(1, atlas.availableSlots());
+        var last = atlas.cachePatternHeadless(tile, objects + 3);
+        assertEquals(kept.atlasIndex(), last.atlasIndex());
+        assertEquals(kept.slot(), last.slot());
+        atlas.reclaimLevelPatterns();
+        assertFalse(atlas.usesMultiplePages());
+        assertEquals(4, atlas.availableSlots());
+    }
+
+    @Test
     void preparedLevelInheritsAliasesAndUnwrittenSamplesAcrossPages() {
         var source = new PatternAtlas(16, 16);
         var old = new Pattern();

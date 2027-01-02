@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Verifies the dirty-rect pattern atlas upload path: batch changes up to the
  * exact-tracking limit upload horizontal runs of dirty tiles under one bind,
- * larger changes upload the dirty bounding rectangle, and the bytes pushed
+ * larger changes can split a dirty rectangle into bands, and the bytes pushed
  * through the upload sink stay proportional to the actual change instead of
  * the full 1 MB page.
  *
@@ -295,24 +295,49 @@ public class TestPatternAtlasDirtyUploads {
     }
 
     @Test
-    void wholeSheetRefreshLimitsSparseTransfersAndFallsBackOnTheFourthRow() {
+    void sparseSheetUpdatesCoverSeparatedRowsWithoutExceedingThreeUploads() {
+        for (boolean embedded : new boolean[]{false, true}) {
+            checkSparseSheet(embedded, 511, new int[]{1, 3, 3, 3, 1}, new int[]{1088, 3, 7, 15, 1088});
+            // Moving the rightmost tile beside the bottom row favours two
+            // bands on overflow. The three-row case stays three small spans.
+            checkSparseSheet(embedded, 1023, new int[]{1, 3, 2, 2, 1}, new int[]{1088, 3, 133, 141, 1088});
+        }
+    }
+
+    private void checkSparseSheet(boolean embedded, int rightmost, int[] calls, int[] tiles) {
         Fixture f = newFixture(512, 1025);
+        f.sink().embedded = embedded;
         var atlas = f.atlas();
         atlas.init();
         var pattern = new Pattern();
-        for (int pass = 0; pass < 3; pass++) {
+        byte[] texture = new byte[f.expectedPage().length];
+        // Initialise the sheet, then change three, four, six and seven
+        // rows of a 64 × 17 tile rectangle. Seven exceeds the row tracker.
+        int[] selected = {0, rightmost, 1024, 256, 512, 768, 128};
+        int[] counts = {0, 3, 4, 6, 7};
+        for (int pass = 0; pass < counts.length; pass++) {
             f.sink().reset();
             atlas.beginBatch();
-            for (int i = 0; i < f.entries().length; i++) {
-                boolean edited = i == 0 || i == 511 || i == 1024 || (pass == 2 && i == 256);
+            for (int n = 0; n < f.entries().length; n++) {
+                int i = pass % 2 == 0 ? n : f.entries().length - n - 1;
+                boolean edited = false;
+                for (int k = 0; k < counts[pass]; k++) edited |= i == selected[k];
                 pattern.setPixel(0, 0, (byte) (edited ? pass : 0));
                 atlas.updatePattern(pattern, i);
                 writeExpected(f.expectedPage(), f.pageWidth(), f.entries()[i], pattern);
             }
             atlas.endBatch();
-            assertEquals(pass == 1 ? 3 : 1, f.sink().uploads.size());
-            assertEquals(pass == 1 ? 3 * TILE_BYTES : 512 * 136, f.sink().bytesUploaded);
-            assertFrameUploadsMatchExpected(f, 0);
+            assertEquals(calls[pass], f.sink().uploads.size());
+            assertEquals(tiles[pass] * TILE_BYTES, f.sink().bytesUploaded);
+            // Replay the transfers. Checking only submitted rectangles
+            // would miss a changed cell left outside every rectangle.
+            for (var upload : f.sink().uploads) {
+                for (int row = 0; row < upload.height(); row++) {
+                    System.arraycopy(upload.pixels(), row * upload.width(), texture,
+                            (upload.y() + row) * f.pageWidth() + upload.x(), upload.width());
+                }
+            }
+            assertArrayEquals(f.expectedPage(), texture);
         }
     }
 

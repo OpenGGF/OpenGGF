@@ -33,6 +33,7 @@ import com.openggf.game.sonic3k.runtime.S3kZoneRuntimeState;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.GLCommand;
+import com.openggf.graphics.RenderPriority;
 import com.openggf.level.objects.AbstractResultsScreen;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectConstructionContext;
@@ -325,7 +326,8 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
             // initializeOnAllocationBeforeParentRelease performs the native init side effects
             // early so the allocator sees the same child graph. The boss slot is below the
             // allocating ship, so its first actual dispatch is still the following pass's
-            // init entry and must not consume the Obj_Wait counter (sonic3k.asm:152082-152111).
+            // init entry. Only the next routine decrements the wait counter
+            // (sonic3k.asm:152023-152052,178040-178048).
             nativeInitPassPending = false;
             updateDynamicSpawn(getX(), getY());
             return;
@@ -1197,12 +1199,14 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
     @Override
     public boolean isHighPriority() {
-        return false;
+        // ObjDat_LBZFinalBoss1 sets bit 15, so the rising ship clears the ramp
+        // (sonic3k.asm:153219-153223).
+        return true;
     }
 
     @Override
     public int getPriorityBucket() {
-        return 5; // ObjDat priority $280
+        return RenderPriority.fromS3kWord(0x280);
     }
 
     @Override
@@ -1450,22 +1454,30 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
         @Override
         public boolean isHighPriority() {
-            return false;
+            // Ship parts set bit 15 or inherit the parent's art word
+            // (sonic3k.asm:153224-153265, sonic3k.asm:177024). The pilot
+            // explicitly copies that bit in sonic3k.asm:136261-136267.
+            return true;
         }
 
         @Override
         public int getPriorityBucket() {
-            return 4;
+            return RenderPriority.fromS3kWord(0x200);
         }
     }
 
-    /** ROM Obj_RobotnikHead3 (Child1_MakeRoboHead3): Map_RobotnikShip frames 0/1, 2 on flash, 3 on defeat. */
+    /** Obj_RobotnikHead3 stays on the defeated ship as it falls. */
     public static final class RobotnikHeadChild extends BossChild {
 
+        @Override
+        public int getPriorityBucket() {
+            // ObjDat_RobotnikHead (sonic3k.asm:136710-136714)
+            return RenderPriority.fromS3kWord(0x280);
+        }
+
+        private final S3kBossPilot pilot = new S3kBossPilot();
+
         private RobotnikHeadChild(ObjectSpawn spawn) { super(spawn, "LBZFinalBoss1RobotnikHead"); }
-        private int animTimer;
-        private int rawFrame;
-        private boolean headArtInitialized;
 
         private RobotnikHeadChild(LbzFinalBoss1Instance boss) {
             super(boss, "LBZFinalBoss1RobotnikHead", 0, -0x1C);
@@ -1473,7 +1485,7 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
         @Override
         protected String renderArtKey() {
-            return Sonic3kObjectArtKeys.ROBOTNIK_SHIP;
+            return pilot.artKey();
         }
 
         @Override
@@ -1482,42 +1494,11 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
                 ObjectLifetimeOps.expireDynamic(this);
                 return;
             }
-            if (!headArtInitialized) {
-                headArtInitialized = true;
-                // Obj_RobotnikHead3Init -> sub_67B14 submits once, with no
-                // readiness wait (sonic3k.asm:136252-136259, 136125-136132).
-                // Completion belongs to the global queue, beyond this SST's life.
-                var main = boss.services().playerQuery().mainPlayerOrNull();
-                if (main instanceof AbstractPlayableSprite sprite
-                        && com.openggf.game.CharacterKey.KNUCKLES.equals(sprite.characterKey())) {
-                    try {
-                        if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(boss.services(),
-                                Sonic3kConstants.ART_KOSM_EGG_ROBO_HEAD_ADDR,
-                                Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP * 32)) {
-                            throw new IllegalStateException("LBZ EggRobo head module FIFO is full");
-                        }
-                    } catch (IOException failure) {
-                        throw new java.io.UncheckedIOException("Unable to submit LBZ EggRobo head art", failure);
-                    }
-                }
-            }
-            // The head rides the defeated ship down (frame 3), no auto-delete.
             refreshFromBoss();
             hFlip = boss.renderXFlip;
-            if ((boss.statusBits & STATUS_DEFEATED) != 0) {
-                mappingFrame = 3;
-                return;
-            }
-            if ((boss.statusBits & STATUS_HIT_FLASH) != 0) {
-                mappingFrame = 2;
-                return;
-            }
-            // AniRaw_RobotnikHead: frames 0/1 at delay 5.
-            if (--animTimer < 0) {
-                animTimer = 5;
-                rawFrame ^= 1;
-            }
-            mappingFrame = rawFrame;
+            pilot.updateHead3(boss.services(), (boss.statusBits & STATUS_HIT_FLASH) != 0,
+                    (boss.statusBits & STATUS_DEFEATED) != 0);
+            mappingFrame = pilot.frame();
         }
     }
 
@@ -1665,6 +1646,12 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
      */
     public static final class LaserHeadChild extends BossChild {
 
+        @Override
+        public int getPriorityBucket() {
+            // word_736FE (sonic3k.asm:153241-153243)
+            return RenderPriority.fromS3kWord(0x180);
+        }
+
         private LaserHeadChild(ObjectSpawn spawn) { super(spawn, "LBZFinalBoss1LaserHead"); }
         private static final int[] FRAMES = {3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 0x2D};
         /** byte_734AA bit 7 per entry: x-flip set on the first six steps. */
@@ -1805,6 +1792,12 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
      * animation, then the bolt fires at ±$800 spawning a beam trail each frame.
      */
     public static final class MuzzleLaserChild extends BossChild implements TouchResponseProvider {
+
+        @Override
+        public int getPriorityBucket() {
+            // word_73704 (sonic3k.asm:153244-153247)
+            return RenderPriority.fromS3kWord(0x100);
+        }
 
         private MuzzleLaserChild(ObjectSpawn spawn) { super(spawn, "LBZFinalBoss1MuzzleLaser"); }
         /** byte_73849: charge anim frames at delay 0. */
@@ -1983,6 +1976,12 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
     /** Beam trail at loc_7333A. The callback keeps the final drawing for its own pass. */
     public static final class LaserTrailChild extends BossChild {
+        @Override
+        public int getPriorityBucket() {
+            // word_7370C (sonic3k.asm:153248-153250)
+            return RenderPriority.fromS3kWord(0x100);
+        }
+
         private LaserTrailChild(ObjectSpawn spawn) {
             super(spawn, "LBZFinalBoss1LaserTrail");
             frames = FRAMES_A.clone();
@@ -2041,6 +2040,12 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
      * raw render-flag rotation each anim cycle.
      */
     public static final class OrbitingPodChild extends BossChild implements TouchResponseProvider {
+
+        @Override
+        public int getPriorityBucket() {
+            // ObjDat3_73712 (sonic3k.asm:153251-153255)
+            return RenderPriority.fromS3kWord(0x300);
+        }
 
         private OrbitingPodChild(ObjectSpawn spawn) { super(spawn, "LBZFinalBoss1OrbitingPod"); }
         /** byte_7385D: frames C,D,E,D,C at delay 1, then the $F4 flag-rotate callback. */
@@ -2103,6 +2108,12 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
     /** Gun pods (loc_73364, children of the bottom segment): anim 9/A/B, fire-shield immune. */
     public static final class GunPodChild extends BossChild implements TouchResponseProvider {
+
+        @Override
+        public int getPriorityBucket() {
+            // word_736F0 (sonic3k.asm:153234-153237)
+            return RenderPriority.fromS3kWord(0x280);
+        }
 
         private GunPodChild(ObjectSpawn spawn) { super(spawn, "LBZFinalBoss1GunPod"); }
         private static final int SHIELD_REACTION_FIRE = 1 << 4;
@@ -2178,6 +2189,12 @@ public final class LbzFinalBoss1Instance extends AbstractObjectInstance
 
     /** Hit sparks (loc_73192): frames $10/$22 at ±$10, alive while the flash lasts. */
     public static final class HitSparkChild extends BossChild {
+
+        @Override
+        public int getPriorityBucket() {
+            // ObjDat3_7372A (sonic3k.asm:153261-153265)
+            return RenderPriority.fromS3kWord(0x280);
+        }
 
         private HitSparkChild(ObjectSpawn spawn) { super(spawn, "LBZFinalBoss1HitSpark"); }
         private HitSparkChild(LbzFinalBoss1Instance boss, int dx, int dy, boolean alternate) {

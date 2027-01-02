@@ -144,6 +144,17 @@ public class Sonic1 extends Game implements PlayerSpriteArtProvider, AnimatedPat
     }
 
     @Override
+    public Callable<PreparedLevelBuild> prepareReloadBuildTask(int levelIndex) {
+        return getClass() == Sonic1.class ? prepareLevelBuildTask(levelIndex, null) : null;
+    }
+
+    @Override
+    public boolean reloadInputsStillMatch(PreparedLevelBuild build) {
+        // Full entry constructs a new game. Recheck both the decoder and its ROM.
+        return getClass() == Sonic1.class && transitionInputsStillMatch(build, DeferredLevelResourceTracker.none());
+    }
+
+    @Override
     public boolean transitionInputsStillMatch(PreparedLevelBuild build, DeferredLevelResourceTracker resources) {
         if (!(build instanceof Prepared prepared) || resources.hasExplicitPolicy()) return false;
         try {

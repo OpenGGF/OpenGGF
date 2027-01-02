@@ -65,8 +65,8 @@ final class MmzAttachedSpring extends MmzObject
                 if (animator != null) {
                     if (animator.step() == 2) resetPending = true; else mapFrame = animator.mapFrame();
                 }
-            } else if (player instanceof AbstractPlayableSprite sprite && solidObject(Entry.SOLID)) {
-                launch(sprite);
+            } else if (player instanceof AbstractPlayableSprite) {
+                onSolidContact(Entry.SOLID, player, this::launch);
             }
         }
         x = (parent.getX() + offsetX) & 0xFFFF;               // oVar34: copy the parent's position, then oVar38/oVar39

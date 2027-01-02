@@ -17,6 +17,7 @@ import com.openggf.game.soniccd.program.CdStageSelection;
 import com.openggf.game.StockGameDataSources;
 import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.EngineContext;
@@ -212,7 +213,10 @@ final class GameplayTeamBootstrapContext {
         loop.resetModuleScopedProviders();
 
         openAndLoad(rootModule, module, engineServices, configuration, context.zone(), context.act(),
-                loop::setGameplayMode);
+                mode -> {
+                    GameplayRunRouting.beginUserRecording(mode.getWorldSession());
+                    loop.setGameplayMode(mode);
+                });
     }
 
     private void restartHostedRecording(GameLoop loop, EngineContext engineServices,
@@ -233,6 +237,7 @@ final class GameplayTeamBootstrapContext {
                     engineServices.moduleResolutionService(), root, context);
             applyRecordingConfiguration(configuration, context);
             openHostedAndLoad(loop, engineServices, root, module, launch, context.zone(), context.act(), gameplay -> {
+                GameplayRunRouting.beginUserRecording(gameplay.getWorldSession());
                 var scenes = module.getGameService(CdSceneCoordinator.class);
                 // Enter the selected payload as a fresh stage so IPX can also handle its exit.
                 int selection = CdStageSelection.read(scenes.data()).stream()

@@ -17,6 +17,8 @@ import com.openggf.game.session.WorldSession;
 import com.openggf.level.LevelManager;
 import com.openggf.level.WaterSystem;
 import com.openggf.physics.CollisionSystem;
+import com.openggf.sprites.art.UprightHangArt;
+import com.openggf.sprites.render.PlayerResidentBanks;
 import com.openggf.timer.TimerManager;
 import com.openggf.sprites.managers.SpriteManager;
 
@@ -172,7 +174,7 @@ final class PlayableSpriteRuntimeServices {
                 var renderer = sprite.getSpriteRenderer();
                 boolean missingOrEmpty = isFrameEmpty(renderer, requestedFrame);
                 if (!sprite.objectMappingFrameControl && !missingOrEmpty) {
-                        return requestedFrame;
+                        return scriptedGripFrame(sprite, donation, requestedFrame);
                 }
                 var pose = hostNativeFramePose(sprite, requestedFrame);
                 if (pose != null) {
@@ -211,6 +213,55 @@ final class PlayableSpriteRuntimeServices {
                 }
                 int frame = pickScriptFrame(sprite, sprite.getSpriteRenderer(), pose.fallback(), parsePoseStep(pose.key()));
                 return frame > 0 ? frame : hostFrame;
+        }
+
+        /**
+         * The pole uses the rebuilt HANG family. HANG2 falls back to the donor's original
+         * script with the same pictures. Keep both animation numbers and the raw mapping
+         * (also sampled by ghosts), and leave object-owned poses such as Tails carry alone.
+         */
+        private static int scriptedGripFrame(AbstractPlayableSprite sprite, CrossGameFeatureProvider donation,
+                        int requestedFrame) {
+                var renderer = sprite.getSpriteRenderer();
+                if (renderer == null || sprite.isObjectMappingFrameControl()
+                                || !com.openggf.game.CharacterKey.SONIC.equals(sprite.characterKey())) {
+                        return requestedFrame;
+                }
+                var frames = PlayerResidentBanks.presentationArt(renderer).mappingFrames();
+                if (UprightHangArt.hanging(frames, 0) < 0) return requestedFrame;
+                // Sonic 2's sheet already hangs him from above.
+                if (donation.resolveFamilyAnimation(CanonicalAnimation.HANG2) >= 0) return requestedFrame;
+                int grip = donation.resolveDonatedAnimation(CanonicalAnimation.HANG2);
+                var scripts = sprite.getAnimationSet();
+                var script = scripts == null ? null : scripts.getScript(grip);
+                int phase = script == null ? -1 : script.frames().indexOf(requestedFrame);
+                if (phase < 0 || grip == donation.resolveDonatedAnimation(CanonicalAnimation.HANG)) {
+                        return requestedFrame;
+                }
+                // A jump or a hit changes the animation after Animate has run. The last script
+                // still owns the mapping until the next tick.
+                if (sprite.getAnimationId() != grip && (sprite.getAnimationManager() == null
+                                || sprite.getAnimationManager().captureRewindState().lastAnimationId() != grip)) {
+                        return requestedFrame;
+                }
+                int ahead = handleIsAhead(sprite) ? UprightHangArt.hangingAhead(frames, phase) : -1;
+                return ahead >= 0 ? ahead : UprightHangArt.hanging(frames, phase);
+        }
+
+        /** Whether the object holding this player reports its handle in front of him, not over his head. */
+        private static boolean handleIsAhead(AbstractPlayableSprite sprite) {
+                var level = sprite.isObjectControlled() ? sprite.currentLevelManagerIfAvailable() : null;
+                if (level == null || level.getObjectManager() == null) return false;
+                for (var object : level.getObjectManager().getActiveObjects()) {
+                        if (object instanceof com.openggf.level.objects.observe.AttachmentSource source) {
+                                var hold = source.attachmentOf(sprite);
+                                if (hold.isPresent()) {
+                                        int dx = (short) (hold.get().anchorX() - sprite.getCentreX());
+                                        return sprite.getRenderHFlip() ? dx < 0 : dx > 0;
+                                }
+                        }
+                }
+                return false;
         }
 
         /** Poses held from above or below. A vertical pole keeps the donor's sideways grip. */

@@ -11,16 +11,38 @@ import com.openggf.tests.rules.SonicGame;
 import com.openggf.tools.GameplayCaptureSession;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /** A demo entry and a relocated thumbnail need a real scroll pass, even before gameplay runs. */
 @RequiresRom(SonicGame.SONIC_1)
 class TestGreenHillScrollEntry {
     private static final GameplayCaptureSession.Settings SETTINGS =
             new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+
+    @Test
+    void firstReleaseKeepsWaterBelowTheLastGreenHillBackgroundRow() throws Exception {
+        String rom = System.getProperty("sonic1.rev00.rom.path");
+        assumeTrue(rom != null, "Sonic 1 REV00 cartridge");
+        var settings = new GameplayCaptureSession.Settings(400, "sonic", "", "off", null, 0x380, 0x60);
+        try (var session = new GameplayCaptureSession(settings)) {
+            session.boot(Path.of(rom), 0, 1, settings);
+            for (int i = 0; i < 30; i++) session.step(null);
+            var picture = session.render();
+            int boundary = 256 - GameServices.parallax().getVscrollFactorBG();
+            assertTrue(boundary < picture.height(), "camera must expose the second layout row");
+            // The centre column is clear of foreground scenery here.
+            int x = picture.width() / 2;
+            int water = picture.argb(x, boundary - 1);
+            for (int y = boundary; y < picture.height(); y++) {
+                assertEquals(water, picture.argb(x, y), "water at screen line " + y);
+            }
+        }
+    }
 
     @Test
     void snappingTheCameraToTheBossLoadsBothGreenHillSceneryBands() throws Exception {

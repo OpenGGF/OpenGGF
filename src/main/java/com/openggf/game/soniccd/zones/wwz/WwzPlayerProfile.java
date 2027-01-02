@@ -1,14 +1,17 @@
 package com.openggf.game.soniccd.zones.wwz;
 
 import com.openggf.game.CanonicalAnimation;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.player.CdZonePlayerProfile;
+import com.openggf.game.soniccd.program.CdSceneCoordinator;
 import com.openggf.game.soniccd.timetravel.CdTimeTravel;
 import com.openggf.level.LevelManager;
+import com.openggf.level.objects.PlayerTouchDamage;
 import com.openggf.physics.Direction;
 import com.openggf.physics.TrigLookupTable;
 import com.openggf.sprites.NativePositionOps;
@@ -248,37 +251,18 @@ public final class WwzPlayerProfile implements CdZonePlayerProfile {
 
     // ---- CdZonePlayerProfile -----------------------------------------------------------
 
-    /** Rewind copy of Wacky Workbench's stage-RAM signals: palette cycle clocks and bound act 3 boss RAM. */
-    private record SignalsState(WwzPaletteCycle.RewindState paletteCycle, Object bossRam) { }
+    // Keep the wrapper even when no boss is bound. A null boss snapshot
+    // clears the RAM if a later timeline has already bound it.
+    private record SignalsState(Object bossRam) { }
 
-    /**
-     * Captures the stage's {@code palCycleTimers} and {@code palCycleSteps}
-     * ({@code Level/_Definitions.inc:319-320}) owned by {@link WwzPaletteCycle}, which drive
-     * {@code ObjBouncePlatform} and {@link #checkBouncyFloor}, together with any bound act 3 boss RAM
-     * ({@code boss_flags}, {@code boss_started}, {@code boss_music}) owned by {@link #signals}.
-     */
     @Override
     public Object captureSignals(CdLevel level) {
-        WwzPaletteCycle cycle = paletteCycle(level);
-        return new SignalsState(cycle == null ? null : cycle.captureState(), signals.captureState());
+        return new SignalsState(signals.captureState());
     }
 
     @Override
     public void restoreSignals(CdLevel level, Object snapshot) {
-        if (!(snapshot instanceof SignalsState state)) return;
-        if (state.paletteCycle() != null) {
-            WwzPaletteCycle cycle = paletteCycle(level);
-            if (cycle != null) cycle.restoreState(state.paletteCycle());
-        }
-        signals.restoreState(state.bossRam());
-    }
-
-    private static WwzPaletteCycle paletteCycle(CdLevel level) {
-        LevelManager levels = com.openggf.game.GameServices.levelOrNull();
-        return levels != null && levels.getCurrentLevel() == level
-                && levels.getAnimatedPaletteManager() instanceof WwzPaletteCycle cycle
-                && cycle.ownsLevel(level)
-                ? cycle : null;
+        if (snapshot instanceof SignalsState state) signals.restoreState(state.bossRam());
     }
 
     @Override
@@ -477,12 +461,13 @@ public final class WwzPlayerProfile implements CdZonePlayerProfile {
         if (player.isSuperSonic()) return;
         // .ClearShield / FindObjSlot: with rings and no shield the hit scatters them
         // (object $11); with neither it reaches .CheckKill (Player Object Collision.asm:240-249).
-        boolean hadRings = player.getRingCount() > 0;
         LevelManager levels = player.currentLevelManagerIfAvailable();
-        if (hadRings && !player.hasShield() && levels != null) {
-            levels.spawnLostRings(player, levels.getFrameCounter());
-        }
-        player.applyHurtOrDeathIgnoringIFrames(sourceX, false, hadRings);
+        var objects = levels != null ? levels.getObjectManager() : null;
+        boolean legacy = CdSceneCoordinator.isTimeAttack(player.currentGameModule())
+                || GameplayRunRouting.usesLegacyPartnerTouches(objects != null ? objects.getObjectServices() : null);
+        PlayerTouchDamage.hurtIgnoringIFrames(player, sourceX, legacy, () -> {
+            if (levels != null) levels.spawnLostRings(player, levels.getFrameCounter());
+        });
     }
 
     /** {@code oPlayerCtrl} as an object reads it: bit 0 (object control) with the zone's bits. */

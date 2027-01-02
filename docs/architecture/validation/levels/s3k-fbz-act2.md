@@ -1,5 +1,10 @@
 # FBZ Act 2 coverage matrix
 
+**Death after post 6, 1 January 2027.** `TestS3kTitleCardEndsWithItsLevel` restarts
+Sonic from the saved post. The title must finish before the cloud and pillar
+loads begin, and the ten boss clouds must return. This positioned check
+leaves the boss fight to the existing checks.
+
 **Bonus return, 28 December 2026.** `TestS3kBonusPostReturn` positions Sonic with Tails and Knuckles at post 6
 after the approach art has loaded. At 320 pixels, a jump into the stars and
 a hands-off Gumball exit must restore post 6 and the ten boss clouds.
@@ -80,6 +85,18 @@ Canonical slot: `S3K_FLYING_BATTERY_2`, FBZ ROM act 1. Entries include cold
 level select, Act 1 results-owned reload and checkpoint respawn. Completion owns
 the subboss, plane transition, end boss, final capsule and Sandopolis Act 1 request.
 See [Act 1](s3k-fbz-act1.md) for shared transition and visual-tooling evidence.
+
+## Knuckles cockpit
+
+1 January 2027. The cartridge still shows Robotnik. The Knuckles branch
+replaces the mapping and requests EggRobo tiles at $52E. The head keeps
+reading $430, where PLC_6F loaded Robotnik. See
+`Obj_FBZRobotnikHeadInit`, `sub_67B14` and `ObjDat_FBZRobotnikHead`
+(sonic3k.asm:136192-136200,136125-136132,136715-136719,200104-200108).
+`TestSonic3kPlcArtRegistry` checks the art and mapping separately.
+The [Knuckles movie](s3k-icz-act2.md#knuckles-boss-comparison) has exact
+32×16 head crops at `fbz_4` rows 6075 and 6660, including the defeat pose.
+This exception does not carry over to Sandopolis.
 
 ## Character and configuration routes
 

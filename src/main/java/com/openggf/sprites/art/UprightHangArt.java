@@ -23,6 +23,8 @@ public final class UprightHangArt {
     private static final int BASE = 0x100;
     private static final int PHASES = 2;
     private static final int SWING = BASE + PHASES;
+    /** How far ahead of the rider Marble Garden's pulley ring hangs (Obj_MGZPulley, sub_349BA). */
+    private static final int AHEAD_SHIFT = 8;
     /** Centres his hands on the handle; fr_Hang1's sit below his middle, beside the pole. */
     private static final int GRIP_SHIFT = -6;
     /**
@@ -41,8 +43,9 @@ public final class UprightHangArt {
      *
      * @param poses    the sheet's own grip frames
      * @param sideways whether those frames grip to the left with the feet trailing right
+     * @param scripted whether the host plays just the two grip phases through animation scripts
      */
-    public static SpriteArtSet extend(SpriteArtSet art, List<Integer> poses, boolean sideways) {
+    public static SpriteArtSet extend(SpriteArtSet art, List<Integer> poses, boolean sideways, boolean scripted) {
         if (poses.isEmpty() || art.mappingFrames().size() > BASE) return art;
         var tiles = new ArrayList<>(Arrays.asList(art.artTiles()));
         var frames = new ArrayList<>(art.mappingFrames());
@@ -55,14 +58,17 @@ public final class UprightHangArt {
             var pose = new Pose(art.mappingFrames().get(source), art.dplcFrames().get(source));
             poseList.add(sideways ? pose.transposed(tiles).shifted(GRIP_SHIFT, 0) : pose);
         }
-        Pose down = poseList.getFirst();
-        Pose across = down.transposed(tiles).flipped(false, true);
-        Pose[] quarters = {down, across, down.flipped(true, true), across.flipped(true, true)};
-        // Eight angles, anticlockwise from hanging. Diagonals borrow a quarter turn and keep hold.
-        for (int step = 0; step < HANDLE.length; step++) {
-            int quarter = (step + 1) / 2 % quarters.length;
-            int[] reach = HANDLE[quarter * 2];
-            poseList.add(quarters[quarter].shifted(HANDLE[step][0] - reach[0], HANDLE[step][1] - reach[1]));
+        if (!scripted) {
+            Pose down = poseList.getFirst();
+            Pose across = down.transposed(tiles).flipped(false, true);
+            Pose[] quarters = {down, across, down.flipped(true, true), across.flipped(true, true)};
+            // Eight angles, anticlockwise from hanging. Diagonals borrow a quarter turn and keep hold.
+            for (int step = 0; step < HANDLE.length; step++) {
+                int quarter = (step + 1) / 2 % quarters.length;
+                int[] reach = HANDLE[quarter * 2];
+                poseList.add(quarters[quarter].shifted(HANDLE[step][0] - reach[0], HANDLE[step][1] - reach[1]));
+            }
+            for (int phase = 0; phase < PHASES; phase++) poseList.add(poseList.get(phase).shifted(AHEAD_SHIFT, 0));
         }
         for (Pose pose : poseList) {
             frames.add(pose.mapping());
@@ -73,9 +79,19 @@ public final class UprightHangArt {
                 art.animationProfile(), art.animationSet());
     }
 
+    /** Only the script-driven sheet has the two grips without the swing and reaching poses. */
+    private static boolean hasScriptedGrip(List<SpriteMappingFrame> frames) {
+        return frames.size() == BASE + PHASES;
+    }
+
     /** Straight down by the hands, or -1 when the sheet has no such frames. */
     public static int hanging(List<SpriteMappingFrame> frames, int phase) {
-        return added(frames) ? BASE + Math.floorMod(phase, PHASES) : -1;
+        return hasScriptedGrip(frames) || added(frames) ? BASE + Math.floorMod(phase, PHASES) : -1;
+    }
+
+    /** Straight down from a handle ahead of him, or -1 when the sheet has no such frames. */
+    public static int hangingAhead(List<SpriteMappingFrame> frames, int phase) {
+        return added(frames) ? SWING + HANDLE.length + Math.floorMod(phase, PHASES) : -1;
     }
 
     /** One of the eight angles of a full swing, or -1 when the sheet has no such frames. */
@@ -84,7 +100,7 @@ public final class UprightHangArt {
     }
 
     private static boolean added(List<SpriteMappingFrame> frames) {
-        return frames.size() == SWING + HANDLE.length;
+        return frames.size() == SWING + HANDLE.length + PHASES;
     }
 
     private record Pose(SpriteMappingFrame mapping, SpriteDplcFrame cues) {

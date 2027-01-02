@@ -1,5 +1,35 @@
 # S3K AIZ act 1 — Sonic route matrix
 
+## Console output during the intro
+
+Replay the first 900 updates of `s3k-aiz1_to_hcz_fullrun` with Sonic and
+Tails at 320×224, audio and rewind enabled. The music changes at update
+677. At update 754 the camera advances from `$1300` to `$1310` and the main
+palette replaces the intro colours. These are zero-based benchmark
+updates, corresponding to trace rows 967 and 1044.
+
+At the default log level, successful track and palette loads should
+produce no console messages at either point. At `FINE` the loader,
+palette and camera diagnostics remain available. A synchronous test
+handler that waits 10 ms per log record exposed two writes at each
+point. Moving just the track messages to `FINE` left two 10 ms waits
+in the palette change.
+
+Check the RGBA frame and RGB palette hashes against the unchanged
+renderer for updates 665–768 and 899, including the first frame with
+the new colours. `TestS3kAiz1IntroArtRewind` and
+`TestS3kAiz1RouteRewind` cover the intro handoff and replay. The
+logging check does not cover other widths, teams or donor characters.
+
+## First descent
+
+`TestAngelIslandLevelLimits` drops Sonic from `($1BB0, $410)` in an
+800-pixel EDGE view. The height table at `word_1C60A` (sonic3k.asm:39048-39054)
+must give him room to land at centre Y `$4DC`. This checks a solo drop
+after the intro. The approach with partners remains open.
+
+## Recorded route
+
 [Recorded route, December 2026](../trace/2026-12-14-five-game-trace-validation.md).
 The drawbridge has two display groups. The group with eight logs must
 allocate before the group with four. A range exit clears both references,

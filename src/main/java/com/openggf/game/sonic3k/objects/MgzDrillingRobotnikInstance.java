@@ -5,7 +5,6 @@ import com.openggf.camera.NativeViewportFraming;
 import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.camera.Camera;
 import com.openggf.game.AbstractLevelEventManager;
-import com.openggf.game.CharacterKey;
 import com.openggf.game.GameModule;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.rewind.RewindTransient;
@@ -20,8 +19,8 @@ import com.openggf.game.sonic3k.constants.Sonic3kConstants;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.events.S3kMgzEventWriteSupport;
 import com.openggf.game.sonic3k.resources.S3kKosModuleQueue;
+import com.openggf.game.sonic3k.objects.bosses.S3kBossPilot;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
-import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.timing.HardwareWorkHandle;
 import com.openggf.game.timing.HardwareWorkKind;
 import com.openggf.graphics.GLCommand;
@@ -63,7 +62,7 @@ import java.util.logging.Logger;
  *   <li>SetUp_ObjAttributes(ObjDat_MGZDrillBoss) → mapping_frame = 0, collision = $F.</li>
  *   <li>{@code CreateChild1_Normal(Child1_MakeRoboShip3)} → spawn {@code Obj_RobotnikShip3}
  *       with subtype 9 (pilot-pod mapping frame). That child then spawns
- *       {@code Child1_MakeRoboHead} (Robotnik's animated face).</li>
+ *       {@code Child1_MakeRoboHead} (the pilot).</li>
  *   <li>{@code CreateChild1_Normal(ChildObjDat_6D7C0)} → 4 drill-piece children.</li>
  * </ul>
  * {@code MGZ2_SpecialCheckHit} (sonic3k.asm:144439): mini-event instances
@@ -71,19 +70,16 @@ import java.util.logging.Logger;
  * at $46 is set), so the player is never credited with a kill. The event
  * instance still runs its scripted drill-drop → swing → ceiling-escape flow.
  *
- * <h3>Composite rendering (inlined)</h3>
- * The ROM spawns each sub-sprite as a separate child object; we draw them all
- * inline from the parent's {@link #appendRenderCommands} so the whole
- * silhouette shares a single render pass and z-order is deterministic. The
- * parts are:
+ * <h3>Composite rendering</h3>
+ * Each admitted {@link MgzEndBossRenderChild} asks the parent to draw its own
+ * part in slot and priority order:
  * <ol>
  *   <li>4 × drill-piece children (ROM: {@code ChildObjDat_6D7C0}) — mapping
  *       frames 1, 2, 6, 6 of {@code Map_MGZEndBoss} at the child-data offsets
  *       (-$14,+$0F), (-$1C,+$10), (+$08,+$18), (-$0C,+$18).</li>
  *   <li>Drill body — {@code Map_MGZEndBoss} frame 0 at the anchor.</li>
  *   <li>Pilot pod — {@code Map_RobotnikShip} frame 9 at offset (-6, +4).</li>
- *   <li>Robotnik head — {@code Map_RobotnikShip} frames 0/1 (blinking) /
- *       2 (hurt face) / 3 (defeated), at offset (0, -$1C) from the pod.</li>
+ *   <li>Robotnik or EggRobo at offset (0, -$1C) from the pod.</li>
  * </ol>
  */
 public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements SpawnRewindRecreatable, ObjectVisualFacing.Source {
@@ -205,8 +201,6 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     private static final int POD_FRAME = 9;
     /** Obj_RobotnikShipWait → Obj_RobotnikShipReady switches to frame $A. */
     private static final int POD_ESCAPE_FRAME = 10;
-    /** Obj_RobotnikHeadMain switches to frame 3 when parent status bit 7 is set. */
-    private static final int HEAD_FRAME_DEFEATED = 3;
     /** Child1_MakeRoboShipFlame uses Map_RobotnikShip frame 6 at (+$1E, 0). */
     private static final int SHIP_FLAME_FRAME = 6;
     /** Map_RobotnikShip frame 6 inherits the ship's palette line 0. */
@@ -214,12 +208,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     static final int SHIP_FLAME_OFFSET_X = 0x1E;
     private static final int SHIP_FLAME_OFFSET_Y = 0;
     /** ROM: Child1_MakeRoboHead offset (0, -$1C) from the pod. */
-    private static final int HEAD_OFFSET_X = 0;
     private static final int HEAD_OFFSET_Y = -0x1C;
-    /** ROM: AniRaw_RobotnikHead frame delay (first byte = 5). */
-    private static final int HEAD_ANIM_DELAY = 5;
-    /** ROM: Obj_RobotnikHeadMain — status bit 6 set → mapping_frame = 2 (hurt face). */
-    private static final int HEAD_FRAME_HURT = 2;
     /** ROM: Obj_RobotnikShipReady waits until y_pos <= Camera_Y+$40. */
     static final int END_BOSS_MINI_CRAFT_RISE_TARGET_CAMERA_OFFSET_Y = 0x40;
     /** ROM: loc_67F1E sets x_vel=$300 and $2E=$100 for Obj_RobotnikShipEscape. */
@@ -356,8 +345,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     private boolean hit;
     private boolean endBossMode;
     private boolean floorImpactTriggered;
-    /** Admitted boss-update counter for the existing head blink / i-frame presentation. */
-    private int renderTick;
+    private final S3kBossPilot pilot = new S3kBossPilot();
     private int swingHalfCyclesRemaining;
     private boolean swingDirectionDown;
     private int endBossAngle;
@@ -450,7 +438,6 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         pendingMiniHit = false;
         pendingEndBossDefeat = false;
         floorImpactTriggered = false;
-        renderTick = 0;
         swingHalfCyclesRemaining = SWING_HALF_CYCLES;
         swingDirectionDown = false;
         endBossAngle = 0x0C;
@@ -664,16 +651,6 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
     }
 
     @Override
-    public void update(int vIntRunCount, PlayableEntity playerEntity) {
-        try {
-            super.update(vIntRunCount, playerEntity);
-        } finally {
-            // Both the base and Knuckles variants share this admitted update clock.
-            if (!isHidden()) renderTick++;
-        }
-    }
-
-    @Override
     protected void updateBossLogic(int vIntRunCount, PlayableEntity playerEntity) {
         prepareSharedBossPresentation();
 
@@ -722,7 +699,6 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
             // Obj_MGZ2DrillingRobotnikStart. Its loc_6BFCA setup runs in the
             // following ExecuteObjects pass and leaves routine 2 for the next.
             ensureCompositeRenderChildren();
-            initializePilotArt();
             state.routine = ROUTINE_START_DROP;
             updateCustomFlash();
             return;
@@ -764,24 +740,10 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
         queueInitialAssetsIfNeeded(true);
     }
 
-    protected final void initializePilotArt() {
-        // loc_6BFCA and loc_6C72A create Child1_MakeRoboShip3 here,
-        // after the wait (sonic3k.asm:142508-142524,143112-143128).
-        // Only an admitted head can submit the art. Obj_RobotnikHeadInit
-        // selects sub_67B14 by character_id (sonic3k.asm:136112-136132).
-        var players = services().playerQuery();
-        if (players == null || !(players.mainPlayerOrNull() instanceof AbstractPlayableSprite main)
-                || !CharacterKey.KNUCKLES.equals(main.characterKey())
-                || childComponents.stream().noneMatch(child -> child instanceof MgzEndBossRenderChild part
-                        && part.role() == MgzEndBossRenderChild.ROLE_PILOT && !part.isDestroyed())) return;
-        try {
-            if (!S3kRuntimeArtCoordinator.queueGlobalPatternModule(services(),
-                    Sonic3kConstants.ART_KOSM_EGG_ROBO_HEAD_ADDR, Sonic3kConstants.ART_TILE_ROBOTNIK_SHIP * 32)) {
-                throw new IllegalStateException("MGZ EggRobo head module FIFO is full");
-            }
-        } catch (java.io.IOException failure) {
-            throw new java.io.UncheckedIOException("Unable to submit MGZ EggRobo head art", failure);
-        }
+    // Only the admitted pilot dispatches this. A failed allocation cannot
+    // queue head art, and reconstructing children during rewind has no side effects.
+    void updatePilot() {
+        pilot.update(services(), state.invulnerable, state.defeated);
     }
 
     /** Obj_MGZEndBossKnux queues art after sub_85D6A, before any fight children. */
@@ -1846,23 +1808,14 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
             shipRenderer.drawFrameIndex(SHIP_FLAME_FRAME, podX + renderOffsetX(SHIP_FLAME_OFFSET_X),
                     podY + SHIP_FLAME_OFFSET_Y, flipX, false, SHIP_FLAME_PALETTE_LINE);
         }
-        shipRenderer.drawFrameIndex(computeHeadFrame(), podX + renderOffsetX(HEAD_OFFSET_X),
-                podY + HEAD_OFFSET_Y, flipX, false);
+        drawPilot(podX, podY, flipX);
     }
 
-    /**
-     * ROM: {@code Obj_RobotnikHeadMain} (sonic3k.asm:136137). Blink between
-     * mapping_frame 0 and 1 at the AniRaw_RobotnikHead delay of 5 frames.
-     * If the parent's status bit 6 (hurt) is set, use mapping_frame 2.
-     */
-    private int computeHeadFrame() {
-        if (state.defeated) {
-            return HEAD_FRAME_DEFEATED;
+    private void drawPilot(int x, int y, boolean flipped) {
+        var head = getRenderer(pilot.artKey());
+        if (head != null) {
+            head.drawFrameIndex(pilot.frame(), x, y + HEAD_OFFSET_Y, flipped, false);
         }
-        if (state.invulnerable) {
-            return HEAD_FRAME_HURT;
-        }
-        return ((renderTick / HEAD_ANIM_DELAY) & 1);
     }
 
     private void drawEndBossMiniCraft(PatternSpriteRenderer shipRenderer, int role) {
@@ -1874,11 +1827,7 @@ public class MgzDrillingRobotnikInstance extends AbstractBossInstance implements
             shipRenderer.drawFrameIndex(POD_ESCAPE_FRAME, endBossMiniCraftX, endBossMiniCraftY, craftFlipX, false);
             return;
         }
-        shipRenderer.drawFrameIndex(HEAD_FRAME_DEFEATED,
-                endBossMiniCraftX + (craftFlipX ? -HEAD_OFFSET_X : HEAD_OFFSET_X),
-                endBossMiniCraftY + HEAD_OFFSET_Y,
-                craftFlipX,
-                false);
+        drawPilot(endBossMiniCraftX, endBossMiniCraftY, craftFlipX);
     }
 
     private int currentPodFrame() {

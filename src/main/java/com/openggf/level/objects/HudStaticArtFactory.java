@@ -16,6 +16,11 @@ public final class HudStaticArtFactory {
     }
 
     public static HudStaticArt create(Pattern[] textPatterns, Pattern[] livesPatterns, Layout layout) {
+        return create(textPatterns, livesPatterns, layout, 0);
+    }
+
+    /** Borrowed faces can use a private character line while the name keeps its host palette. */
+    public static HudStaticArt create(Pattern[] textPatterns, Pattern[] livesPatterns, Layout layout, int facePalette) {
         Objects.requireNonNull(layout, "layout");
         if (layout.requireNonEmptyTextAndLives()
                 && (textPatterns == null || textPatterns.length == 0 || livesPatterns == null || livesPatterns.length == 0)) {
@@ -34,7 +39,7 @@ public final class HudStaticArtFactory {
                 flashFrame(layout.flashLabelPalette(), 8, 5, 10, 11),
                 ringsFrame(layout.labelPalette()),
                 flashFrame(layout.flashLabelPalette(), 3, 5, 6, 7, 0),
-                livesFrame(livesBase, layout.livesNamePalette()));
+                livesFrame(livesBase, facePalette, layout.livesNamePalette()));
     }
 
     public record Layout(
@@ -79,9 +84,9 @@ public final class HudStaticArtFactory {
         return new SpriteMappingFrame(pieces);
     }
 
-    private static SpriteMappingFrame livesFrame(int livesBase, int namePalette) {
+    private static SpriteMappingFrame livesFrame(int livesBase, int facePalette, int namePalette) {
         return new SpriteMappingFrame(List.of(
-                new SpriteMappingPiece(0, 0, 2, 2, livesBase, false, false, 0),
+                new SpriteMappingPiece(0, 0, 2, 2, livesBase, false, false, facePalette),
                 new SpriteMappingPiece(16, 0, 4, 2, livesBase + 4, false, false, namePalette)));
     }
 }

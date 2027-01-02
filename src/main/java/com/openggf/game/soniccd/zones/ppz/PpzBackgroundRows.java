@@ -42,8 +42,8 @@ public final class PpzBackgroundRows {
      * DrawLevelBG1 (Level/Palmtree Panic/Scroll (Act 1 Present).asm:914-938),
      * DrawLevelBG1 (Level/Palmtree Panic/Scroll (Act 2 Past).asm:960-982).
      */
-    public int layoutX(int sourceX, int sourceY) {
+    public int rowPeriod(int sourceY) {
         int row = Math.floorMod(Math.floorDiv(sourceY, 16), sections.length);
-        return sections[row] == 0 ? Math.floorMod(sourceX, 512) : sourceX;
+        return sections[row] == 0 ? 512 : 0;
     }
 }

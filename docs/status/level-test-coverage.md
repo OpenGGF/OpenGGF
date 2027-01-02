@@ -1,10 +1,31 @@
 # Level test coverage backlog
 
+The [Knuckles comparison](../architecture/validation/levels/s3k-icz-act2.md#knuckles-boss-comparison)
+checks the [Act 1 sign](../architecture/validation/levels/s3k-icz-act1.md#signpost-animation),
+IceCap cockpit and shell fragments against the recorded run. The other
+Act 2 pilots have selected picture checks. Full-frame and all-route
+rendering comparisons remain open.
+
+`TestSonic1LevelLimits` covers the Green Hill Act 1 tunnel threshold at 400
+pixels in EDGE mode, including hosted and recorded runs. The same conversion
+applies to the other Green Hill acts, Marble, Spring Yard 2, Star Light 3,
+and Scrap Brain 1 and 2. A separate 528-pixel check turns back when
+Green Hill's signpost approach locks the visible left edge.
+
+`TestAngelIslandLevelLimits` covers the [Sonic](../architecture/validation/levels/s3k-aiz1-sonic.md#first-descent)
+and [Knuckles](../architecture/validation/levels/s3k-aiz2.md#knuckles-descent)
+drops. Full routes across widths, donors and team combinations remain open.
+
 `TestSolidObjectManager.s1PushesEachEligiblePlayerOnce` checks Star Light
 fans and Scrap Brain Act 2 belts with a leader and three partners. It covers
 each rider's height before a staircase moves them, airborne belt exclusion
 and preservation of horizontal subpixels. Full team routes, viewport and
 donor combinations and rewind across these interactions remain open.
+
+`TestRingNativeSlotDispatch` checks shared rings on a Spring Yard Yadrin hit
+and a ringless partner hit in Wacky Workbench. `TestSolidObjectManager`
+checks individual and simultaneous contact with a Collision Chaos bumper
+platform. Full team routes and rewind between touch and response remain open.
 
 `TestS1MovingBlockHandoff` checks the Labyrinth Act 1 shortcut raft before,
 during and after the switch press. `TestAirBubbleObjectControl` checks a
@@ -76,6 +97,10 @@ Ruin Act 2 with Knuckles and Tails, a bubble could otherwise inherit the
 ride from a swinging platform. The same check applies to Sonic CD springs
 and launchers. These cases cover slot reuse and leave later collisions
 to the individual route checks.
+
+The [Angel Island console check](../architecture/validation/levels/s3k-aiz1-sonic.md#console-output-during-the-intro)
+covers the first track and palette changes with Sonic and Tails at 320
+pixels. Other widths, teams and donors remain open.
 
 The [Angel Island Act 1 rewind check](../architecture/validation/levels/s3k-aiz1-sonic.md#rewinding-the-intro-terrain-swap)
 follows Sonic and Tails from the plane intro through the first terrain

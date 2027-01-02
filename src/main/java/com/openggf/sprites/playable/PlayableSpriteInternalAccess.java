@@ -2,6 +2,7 @@ package com.openggf.sprites.playable;
 
 import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 
 /** Engine-only cross-package access to playable controller internals. */
 public final class PlayableSpriteInternalAccess {
@@ -85,6 +86,10 @@ public final class PlayableSpriteInternalAccess {
      */
     public static final class DetachedAnimation {
         private final AbstractPlayableSprite copy;
+        private int chargeFrame = -1;
+        // The outgoing sheet's own flight poses. The next game can number them differently.
+        private final java.util.Map<com.openggf.game.CanonicalAnimation, Integer> flight =
+                new java.util.EnumMap<>(com.openggf.game.CanonicalAnimation.class);
 
         public DetachedAnimation(PlayableCharacterRegistry registry, AbstractPlayableSprite source) {
             copy = registry.find(source.characterKey()).orElseThrow()
@@ -95,11 +100,17 @@ public final class PlayableSpriteInternalAccess {
             copy.setAnimationProfile(source.getAnimationProfile());
             copy.setAnimationFrameCount(source.getAnimationFrameCount());
             copy.setAnimationSet(source.getAnimationSet());
+            if (source.getSecondaryAbility() == SecondaryAbility.FLY) {
+                for (var pose : java.util.EnumSet.allOf(com.openggf.game.CanonicalAnimation.class)) {
+                    if (pose.name().startsWith("TAILS_")) flight.put(pose, source.resolveAnimationId(pose));
+                }
+            }
         }
 
         /** Sample again at publication, after the last outgoing movement step. */
         public void seedFrom(AbstractPlayableSprite source) {
             copy.restoreGhostPresentation(source.captureGhostPresentation());
+            chargeFrame = ChargePose.frame(source);
         }
 
         public void advanceFrom(AbstractPlayableSprite live, int frame) {
@@ -107,10 +118,39 @@ public final class PlayableSpriteInternalAccess {
                     live.getCentreX(), live.getCentreY(), live.getXSubpixelRaw(), live.getYSubpixelRaw(),
                     live.getXSpeed(), live.getYSpeed(), live.getGSpeed(), live.getAngle(), live.getAir(),
                     live.getRolling(), live.getGroundMode(), live.getDirection(), live.isMovementInputActive()));
-            copy.getAnimationManager().update(frame);
+            // The departure stride's pre-friction speed is valid for that tick only.
+            var animation = copy.getAnimationManager();
+            animation.clearGroundMovementAnimSpeed();
+            var movement = live.getAnimationManager();
+            if (movement.hasGroundMovementAnimSpeed()) {
+                animation.captureGroundMovementAnimSpeed(movement.getGroundMovementAnimSpeed());
+            }
+            copy.setCrouching(live.getCrouching());
+            copy.setLookingUp(live.getLookingUp());
+            copy.setSkidding(live.getSkidding());
+            copy.setPushing(live.getPushing());
+            copy.setSpindash(live.getSpindash());
+            // Movement normally writes the charge animation before Animate. Select
+            // it on the outgoing sheet, which may have only the rolling ball.
+            if (copy.getSpindash() && !copy.getRolling()
+                    && copy.getAnimationProfile() instanceof ScriptedVelocityAnimationProfile profile
+                    && profile.getSpindashAnimId() >= 0) {
+                copy.setAnimationId(profile.getSpindashAnimId());
+            }
+            if (!flight.isEmpty()) {
+                copy.setDoubleJumpFlag(live.getDoubleJumpFlag());
+                copy.setDoubleJumpProperty(live.getDoubleJumpProperty());
+                if (live.getTailsFlightController().isActive()) {
+                    copy.setAnimationId(flight.get(live.getTailsFlightController().selectAnimation(false)));
+                }
+            }
+            animation.update(frame);
+            chargeFrame = ChargePose.frame(copy);
         }
 
-        public int mappingFrame() { return copy.getMappingFrame(); }
+        public int animationId() { return copy.getAnimationId(); }
+        public int mappingFrame() { return chargeFrame >= 0 ? chargeFrame : copy.getMappingFrame(); }
+        public int bodyOffsetY() { return chargeFrame >= 0 ? copy.getStandYRadius() - copy.getRollYRadius() : 0; }
         public boolean horizontalFlip() { return copy.getRenderHFlip(); }
         public boolean verticalFlip() { return copy.getRenderVFlip(); }
     }

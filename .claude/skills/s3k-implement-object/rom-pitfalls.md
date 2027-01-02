@@ -7166,6 +7166,18 @@ the arena owns them. Use the standalone ROM sheet where other loads reuse
 those tiles. `TestS3kBossExplosionArt` checks both kinds of arena. A later
 boss can install a renderer that was missing when the first burst fired.
 
+## An EggRobo mapping can still display Robotnik
+
+S3K only. Inspect the mapped tile base and the destination of the art
+request separately. `Obj_FBZRobotnikHeadInit` takes Knuckles' branch to
+`sub_67B14`, which installs EggRobo's mappings and queues tiles for $52E.
+The head still uses $430 from `ObjDat_FBZRobotnikHead`. PLC_6F put Robotnik
+there (sonic3k.asm:136192-136200,136125-136132,136715-136719,200104-200108).
+The wrong pilot passes player replay checks. Compare the head crop in
+Flying Battery with the same route in IceCap and check both addresses.
+`Sonic3kPlcArtRegistry` and `TestSonic3kPlcArtRegistry` keep these cases
+separate.
+
 ## How to add a new entry
 
 1. Search by symptom and routine. Extend a matching entry or add a

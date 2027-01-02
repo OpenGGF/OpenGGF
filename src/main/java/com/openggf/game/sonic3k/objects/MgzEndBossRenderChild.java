@@ -129,6 +129,9 @@ public final class MgzEndBossRenderChild extends AbstractBossChild implements Re
             ObjectLifetimeOps.expireDynamic(this);
             return;
         }
+        if (role == ROLE_PILOT && parent instanceof MgzDrillingRobotnikInstance owner) {
+            owner.updatePilot();
+        }
         if (!(parent instanceof MgzDrillingRobotnikInstance boss)
                 || !boss.usesEndBossPartDefeatLifecycle()) {
             syncPositionWithParent();
@@ -425,11 +428,9 @@ public final class MgzEndBossRenderChild extends AbstractBossChild implements Re
     public boolean isHighPriority() {
         // Child1_MakeRoboShip3 copies the parent's art_tile, then
         // Child_SyncDraw (sonic3k.asm:138906-138919) mirrors bit 7 from that
-        // parent. Obj_MGZ2DrillingRobotnik's surprise path only loads
-        // ObjDat_MGZDrillBoss (142440), while Obj_MGZEndBoss additionally sets
-        // bit 7 at loc_6C354 (142754). The pod must therefore remain behind
-        // high-priority terrain during the Act 2 surprise, but render above it
-        // for the actual end boss.
+        // parent. Only the flying fight raises the bit. The surprise and
+        // Knuckles' drill pass behind high-priority terrain
+        // (sonic3k.asm:142813-142816,143111-143115).
         // Obj_RobotnikHeadInit applies Child_SyncDraw to the ship too
         // (sonic3k.asm:136112-136115), and Obj_RobotnikShipFlame
         // (sonic3k.asm:136652-136654) copies the ship's art_tile via SetUp_ObjAttributes3.

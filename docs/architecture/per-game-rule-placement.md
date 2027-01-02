@@ -18,8 +18,11 @@ presets use `CrossGamePolicyComposer.donatePlayerCapabilities` to import the
 `DonorCapabilities`-listed player abilities. A custom team uses
 `CrossGamePolicyComposer.donateSelected` once per launch slot. The move source
 supplies character abilities, with separate choices for the charge model and
-Insta-Shield. Two shared movement fields can come from another game,
-`inputAlwaysCapsGroundSpeed` and `air.rollJumpKeepsAirControl`. The host
+Insta-Shield. A speed choice supplies `inputAlwaysCapsGroundSpeed` and
+`air.airSuperspeedPreserved`. Steering supplies `air.rollJumpKeepsAirControl`.
+Automatic speed follows the host except that Sonic's borrowed timed charge
+moves bring their ground rule through `donateGroundSpeed` in presets and
+custom teams. Published runs keep host defaults and ground-only overrides. The host
 retains the other movement fields, collision, camera, objects, progression
 and audio rules. A sound choice routes a player's cues to a source bank.
 It does not change the host's mixer policy.

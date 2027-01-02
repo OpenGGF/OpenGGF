@@ -17,6 +17,7 @@ import com.openggf.sprites.art.SpindashDustArtProvider;
 import com.openggf.game.competition.NativeCompetitionRoster;
 import com.openggf.game.internal.HostedGameDonor;
 import com.openggf.game.session.ActiveGameplayTeamResolver;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.launch.DonationPlan;
 import com.openggf.game.rules.CrossGamePolicyComposer;
@@ -72,6 +73,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
     private SmpsLoader donorSmpsLoader;
     private DacData donorDacData;
     private GamePolicies hybridPolicies;
+    private GamePolicies presetWithoutPeelOutSpeed;
     private GamePolicies sourcePolicies;
     private Map<GameSound, Integer> sourceSounds = Map.of();
     private TeamDonations team;
@@ -215,12 +217,22 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                 resource.openSource(game, plan);
                 policies.put(game, resource.sourcePolicies);
             }
-            List<GamePolicies> selected = plan.members().stream().map(member ->
-                    CrossGamePolicyComposer.donateSelected(host, policies.get(member.moves()),
-                            policies.get(member.charge()), policies.get(member.instaShield()),
-                            policies.get(plan.speed()), policies.get(plan.steering()))).toList();
+            // Published runs applied explicit speed choices on the ground only and never
+            // inherited speed from a charge move. Resolve this once, before binding the team.
+            boolean published = GameplayRunRouting.usesPublishedRunRules();
+            var speed = policies.get(plan.speed());
+            var sharedSpeed = published ? CrossGamePolicyComposer.donateGroundSpeed(host, speed) : speed;
+            boolean automatic = !published && plan.speedOverride() == null;
+            List<GamePolicies> selected = plan.members().stream().map(member -> {
+                var charge = policies.get(member.charge());
+                var playerSpeed = automatic && member.character().equals(CharacterKey.SONIC)
+                        && charge.rules().playerCapability().timedChargeMoves()
+                        ? CrossGamePolicyComposer.donateGroundSpeed(host, charge) : sharedSpeed;
+                return CrossGamePolicyComposer.donateSelected(host, policies.get(member.moves()), charge,
+                        policies.get(member.instaShield()), playerSpeed, policies.get(plan.steering()));
+            }).toList();
             var shared = CrossGamePolicyComposer.donateSelected(host, host, host, host,
-                    policies.get(plan.speed()), policies.get(plan.steering()));
+                    sharedSpeed, policies.get(plan.steering()));
             var audio = GameServices.module().getAudioProfile();
             team = new TeamDonations(plan, sources, selected.stream().map(GamePolicies::rules).toList(),
                     shared.rules(), audio == null ? Map.of() : audio.getSoundMap());
@@ -279,6 +291,11 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
             if (plan == null) {
                 hybridPolicies = CrossGamePolicyComposer.donatePlayerCapabilities(
                         GameServices.module().getPolicies(), sourcePolicies, donorCapabilities);
+                if (donorCapabilities.hasSpindash() && sourcePolicies.rules().playerCapability().timedChargeMoves()
+                        && !GameplayRunRouting.usesPublishedRunRules()) {
+                    presetWithoutPeelOutSpeed = hybridPolicies;
+                    hybridPolicies = CrossGamePolicyComposer.donateGroundSpeed(hybridPolicies, sourcePolicies);
+                }
             }
             if (plan == null || plan.members().stream().anyMatch(member -> member.sprites() == requestedDonor
                     || member.moves() == requestedDonor || member.charge() == requestedDonor
@@ -425,6 +442,10 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                         familyAnimationIds.getOrDefault(CanonicalAnimation.WATER_SLIDE, -1));
                 if (slide >= 0) translated.setSlideAnimId(slide);
             }
+            if (archetype != null && characterCaps.getAnimationFallbacks().get(CanonicalAnimation.BALANCE3)
+                    == CanonicalAnimation.BALANCE) {
+                translated.mirrorForwardBalanceWhenFacingAway();
+            }
             if ("sonic".equalsIgnoreCase(characterCode)) donorArt = withUprightHang(donorArt, characterCaps);
             return new SpriteArtSet(donorArt.artTiles(), donorArt.mappingFrames(),
                     donorArt.dplcFrames(), donorArt.paletteIndex(), donorArt.basePatternIndex(),
@@ -435,7 +456,11 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
 
     /** Prefer a grip from above. Only a sheet with just a sideways grip needs a quarter turn. */
     private SpriteArtSet withUprightHang(SpriteArtSet art, DonorCapabilities caps) {
-        if (!active || GameServices.module().getGameId() != GameId.S3K || art.animationSet() == null) return art;
+        if (!active || art.animationSet() == null) return art;
+        var host = GameServices.module().getGameId();
+        boolean scripted = host == GameId.S2
+                && caps.getAnimationFallbacks().get(CanonicalAnimation.HANG2) == CanonicalAnimation.HANG;
+        if (!scripted && host != GameId.S3K) return art;
         for (var pose : List.of(CanonicalAnimation.HANG2, CanonicalAnimation.HANG_POLE, CanonicalAnimation.HANG)) {
             for (var family : caps.getAnimationFamilies().entrySet()) {
                 var script = family.getValue().animation() == pose
@@ -443,7 +468,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
                 if (script != null && script.frames().stream().noneMatch(
                         frame -> art.mappingFrames().get(frame).pieces().isEmpty())) {
                     return com.openggf.sprites.art.UprightHangArt.extend(art, script.frames(),
-                            pose == CanonicalAnimation.HANG);
+                            pose == CanonicalAnimation.HANG, scripted);
                 }
             }
         }
@@ -508,10 +533,15 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         return donorDustArtProvider == null ? null : donorDustArtProvider.loadSpindashDustArt(characterCode);
     }
 
-    /**
-     * Returns hybrid policies: the host's policies with only the explicitly
-     * donated player capabilities taken from the donor.
-     */
+    /** A preset can also cover a native follower who does not have Sonic's Peel-Out. */
+    GamePolicies presetFor(AbstractPlayableSprite player) {
+        if (presetWithoutPeelOutSpeed != null && !CharacterKey.SONIC.equals(player.characterKey())) {
+            return presetWithoutPeelOutSpeed;
+        }
+        return getHybridPolicies();
+    }
+
+    /** Host policies with the leader's donated capabilities and movement choices. */
     public GamePolicies getHybridPolicies() {
         return hybridPolicies;
     }
@@ -746,6 +776,7 @@ public class CrossGameFeatureProvider implements PlayerSpriteArtProvider, Spinda
         sourcePolicies = null;
         sourceSounds = Map.of();
         hybridPolicies = null;
+        presetWithoutPeelOutSpeed = null;
         donorRenderContext = null;
         instaShieldRenderer = null;
         instaShieldBanks.clear();

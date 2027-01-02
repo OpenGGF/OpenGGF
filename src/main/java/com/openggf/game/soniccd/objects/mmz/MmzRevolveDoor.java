@@ -118,7 +118,7 @@ public final class MmzRevolveDoor extends MmzObject implements ReevaluatingSolid
 
     /** RevolveDoorObject_0_Routine2, subtype 0 (objects/r8/revolve_door.asm:111-150). */
     private void idle(AbstractPlayableSprite player) {
-        boolean contact = solidObject(Entry.TOP);                       // bsr sub_20B9F0
+        boolean contact = solidObjectFor(Entry.TOP, player);                       // bsr sub_20B9F0
         if (!contact) {                                                  // loc_20B994: clear the release flag
             grabbed = false;
             return;

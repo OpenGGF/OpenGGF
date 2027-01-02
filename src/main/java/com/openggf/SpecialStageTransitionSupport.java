@@ -14,6 +14,8 @@ import com.openggf.game.RespawnState;
 import com.openggf.game.SpecialStageReturnSpawn;
 import com.openggf.game.SpecialStageEntryRequest;
 import com.openggf.game.SpecialStageProvider;
+import com.openggf.game.internal.NativeSpecialStageResultsSetup;
+import com.openggf.graphics.FadeManager;
 import com.openggf.level.BigRingReturnState;
 import com.openggf.level.LevelManager;
 import com.openggf.level.WaterSystem;
@@ -24,6 +26,19 @@ import java.util.function.Supplier;
 
 final class SpecialStageTransitionSupport {
     private SpecialStageTransitionSupport() {}
+
+    static void startWhiteout(GameLoopSpecialStageLifecycle.Host host, SpecialStageProvider provider,
+                              FadeManager fade, Runnable completion, boolean afterFadeTick) {
+        var context = host.resolvedGameplayContext();
+        if (provider instanceof NativeSpecialStageResultsSetup setup) {
+            GameLoopPlcLifecycle.startCountedWhiteout(context, fade, completion,
+                    setup.whiteoutPassesPerChannel(), afterFadeTick);
+        } else if (afterFadeTick) {
+            GameLoopPlcLifecycle.startToWhiteAfterFrameFadeTick(context, fade, completion);
+        } else {
+            GameLoopPlcLifecycle.startToWhite(context, fade, completion);
+        }
+    }
 
     static void playSpecialStageTransitionSfx(AudioManager audioManager, SpecialStageProvider ssProvider) {
         int sfxId = ssProvider.getTransitionSfxId();

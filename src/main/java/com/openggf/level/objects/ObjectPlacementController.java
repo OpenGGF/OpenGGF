@@ -1492,6 +1492,30 @@ final class ObjectPlacementController extends AbstractPlacementManager<ObjectSpa
         return false;
     }
 
+    /**
+     * True when the layout cursors have passed an entry and no pass will create it
+     * again on the current approach. The caller has established that it has no live
+     * instance.
+     * <p>
+     * Every loader creates an entry only as a cursor crosses it: OPL_Next
+     * (docs/s1disasm/_inc/ObjPosLoad.asm:113-237), ObjectsManager_Main
+     * (s2.asm:33032-33120), loc_1B892 and loc_1B8D2 (sonic3k.asm:37649-37718), and
+     * SpawnObjects_Main (docs/scddisasm/src/Level/Object Spawner.asm:107). An object that
+     * walks away and is deleted leaves its entry between the cursors, where it stays
+     * gone. A camera that turns round moves the cursor back over the entry, which is
+     * then ahead of it and loads again.
+     * <p>
+     * An entry still in {@code active} and not dormant is waiting for its first
+     * creation. S3K also keeps entries outside the vertical band there, but its Y pass
+     * (loc_1B982, sonic3k.asm:37768-37812) serves only rows entering from beyond the
+     * margins, so an entry on a visible row has already had its chance.
+     */
+    boolean isPassedByLoader(ObjectSpawn spawn) {
+        // Two-player streaming keeps its own cursors and leaves these at their reset values.
+        if (nativeCompetitionStreaming != null || !isBetweenLoadCursors(spawn)) return false;
+        return twoAxisCursorPlacement || !active.contains(spawn) || isDormant(spawn);
+    }
+
     boolean isStayActive(ObjectSpawn spawn) {
         int index = respawnStateIndex(spawn);
         return index >= 0 && stayActive.get(index);
