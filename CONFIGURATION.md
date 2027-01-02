@@ -430,10 +430,18 @@ different artwork. Order matters even when the character codes match.
 | `+moves=` | Abilities including flight and powered forms | Player source |
 | `+sound=` | Movement and ability cues | Player source, with missing cues taken from the ability when available |
 | `+charge=` | Spin dash model and Sonic CD's super peel-out | Moves |
-| `+shield=` | Sonic's Insta-Shield | Moves |
+| `+shield=` | Sonic's Insta-Shield source for the default move | Moves |
+| `+special=` | Sonic's jump ability on this team card | `original` |
 | `;speed=` | Keeping excess ground speed while holding a direction | Host |
 | `;steer=` | Steering after jumping from a roll | Host |
 | `;save=` | Save screen, either the host or `s3k` | Host |
+
+For Sonic, choose `original`, `insta_shield`, `drop_dash` or `homing_attack`.
+Omitting `+special` keeps the default ability, including any `+shield` choice.
+An explicit Insta-Shield needs Sonic 3&K. With `s2+special=drop_dash,s2`,
+the leader has Drop Dash and the partner keeps the usual Sonic 2 moves.
+Drop Dash uses the first spin dash speed on landing. If the game and
+selected sources lack the release sound, the rolling sound plays instead.
 
 For example, `s1+sprites=s2+charge=scd+shield=s3k;steer=scd` gives one
 Sonic the Sonic 2 look, Sonic CD charge moves and roll-jump steering, and
