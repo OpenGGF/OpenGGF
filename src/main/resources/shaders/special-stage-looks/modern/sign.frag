@@ -114,8 +114,9 @@ vec4 hand()
     c = mix(c, vec3(0.24, 0.27, 0.38), cover(d.g) * 0.92);
     c = mix(c, vec3(0.45, 0.50, 0.63), cover(d.a) * 0.75);
     float glove = cover(d.r), rim = cover(d.r + 0.9);
-    vec3 all = mix(mix(cuff.rgb, INK * cuff.a, rim), c, glove);
-    return vec4(all, max(cuff.a, glove));
+    vec4 all = vec4(mix(mix(cuff.rgb, INK * cuff.a, rim), c, glove), max(cuff.a, glove));
+    // The winged ring has covered most of its outline.
+    return all + vec4(INK, 1.0) * cover(max(d.r, d.b) + vPaint.a) * (1.0 - all.a);
 }
 
 void main()
