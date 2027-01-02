@@ -79,6 +79,7 @@ abstract class BossRushSceneFixture {
     int jump;
     BossRushTestDriver driver;
     List<GamepadStateSource.DeviceState> pads = NEUTRAL_PAD;
+    String sceneOwner = SceneRunLauncher.BOSS_RUSH_MOD_ID;
     int screenWidth = WIDTH;
     int screenHeight = HEIGHT;
     private String previousSaveRoot;
@@ -277,8 +278,8 @@ abstract class BossRushSceneFixture {
     void launch(ModScene scene, BooleanSupplier ready) throws Exception {
         var boundary = new ModFaultBoundary(Map.of(), new ModRuntimeFindingStore(),
                 ignored -> new ModStateSaveResult.Saved(), ignored -> { });
-        var owned = ModContextTestAccess.ownedScene("boss-rush-test", () -> scene, boundary);
-        engine.openTitleEntryScene(new OwnedTitleEntry("boss-rush-test", "Boss Rush", owned), games);
+        var owned = ModContextTestAccess.ownedScene(sceneOwner, () -> scene, boundary);
+        engine.openTitleEntryScene(new OwnedTitleEntry(sceneOwner, "Boss Rush", owned), games);
         advanceUntil(ready, 150, "cold hosted launch");
     }
 
