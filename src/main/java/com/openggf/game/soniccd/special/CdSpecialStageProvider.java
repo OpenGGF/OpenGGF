@@ -61,10 +61,12 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
 
     private Consumer<CdSpecialStageResult> onEnded = result -> { };
     private boolean reported;
+    /** The program flow opened this stage and waits for its result. It knows nothing of one opened with the debug key. */
+    private boolean openedByFlow;
     /** The exit contract of the stage that ended last; the engine resets the session before its results. */
     private CdSpecialStageResult ended;
 
-    /** Receives the exit contract once, when the stage ends (the program flow's return). */
+    /** Receives the exit contract once, when a stage that the program flow opened ends (the flow's return). */
     public void onEnded(Consumer<CdSpecialStageResult> listener) {
         this.onEnded = Objects.requireNonNull(listener, "listener");
     }
@@ -106,14 +108,14 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
         MenuVisit visit = pendingVisit;
         pendingVisit = null;
         if (assets == null) assets = CdSpecialStageAssets.load(Objects.requireNonNull(disc.get(), "Sonic CD disc"));
+        openedByFlow = visit == null && pending != null && pending.stageId() == stageIndex;
         CdSpecialStageEntry entry = visit != null ? visit.entry()
-                : pending != null && pending.stageId() == stageIndex ? pending
+                : openedByFlow ? pending
                 : CdSpecialStageEntry.normal(stageIndex, timeStones);
-        boolean pendingCampaignLoad = pending != null && pending.stageId() == stageIndex;
         pending = null;
         session = new CdSpecialStageSession(assets, entry, GameServices.graphics().getProjectionWidth());
         var runtime = SessionManager.getCurrentGameplayMode();
-        if (visit == null && pendingCampaignLoad && runtime != null
+        if (openedByFlow && runtime != null
                 && runtime.hardwareTiming().admissionPolicyFor(HardwareWorkKind.DISC_WORK)
                 == HardwareReadinessAdmissionPolicy.RECORDED) {
             // SPCmd_LoadSpecStage (SPX.asm:1468-1494) loads both programs before
@@ -147,9 +149,8 @@ public final class CdSpecialStageProvider implements SpecialStageProvider, Nativ
         for (CdSpecialSound sound : session.takeSounds()) GameServices.audio().playSfx(sound.fmId());
         if (session.ended() && !reported && activeVisit == null) {
             reported = true;
-            CdSpecialStageResult result = result();
-            ended = result;
-            onEnded.accept(result);
+            ended = result();
+            if (openedByFlow) onEnded.accept(ended);
         }
     }
 
