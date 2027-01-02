@@ -868,6 +868,16 @@ public class Sonic3kAIZEvents extends Sonic3kZoneEvents {
     }
 
     private void updateAct1(int frameCounter) {
+        // The optional mainland opening borrows Act 2's timed explosion shake.
+        if (screenShake.flag() != 0 || screenShake.offset() != 0 || screenShakeAppliedOffsetY != 0) {
+            if (camera().isLevelStarted()) {
+                // Start may release the opening while a displacement is still pending.
+                screenShake.clear();
+                screenShakeAppliedOffsetY = 0;
+            } else {
+                tickScreenShake();
+            }
+        }
         // This pass follows the object pass, including loc_61F22's deletion turn.
         // Continue MoveSprite2 only in the picture, without giving the actor another slot.
         if (runOffX != 0) {

@@ -1112,6 +1112,14 @@
   "@settings.key.launch_s3k_soundtrack.help": {
     "description": "Help for the Sonic 3 & Knuckles soundtrack selection."
   },
+  "settings.key.launch_s3k_knuckles_intro.label": "Knuckles intro",
+  "@settings.key.launch_s3k_knuckles_intro.label": {
+    "description": "Row in Sonic 3 & Knuckles Game Setup that turns the staged Knuckles opening on or off."
+  },
+  "settings.key.launch_s3k_knuckles_intro.help": "In a new solo game, Knuckles starts by the palm on Angel Island. Press Start to skip the scene.",
+  "@settings.key.launch_s3k_knuckles_intro.help": {
+    "description": "A new game with Knuckles alone begins by the palm on Angel Island. The Start button skips the scene and keeps the palm as the starting point."
+  },
   "settings.key.launch_s3k_sidekick.label": "S3K: Sidekick",
   "@settings.key.launch_s3k_sidekick.label": {
     "description": "Settings label for stable configuration key LAUNCH_S3K_SIDEKICK (launch.s3k.sidekick)."

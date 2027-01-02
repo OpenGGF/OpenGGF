@@ -273,7 +273,7 @@ public final class S3kPaletteWriteSupport {
         };
     }
 
-    private static byte[] paletteLineBytes(Palette palette) {
+    public static byte[] paletteLineBytes(Palette palette) {
         byte[] data = new byte[palette.getColorCount() * 2];
         for (int i = 0; i < palette.getColorCount(); i++) {
             int segaWord = com.openggf.game.palette.PaletteWriteSupport.segaWordFromColor(palette.getColor(i));

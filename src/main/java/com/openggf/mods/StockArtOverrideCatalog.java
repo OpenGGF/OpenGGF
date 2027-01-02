@@ -309,6 +309,7 @@ public final class StockArtOverrideCatalog {
             "aiz_end_boss",
             "aiz_flipping_bridge",
             "aiz_foreground_plant",
+            "aiz_knuckles_blast",
             "aiz_miniboss",
             "aiz_miniboss_flame",
             "aiz_miniboss_small",

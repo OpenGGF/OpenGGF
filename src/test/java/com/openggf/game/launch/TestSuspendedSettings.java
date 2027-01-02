@@ -119,6 +119,30 @@ class TestSuspendedSettings {
     }
 
     @Test
+    void knucklesIntroEditsWaitForANewGameInBothDirections() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var store = new LaunchProfileStore(config);
+        var launch = new MasterTitleLaunchCoordinator(config);
+        launch.prepareExit(SONIC_3K.gameId, false);
+        assertFalse(config.getBoolean(SonicConfiguration.S3K_KNUCKLES_INTRO), "Off until chosen");
+        for (boolean enabled : new boolean[]{true, false}) {
+            var paused = SuspendedSettings.suspend(config);
+            store.save(SONIC_3K, store.load(SONIC_3K).withNext(LaunchProfile.Row.KNUCKLES_INTRO, SONIC_3K));
+            store.save(SONIC_2, LaunchProfile.stockFor(SONIC_2));
+            var saved = new LaunchProfileStore(SonicConfigurationService.createStandalone(directory));
+            assertEquals(enabled, saved.load(SONIC_3K).knucklesIntro());
+            assertFalse(saved.load(SONIC_2).knucklesIntro());
+            paused.resume(config, SONIC_3K, true);
+            assertEquals(!enabled, config.getBoolean(SonicConfiguration.S3K_KNUCKLES_INTRO));
+            launch.prepareExit(SONIC_3K.gameId, true);
+            assertFalse(config.getBoolean(SonicConfiguration.S3K_KNUCKLES_INTRO),
+                    "Programmatic launches skip Game Setup");
+            launch.prepareExit(SONIC_3K.gameId, false);
+            assertEquals(enabled, config.getBoolean(SonicConfiguration.S3K_KNUCKLES_INTRO));
+        }
+    }
+
+    @Test
     void rewindAndDebugSavedInSettingsReachTheResumedGame() throws Exception {
         SonicConfigurationService config = SonicConfigurationService.createStandalone(directory);
         config.setConfigValue(SonicConfiguration.LIVE_REWIND_ENABLED, false);
