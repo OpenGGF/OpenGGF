@@ -42,7 +42,10 @@ final class CdLookHost extends LookHost<CdLookFrame, CdLookMotion> {
             pictures = new CdLookPictures(game);
             map = game.stage().floor().pictures();
         }
-        if (current == null) resume();
+        // The player can pause with Original still on screen while the
+        // other display opens. Hold its sprite copy even with warm poses.
+        boolean fromOriginal = paused() && !history.holding && smooth() && shown().display().equals("ORIGINAL");
+        if (current == null || fromOriginal) resume();
         // Keep Original during the entry fade.
         if (!ready && !paused()) {
             pictures.scenery(6);
