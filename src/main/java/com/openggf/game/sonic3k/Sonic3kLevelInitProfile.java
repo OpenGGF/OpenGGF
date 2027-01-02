@@ -722,10 +722,25 @@ public class Sonic3kLevelInitProfile extends AbstractLevelInitProfile
             });
     }
 
+    /**
+     * The room that held the last life's picture belongs to that life. LevelSetup installs the
+     * fresh zone state only after the start camera is placed, so drop the old one first.
+     * Races and movies keep the restart they ran with.
+     */
+    private static void releasePreviousLifeArena() {
+        var level = GameServices.level();
+        // Ending_ScreenInit still reads the flight that led to it.
+        if (GameServices.camera().getWidth() <= 320 || level.getCurrentZone() == Sonic3kZoneIds.ZONE_INTRO_ENDING
+                || com.openggf.game.session.GameplayRunRouting.usesPublishedEventGates(
+                com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(level))) return;
+        GameServices.zoneRuntimeRegistry().clear();
+    }
+
     private InitStep initCameraStep(LevelLoadContext ctx) {
         return new InitStep("InitCamera",
                 "S3K Get_LevelSizeStart / HPZ special-stage hub camera",
                 () -> {
+                    releasePreviousLifeArena();
                     GameServices.level().initCameraForLevel();
                     // Level loc_6404 sets Level_started_flag=1 for each fresh
                     // load, before scene initialization/loc_6460 can suppress
