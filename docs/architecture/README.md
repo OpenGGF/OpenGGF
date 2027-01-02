@@ -16,8 +16,9 @@ updates it on demand.
 
 ## Android port tooling
 
-- [Package the engine for Android](../../tools/android/package_engine.py) assembles the runtime JAR and rewrites Java calls for API 34.
-- [Check Android portability](../../tools/android/check_portability.py) checks D8 conversion, API 34 signatures, and ES 3.0 shaders.
+- [Package the engine for Android](../../tools/android/package_engine.py) assembles the runtime JAR and rewrites Java calls for the app’s minimum Android version.
+- [Check Android portability](../../tools/android/check_portability.py) checks D8 conversion, minimum API signatures (currently API 29) and ES 3.0 shaders.
+- [Android performance on entry-level hardware](validation/performance/2027-01-02-android-performance-wins.md) maps device generations to engine costs and records the release DEX comparisons.
 
 ## Dated artifacts
 
