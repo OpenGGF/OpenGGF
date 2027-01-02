@@ -2534,7 +2534,15 @@ public class SpriteManager implements PlayableSstDispatcher {
 		if (superStateBeforeMove != null && !nativeDeathDispatch) {
 			superStateBeforeMove.checkTransformationBeforeMove();
 		}
-		if (playable instanceof CustomPlayablePhysics customPhysics) {
+		boolean waitingForLeader = PlayableSpriteInternalAccess.waitsForDeadLeader(playable);
+		if (waitingForLeader && !hurtAtTickStart && !deadAtTickStart
+				&& PlayableSpriteInternalAccess.standsOnPausedSupport(playable)) {
+			// Hold the last supported position, including on slopes and segmented bridges.
+			// Objects that still run can carry and release their riders as usual.
+			playable.setGSpeed((short) 0);
+			playable.setXSpeed((short) 0);
+			playable.setYSpeed((short) 0);
+		} else if (playable instanceof CustomPlayablePhysics customPhysics) {
 			customPhysics.tickCustomPhysics(up, down, left, right, jump, test, speedUp, slowDown,
 					levelManager, frameCounter);
 		} else {
@@ -2626,7 +2634,10 @@ public class SpriteManager implements PlayableSstDispatcher {
 		// Obj02_Dead (s2.asm:41131-41137) also owns the deferred CPU fall
 		// before the marker warp, which can run with the sprite's dead flag clear.
 		boolean deferredCpuDeath = cpuController != null && cpuController.isDeferredDespawnDeadFallContinuingThisFrame();
-		if (!hurtAtTickStart && !playable.getDead() && !deferredCpuDeath && stageObjectCollisionEnabled(playable)) {
+		// Match the flying partner's touch exclusion for both rings and objects,
+		// without setting object_control and taking movement away from gravity.
+		if (!hurtAtTickStart && !playable.getDead() && !deferredCpuDeath && !waitingForLeader
+				&& stageObjectCollisionEnabled(playable)) {
 			levelManager.applyTouchResponses(playable);
 		}
 		levelManager.applyPlaneSwitchers(playable);

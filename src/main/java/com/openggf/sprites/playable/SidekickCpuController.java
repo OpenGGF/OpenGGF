@@ -308,7 +308,12 @@ public class SidekickCpuController {
         return timed != null && timed.active();
     }
 
+    boolean waitsForDeadLeader() {
+        return followingDeadLeader() && !usesAerialRecovery();
+    }
+
     private boolean followingDeadLeader() {
+        if (leader == null) return false;
         if (leader.getDead()) return true;
         if (sidekickCount <= 1) return false;
         var root = getRootLeader();
@@ -440,7 +445,11 @@ public class SidekickCpuController {
         // A scripted jump-in still owns its rise until it hands back to physics.
         if ((state == State.NORMAL || state == State.PANIC || state == State.SPAWNING
                 || (state == State.APPROACHING && respawnStrategy.approachMovementUsesPhysics()))
-                && followingDeadLeader() && !usesAerialRecovery()) {
+                && waitsForDeadLeader()) {
+            // loc_13D4A (sonic3k.asm:26696-26705) cancels both fields before
+            // releasing Down. Otherwise normal movement fires the charged dash.
+            sidekick.setSpindash(false);
+            sidekick.setSpindashCounter((short) 0);
             clearController2LogicalLatch();
             return;
         }
@@ -3575,10 +3584,15 @@ public class SidekickCpuController {
         // object or active play RAM is explicitly reset.
     }
 
+    private boolean usesFlightPoseForRespawn() {
+        return usesAerialRecovery()
+                || (respawnStrategy instanceof TailsRespawnStrategy && !followingDeadLeader());
+    }
+
     private int resolveDeathAnimationId() {
         int deathAnimId = sidekick.resolveAnimationId(CanonicalAnimation.DEATH);
         if (deathAnimId >= 0) return deathAnimId;
-        return usesAerialRecovery() ? flyAnimId : sidekick.getAnimationId();
+        return usesFlightPoseForRespawn() ? flyAnimId : sidekick.getAnimationId();
     }
 
     private void applyKillCharacterTouchFloorReset() {
@@ -3806,7 +3820,7 @@ public class SidekickCpuController {
         sidekick.setDeathCountdown(0);
         clearRespawnAnimationState();
         if (!s3kCatchUpMarker) {
-            sidekick.setForcedAnimationId(usesAerialRecovery() ? flyAnimId : -1);
+            sidekick.setForcedAnimationId(usesFlightPoseForRespawn() ? flyAnimId : -1);
         }
         setRecoveryControlLock(true);
         ObjectControlState.nativeBit7FullControl().applyTo(sidekick);
@@ -3929,10 +3943,9 @@ public class SidekickCpuController {
     }
 
     public void setRespawnStrategy(SidekickRespawnStrategy strategy) {
-        // A creator can request the engine's Tails fly-in independently of the
-        // body's abilities. Leave creator-authored approaches in their own hands.
-        this.respawnStrategy = strategy instanceof TailsRespawnStrategy && !usesAerialRecovery()
-                ? new SonicRespawnStrategy(this) : strategy;
+        // A scripted fly-in is independent of the body's own flight ability.
+        // The session may not yet know whether this is a race or recording.
+        this.respawnStrategy = strategy;
     }
 
     public SidekickRespawnStrategy getRespawnStrategy() {

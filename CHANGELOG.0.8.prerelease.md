@@ -12,7 +12,8 @@ under the matching area heading; see the
   level when it prepares objects at the sides of the screen. Thanks to Ralsei
   peluche for testing on the Galaxy Tab A7 Lite!
 - When the leader dies, Sonic and other partners who can't fly now slow down
-  or land instead of floating up into the air. Thanks to SYM for reporting this (#1976).
+  or land, and stop if they're standing on a paused platform. They leave rings
+  and enemies alone until play resumes. Thanks to SYM for reporting this (#1976).
 
 ## Mods
 

@@ -15,6 +15,7 @@ import com.openggf.level.LevelManager;
 import com.openggf.level.SolidTile;
 import com.openggf.level.WaterSystem;
 import com.openggf.physics.Direction;
+import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.trace.TraceCharacterState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +29,8 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TestRespawnStrategies {
@@ -762,26 +765,45 @@ class TestRespawnStrategies {
     }
 
     @Test
-    void sonicPartnerCoastsUnderNormalPhysicsWhenTheLeaderDies() {
+    void walkingPartnerWaitsOnPausedSupportWithoutTouchingItemsUntilTheLeaderReturns() {
         var leader = new Sonic("sonic", (short) 120, (short) 80);
         var partner = new Sonic("sonic_p2", (short) 80, (short) 80);
         partner.setCpuControlled(true);
         var cpu = new SidekickCpuController(partner, leader);
+        var flyIn = SidekickRespawnStrategy.tails(cpu);
+        cpu.setRespawnStrategy(flyIn);
         cpu.update(1);
         partner.setAir(false);
         partner.setOnObject(true);
         partner.setGSpeed((short) 0x300);
+        partner.setSpindash(true);
+        partner.setSpindashCounter((short) 0x400);
+        int x = partner.getCentreX();
+        var level = mock(LevelManager.class);
         leader.applyCrushDeath();
 
-        cpu.update(2);
+        for (int frame = 2; frame <= 3; frame++) {
+            cpu.update(frame);
+            SpriteManager.tickPlayablePhysics(partner, false, false, false, false, false, false,
+                    false, false, level, frame);
+        }
 
-        assertEquals(SidekickCpuController.State.NORMAL, cpu.getState());
-        assertFalse(cpu.getInputLeft() || cpu.getInputRight() || cpu.getInputJump());
-        assertFalse(partner.isObjectControlSuppressesMovement());
-        assertTrue(partner.isOnObject());
-        assertFalse(partner.getAir());
-        assertEquals(0x300, partner.getGSpeed());
-        assertEquals(-1, partner.getForcedAnimationId());
+        assertAll(
+                () -> assertEquals(SidekickCpuController.State.NORMAL, cpu.getState()),
+                () -> assertEquals(x, partner.getCentreX(), "the paused solid cannot release a rider at its edge"),
+                () -> assertTrue(partner.isOnObject()),
+                () -> assertFalse(partner.getAir()),
+                () -> assertEquals(0, partner.getGSpeed()),
+                () -> assertFalse(partner.getSpindash()),
+                () -> assertEquals(0, partner.getSpindashCounter()),
+                () -> verify(level, never()).applyTouchResponses(partner),
+                () -> assertSame(flyIn, cpu.getRespawnStrategy()));
+
+        leader.setDead(false);
+        cpu.update(4);
+        SpriteManager.tickPlayablePhysics(partner, false, false, false, false, false, false,
+                false, false, level, 4);
+        verify(level).applyTouchResponses(partner);
     }
 
     @Test
