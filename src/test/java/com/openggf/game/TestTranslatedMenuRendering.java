@@ -64,6 +64,17 @@ class TestTranslatedMenuRendering {
                 }
                 for (var language : UiMessages.languages()) {
                     UiMessages.selectLanguage(language.tag());
+                    try (var progress = new com.openggf.game.achievements.LocalAchievements(directory)) {
+                        clear(); draws.clear();
+                        font.beginMegaBatch();
+                        new AchievementPage(progress).draw(font, 320, 12, null);
+                        font.endMegaBatch();
+                        recordBounds(draws, language.tag() + " achievements", failures);
+                        export(language.tag() + "-achievements");
+                        clear(); draws.clear();
+                        AchievementPage.drawNotice(font, 320, com.openggf.game.achievements.Achievement.BANK);
+                        recordBounds(draws, language.tag() + " achievement notice", failures);
+                    }
                     var updates = new TestAppUpdatePage.Updates();
                     var details = new AppUpdates.Highlights(
                             "Fixes from player reports for partners, water, crashes, rewind and borrowed characters."

@@ -58,13 +58,18 @@ final class GameLoopDebugShortcuts {
     /** Report assist keys before overlay toggles and debug-only art-viewer navigation. */
     static void updateInput(HostedRunController hostedRuns, DebugOverlayManager overlay,
                             Supplier<InputHandler> input, boolean debugShortcutsEnabled,
-                            boolean allowArtViewerInput, SonicConfigurationService config) {
+                            boolean protectedSession, SonicConfigurationService config,
+                            com.openggf.sprites.managers.SpriteManager sprites) {
+        if (sprites != null) {
+            com.openggf.sprites.managers.SpriteManagerInternalAccess.suppressLiveDebugInput(
+                    sprites, protectedSession);
+        }
         if (hostedRuns.isActive() && debugShortcutsEnabled
                 && DebugAssistInput.pressed(input.get(), config)) {
             hostedRuns.noteDebugAssist();
         }
         overlay.updateInput(input.get(), debugShortcutsEnabled, config);
-        if (debugShortcutsEnabled && allowArtViewerInput) {
+        if (debugShortcutsEnabled && !protectedSession) {
             overlay.getObjectArtViewer().updateInput(input.get());
             handleFmCoreToggleShortcut(input.get(), config);
         }

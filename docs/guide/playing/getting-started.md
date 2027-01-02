@@ -195,6 +195,23 @@ A few things to try in **Game Setup**:
   way, you take control beside the palm. Go right after EggRobo or head
   left to pick up the rings back towards the waterfall.
 
+## Achievements
+
+Open **Extras → Achievements** and tap a game or press Left or Right.
+Each game has its own five goals. Pick up a shield, get Speed Shoes, hold
+100 rings at once, finish an act, and finish with at least 50 rings.
+You can earn both finish awards at the same goal.
+
+Play a regular campaign with debug tools off. A check mark appears briefly
+as you earn each achievement. Demos, replays, editor playtests and hosted
+challenges such as Boss Rush don't count. Rewinding keeps an achievement
+you've already earned.
+
+Progress stays on this device, separate from your game slots. On desktop,
+include `saves/achievements.txt` if you move your saves. If the checklist
+shows a save warning, keep your original file and check whether OpenGGF can
+write to the saves folder before you close the game.
+
 ## Get Mods
 
 Every download includes Time Attack, Boss Rush and MICA and TALON. You can get the rest
