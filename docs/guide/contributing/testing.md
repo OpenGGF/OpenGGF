@@ -165,6 +165,11 @@ records the game state after each measured step. The second pass reverses the
 order. The default workload includes audio synthesis and rewind recording.
 It has no speaker, display queue or touch input.
 
+The [December 2026 measurements](../../architecture/validation/performance/2026-12-30-level-frame-suite.md)
+show how to check a repeated restart, a first draw, a large upload and
+uneven presentation on a phone. They include additional special stages
+and identify the revision used for each comparison.
+
 ### Run a small sample
 
 From the worktree root, use Java 25 and the [queued build](../../../tools/testing/README.md).
@@ -223,6 +228,33 @@ Use a fresh directory for each command that takes `--out`.
   Each JVM has its own `--timeout` in seconds. Use `--repeat 1` to check a
   launch. Only a repeated workload can confirm an event.
 
+### Split a long run
+
+Use `--shard 1/4` through `--shard 4/4` with otherwise identical arguments
+to run four shorter batches. Filtering comes first. The first batch takes
+every fourth case, starting with the first. Each case keeps all its
+repeats. The number of batches cannot exceed the case count. Preview
+any batch by using the same filters and shard number with `list`.
+
+For practice, split four openings into two batches using the build and
+scratch directory from the small sample above.
+
+```bash
+for i in 1 2; do
+    python3 tools/performance/run_isolated.py --audit-report "$work/split-$i.json" \
+        --estimate-seconds 24 --cores 4 --mem 1200M --vram 128M -- \
+        python3 tools/performance/level_suite.py run --group openings \
+        --only '^s2-(ehz|htz)' --shard "$i/2" --out "$work/part-$i" || break
+done
+python3 tools/performance/level_report.py report "$work/part-1" "$work/part-2" --out "$work/combined"
+```
+
+If a build interrupts a measurement, repeat just that batch in a fresh
+directory. Pass all successful directories to one report command. It
+reassembles the selection and checks its case settings. A missing or
+changed part fails the check. Use `--only` on its own for a smaller
+standalone report.
+
 ### Interpret the results
 
 Frame work runs from the beginning of the step through rendering and enabled
@@ -232,6 +264,15 @@ An interval belongs to the earlier row, even at the warm-up boundary. The
 final row has no following interval. Only paced runs count intervals more
 than 3 ms either side of the 60 Hz target as uneven. On an unpaced run the
 report flags 2 ms or more between steps. Neither count measures display lag.
+
+A slow update and the gap after it can have different causes. In
+`events.csv`, `scene` describes the update and `gap_scene` describes its
+following interval. A gap leading into a scene change counts as a change.
+When the next measured trace step skips source rows, the report shows
+`trace-gap` instead and gives the count in `unlogged_to_next`. The driver
+can also retry setup without consuming a row. Zero omitted rows therefore
+cannot rule out setup. In `repeated.csv`, only `between` and `cadence`
+use the interval's scene. Other signals describe the step itself.
 
 The report keeps the first 600 rows separate. Change this with `--warmup`.
 These are cold gameplay samples. Boot happens earlier. The table uses the
@@ -251,7 +292,12 @@ percentiles use nearest rank.
   transfers from a pixel buffer, whose original write is already counted.
   Empty storage allocations don't count. The counters measure requested
   data and time in GL calls. Measuring physical bus traffic or GPU execution
-  requires device-specific tools.
+  requires device-specific tools. Sort by KiB/frame to find sustained traffic.
+  One large transfer can mask improvements elsewhere in the same level.
+  Each window includes total client bytes, unpack bytes, uploads and draws.
+  Compare totals over equal lengths and check whether sending fewer bytes
+  cost more calls. Older reports can still compare distributions. The
+  comparison omits any total missing from either build.
 - A jump requires at least twice the preceding frame's value and an increase
   of at least 2 ms of CPU or finish time, 1 ms of upload time, or 128 KiB
   of client, texture, buffer or unpack payload. GC observations and allocations
@@ -263,9 +309,18 @@ percentiles use nearest rank.
   the title screen from in-play misses. A stopped player or a trace more than
   16 pixels away on either axis for 60 consecutive steps warrants investigation.
   Identical repeats can take the same wrong route. The report shows exact
-  position matches separately from the 16-pixel tolerance. Check the count of
+  position matches separately from the 16-pixel tolerance. Trace events
+  include `trace_dx` and `trace_dy` in pixels (player minus recording).
+  `trace_position` is `exact`, `near` (up to 16 pixels on each axis),
+  `off` or `absent`. A repeated group uses the first event's position.
+  A nearby position does not establish agreement on other state.
+  Check the count of
   distinct 16-pixel cells visited and the longest stationary stretch during
   level play before treating an opening as coverage of the whole act.
+  Jumping in place can visit new cells. Check horizontal coverage by zone
+  and act too. The report uses the engine's IDs and counts each 16-pixel
+  column once per act, including warm-up. Entry, mode changes, absent
+  players and any demo after returning to the title contribute nothing.
 
 ### Follow a lead
 
@@ -273,9 +328,61 @@ Rerun just the suspect case with `--jfr --repeat 1`. Use
 `python3 tools/performance/level_sweep.py attribute --csv CASE.csv --jfr CASE.jfr`
 to match sample stacks to slow frames. For specific calls, add e.g.
 `--method-trace 'com.openggf.level.LevelTilemapManager::invalidateAllTilemaps'`
-to the recording command. Java 25 reads the event timestamps directly. Each
-event belongs to the measured frame containing its start. Calls outside
-frame work have frame number `-1`. Sampling can miss short calls, and
+to the recording command. Add `--class-loads` to a suite recording when
+the first use of an object is slow. The output lists the six longest
+class loads on the selected thread and the calls that requested them.
+Loading a class can load others. Their durations overlap.
+
+To examine individual uploads, select one case with `--only` and add
+`--gpu-frame 6048` to the run for `^s2-htz$`, for example. Use the measured
+frame number from the first sweep. This separate diagnostic requires 64-bit
+desktop [GL timestamps](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_timer_query.txt).
+It brackets up to 512 upload calls on that one update, reads the queries
+after the run and writes a matching `.uploads.csv` per pass. An unsupported
+timer, overflow or missing target fails the run. The HTML report shows
+the transfer order, byte counts, texture dimensions, host call times and
+GL clock intervals. A buffer write and a texture read from that buffer are
+different calls. The latter reuses the bytes.
+
+GL timestamps mark completion of earlier commands. Time between two
+markers may include waiting or other dependencies. Inserting markers can
+also change how work gets batched. Recheck the same frame without them
+before drawing conclusions about a hitch. Don't divide the byte count by
+the interval to estimate bus bandwidth.
+
+To check scheduling and page faults on Linux, add `--task-frame 16520`
+to a single-case run such as `--only '^s3k-mgz$' --limit 16600 --paced`.
+The Python parent samples the child JVM using
+[task scheduling counters](https://docs.kernel.org/scheduler/sched-stats.html)
+and [page fault counts](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html).
+The default matches `java`, `main` and names starting with `java:`.
+Use `--task-name` with a full regular expression for other Linux thread
+names. The reader discovers threads every 50 ms. It can miss short-lived
+workers and threads renamed after discovery.
+
+Sampling starts at launch for unpaced runs. For paced runs it starts
+roughly a second before the earliest expected start of the selected
+update. Use `--task-delay N` to start N whole seconds after launch.
+Recording stops after 30 seconds or a million thread samples, whichever
+comes first. If a late update falls outside the window, move it with
+`--task-delay`. Use the smallest thread selection that answers the question.
+
+The report gives the first and last read offsets, largest interval
+between reads, and observed changes in CPU time, runnable wait, time slices
+and faults per thread. The matching `.tasks.json` keeps the readings.
+Only complete reads inside measured work count, with a 100 µs margin at
+each end for clock alignment. Each reported thread needs two reads.
+A frame without any such pairs fails the run. Small updates can be too
+short. Check the sample span before interpreting a zero. The kernel can
+update counters late and several threads may run at once. A fault count
+doesn't identify the pages or time spent waiting for them. Repeat without
+sampling to see if the same update still runs long.
+
+Java 25 reads the Flight Recorder event timestamps directly. Calls and samples belong
+to the measured frame containing their start. Traced calls outside frame
+work have frame number `-1`. The report also intersects top-level GC pauses
+with each slow frame, including pauses on VM threads. A whole collection
+can span more time than the pause. Sampling can miss short calls and
 tracing can change the cost. Check the times again without recording.
 To compare two builds, run the same workload in each worktree.
 
@@ -364,10 +471,23 @@ and counts changes in dump headers across the whole history. Those headers
 cannot date a switch to a particular frame.
 The timing and display readers both count intervals more than 3 ms either
 side of 16.667 ms. Alternating short and long intervals can average 60 pictures
-per second. The display reader also reports time from buffer readiness to
-presentation, omitting shared presentations and unusable timestamps. That
-interval covers only part of input latency. Keep measured presentations
-separate from the offscreen frame budget.
+per second. For display histories and paced runs, `cadence_sequences` counts
+groups of consecutive uneven intervals. `longest` counts intervals in the
+longest group. `first_interval` gives its first zero-based index within
+that window, or null if there is none. `paired_long` counts late intervals
+with a short neighbour when the pair spans 33.33 ± 3 ms. Each late interval
+counts once even if both neighbours qualify. A pair still contains two
+uneven intervals.
+
+For the same two pictures, `cadence_pairs` checks the interval at buffer
+readiness and again at display. `ready_only` counts intervals outside
+tolerance at readiness and within it at display. `display_only` counts the
+reverse. `both_within` and `both_uneven` complete the comparison. Shared
+presentations, missing fences and unusable or non-increasing ready times
+go under `uncertain`. A single unusual interval cannot identify a cause.
+The display reader also reports time from readiness to presentation,
+omitting shared presentations and unusable timestamps. This measures
+only part of input latency. Keep it separate from offscreen frame work.
 
 ## Rewind Tests And Benchmark
 

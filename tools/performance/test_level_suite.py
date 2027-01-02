@@ -49,6 +49,13 @@ class Levels(unittest.TestCase):
         args = SimpleNamespace(csv=path, warmup=0, threshold=16, jfr="test.jfr", thread="main",
                                top=2, depth=3, trace_limit=5, output=None)
         events = [
+            ("jdk.GCPhasePause", 1450, "VM Thread", 130_000, "begin", []),
+            ("jdk.GCPhasePause", 19490, "VM Thread", 35_000, "end", []),
+            ("jdk.GCPhasePause", 19500, "VM Thread", 9_000, "gap", []),
+            ("jdk.ClassLoad", 1510, "main", 300_000, "test.Base", ["com.openggf.Example.init:12"]),
+            ("jdk.ClassLoad", 1580, "main", 80_000, "test.Child", []),
+            ("jdk.ClassLoad", 1510, "worker", 100_000, "test.other", []),
+            ("jdk.ClassLoad", 19500, "main", 2_000, "test.outside", []),
             ("jdk.MethodTrace", 1510, "main", 18000, "test.reset", []),
             ("jdk.MethodTrace", 19500, "main", 500, "test.between", []),
             ("jdk.ObjectAllocationSample", 1500, "main", 2097152, "byte[]", []),
@@ -61,6 +68,9 @@ class Levels(unittest.TestCase):
             sweep.cmd_attribute(args)
         text = out.getvalue()
         self.assertIn("== frame 1: 18.0 ms, 0 KB allocated, 1 samples", text)
+        self.assertIn("GC pause overlap 0.090 ms", text)
+        self.assertIn("2 class loads", text)
+        self.assertIn("0.300 ms  test.Base  <- com.openggf.Example.init:12", text)
         self.assertIn("1  test.reset  [0.018 ms]", text)
         self.assertIn("-1  test.between", text)
         self.assertIn("2048 KB  byte[]", text)
@@ -78,6 +88,26 @@ class Levels(unittest.TestCase):
 
     def analyse(self, name="report", warmup=1):
         return report.analyse([self.root], self.root / name, warmup)["cases"][0]
+
+    def test_shards_reassemble_the_same_selection_and_require_every_part(self):
+        cases = suite.cases("openings", "^s2-(ehz|htz|dez)", 60)
+        self.assertGreater(len(cases), 4)
+        parts = []
+        for spec in ("2/3", "1/3", "3/3"):
+            batch, shard = suite.shard(cases, spec)
+            parts.append(dict(cases=batch, shard=shard))
+        self.assertCountEqual(cases, [c for p in parts for c in p["cases"]])
+        report.check_shards(parts)
+        with self.assertRaisesRegex(ValueError, "missing shard 2/3"):
+            report.check_shards(parts[1:])
+        with self.assertRaisesRegex(ValueError, "duplicate shard"):
+            report.check_shards(parts + parts[:1])
+        parts[0]["cases"][0]["frames"] += 1
+        with self.assertRaisesRegex(ValueError, "planned workload"):
+            report.check_shards(parts)
+        for bad in ("2of3", "1/0", "0/3", "4/3", "1/100"):
+            with self.assertRaises(ValueError):
+                suite.shard(cases, bad)
 
     def test_catalogue_resolves_independent_inputs_and_all_cd_stages(self):
         all_cases = suite.cases("all", ".", 1200)
@@ -130,12 +160,73 @@ class Levels(unittest.TestCase):
         with self.assertRaises(ValueError):
             suite.checked_frames(path, 1)
 
+    def test_selected_uploads_must_match_measured_calls_and_sources(self):
+        frames = [frame(0), frame(1, texture_bytes=0, buffer_bytes=16, unpack_bytes=16,
+                                   upload_calls=2, upload_ns=1500)]
+        header = "GL_UPLOAD " + suite.GL_COLUMNS + "\n"
+        log = header + "GL_UPLOAD 1,0,buffer,16,0,0,500,0\nGL_UPLOAD 1,1,unpack,16,2,2,1000,8192\n"
+        self.assertEqual(log.replace("GL_UPLOAD ", ""), suite.upload_csv(log, 1, frames))
+        for bad in (log.replace("1,1,", "1,0,"), log.replace("unpack", "texture"),
+                    log.replace("8192", "-1"), log.replace("1000", "900"),
+                    log.replace("16,2", "8,2"), header, ""):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                suite.upload_csv(bad, 1, frames)
+        for wrong in (None, -1, 0, 2):
+            with self.assertRaises(ValueError):
+                suite.upload_csv(log, wrong, frames)
+        empty = frame(0, upload_calls=0, texture_bytes=0, upload_ns=0, upload_max_ns=0)
+        self.assertEqual(suite.GL_COLUMNS + "\n", suite.upload_csv(header, 0, [empty]))
+
+    def test_upload_report_labels_frame_zero_and_rejects_an_edited_sidecar(self):
+        samples = [frame(i) for i in range(4)]
+        self.batch(samples, samples)
+        path = self.root / "suite.json"
+        data = json.loads(path.read_text())
+        data["gpu_frame"] = 0
+        for item in data["runs"]:
+            log = self.root / (item["name"] + ".uploads.csv")
+            log.write_text(suite.GL_COLUMNS + "\n0,0,texture,16,2,2,1000,6000\n")
+            item["uploads_sha256"] = suite.sha256(log)
+        suite.write_json(path, data)
+        result = self.analyse()
+        self.assertEqual(result["status"], "matched")
+        self.assertEqual(result["runs"][0]["uploads"][0]["gl_span_ns"], "6000")
+        log.write_text("unrelated capture")
+        damaged = self.analyse("edited")
+        self.assertEqual(damaged["status"], "incomplete")
+        self.assertIn("upload log checksum changed", damaged["errors"][0])
+
+    def test_task_report_checks_sample_identity_checksum_and_diagnostic_settings(self):
+        samples = [frame(i, epoch_us=20_000 * i) for i in range(4)]
+        self.batch(samples, samples)
+        path = self.root / "suite.json"
+        data = json.loads(path.read_text())
+        data["tasks"] = dict(frame=0, delay=0, names="java")
+        counts = {"7": ("java", [120000, 121000, 3, 0, 1, 2, 0, 840000, 841000, 8, 0, 2, 3, 4])}
+        for item in data["runs"]:
+            log = self.root / (item["name"] + ".tasks.json")
+            suite.write_json(log, suite.frame_tasks.window(counts, samples, 0))
+            item["tasks_sha256"] = suite.sha256(log)
+        suite.write_json(path, data)
+        result = self.analyse()
+        self.assertEqual(result["status"], "matched")
+        self.assertEqual(result["runs"][1]["tasks"][0]["major"], 4)
+        log.write_text("{}")
+        damaged = self.analyse("changed")
+        self.assertEqual(damaged["status"], "incomplete")
+        self.assertIn("checksum changed", damaged["errors"][0])
+        del data["tasks"]
+        suite.write_json(path, data)
+        self.assertIn("unlabelled task diagnostic", self.analyse("hidden")["errors"][0])
+
     def test_separates_jumps_cost_and_pacing_with_missing_final_interval(self):
         rows = [frame(0), frame(1, work_ns=19_000_000, thread_ns=3_000_000, buffer_bytes=150_000,
                                unpack_bytes=150_000, upload_ns=2_000_000, upload_max_ns=1_990_000),
                 frame(2, start_ns=54_000_000, work_ns=18_000_000)]
         run, events = report.observations(dict(id="route", kind="route"), dict(repeat=1), rows, 1, True)
         self.assertEqual(1, run["steady"]["uneven"])
+        self.assertEqual({"episodes": 1, "longest": 1, "first_interval": 0, "paired_long": 0},
+                         run["steady"]["cadence_sequences"])
         self.assertEqual(2, run["steady"]["longest_over60"])
         self.assertEqual(1, run["steady"]["intervals"])
         _, first, last = events
@@ -148,8 +239,32 @@ class Levels(unittest.TestCase):
         self.assertEqual(1, run["cold"]["uneven"])
         unpaced, hits = report.observations(dict(id="route", kind="route"), dict(repeat=2), rows, 1, False)
         self.assertIsNone(unpaced["steady"]["uneven"])
+        self.assertNotIn("cadence_sequences", unpaced["steady"])
         self.assertIn("between", hits[1]["flags"])
         self.assertNotIn("cadence", hits[1]["flags"])
+
+    def test_work_and_the_gap_to_the_next_measured_step_can_have_different_scenes(self):
+        rows = [frame(0), frame(1, work_ns=18_000_000), frame(2, start_ns=71_000_000, act=1)]
+        for row, trace_index in zip(rows, (10, 11, 143)):
+            row["measured_frame"] = row.pop("frame")
+            row.update(trace_index=str(trace_index), trace_x=row["player_x"], trace_y="0", frame_ms="1")
+
+        def matches(paced):
+            events = []
+            for run in (1, 2):
+                _, hits = report.observations(dict(id="trace", kind="trace"), dict(repeat=run), rows, 0, paced)
+                events.extend(hits)
+            return {m["signal"]: m for m in report.recurring(events) if m["frame"] == 1}
+
+        found = matches(False)
+        self.assertEqual("level", found["work"]["scene"])
+        self.assertEqual("trace-gap", found["between"]["scene"])
+        self.assertEqual(131, found["between"]["unlogged_to_next"])
+        self.assertEqual("trace-gap", matches(True)["cadence"]["scene"])
+        rows[2]["trace_index"] = "12"
+        self.assertEqual("change", matches(False)["between"]["scene"])
+        rows[2]["act"] = "0"
+        self.assertEqual("level", matches(False)["between"]["scene"])
 
     def test_reports_transition_then_quarantines_title_demo(self):
         rows = [frame(0), frame(1), frame(2, level_tick=0), frame(3, mode="TITLE_CARD"),
@@ -161,6 +276,17 @@ class Levels(unittest.TestCase):
         run, _ = report.observations(dict(id="demo", kind="route"), dict(repeat=1), rows, 0, False)
         self.assertEqual(1, run["progress"]["level_cells"])
         self.assertEqual(0, run["progress"]["longest_still_in_level"])
+
+    def test_level_coverage_separates_acts_and_vertical_motion(self):
+        rows = [frame(0), frame(1, main_x=15), frame(2, main_x=15, main_y=16),
+                frame(3, main_x=16), frame(4, act=1, main_x=320),
+                frame(5, act=1, main_x=15), frame(6, act=1, main_x=96, has_player=0),
+                frame(7, mode="TITLE_SCREEN"), frame(8, main_x=160)]
+        run, _ = report.observations(dict(id="tour", kind="route"), dict(repeat=1), rows, 3, False)
+        self.assertEqual(4, run["progress"]["level_cells"])
+        self.assertEqual([dict(zone="0", act="0", frames=3, cells=3, columns=2),
+                          dict(zone="0", act="1", frames=1, cells=1, columns=1)],
+                         run["progress"]["level_areas"])
 
     def test_repeat_requires_a_second_matched_run_and_correct_window(self):
         early = [frame(i, work_ns=18_000_000 if i in {0, 1, 2} else 1_000_000) for i in range(4)]
@@ -224,10 +350,50 @@ class Levels(unittest.TestCase):
         r, _ = report.observations(dict(id="trace", kind="trace"), dict(repeat=1), rows, 0, False)
         self.assertEqual(1, r["progress"]["exact_positions"])
         self.assertGreater(r["progress"]["on_route_pct"], 0)
+        # Keep the position at the event, even when the overall run is repeatable.
+        rows[2]["trace_y"] = "-16"
+        rows[2]["trace_x"] = rows[2]["player_x"]
+        rows[3]["trace_y"] = "17"
+        rows[3]["trace_x"] = rows[3]["player_x"]
+        rows[4]["has_player"] = "0"
+        _, events = report.observations(dict(id="trace", kind="trace"), dict(repeat=1), rows, 0, False)
+        self.assertEqual(["exact", "near", "near", "off", "absent"], [e["trace_position"] for e in events[:5]])
+        self.assertEqual((-1, 16, -17), (events[1]["trace_dx"], events[2]["trace_dy"], events[3]["trace_dy"]))
+        self.assertNotIn("trace_dx", events[4])
+        first = list(report.recurring([events[3], dict(events[3], run=2)]))[0]
+        self.assertEqual(("off", -17), (first["trace_position"], first["trace_dy"]))
         rows[-1]["trace_index"] = "21"
         capture(self.root, rows)
         with self.assertRaises(ValueError):
             suite.checked_frames(path, 61)
+
+    def test_transfer_totals_separate_buffer_reads_and_reveal_savings_at_the_same_peak(self):
+        cold = frame(0, texture_bytes=8192)
+        peak = frame(1, texture_bytes=0, buffer_bytes=4096, unpack_bytes=4096, upload_calls=2)
+        idle = frame(3, texture_bytes=0, upload_calls=0, upload_ns=0, upload_max_ns=0, draw_calls=0)
+        old = [cold, peak, frame(2, texture_bytes=1024), idle]
+        new = [cold, peak, frame(2, texture_bytes=32, upload_calls=3), idle]
+        self.batch(old, old)
+        before = report.analyse([self.root], self.root / "before", 1)
+        self.batch(new, new)
+        after = report.analyse([self.root], self.root / "after", 1)
+        run = before["cases"][0]["runs"][0]
+        self.assertEqual(8192, run["cold"]["client_bytes_total"])
+        self.assertEqual(5120, run["steady"]["client_bytes_total"])
+        self.assertEqual(4096, run["steady"]["unpack_bytes_total"])
+        self.assertEqual(12, run["steady"]["draw_calls_total"])
+        out = io.StringIO()
+        self.assertEqual(0, report.comparison(before, after, out))
+        self.assertIn("client_kib_max,4.0,4.0,4.0,4.0,overlap", out.getvalue())
+        self.assertIn("client_bytes_total,5120,5120,4128,4128,lower", out.getvalue())
+        self.assertIn("upload_calls_total,3,3,5,5,higher", out.getvalue())
+
+        # A missing count in an older file cannot stand in for zero.
+        del run["steady"]["client_bytes_total"]
+        out = io.StringIO()
+        self.assertEqual(0, report.comparison(before, after, out))
+        self.assertNotIn("client_bytes_total", out.getvalue())
+        self.assertIn("upload_calls_total", out.getvalue())
 
     def test_compare_blocks_changed_state_and_reports_disjoint_ranges(self):
         a = [frame(i) for i in range(4)]
@@ -239,6 +405,18 @@ class Levels(unittest.TestCase):
         csv_out = io.StringIO()
         self.assertEqual(0, report.comparison(left, right, csv_out))
         self.assertIn("work_ms_p99,1.0,1.0,2.0,2.0,higher", csv_out.getvalue())
+        right["settings"]["class_loads"] = True
+        with self.assertRaises(ValueError):
+            report.comparison(left, right, csv_out)
+        del right["settings"]["class_loads"]
+        right["settings"]["gpu_frame"] = 0
+        with self.assertRaises(ValueError):
+            report.comparison(left, right, csv_out)
+        del right["settings"]["gpu_frame"]
+        right["settings"]["tasks"] = dict(frame=0, delay=0, names="java")
+        with self.assertRaises(ValueError):
+            report.comparison(left, right, csv_out)
+        del right["settings"]["tasks"]
         right["cases"][0]["runs"][0]["drive_sha256"] = "other-input"
         self.assertEqual(1, report.comparison(left, right, csv_out))
         self.assertIn("different workload", csv_out.getvalue())

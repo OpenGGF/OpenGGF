@@ -59,6 +59,21 @@ final class BenchmarkFrameDetails implements AutoCloseable {
         frames = new Sample[capacity];
         for (int i = 0; i < capacity; i++) frames[i] = new Sample();
         gl = GlFrameProfile.open();
+        try {
+            String target = System.getProperty("openggf.benchmark.gpuFrame");
+            if (target != null) {
+                gl.timeUploads(Integer.parseInt(target), BenchmarkFrameDetails::writeUpload);
+                System.out.println("GL_UPLOAD frame,call,source,bytes,width,height,host_ns,gl_span_ns");
+            }
+        } catch (RuntimeException | Error problem) {
+            gl.close();
+            throw problem;
+        }
+    }
+
+    private static void writeUpload(GlFrameProfile.Upload u) {
+        System.out.println("GL_UPLOAD " + u.frame() + "," + u.call() + "," + u.source() + "," + u.bytes()
+                + "," + u.width() + "," + u.height() + "," + u.hostNs() + "," + u.glSpanNs());
     }
 
     void begin(long now) {
@@ -79,6 +94,7 @@ final class BenchmarkFrameDetails implements AutoCloseable {
 
     void end(int index, GameLoop loop, long end) {
         long threadNs = threads.getCurrentThreadCpuTime() - cpu;
+        gl.measured(index);
         Sample s = frames[index];
         s.start = start - first;
         s.work = end - start;

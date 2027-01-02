@@ -17,6 +17,7 @@ import subprocess
 import sys
 import time
 
+import frame_tasks
 import level_sweep as sweep
 
 TOOLS = Path(__file__).resolve().parents[1]
@@ -105,6 +106,22 @@ def cases(group, pattern, frames, jump=False):
     return selected
 
 
+def selection_digest(selection):
+    return hashlib.sha256(json.dumps(selection, sort_keys=True).encode()).hexdigest()
+
+
+def shard(selection, spec):
+    """Keep repeats together and distribute adjacent, often similar, cases."""
+    if spec is None:
+        return selection, None
+    if not re.fullmatch(r"[0-9]+/[0-9]+", spec):
+        raise ValueError("expected --shard INDEX/COUNT, for example 1/4")
+    index, count = map(int, spec.split("/"))
+    if not 1 <= index <= count <= len(selection):
+        raise ValueError(f"expected 1 <= index <= count <= {len(selection)} selected cases")
+    return selection[index-1::count], dict(index=index, count=count, selection=selection_digest(selection))
+
+
 def state_bytes(rows):
     """Export state in the format consumed by the JVM/native/ART comparator."""
     return (ART_HEADER + "\n" + "".join(",".join(row[k] for k in STATE) + "\n" for row in rows)).encode()
@@ -191,9 +208,11 @@ def write_json(path, value):
 
 def command(case, dest, args, disc):
     jfr = dest.with_suffix(".jfr") if args.jfr else None
-    cmd = sweep.java_command(case, dest, jfr, sweep.ensure_jfc(dest.parent) if jfr else None,
-                             method_trace=args.method_trace)
+    jfc = sweep.ensure_jfc(dest.parent, class_loads=args.class_loads) if jfr else None
+    cmd = sweep.java_command(case, dest, jfr, jfc, method_trace=args.method_trace)
     cmd += ["--frame-details"]
+    if args.gpu_frame is not None:
+        cmd.insert(1, f"-Dopenggf.benchmark.gpuFrame={args.gpu_frame}")
     if not args.rewind:
         cmd.remove("--rewind")
     if not args.audio:
@@ -223,7 +242,36 @@ def field(log, label):
     return match[0].strip()
 
 
-def result(case, dest, log, limit=None):
+GL_COLUMNS = "frame,call,source,bytes,width,height,host_ns,gl_span_ns"
+
+
+def upload_csv(log, frame, rows):
+    """Cross-check the optional GPU recording against the ordinary host counters."""
+    lines = [s[10:] for s in log.splitlines() if s.startswith("GL_UPLOAD ")]
+    if frame is None:
+        if lines:
+            raise ValueError("unexpected GL upload diagnostic")
+        return None
+    if not 0 <= frame < len(rows) or not lines or lines[0] != GL_COLUMNS:
+        raise ValueError(f"missing GPU recording for measured frame {frame}")
+    expected = rows[frame]
+    totals = dict.fromkeys(("texture", "buffer", "unpack"), 0)
+    host = []
+    for i, line in enumerate(lines[1:]):
+        index, call, source, size, w, h, duration, span = line.split(",")
+        if (int(index) != frame or int(call) != i or source not in totals
+                or min(map(int, (size, w, h, duration, span))) < 0):
+            raise ValueError("invalid GL upload record")
+        totals[source] += int(size)
+        host.append(int(duration))
+    if (len(host) != int(expected["upload_calls"]) or sum(host) != int(expected["upload_ns"])
+            or max(host, default=0) != int(expected["upload_max_ns"])
+            or any(n != int(expected[k + "_bytes"]) for k, n in totals.items())):
+        raise ValueError("GL upload diagnostic disagrees with frame totals")
+    return "\n".join(lines) + "\n"
+
+
+def result(case, dest, log, limit=None, gpu_frame=None, sampled=None):
     frames = int(field(log, "Benchmark frames"))
     if case["kind"] == "opening" and frames != case["frames"]:
         raise ValueError("short opening")
@@ -249,12 +297,22 @@ def result(case, dest, log, limit=None):
     rows = checked_frames(dest, frames)
     if ("trace_index" in rows[0]) != (case["kind"] == "trace"):
         raise ValueError("wrong benchmark frame layout")
+    if sampled is not None:
+        frame, series = sampled
+        data = frame_tasks.window(series, rows, frame)
+        frame_tasks.summarize(data, rows[frame], frame)
+        write_json(dest.with_suffix(".tasks.json"), data)
+    uploads = upload_csv(log, gpu_frame, rows)
+    if uploads is not None:
+        with dest.with_suffix(".uploads.csv").open("x") as out:
+            out.write(uploads)
     return dict(frames=frames, renderer=field(log, "OpenGL renderer"), module=module,
                 sha256=sha256(dest), state_sha256=hashlib.sha256(state_bytes(rows)).hexdigest(),
                 cartridge=cartridge, movie_sha256=movie)
 
 
-def run(args, selected):
+def run(args, selected, part=None):
+    tasks = frame_tasks.settings(args, len(selected))
     out = args.out
     # Never treat a stale CSV from another revision or an interrupted process as a pass.
     if not Path("target/classes/com/openggf/tools/BenchmarkFrameDetails.class").is_file() or not Path("target/cp.txt").is_file():
@@ -269,7 +327,12 @@ def run(args, selected):
     manifest = dict(version=1, revision=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                     dirty=bool(subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=normal"])),
                     repeat=args.repeat, limit=args.limit, rewind=args.rewind, audio=args.audio, paced=args.paced,
-                    jfr=args.jfr, method_trace=args.method_trace, cases=selected, completed=False, runs=[])
+                    jfr=args.jfr, method_trace=args.method_trace, class_loads=args.class_loads,
+                    gpu_frame=args.gpu_frame, cases=selected, completed=False, runs=[])
+    if tasks is not None:
+        manifest["tasks"] = tasks
+    if part is not None:
+        manifest["shard"] = part
     manifest["java"] = java_version(subprocess.check_output([sweep.JAVA, "-version"], env=environment,
                                                             text=True, stderr=subprocess.STDOUT))
     ledger = out / "suite.json"
@@ -284,12 +347,20 @@ def run(args, selected):
             start = time.monotonic()
             try:
                 cmd = command(case, dest, args, disc)
+                sampled = None
                 with log.open("x") as output:
-                    process = subprocess.run(cmd, env=environment, stdout=output,
-                                             stderr=subprocess.STDOUT, timeout=args.timeout)
-                if process.returncode:
-                    raise ValueError(f"probe exited {process.returncode}, see {log.name}")
-                row.update(result(case, dest, log.read_text(errors="replace"), args.limit))
+                    launch = dict(env=environment, stdout=output, stderr=subprocess.STDOUT, timeout=args.timeout)
+                    if tasks is None:
+                        code = subprocess.run(cmd, **launch).returncode
+                    else:
+                        code, sampled = frame_tasks.measure(cmd, tasks, **launch)
+                if code:
+                    raise ValueError(f"probe exited {code}, see {log.name}")
+                row.update(result(case, dest, log.read_text(errors="replace"), args.limit, args.gpu_frame, sampled))
+                if tasks is not None:
+                    row["tasks_sha256"] = sha256(dest.with_suffix(".tasks.json"))
+                if args.gpu_frame is not None:
+                    row["uploads_sha256"] = sha256(dest.with_suffix(".uploads.csv"))
                 if args.jfr and not dest.with_suffix(".jfr").stat().st_size:
                     raise ValueError("empty flight recording")
                 row["status"] = "ok"
@@ -321,10 +392,16 @@ def main():
         cmd = commands.add_parser(name)
         cmd.add_argument("--group", choices=("all", "openings", "routes"), default="all")
         cmd.add_argument("--only", default=".", help="filter case ids with a regular expression")
+        cmd.add_argument("--shard", metavar="INDEX/COUNT", help="one-based part of this selection")
         cmd.add_argument("--jump", action="store_true", help="vary held Right with jumps in ordinary openings")
         cmd.add_argument("--frames", type=positive, default=3600, help="updates per opening")
     cmd.add_argument("--out", type=Path, required=True, help="new directory")
+    cmd.add_argument("--gpu-frame", type=int, help="record GL timestamps around each upload of one zero-based frame")
+    cmd.add_argument("--task-frame", type=int, help="sample Linux thread scheduling and page faults on one frame")
+    cmd.add_argument("--task-delay", type=int, help="start the 30 s sampling window this many seconds after launch")
+    cmd.add_argument("--task-name", help=f"full Linux thread name regex (default {frame_tasks.DEFAULT_NAMES})")
     cmd.add_argument("--jfr", action="store_true", help="record a separate Flight Recorder profile per run")
+    cmd.add_argument("--class-loads", action="store_true", help="include class loading stacks, requires --jfr")
     cmd.add_argument("--method-trace", help="JDK 25 method filters separated by semicolons, requires --jfr")
     cmd.add_argument("--repeat", type=positive, default=2)
     cmd.add_argument("--timeout", type=positive, default=1800, help="seconds per JVM")
@@ -348,13 +425,18 @@ def main():
         if args.jump and args.group != "openings":
             raise ValueError("use --group openings with --jump")
         selected = cases(args.group, args.only, args.frames, args.jump)
+        selected, part = shard(selected, args.shard)
         if args.action == "list":
             for case in selected:
                 print(f"{case['id']:<30} {case['kind']:<8} {case.get('path') or case['main']}")
             return 0
+        if args.gpu_frame is not None and (args.gpu_frame < 0 or len(selected) != 1):
+            raise ValueError("use --gpu-frame with a nonnegative frame and exactly one case")
+        if args.class_loads and not args.jfr:
+            raise ValueError("use --class-loads with --jfr")
         if args.method_trace and not args.jfr:
             raise ValueError("use --method-trace with --jfr")
-        return run(args, selected)
+        return run(args, selected, part)
     except (ValueError, re.error, OSError, csv.Error, subprocess.SubprocessError) as error:
         cli.error(str(error))
 

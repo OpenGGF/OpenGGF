@@ -26,6 +26,18 @@ final class JfrFrameEvents {
                 long amount = 0;
                 switch (kind) {
                     case "jdk.ExecutionSample", "jdk.NativeMethodSample" -> thread = event.getThread("sampledThread");
+                    case "jdk.ClassLoad" -> {
+                        thread = event.getThread();
+                        detail = event.getClass("loadedClass").getName();
+                        amount = event.getDuration().toNanos();
+                    }
+                    case "jdk.GCPhasePause" -> {
+                        // Top-level stop-the-world pauses only. Their child phases
+                        // are nested and would count the same time again.
+                        thread = event.getThread();
+                        detail = event.getString("name");
+                        amount = event.getDuration().toNanos();
+                    }
                     case "jdk.MethodTrace" -> {
                         thread = event.getThread();
                         detail = name(event.getValue("method"));

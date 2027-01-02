@@ -8,6 +8,7 @@ import com.openggf.platform.memory.BufferUtils;
 import org.junit.jupiter.api.Test;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
 
 import static com.openggf.platform.gl.GL.*;
 import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
@@ -61,6 +62,51 @@ class TestBenchmarkGlDriver {
                 }
             }
             assertSame(original, GL.driver());
+        }
+    }
+
+    @Test
+    void timestampsOnlyUploadsOnTheSelectedGameplayUpdate() {
+        try (var context = PresentationOffscreenTestContext.openConfigured(32, 32, ENGINE_CORE)) {
+            if (GL.isEmbedded()) return;
+            var original = GL.driver();
+            var records = new ArrayList<GlFrameProfile.Upload>();
+            long duration;
+            try (var meter = GlFrameProfile.open()) {
+                if (!UploadQueries.supported()) {
+                    assertThrows(IllegalStateException.class, () -> meter.timeUploads(1, records::add));
+                    return;
+                }
+                meter.timeUploads(1, records::add);
+                assertThrows(IllegalStateException.class, () -> meter.timeUploads(2, records::add));
+                int texture = glGenTextures();
+                try {
+                    glBindTexture(GL_TEXTURE_2D, texture);
+                    ByteBuffer pixels = BufferUtils.createByteBuffer(8);
+                    meter.reset();
+                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 2, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+                    meter.measured(0);
+                    meter.reset();
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, 1, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+                    // An unconsumed trace setup row has no measured frame number.
+                    meter.reset();
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 2, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+                    duration = meter.uploadNs();
+                    meter.measured(1);
+                    meter.reset();
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+                    meter.measured(2);
+                    assertTrue(records.isEmpty());
+                } finally {
+                    glDeleteTextures(texture);
+                }
+            }
+            assertSame(original, GL.driver());
+            assertEquals(1, records.size());
+            long span = records.getFirst().glSpanNs();
+            assertTrue(span >= 0);
+            assertEquals(new GlFrameProfile.Upload(1, 0, "texture", 8, 2, 1, duration, span), records.getFirst());
+            assertEquals(GL_NO_ERROR, glGetError());
         }
     }
 

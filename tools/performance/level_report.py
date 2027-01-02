@@ -16,6 +16,7 @@ import re
 import subprocess
 import sys
 
+import frame_tasks
 import level_suite as suite
 import level_sweep as sweep
 
@@ -31,15 +32,16 @@ BYTES = ("texture", "buffer", "unpack")
 # units so a formatted value at the boundary cannot change classification.
 JUMPS = {"thread": 2 * NS, "step_cpu": 2 * NS, "upload": NS, "finish": 2 * NS,
          "client": 128 * KIB, "texture": 128 * KIB, "buffer": 128 * KIB, "unpack": 128 * KIB}
+TRACE_FIELDS = ["trace_position", "trace_dx", "trace_dy", "unlogged_to_next"]
 EVENT_FIELDS = ("id run frame trace_index phase scene previous_mode zone act mode level_tick main_x main_y flags "
                 "work_ms thread_ms step_ms step_cpu_ms paint_ms finish_ms upload_ms upload_max_ms "
                 "upload_calls draw_calls texture_bytes buffer_bytes client_bytes unpack_bytes "
-                "alloc_kb gc_count gc_ms next_start_ms between_ms top_section section_ms").split()
+                "alloc_kb gc_count gc_ms next_start_ms between_ms top_section section_ms gap_scene").split() + TRACE_FIELDS
 # The location and breakdown belong to the first hit in the cluster.
 # Report them together. A named profiler section can cover only a tiny
 # fraction of a slow update, e.g. on the first title card after a death.
 EXAMPLE_FIELDS = ("id frame run trace_index previous_mode zone act mode level_tick main_x main_y "
-                  "work_ms step_ms step_cpu_ms paint_ms finish_ms upload_ms client_bytes top_section section_ms").split()
+                  "work_ms step_ms step_cpu_ms paint_ms finish_ms upload_ms client_bytes top_section section_ms").split() + TRACE_FIELDS
 RECUR_FIELDS = "id phase scene signal frame runs low high unit".split() + EXAMPLE_FIELDS[2:]
 
 
@@ -66,15 +68,25 @@ def window(series, begin, end, paced):
     # Attribute a gap to the preceding frame, including the one crossing the cut.
     gaps = series["gap"][begin:end]
     misses = [t * 60 > 10**9 for t in work]
+    cadence, sequences = surface_timing.cadence_stats(gaps) if paced else (None, None)
     result = dict(frames=len(work), over60=sum(misses), over120=sum(t * 120 > 10**9 for t in work),
                   longest_over60=longest_streak(misses), intervals=len(gaps),
                   next_start_ms=distribution(gaps, NS),
                   between_ms=distribution(series["between"][begin:end], NS),
-                  uneven=sum(abs(t * 60 - 10**9) > 180 * NS for t in gaps) if paced else None)
+                  uneven=cadence["uneven"] if paced else None)
+    if paced:
+        result["cadence_sequences"] = sequences
     for k in TIMES:
         result[k + "_ms"] = distribution(series[k][begin:end], NS)
+    # A single large level load can leave the maximum unchanged even when
+    # hundreds of smaller uploads disappear. Keep exact, additive counts for
+    # each window. Unpack reads don't add to the bytes supplied by the client.
     for k in (*BYTES, "client"):
-        result[k + "_kib"] = distribution(series[k][begin:end], KIB)
+        payload = series[k][begin:end]
+        result[k + "_kib"] = distribution(payload, KIB)
+        result[k + "_bytes_total"] = sum(payload)
+    for k in ("upload_calls", "draw_calls"):
+        result[k + "_total"] = sum(series[k][begin:end])
     for k in ("upload_calls", "draw_calls", "alloc_kb"):
         result[k] = distribution(series[k][begin:end])
     result["gc_frames"] = sum(x > 0 for x in series["gc_count"][begin:end])
@@ -146,6 +158,28 @@ def peaks(series, cut):
     return result
 
 
+def level_progress(rows, labels):
+    """Count first visits to 16 px cells by act, excluding entries, menus and later title demos."""
+    cells = defaultdict(set)
+    frames = Counter()
+    last = None
+    longest = still = 0
+    for row, label in zip(rows, labels):
+        if label != "level" or row["has_player"] != "1":
+            last = None
+            continue
+        x, y = int(row["main_x"]), int(row["main_y"])
+        key = (row["zone"], row["act"])
+        cells[key].add((x // 16, y // 16))
+        frames[key] += 1
+        still = still + 1 if last == (x, y) else 0
+        last = (x, y)
+        longest = max(longest, still)
+    areas = [dict(zone=z, act=a, frames=frames[z, a], cells=len(visited),
+                  columns=len({x for x, _ in visited})) for (z, a), visited in cells.items()]
+    return dict(level_cells=sum(x["cells"] for x in areas), level_areas=areas, longest_still_in_level=longest)
+
+
 def observations(case, item, rows, warmup, paced):
     """Keep detailed rows only for leads. Profiler sections may overlap the GL timings."""
     kind = case["kind"]
@@ -175,22 +209,7 @@ def observations(case, item, rows, warmup, paced):
     series["between"] = [g - w for g, w in zip(series["gap"], series["work"])]
     cut = min(len(rows), warmup)
     labels = list(scenes(rows))
-    # Count cells reached by the leader during live level play. Menus,
-    # absent players and later title demos must not increase this measure.
-    cells = set()
-    last = None
-    longest = still = 0
-    for row, label in zip(rows, labels):
-        if label != "level" or row["has_player"] != "1":
-            last = None
-            continue
-        x, y = int(row["main_x"]), int(row["main_y"])
-        cells.add((row["zone"], row["act"], x // 16, y // 16))
-        still = still + 1 if last == (x, y) else 0
-        last = (x, y)
-        longest = max(longest, still)
-    progress["level_cells"] = len(cells)
-    progress["longest_still_in_level"] = longest
+    progress.update(level_progress(rows, labels))
     report = dict(run=item["repeat"], frames=len(rows), progress=progress,
                   scenes=scene_counts(labels, series["work"], cut), peaks=peaks(series, cut),
                   initial_offset_ms=round(series["start"][0] / NS, 4),
@@ -201,6 +220,17 @@ def observations(case, item, rows, warmup, paced):
         if not flags:
             continue
         event = {k: row[k] for k in EVENT_FIELDS if k in row}
+        if kind == "trace":
+            # Use the coordinates compared by the trace driver. A deterministic
+            # replay can still reach a different part of the stage.
+            if row["has_player"] == "1":
+                dx = int(row["player_x"]) - int(row["trace_x"])
+                dy = int(row["player_y"]) - int(row["trace_y"])
+                error = max(abs(dx), abs(dy))
+                event.update(trace_dx=dx, trace_dy=dy,
+                             trace_position="exact" if error == 0 else "near" if error <= 16 else "off")
+            else:
+                event["trace_position"] = "absent"
         top = max(sections, key=lambda k: float(row[k]), default=None)
         event.update(id=case["id"], run=item["repeat"], frame=i, phase="cold" if i < cut else "steady",
                      scene=labels[i], previous_mode=rows[i - 1]["mode"] if i else None,
@@ -209,7 +239,16 @@ def observations(case, item, rows, warmup, paced):
         for k in TIMES:
             event[k + "_ms"] = round(series[k][i] / NS, 6)
         if i < len(series["gap"]):
-            event.update(next_start_ms=series["gap"][i] / NS, between_ms=series["between"][i] / NS)
+            # Work belongs to the current step. A gap can span a load or trace
+            # rows that the driver intentionally excluded from gameplay timing.
+            gap_scene = "change" if labels[i + 1] == "change" else labels[i]
+            if kind == "trace":
+                skipped = int(rows[i + 1]["trace_index"]) - int(row["trace_index"]) - 1
+                event["unlogged_to_next"] = skipped
+                if skipped:
+                    gap_scene = "trace-gap"
+            event.update(next_start_ms=series["gap"][i] / NS, between_ms=series["between"][i] / NS,
+                         gap_scene=gap_scene)
         events.append(event)
     return report, events
 
@@ -230,7 +269,8 @@ def recurring(events, tolerance=2):
     groups = defaultdict(list)
     for event in events:
         for signal in event["flags"].split():
-            groups[(event["phase"], event["scene"], signal)].append(event)
+            scene = event["gap_scene"] if signal in ("cadence", "between") else event["scene"]
+            groups[(event["phase"], scene, signal)].append(event)
     for (phase, scene, signal), hits in groups.items():
         hits.sort(key=lambda x: x["frame"])
         i = 0
@@ -295,6 +335,23 @@ def analyse_case(directory, case, runs, options, warmup, writer):
                 raise ValueError("missing run")
             rows = read_frames(directory, case, item)
             report, hits = observations(case, item, rows, warmup, options["paced"])
+            if options.get("gpu_frame") is not None:
+                path = directory / (item["name"] + ".uploads.csv")
+                if item["uploads_sha256"] != suite.sha256(path):
+                    raise ValueError("upload log checksum changed")
+                with path.open(newline="") as stream:
+                    report["uploads"] = list(csv.DictReader(stream, strict=True))
+            elif "uploads_sha256" in item:
+                raise ValueError("unlabelled GPU diagnostic")
+            if options.get("tasks") is not None:
+                frame = options["tasks"]["frame"]
+                path = directory / (item["name"] + ".tasks.json")
+                if not 0 <= frame < len(rows) or item["tasks_sha256"] != suite.sha256(path):
+                    raise ValueError("task frame missing or recording checksum changed")
+                report["tasks"] = frame_tasks.summarize(json.loads(path.read_text()), rows[frame], frame)
+                report["task_work_ns"] = int(rows[frame]["work_ns"])
+            elif "tasks_sha256" in item:
+                raise ValueError("unlabelled task diagnostic")
             # Include missing leaders and skipped input rows in the repeat check.
             drive = hashlib.sha256(json.dumps(case, sort_keys=True).encode())
             if case["kind"] != "opening":
@@ -303,7 +360,7 @@ def analyse_case(directory, case, runs, options, warmup, writer):
                 drive.update((row["has_player"] + "," + row.get("trace_index", "") + "\n").encode())
             controls.add((item["state_sha256"], drive.digest(), item["renderer"], item["module"]))
             del rows
-        except (ValueError, OSError, csv.Error, KeyError) as error:
+        except (ValueError, TypeError, OSError, csv.Error, KeyError) as error:
             entry["errors"].append(f"run {rep} — {error}")
             continue
         report.update(state_sha256=item["state_sha256"], drive_sha256=drive.hexdigest(),
@@ -335,6 +392,29 @@ def analyse_case(directory, case, runs, options, warmup, writer):
     return entry, leads
 
 
+def check_shards(manifests):
+    """Never report a subset of a split selection as the whole sweep."""
+    plans = {}
+    for manifest in manifests:
+        part = manifest.get("shard")
+        if part is None:
+            continue
+        index, count = part["index"], part["count"]
+        parts = plans.setdefault((part["selection"], count), {})
+        if not 1 <= index <= count or index in parts:
+            raise ValueError("invalid or duplicate shard")
+        parts[index] = manifest["cases"]
+    for (expected, count), parts in plans.items():
+        if len(parts) != count:
+            missing = next(i for i in range(1, count+1) if i not in parts)
+            raise ValueError(f"missing shard {missing}/{count}")
+        joined = [None] * sum(map(len, parts.values()))
+        for i, cases in parts.items():
+            joined[i-1::count] = cases
+        if suite.selection_digest(joined) != expected:
+            raise ValueError("shard contents differ from the planned workload")
+
+
 def analyse(sources, out, warmup):
     batches = []
     names = set()
@@ -344,6 +424,9 @@ def analyse(sources, out, warmup):
         settings = {k: manifest[k] for k in ("revision", "dirty", "audio", "rewind", "paced", "repeat", "limit", "java")}
         settings["java"] = suite.java_version(settings["java"])
         settings["jfr"] = manifest.get("jfr", False)
+        settings["gpu_frame"] = manifest.get("gpu_frame")
+        settings["tasks"] = manifest.get("tasks")
+        settings["class_loads"] = manifest.get("class_loads", False)
         settings["method_trace"] = manifest.get("method_trace")
         if common is not None and settings != common:
             raise ValueError("run settings or revisions differ, report the batches separately")
@@ -353,6 +436,7 @@ def analyse(sources, out, warmup):
             raise ValueError("each case must come from a single batch")
         names.update(ids)
         batches.append((folder, manifest, runs))
+    check_shards(manifest for _, manifest, _ in batches)
     result = dict(settings=common, warmup=warmup, cases=[])
     out.mkdir(parents=True, exist_ok=False)
     with (out / "events.csv").open("w", newline="") as all_hits, (out / "repeated.csv").open("w", newline="") as repeat:
@@ -378,7 +462,10 @@ def comparison(before, after, output):
     """Write repeat ranges. A non-overlapping range is a lead to check, not a significance test."""
     keys = ("audio", "rewind", "paced", "limit", "java", "jfr")
     if (before["warmup"] != after["warmup"]
+            or before["settings"].get("gpu_frame") != after["settings"].get("gpu_frame")
+            or before["settings"].get("tasks") != after["settings"].get("tasks")
             or before["settings"].get("method_trace") != after["settings"].get("method_trace")
+            or before["settings"].get("class_loads", False) != after["settings"].get("class_loads", False)
             or any(before["settings"][k] != after["settings"][k] for k in keys)):
         raise ValueError("different measurement settings or Java runtime")
     a, b = ({c["id"]: c for c in d["cases"]} for d in (before, after))
@@ -403,13 +490,21 @@ def comparison(before, after, output):
             skipped += 1
             continue
 
+        # Older saved reports have distributions but no exact totals. Only
+        # compare a count when both builds recorded it on every pass.
+        totals = [k for k in ("client_bytes_total", "texture_bytes_total", "buffer_bytes_total",
+                              "unpack_bytes_total", "upload_calls_total", "draw_calls_total")
+                  if all(k in r["steady"] for r in old + new)]
+
         def metrics(run):
             steady = run["steady"]
             live = sum(x["over60"] for k, x in run["scenes"].items() if k in ("level", "stage"))
             values = {"in_play_misses": live, "all_misses": steady["over60"],
                       "client_kib_max": steady["client_kib"]["max"],
                       "work_ms_max": steady["work_ms"]["max"], "max_consecutive_misses": steady["longest_over60"]}
-            for k in ("work_ms", "thread_ms", "step_cpu_ms", "paint_ms", "finish_ms", "upload_ms"):
+            values.update((k, steady[k]) for k in totals)
+            for k in ("work_ms", "thread_ms", "step_cpu_ms", "paint_ms", "finish_ms", "upload_ms",
+                      "client_kib", "upload_calls"):
                 values[k + "_p99"] = steady[k]["p99"]
             if steady["uneven"] is not None:
                 values["uneven"] = steady["uneven"]
