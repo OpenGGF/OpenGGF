@@ -134,6 +134,9 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
         // The ordinary centred-window policy continues through the exit.
         state.setCenterNativeArenaCamera(true);
         state.lockWidescreenHorizontalArena(0x3400,0x34E0);
+        // The camera scrolls to that X when the player walks in. A Boss Rush
+        // fight opens inside the room, so place it before the first picture.
+        if(services().levelManager().getFrameCounter()==0) com.openggf.camera.NativeViewportFraming.openInHeldRoom(camera);
         state.setBossFlag(true); state.setBossSignals(0);
         // Obj_DEZEndBoss (sonic3k.asm:169639-169658).
         if (services().gameState() != null) services().gameState().setHostedBossArena(true);

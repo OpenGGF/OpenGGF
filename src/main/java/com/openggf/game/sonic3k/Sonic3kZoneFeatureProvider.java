@@ -187,6 +187,19 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 .orElse(java.util.OptionalInt.empty());
     }
 
+    @Override public int lockedNativeHorizontalReach() {
+        return getFeatureZoneId() != Sonic3kZoneIds.ZONE_DEZ ? 0
+                : S3kRuntimeStates.currentDez(GameServices.zoneRuntimeRegistry())
+                .map(com.openggf.game.sonic3k.runtime.S3kDezZoneRuntimeState::lockedNativeHorizontalReach).orElse(0);
+    }
+
+    /** Races and recordings keep the camera they ran with. */
+    @Override public boolean easesToLockedHorizontalCamera() {
+        return getFeatureZoneId() == Sonic3kZoneIds.ZONE_DEZ
+                && !com.openggf.game.session.GameplayRunRouting.usesPublishedEventGates(
+                com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(GameServices.levelOrNull()));
+    }
+
     @Override public boolean centerNativeArenaCamera() {
         if (!GameServices.hasRuntime()
                 || com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull())) return false;
