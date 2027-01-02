@@ -4916,9 +4916,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
         public void setRolling(boolean rolling) {
                 if (!rolling && com.openggf.game.mode.ControlledFrameRuntime.retainRolling(this)) return;
                 if (this.rolling == rolling) {
-                        if (rolling) {
-                                applyRollAnimationFromProfile(); setSkidding(false);
-                        }
+                        if (rolling) setRollingFlagPreserveRadii(true);
                         return;
                 }
 
@@ -4938,11 +4936,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
                         applyStandingRadii(false);
                 }
 
-                if (!rolling) PlayerAbilityAudio.stopRoll(this);
-                this.rolling = rolling;
-                if (rolling) {
-                        applyRollAnimationFromProfile(); setSkidding(false);
-                }
+                setRollingFlagPreserveRadii(rolling);
         }
 
         private void applyRollAnimationFromProfile() {
@@ -4957,8 +4951,7 @@ public abstract class AbstractPlayableSprite extends AbstractSprite implements c
          */
         @EngineOnly
         public void clearRollingFlagPreserveRadii() {
-                PlayerAbilityAudio.stopRoll(this);
-                this.rolling = false;
+                setRollingFlagPreserveRadii(false);
         }
 
         /**
