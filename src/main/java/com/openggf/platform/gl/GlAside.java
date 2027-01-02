@@ -63,8 +63,8 @@ public final class GlAside {
         }
 
         @Override public void run() {
-            driver = context.enter();
             try {
+                driver = context.enter();
                 work.run();
                 // Only what is finished is sure to be there for another context.
                 driver.glFinish();
@@ -85,7 +85,13 @@ public final class GlAside {
         return !worker.isAlive();
     }
 
-    /** Waits for the work if it is not finished, and throws what went wrong in it. */
+    /** Waits for the work if it is not finished, and says whether it got to its end. */
+    public boolean join() {
+        retire();
+        return worker.failure == null;
+    }
+
+    /** {@link #join}s the work, and throws what went wrong in it. */
     public void close() throws IOException {
         retire();
         if (worker.failure instanceof IOException failed) throw failed;

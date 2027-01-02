@@ -200,12 +200,11 @@ public final class SpecialStageLookCaptureTool {
         List<String> players = cd ? List.of("sonic", "") : team == null ? SpecialStageRecording.team(recording)
                 : List.of(team.split(",")[0], team.contains(",") ? team.substring(team.indexOf(',') + 1) : "");
         try (var disc = cd ? new CdHostedMedia().openConfiguredMedia(GameServices.configuration()) : null;
+             var loaded = mod == null ? null : DevelopmentPatchLoader.openJar(mod);
+             var resolver = new GameplayCaptureSession.DevelopmentResolverScope();
              HeadlessGameBoot boot = new HeadlessGameBoot(width, height, aspect.pixelWidth(), 224)) {
             configure(aspect, players);
-            if (mod != null) {
-                var loaded = DevelopmentPatchLoader.openJar(mod);
-                boot.setLaunchModuleDecorator((module, request) -> new GameplayCaptureSession.DevelopmentResolverScope().decorate(loaded, module, request));
-            }
+            if (loaded != null) boot.setLaunchModuleDecorator((module, request) -> resolver.decorate(loaded, module, request));
             loop = cd ? boot.boot(disc, new SonicCdGameModule(), 0, 0)
                     : boot.boot(TraceToolRomLocations.resolve(game, GameServices.configuration(), Path.of("")), 0, 0);
             graphics = GameServices.graphics();

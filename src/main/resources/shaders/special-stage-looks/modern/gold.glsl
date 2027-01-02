@@ -19,6 +19,6 @@ vec4 gold()
     colour += (1.0 - 0.6 * uFlash.a) * vec3(1.0, 0.99, 0.88) * (glint * 0.68 + pow(max(dot(n, normalize(low + v)), 0.0), 16.0) * 0.22);
     // Where the wire is only a few pixels thick its dark line thins out with it.
     float line = 1.0 - 0.6 * smoothstep(0.35, 0.90, fwidth(facing));
-    colour = mix(colour, dark, smoothstep(0.40, 0.16, facing) * 0.88 * line);
+    colour = mix(colour, dark, (1.0 - smoothstep(0.16, 0.40, facing)) * 0.88 * line);
     return vec4(min(colour, 1.0), 0.10 + 0.22 * uFlash.a);
 }

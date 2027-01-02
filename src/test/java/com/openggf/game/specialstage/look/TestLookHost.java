@@ -6,6 +6,7 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -165,6 +166,28 @@ class TestLookHost {
             host.close(host.graphics);
             assertTrue(three.closed);
             assertEquals(0, three.drawn);
+        });
+    }
+
+    /** Nobody else should hear of it, least of all the end of the stage, which still has other things to tidy up. */
+    @Test
+    void onlyWhoeverWaitsForADisplayHearsThatItCannotOpen() throws Exception {
+        on(0, (phone, unused) -> {
+            StageLook<LookFrame> broken = new StageLook<>() {
+                @Override public void open(LookArt art) throws IOException { throw new IOException("no shader"); }
+                @Override public void draw(LookFrame frame, LookTarget target) { fail("drawn before it was open"); }
+                @Override public void close() { fail("closed before it was open"); }
+            };
+            Host host = new Host(() -> broken, () -> broken, null);
+            assertFalse(host.draw(host.graphics, true, 400), "the original");
+            host.choice = "ORIGINAL";
+            host.close(host.graphics);
+            host.choice = "MODERN";
+            long began = System.nanoTime();
+            assertThrows(UncheckedIOException.class, () -> {
+                while (System.nanoTime() - began < 20_000_000_000L) host.draw(host.graphics, true, 400);
+            });
+            host.close(host.graphics);
         });
     }
 

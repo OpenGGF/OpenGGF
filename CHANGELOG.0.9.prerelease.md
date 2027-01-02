@@ -35,6 +35,8 @@ and are part of this branch too. Add entries under the matching area heading; se
   approach, and the yellow spheres are rubber with a spring moulded into
   them. The round Chaos Emerald and wider Super Emerald each have their own cut.
   **Original** is still the default. All five play the same.
+- In the **Blue Spheres** game, the counter on the right now shows how many
+  rings are left, as on the console. It used to count the ones you had.
 - On phones the **Modern** special stages use fewer lines than the screen has.
   You can hardly tell, and the phone keeps cool and holds 60 pictures a second.
   If a phone still can't keep up with **3D (H)** or **Modern**, the scene loses

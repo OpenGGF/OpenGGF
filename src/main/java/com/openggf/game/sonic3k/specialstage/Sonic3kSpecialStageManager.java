@@ -1083,8 +1083,7 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
         background.update(player);
 
         // HUD update
-        // loc_8890: Blue Spheres draws Special_stage_rings_left in the ring slot.
-        hud.update(spheresLeft, blueSpheresStage != null ? ringsLeft : ringsCollected);
+        hud.update(spheresLeft, ringsShown());
         looks.afterUpdate();
     }
 
@@ -1814,6 +1813,11 @@ public class Sonic3kSpecialStageManager implements com.openggf.game.internal.Nat
 
     public int getSpheresLeft() {
         return spheresLeft;
+    }
+
+    /** What the ring counter says. Blue Spheres counts down the rings that are left (loc_8890, sonic3k.asm:11089-11100). */
+    int ringsShown() {
+        return blueSpheresStage != null ? ringsLeft : ringsCollected;
     }
 
     public int getRingsLeft() {

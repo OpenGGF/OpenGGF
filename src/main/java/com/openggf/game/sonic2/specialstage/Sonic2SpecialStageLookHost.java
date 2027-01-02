@@ -104,7 +104,7 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame, HalfpipeM
     /** The sprites that only a wide screen shows, because the ROM deletes or hides them at its own edges. */
     List<RenderState> beyondTheEdges() {
         if (!wide) return List.of();
-        List<RenderState> states = flights.now();
+        List<RenderState> states = flights.at(stage.lookUpdate());
         states.addAll(stage.lookPassing());
         return states;
     }
@@ -134,7 +134,7 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame, HalfpipeM
 
         List<RenderState> states = new ArrayList<>(stage.getNativeRenderStates());
         flights.follow(states, update);
-        states.addAll(flights.now());
+        states.addAll(flights.at(update));
         Map<Handle, List<Sonic2SpecialStageSpriteAssembly.Group>> drawn = assemble(states, false);
         Map<Handle, List<Sonic2SpecialStageSpriteAssembly.Group>> bodies = assemble(states, true);
 

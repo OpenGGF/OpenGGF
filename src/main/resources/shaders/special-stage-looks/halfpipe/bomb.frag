@@ -27,7 +27,7 @@ void main()
         c = mix(c, vec3(1.0, 0.045, 0.075) * (0.88 + 0.12 * beat), flash * front);
         c = mix(c, vec3(0.006, 0.008, 0.02), cover(1.24 - eye, w / 0.245) * front * 0.85);
         vec2 look = vOwn.xy / 0.245 - vec2(-0.10, 0.24);
-        vec3 iris = mix(vec3(0.62, 0.002, 0.024), vec3(1.0, 0.075, 0.035), smoothstep(1.0, 0.25, length(vOwn.xy / 0.245 + vec2(0.0, 0.25)) * 0.9) * beat);
+        vec3 iris = mix(vec3(0.62, 0.002, 0.024), vec3(1.0, 0.075, 0.035), (1.0 - smoothstep(0.25, 1.0, length(vOwn.xy / 0.245 + vec2(0.0, 0.25)) * 0.9)) * beat);
         iris += vec3(0.46, 0.17, 0.035) * exp(-sq((eye - 0.78) * 7.0));
         iris = mix(vec3(1.0, 0.95, 0.90), iris, smoothstep(0.10, 0.40, length(look)));
         float seen = cover(1.0 - eye, w / 0.245) * front;
