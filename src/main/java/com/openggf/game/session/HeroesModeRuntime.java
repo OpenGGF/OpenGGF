@@ -143,9 +143,12 @@ public final class HeroesModeRuntime {
         everActive = true;
         if (press != 0) SpriteManagerInternalAccess.setPendingSwitch(sprites, press, BUFFER_FRAMES);
         int direction = SpriteManagerInternalAccess.pendingSwitchDirection(sprites);
-        if (direction != 0) attempt(sprites, direction);
-        // A switch or a monitor can hand a shield to a leader who is already swimming.
+        // A monitor can hand a shield to a leader who is already swimming, and so can a switch.
         PlayableSpriteInternalAccess.putOutShieldUnderwater(sprites.getMainPlayable());
+        if (direction != 0) {
+            attempt(sprites, direction);
+            PlayableSpriteInternalAccess.putOutShieldUnderwater(sprites.getMainPlayable());
+        }
         coordinateTeamSuper(sprites);
         syncLifeIcon(sprites);
     }

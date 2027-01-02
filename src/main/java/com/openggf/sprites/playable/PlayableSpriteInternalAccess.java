@@ -6,6 +6,9 @@ import com.openggf.sprites.animation.ScriptedVelocityAnimationProfile;
 
 /** Engine-only cross-package access to playable controller internals. */
 public final class PlayableSpriteInternalAccess {
+    /** The invisible animation has the same number in all three Genesis games. */
+    private static final int BLANK_ANIMATION = 0x1C;
+
     /** The frame whose tiles this player needs: a borrowed charge or host-object pose, otherwise its mapping frame. */
     public static int drawnMappingFrame(AbstractPlayableSprite player) {
         int charge = ChargePose.frame(player);
@@ -270,10 +273,13 @@ public final class PlayableSpriteInternalAccess {
      * Heroes mode: fire and lightning go out on a body that receives them under water.
      * Obj_FireShield_Main (sonic3k.asm:34698-34699) and Obj_LightningShield_Main
      * (sonic3k.asm:34781-34782) test Status_Underwater on every tick; the shared player only
-     * tests it when crossing the surface.
+     * tests it when crossing the surface. Both return before that test while the player is
+     * invincible or in the blank animation (sonic3k.asm:34690-34694, 34773-34777).
      */
     public static void putOutShieldUnderwater(AbstractPlayableSprite body) {
-        if (body != null && body.isInWater()) body.putOutShield();
+        if (body == null || !body.isInWater() || body.getAnimationId() == BLANK_ANIMATION
+                || body.nativeInvincibilityOr(body.getInvincibleFrames() > 0 || body.isSuperSonic())) return;
+        body.putOutShield();
     }
 
     /**

@@ -6,6 +6,7 @@ import com.openggf.game.ShieldType;
 import com.openggf.game.sonic1.objects.Sonic1MonitorPowerUpObjectInstance;
 import com.openggf.game.sonic2.objects.MonitorContentsObjectInstance;
 import com.openggf.level.objects.AbstractMonitorObjectInstance;
+import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.TestObjectServices;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.sprites.playable.SidekickCpuController;
@@ -16,11 +17,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Real monitor contents, sprite roster and Heroes switch owner; no ROM needed. */
 class TestHeroesShieldFollowsLeader {
@@ -110,6 +114,61 @@ class TestHeroesShieldFollowsLeader {
             switchForward();
             assertOnlyHolder(swimming ? null : team.get(1), "swimming " + swimming);
         }
+    }
+
+    /** Obj_FireShield_Main and Obj_LightningShield_Main test invincibility and the blank animation before water. */
+    @ParameterizedTest
+    @EnumSource(value = ShieldType.class, names = {"FIRE", "LIGHTNING"})
+    void waterWaitsForInvincibilityAndTheBlankAnimation(ShieldType type) {
+        for (boolean blank : new boolean[] {false, true}) {
+            start(SonicGame.SONIC_3K, true);
+            var leader = team.getFirst();
+            leader.setInWater(true);
+            if (blank) leader.setAnimationId(0x1C);
+            else leader.setInvincibleFrames(150);
+            leader.giveShield(type);
+            heroes.onFrameBoundary(null);
+            assertOnlyHolder(leader, "protected, blank " + blank);
+            leader.setAnimationId(0);
+            leader.setInvincibleFrames(0);
+            heroes.onFrameBoundary(null);
+            assertOnlyHolder(null, "no longer protected, blank " + blank);
+        }
+    }
+
+    @Test
+    void aShieldThatArrivesUnderWaterGoesOutBeforeADryTeammateTakesOver() {
+        start(SonicGame.SONIC_3K, true);
+        team.getFirst().setInWater(true);
+        team.getFirst().giveShield(ShieldType.LIGHTNING);
+        switchForward();
+        assertOnlyHolder(null, "handed to a dry teammate");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void aSonic2ItemOutlivesTheCameraCutToADistantTeammate(boolean canSwitch) {
+        start(SonicGame.SONIC_2, true);
+        var camera = GameServices.camera();
+        camera.setFocusedSprite(team.getFirst());
+        camera.setMaxX((short) 0x2000);
+        var services = new TestObjectServices() {
+            @Override public GameplayRunPolicy runPolicy() {
+                return canSwitch ? GameplayRunPolicy.stock() : GameplayRunPolicy.isolatedAct();
+            }
+        }.withSpriteManager(GameServices.sprites()).withAudioManager(GameServices.audio()).withCamera(camera);
+        var objects = new ObjectManager(List.of(), null, 0, null, null, null, camera, services);
+        services.withDirectObjectManager(objects);
+        objects.reset(0);
+        objects.createDynamicObject(() -> new MonitorContentsObjectInstance(100, 100, 6, team.getFirst()));
+        team.get(1).setCentreX((short) 1000);
+        switchForward();
+        assertTrue(heroes.lastOutcome().cameraCut());
+        for (int frame = 0; frame <= GIFT_FRAME + 1; frame++) {
+            objects.update(camera.getX(), GameServices.sprites().getMainPlayable(), List.of(), frame);
+        }
+        // A run that never admits a switch keeps the shared unload.
+        assertOnlyHolder(canSwitch ? team.get(1) : null, "after the cut");
     }
 
     @ParameterizedTest

@@ -186,8 +186,11 @@ leader, or from whichever teammate has it, to the new leader. Monitor contents
 still rising when the leader changes go to the current leader, not to the body
 that broke the monitor. A fire or lightning shield handed to a leader who is
 already under water goes out, as in `Obj_FireShield_Main`
-(`sonic3k.asm:34698-34699`) and `Obj_LightningShield_Main`
-(`sonic3k.asm:34781-34782`). Invincibility and speed shoes stay with their body.
+(`sonic3k.asm:34690-34699`) and `Obj_LightningShield_Main`
+(`sonic3k.asm:34773-34782`), which both wait out invincibility and the blank
+animation first. Where the leader can switch, Sonic 2 monitor contents are not
+unloaded with distance, as in `Obj2E_Raise` (`s2.asm:25785-25813`), so a camera
+cut to a distant teammate doesn't lose the item. Invincibility and speed shoes stay with their body.
 When the leader transforms, the whole team joins.
 A CPU follower's own jump, air ability or Super monitor cannot start a form.
 In Sonic 3 & Knuckles, Tails gets his Super speed, colours and invincibility
