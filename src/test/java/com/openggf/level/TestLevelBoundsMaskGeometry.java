@@ -14,6 +14,25 @@ class TestLevelBoundsMaskGeometry {
         return com.openggf.configuration.SonicConfigurationService.createStandalone(configDir);
     }
 
+    /** An entrance limit stops the camera without a border over the act behind it; an arena wall keeps its own. */
+    @Test void hostedEntranceLimitAddsNoBorderToAWidePicture() {
+        var config = defaultConfig();
+        config.setConfigValue(com.openggf.configuration.SonicConfiguration.DISPLAY_ASPECT, "SUPER_32_9");
+        config.resolveDisplayAspect();
+        config.setConfigValue(com.openggf.configuration.SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
+        var level = mock(LevelManager.class);
+        var camera = new Camera(config);
+        level.camera = camera;
+        camera.setMaxX((short) 2000);
+        camera.setMinX((short) 1000);
+        camera.setX((short) 1000);
+        com.openggf.camera.NativeViewportFraming.shutEntrance(camera, 1000, 0);
+        assertEquals(0, LevelScrollPresentation.captureArenaMask(level).left());
+        camera.setX((short) 1900);
+        camera.setMinX((short) 1900);
+        assertTrue(LevelScrollPresentation.captureArenaMask(level).left() > 0);
+    }
+
     @Test void earlierBoundaryRemainsAuthoritativeUntilFinalLockArrives() {
         var level = mock(LevelManager.class);
         var camera = spy(new Camera(defaultConfig()));

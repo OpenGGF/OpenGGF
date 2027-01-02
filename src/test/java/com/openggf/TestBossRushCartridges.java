@@ -12,6 +12,7 @@ import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.BumperObjectInstance;
 import com.openggf.game.sonic2.objects.FlipperObjectInstance;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.objects.SolidObjectProvider;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.tests.TestSessionOutputPaths;
@@ -55,6 +56,85 @@ class TestBossRushCartridges extends BossRushClassicRoute {
             assertTrue(objects.stream().anyMatch(o -> o instanceof SolidObjectProvider
                     && o.getX() == 0x2AF8 && o.getY() == 0x4B0), "left laser wall");
         }
+    }
+
+    /** Issue #1980: the act behind an entrance was open, with the clock waiting at zero. */
+    @ParameterizedTest
+    @CsvSource({"s1,GHZ,320,EDGE", "s2,ARZ,400,EDGE", "s3k,MHZ1,400,NATIVE"})
+    void entranceStopsTheRunnerLikeALevelsLeftLimit(String game, String id, int width, String drawMode) throws Exception {
+        screenWidth = width;
+        boot(false, List.of(game));
+        GameServices.configuration().setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, drawMode);
+        open(BossRushTestDriver.cartridges("sonic", id).withPitStops("OFF"));
+        for (int load = 1; load <= 2; load++) {
+            // Aquatic Ruin's own trigger fires while walking back, inside the same room.
+            walkBackToTheEntrance(!id.equals("ARZ"));
+            player().setInvulnerableFrames(300);
+            input.handleKeyEvent(right, GLFW_PRESS);
+            advanceUntil(driver::inFight, 400, id + " still starts after walking back");
+            input.handleKeyEvent(right, GLFW_RELEASE);
+            if (load == 1) retryAfterDeath();
+        }
+    }
+
+    /** The joined ground stays walkable, and a retry after it has the entrance shut again. */
+    @Test
+    void entranceStaysShutAfterAnArrivalAndARetry() throws Exception {
+        boot(false, List.of("s2", "s1"));
+        open(BossRushTestDriver.cartridges("sonic", "EHZ", "GHZ").withPitStops("OFF"));
+        approach("EHZ");
+        resolve("EHZ");
+        input.handleKeyEvent(right, GLFW_PRESS);
+        advanceUntil(() -> LevelFrameRuntimeAccess.approachLeft(GameServices.level()).isPresent(), 2500, "Green Hill joins on");
+        input.handleKeyEvent(right, GLFW_RELEASE);
+        int joined = LevelFrameRuntimeAccess.approachLeft(GameServices.level()).getAsInt();
+        int lowest = walkBackToTheEntrance(true);
+        assertEquals(joined, lowest, "the whole joined ground is still there");
+        retryAfterDeath();
+        assertTrue(walkBackToTheEntrance(true) > joined);
+    }
+
+    /** The cave below Angel Island's first boss has no other way out. */
+    @Test
+    void aFallenRunnerCanStillLeaveTheCaveBehindTheEntrance() throws Exception {
+        boot(false, List.of("s3k"));
+        open(BossRushTestDriver.cartridges("sonic", "AIZ1").withPitStops("OFF"));
+        int entrance = GameServices.camera().getMinX();
+        int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        player().setInvulnerableFrames(600);
+        input.handleKeyEvent(left, GLFW_PRESS);
+        advanceUntil(() -> player().getCentreY() >= 0x3A0, 260, "drop into the cave");
+        advanceUntil(() -> GameServices.camera().getX() < entrance, 200, "the picture follows the way out");
+        input.handleKeyEvent(left, GLFW_RELEASE);
+        assertTrue(entrance > 0 && !player().getDead());
+    }
+
+    private int walkBackToTheEntrance(boolean reachesTheWall) throws Exception {
+        int left = GameServices.configuration().getInt(SonicConfiguration.LEFT);
+        int edge = reachesTheWall ? Integer.MAX_VALUE : GameServices.camera().getX();
+        int clock = loop.hostedRuns.hudTimeFrames();
+        player().setInvulnerableFrames(300);
+        input.handleKeyEvent(left, GLFW_PRESS);
+        for (int i = 0; i < 200 && !driver.inFight(); i++) {
+            tick();
+            var camera = GameServices.camera();
+            if (!driver.inFight()) assertEquals(clock, loop.hostedRuns.hudTimeFrames(), "the clock waits for the fight");
+            assertTrue(camera.getX() >= camera.getMinX(), "picture left of its limit");
+            edge = Math.min(edge, camera.getX());
+        }
+        input.handleKeyEvent(left, GLFW_RELEASE);
+        if (reachesTheWall) {
+            assertEquals(GameServices.camera().getMinX() + 16, player().getCentreX(), "the level's normal left wall");
+            assertEquals(GameServices.camera().getMinX(), edge);
+        }
+        return edge;
+    }
+
+    private void retryAfterDeath() throws Exception {
+        int loads = driver.loads;
+        player().setInvulnerableFrames(0);
+        assertTrue(player().applyCrushDeath());
+        advanceUntil(() -> driver.loads == loads + 1 && !player().getDead(), 900, "death retry");
     }
 
     @Test

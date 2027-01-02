@@ -79,6 +79,30 @@ public final class NativeViewportFraming {
         camera.setX(arena == null ? (short) left : arena.project(camera, left, true, Motion.SCRIPT));
     }
 
+    /** Keep the picture from scrolling left of an entrance, whatever margin the arena ahead adds. */
+    public static void shutEntrance(Camera camera, int left, int actLeft) {
+        camera.boundaryDestination.setEntrance(
+                new CameraBoundaryPresentation.Destination.Entrance(true, left, actLeft));
+    }
+
+    public static void openEntrance(Camera camera) {
+        var entrance = camera.boundaryDestination.entrance();
+        if (entrance.shut()) {
+            camera.boundaryDestination.setEntrance(new CameraBoundaryPresentation.Destination.Entrance(
+                    false, entrance.left(), entrance.actLeft()));
+        }
+    }
+
+    /**
+     * The left bound a wide picture is drawn against. An entrance limit stops the camera and the
+     * player, but the act behind it is still there to see, so it never adds a border of its own.
+     */
+    public static int pictureMinX(Camera camera) {
+        int left = camera.getMinX();
+        var entrance = camera.boundaryDestination.entrance();
+        return left == entrance.left() ? Math.min(left, entrance.actLeft()) : left;
+    }
+
     public static void leaveArena(Camera camera) {
         if (camera.boundaryDestination != null && camera.boundaryDestination.arena() != null) {
             camera.boundaryDestination.setArena(null);

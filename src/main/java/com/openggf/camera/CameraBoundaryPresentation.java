@@ -18,7 +18,8 @@ public final class CameraBoundaryPresentation {
     /** A camera transition declares geometry, never a mask activation or visual style. */
     public static void approach(Camera camera, int minX, int maxX) {
         Destination destination = camera.boundaryDestination;
-        destination.state = new Destination.State(true, minX, maxX, destination.state.arena());
+        destination.state = new Destination.State(true, minX, maxX, destination.state.arena(),
+                destination.state.entrance());
     }
     public static RewindSnapshottable<?> rewindAdapter(Camera camera) {
         return camera.boundaryDestination;
@@ -28,18 +29,28 @@ public final class CameraBoundaryPresentation {
     }
 
     static final class Destination implements RewindSnapshottable<Destination.State> {
-        record State(boolean pending, int minX, int maxX, NativeViewportFraming.Arena arena) { }
-        private State state = new State(false, 0, 0, null);
+        private static final Entrance OPEN = new Entrance(false, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        private static final State NONE = new State(false, 0, 0, null, OPEN);
+        /** Where a hosted entrance stops the camera, and the limit the act itself had there. */
+        record Entrance(boolean shut, int left, int actLeft) { }
+        record State(boolean pending, int minX, int maxX, NativeViewportFraming.Arena arena, Entrance entrance) { }
+        private State state = NONE;
         NativeViewportFraming.Arena arena() { return state.arena(); }
         void setArena(NativeViewportFraming.Arena arena) {
-            state = new State(state.pending(), state.minX(), state.maxX(), arena);
+            state = new State(state.pending(), state.minX(), state.maxX(), arena, state.entrance());
+        }
+        Entrance entrance() { return state.entrance(); }
+        void setEntrance(Entrance entrance) {
+            if (!state.entrance().equals(entrance)) {
+                state = new State(state.pending(), state.minX(), state.maxX(), state.arena(), entrance);
+            }
         }
         void clearDestination() {
-            if (state.pending()) state = new State(false, 0, 0, state.arena());
+            if (state.pending()) state = new State(false, 0, 0, state.arena(), state.entrance());
         }
         @Override public String key() { return "camera-boundary-presentation"; }
         @Override public State capture() { return state; }
         @Override public void restore(State state) { this.state = state; }
-        @Override public void resetForMissingSnapshot() { state = new State(false, 0, 0, null); }
+        @Override public void resetForMissingSnapshot() { state = NONE; }
     }
 }

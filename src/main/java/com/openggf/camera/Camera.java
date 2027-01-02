@@ -242,7 +242,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 			// If max < min, treat the upper bound as wrapped/unbounded for this signed domain.
 			// SCZ ObjB2 writes Camera_Max_X_pos = Camera_X_pos - $40, which can transiently
 			// produce max < min at low X in this engine representation.
-			x = clampAxisWithWrap(x, (short) (minX - nativeArenaInset()),
+			x = clampAxisWithWrap(x, leftmostX(),
 					(short) (maxX - nativeArenaInset()));
 			var horizontalLock = widescreenHorizontalArenaLock();
 			var arena = NativeViewportFraming.arena(this);
@@ -697,8 +697,15 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 
 	/** ROM SH_MoveCameraLeft: enforce only the projected left boundary. */
 	private short clampLeftBoundary(short value) {
-		short visibleMin = (short) (minX - nativeArenaInset());
+		short visibleMin = leftmostX();
 		return value < visibleMin ? visibleMin : value;
+	}
+
+	/** A shut entrance also stops the margin an approaching arena adds on the left. */
+	private short leftmostX() {
+		int left = minX - nativeArenaInset();
+		var entrance = boundaryDestination.entrance();
+		return (short) (entrance.shut() ? Math.max(left, entrance.left()) : left);
 	}
 
 	/**
@@ -1225,9 +1232,9 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		if (extra <= 0) return 0;
 		int left = cameraX - extra / 2;
 		if (minX <= maxX) {
-			int lowest = minX, highest = maxX + width - presentationWidth;
+			int lowest = NativeViewportFraming.pictureMinX(this), highest = maxX + width - presentationWidth;
 			left = lowest <= highest ? Math.clamp(left, lowest, highest)
-					: NativeViewportFraming.centeredNativeLeft(minX, maxX) - extra / 2;
+					: NativeViewportFraming.centeredNativeLeft(lowest, maxX) - extra / 2;
 		}
 		return cameraX - Math.clamp(left, cameraX - extra, cameraX);
 	}
@@ -1278,6 +1285,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		projection.presentationWidth = presentationWidth;
 		projection.deadzoneMode = deadzoneMode;
 		projection.restoreValues(capture());
+		projection.boundaryDestination.setEntrance(boundaryDestination.entrance());
 		projection.focusedSprite = focusedSprite;
 		return projection;
 	}

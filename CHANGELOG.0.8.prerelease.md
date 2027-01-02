@@ -8,6 +8,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- **Boss Rush:** you can no longer walk back into the level before a fight starts, on your first
+  try or after losing a life. The screen now stops at the entrance, like the left edge of a
+  normal level. Mushroom Hill's first fight also starts with the camera already on you.
+  Thanks to Enixoy for reporting it!
+
 - **Solid ground before the bar in Boss Rush:** stopping just left of the bar
   and jumping no longer drops you through the floor before Angel Island 1 or 2.
   Other entrances with solid ground underneath now catch fast falls too. Thanks

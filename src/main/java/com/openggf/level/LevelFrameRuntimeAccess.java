@@ -241,6 +241,20 @@ public final class LevelFrameRuntimeAccess {
         return level != null && level.runway != null && level.runway.releasesLaunchArea();
     }
 
+    /** The left end of the ground a moving arrival still crosses, until that ground has scrolled away. */
+    public static java.util.OptionalInt approachLeft(LevelManager level) {
+        return level.runway == null || level.runway.approach == null ? java.util.OptionalInt.empty()
+                : java.util.OptionalInt.of(level.runway.approach.left);
+    }
+
+    /** Whether the runner has dropped somewhere that only leads back past the entrance. */
+    public static boolean leadsBehindEntrance(LevelManager level, int centreX, int centreY) {
+        var module = level.activeGameModule();
+        return module != null && module.getLevelEventProvider()
+                instanceof com.openggf.game.internal.HostedEncounterEntry.WayOut owner
+                && owner.leadsBehindEntrance(centreX, centreY);
+    }
+
     /** Common entry point for a fresh fight, a prepared approach and a death retry. */
     public static void prepareEncounterEntry(LevelManager level, int apparentAct, int x, int y) {
         level.writeApparentAct(apparentAct);

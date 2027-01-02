@@ -80,6 +80,10 @@ within `$100` of the right bound, so keep a Sonic 1 area's camera X range at mos
 The five-argument constructor plays the whole act from its usual start.
 
 Use `RunArea.entryAt(x, y)` for a custom spawn with the level's own camera bounds.
+To stop the player walking back into the rest of the act, use an unfenced area with a
+positive `minX`, such as `new RunArea(x, y, left, left, 0, 0, false)`. The camera stops
+there, as at a level's normal left limit, until the act starts its first arena. A wide
+picture stops half its extra width further left. The act's own nearer limits still apply.
 The act still chooses the facing through its stock level initialization. For
 example, a zone boss's event code can lock the native camera once the player
 reaches the trigger after a positioned launch or a death restart.
