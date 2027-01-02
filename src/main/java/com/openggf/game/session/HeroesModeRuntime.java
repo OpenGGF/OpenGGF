@@ -8,6 +8,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.NoOpBonusStageProvider;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.sprites.managers.SpriteManager;
@@ -413,7 +414,7 @@ public final class HeroesModeRuntime {
         String reason = bodyRefusal(leader);
         if (reason != null) return "leader:" + reason;
         GameStateManager state = gameplay.getGameStateManager();
-        if (state != null && state.isBossFightActive()) return "global:boss";
+        if (state != null && NativeGameStateOps.isBossFightUndecided(state)) return "global:boss";
         if (state != null && state.isEndOfLevelActive()) return "global:end-of-level";
         if (carrying(leader)) return "global:carry";
         return null;
