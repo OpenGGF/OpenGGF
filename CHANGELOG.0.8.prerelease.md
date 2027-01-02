@@ -54,6 +54,11 @@ under the matching area heading; see the
 
 ## Mods
 
+- You can now use **Stageplay Demo** and **Sonic Air Dash & Boost** together
+  in Sonic 2. Once the opening scene finishes, you can dash and boost as usual.
+  If two mods need sole control, the games menu names both and leaves your
+  choices alone. Thanks to Amar Aliji for reporting this (#2007)!
+
 ## Setup
 
 ## Android

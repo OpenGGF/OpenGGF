@@ -20,7 +20,7 @@ import java.util.*;
 /**
  * Reusable staged cutscene controller. Native world clocks are held while its independent
  * performance runs. The default cast is detached; the optional binding explicitly borrows
- * the main player and camera. Install only in modules without another frame controller.
+ * the main player and camera. The engine can suspend one non-exclusive gameplay controller during playback.
  */
 @ModApi
 public final class StageplayPlayback implements GameplayFrameController, RewindSnapshottable<StageplayPlayback.State>, StageplayControl {

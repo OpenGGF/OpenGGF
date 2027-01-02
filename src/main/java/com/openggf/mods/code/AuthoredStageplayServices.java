@@ -103,7 +103,30 @@ public final class AuthoredStageplayServices {
     private record Player(StageplayControl control, GameplayFrameController controller,
             Map<String, RewindSnapshottable<?>> adapters) { }
 
-    private static final class Router implements AuthoredStageplayService, GameplayFrameController {
+    /** Internal query projected through the registered router's callback boundary. */
+    public interface SceneActivity {
+        boolean hasActiveScene();
+    }
+
+    static java.util.function.BooleanSupplier sceneActivity(GameplayFrameController controller) {
+        // Only the engine's two scene implementations have the idle pass-through contract.
+        // A creator can implement StageplayControl too, but cannot opt out of exclusivity.
+        if (com.openggf.game.internal.NativeProviderDispatch.matchesNative(
+                controller, StageplayPlayback.class, "requiresExclusiveControl")) {
+            var player = (StageplayControl) controller;
+            return () -> switch (player.status()) {
+                case REQUESTED, PLAYING -> true;
+                default -> false;
+            };
+        }
+        if (com.openggf.game.internal.NativeProviderDispatch.matchesNative(
+                controller, Router.class, "requiresExclusiveControl")) {
+            return ((SceneActivity) controller)::hasActiveScene;
+        }
+        return null;
+    }
+
+    private static final class Router implements AuthoredStageplayService, GameplayFrameController, SceneActivity {
         private final Map<String, java.util.function.Supplier<GameServiceBundle>> factories;
         private Map<String, Player> players;
         private Player rowOwner;
@@ -172,6 +195,7 @@ public final class AuthoredStageplayServices {
             return active;
         }
 
+        @Override public boolean hasActiveScene() { return active() != null; }
         @Override public boolean requiresExclusiveControl() { return true; }
         @Override public boolean beforeTick(CourseControl course, LogicalInputSnapshot input) {
             return beforeFrame(course, input) != GameplayFrameDisposition.HOLD;
