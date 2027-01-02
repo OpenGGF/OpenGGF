@@ -1,7 +1,7 @@
 package com.openggf.game.soniccd.objects.boss.ttz;
 
-import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.level.CdStageTables;
 import com.openggf.game.soniccd.objects.art.CdObjectTables;
 
 /**
@@ -11,12 +11,12 @@ import com.openggf.game.soniccd.objects.art.CdObjectTables;
  * no value is transcribed.
  */
 public final class TtzBossCatalogue {
-    private static final CdObjectTables TABLES = CdObjectTables.load("bossttz");
+    private static final CdStageTables<CdObjectTables> TABLES = CdObjectTables.regional("bossttz");
 
     private TtzBossCatalogue() { }
 
-    public static int offset(CdStagePayload payload, String column) {
-        return payload == null ? -1 : TABLES.offset(payload, column);
+    public static int offset(CdStageImage image, String column) {
+        return image == null ? -1 : TABLES.forRelease(image.variant()).offset(image.payload(), column);
     }
 
     /**
@@ -26,38 +26,38 @@ public final class TtzBossCatalogue {
     record Waypoint(int kind, int flag, int x, int y) { }
 
     /** Entry {@code index} of the chase path in catalogue column {@code column}. */
-    static Waypoint waypoint(CdStageImage image, CdStagePayload payload, String column, int index) {
-        int at = offset(payload, column) + index * 6;
+    static Waypoint waypoint(CdStageImage image, String column, int index) {
+        int at = offset(image, column) + index * 6;
         return new Waypoint(image.u8(at), image.u8(at + 1), image.u16(at + 2), image.u16(at + 4));
     }
 
     /** word_20C984 (objects/r4/boss.asm:584-594): explosion offset {@code index} (0-9), {dx, dy}. */
-    static int[] explosionOffset(CdStageImage image, CdStagePayload payload, int index) {
-        int at = offset(payload, "explosionOffsets") + index * 4;
+    static int[] explosionOffset(CdStageImage image, int index) {
+        int at = offset(image, "explosionOffsets") + index * 4;
         return new int[] {(short) image.u16(at), (short) image.u16(at + 2)};
     }
 
     /** byte_20C6AC (objects/r4/boss.asm:283-291): the bubble count at which attack {@code index} starts (signed). */
-    static int bubbleThreshold(CdStageImage image, CdStagePayload payload, int index) {
-        return (byte) image.u8(offset(payload, "bubbleThresholds") + index);
+    static int bubbleThreshold(CdStageImage image, int index) {
+        return (byte) image.u8(offset(image, "bubbleThresholds") + index);
     }
 
     /** word_20CDBE (objects/r4/boss.asm:996-1013): the ring's angle step for {@code count} bubbles. */
-    static int ringSpacing(CdStageImage image, CdStagePayload payload, int count) {
-        return image.u16(offset(payload, "ringSpacing") + count * 2);
+    static int ringSpacing(CdStageImage image, int count) {
+        return image.u16(offset(image, "ringSpacing") + count * 2);
     }
 
     /**
      * byte_20CF5A (objects/r4/boss.asm:1180-1196): missile {@code index} (0-3): X and Y offset bytes (signed), X and
      * Y speed longs.
      */
-    static int[] missileLaunch(CdStageImage image, CdStagePayload payload, int index) {
-        int at = offset(payload, "missileLaunch") + index * 10;
+    static int[] missileLaunch(CdStageImage image, int index) {
+        int at = offset(image, "missileLaunch") + index * 10;
         return new int[] {(byte) image.u8(at), (byte) image.u8(at + 1), (int) image.u32(at + 2), (int) image.u32(at + 6)};
     }
 
     /** word_202BA4+2 (objects/r4/boss.asm:371-375): the stage's right boundary, the second word read. */
-    static int stageRightBound(CdStageImage image, CdStagePayload payload) {
-        return (short) image.u16(offset(payload, "camBounds") + 2);
+    static int stageRightBound(CdStageImage image) {
+        return (short) image.u16(offset(image, "camBounds") + 2);
     }
 }

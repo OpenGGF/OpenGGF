@@ -55,4 +55,8 @@ public final class TilemapGpuRendererInternalAccess {
     public static void setClipHorizontal(TilemapGpuRenderer renderer, boolean clip) {
         renderer.setClipHorizontal(clip);
     }
+
+    public static boolean canCombineForeground(TilemapGpuRenderer renderer) {
+        return renderer.canCombineForeground();
+    }
 }

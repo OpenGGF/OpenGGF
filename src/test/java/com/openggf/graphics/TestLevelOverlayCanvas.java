@@ -10,7 +10,6 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 
 import static com.openggf.platform.gl.GL.*;
 import static com.openggf.tools.PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE;
@@ -124,14 +123,60 @@ class TestLevelOverlayCanvas {
                     flush(graphics);
                     assertEquals(expected, pixels());
                 }
-                var data = ArgumentCaptor.forClass(FloatBuffer.class);
-                verify(calls, times(3)).glBufferData(eq(GL_ARRAY_BUFFER), data.capture(), eq(GL_DYNAMIC_DRAW));
-                assertSame(data.getAllValues().getFirst(), data.getAllValues().getLast());
+                // Only the initial picture uploads. Replaying the same geometry
+                // still draws it, with the live projection and painter order.
+                verify(calls).glBufferData(eq(GL_ARRAY_BUFFER), any(FloatBuffer.class), eq(GL_DYNAMIC_DRAW));
+                verify(calls, never()).glBufferSubData(eq(GL_ARRAY_BUFFER), anyLong(), any(FloatBuffer.class));
                 verify(calls, times(3)).glDrawArrays(GL_TRIANGLES, 0, rectangles * 6);
                 verify(calls, times(3)).glDrawArrays(anyInt(), anyInt(), anyInt());
+
+                clearInvocations(calls);
+                glClear(GL_COLOR_BUFFER_BIT);
+                canvas.fill(0, 0, 18, 11, 0xFF122436);
+                canvas.fill(3, 2, 93, 30, 0xFF00FF00);
+                CompactFont.draw(canvas, "Score 012345", 5, 4, 1, 0xCCDE3421);
+                flush(graphics);
+                // Even a single changed fill replaces the entire store.
+                verify(calls).glBufferData(eq(GL_ARRAY_BUFFER),
+                        argThat((FloatBuffer data) -> data.remaining() == rectangles * 6 * 6), eq(GL_DYNAMIC_DRAW));
+                verify(calls, never()).glBufferSubData(eq(GL_ARRAY_BUFFER), anyLong(), any(FloatBuffer.class));
+                ByteBuffer changed = pixels();
+                assertEquals(255, changed.get(((HEIGHT - 3) * WIDTH + 3) * 4 + 1) & 255);
+                glClear(GL_COLOR_BUFFER_BIT);
+                overlay.run();
+                flush(graphics);
+                assertEquals(expected, pixels(), "restoring an older picture must restore the edited fill");
+
                 assertEquals(GL_NO_ERROR, glGetError());
             } finally {
                 GL.install(driver);
+                graphics.cleanup();
+                shader.cleanup();
+            }
+        }
+    }
+
+    @Test
+    void twoSeparateBatchesKeepTheirPixelsOnRepeatedFrames() throws Exception {
+        try (var context = PresentationOffscreenTestContext.openConfigured(WIDTH, HEIGHT, ENGINE_CORE)) {
+            var shader = new ShaderProgram("shaders/shader_debug_color.vert", "shaders/shader_debug_color.glsl");
+            var graphics = graphics(shader);
+            try {
+                var canvas = new LevelOverlayCanvas(graphics, WIDTH, HEIGHT);
+                glClearColor(0, 0, 0, 1);
+                for (int frame = 0; frame < 2; frame++) {
+                    glClear(GL_COLOR_BUFFER_BIT);
+                    canvas.fill(0, 0, WIDTH, HEIGHT, 0xFFFF0000);
+                    graphics.registerCommand((x, y, w, h) -> { });
+                    canvas.fill(1, 0, WIDTH - 1, HEIGHT, 0xFF0000FF);
+                    assertEquals(3, graphics.commands.size());
+                    flush(graphics);
+                    var picture = pixels();
+                    assertEquals(255, picture.get(0) & 255, "red from the first batch");
+                    assertEquals(255, picture.get(6) & 255, "blue from the second batch");
+                }
+                assertEquals(GL_NO_ERROR, glGetError());
+            } finally {
                 graphics.cleanup();
                 shader.cleanup();
             }

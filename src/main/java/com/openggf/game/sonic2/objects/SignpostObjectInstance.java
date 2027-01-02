@@ -1,5 +1,6 @@
 package com.openggf.game.sonic2.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.LevelDebugPlacement;
 import com.openggf.game.sonic2.competition.view.Sonic2NativeDisplaySource;
 import com.openggf.game.sonic2.competition.view.Sonic2CompetitionDisplayInputs.*;
@@ -403,6 +404,7 @@ public class SignpostObjectInstance extends BoxObjectInstance implements Sonic2N
             // Control_Locked / Ctrl_1_Logical writes affect the next frame's
             // player control pass, not the current one.
             player.queueForceInputRightForNextFrame(true);
+            CutsceneControl.takingInput(player);
             player.queueControlLockedForNextFrame(true);
         }
 

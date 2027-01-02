@@ -35,7 +35,7 @@ class TestLiveFrameLoadShedding {
         /** Tick cost from the service index; interpolation history adds {@code historyCost} when active. */
         IntUnaryOperator tickMs = tick -> 0;
         long historyCost, drawCost;
-        boolean screenshot, capture, quarterSpeed, individual;
+        boolean screenshot, capture, quarterSpeed, individual, anyMoment;
         int ticks;
         final List<Long> tickStarts = new ArrayList<>();
         final List<Boolean> retained = new ArrayList<>();
@@ -54,6 +54,7 @@ class TestLiveFrameLoadShedding {
             return true;
         }
         public boolean requiresOwnPicture() { return individual; }
+        public boolean showsAnyMoment() { return anyMoment; }
         public PictureSelection pacingPicture(double hostPhase) {
             return quarterSpeed ? PictureSelection.between((ticks % 4 + hostPhase) / 4) : null;
         }
@@ -396,6 +397,38 @@ class TestLiveFrameLoadShedding {
             // One region period holds at least one optional picture between required pictures.
             assertTrue(outcome.optionalPictures() >= outcome.services() - 1, () -> refresh + " Hz: " + outcome);
         }
+    }
+
+    /** A blend is worth drawing only when it fits. A 3D special stage has something new for every refresh. */
+    @ParameterizedTest @CsvSource({"120,120", "120,119.88", "144,144", "144,143.86", "165,165", "240,240"})
+    void aSceneThatShowsAnyMomentHasAPictureForEveryRefresh(int advertised, double refresh) {
+        var host = flowingHost(advertised, refresh);
+        host.drawCost = 2 * MS;
+        var outcome = run(host, 10 * SECOND);
+        assertEquals(0, outcome.lostServices(), 1, () -> "play slowed: " + outcome);
+        assertEquals(0, outcome.unorderedServices());
+        assertEquals(10 * refresh, host.requests.size(), 0.005 * 10 * refresh);
+        assertTrue(host.retained.getLast(), "a swap that holds up a service is not a lack of time");
+    }
+
+    @ParameterizedTest @ValueSource(ints = {9, 12})
+    void aSceneThatShowsAnyMomentKeepsItsServicePicturesWhenDrawingIsSlow(int drawMs) {
+        var host = flowingHost(144, 144);
+        host.drawCost = drawMs * MS;
+        var outcome = run(host, 10 * SECOND);
+        assertEquals(0, outcome.lostServices(), 3, () -> "play slowed: " + outcome);
+        assertTrue(host.requests.size() >= 0.98 * outcome.services(), () -> host.requests.size() + " pictures: " + outcome);
+    }
+
+    private LoadedHost flowingHost(int advertised, double refresh) {
+        var host = new LoadedHost();
+        host.anyMoment = host.automatic = true;
+        host.pacing = DisplayPacing.AUTO;
+        host.cap = advertised;
+        host.output = new DisplayOutput(1, advertised);
+        host.vblankPeriod = Math.round(SECOND / refresh);
+        host.tickMs = tick -> 1;
+        return host;
     }
 
     @Test void outputChangeWithAFixedCapStartsLoadHistoryAfresh() {

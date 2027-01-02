@@ -32,8 +32,6 @@ public final class PlacementViewportWidth {
         if (GameServices.hasRuntime()) return GameServices.camera().getWidth();
         int display = current();
         if (display <= NATIVE) return display;
-        return com.openggf.configuration.SimulationViewport.width(display,
-                com.openggf.configuration.WidescreenDrawMode.parse(
-                        GameServices.configuration().getString(SonicConfiguration.WIDESCREEN_DRAW_MODE)));
+        return com.openggf.configuration.SimulationViewport.width(display, GameServices.configuration());
     }
 }

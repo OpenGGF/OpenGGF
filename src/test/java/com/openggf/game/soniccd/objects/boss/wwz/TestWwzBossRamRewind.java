@@ -7,7 +7,6 @@ import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.SonicCdGameModule;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.media.CdTestDisc;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
@@ -233,7 +232,7 @@ class TestWwzBossRamRewind {
     }
 
     private static int[] findBouncyFloorPosition(CdLevel level, CdStageImage image, AbstractPlayableSprite sonic) {
-        int chunksOffset = image.offsetOf(image.u32(CdStageCatalogue.entry(level.payload()).levelDataIndex() + 8));
+        int chunksOffset = image.offsetOf(image.u32(image.entry().levelDataIndex() + 8));
         int maxX = Math.min(level.getMap().getWidth() * 256, 0x900);
         int maxY = level.getMap().getHeight() * 256;
         int footOffset = sonic.getYRadius() + 2;

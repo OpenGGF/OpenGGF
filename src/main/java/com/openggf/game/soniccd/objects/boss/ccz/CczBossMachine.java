@@ -178,7 +178,7 @@ final class CczBossMachine extends CczBossPiece implements TouchResponseAttackab
         CdStageImage image = stageImage();
         CdStagePayload payload = payload();
         if (image == null || payload == null) return false;
-        int threshold = CczBossCatalogue.word(image, payload, "playerYThresholds", attackCount);
+        int threshold = CczBossCatalogue.word(image, "playerYThresholds", attackCount);
         int playerY = (short) player.getCentreY();
         if (playerY > threshold || playerY < 0x80) return false;
         int playerX = (short) player.getCentreX();
@@ -196,7 +196,7 @@ final class CczBossMachine extends CczBossPiece implements TouchResponseAttackab
         CdStageImage image = stageImage();
         CdStagePayload payload = payload();
         if (image == null || payload == null) return null;
-        int barrierY = CczBossCatalogue.word(image, payload, "exitBarrierY", attackCount);
+        int barrierY = CczBossCatalogue.word(image, "exitBarrierY", attackCount);
         CczBossExitBarrier barrier = new CczBossExitBarrier(0x380, barrierY & 0xFFFF, false);
         if (!spawnFirst(barrier)) return null;
         attackCount++;

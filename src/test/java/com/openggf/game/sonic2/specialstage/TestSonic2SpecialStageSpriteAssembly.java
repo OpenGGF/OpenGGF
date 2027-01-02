@@ -103,6 +103,39 @@ class TestSonic2SpecialStageSpriteAssembly {
     }
 
     @Test
+    void aWideScreenMovesEachRunnersCounterOutAndLeavesTheTotal() {
+        var hud = state(2, Kind.HUD, 0, 0, 0, -1, ArtRole.HUD);
+        var runners = state(4, Kind.PLAYER_COUNTER, 0, 0, 0, -1, ArtRole.NUMBER);
+        var total = state(20, Kind.TOTAL_COUNTER, 0, 0, 0, -1, ArtRole.NUMBER);
+        var outputs = List.of(new Sonic2SpecialStageIntro.NativeCounterPayload(runners.identity().handle(), true,
+                        List.of(new Sonic2SpecialStageIntro.NativeCounterDigit(0x48, 0x20, 9),
+                                new Sonic2SpecialStageIntro.NativeCounterDigit(0xE0, 0x20, 0))),
+                new Sonic2SpecialStageIntro.NativeCounterPayload(total.identity().handle(), true,
+                        List.of(new Sonic2SpecialStageIntro.NativeCounterDigit(0x7C, 0x20, 1))));
+        var states = List.of(hud, runners, total);
+        var centred = assembly(0).assemble(states, TEAM, outputs, 0, 0);
+        var wide = assembly(0);
+        wide.setCountersOut(40);
+        var moved = wide.assemble(states, TEAM, outputs, 0, 0);
+        assertEquals(centred.size(), moved.size());
+        Map<Integer, Integer> pieces = new HashMap<>();
+        for (int i = 0; i < centred.size(); i++) {
+            var from = centred.get(i).geometry().getFirst().piece();
+            int by = moved.get(i).geometry().getFirst().piece().x() - from.x();
+            // Sonic's counter fills the first 98 columns, the total the middle, and Tails's the last 80.
+            assertEquals(from.x() < 0x60 ? -40 : from.x() >= 0xA8 ? 40 : 0, by, "piece " + i + " at " + from.x());
+            pieces.merge(by, 1, Integer::sum);
+        }
+        assertEquals(Map.of(-40, 5, 0, 3, 40, 5), pieces);
+
+        var alone = new Sonic2SpecialStageRenderer.RingHudState(true, false, 9, 0, 9);
+        assertEquals(assembly(0).assemble(List.of(hud), alone, List.of(), 0, 0).stream()
+                        .map(g -> g.geometry().getFirst().piece()).toList(),
+                wide.assemble(List.of(hud), alone, List.of(), 0, 0).stream()
+                        .map(g -> g.geometry().getFirst().piece()).toList(), "a lone runner's counter is already in the middle");
+    }
+
+    @Test
     void hudUsesTenNativePiecesAndCountersUseTheirCapturedPublicationRatherThanCurrentRings() {
         var hud = state(2, Kind.HUD, 0, 0, 0, -1, ArtRole.HUD);
         var fixed = state(4, Kind.PLAYER_COUNTER, 0, 0, 0, -1, ArtRole.NUMBER);

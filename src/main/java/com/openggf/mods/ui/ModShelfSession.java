@@ -1,6 +1,7 @@
 package com.openggf.mods.ui;
 
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import com.openggf.platform.EngineThreads;
 import com.openggf.mods.ModManifest;
@@ -27,7 +28,6 @@ final class ModShelfSession implements AutoCloseable {
     private final Supplier<CompletableFuture<PickedModPackage>> choose;
     private ModShelf.Snapshot snapshot;
     private ModShelfBrowser page;
-    private boolean checked;
     private final ShelfCover installedCover = new ShelfCover();
     private ModShelf.Snapshot local;
     private FutureTask<ModShelf.Snapshot> reading;
@@ -43,6 +43,8 @@ final class ModShelfSession implements AutoCloseable {
     void manifests(Map<String, ModManifest> values) { manifests = Map.copyOf(values); }
     void cards(Set<String> ids) { cards = Set.copyOf(ids); }
     PixelFont font() { return font; }
+
+    Future<?> pendingRead() { return reading; }
 
     ModShelf.Snapshot local() {
         if (reading != null && reading.isDone()) {
@@ -113,10 +115,7 @@ final class ModShelfSession implements AutoCloseable {
         }
         var result = page.update(input, input.touch(), dx, dy, accept, options, back);
         if (result == ModShelfBrowser.Result.CACHED) {
-            if (!checked) {
-                checked = true;
-                page.checkOnOpen();
-            }
+            page.checkOnOpen();
             return ModShelfBrowser.Result.NONE;
         }
         if (snapshot != null) snapshot = page.snapshot(); // Live hosts read current storage on each visit.
@@ -142,11 +141,13 @@ final class ModShelfSession implements AutoCloseable {
     }
 
     @Override public void close() {
+        // Only local() publishes this task's result. Detach it so Back never
+        // waits on catalogue locks and a late result cannot replace the snapshot.
+        reading = null;
         installedCover.close();
         if (page != null) {
             if (!page.busy()) {
                 local = page.snapshot();
-                reading = null;
             }
             page.close();
         }

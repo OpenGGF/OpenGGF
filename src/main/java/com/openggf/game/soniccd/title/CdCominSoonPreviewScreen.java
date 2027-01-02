@@ -7,13 +7,11 @@ import com.openggf.game.GameServices;
 import com.openggf.game.MenuChrome;
 import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.soniccd.CdNativeFile;
-import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.fmv.CdProgramScreenState;
 import com.openggf.game.soniccd.media.CdProgramAssets;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer.Frame;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer.Sprite;
-import com.openggf.game.soniccd.release.CdRetailReleases;
 import com.openggf.graphics.PixelFontTextRenderer;
 import com.openggf.i18n.UiMessages;
 
@@ -27,7 +25,7 @@ import java.util.List;
 
 import static com.openggf.platform.gl.GL.*;
 
-/** OpenGGF contact sheet of tiles supplied by the authenticated USA disc. */
+/** OpenGGF contact sheet of tiles supplied by the authenticated retail disc. */
 public final class CdCominSoonPreviewScreen implements NativeMenuScreen {
     private static final int PALETTE_START = 0x2B8;
     private static final int TILES_START = 0x2D8;
@@ -64,15 +62,18 @@ public final class CdCominSoonPreviewScreen implements NativeMenuScreen {
     }
 
     private static Frame loadPicture(CdProgramAssets disc) throws IOException {
-        if (CdRetailReleases.find(disc.identity()).orElse(null) != CdRetailReleases.USA
-                || disc.header().observedVariant().orElse(null) != CdReleaseVariant.USA) {
-            throw new IOException("The Comin' Soon preview requires an authenticated USA disc");
+        if (disc.retailRelease().isEmpty()) {
+            throw new IOException("The Comin' Soon preview requires an authenticated retail disc");
         }
         CdNativeFile file = CdNativeFile.COMINSOON;
         var entry = disc.entry(file);
         if (!"/COME__.MMD;1".equals(entry.path()) || entry.directory() || entry.version() != 1
-                || entry.size() != 8952 || entry.extentBlock() != 17103) {
-            throw new IOException("Unexpected USA Comin' Soon file extent");
+                || entry.size() != 8952 || entry.extentBlock() != switch (disc.requireRelease().variant()) {
+                    case USA -> 17103;
+                    case JAPAN -> 17028;
+                    case EUROPE -> 17027;
+                }) {
+            throw new IOException("Unexpected Comin' Soon file extent");
         }
 
         // Start (Comin Soon/Main.asm:49-95) and LoadGraphics (Comin Soon/Main.asm:495-506) identify the palette and
@@ -83,14 +84,14 @@ public final class CdCominSoonPreviewScreen implements NativeMenuScreen {
         for (int i = 0; i < 16; i++) screen.setPalette(i, words.getShort());
         int tileOffset = TILES_START - PALETTE_START;
         if ((words.getShort(tileOffset) & 0x7FFF) != TILE_COUNT) {
-            throw new IOException("Unexpected USA Comin' Soon Nemesis tile declaration");
+            throw new IOException("Unexpected Comin' Soon Nemesis tile declaration");
         }
         byte[] decoded;
         try (var input = Channels.newChannel(new ByteArrayInputStream(art, tileOffset, TILES_END - TILES_START))) {
             decoded = NemesisReader.decompress(input);
         }
         if (decoded.length != TILE_COUNT * CdProgramScreenState.TILE_BYTES) {
-            throw new IOException("Unexpected USA Comin' Soon decoded art size");
+            throw new IOException("Unexpected Comin' Soon decoded art size");
         }
         screen.writeTiles(0, decoded, 0, decoded.length);
         screen.setDisplay(true);

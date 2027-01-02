@@ -291,14 +291,16 @@ class TestLaunchConfigPanel {
         LaunchConfigPanel panel = panel(config, LaunchProfile.stockFor(SONIC_3K), new TrackingStore(config));
 
         List<LaunchConfigPanel.RowView> rows = panel.rowViews();
-        assertIterableEquals(List.of("Borrow from", "Team", "Aspect ratio", "Rewind", "Debug tools", "Soundtrack"),
+        assertIterableEquals(List.of("Borrow from", "Team", "Aspect ratio", "Rewind", "Debug tools", "Soundtrack",
+                        "Knuckles intro"),
                 rows.stream().map(LaunchConfigPanel.RowView::label).toList());
         assertEquals("Off", rows.get(0).value());
         assertEquals("Sonic + Tails", rows.get(1).value());
         assertEquals("Use global (16:9)", rows.get(2).value());
         assertEquals("Use global (On)", rows.get(3).value(), "Default shows the all-games value it follows");
         assertEquals("Use global (Off)", rows.get(4).value());
-        assertEquals("Sonic 3&K", rows.getLast().value());
+        assertEquals("Sonic 3&K", rows.get(5).value());
+        assertEquals("Off", rows.getLast().value());
 
         LaunchConfigPanel pinned = panel(config,
                 new LaunchProfile(LaunchToggle.OFF, "s2", LaunchToggle.ON, "ULTRA_21_9", "sonic", "tails"),
@@ -326,12 +328,12 @@ class TestLaunchConfigPanel {
         pressFrame(panel, input, GLFW_KEY_A);
         assertEquals(1, panel.unsavedCount());
         assertEquals(List.of("Soundtrack", "Sonic 3&K -> Sonic 3"), panel.changeSummaryLines());
-        assertEquals("Sonic 3", panel.rowViews().getLast().value());
+        assertEquals("Sonic 3", panel.rowViews().get(5).value());
         assertFalse(store.load(SONIC_3K).sonic3Music(), "The choice is a draft until saved");
         panel.render(320);
         assertEquals(71f, font.y("OPTIONS"));
         assertEquals(123f, font.y("Soundtrack"));
-        assertEquals(135, panel.rowY(LaunchConfigPanel.Item.MODS));
+        assertEquals(148, panel.rowY(LaunchConfigPanel.Item.MODS));
         int bottom = 0;
         for (var item : panel.focusableItemsForTest()) {
             if (item == LaunchConfigPanel.Item.SAVE) continue;
@@ -347,6 +349,45 @@ class TestLaunchConfigPanel {
         panel.focus(LaunchProfile.Row.SOUNDTRACK);
         pressFrame(panel, input, GLFW_KEY_BACKSPACE);
         assertEquals(0, panel.unsavedCount());
+        assertEquals(LaunchProfile.stockFor(SONIC_3K), panel.currentProfileForTest());
+    }
+
+    @Test
+    void knucklesIntroIsASonic3kDraftChoiceThatExplainsWhenItPlays() {
+        var config = configuredWasd();
+        var store = new LaunchProfileStore(config);
+        for (var game : MasterTitleScreen.GameEntry.values()) {
+            var panel = new LaunchConfigPanel(game, store.load(game), store, config, null, null);
+            assertEquals(game == SONIC_3K, panel.focusableItemsForTest().contains(LaunchConfigPanel.Item.KNUCKLES_INTRO));
+        }
+        var input = new InputHandler(InputBindingFactory.supplier(config));
+        var font = new RecordingFont();
+        var panel = new LaunchConfigPanel(SONIC_3K, store.load(SONIC_3K), store, config, font, null);
+        panel.focus(LaunchProfile.Row.KNUCKLES_INTRO);
+        panel.render(320);
+        assertEquals(136f, font.y("Knuckles intro"));
+        String help = String.join(" ", font.texts);
+        assertTrue(help.contains("new solo game") && help.contains("by the palm on Angel Island")
+                        && help.contains("Press Start to skip the scene."),
+                "The whole help fits its box on one page: " + help);
+
+        pressFrame(panel, input, GLFW_KEY_D);
+        assertEquals(1, panel.unsavedCount());
+        assertEquals(List.of("Knuckles intro", "Off -> On"), panel.changeSummaryLines());
+        assertFalse(store.load(SONIC_3K).knucklesIntro(), "The choice is a draft until saved");
+        for (var row : List.of(REWIND, DEBUG_TOOLS, WIDESCREEN, LaunchProfile.Row.SOUNDTRACK,
+                LaunchProfile.Row.CROSS_GAME, MAIN_CHARACTER)) {
+            panel.focus(row);
+            if (row != MAIN_CHARACTER) pressFrame(panel, input, GLFW_KEY_D); // Team opens its editor instead
+            assertTrue(panel.currentProfileForTest().knucklesIntro(), "stepping " + row);
+            pressFrame(panel, input, GLFW_KEY_BACKSPACE);
+            assertTrue(panel.currentProfileForTest().knucklesIntro(), "resetting " + row);
+        }
+        assertEquals(1, panel.unsavedCount());
+        store.save(SONIC_3K, panel.currentProfileForTest());
+        assertTrue(new LaunchProfileStore(SonicConfigurationService.createStandalone(tempDir)).load(SONIC_3K).knucklesIntro());
+        panel.focus(LaunchProfile.Row.KNUCKLES_INTRO);
+        pressFrame(panel, input, GLFW_KEY_BACKSPACE);
         assertEquals(LaunchProfile.stockFor(SONIC_3K), panel.currentProfileForTest());
     }
 

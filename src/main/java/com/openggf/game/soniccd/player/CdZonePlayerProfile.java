@@ -141,8 +141,11 @@ public interface CdZonePlayerProfile {
     default void timeWarp(AbstractPlayableSprite player) {
         var tt = com.openggf.game.soniccd.timetravel.CdTimeTravel.of(player.currentGameModule());
         if (tt == null) return;
+        // ObjSonic_TimeWarp compares the whole timeZone byte with 0 and 2.
+        // Once bit 7 is set, the ramp cannot cancel the pending restart
+        // (scddisasm/src/Level/_Objects/Sonic/Main.asm:573-583, 639-644).
         com.openggf.game.soniccd.timetravel.CdTimeWarp.run(tt, player,
-                stopsTimeWarpAt(tt.timeZone(), player.getCentreX() & 0xFFFF),
+                !tt.warping() && stopsTimeWarpAt(tt.timeZone(), player.getCentreX() & 0xFFFF),
                 com.openggf.game.soniccd.objects.common.CdTimeStars::new);
     }
 

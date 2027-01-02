@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.zones.qqz;
 
 import com.openggf.game.soniccd.CdStageKey;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.player.CdZonePlayerProfile;
@@ -16,8 +17,8 @@ import com.openggf.level.scroll.ZoneScrollHandler;
  */
 public final class QqzZone implements CdZoneFragment {
     @Override
-    public ZoneScrollHandler createScrollHandler(CdStagePayload payload) {
-        return new QqzScrollHandler(payload);
+    public ZoneScrollHandler createScrollHandler(CdStagePayload payload, CdReleaseVariant variant) {
+        return new QqzScrollHandler(payload, variant);
     }
 
     @Override

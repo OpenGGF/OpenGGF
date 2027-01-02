@@ -83,7 +83,7 @@ public final class CczFlipperObject extends CczObject implements CczFlipper, Obj
         boolean movingUp = p.getYSpeed() < 0;
         var provider = provider();
         if (provider == null) return noCollide(p);
-        int slope = CczObjectCatalogue.offset(provider.payload(), movingUp ? "flipperBottomSlope" : "flipperTopSlope");
+        int slope = CczObjectCatalogue.offset(provider.image(), movingUp ? "flipperBottomSlope" : "flipperTopSlope");
         if (slope < 0) return noCollide(p);
         int surface = (provider.image().u8(slope + (column & 0x3F)) << 24 >> 24) + y;
         surface &= 0xFFFF;

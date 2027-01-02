@@ -8,11 +8,9 @@ import com.openggf.game.CanonicalAnimation;
 import com.openggf.game.DonorCapabilities;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.internal.HostedGameDonor;
-import com.openggf.game.internal.MediaCheckProgress;
 import com.openggf.game.soniccd.audio.CdFmSmpsLoader;
 import com.openggf.game.soniccd.audio.CdFmSoundAssets;
 import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.player.CdAnimationIds;
@@ -38,10 +36,10 @@ final class CdGameDonor implements HostedGameDonor.Source {
     }
 
     static com.openggf.game.internal.DonorLifeArt.Portrait portrait(SonicConfigurationService config) throws IOException {
-        try (var disc = new CdHostedMedia().openForPlayer(config, MediaCheckProgress.NONE)) {
+        try (var disc = new CdHostedMedia().openPlayerAssets(config)) {
             var image = new CdStageLoader(disc).readStage(ART_SOURCE);
-            var palette = CdPlayerArt.normalPalette(image, CdStageCatalogue.entry(ART_SOURCE));
-            int icons = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(ART_SOURCE).lifeIconArt();
+            var palette = CdPlayerArt.normalPalette(image, image.entry());
+            int icons = com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(image).lifeIconArt();
             int zone = com.openggf.game.soniccd.level.CdLevel.nativeTimeZone(ART_SOURCE.stage().period());
             return new com.openggf.game.internal.DonorLifeArt.Portrait(
                     com.openggf.util.PatternDecompressor.fromBytes(image.slice(icons + zone * 128, 128)), palette);
@@ -50,9 +48,9 @@ final class CdGameDonor implements HostedGameDonor.Source {
 
     @Override
     public HostedGameDonor load(SonicConfigurationService config) throws IOException {
-        try (var disc = new CdHostedMedia().openForPlayer(config, MediaCheckProgress.NONE)) {
+        try (var disc = new CdHostedMedia().openPlayerAssets(config)) {
             var image = new CdStageLoader(disc).readStage(ART_SOURCE);
-            var entry = CdStageCatalogue.entry(ART_SOURCE);
+            var entry = image.entry();
             var art = CdPlayerArt.loadForDonation(image, entry);
             var palette = CdPlayerArt.normalPalette(image, entry);
             var audio = SonicCdAudioProfile.forDonation();
@@ -70,9 +68,10 @@ final class CdGameDonor implements HostedGameDonor.Source {
     /**
      * CD Sonic's native vocabulary for cartridge donation: Ani_Sonic's first $1F entries keep
      * Sonic 1's order (scddisasm src/Level/_Objects/Sonic/Data/Animations.asm:2-30), then CD's
-     * own entries.
+     * own entries. A host requesting state 4 has already turned toward the drop.
+     * Keep the backwards alias for creator sheets bound to CD itself.
      */
-    static final DonorCapabilities CAPABILITIES = new Capabilities("/animation-families/cd.json");
+    static final DonorCapabilities CAPABILITIES = new Capabilities(CanonicalAnimation.BALANCE);
 
     /**
      * The disc host's declaration for creator sheets. Binding installs each family on the host's
@@ -80,21 +79,20 @@ final class CdGameDonor implements HostedGameDonor.Source {
      * SonAni_Balance, SonAni_Skid and SonAni_Spring
      * (scddisasm src/Level/_Objects/Sonic/Data/Animations.asm:69-87).
      */
-    static final DonorCapabilities HOST_CAPABILITIES = CAPABILITIES;
+    static final DonorCapabilities HOST_CAPABILITIES = new Capabilities(CanonicalAnimation.BALANCE3);
 
     private static final class Capabilities implements DonorCapabilities {
-        private final Map<Integer, AnimationFamilies.Binding> families;
+        private static final Map<Integer, AnimationFamilies.Binding> FAMILIES =
+                AnimationFamilies.load("/animation-families/cd.json");
         private final AnimationVocabulary vocabulary;
 
-        private Capabilities(String familyProfile) {
-            families = AnimationFamilies.load(familyProfile);
-            vocabulary = new AnimationVocabulary(families, buildCompatibility(families));
+        private Capabilities(CanonicalAnimation balance4) {
+            vocabulary = new AnimationVocabulary(FAMILIES, buildCompatibility(balance4));
         }
 
-        private static Map<CanonicalAnimation, CanonicalAnimation> buildCompatibility(
-                Map<Integer, AnimationFamilies.Binding> families) {
+        private static Map<CanonicalAnimation, CanonicalAnimation> buildCompatibility(CanonicalAnimation balance4) {
             var map = new EnumMap<CanonicalAnimation, CanonicalAnimation>(CanonicalAnimation.class);
-            for (var binding : families.values()) {
+            for (var binding : FAMILIES.values()) {
                 if (binding.animation() != null) map.put(binding.animation(), binding.animation());
             }
             map.putAll(Map.ofEntries(
@@ -109,7 +107,7 @@ final class CdGameDonor implements HostedGameDonor.Source {
                     // Non-native poses -> nearest CD native script
                     Map.entry(CanonicalAnimation.SPINDASH,       CanonicalAnimation.ROLL),
                     Map.entry(CanonicalAnimation.BALANCE2,       CanonicalAnimation.BALANCE),
-                    Map.entry(CanonicalAnimation.BALANCE4,       CanonicalAnimation.BALANCE3),
+                    Map.entry(CanonicalAnimation.BALANCE4,       balance4),
                     Map.entry(CanonicalAnimation.HANG2,          CanonicalAnimation.HANG),
                     Map.entry(CanonicalAnimation.TAILS_CARRIED,  CanonicalAnimation.HANG),
                     Map.entry(CanonicalAnimation.BLINK,          CanonicalAnimation.WAIT),
@@ -148,9 +146,10 @@ final class CdGameDonor implements HostedGameDonor.Source {
         @Override public boolean hasTailsFlight() { return false; }
         @Override public boolean hasElementalShields() { return false; }
         @Override public boolean hasSidekick() { return false; }
-        @Override public Map<Integer, AnimationFamilies.Binding> getAnimationFamilies() { return families; }
+        @Override public Map<Integer, AnimationFamilies.Binding> getAnimationFamilies() { return FAMILIES; }
         @Override public Map<CanonicalAnimation, CanonicalAnimation> getAnimationFallbacks() { return vocabulary.fallbacks(); }
         @Override public int resolveNativeId(CanonicalAnimation pose) {
+            if (pose == CanonicalAnimation.BALANCE4) return vocabulary.resolve(vocabulary.fallbacks().get(pose));
             int familyId = vocabulary.resolve(pose);
             return familyId >= 0 ? familyId : CdAnimationIds.resolveNative(pose);
         }

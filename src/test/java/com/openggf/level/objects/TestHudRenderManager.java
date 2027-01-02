@@ -1091,10 +1091,10 @@ public class TestHudRenderManager {
                 .getGameService(com.openggf.game.internal.HudWarningPolicyProvider.class);
         for (int frame : new int[]{0, 7, 16, 0xFFFF0000}) assertTrue(provider.isFlashFrame(frame));
         for (int frame : new int[]{8, 15, 24, 0xFFFF}) assertFalse(provider.isFlashFrame(frame));
-        assertFalse(provider.isTimerWarning(539));
-        assertTrue(provider.isTimerWarning(540));
-        assertTrue(provider.isTimerWarning(599));
-        assertFalse(provider.isTimerWarning(600));
+        assertFalse(provider.isTimerWarning(539, 0));
+        assertTrue(provider.isTimerWarning(540, 0));
+        assertTrue(provider.isTimerWarning(599, 0));
+        assertFalse(provider.isTimerWarning(600, 0));
     }
 
     private static HudFixture hudFixture(int score, String time, int rings, int lives,

@@ -510,11 +510,18 @@ public final class ModBackedGamePatch implements GamePatch {
 
             @Override
             public synchronized com.openggf.game.LevelEventProvider getLevelEventProvider() {
+                if (publishedZones.isEmpty()) return super.getLevelEventProvider();
+
+                // Loads publish the destination registry index before event setup. Route
+                // every lookup so returning from a mod zone exposes the native manager
+                // (or an earlier patch's provider) with all of its capabilities intact.
+                var level = GameServices.levelOrNull();
+                int inheritedZoneCount = super.getZoneRegistry().getZoneCount();
+                if (level == null || level.getCurrentZone() < inheritedZoneCount
+                        || level.getCurrentZone() >= getZoneRegistry().getZoneCount()) {
+                    return super.getLevelEventProvider();
+                }
                 if (levelEvents == null) {
-                    if (publishedZones.isEmpty()) {
-                        return super.getLevelEventProvider();
-                    }
-                    int inheritedZoneCount = super.getZoneRegistry().getZoneCount();
                     levelEvents = new ModZoneEventProvider(super.getLevelEventProvider(),
                             inheritedZoneCount, publishedZones, faultBoundary);
                 }

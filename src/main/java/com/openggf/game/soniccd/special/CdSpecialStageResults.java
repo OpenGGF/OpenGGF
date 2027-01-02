@@ -4,6 +4,7 @@ import com.openggf.control.InputHandler;
 import com.openggf.game.LevelBackdropResultsScreen;
 import com.openggf.game.ResultsScreen;
 import com.openggf.game.internal.SpecialStageStartInput;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 import com.openggf.game.soniccd.program.CdScorePolicy;
 import com.openggf.graphics.GLCommand;
@@ -50,6 +51,7 @@ public final class CdSpecialStageResults implements ResultsScreen, LevelBackdrop
     private boolean tallied;
     private boolean complete;
     private final Header header;
+    private final boolean playTally;
     private final CdSpecialStageResult result;
     private int frames;
     private final List<CdSpecialSound> sounds = new ArrayList<>(2);
@@ -71,6 +73,7 @@ public final class CdSpecialStageResults implements ResultsScreen, LevelBackdrop
     CdSpecialStageResults(CdSpecialStageResult result, int score, int nextLifeScore, int lives,
                           CdSpecialStageAssets assets, Consumer<Tally> onComplete) {
         this.result = Objects.requireNonNull(result, "result");
+        this.playTally = assets == null || assets.variant() != CdReleaseVariant.EUROPE;
         this.ringBonus = result.ringBonus();
         this.timeBonus = result.timeBonus();
         this.score = score;
@@ -139,7 +142,7 @@ public final class CdSpecialStageResults implements ResultsScreen, LevelBackdrop
     }
 
     private void tally() {
-        sounds.add(CdSpecialSound.TALLY); // USA plays the tally sound (Main.asm:420-423)
+        if (playTally) sounds.add(CdSpecialSound.TALLY); // Special Stage/Main.asm:420-423
         addScore(20);
     }
 

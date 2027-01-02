@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -256,14 +257,21 @@ public final class Bk2MovieLoader {
         return new InputLog(logKey, frameCount, Math.max(1, firstFrameLineNumber), p1Bindings, p2Bindings);
     }
 
-    // The final LogKey can follow the rows. Keep their temporary list local to decoding
-    // so its backing array can be collected before Bk2Movie builds the system actions.
+    // The final LogKey can follow the rows. Keep just the first string of each run
+    // and mark repeated frame indexes until the scanner resolves both pad bindings.
     private static DecodedInput decodeInputLog(LineSource lines, int maxFrames) throws IOException {
-        List<String> frameLines = new ArrayList<>();
-        InputLog log = scanInputLog(lines, maxFrames, (index, line, key) -> frameLines.add(line));
-        List<Bk2FrameInput> frames = new ArrayList<>(frameLines.size());
-        for (int i = 0; i < frameLines.size();) {
-            String raw = frameLines.get(i);
+        List<String> runs = new ArrayList<>();
+        BitSet repeated = new BitSet();
+        InputLog log = scanInputLog(lines, maxFrames, (index, line, key) -> {
+            if (index > 0 && line.equals(runs.getLast())) {
+                repeated.set(index);
+            } else {
+                runs.add(line);
+            }
+        });
+        Bk2FrameInput[] frames = new Bk2FrameInput[log.frameCount()];
+        int i = 0;
+        for (String raw : runs) {
             List<String> fields = splitFields(raw);
 
             ParsedLane p1 = parseLane(log.p1Bindings(), fields);
@@ -272,16 +280,16 @@ public final class Bk2MovieLoader {
             // A held input can span hundreds of rows. The row text, both pads
             // and the system buttons stay the same, but each frame has its own index.
             do {
-                frames.add(new Bk2FrameInput(
+                frames[i] = new Bk2FrameInput(
                         i,
                         p1.inputMask(), p1.actionMask(), p1.startPressed(),
                         p2.inputMask(), p2.actionMask(), p2.startPressed(),
-                        raw));
+                        raw);
                 i++;
-            } while (i < frameLines.size() && raw.equals(frameLines.get(i)));
+            } while (repeated.get(i));
         }
 
-        return new DecodedInput(log.logKey(), frames, log.firstFrameLineNumber());
+        return new DecodedInput(log.logKey(), List.of(frames), log.firstFrameLineNumber());
     }
 
     // Only Reset/Power impose per-row constraints. Playback checks them after the entire log

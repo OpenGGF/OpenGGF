@@ -7151,6 +7151,21 @@ owns its placement so the native widescreen margins stay empty until
 the game creates a replacement. Check both edges after the last fragment
 leaves and rewind across the reload, as in `TestDormantObjectLastState`.
 
+## S3K boss explosions sound right but never appear
+
+A live `S3kBossExplosionChild` can have a slot, advance its animation and
+play its sound while drawing nothing. Check the renderer on the first
+burst in each arena. Loading PLC_BossExplosion (sonic3k.asm:176733-176735)
+does not register `ObjectArtKeys.BOSS_EXPLOSION`. Check the sheet against
+ObjDat_BossExplosion1 and ObjDat_BossExplosion2 (sonic3k.asm:176957-176966)
+for the correct tile base, palette and priority. Compare the patterns with
+`ArtNem_BossExplosion` after later tile loads and after rewind.
+
+In `Sonic3kPlcArtRegistry`, bind the renderer to the live level tiles when
+the arena owns them. Use the standalone ROM sheet where other loads reuse
+those tiles. `TestS3kBossExplosionArt` checks both kinds of arena. A later
+boss can install a renderer that was missing when the first burst fired.
+
 ## How to add a new entry
 
 1. Search by symptom and routine. Extend a matching entry or add a

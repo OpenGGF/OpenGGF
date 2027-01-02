@@ -3,7 +3,6 @@ package com.openggf.game.soniccd.objects.common;
 import com.openggf.data.RomByteReader;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
@@ -124,7 +123,7 @@ public final class CommonObjectArt {
     private static void registerLevelEnd(CdObjectArtProvider art, RomByteReader reader) throws IOException {
         int goalTiles = art.entry().offset("goalPostTileIds");
         int signpostMaps = art.entry().offset("goalSignpostMappings");
-        var stageEntry = CdStageCatalogue.entry(art.payload());
+        var stageEntry = art.image().entry();
         if (goalTiles >= 0 && signpostMaps >= 0) {
             var stage = art.payload().stage();
             int tile = goalPostTile(art.image(), art.payload(), goalTiles,

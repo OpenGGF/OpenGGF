@@ -1,5 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.Sonic3kPlcLoader;
@@ -71,7 +72,7 @@ public final class LrzBoulderCutsceneObjectInstance extends AbstractObjectInstan
             case 2 -> {
                 if ((player.getCentreX() & 0xFFFF) < 0x39B0) return;
                 routine = 4;
-                visualControlOwners.acquire(player).setControlLocked(true);
+                CutsceneControl.lockInput(visualControlOwners.acquire(player));
                 player.setXSpeed((short) 0); player.setYSpeed((short) 0); player.setGSpeed((short) 0);
                 player.clearLogicalInputState();
             }

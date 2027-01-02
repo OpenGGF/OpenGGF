@@ -13,6 +13,10 @@ public interface PlatformHost {
     /** Null uses the in-game browser. A native picker completes with null when dismissed. */
     default CompletableFuture<PickedModPackage> pickModPackage() { return null; }
 
+    /** The normal player launch only. Tools, headless sessions and isolated games never enter it. */
+    default void runPlayer(Runnable play) { play.run(); }
+    default AppUpdates updates() { return null; }
+
     default FrameDiagnostics diagnostics() { return null; }
     /** A one-time step which prepares the game's code before play, or null when the host has none. */
     default SpeedSetup speedSetup() { return null; }

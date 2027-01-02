@@ -1,12 +1,22 @@
 package com.openggf.game.sonic1;
 
+import com.openggf.game.GameServices;
 import com.openggf.game.InitStep;
 import com.openggf.game.LevelLoadContext;
 import com.openggf.game.LevelLoadMode;
+import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.StaticFixup;
 import com.openggf.game.sonic1.events.Sonic1LevelEventManager;
+import com.openggf.game.sonic1.constants.Sonic1Constants;
+import com.openggf.level.Level;
+import com.openggf.level.LevelPatch;
+import com.openggf.level.MutableLevel;
+import com.openggf.tests.RomTestUtils;
 import com.openggf.tests.TestEnvironment;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import com.openggf.tools.HeadlessGameBoot;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +38,32 @@ public class TestSonic1LevelInitProfile {
     @AfterEach
     public void tearDown() {
         SessionManager.clear();
+    }
+
+    @Test
+    @RequiresRom(SonicGame.SONIC_1)
+    void wrappedGreenHillStartsWithTheStockTimerAndSceneryPhase() throws Exception {
+        var rom = RomTestUtils.ensureSonic1RomAvailable().toPath();
+        GameServices.graphics().initHeadless();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            boot.boot(rom, 0, 0);
+            var stock = assertInstanceOf(Sonic1PatternAnimator.class,
+                    GameServices.level().getAnimatedPatternManager()).capture();
+
+            boot.setModuleDecorator(base -> new DelegatingGameModule(base, "test:wrapped") {
+                @Override public Level transformDecodedLevel(Level source) {
+                    // Even a patch for another zone snapshots Green Hill.
+                    return LevelPatch.empty().forZone(Sonic1Constants.ZONE_MZ)
+                            .apply(super.transformDecodedLevel(source));
+                }
+            });
+            boot.reboot(rom, 0, 0);
+            var level = GameServices.level();
+            assertInstanceOf(MutableLevel.class, level.getCurrentLevel());
+            assertEquals(4, level.getLevelGamestate().getTimerFrames());
+            var wrapped = assertInstanceOf(Sonic1PatternAnimator.class, level.getAnimatedPatternManager());
+            assertArrayEquals(stock.handlerCounters(), wrapped.capture().handlerCounters());
+        }
     }
 
     @Test

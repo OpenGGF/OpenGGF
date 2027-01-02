@@ -41,7 +41,8 @@ final class EngineSettingLabels {
             return switch (key) {
                 case DISPLAY_ASPECT, DISPLAY_WINDOW_MODE, DISPLAY_SCALING, DISPLAY_WINDOW_AUTOSIZE -> "WINDOW";
                 case FPS, DISPLAY_INTERPOLATION, DISPLAY_SHADER_SELECTION, DISPLAY_COLOR_PROFILE, DISPLAY_COLOR_EXPANSION,
-                        DISPLAY_JAPANESE_GRAPHICS, DISPLAY_SPRITE_SCANLINE_LIMIT, DISPLAY_HUB_SCREENSAVER -> "PICTURE";
+                        DISPLAY_JAPANESE_GRAPHICS, DISPLAY_SPRITE_SCANLINE_LIMIT, DISPLAY_HUB_SCREENSAVER,
+                        S2_SPECIAL_STAGE_DISPLAY, S3K_SPECIAL_STAGE_DISPLAY, SCD_SPECIAL_STAGE_DISPLAY -> "PICTURE";
                 case WIDESCREEN_DEADZONE_MODE, WIDESCREEN_DRAW_MODE, WIDESCREEN_DORMANT_STYLE,
                         DISPLAY_HUD_ANCHOR -> "WIDESCREEN";
                 default -> "HUD";
@@ -173,6 +174,7 @@ final class EngineSettingLabels {
             case "WIDE_16_10" -> UiMessages.text("settings.value.WIDE_16_10");
             case "WIDE_16_9" -> UiMessages.text("settings.value.WIDE_16_9");
             case "ULTRA_21_9" -> UiMessages.text("settings.value.ULTRA_21_9");
+            case "FILL_SCREEN" -> UiMessages.text("settings.value.FILL_SCREEN");
             case "SUPER_32_9" -> UiMessages.text("settings.value.SUPER_32_9");
             case "global" -> UiMessages.text("settings.value.global");
             case "s1" -> UiMessages.text("settings.value.s1");

@@ -341,6 +341,16 @@ public final class Sonic3kPlcArtRegistry {
             )
     );
 
+    // ObjDat_BossExplosion1 (sonic3k.asm:176957-176961) uses palette 0. Bind the
+    // renderer to PLC_BossExplosion where the level owns the live $500 patterns.
+    private static final LevelArtEntry LEVEL_BOSS_EXPLOSION = new LevelArtEntry(
+            ObjectArtKeys.BOSS_EXPLOSION, Sonic3kConstants.MAP_BOSS_EXPLOSION_ADDR,
+            Sonic3kConstants.ART_TILE_BOSS_EXPLOSION, 0, null);
+    private static final StandaloneArtEntry BOSS_EXPLOSION = new StandaloneArtEntry(
+            ObjectArtKeys.BOSS_EXPLOSION, Sonic3kConstants.ART_NEM_BOSS_EXPLOSION_ADDR,
+            CompressionType.NEMESIS, Sonic3kConstants.ART_NEM_BOSS_EXPLOSION_SIZE,
+            Sonic3kConstants.MAP_BOSS_EXPLOSION_ADDR, 0, -1);
+
     // Obj_SuperSonicKnux_Stars (sonic3k.asm:34353-34366) and loc_8242A
     // (sonic3k.asm:174601-174609) DMA the same $1A0 raw words into ArtTile_Shield ($79C).
     // Map_SuperSonic_Stars supplies six mappings, with palette 0 and no PLC/DPLC indirection.
@@ -487,6 +497,8 @@ public final class Sonic3kPlcArtRegistry {
                         Sonic3kConstants.MAP_ROBOTNIK_SHIP_ADDR, 0x52E, 0, null, 13));
                 levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.DEZ_FINAL_EGGROBO_HEAD,
                         Sonic3kConstants.MAP_EGG_ROBO_HEAD_ADDR, 0x52E, 0, null, 4));
+                // loc_7FEC6 (sonic3k.asm:171146-171151) loads the art before the hands appear.
+                levelArt.add(LEVEL_BOSS_EXPLOSION);
                 // ObjDat3_812E0 differs from the Act 2 runner's $4A9 destination.
                 levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.DEZ_ROBOTNIK_RUN,
                         Sonic3kConstants.MAP_FBZ_ROBOTNIK_RUN_ADDR, 0x58C, 0, null, 7));
@@ -1851,6 +1863,8 @@ public final class Sonic3kPlcArtRegistry {
                                       List<StandaloneArtEntry> standalone,
                                       List<LevelArtEntry> levelArt) {
         if (actIndex == 0) {
+            // sub_8D0EA (sonic3k.asm:192761-192769) loads the same art for the two rigs.
+            standalone.add(BOSS_EXPLOSION);
             // PLC_60 / ObjDat3_6640E: ArtNem_LBZKnuxBomb + Map_LBZKnuxBomb,
             // make_art_tile(ArtTile_LBZKnuxBomb,1,1).
             standalone.add(new StandaloneArtEntry(
@@ -2385,6 +2399,29 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ARTTILE_MHZ1_CUTSCENE_BUTTON, 0, null));
     }
 
+    private static final StandaloneArtEntry INTRO_GRAB = new StandaloneArtEntry(Sonic3kObjectArtKeys.SK_INTRO_KNUCKLES_GRAB,
+            Sonic3kConstants.ART_UNC_HPZ_KNUCKLES_GRAB_ADDR, CompressionType.UNCOMPRESSED,
+            Sonic3kConstants.ART_UNC_HPZ_KNUCKLES_GRAB_SIZE, Sonic3kConstants.MAP_HPZ_KNUCKLES_GRAB_ADDR, 0,
+            Sonic3kConstants.DPLC_HPZ_KNUCKLES_GRAB_ADDR);
+    private static final StandaloneArtEntry INTRO_EGG_ROBO = new StandaloneArtEntry(Sonic3kObjectArtKeys.SSZ_EGG_ROBO,
+            Sonic3kConstants.ART_KOSM_EGG_ROBO_BADNIK_ADDR, CompressionType.KOSINSKI_MODULED,
+            0, Sonic3kConstants.MAP_EGG_ROBO_ADDR, 0, -1);
+    private static final StandaloneArtEntry INTRO_BOMB = new StandaloneArtEntry(Sonic3kObjectArtKeys.SK_INTRO_BOMB,
+            0x165000, CompressionType.KOSINSKI_MODULED, 0, 0x67412, 1, -1);
+    private static final StandaloneArtEntry INTRO_LAYING = new StandaloneArtEntry(Sonic3kObjectArtKeys.KNUX_INTRO_LAYING,
+            Sonic3kConstants.ART_UNC_KNUX_INTRO_LAYING_ADDR,
+            CompressionType.UNCOMPRESSED,
+            Sonic3kConstants.ART_UNC_KNUX_INTRO_LAYING_SIZE,
+            Sonic3kConstants.MAP_KNUX_INTRO_LAYING_ADDR, 0,
+            Sonic3kConstants.DPLC_KNUX_INTRO_LAYING_ADDR);
+
+    /** Extend only the running AIZ1 presentation. Prepared stock plans stay reusable. */
+    static ZoneArtPlan withKnucklesIntro(ZoneArtPlan plan) {
+        var sheets = new ArrayList<>(plan.standaloneArt());
+        sheets.addAll(List.of(INTRO_LAYING, INTRO_GRAB, INTRO_EGG_ROBO, INTRO_BOMB));
+        return new ZoneArtPlan(List.copyOf(sheets), plan.levelArt());
+    }
+
     private static void addMhzAct1Art(List<StandaloneArtEntry> standalone,
                                       List<LevelArtEntry> levelArt) {
         // CutsceneKnux_SKIntro switches between the laying, native-player and
@@ -2394,15 +2431,9 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ART_UNC_KNUCKLES_SIZE, Sonic3kConstants.MAP_KNUCKLES_ADDR, 0,
                 Sonic3kConstants.DPLC_KNUCKLES_ADDR,
                 S3kSpriteDataLoader.MappingFormat.STANDARD, -1, 0, DplcLayout.PLAYER));
-        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.SK_INTRO_KNUCKLES_GRAB,
-                Sonic3kConstants.ART_UNC_HPZ_KNUCKLES_GRAB_ADDR, CompressionType.UNCOMPRESSED,
-                Sonic3kConstants.ART_UNC_HPZ_KNUCKLES_GRAB_SIZE, Sonic3kConstants.MAP_HPZ_KNUCKLES_GRAB_ADDR, 0,
-                Sonic3kConstants.DPLC_HPZ_KNUCKLES_GRAB_ADDR));
-        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.SSZ_EGG_ROBO,
-                Sonic3kConstants.ART_KOSM_EGG_ROBO_BADNIK_ADDR, CompressionType.KOSINSKI_MODULED,
-                0, Sonic3kConstants.MAP_EGG_ROBO_ADDR, 0, -1));
-        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.SK_INTRO_BOMB,
-                0x165000, CompressionType.KOSINSKI_MODULED, 0, 0x67412, 1, -1));
+        standalone.add(INTRO_GRAB);
+        standalone.add(INTRO_EGG_ROBO);
+        standalone.add(INTRO_BOMB);
         standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.MHZ_MINIBOSS,
                 Sonic3kConstants.ART_KOSM_MHZ_MINIBOSS_ADDR,
                 CompressionType.KOSINSKI_MODULED, 0,
@@ -2411,12 +2442,7 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ART_KOSM_MHZ_MINIBOSS_LOG_ADDR,
                 CompressionType.KOSINSKI_MODULED, 0,
                 Sonic3kConstants.MAP_MHZ_MINIBOSS_LOG_ADDR, 3, -1));
-        standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.KNUX_INTRO_LAYING,
-                Sonic3kConstants.ART_UNC_KNUX_INTRO_LAYING_ADDR,
-                CompressionType.UNCOMPRESSED,
-                Sonic3kConstants.ART_UNC_KNUX_INTRO_LAYING_SIZE,
-                Sonic3kConstants.MAP_KNUX_INTRO_LAYING_ADDR, 0,
-                Sonic3kConstants.DPLC_KNUX_INTRO_LAYING_ADDR));
+        standalone.add(INTRO_LAYING);
         standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.CUTSCENE_KNUCKLES,
                 Sonic3kConstants.ART_UNC_CUTSCENE_KNUX_ADDR,
                 CompressionType.UNCOMPRESSED,
@@ -2615,8 +2641,7 @@ public final class Sonic3kPlcArtRegistry {
         if (actIndex == 0) {
             // ObjDat_BossExplosion1 reads tile $500. The crusher and miniboss
             // submit PLC_BossExplosion; bind its updates to the burst renderer.
-            levelArt.add(new LevelArtEntry(ObjectArtKeys.BOSS_EXPLOSION,
-                    Sonic3kConstants.MAP_BOSS_EXPLOSION_ADDR, 0x500, 0, null));
+            levelArt.add(LEVEL_BOSS_EXPLOSION);
         }
         if (actIndex == 1) {
             // loc_57130: screen-space Death Egg; loc_57156 queues art into level VRAM.
@@ -3055,6 +3080,8 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ART_NEM_ROBOTNIK_SHIP_ADDR, CompressionType.NEMESIS, 0,
                 Sonic3kConstants.MAP_ROBOTNIK_SHIP_ADDR, 0, -1));
         if (actIndex == 1) {
+            // loc_7B35A (sonic3k.asm:164308-164313) loads the bursts before Mecha's defeat.
+            standalone.add(BOSS_EXPLOSION);
             // Obj_KnuxFinalBossCrane / PLC_KnuxFinalBossCrane and loc_7CA78.
             // Obj_RobotnikHead3Init selects sub_67B14 for Knuckles: its head
             // uses a separate ROM sheet and animation, not Robotnik's frames.
@@ -3414,6 +3441,9 @@ public final class Sonic3kPlcArtRegistry {
                 Sonic3kConstants.ARTTILE_DEZ_MISC + 0xB2, 1, null, 4));
 
         if (actIndex == 1) {
+            // Obj_DEZEndBoss (sonic3k.asm:169639-169652) requests PLC $76. Level
+            // overlays can replace $500 before the escape debris explodes.
+            standalone.add(BOSS_EXPLOSION);
             levelArt.add(new LevelArtEntry(Sonic3kObjectArtKeys.DEZ_FLOATING_PLATFORM,
                     Sonic3kConstants.MAP_DEZ_FLOATING_PLATFORM_ADDR,
                     Sonic3kConstants.ARTTILE_DEZ2_EXTRA + 8, 1, null, 2));
@@ -3526,6 +3556,8 @@ public final class Sonic3kPlcArtRegistry {
      */
     private static void addLrzBossEntries(List<StandaloneArtEntry> standalone,
                                           List<LevelArtEntry> levelArt) {
+        // Obj_LRZEndBoss (sonic3k.asm:161646-161658) reloads the autoscroll burst art.
+        levelArt.add(LEVEL_BOSS_EXPLOSION);
         // ObjDat3_795D2/79602; runtime queues load the same ROM payloads at $424/$3AB.
         standalone.add(new StandaloneArtEntry(Sonic3kObjectArtKeys.LRZ3_AUTOSCROLL,
                 0x17093C, CompressionType.KOSINSKI_MODULED, 0, 0x1876B2, 1, -1, 20));

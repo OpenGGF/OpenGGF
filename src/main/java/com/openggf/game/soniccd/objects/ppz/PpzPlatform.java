@@ -69,7 +69,7 @@ public final class PpzPlatform extends CdObject
         tileWord = PpzObjectArt.PLATFORM_TILE;
         originX = x;
         baseY = y;
-        var entry = PpzObjectCatalogue.entry(provider.payload());
+        var entry = PpzObjectCatalogue.entry(provider.image());
         var image = provider.image();
         int subtype = getSpawn().subtype() & 0xFF;
         mapFrame = subtype & 3;

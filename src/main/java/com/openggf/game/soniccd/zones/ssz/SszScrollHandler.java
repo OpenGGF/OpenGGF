@@ -233,14 +233,14 @@ public final class SszScrollHandler extends AbstractZoneScrollHandler implements
             var game = GameServices.level().getGame();
             CdStageImage image = game instanceof SonicCdGame cd ? cd.currentImage() : null;
             if (image == null) throw new IllegalStateException("The Stardust Speedway wobble needs the loaded stage file");
-            sine = readSine(payload, image);
+            sine = readSine(image);
         }
         return sine;
     }
 
     /** Reads SineTable from the stage file at the offset the generator found. */
-    static int[] readSine(CdStagePayload payload, CdStageImage image) {
-        var rows = SszCatalogue.rows(payload, "sine");
+    static int[] readSine(CdStageImage image) {
+        var rows = SszCatalogue.rows(image, "sine");
         int[] words = new int[SINE_WORDS];
         int at = rows.isEmpty() ? -1 : rows.get(0).a();
         for (int i = 0; at >= 0 && i < SINE_WORDS; i++) words[i] = (short) image.u16(at + 2 * i);

@@ -7,6 +7,8 @@ package com.openggf.game.soniccd.special;
  * three updates later it marks the stage active.
  */
 final class CdSpecialStageTitleCard {
+    // ObjTitleCardText_Init through ObjTitleCardText_MoveRight (scddisasm/src/Special Stage/Objects/Title Card/Main.asm:31-71).
+    static final int TEXT_START = 328, TEXT_STEP = 32;
     int barRoutine;
     int barY;
     int barTimer;
@@ -63,18 +65,18 @@ final class CdSpecialStageTitleCard {
     void updateText() {
         if (!textAlive) return;
         switch (textRoutine) {
-            case 0 -> { textX = 328 + 128; textSprite.set(0); textRoutine = 1; moveLeft(); }
+            case 0 -> { textX = TEXT_START + 128; textSprite.set(0); textRoutine = 1; moveLeft(); }
             case 1 -> moveLeft();
             case 2 -> { textTimer = (textTimer - 1) & 0xFFFF; if (textTimer == 0) textRoutine = 3; }
             default -> {
-                textX = (textX + 32) & 0xFFFF;
+                textX = (textX + TEXT_STEP) & 0xFFFF;
                 if (Integer.compareUnsigned(textX, 336 + 128) > 0) textAlive = false;
             }
         }
     }
 
     private void moveLeft() {
-        textX = (textX - 32) & 0xFFFF;
+        textX = (textX - TEXT_STEP) & 0xFFFF;
         if (Integer.compareUnsigned(textX, 184 + 128) <= 0) {
             textX = 184 + 128;
             textTimer = 80;

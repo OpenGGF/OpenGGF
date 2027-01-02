@@ -16,6 +16,39 @@ Each entry has a kind in the [table of contents](#table-of-contents). Some
 entries also record related limits or historical evidence. See also [known bugs](known-bugs.md), [S3K known bugs](s3k-known-bugs.md), and
 [S3K known discrepancies](../S3K_KNOWN_DISCREPANCIES.md).
 
+## Cutscene control and powered forms
+
+**Kind:** Engine feature
+
+For players, OpenGGF deliberately returns the team to normal when a scene
+takes over. It blocks transformations and special moves until control returns,
+including borrowed moves and the debug shortcut. Replays of original ROM
+recordings keep Super and Hyper forms in scenes as the original games did.
+Recordings of OpenGGF play use the player rule.
+
+In Sonic 2, the original
+`ObjB2_Prepare_to_jump` can shorten Super Sonic's jump. Changing form after
+the approach speed is set can still make him miss the Tornado, even with
+just the seven Emeralds and enough rings. We use the normal jump and ride.
+
+Scene owners declare input or movement ownership through `CutsceneControl`.
+The existing pad unlock or object release ends each hold. Rewind restores
+both declarations. A control lock, stopped timer or forced input alone
+doesn't start a cutscene. Published races retain their previous behaviour.
+
+- Sonic 1 includes signpost walk-offs, the giant ring exit, prison release,
+  Scrap Brain transition, Final Zone escape and ending.
+- Sonic 2 includes the signpost walk-off, Wing Fortress finale and Death Egg
+  escape. Sky Chase and the playable plane at the start of Wing Fortress
+  keep their usual controls. The seven-Emerald ending keeps its own Super art.
+- Sonic CD includes the giant ring and results run, flower capsule and
+  scripted Amy sequences in Metallic Madness and Stardust Speedway.
+- See [Sonic 3 & Knuckles](../S3K_KNOWN_DISCREPANCIES.md#cutscene-control)
+  for its introductions, handovers and exceptions.
+
+Tubes, vines, springs, cannons, bumpers, launchers, enemy grabs, hurt,
+time travel, title cards and respawn locks keep their own rules.
+
 ## Hosted Competition checkpoint reload and monitor OFF (2026-11-07)
 
 **Kind:** Engine feature
@@ -296,6 +329,7 @@ no discrepancy entry was added or reclassified by the cutover.
 61. [Heroes mode team switching (2026-12-06)](#heroes-mode-team-switching-2026-12-06) — Engine feature
 62. [Hosted S3K Sky Sanctuary GHZ-room runway lock (2026-12-15)](#hosted-s3k-sky-sanctuary-ghz-room-runway-lock-2026-12-15) — Engine feature
 63. [Sonic 1 Japanese level select](#sonic-1-japanese-level-select) — Engine feature
+64. [Cutscene control and powered forms](#cutscene-control-and-powered-forms) — Engine feature
 
 ---
 
@@ -324,6 +358,14 @@ test-side sampling in `CdFixtureReplay.completedRow`; replay's lost-V-INT admiss
 Sonic CD is hosted under the same [reimplementation boundary](../architecture/engine-map.md#reimplementation-boundary)
 as the cartridge games. Live play omits exact 68000, VBlank service and
 disc-drive timing. The cases below describe how those limits affect play.
+
+The [Japanese and European releases](../architecture/validation/2026-11-18-sonic-cd-regional-media.md)
+use the USA load estimates where the file location, length and graphics
+queue match. The 70 retail stage files have the same locations and lengths
+on all three discs. Japanese and European load times remain unmeasured.
+The European FM driver and its effects use the PAL clock. The engine
+samples queued sound requests once per video frame, so a request can
+start on a different timer tick.
 
 - **Lag frames.** When a main-loop pass overruns its frame, `VInterrupt`
   (Level/Main.asm:681-686) finds `vintRoutine` clear and takes `VInt_Lag`
@@ -1306,7 +1348,7 @@ Remove this entry once each listed test has been diagnosed (root-cause identifie
 The player's right level-boundary clamp is the level's design edge: `Camera_max_X_pos` plus a fixed offset relative to the **native** 320px screen width — NOT the render viewport.
 
 - **Strict path** (S3K `Player_Boundary_Sides`, boss fight, end-of-level): `Camera_max_X_pos + $128` (= `maxX + 320 - 24`)
-- **Normal path** (S1/S2/S3K non-strict ground/air): `Camera_max_X_pos + $128 + $40` (= `maxX + 320 - 24 + 64`)
+- **Normal path** (S1/S2 non-strict ground/air): `Camera_max_X_pos + $128 + $40` (= `maxX + 320 - 24 + 64`)
 
 `camera.getMaxX()` holds the native ROM `Camera_Max_X_pos` (the level's right scroll limit, e.g. EHZ `0x2940`), so `maxX + 320` is the level's right wall. `RightBoundary.compute` is called with the fixed `LEVEL_DESIGN_WIDTH = 320`, so the clamp lands at the wall at **every** `DISPLAY_ASPECT` — fully reproducing the ROM `+$128` / `+$128 + $40` values. This is NOT a divergence: native and widescreen produce identical boundaries.
 
@@ -1318,13 +1360,48 @@ Sonic CD uses the same native-width calculation with its own inset and extension
 
 An earlier widescreen pass computed the boundary with `camera.getWidth()` instead of the native width, so at a wider viewport the clamp moved right with the screen (e.g. ULTRA_21_9 → `maxX + 528 - 24` = level edge + 184). Because the level geometry only exists up to `maxX + 320`, this let the player **walk past the level's right wall into the void beyond a camera lock and fall to their death** where no level exists. The boundary tracks the level's wall, not the screen, so it stays native regardless of viewport.
 
-A known cosmetic consequence at widescreen: when the camera is locked at `maxX`, the wider screen renders past the level edge (`maxX + 320 .. maxX + viewportWidth`) as empty space, and the player stops before reaching the visible right edge. That is the safe trade-off.
+In a wide campaign picture the native stop can still be visible. Once the act
+is complete and the lead runs right into that stop, `ActEndRunOff` continues
+drawing the team at the lead’s running speed. Each runner keeps their height
+and spacing from that frame. This requires no floor or collision queries
+beyond the level. The same displacement applies to tails and attached effects.
+The camera, player positions, results and next act keep their original timing.
 
-**Do not "fix" this by clamping the camera's reachable X.** Capping the camera's right edge at the level edge (effective top-left max `maxX − (viewportWidth − 320)`) was tried and reverted: level events trigger on `camera.getX() >= threshold` where the threshold sits near `maxX` (e.g. `Sonic2EHZEvents` spawns the boss at `camera.getX() >= 0x28F0` with `maxX = 0x2940`). Reducing the camera's reachable X by the widescreen inset (208px at ULTRA) stops the camera short of those thresholds, so bosses never spawn and arena locks never engage. A real fix would have to make the event thresholds themselves viewport-aware, which is a larger, ROM-state-sensitive change deferred for now.
+This is a presentation difference for a running exit only. Scripted victory
+poses stay in place. Native-width pictures, hosted runs (including Time Attack
+and races), ghosts and trace replays keep their original positions.
+
+Leave the camera's reachable X alone. Reducing its range by the extra width
+used to leave it short of triggers near the right wall. Bosses could fail to
+appear and their arenas could stay open.
+
+In **Sonic 1**, height changes follow the left edge of the central 320 pixels.
+At 400 pixels in EDGE mode, that edge is 40 pixels ahead of the visible
+left edge. In NATIVE mode the simulation already runs at 320. Both modes
+keep the same 224-pixel height. In Green Hill Act 1, `DLE_GHZ1`
+(_inc/DynamicLevelEvents.asm:91-95) changes the bottom target from `$300`
+to `$400` at `$1780`. The live limit still takes time to catch up.
+With `FixBugs = 0`, `Sonic_LevelBound` (_incObj/01 Sonic.asm:1082-1096)
+can still kill Sonic if he reaches the bottom of the tunnel too quickly.
+
+The signpost approach in Sonic 1 waits for the visible left edge to reach
+the new left wall. Setting that wall when the central window reaches it
+leaves the camera behind the wall. Turning back then pulls the view right
+in a single frame. The wall and the signpost art load share this check.
+
+The central window also controls the Angel Island Act 1 height table
+and Knuckles' descent in Act 2. Hosted runs, races, Time Attack ghosts,
+challenges and recording capture and playback keep their previous timing.
+Boss arenas and scripted pans keep their own framing rules.
 
 ### Verification
 
 `TestRightBoundary` pins the pure-function math; `TestPlayableSpriteMovement.rightLevelBoundaryIsViewportIndependentAtWidescreen` drives `doLevelBoundary` with a 528px camera and asserts the clamp still lands at the native level edge.
+
+`TestSonic1LevelLimits` checks both sides of the Green Hill threshold and
+the timing of hosted runs and movies. It also turns back at the Green Hill
+signpost approach with a 528-pixel view. `TestAngelIslandLevelLimits` checks
+that both drops end on solid ground at 800 pixels.
 
 ---
 

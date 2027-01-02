@@ -190,7 +190,7 @@ public final class QqzBossBelt extends QqzBossPiece {
         var image = stageImage();
         var payload = payload();
         if (image == null || payload == null) return;
-        writePalette(image, QqzBossCatalogue.beltPalette(payload, flags().goodFuture, colourStep), BELT_COLOURS, 6);
+        writePalette(image, QqzBossCatalogue.beltPalette(image, flags().goodFuture, colourStep), BELT_COLOURS, 6);
     }
 
     @Override

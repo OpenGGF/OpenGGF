@@ -13,18 +13,24 @@ import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdTestMedia;
 import com.openggf.game.soniccd.media.CdHostedMedia;
 import com.openggf.game.soniccd.media.SyntheticProgramDisc;
+import com.openggf.graphics.MenuPixelFont;
+import com.openggf.graphics.OrthoMatrix;
+import com.openggf.graphics.TexturedQuadRenderer;
 import com.openggf.i18n.UiMessages;
 import com.openggf.platform.HostCapabilities;
 import com.openggf.platform.HostWindow;
 import com.openggf.platform.PlatformHost;
 import com.openggf.platform.PlatformRuntime;
 import com.openggf.platform.StorageLocations;
+import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -40,8 +46,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.lwjgl.glfw.GLFW.*;
@@ -200,7 +208,7 @@ class TestMenuSetupGuide {
             ConfigurationPersistence.apply(config, Map.of(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9",
                     SonicConfiguration.LAUNCH_S2_ASPECT, "WIDE_16_10"));
             var guide = atStyle(new SetupGuideSession(false));
-            assertTrue(draw(guide).texts.stream().anyMatch(t -> t.text().startsWith("21:9 picture")));
+            assertTrue(draw(guide).texts.stream().anyMatch(t -> t.text().startsWith("2391 × 1080 picture")));
             key(guide, input, GLFW_KEY_ENTER);
             assertEquals(MenuSetupGuide.Step.ASPECT, guide.step());
             var page = draw(guide);
@@ -208,21 +216,51 @@ class TestMenuSetupGuide {
             assertTrue(page.texts.stream().anyMatch(t -> t.text().equals("BEST FIT")));
             key(guide, input, GLFW_KEY_ENTER);
             assertEquals(MenuSetupGuide.Step.READY, guide.step());
-            assertTrue(draw(guide).texts.stream().anyMatch(t -> t.text().equals("ULTRA-WIDE 21:9")));
+            assertTrue(draw(guide).texts.stream().anyMatch(t -> t.text().equals("FILL THE SCREEN")));
             assertEquals("WIDE_16_9", saved().getString(SonicConfiguration.DISPLAY_ASPECT));
             key(guide, input, GLFW_KEY_ENTER);
             var file = saved();
-            assertEquals("ULTRA_21_9", file.getString(SonicConfiguration.DISPLAY_ASPECT));
-            assertEquals(528, file.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
+            assertEquals("FILL_SCREEN", file.getString(SonicConfiguration.DISPLAY_ASPECT));
+            assertEquals(496, file.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS));
             assertEquals("NATIVE", file.getString(SonicConfiguration.WIDESCREEN_DRAW_MODE));
             assertEquals("WIDE_16_10", file.getString(SonicConfiguration.LAUNCH_S2_ASPECT));
             assertEquals(SetupGuidePreset.DONE, file.getString(SonicConfiguration.SETUP_GUIDE));
 
             var launch = new MasterTitleLaunchCoordinator(config);
             launch.prepareExit("s1", false);
-            assertEquals(528, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "first launch uses the new default");
+            assertEquals(496, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "first launch uses the new default");
             launch.prepareExit("s2", false);
             assertEquals(352, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "per-game aspect still wins");
+        }
+
+        @Test void fillKeepsTheWorldAtNativeWidthAndRefitsOnlyWhereAResumeCanResize() {
+            config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "FILL_SCREEN");
+            config.setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+            when(window.safeArea()).thenReturn(new HostWindow.Insets(100, 0, 100, 0));
+            var launch = new MasterTitleLaunchCoordinator(config);
+            launch.prepareExit("s2", false);
+            var game = MasterTitleScreen.GameEntry.SONIC_2;
+            assertEquals(496, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "edge-to-edge includes cutouts");
+            assertEquals(320, com.openggf.configuration.SimulationViewport.width(config));
+            var paused = com.openggf.game.launch.SuspendedSettings.suspend(config);
+            when(window.framebufferSize()).thenReturn(new HostWindow.Size(1340, 800));
+            paused.resume(config, game, false);
+            assertEquals(496, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "special stage stays the same");
+            paused = com.openggf.game.launch.SuspendedSettings.suspend(config);
+            paused.resume(config, game, true);
+            assertEquals(368, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "level refits the folded screen");
+            assertEquals(320, com.openggf.configuration.SimulationViewport.width(config));
+            when(window.edgeToEdge()).thenReturn(false);
+            when(window.framebufferSize()).thenReturn(new HostWindow.Size(1800, 720));
+            launch.prepareExit("s2", false);
+            assertEquals(496, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "use safe desktop dimensions");
+            config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "WIDE_16_9");
+            launch.prepareExit("s2", false);
+            assertEquals(400, com.openggf.configuration.SimulationViewport.width(config), "fixed Edge is unchanged");
+            config.setConfigValue(SonicConfiguration.DISPLAY_ASPECT, "FILL_SCREEN");
+            config.setConfigValue(SonicConfiguration.TEST_MODE_ENABLED, true);
+            config.resolveDisplayAspect();
+            assertEquals(320, config.getInt(SonicConfiguration.SCREEN_WIDTH_PIXELS), "trace playback keeps its size");
         }
 
         @Test void backingOutAndSkippingDiscardsThePendingAspect() throws Exception {
@@ -285,8 +323,11 @@ class TestMenuSetupGuide {
             key(guide, input, GLFW_KEY_ESCAPE);
             assertEquals(MenuSetupGuide.Step.ASPECT, guide.step());
             assertEquals("WIDE_16_9", saved().getString(SonicConfiguration.DISPLAY_ASPECT));
-            key(guide, input, GLFW_KEY_UP);
-            key(guide, input, GLFW_KEY_UP);
+            assertEquals(WidescreenAspect.FILL_SCREEN.ordinal(), guide.focus());
+            for (int i = guide.focus(); i > WidescreenAspect.WIDE_16_10.ordinal(); i--) {
+                key(guide, input, GLFW_KEY_UP);
+            }
+            assertEquals(WidescreenAspect.WIDE_16_10.ordinal(), guide.focus());
             key(guide, input, GLFW_KEY_ENTER);
             assertTrue(guide.promptOpen());
             key(guide, input, GLFW_KEY_RIGHT);
@@ -321,6 +362,9 @@ class TestMenuSetupGuide {
         @Test void aManualHighlightStaysPutEvenWhenItBrieflyMatchesTheSuggestion() {
             var guide = atStyle(new SetupGuideSession(false));
             key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(WidescreenAspect.FILL_SCREEN.ordinal(), guide.focus());
+            key(guide, input, GLFW_KEY_UP);
+            key(guide, input, GLFW_KEY_UP);
             key(guide, input, GLFW_KEY_UP);
             assertEquals(WidescreenAspect.WIDE_16_9.ordinal(), guide.focus());
             when(window.framebufferSize()).thenReturn(new HostWindow.Size(1920, 1080));
@@ -596,6 +640,30 @@ class TestMenuSetupGuide {
                 "Keep current file is the default");
     }
 
+    @Test void keepingTheGameStillRemembersEachSoundtrackAcrossImports() throws Exception {
+        try (var ignored = CdTestMedia.withoutDiscProperties()) {
+            var config = config();
+            Path usa = SyntheticProgramDisc.write(dir.resolve("first"), CdReleaseVariant.USA);
+            Path jp = SyntheticProgramDisc.write(dir.resolve("second/jp"), CdReleaseVariant.JAPAN);
+            Path eu = SyntheticProgramDisc.write(dir.resolve("third/eu"), CdReleaseVariant.EUROPE);
+            var games = SetupGuideLibrary.games();
+            var guide = guide(config, new SetupGuideSession(false), false);
+            guide.acceptFindings(SetupGuideLibrary.locate(usa, games));
+            available.put("scd", usa);
+            var others = SetupGuideLibrary.findCopies(List.of(jp, eu), games, false);
+            guide.acceptFindings(others);
+            assertTrue(guide.promptOpen());
+            key(guide, keyboard(config), GLFW_KEY_ENTER);
+            var stored = saved();
+            assertEquals(usa.toString(), stored.getString(SonicConfiguration.SONIC_CD_DISC));
+            var media = new CdHostedMedia();
+            assertEquals(List.of("GAME", "EUROPE", "JAPAN", "USA"), media.soundtrackChoices(stored::getString));
+            java.nio.file.Files.delete(jp.resolveSibling("audio12.bin"));
+            assertEquals(List.of("GAME", "EUROPE", "USA"), media.soundtrackChoices(stored::getString));
+            assertEquals(usa, media.configuredPath(stored));
+        }
+    }
+
     @Test void problemDiscsShowTheirKindAndDoNotBlockTheOtherGames() throws Exception {
         available.put("s2", dir.resolve("s2.gen"));
         var config = config();
@@ -607,10 +675,6 @@ class TestMenuSetupGuide {
         assertEquals(SetupGuideLibrary.Status.UNREADABLE, guide.status(cd));
         assertEquals("", saved().getString(SonicConfiguration.SONIC_CD_DISC));
         assertEquals(2, guide.focus(), "Continue stays available without Sonic CD");
-        var europe = SyntheticProgramDisc.write(dir.resolve("eu"), CdReleaseVariant.EUROPE);
-        guide.acceptFindings(SetupGuideLibrary.locate(europe, SetupGuideLibrary.games()));
-        assertEquals(SetupGuideLibrary.Status.WRONG_RELEASE, guide.status(cd));
-        assertEquals(MediaKind.OTHER_RELEASE, SetupGuideLibrary.locate(europe, SetupGuideLibrary.games()).findings().getFirst().kind());
     }
 
     @Nested class DiscDiscovery {
@@ -974,7 +1038,50 @@ class TestMenuSetupGuide {
             assertEquals(before + 1, probes.get(), "one background check for the whole page");
         }
 
-        @Test void anUnreadableSelectionCannotBeAddedOrReplaceAWorkingDisc() throws Exception {
+        @Test void mixedDiscImportsPreferUsaButKeepAnExplicitRegionalChoice() throws Exception {
+            Path japan = SyntheticProgramDisc.write(dir.resolve("imports/a"), CdReleaseVariant.JAPAN);
+            Path europe = SyntheticProgramDisc.write(dir.resolve("imports/b"), CdReleaseVariant.EUROPE);
+            Path usa = SyntheticProgramDisc.write(dir.resolve("imports/z"), CdReleaseVariant.USA);
+            var games = SetupGuideLibrary.games();
+            // A folder grant can deliver copies in any order. The choice should match a desktop scan.
+            var copies = SetupGuideLibrary.findCopies(List.of(europe, japan, usa), games, false);
+            assertEquals(usa, copies.best(cd.id()).orElseThrow().file());
+            assertEquals(usa, SetupGuideLibrary.scan(dir.resolve("imports"), games).best(cd.id()).orElseThrow().file());
+            assertEquals(japan, SetupGuideLibrary.findCopies(List.of(europe, japan), games, false)
+                    .best(cd.id()).orElseThrow().file());
+            open();
+            guide.acceptFindings(SetupGuideLibrary.locate(europe, games));
+            assertEquals(europe.toString(), saved().getString(cd.key()));
+            guide.acceptFindings(copies);
+            assertTrue(guide.promptOpen());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(europe.toString(), saved().getString(cd.key()), "Keep the selected disc by default");
+        }
+
+        @Test void replacingTheGameKeepsThePreviousDiscForMusicAndChecksTheReleaseAgain() throws Exception {
+            Path original = SyntheticProgramDisc.write(dir.resolve("old"), CdReleaseVariant.EUROPE);
+            Path replacement = SyntheticProgramDisc.write(dir.resolve("new"), CdReleaseVariant.JAPAN);
+            config.setConfigValue(cd.key(), original.toString());
+            open();
+            guide.acceptFindings(SetupGuideLibrary.locate(replacement, SetupGuideLibrary.games()));
+            assertTrue(guide.promptOpen());
+            SyntheticProgramDisc.write(replacement.getParent(), CdReleaseVariant.USA);
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(original.toString(), config.getString(cd.key()));
+            assertEquals(0, libraryChanges);
+
+            guide.acceptFindings(SetupGuideLibrary.locate(replacement, SetupGuideLibrary.games()));
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            var stored = saved();
+            assertEquals(replacement.toString(), stored.getString(cd.key()));
+            assertEquals(List.of("GAME", "EUROPE", "USA"), new CdHostedMedia().soundtrackChoices(stored::getString));
+        }
+
+        @ParameterizedTest
+        @EnumSource(CdReleaseVariant.class)
+        void anUnreadableSelectionCannotBeAddedOrReplaceAWorkingDisc(CdReleaseVariant variant) throws Exception {
             open();
             Path cue = SyntheticProgramDisc.write(dir.resolve("chosen"), CdReleaseVariant.USA);
             var selected = SetupGuideLibrary.locate(cue, SetupGuideLibrary.games());
@@ -982,8 +1089,10 @@ class TestMenuSetupGuide {
             guide.acceptFindings(selected);
             assertEquals(SetupGuideLibrary.Status.UNREADABLE, guide.status(cd));
             assertEquals("", config.getString(cd.key()));
-            Path good = SyntheticProgramDisc.write(dir.resolve("good"), CdReleaseVariant.USA);
-            guide.acceptFindings(SetupGuideLibrary.locate(good, SetupGuideLibrary.games()));
+            Path good = SyntheticProgramDisc.write(dir.resolve("good"), variant);
+            var found = SetupGuideLibrary.locate(good, SetupGuideLibrary.games());
+            assertEquals(MediaKind.READY, found.findings().getFirst().kind());
+            guide.acceptFindings(found);
             assertEquals(SetupGuideLibrary.Status.FOUND, guide.status(cd));
             assertEquals(1, libraryChanges);
             SyntheticProgramDisc.write(cue.getParent(), CdReleaseVariant.USA);
@@ -1018,6 +1127,48 @@ class TestMenuSetupGuide {
             assertTrue(Files.exists(existing));
             assertEquals(SetupGuideLibrary.Status.MISSING, guide.status(cd));
             assertNull(guide.playGame(), "neither the old scan nor an unrelated disc can replace a missing named file");
+        }
+    }
+
+    @Test void aPageBatchesEachAtlasRunAndReleasesTheFontEvenWhenDrawingFails() throws Exception {
+        var failure = new IllegalStateException("Play together unavailable");
+        var guide = new MenuSetupGuide(config(), new SetupGuideSession(false), new MenuSetupGuide.Host() {
+            @Override public boolean onlineAvailable() { throw failure; }
+            @Override public void libraryChanged() { }
+        }, false, this::library);
+        var textures = new ArrayList<Integer>();
+        var renderer = new TexturedQuadRenderer() {
+            @Override public void drawColoredTextureBatch(int texture, float[] vertices, int count) {
+                textures.add(texture);
+                super.drawColoredTextureBatch(texture, vertices, count);
+            }
+        };
+        var font = new MenuPixelFont();
+        try (var context = PresentationOffscreenTestContext.openConfigured(320, 224,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE)) {
+            try {
+                renderer.init();
+                renderer.setProjectionMatrix(OrthoMatrix.ortho2D(0, 320, 0, 224));
+                font.init(null, renderer);
+                guide.showForTest(MenuSetupGuide.Step.STYLE, 0, null);
+                for (String language : List.of("en", "ja", "ar")) {
+                    UiMessages.selectLanguage(language);
+                    textures.clear();
+                    guide.render(font, 320);
+                    assertTrue(textures.size() > 1, "Expected both the header and the body");
+                    for (int i = 1; i < textures.size(); i++) {
+                        assertNotEquals(textures.get(i - 1), textures.get(i), "Split atlas run in " + language);
+                    }
+                    textures.clear();
+                    font.fillRect(0, 0, 1, 1, 1, 1, 1, 1);
+                    assertEquals(1, textures.size(), "The page left the next draw queued");
+                }
+                guide.showForTest(MenuSetupGuide.Step.TOGETHER, 0, SetupGuidePreset.MULTIPLAYER);
+                assertSame(failure, assertThrows(IllegalStateException.class, () -> guide.render(font, 320)));
+                textures.clear();
+                font.fillRect(0, 0, 1, 1, 1, 1, 1, 1);
+                assertEquals(1, textures.size(), "The next caller can draw immediately");
+            } finally { font.cleanup(); renderer.cleanup(); }
         }
     }
 

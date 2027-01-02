@@ -3,6 +3,7 @@ package com.openggf.game.sonic1.specialstage;
 import com.openggf.control.TouchStageControls;
 
 import com.openggf.audio.GameMusic;
+import com.openggf.game.GameStateManager;
 import com.openggf.game.ResultsScreen;
 import com.openggf.game.SpecialStageAccessType;
 import com.openggf.game.SpecialStageDebugCapabilities;
@@ -83,6 +84,13 @@ public final class Sonic1SpecialStageProvider implements SpecialStageProvider, T
     @Override
     public GameMusic getResultsMusic() {
         return GameMusic.ACT_CLEAR;
+    }
+
+    @Override
+    public int consumeStageIndexForEntry(GameStateManager gameState) {
+        // SS_Load / SS_FindUnbeatenStage (_inc/Special Stage Loading & Drawing.asm:534-558)
+        // advances on entry, even for a loss. With all six held, play the original candidate.
+        return gameState.consumeCurrentSpecialStageIndexAndAdvanceSkippingCollected(false);
     }
 
     @Override

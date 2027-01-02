@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.zones;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStageKey;
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.level.CdLevel;
@@ -17,6 +18,7 @@ public final class CdPaletteCycleGate {
 
         // loc_2018F2 (r5/main.asm:375-387) calls CyclePalette unconditionally in USA Quartz Quadrant acts 1 and 2.
         CdStageKey key = stage.payload().stage();
-        return !(key.zone() == CdZone.QUARTZ_QUADRANT && key instanceof CdStageKey.Traversal);
+        return !(stage.variant() == CdReleaseVariant.USA && key.zone() == CdZone.QUARTZ_QUADRANT
+                && key instanceof CdStageKey.Traversal);
     }
 }

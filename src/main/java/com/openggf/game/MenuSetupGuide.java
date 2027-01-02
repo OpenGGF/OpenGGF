@@ -7,6 +7,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.configuration.WidescreenAspect;
 import com.openggf.control.InputHandler;
 import com.openggf.control.MenuInput;
+import com.openggf.graphics.MenuPixelFont;
 import com.openggf.graphics.PixelFont;
 import com.openggf.graphics.text.HostText;
 import com.openggf.graphics.text.HostTextContext;
@@ -550,7 +551,7 @@ public final class MenuSetupGuide {
             case FOLDER_LIMIT -> { if (consequential) openBrowser(true); }
             case CONFLICT -> {
                 var conflict = conflicts.poll();
-                if (conflict != null && consequential) useReplacement(conflict);
+                if (conflict != null && (consequential || conflict.game().hosted())) resolveConflict(conflict, consequential);
                 refreshLibrary();
                 if (!conflicts.isEmpty()) { prompt = Prompt.CONFLICT; promptChoice = 0; }
             }
@@ -565,17 +566,19 @@ public final class MenuSetupGuide {
 
     // ------------------------------------------------------------------ files
 
-    private void useReplacement(SetupGuideLibrary.Conflict conflict) {
+    private void resolveConflict(SetupGuideLibrary.Conflict conflict, boolean replace) {
         if (conflict.game().hosted()) {
             findings = SetupGuideLibrary.recheckHosted(findings, List.of(conflict.game()));
-            if (findings.best(conflict.game().id()).filter(SetupGuideLibrary.Finding::usable).isEmpty()) {
+            // A different release under the same name is not the disc the player confirmed.
+            if (findings.best(conflict.game().id()).filter(SetupGuideLibrary.Finding::usable)
+                    .filter(image -> image.file().equals(conflict.found()))
+                    .filter(image -> conflict.settings().entrySet().containsAll(image.settings().entrySet())).isEmpty()) {
                 message = UiMessages.text("menu.onboarding.could_not_read_this_file");
                 return;
             }
         }
         try {
-            SetupGuideLibrary.replace(config, conflict);
-            host.libraryChanged();
+            if (SetupGuideLibrary.resolve(config, conflict, replace)) host.libraryChanged();
         } catch (IOException failure) {
             message = UiMessages.text("menu.onboarding.could_not_save_check_settings_file_access");
         }
@@ -746,9 +749,15 @@ public final class MenuSetupGuide {
             case STOCK -> UiMessages.text("menu.setup.style.stock_note");
             case BALANCED, ENHANCED -> {
                 String ratio = (String) preset.writes(previewAspect()).get(SonicConfiguration.DISPLAY_ASPECT);
+                String picture = HubSetupChips.aspectLabel(ratio);
+                if (surface != null && WidescreenAspect.FILL_SCREEN.name().equals(ratio)) {
+                    var bounds = DisplayWindowPolicy.gameplayBounds(surface.width(), surface.height(),
+                            WidescreenAspect.FILL_SCREEN, integerScaling);
+                    picture = bounds.width() + " × " + bounds.height();
+                }
                 yield UiMessages.text(preset == SetupGuidePreset.BALANCED
                         ? "menu.setup.style.balanced_note" : "menu.setup.style.enhanced_note",
-                        Map.of("aspect", HubSetupChips.aspectLabel(ratio)));
+                        Map.of("aspect", picture));
             }
             case MULTIPLAYER -> UiMessages.text("menu.setup.style.multiplayer_note");
         };
@@ -792,6 +801,7 @@ public final class MenuSetupGuide {
             case "WIDE_16_10" -> UiMessages.text("settings.value.WIDE_16_10");
             case "WIDE_16_9" -> UiMessages.text("settings.value.WIDE_16_9");
             case "ULTRA_21_9" -> UiMessages.text("settings.value.ULTRA_21_9");
+            case "FILL_SCREEN" -> UiMessages.text("settings.value.FILL_SCREEN");
             case "SUPER_32_9" -> UiMessages.text("settings.value.SUPER_32_9");
             case "NATIVE" -> UiMessages.text("settings.value.NATIVE");
             case "EDGE" -> UiMessages.text("settings.value.EDGE");
@@ -852,6 +862,15 @@ public final class MenuSetupGuide {
         targets.clear();
         if (browser != null) { browser.render(font, this.width); return; }
         if (details != null) { details.render(font, this.width); return; }
+
+        // Batches do not nest. Only the guide's own page shares a batch for shapes and text.
+        if (!(font instanceof MenuPixelFont)) { renderPage(font); return; }
+        font.beginMegaBatch();
+        try { renderPage(font); }
+        finally { font.endMegaBatch(); }
+    }
+
+    private void renderPage(PixelFont font) {
         MenuChrome.background(font, this.width);
         MenuChrome.header(font, this.width, MenuStyle.pageText(MenuStyle.language(font), title(), this.width - 60, 1, frame), null);
         dots(font);
@@ -1268,7 +1287,7 @@ public final class MenuSetupGuide {
                 Map.of("size", surface.width() + " × " + surface.height()));
         String warning = UiMessages.text("launch.ui.21_9_and_32_9_are_experimental");
         int y = paragraph(font, prompt, x, MenuChrome.HEADER_H + 6, w, MenuChrome.TEXT, true) + 6;
-        int gap = 5;
+        int gap = 3;
         int room = BOTTOM - y - paragraphHeight(warning, w) - 7;
         int h = (room + gap) / ASPECTS.size() - gap;
         for (int i = 0; i < ASPECTS.size(); i++) {

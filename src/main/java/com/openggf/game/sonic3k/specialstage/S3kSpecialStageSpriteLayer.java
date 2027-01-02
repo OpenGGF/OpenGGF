@@ -24,8 +24,9 @@ final class S3kSpecialStageSpriteLayer {
     static final int MASK_PATTERN_BASE = PatternAtlasRange.SPECIAL_STAGE_PLAYFIELD.base()
             + PatternAtlasRange.SPECIAL_STAGE_PLAYFIELD.size() - 0x2000;
     private static final int WIDTH = 320, HEIGHT = 224;
-    private final boolean[] occupied = new boolean[WIDTH * HEIGHT];
-    private final boolean[] highPlane = new boolean[WIDTH * HEIGHT];
+    private int width = WIDTH;
+    private boolean[] occupied = new boolean[WIDTH * HEIGHT];
+    private boolean[] highPlane = new boolean[WIDTH * HEIGHT];
     private final ArrayList<Pattern> masks = new ArrayList<>();
     private final Pattern scratch = new Pattern();
     private final PatternDesc maskedDesc = new PatternDesc();
@@ -65,13 +66,18 @@ final class S3kSpecialStageSpriteLayer {
     void begin(GraphicsManager graphics, int originX) {
         this.graphics = graphics;
         this.originX = originX;
+        width = WIDTH + 2 * originX;
+        if (occupied.length < width * HEIGHT) {
+            occupied = new boolean[width * HEIGHT];
+            highPlane = new boolean[width * HEIGHT];
+        }
         if (atlas != graphics.getPatternAtlas()) {
             atlas = graphics.getPatternAtlas();
             masks.clear();
         }
         maskCount = 0;
-        Arrays.fill(occupied, false);
-        Arrays.fill(highPlane, false);
+        Arrays.fill(occupied, 0, width * HEIGHT, false);
+        Arrays.fill(highPlane, 0, width * HEIGHT, false);
     }
 
     /** Retire owned atlas slots on stage exit/re-entry; the atlas owns its page textures. */
@@ -154,7 +160,8 @@ final class S3kSpecialStageSpriteLayer {
     }
 
     private int screenIndex(int x, int y) {
-        return x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT ? y * WIDTH + x : -1;
+        x += originX;
+        return x >= 0 && x < width && y >= 0 && y < HEIGHT ? y * width + x : -1;
     }
 
     private static int pixel(SpritePresentation.PatternVersion pixels, PatternDesc desc, int x, int y) {

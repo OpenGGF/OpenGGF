@@ -76,8 +76,9 @@ ANCHORS = [
      'ObjSignpost_Spin: lea Ani_Signpost,a1; jsr AnimateObject; subq.b #1,oLvlEndTimer(a0) (Level End/Main.asm:792-795)'),
     ('bigRingMappings', '317C 2488 0002 217C AAAAAAAA 0004', 'optional',
      'ObjBigRing_Init: move.w #$2488,oTile(a0); move.l #MapSpr_BigRing,oMap(a0) (Level End/Main.asm:465-479)'),
-    ('resultsInitData', '45F9 AAAAAAAA 7C?? 7200 2248 317C 01E0 0032', 'ambiguous',
-     'ObjResults_WaitPLC .LoadResults: lea ObjResults_InitData,a2; moveq #n,d6; moveq #0,d1; movea.l a0,a1; ObjResults_WaitPLC (Results/Main.asm:90-94)'),
+    ('resultsInitData', ('45F9 AAAAAAAA 7C?? 7200 2248 317C 01E0 0032',   # USA timer 480
+                         '45F9 AAAAAAAA 7C?? 7200 2248 317C 0168 0032'), 'ambiguous',
+     'ObjResults_WaitPLC .LoadResults: lea ObjResults_InitData,a2; moveq #n,d6; moveq #0,d1; movea.l a0,a1; ObjResults_WaitPLC (Results/Main.asm:90-100)'),
     ('resultsBadMappings', '237C AAAAAAAA 0004 4A39 ???????? 67?? 237C ???????? 0004 3401', 'ambiguous',
      'ObjResults .NotSSZ3: move.l #MapSpr_ResultsBad,oMap(a1) (Results/Main.asm:126-131)'),
     ('resultsGoodMappings', '237C ???????? 0004 4A39 ???????? 67?? 237C AAAAAAAA 0004 3401', 'ambiguous',
@@ -211,7 +212,10 @@ def live_copies(stage: str, data: bytes, row: dict) -> dict:
             continue
         address = int.from_bytes(data[tables[0] + 4 * (object_id - 1):tables[0] + 4 * object_id], "big")
         entry = address - WORD_RAM
-        m = pattern(signatures[column]).match(data, entry + distance)
+        options = signatures[column]
+        if isinstance(options, str):
+            options = (options,)
+        m = next((hit for option in options if (hit := pattern(option).match(data, entry + distance))), None)
         if m is None:
             continue
         out[column] = (int.from_bytes(m.group("abs"), "big") & 0xFFFFFF) - WORD_RAM

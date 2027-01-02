@@ -49,9 +49,14 @@ public final class Sonic3kLevelDebugPlacement implements LevelDebugPlacementProv
     @Override public boolean restoresVerticalBounds() { return false; }
 
     @Override
+    public boolean canArmWithA(LevelDebugPlacement placement) {
+        return cheats.isDebugCheatEntered();
+    }
+
+    @Override
     public void onLevelLoad(LevelDebugPlacement placement, PlayerInputState input) {
         // LoadLevel (sonic3k.asm:7667-7671).
-        if (cheats.isDebugCheatEntered() && (input.actionHeldMask() & ACTION_A) != 0) {
+        if (canArmWithA(placement) && (input.actionHeldMask() & ACTION_A) != 0) {
             placement.enableCheat();
         }
     }

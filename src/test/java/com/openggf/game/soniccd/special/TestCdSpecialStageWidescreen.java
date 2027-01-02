@@ -32,12 +32,14 @@ class TestCdSpecialStageWidescreen {
             }
             assertEquals(0, mismatches, "the centred 256 x 224 crop stays pixel-identical");
 
-            // The far end of the floor starts below these lines, so only the fixed backdrop shows.
-            // Its tiles repeat every 32 pixels, and it once stopped at the native picture's edges.
+            // The fixed backdrop repeats every 32 pixels. At frame 300 a UFO outside H32
+            // overlaps its first line with the four black dots at the foot of tile $4A2.
             for (int y = 128; y < 131; y++) {
                 for (int x = 0; x < 48; x++) {
-                    assertNotEquals(0xFF000000, wideFrame.argb(x, y), "the horizon reaches the left edge");
-                    assertEquals(wideFrame.argb(x, y), wideFrame.argb(352 + x, y), "the horizon reaches the right edge");
+                    int backdrop = wideFrame.argb(352 + x, y);
+                    assertNotEquals(0xFF000000, backdrop, "the horizon reaches the right edge");
+                    boolean ufo = y == 128 && x >= 27 && x < 31;
+                    assertEquals(ufo ? 0xFF000000 : backdrop, wideFrame.argb(x, y), "UFO over the left horizon");
                 }
             }
 

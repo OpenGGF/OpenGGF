@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.fmv;
 
 import com.openggf.game.soniccd.CdNativeFile;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.media.CdProgramAssets;
 
 import java.io.IOException;
@@ -37,11 +38,13 @@ public final class CdFmvStream {
     private final CdProgramAssets assets;
     private final CdNativeFile file;
     private final int sectors;
+    private final CdReleaseVariant variant;
 
     public CdFmvStream(CdProgramAssets assets, CdNativeFile file) {
         this.assets = Objects.requireNonNull(assets, "assets");
         this.file = Objects.requireNonNull(file, "file");
         try {
+            this.variant = assets.requireRelease().variant();
             long size = assets.entry(file).size();
             // FileEngine_LoadFMV .GetSectors (SP.asm:691-697): one sector, plus one per further 2048 bytes.
             long count = 1;
@@ -55,6 +58,8 @@ public final class CdFmvStream {
     /** {@code feSectorCnt}: the sectors the engine reads. */
     public int sectors() { return sectors; }
 
+
+    CdReleaseVariant variant() { return variant; }
 
     public CdNativeFile file() { return file; }
 

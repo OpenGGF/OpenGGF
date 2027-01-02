@@ -1,0 +1,54 @@
+formatVersion: 2
+tracks:
+  - id: thirteen
+    smpsPackage: audio/smps/thirteen/
+    gain: 1.0
+    tempoEffects: false
+  - id: thirteen-9
+    smpsPackage: audio/smps/thirteen-9/
+    gain: 1.0
+    tempoEffects: false
+  - id: thirteen-21
+    smpsPackage: audio/smps/thirteen-21/
+    gain: 1.0
+    tempoEffects: false
+  - id: loose
+    smpsPackage: audio/smps/loose/
+    gain: 0.91
+    tempoEffects: false
+  - id: loose-9
+    smpsPackage: audio/smps/loose-9/
+    gain: 0.91
+    tempoEffects: false
+  - id: loose-13
+    smpsPackage: audio/smps/loose-13/
+    gain: 0.91
+    tempoEffects: false
+  - id: kettle
+    smpsPackage: audio/smps/kettle/
+    gain: 1.0
+    tempoEffects: false
+  - id: kettle-9
+    smpsPackage: audio/smps/kettle-9/
+    gain: 1.0
+    tempoEffects: false
+  - id: kettle-13
+    smpsPackage: audio/smps/kettle-13/
+    gain: 1.0
+    tempoEffects: false
+  - id: mainspring
+    smpsPackage: audio/smps/mainspring/
+    gain: 0.76
+    tempoEffects: false
+  - id: mainspring-9
+    smpsPackage: audio/smps/mainspring-9/
+    gain: 0.76
+    tempoEffects: false
+  - id: mainspring-17
+    smpsPackage: audio/smps/mainspring-17/
+    gain: 0.76
+    tempoEffects: false
+  - id: supper
+    smpsPackage: audio/smps/supper/
+    gain: 0.95
+    tempoEffects: false

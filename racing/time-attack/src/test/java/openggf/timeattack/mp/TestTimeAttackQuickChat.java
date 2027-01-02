@@ -6,14 +6,19 @@ import com.openggf.control.PhysicalInput;
 import com.openggf.net.chat.QuickChatContent;
 import com.openggf.net.chat.EnglishQuickChat;
 import com.openggf.net.protocol.QuickChatPhrase;
+import openggf.timeattack.ui.CatalogMessages;
 import openggf.timeattack.ui.FakeViewInput;
 import openggf.timeattack.ui.RecordingSceneCanvas;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 
 class TestTimeAttackQuickChat {
     @Test
@@ -24,6 +29,29 @@ class TestTimeAttackQuickChat {
                 new QuickChatContent(QuickChatPhrase.THIS_IS_ZONE, "s3k", 22, 0)));
         assertEquals("This is the zone!", TimeAttackQuickChat.format(
                 new QuickChatContent(QuickChatPhrase.THIS_IS_ZONE, "unknown", 0, 0)));
+    }
+
+    @Test
+    void onlyTheZonePhraseNeedsTheLocalisedFallback() throws IOException {
+        try {
+            var messages = spy(CatalogMessages.in("de"));
+            for (QuickChatPhrase phrase : QuickChatPhrase.values()) {
+                if (phrase == QuickChatPhrase.THIS_IS_ZONE) continue;
+                String wording = TimeAttackQuickChat.text(phrase, "Chemical Plant", messages);
+                assertEquals(wording, TimeAttackQuickChat.text(phrase, null, messages));
+                assertEquals(wording, TimeAttackQuickChat.format(
+                        new QuickChatContent(phrase, "unknown", 0, 0), messages));
+            }
+            verify(messages, never()).text("quick_chat.fallback_zone");
+
+            assertEquals("Das ist Chemical Plant!", TimeAttackQuickChat.format(
+                    new QuickChatContent(QuickChatPhrase.THIS_IS_ZONE, "s2", 1, 99), messages));
+            assertEquals("Das ist die Zone!", TimeAttackQuickChat.format(
+                    new QuickChatContent(QuickChatPhrase.THIS_IS_ZONE, "unknown", 0, 0), messages));
+            assertEquals("Das ist die Zone!", TimeAttackQuickChat.text(QuickChatPhrase.THIS_IS_ZONE, " ", messages));
+        } finally {
+            CatalogMessages.restore();
+        }
     }
 
     @Test

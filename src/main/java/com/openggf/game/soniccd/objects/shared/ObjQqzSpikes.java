@@ -77,10 +77,10 @@ public final class ObjQqzSpikes extends CdObject implements BreakableSpikes, Ree
         if (level == null || provider == null) return false;
         var payload = level.payload();
         priority = 3;
-        tileWord = SharedObjectCatalogue.offset(payload, "qqzSpikesTile");
+        tileWord = SharedObjectCatalogue.constant(payload, "qqzSpikesTile");
         type = getSpawn().subtype() & 3;
         // add.b d0,d0; add.b d1,d0; lea SpikesProperties(pc,d0.w),a1: three bytes per type.
-        int properties = SharedObjectCatalogue.offset(payload, "qqzSpikesProperties") + type * 3;
+        int properties = SharedObjectCatalogue.offset(artProvider().image(), "qqzSpikesProperties") + type * 3;
         width = provider.image().u8(properties);
         yRadius = provider.image().u8(properties + 1);
         collisionType = provider.image().u8(properties + 2);

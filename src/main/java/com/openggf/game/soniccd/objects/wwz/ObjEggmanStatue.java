@@ -75,7 +75,7 @@ public final class ObjEggmanStatue extends WwzObject
         yRadius = 28;
         tileWord = WwzObjectArt.EGGMAN_STATUE_TILE;
         colType = COLLISION_FLAGS;
-        pointer = WwzObjectCatalogue.offset(artProvider().payload(), "eggmanStatueExplodeLocs");
+        pointer = WwzObjectCatalogue.offset(artProvider().image(), "eggmanStatueExplodeLocs");
         initialised = true;
     }
 
@@ -118,7 +118,7 @@ public final class ObjEggmanStatue extends WwzObject
     /** ObjEggmanStatue_DropBombs (:126-155): FindObjSlot per record until the table's $FF. */
     private void dropBombs() {
         var image = artProvider().image();
-        int at = WwzObjectCatalogue.offset(artProvider().payload(), "eggmanStatueBombLocs");
+        int at = WwzObjectCatalogue.offset(artProvider().image(), "eggmanStatueBombLocs");
         var objects = services().objectManager();
         while (objects != null) {
             int dx = image.u8(at);

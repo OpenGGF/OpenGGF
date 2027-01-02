@@ -5,9 +5,6 @@
 1 com.openggf.game.sonic1.specialstage.Sonic1SpecialStageResultsScreen#artCached # GPU residency memo for ROM-derived art.
 1 com.openggf.game.sonic1.specialstage.Sonic1SpecialStageResultsScreen#lastRingBonus # Memo key for regenerated digit tiles; does not advance the bonus.
 1 com.openggf.game.sonic1.specialstage.Sonic1SpecialStageResultsScreen#lastScoreValue # Memo key for regenerated score tiles; does not advance score.
-1 com.openggf.game.sonic2.objects.PointPokeyObjectInstance#slotDisplayOffsetCalculated # Memo readiness for mapping-derived slot-display coordinates.
-1 com.openggf.game.sonic2.objects.PointPokeyObjectInstance#slotDisplayOffsetX # Mapping-derived slot-display offset, independent of service time.
-1 com.openggf.game.sonic2.objects.PointPokeyObjectInstance#slotDisplayOffsetY # Mapping-derived slot-display offset, independent of service time.
 1 com.openggf.game.sonic2.objects.ResultsScreenObjectInstance#lastPerfectBonus # Memo key for regenerated perfect-bonus tiles.
 1 com.openggf.game.sonic2.objects.ResultsScreenObjectInstance#lastRingBonus # Memo key for regenerated digit tiles; does not advance the bonus.
 1 com.openggf.game.sonic2.objects.ResultsScreenObjectInstance#lastTimeBonus # Memo key for regenerated time-bonus tiles.

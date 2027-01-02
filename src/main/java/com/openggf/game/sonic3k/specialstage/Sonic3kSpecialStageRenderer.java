@@ -1,7 +1,13 @@
 package com.openggf.game.sonic3k.specialstage;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.game.GameServices;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.specialstage.look.LookImage;
+import com.openggf.game.specialstage.look.LookImages;
+import com.openggf.game.specialstage.look.LookSprite;
+import com.openggf.game.specialstage.look.LookSprite.Role;
 import com.openggf.graphics.GraphicsManager;
 import com.openggf.level.PatternDesc;
 
@@ -106,7 +112,7 @@ public class Sonic3kSpecialStageRenderer {
      * sine/cosine. MULS/add.l/add.l/SWAP truncate before DIVS truncates toward
      * zero. The sidekick's $38 depth is -$20, not a constant screen-Y offset.
      */
-    private int projectedPlayerY(long jumpHeight, int nativeDepth) {
+    int projectedPlayerY(long jumpHeight, int nativeDepth) {
         if (!playerProjectionLoaded) {
             throw new IllegalStateException("S3K player projection scalars were not loaded");
         }
@@ -202,8 +208,10 @@ public class Sonic3kSpecialStageRenderer {
     private int[] spritePerspectiveWords = new int[16];
     private int spriteCount;
     private final S3kSpecialStageSpriteLayer spriteLayer = new S3kSpecialStageSpriteLayer();
+    private S3kSpecialStageSides sides;
     private boolean spritePixels;
     private boolean planePixels;
+    private LookImages collecting;
 
     public Sonic3kSpecialStageRenderer(GraphicsManager graphicsManager) {
         this.graphicsManager = graphicsManager;
@@ -214,7 +222,9 @@ public class Sonic3kSpecialStageRenderer {
     }
 
     private void renderNativePattern(int patternId, PatternDesc desc, int x, int y) {
-        if (spritePixels) {
+        if (collecting != null) {
+            collecting.tile(patternId, desc.getPaletteIndex(), desc.getHFlip(), desc.getVFlip(), x, y);
+        } else if (spritePixels) {
             spriteLayer.sprite(patternId, desc, x, y, false);
         } else {
             graphicsManager.renderPatternWithId(patternId, desc,
@@ -241,6 +251,7 @@ public class Sonic3kSpecialStageRenderer {
 
     void onRenderContextGenerationChanged(Object generation) {
         if (renderContextGeneration != generation) {
+            sides = null;
             renderContextGeneration = generation;
             invalidateStaticGeometry();
         }
@@ -248,6 +259,8 @@ public class Sonic3kSpecialStageRenderer {
 
     void resetStageGeometryCache() {
         spriteLayer.reset();
+        if (sides != null && renderContextGeneration == graphicsManager.getPatternAtlas()) sides.release();
+        sides = null;
         staticGeometryStageGeneration++;
         invalidateStaticGeometry();
     }
@@ -305,19 +318,15 @@ public class Sonic3kSpecialStageRenderer {
     public void render(Sonic3kSpecialStageManager manager) {
         onRenderContextGenerationChanged(graphicsManager.getPatternAtlas());
         staticGeometryRebuiltThisRender = false;
+        if (artLoaded && manager.looks().draw(graphicsManager, this)) return;
         Sonic3kSpecialStagePlayer player = manager.getPlayer();
         Sonic3kSpecialStageGrid grid = manager.getGrid();
 
         spriteLayer.begin(graphicsManager, specialStageViewport.outerOriginX());
         var priorityScope = spriteLayer.priorityScope();
-        S3kSpecialStageRasterClip rasterClip =
-                specialStageViewport.logicalWidth() > SpecialStageViewport.NATIVE_WIDTH
-                        && graphicsManager.getShaderProgram() != null
-                        ? new S3kSpecialStageRasterClip(specialStageViewport)
-                        : null;
-        if (rasterClip != null) {
-            graphicsManager.registerCommand(rasterClip.begin());
-        }
+        int side = specialStageViewport.outerOriginX();
+        if (side > 0 && sides == null) sides = new S3kSpecialStageSides(graphicsManager);
+        int countersOut = countersOut();
         boolean savedPriorityShader = graphicsManager.isUseSpritePriorityShader();
         // This layer resolves plane occlusion after SAT ownership on indexed pixels.
         graphicsManager.setUseSpritePriorityShader(false);
@@ -326,14 +335,14 @@ public class Sonic3kSpecialStageRenderer {
             renderBackground(manager, player);
             planePixels = true;
             renderFloor(manager, player);
-            renderHudNumbers(manager);
+            renderHudNumbers(manager, countersOut);
             planePixels = false;
 
             // Render_Sprites: icons/banner bucket 0, tails appendage $100,
             // sidekick body $180, main body $200; then Draw_SSSprites, then
             // Draw_SSShadows (loc_84C2). Earlier opaque SAT pixels win.
             spritePixels = true;
-            renderHud(manager);
+            renderHud(countersOut);
             renderBanner(manager);
             renderPlayers(manager, player);
             renderGridSprites3D(manager, grid, player);
@@ -347,9 +356,6 @@ public class Sonic3kSpecialStageRenderer {
                 try {
                     graphicsManager.endPatternAtlasBatch();
                 } finally {
-                    if (rasterClip != null) {
-                        graphicsManager.registerCommand(rasterClip.end());
-                    }
                     priorityScope.endSubmission();
                     graphicsManager.setUseSpritePriorityShader(savedPriorityShader);
                 }
@@ -386,9 +392,9 @@ public class Sonic3kSpecialStageRenderer {
         if (!artLoaded || getBlueSpherePatternBase <= 0 || bannerMappingData == null) return;
 
         Sonic3kSpecialStageBanner banner = manager.getBanner();
-        if (banner == null || !banner.isVisible()) return;
-
-        int slideOffset = banner.getSlideOffset();
+        if (banner == null) return;
+        int slideOffset = bannerOffset(manager);
+        if (slideOffset < 0) return;
         // Banner center Y: VDP 0xE8 = screen 0xE8-128 = 104
         int centerY = 104;
 
@@ -465,25 +471,39 @@ public class Sonic3kSpecialStageRenderer {
         }
     }
 
-    private void renderHud(Sonic3kSpecialStageManager manager) {
+    private int countersOut() {
+        int side = specialStageViewport.outerOriginX();
+        return side > 0 && "LEFT_EDGE".equals(
+                GameServices.configuration().getString(SonicConfiguration.DISPLAY_HUD_ANCHOR)) ? side : 0;
+    }
+
+    int bannerOffset(Sonic3kSpecialStageManager manager) {
+        var banner = manager.getBanner();
+        int side = specialStageViewport.outerOriginX();
+        if (side == 0) return banner.isVisible() ? banner.getSlideOffset() : -1;
+        if (sides == null) sides = new S3kSpecialStageSides(graphicsManager);
+        return sides.bannerOffset(banner, manager.pacingOwner().captureSamples(), side);
+    }
+
+    private void renderHud(int out) {
         if (!artLoaded) return;
 
         graphicsManager.beginPatternBatch();
 
         // Render icons on top (VDP sprites — in front of plane tiles)
         if (iconsPatternBase > 0) {
-            renderHudIcon(72, 8, 0);   // Sphere icon
-            renderHudIcon(224, 8, 9);  // Ring icon
+            renderHudIcon(72 - out, 8, 0);   // Sphere icon
+            renderHudIcon(224 + out, 8, 9);  // Ring icon
         }
 
         graphicsManager.flushPatternBatch();
     }
 
-    private void renderHudNumbers(Sonic3kSpecialStageManager manager) {
+    private void renderHudNumbers(Sonic3kSpecialStageManager manager, int out) {
         if (!artLoaded || digitsPatternBase <= 0) return;
         graphicsManager.beginPatternBatch();
-        renderThreeDigitNumber(manager.getSpheresLeft(), 16, 8);
-        renderThreeDigitNumber(manager.getRingsCollected(), 240, 8);
+        renderThreeDigitNumber(manager.getSpheresLeft(), 16 - out, 8);
+        renderThreeDigitNumber(manager.ringsShown(), 240 + out, 8);
         graphicsManager.flushPatternBatch();
     }
 
@@ -612,9 +632,10 @@ public class Sonic3kSpecialStageRenderer {
 
         graphicsManager.beginPatternBatch();
 
-        // Render visible viewport (40x28 tiles + 1 extra for sub-tile scroll)
+        // The star plane wraps continuously, with an extra tile for sub-tile scroll.
+        int columns = Math.ceilDiv(specialStageViewport.outerOriginX(), TILE_SIZE);
         for (int sy = 0; sy <= SCREEN_TILES_Y; sy++) {
-            for (int sx = 0; sx <= SCREEN_TILES_X; sx++) {
+            for (int sx = -columns; sx <= SCREEN_TILES_X + columns; sx++) {
                 // Map screen tile to plane tile with scroll wrapping
                 int planeX = ((sx + hScrollTile) % BG_PLANE_W + BG_PLANE_W) % BG_PLANE_W;
                 int planeY = ((sy + vScrollTile) % BG_PLANE_H + BG_PLANE_H) % BG_PLANE_H;
@@ -848,6 +869,20 @@ public class Sonic3kSpecialStageRenderer {
             }
         }
 
+        int columns = Math.ceilDiv(specialStageViewport.outerOriginX(), TILE_SIZE);
+        if (columns > 0) {
+            int[] map = sides.floor(floorFrame, columns);
+            reusableDesc.set(unpackDescriptorWord(floorGeometry[0]) & 0xE000);
+            int i = 0;
+            for (int col = 0; col < columns; col++) {
+                for (int row = 0; row < SCREEN_TILES_Y; row++) {
+                    int left = map[i++], right = map[i++];
+                    if (left != 0) renderNativePattern(left, reusableDesc, -(col + 1) * TILE_SIZE, row * TILE_SIZE);
+                    if (right != 0) renderNativePattern(right, reusableDesc, SCREEN_WIDTH + col * TILE_SIZE, row * TILE_SIZE);
+                }
+            }
+        }
+
         graphicsManager.flushPatternBatch();
     }
 
@@ -966,6 +1001,19 @@ public class Sonic3kSpecialStageRenderer {
             d5 = (d5 + dir[4]) & dir[5];
         }
 
+        int side = specialStageViewport.outerOriginX();
+        if (side > 0 && perspFrameOffset >= 0) {
+            // word_98B0 (sonic3k.asm:12265-12296) puts the runner at column 8,
+            // row 6. Continue in the same two grid directions past the table.
+            int across = (axisBit6 ? yPos : xPos) >> 8;
+            for (var cell : sides.cells(animFrame)) {
+                if (cell.x() < -side - 16 || cell.x() >= SCREEN_WIDTH + side + 16) continue;
+                int col = across + dir[2] * cell.across(), row = d1 + dir[4] * cell.ahead();
+                int type = axisBit6 ? grid.getCell(row, col) : grid.getCell(col, row);
+                if (type != CELL_EMPTY) appendSprite(type, cell.x(), cell.y(), cell.size(), cell.priorityWord());
+            }
+        }
+
         // Apply fly-away effect during clear sequence
         // ROM: Draw_SSSprite_FlyAway modifies sprite positions:
         //   Y -= clearTimer (sprites fly upward)
@@ -989,40 +1037,54 @@ public class Sonic3kSpecialStageRenderer {
 
     private void renderPlayers(Sonic3kSpecialStageManager manager, Sonic3kSpecialStagePlayer player) {
         graphicsManager.beginPatternBatch();
+        if (hasPartner(manager)) {
+            renderTailsSprite(manager, PLAYER_SCREEN_CENTER_X, projectedPlayerY(manager.getTailsJumpHeight(), -0x20));
+        }
+        renderLeader(manager, player);
+        graphicsManager.flushPatternBatch();
+    }
+
+    private boolean hasPartner(Sonic3kSpecialStageManager manager) {
+        return manager.isTailsEnabled() && tailsPatternBase > 0 && tailsMappingData != null;
+    }
+
+    private void renderLeader(Sonic3kSpecialStageManager manager, Sonic3kSpecialStagePlayer player) {
+        int x = collecting == null ? PLAYER_SCREEN_CENTER_X : 0;
         PlayerCharacter playerCharacter = manager.getPlayerCharacter();
         if (playerCharacter == PlayerCharacter.TAILS_ALONE && characterStageRenderer == null
                 && tailsTailsPatternBase > 0 && tailsTailsMappingData != null) {
             int ttFrame = manager.getTailsTailsMappingFrame();
             if (ttFrame >= 0 && ttFrame < tailsTailsMappingFrameCount) {
                 renderCharacterSprite(tailsTailsMappingData, tailsTailsMappingFrameCount,
-                        tailsTailsPatternBase, 1, ttFrame,
-                        PLAYER_SCREEN_CENTER_X, projectedPlayerY(player.getJumpHeight(), 0));
+                        tailsTailsPatternBase, 1, ttFrame, x, leaderY(player));
             }
         }
-        if (manager.isTailsEnabled() && tailsPatternBase > 0 && tailsMappingData != null) {
-            renderTailsSprite(manager, PLAYER_SCREEN_CENTER_X);
-        }
-        renderPlayerSprite(player, playerCharacter, PLAYER_SCREEN_CENTER_X);
-        graphicsManager.flushPatternBatch();
+        renderPlayerSprite(player, playerCharacter, x);
+    }
+
+    private int leaderY(Sonic3kSpecialStagePlayer player) {
+        return collecting == null ? projectedPlayerY(player.getJumpHeight(), 0) : 0;
     }
 
     /** word_94FC: fixed 4x4 shadow-operator sprite(s), not the player's jump position. */
     private void renderShadows(Sonic3kSpecialStageManager manager) {
         if (!artLoaded || shadowPatternBase <= 0 || !manager.hasPublishedMainLoopSprites()) return;
-        graphicsManager.beginShadowBatch();
+        if (collecting == null) graphicsManager.beginShadowBatch();
         reusableDesc.set(0);
         reusableDesc.setPriority(true);
         reusableDesc.setPaletteIndex(3);
         appendShadow(SHADOW_P1_X - 0x80, SHADOW_P1_Y - 0x80);
         if (manager.isTailsEnabled()) appendShadow(SHADOW_P2_X - 0x80, SHADOW_P2_Y - 0x80);
-        graphicsManager.flushShadowBatch();
+        if (collecting == null) graphicsManager.flushShadowBatch();
     }
 
     private void appendShadow(int x, int y) {
         for (int col = 0; col < 4; col++) {
             for (int row = 0; row < 4; row++) {
-                spriteLayer.sprite(shadowPatternBase + col * 4 + row, reusableDesc,
-                        x + col * TILE_SIZE, y + row * TILE_SIZE, true);
+                int pattern = shadowPatternBase + col * 4 + row;
+                int dx = x + col * TILE_SIZE, dy = y + row * TILE_SIZE;
+                if (collecting != null) collecting.tile(pattern, 3, false, false, dx, dy);
+                else spriteLayer.sprite(pattern, reusableDesc, dx, dy, true);
             }
         }
     }
@@ -1292,8 +1354,7 @@ public class Sonic3kSpecialStageRenderer {
      * ROM: Obj_SStage_9212 (Tails body) + Obj_SStage_9444 (tails' tails).
      * Tails uses palette 1 and has an independent jump height.
      */
-    private void renderTailsSprite(Sonic3kSpecialStageManager manager, int centerX) {
-        int tailsY = projectedPlayerY(manager.getTailsJumpHeight(), -0x20);
+    private void renderTailsSprite(Sonic3kSpecialStageManager manager, int centerX, int tailsY) {
 
         if (tailsStageRenderer != null) {
             renderCreatorSprite(tailsStageRenderer, tailsStageSet, tailsMappingData, manager.getTailsMappingFrame(), centerX, tailsY);
@@ -1319,7 +1380,7 @@ public class Sonic3kSpecialStageRenderer {
                                     PlayerCharacter playerCharacter,
                                     int centerX) {
         if (!artLoaded || playerPatternBase <= 0 || sonicMappingData == null) return;
-        int centerY = projectedPlayerY(player.getJumpHeight(), 0);
+        int centerY = leaderY(player);
         if (characterStageRenderer != null) {
             renderCreatorSprite(characterStageRenderer, characterStageSet, sonicMappingData, player.getMappingFrame(), centerX, centerY);
             return;
@@ -1456,6 +1517,76 @@ public class Sonic3kSpecialStageRenderer {
     }
 
     // ==================== Byte Reading Helpers ====================
+
+    // In a smooth display the same mappings, DPLCs and character choices make
+    // the pictures. Only the destination of the finished tiles changes.
+    LookImage stars(LookImages images) {
+        int width = BG_PLANE_W * TILE_SIZE, height = BG_PLANE_H * TILE_SIZE;
+        byte[] pixels = new byte[width * height];
+        int[] map = buildStarfieldGeometry();
+        for (int i = 0; i < map.length; i++) {
+            reusableDesc.set(unpackDescriptorWord(map[i]));
+            images.paint(bgPatternBase + unpackPatternIndex(map[i]), reusableDesc.getPaletteIndex(),
+                    reusableDesc.getHFlip(), reusableDesc.getVFlip(), pixels, width,
+                    i % BG_PLANE_W * TILE_SIZE, i / BG_PLANE_W * TILE_SIZE, true);
+        }
+        return new LookImage(0, width, height, 0, 0, pixels);
+    }
+
+    LookImage cellPicture(LookImages images, int type, int size, int ring) {
+        collecting = images;
+        try {
+            images.begin();
+            renderPerspectiveSprite(type, 0, 0, size, ring);
+            return images.finish();
+        } finally {
+            collecting = null;
+        }
+    }
+
+    void peopleAndSigns(Sonic3kSpecialStageManager manager, LookImages images, S3kLookFrame frame) {
+        collecting = images;
+        try {
+            var player = manager.getPlayer();
+            images.begin();
+            renderLeader(manager, player);
+            frame.people.add(sprite(Role.SONIC, 160, (float) frame.view.leaderY(), player.getMappingFrame()));
+            if (hasPartner(manager)) {
+                images.begin();
+                renderTailsSprite(manager, 0, 0);
+                frame.people.add(sprite(Role.TAILS, 160, (float) frame.view.partnerY(), manager.getTailsMappingFrame()));
+            }
+            // An overlap between the two shadows darkens the floor only once.
+            images.begin();
+            renderShadows(manager);
+            frame.shadows = images.finish();
+            if (frame.view.banner() >= 0 && getBlueSpherePatternBase > 0 && bannerMappingData != null) {
+                for (int half = 0; half <= 1; half++) {
+                    int picture = (manager.getBanner().isShowPerfect() ? 2 : 0) + half;
+                    images.begin();
+                    renderBannerHalf(0, 0, picture);
+                    float x = 160 + (half * 2 - 1) * (float) frame.view.banner();
+                    frame.overlay.add(sprite(Role.BANNER, x, 104, picture));
+                }
+            }
+            int out = countersOut();
+            for (int side = 0; side <= 1; side++) {
+                int count = side == 0 ? manager.getSpheresLeft() : manager.ringsShown();
+                images.begin();
+                if (digitsPatternBase > 0) renderThreeDigitNumber(count, 0, 0);
+                frame.overlay.add(sprite(Role.NUMBER, side == 0 ? 16 - out : 240 + out, 8, count));
+                images.begin();
+                if (iconsPatternBase > 0) renderHudIcon(0, 0, side * 9);
+                frame.overlay.add(sprite(Role.HUD, side == 0 ? 72 - out : 224 + out, 8, side));
+            }
+        } finally {
+            collecting = null;
+        }
+    }
+
+    private LookSprite sprite(Role role, float x, float y, int picture) {
+        return new LookSprite(0, role, collecting.finish(picture), x, y, picture, '\0', 0);
+    }
 
     private static int readWord(byte[] data, int offset) {
         return ((data[offset] & 0xFF) << 8) | (data[offset + 1] & 0xFF);

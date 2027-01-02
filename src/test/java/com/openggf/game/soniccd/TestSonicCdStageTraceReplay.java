@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd;
 
 import com.openggf.game.GameId;
+import com.openggf.i18n.UiMessages;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tests.trace.AbstractTraceReplayTest;
 import com.openggf.tests.trace.TraceFixtureRoot;
@@ -15,6 +16,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -136,11 +139,14 @@ class TestSonicCdStageTraceReplay extends AbstractTraceReplayTest {
         assertTrue(wrongMovieFailure.getMessage().contains("source_bk2_sha256"));
 
         var session = CdStageReplaySession.prepare(trace, findBk2File(traceDirectory()), host);
-        try (var wrongDisc = CdDiscDataSource.open(CdTestMedia.regionCue("Japan"))) {
-            IOException wrongDiscFailure = assertThrows(IOException.class,
-                    () -> session.prepareStageLoad(host, wrongDisc));
-            assertTrue(wrongDiscFailure.getMessage().contains("JAPAN"));
+        for (var release : List.of(CdReleaseVariant.JAPAN, CdReleaseVariant.EUROPE)) {
+            try (var wrongDisc = CdDiscDataSource.open(CdTestMedia.disc(release))) {
+                IOException wrongDiscFailure = assertThrows(IOException.class,
+                        () -> session.prepareStageLoad(host, wrongDisc));
+                assertEquals(UiMessages.text("menu.soniccd.disc.replay_other_release",
+                        Map.of("release", release.name())), wrongDiscFailure.getMessage());
+                assertEquals(0, session.nextIndex());
+            }
         }
-        assertEquals(0, session.nextIndex());
     }
 }

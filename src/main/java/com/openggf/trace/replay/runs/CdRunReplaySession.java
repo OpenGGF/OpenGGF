@@ -48,6 +48,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.IntConsumer;
 
 /**
  * Physical BK2 cursor for a Sonic CD run. Its stages use the shared stage
@@ -492,12 +493,53 @@ public final class CdRunReplaySession {
         if (program.excursion() == null || program.isComplete()) {
             throw new IllegalStateException("Sonic CD replay is outside a special-program row");
         }
-        int row = movieRow - program.movieOffset();
-        if (program.fadeTiming().admitSpecialStageFadeLag(row, stage != null && stage.fadingIn())) {
+        stepSpecialProgramRow(program.fadeTiming(), movieRow - program.movieOffset(), stage, step);
+    }
+
+    private static void stepSpecialProgramRow(SpecialStageFadeTimingPort timing, int row,
+                                              CdSpecialStageSession stage, Runnable step) {
+        if (timing.admitSpecialStageFadeLag(row, stage != null && stage.fadingIn())) {
             stage.serviceRecordedFadeLag(step);
         } else {
             step.run();
         }
+    }
+
+    /**
+     * Film a single special stage from an entered session. Supply the movie's pad to one ordinary
+     * frame and check the result exactly as in a run. The final pass can finish after the last
+     * observation, before the results program starts.
+     */
+    public static IntConsumer specialStageRows(Path directory, CdSpecialStageSession stage, IntConsumer frame)
+            throws IOException {
+        directory = directory.toRealPath();
+        Path root = directory.getParent();
+        var run = TraceRunManifest.load(root.resolve("run_manifest.json"));
+        if (!"scd".equals(run.game())) throw new IOException("Expected a Sonic CD run in " + root);
+        run.validate(root);
+        String name = directory.getFileName().toString();
+        var member = run.segments().stream().filter(s -> "special_stage".equals(s.kind())
+                && s.dir().equals(name)).findFirst()
+                .orElseThrow(() -> new IOException("Not a Sonic CD special stage: " + name));
+        Path path = root.resolve(run.sourceBk2()).normalize();
+        if (!root.equals(path.getParent())) throw new IOException("Expected a movie in " + root);
+        var movie = new Bk2MovieLoader().load(path);
+        var replay = CdSpecialProgramReplay.prepare(directory, member, run, movie, TraceFiles.sha256(path));
+        var timing = SpecialStageFadeTimingPort.load(directory, member.traceFrameCount(), true);
+        return row -> {
+            if (stage.frameCount() != row || stage.ended()
+                    || row >= member.traceFrameCount() + CdSpecialStageSession.FRAMES_PER_UPDATE - 1
+                    || member.bk2FrameOffset() + row >= movie.getFrameCount()) {
+                throw new IllegalStateException("No special-stage frame at row " + row);
+            }
+            int pad = CdSpecialProgramReplay.nativePad(movie.getFrame(member.bk2FrameOffset() + row));
+            stepSpecialProgramRow(timing, row, stage, () -> frame.accept(pad));
+            if (!replay.isComplete()) {
+                String mismatch = replay.compareNext(stage, null);
+                if (mismatch != null) throw new IllegalStateException(mismatch);
+            }
+            if (stage.ended() && !replay.isComplete()) throw new IllegalStateException("Early special-stage exit at row " + row);
+        };
     }
 
     public String commitSpecialProgramRow(CdSpecialStageSession stage, CdSpecialStageResults results) {

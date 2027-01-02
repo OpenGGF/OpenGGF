@@ -12,6 +12,7 @@ import com.openggf.game.ZoneFeatureProvider;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.scroll.Sonic1ZoneConstants;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.graphics.GraphicsSceneInternalAccess;
 import com.openggf.level.LevelManager;
 import com.openggf.level.objects.ObjectPlayerQuery;
 import com.openggf.level.scroll.DirectedScrollPresentation;
@@ -265,7 +266,8 @@ public class Sonic1ZoneFeatureProvider implements ZoneFeatureProvider,
     @Override
     public void render(Camera camera, int frameCounter) {
         if (waterSurfaceManager != null && waterSurfaceManager.isInitialized()) {
-            waterSurfaceManager.render(camera, frameCounter);
+            GraphicsSceneInternalAccess.drawWaterSurface(GameServices.graphics(),
+                    () -> waterSurfaceManager.render(camera, frameCounter));
         }
     }
 

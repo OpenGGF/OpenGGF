@@ -12,6 +12,7 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.GameplayInputFilter;
 import com.openggf.game.HardwareBoundaryDispatch;
 import com.openggf.game.NoOpBonusStageProvider;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.SpecialStageProvider;
 import com.openggf.game.RuntimeArtCoordinator;
 import com.openggf.game.animation.AnimatedTileChannelGraph;
@@ -532,9 +533,11 @@ public final class GameplayModeContext implements ModeContext {
 
     private static Collection<RenderContext> rewindPaletteContexts() {
         var donors = RenderContext.getDonorContexts();
-        if (com.openggf.game.CrossGameFeatureInternalAccess.customTeam() == null) return donors;
+        // Native Heroes partners also own private rows changed by team transformations.
+        var partners = RenderContext.getSidekickContexts();
+        if (partners.isEmpty()) return donors;
         var team = new ArrayList<>(donors);
-        team.addAll(RenderContext.getSidekickContexts());
+        team.addAll(partners);
         return team;
     }
 
@@ -748,8 +751,20 @@ public final class GameplayModeContext implements ModeContext {
         this.runAct = act;
     }
 
+    /** Scene hosts can share the exact same restart policy as a timed attempt. */
+    public void beginSceneRun(GameplayRunPolicy policy, int zone, int act, boolean racing) {
+        beginGameplayRun(policy, zone, act);
+        worldSession.ordinarySceneRun = !racing;
+    }
+
+    /** The challenge driver owns a stock session until it releases its input lease. */
+    public void setExclusiveLiveInput(boolean active) {
+        worldSession.exclusiveLiveInput = active;
+    }
+
     /** Restores the stock campaign policy. */
     public void endGameplayRun() {
+        worldSession.ordinarySceneRun = false;
         this.runPolicy = GameplayRunPolicy.stock();
         this.runZone = -1;
         this.runAct = -1;
@@ -1173,7 +1188,8 @@ public final class GameplayModeContext implements ModeContext {
         if (provider == null) {
             return;
         }
-        if (provider instanceof com.openggf.game.rewind.RewindSnapshottable<?> snap) {
+        if (ObjectArtOverlayProvider.owner(provider)
+                instanceof com.openggf.game.rewind.RewindSnapshottable<?> snap) {
             rewindRegistry.deregister(snap.key());
             rewindRegistry.register(snap);
         }

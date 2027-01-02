@@ -17,6 +17,7 @@ import com.openggf.game.soniccd.program.CdStageSelection;
 import com.openggf.game.StockGameDataSources;
 import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.game.session.GameplayModeContext;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.GameplaySessionFactory;
 import com.openggf.game.session.GameplayTeamBootstrap;
 import com.openggf.game.session.EngineContext;
@@ -214,7 +215,10 @@ final class GameplayTeamBootstrapContext {
         // Recording and playback both replace the world. Publish its camera,
         // sprites and level to the host that draws them as well as the loop.
         openAndLoad(rootModule, module, engineServices, configuration, context.zone(), context.act(),
-                loop::publishNativeGameplayMode);
+                mode -> {
+                    GameplayRunRouting.beginUserRecording(mode.getWorldSession());
+                    loop.publishNativeGameplayMode(mode);
+                });
     }
 
     private void restartHostedRecording(GameLoop loop, EngineContext engineServices,
@@ -234,6 +238,11 @@ final class GameplayTeamBootstrapContext {
             var module = DeterministicPatchLaunches.forRecording(
                     engineServices.moduleResolutionService(), root, context);
             applyRecordingConfiguration(configuration, context);
+            // Both Record and Playback restart the act without going through HostedMediaLaunch.
+            // A user movie identifies its game disc. Its optional music disc has no say in the clock.
+            launch.recordingConfigured = true;
+            media.videoRegion(disc).ifPresent(region ->
+                    configuration.setSessionOverride(SonicConfiguration.REGION, region.name()));
             openHostedAndLoad(loop, engineServices, root, module, launch, context.zone(), context.act(), gameplay -> {
                 var scenes = module.getGameService(CdSceneCoordinator.class);
                 // Enter the selected payload as a fresh stage so IPX can also handle its exit.
@@ -256,6 +265,7 @@ final class GameplayTeamBootstrapContext {
             ModSubsystem.disableCurrentSessionForDeterminism();
             openHostedAndLoad(loop, engineServices, module, module, launch,
                     session.level().zone(), session.level().act(), gameplay -> {
+                        com.openggf.game.session.GameplayRunRouting.beginOriginalRecordingReplay(gameplay.getWorldSession());
                         gameplay.getLevelManager().loadZoneAndAct(session.level().zone(), session.level().act());
                         session.validateLoadedStage();
                     });
@@ -286,6 +296,7 @@ final class GameplayTeamBootstrapContext {
         private final CdDiscDataSource disc;
         private final GameLoop loop;
         private final SonicConfigurationService configuration;
+        private boolean recordingConfigured;
         private boolean worldOwnsDisc;
         private boolean loaded;
 
@@ -298,6 +309,7 @@ final class GameplayTeamBootstrapContext {
         @Override
         public void close() throws IOException {
             if (!worldOwnsDisc) {
+                if (recordingConfigured) configuration.clearSessionOverrides();
                 disc.close();
             } else if (!loaded) {
                 try {

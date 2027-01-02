@@ -164,7 +164,7 @@ abstract class TunnelPathBase extends CdObject implements ObjectVisualFacing.Non
         if (provider == null || level == null) return;
         var image = provider.image();
         int subtype = getSpawn().subtype() & 0x7F;                 // add.w d0,d0; andi.w #$FE,d0
-        int directory = SharedObjectCatalogue.offset(level.payload(), pathsColumn());
+        int directory = SharedObjectCatalogue.offset(artProvider().image(), pathsColumn());
         int path = directory + (short) image.u16(directory + subtype * 2);
         int header = image.u16(path);
         pathIndex = (header >> 8) & 0xFF;                          // move.w (a2)+,obj.var_3a: index byte, then limit byte

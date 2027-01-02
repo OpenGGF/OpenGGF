@@ -33,7 +33,7 @@ python3 tools/build_project.py ../my-music --run --s2 "/absolute/path/own-sonic2
 It **rewrites `target/play/config.yaml` on every launch**, so any setup choices
 you made there can be lost. Saves stay under `target/play`. Avoid deleting the
 whole `target` folder if you want to keep them. Supply `--s1`, `--s2`, `--s3k`
-or `--scd` for other games and donors. For Sonic CD (USA), pass a `.cue` with
+or `--scd` for other games and donors. For Sonic CD, pass a `.cue` with
 its tracks in place or a `.chd`. [More about game files](../../../CONFIGURATION.md#rom-files).
 
 ## Optional local paths

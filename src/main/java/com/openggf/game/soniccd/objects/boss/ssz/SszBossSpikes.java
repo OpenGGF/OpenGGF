@@ -129,7 +129,7 @@ final class SszBossSpikes extends SszBossPiece implements ReevaluatingSolidObjec
             int offset = -0xC;
             for (int i = 0; i < 4; i++) {
                 SszBossSpikes piece = new SszBossSpikes(xWord() + offset, yWord(),
-                        SszBossCatalogue.spikePiece(image, payload(), i));
+                        SszBossCatalogue.spikePiece(image, i));
                 if (!spawn(piece)) break;                       // SpawnObject; bne.s loc_20EE8C
                 offset += 8;
             }

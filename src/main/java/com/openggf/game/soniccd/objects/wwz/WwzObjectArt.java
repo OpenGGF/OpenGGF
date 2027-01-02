@@ -4,7 +4,6 @@ import com.openggf.data.RomByteReader;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
 import com.openggf.game.soniccd.objects.common.CdAnimator;
@@ -54,7 +53,7 @@ public final class WwzObjectArt {
         CdStagePayload payload = art.payload();
         if (!payload.name().startsWith("R6")) return;
         CdStageVram vram = art.vram().copy();
-        var stageEntry = CdStageCatalogue.entry(payload);
+        var stageEntry = art.image().entry();
         if (CdStageVram.hasPlc(art.image(), stageEntry.plcLists(), SECTION_INIT_PLC)) {
             vram.loadPlc(art.image(), stageEntry.plcLists(), SECTION_INIT_PLC);
         }
@@ -94,7 +93,7 @@ public final class WwzObjectArt {
 
     static int animalTile(CdObjectArtProvider art, int timeZone) {
         // AnimalSelectSpriteTile (objects/r6/animal.asm:197-205).
-        int table = WwzObjectCatalogue.offset(art.payload(), "animalBaseTiles");
+        int table = WwzObjectCatalogue.offset(art.image(), "animalBaseTiles");
         int act = art.payload().stage().actNumber() - 1;
         return art.image().u16(table + 2 * (act * 4 + timeZone));
     }
@@ -105,7 +104,7 @@ public final class WwzObjectArt {
 
     private static void sheet(CdObjectArtProvider art, RomByteReader reader, CdStageVram vram, String kind,
                               String column, int tileWord) {
-        int table = WwzObjectCatalogue.offset(art.payload(), column);
+        int table = WwzObjectCatalogue.offset(art.image(), column);
         if (table < 0) return;
         art.register(key(kind), art.sheet(reader, table, tileWord, vram));
     }
@@ -118,7 +117,7 @@ public final class WwzObjectArt {
     /** An animator over one of the stage's script tables, or {@code null} before art is loaded. */
     public static CdAnimator animator(CdObjectArtProvider art, String column, int anim) {
         if (art == null) return null;
-        int table = WwzObjectCatalogue.offset(art.payload(), column);
+        int table = WwzObjectCatalogue.offset(art.image(), column);
         return table < 0 ? null : new CdAnimator(art.image(), table, anim);
     }
 }

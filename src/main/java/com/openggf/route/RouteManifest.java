@@ -27,6 +27,12 @@ public record RouteManifest(LaunchContract launch, ContentHash tapeHash, int row
         if (draft && !qualification.isEmpty()) throw new IllegalArgumentException("a draft carries no qualification");
     }
 
+    /** Checks the stamps for the given content. Use {@link RouteArtifact#engineQualified()} to verify a route. */
+    public boolean hasPassingEngineStamp(ContentHash content) {
+        return !draft && qualification.stream()
+                .anyMatch(s -> s.scope() == ReplayScope.ENGINE && s.passed() && s.content().equals(content));
+    }
+
     public RouteManifest withQualification(List<QualificationStamp> stamps) {
         return new RouteManifest(launch, tapeHash, rowCount, checks, draft, provenance, stamps, nativeFacts);
     }

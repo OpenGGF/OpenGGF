@@ -8,6 +8,8 @@ import com.openggf.game.soniccd.CdNativeFile;
 import com.openggf.game.soniccd.CdProgramCatalogue;
 import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStageKey;
+import com.openggf.game.soniccd.release.CdRetailRelease;
+import com.openggf.game.soniccd.release.CdRetailReleases;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,6 +33,7 @@ public final class CdProgramAssets implements AutoCloseable {
     private final CdDiscHeader header;
     private final CdObservedMediaIdentity identity;
     private final boolean identityRecalled;
+    private final Optional<CdRetailRelease> retailRelease;
 
     /** A previously observed identity for an opened disc, or empty to observe it now. */
     @FunctionalInterface
@@ -47,6 +50,8 @@ public final class CdProgramAssets implements AutoCloseable {
         this.header = header;
         this.identity = identity;
         this.identityRecalled = identityRecalled;
+        this.retailRelease = CdRetailReleases.find(identity)
+                .filter(release -> header.match(release.variant()) == CdDiscHeader.Match.MATCH);
     }
 
     /** Opens a disc image: a CUE sheet with its BINARY files, or a CHD. */
@@ -120,6 +125,14 @@ public final class CdProgramAssets implements AutoCloseable {
 
     public CdDiscHeader header() { return header; }
 
+    /** The 35-track match must also agree with this image's data header, including on a cached open. */
+    public Optional<CdRetailRelease> retailRelease() { return retailRelease; }
+
+    /** Use this at a gameplay boundary. The header-only catalogue is also available to inspection tools. */
+    public CdRetailRelease requireRelease() throws IOException {
+        return retailRelease.orElseThrow(() -> new IOException("Unrecognised Sonic CD retail disc or header mismatch"));
+    }
+
     /** Program length of a disc audio track, by BIOS track number, from the table of contents. */
     public long audioTrackFrames(int track) {
         var entry = disc.track(track);
@@ -160,7 +173,7 @@ public final class CdProgramAssets implements AutoCloseable {
         var entry = files.entry("SPX___.BIN;1");
         if (!"/SPX___.BIN;1".equals(entry.path()) || entry.directory() || entry.version() != 1
                 || entry.extentBlock() != 10237 || entry.size() != 17408) {
-            throw new IOException("Original USA system-program fixed file extent differs");
+            throw new IOException("Original system-program fixed file extent differs");
         }
         var bytes = com.openggf.game.soniccd.level.CdAssetBytes.copyOf(
                 files.readFile("SPX___.BIN;1", 0, 17408));

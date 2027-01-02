@@ -6,12 +6,11 @@ import com.openggf.game.palette.PaletteOwnershipRegistry;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.soniccd.CdPeriod;
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.zones.CdPaletteCycle;
 import com.openggf.game.soniccd.zones.CdPaletteCycleGate;
 import com.openggf.level.Level;
 import com.openggf.level.Palette;
-import com.openggf.level.animation.AnimatedPaletteManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,10 +41,9 @@ import java.util.List;
  * which this model does not carry), so every cycle fires on the first frame and shows its frame 1
  * first; {@code subq.b #1,timer; bpl} makes a reload value of N a period of N+1 frames. The slot
  * pointers advance whether or not a cycle fires ({@code adda.w #1,a4/a5}, a:83-84), so a slot's timer
- * and step byte are shared by the standard and upper-screen paths exactly as in the original. Rewind
- * of the timers is not registered yet: no CD frame-owner carries RewindSnapshottable palette managers.
+ * and step byte are shared by the standard and upper-screen paths exactly as in the original.
  */
-final class TtzPaletteCycle implements AnimatedPaletteManager {
+final class TtzPaletteCycle extends CdPaletteCycle {
     private static final String OWNER = "scd.ttz.paletteCycle";
     private static final int PRIORITY = 100;
     private static final int STAGE_PALETTE_ID = 4;          // moveq #4,d0; bsr.w LoadPalette (a:13-14)
@@ -57,33 +55,30 @@ final class TtzPaletteCycle implements AnimatedPaletteManager {
 
     private final CdStagePayload payload;
     private final CdStageImage image;
-    private final Level level;
     private final PaletteOwnershipRegistry registry;
     private final int act;                                   // the native "act" byte: 0 for act 1
     private final boolean presentPalette;                    // palette_cycle_a.asm
     private final List<Script> standard = new ArrayList<>();
     private final List<Script> upper = new ArrayList<>();
-    private final byte[] timers = new byte[7];                // palette_cycle_timers
-    private final byte[] steps = new byte[7];                 // palette_cycle_steps
 
     TtzPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
+        super(level, 7);
         this.payload = payload;
-        this.level = level;
         this.image = image;
         this.act = payload.stage().actNumber() - 1;
         this.presentPalette = payload.stage().period() == CdPeriod.PRESENT;
         // The gameplay session owns the registry and begins its frame (GameplayModeContext).
         this.registry = GameServices.paletteOwnershipRegistry();
-        for (TtzCatalogue.Row row : TtzCatalogue.rows(payload, "cycle-std")) {
+        for (TtzCatalogue.Row row : TtzCatalogue.rows(image, "cycle-std")) {
             standard.add(readScript(image, row.a(), row.b()));
         }
-        for (TtzCatalogue.Row row : TtzCatalogue.rows(payload, "cycle-upper")) {
+        for (TtzCatalogue.Row row : TtzCatalogue.rows(image, "cycle-upper")) {
             upper.add(readScript(image, row.a(), row.b()));
         }
     }
 
-    static boolean hasCycle(CdStagePayload payload) {
-        return !TtzCatalogue.rows(payload, "cycle-std").isEmpty();
+    static boolean hasCycle(CdStageImage image) {
+        return !TtzCatalogue.rows(image, "cycle-std").isEmpty();
     }
 
     /** Timing record (a:89-91): palette colour index, entry count, then count {delay, colour index} pairs. */
@@ -149,7 +144,7 @@ final class TtzPaletteCycle implements AnimatedPaletteManager {
      * table's first destination, which is the palette buffer.
      */
     private void loadStagePalette() {
-        int table = CdStageCatalogue.entry(payload).paletteTable();
+        int table = image.entry().paletteTable();
         int base = image.u16(table + 4);
         int entry = table + STAGE_PALETTE_ID * 8;
         int source = image.offsetOf(image.u32(entry));

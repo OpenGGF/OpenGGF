@@ -63,7 +63,9 @@ class TestModValidator {
         assertTrue(c.consumableMember(owner, "DISPLAY_INTERPOLATION", fieldType));
         for (var key : List.of(com.openggf.configuration.SonicConfiguration.DISPLAY_JAPANESE_GRAPHICS,
                 com.openggf.configuration.SonicConfiguration.LAUNCH_S3K_SOUNDTRACK,
-                com.openggf.configuration.SonicConfiguration.S3K_USE_SONIC_3_MUSIC)) {
+                com.openggf.configuration.SonicConfiguration.S3K_USE_SONIC_3_MUSIC,
+                com.openggf.configuration.SonicConfiguration.LAUNCH_S3K_KNUCKLES_INTRO,
+                com.openggf.configuration.SonicConfiguration.S3K_KNUCKLES_INTRO)) {
             assertFalse(c.consumableMember(owner, key.name(), fieldType),
                     key + " must stay outside the supported creator contract");
         }

@@ -76,7 +76,7 @@ public final class ObjFallingBlock extends CdObject implements ReevaluatingSolid
         priority = 3;
         width = 0x10;
         yRadius = 0x10;
-        tileWord = SharedObjectCatalogue.offset(level.payload(), "fallingBlockTile");
+        tileWord = SharedObjectCatalogue.constant(level.payload(), "fallingBlockTile");
         yFixed = (long) y << 16;
     }
 

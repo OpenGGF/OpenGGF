@@ -11,6 +11,7 @@ import com.openggf.game.patch.ModuleResolutionService;
 import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.Sonic3kObjectArtProvider;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
+import com.openggf.game.sonic3k.objects.SszEndingIslandMask;
 import com.openggf.graphics.PaletteUploadPresentation;
 import com.openggf.graphics.RgbaImage;
 import com.openggf.io.ModInputLimits;
@@ -63,6 +64,22 @@ class TestS3kShieldArtOverrideGameplay {
     private EffectiveModCatalog catalog;
     private int cameraX;
     private int cameraY;
+
+    @Test
+    void skySanctuaryEndingRebindsTheIslandMaskUnderAnArtPack() throws Exception {
+        var settings = new GameplayCaptureSession.Settings(320, "knuckles", "", "off", null, null, null);
+        try (ModRuntime runtime = reskin(); var session = new GameplayCaptureSession(settings)) {
+            session.decorateModule(module -> launch(runtime, module));
+            session.boot(RomTestUtils.ensureSonic3kRomAvailable().toPath(), Sonic3kZoneIds.ZONE_SSZ, 1, settings);
+            var art = GameServices.module().getObjectArtProvider();
+            assertTrue(art instanceof ObjectArtOverlayProvider);
+            SszEndingIslandMask.fillTiles(GameServices.level().getObjectManager().getObjectServices());
+            // loc_58B20 (sonic3k.asm:117846-117859) fills the island mask with colour 6.
+            var patterns = art.getSheet(Sonic3kObjectArtKeys.SSZ_ENDING_ISLAND_MASK).getPatterns();
+            assertEquals(16, patterns.length);
+            for (var tile : patterns) assertEquals(6, tile.getPixel(0, 0));
+        }
+    }
 
     @Test
     void replacementShieldsShowForSonicAndTailsAndOutliveArtLoadedDuringTheAct() throws Exception {
@@ -197,7 +214,7 @@ class TestS3kShieldArtOverrideGameplay {
         return new ModuleResolutionService(List.of(), new EffectiveCatalogPatchEnablement(catalog),
                 new LogicalRomResolver(() -> null), GameServices.configuration(),
                 ignored -> runtime.newRegistrationPlan()).resolveForLaunch(stock,
-                new GameplayLaunchRequest("s3k", "sonic", List.of("tails")),
+                GameplayLaunchRequest.fromConfig(GameServices.configuration(), "s3k"),
                 ModuleResolutionService.LaunchPolicy.STANDARD);
     }
 

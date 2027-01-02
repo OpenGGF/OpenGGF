@@ -1,7 +1,6 @@
 package com.openggf.game.soniccd.objects.shared;
 
 import com.openggf.game.soniccd.CdStagePayload;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.objects.art.CdStageVram;
 
@@ -57,167 +56,167 @@ public final class SharedObjectArt {
         CdStagePayload payload = art.payload();
         var reader = art.image().reader();
         CdStageVram vram = null;
-        int block = SharedObjectCatalogue.offset(payload, "blockMappings");
+        int block = SharedObjectCatalogue.offset(art.image(), "blockMappings");
         if (block >= 0) {
             vram = gameplayVram(art);
-            art.register(BLOCK, art.sheet(reader, block, SharedObjectCatalogue.offset(payload, "blockTile"), vram));
+            art.register(BLOCK, art.sheet(reader, block, SharedObjectCatalogue.offset(art.image(), "blockTile"), vram));
         }
-        int falling = SharedObjectCatalogue.offset(payload, "fallingBlockMappings");
+        int falling = SharedObjectCatalogue.offset(art.image(), "fallingBlockMappings");
         if (falling >= 0) {
             if (vram == null) vram = gameplayVram(art);
             art.register(FALLING_BLOCK, art.sheet(reader, falling,
-                    SharedObjectCatalogue.offset(payload, "fallingBlockTile"), vram));
+                    SharedObjectCatalogue.offset(art.image(), "fallingBlockTile"), vram));
         }
         // Metallic Madness's CrusherGfx is in its main list (r8/gfx_lists_2a.asm:33-50).
-        int crusher = SharedObjectCatalogue.offset(payload, "crusherMappings");
+        int crusher = SharedObjectCatalogue.offset(art.image(), "crusherMappings");
         if (crusher >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            art.register(CRUSHER, art.sheet(reader, crusher, SharedObjectCatalogue.offset(payload, "crusherTile"), vram));
+            art.register(CRUSHER, art.sheet(reader, crusher, SharedObjectCatalogue.offset(art.image(), "crusherTile"), vram));
         }
         // Quartz Quadrant's CollapseFloorGfxC is in its section list (r5/gfx_lists_1c.asm:51-66); the act
         // selects the tile word (objects/r5/collapse_floor.asm:27-33).
-        int collapse = SharedObjectCatalogue.offset(payload, "collapseFloorMappings");
+        int collapse = SharedObjectCatalogue.offset(art.image(), "collapseFloorMappings");
         if (collapse >= 0) {
             if (vram == null) vram = gameplayVram(art);
             String tile = payload.stage().actNumber() == 3 ? "collapseFloorTileAct3" : "collapseFloorTile";
-            art.register(COLLAPSE_FLOOR, art.sheet(reader, collapse, SharedObjectCatalogue.offset(payload, tile), vram));
+            art.register(COLLAPSE_FLOOR, art.sheet(reader, collapse, SharedObjectCatalogue.offset(art.image(), tile), vram));
         }
         // Quartz Quadrant's SpikesHV4Gfx is in its section list (r5/gfx_lists_1c.asm:51-66).
-        int spikes = SharedObjectCatalogue.offset(payload, "qqzSpikesMappings");
+        int spikes = SharedObjectCatalogue.offset(art.image(), "qqzSpikesMappings");
         if (spikes >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            art.register(QQZ_SPIKES, art.sheet(reader, spikes, SharedObjectCatalogue.offset(payload, "qqzSpikesTile"), vram));
+            art.register(QQZ_SPIKES, art.sheet(reader, spikes, SharedObjectCatalogue.offset(art.image(), "qqzSpikesTile"), vram));
         }
-        int switches = SharedObjectCatalogue.offset(payload, "switchMappings");
-        if (switches < 0) switches = SharedObjectCatalogue.offset(payload, "switchByActMappings");
+        int switches = SharedObjectCatalogue.offset(art.image(), "switchMappings");
+        if (switches < 0) switches = SharedObjectCatalogue.offset(art.image(), "switchByActMappings");
         if (switches >= 0) {
             if (vram == null) vram = gameplayVram(art);
             art.register(SWITCH, art.sheet(reader, switches, switchTile(payload), vram));
         }
-        int door = SharedObjectCatalogue.offset(payload, "wwzDoorMappings");
+        int door = SharedObjectCatalogue.offset(art.image(), "wwzDoorMappings");
         if (door >= 0) {
             if (vram == null) vram = gameplayVram(art);
             String tile = payload.stage().actNumber() == 3 ? "wwzDoorTileAct3" : "wwzDoorTile";
-            art.register(WWZ_DOOR, art.sheet(reader, door, SharedObjectCatalogue.offset(payload, tile), vram));
+            art.register(WWZ_DOOR, art.sheet(reader, door, SharedObjectCatalogue.offset(art.image(), tile), vram));
         }
-        int platform = SharedObjectCatalogue.offset(payload, "wwzPlatformMappings");
+        int platform = SharedObjectCatalogue.offset(art.image(), "wwzPlatformMappings");
         if (platform >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            art.register(WWZ_PLATFORM, art.sheet(reader, platform, SharedObjectCatalogue.offset(payload, "wwzPlatformTile"), vram));
+            art.register(WWZ_PLATFORM, art.sheet(reader, platform, SharedObjectCatalogue.offset(art.image(), "wwzPlatformTile"), vram));
         }
         // Quartz Quadrant's PlatformGfx is in its main list (r5/gfx_lists_1a.asm:37); act 3 has its own tile word
         // (objects/r5/platform.asm:168-172).
-        int qqzPlatform = SharedObjectCatalogue.offset(payload, "qqzPlatformMappings");
+        int qqzPlatform = SharedObjectCatalogue.offset(art.image(), "qqzPlatformMappings");
         if (qqzPlatform >= 0) {
             if (vram == null) vram = gameplayVram(art);
             String tile = payload.stage().actNumber() == 3 ? "qqzPlatformTileAct3" : "qqzPlatformTile";
-            art.register(QQZ_PLATFORM, art.sheet(reader, qqzPlatform, SharedObjectCatalogue.offset(payload, tile), vram));
+            art.register(QQZ_PLATFORM, art.sheet(reader, qqzPlatform, SharedObjectCatalogue.offset(art.image(), tile), vram));
         }
         // Wacky Workbench's crusher (its tile word is an immediate, objects/r6/crusher.asm:35).
-        int wwzCrusher = SharedObjectCatalogue.offset(payload, "wwzCrusherMappings");
+        int wwzCrusher = SharedObjectCatalogue.offset(art.image(), "wwzCrusherMappings");
         if (wwzCrusher >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            art.register(WWZ_CRUSHER, art.sheet(reader, wwzCrusher, SharedObjectCatalogue.offset(payload, "wwzCrusherTile"), vram));
+            art.register(WWZ_CRUSHER, art.sheet(reader, wwzCrusher, SharedObjectCatalogue.offset(art.image(), "wwzCrusherTile"), vram));
         }
         // Metallic Madness's tube door (tile $33C is an immediate, objects/r8/tube_door.asm:91).
-        int mmzTubeDoor = SharedObjectCatalogue.offset(payload, "mmzTubeDoorMappings");
+        int mmzTubeDoor = SharedObjectCatalogue.offset(art.image(), "mmzTubeDoorMappings");
         if (mmzTubeDoor >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            art.register(MMZ_TUBE_DOOR, art.sheet(reader, mmzTubeDoor, SharedObjectCatalogue.offset(payload, "mmzTubeDoorTile"), vram));
+            art.register(MMZ_TUBE_DOOR, art.sheet(reader, mmzTubeDoor, SharedObjectCatalogue.offset(art.image(), "mmzTubeDoorTile"), vram));
         }
         // Dango's tiles (the tile word is the past's or the other periods', objects/r7/dango.asm:46-50).
-        int dango1 = SharedObjectCatalogue.offset(payload, "dangoMappings1");
+        int dango1 = SharedObjectCatalogue.offset(art.image(), "dangoMappings1");
         if (dango1 >= 0) {
             if (vram == null) vram = gameplayVram(art);
             String tile = com.openggf.game.soniccd.level.CdLevel.nativeTimeZone(payload.stage().period()) == 0 ? "dangoTilePast" : "dangoTile";
-            int word = SharedObjectCatalogue.offset(payload, tile);
+            int word = SharedObjectCatalogue.offset(art.image(), tile);
             art.register(DANGO_1, art.sheet(reader, dango1, word, vram));
-            art.register(DANGO_2, art.sheet(reader, SharedObjectCatalogue.offset(payload, "dangoMappings2"), word, vram));
+            art.register(DANGO_2, art.sheet(reader, SharedObjectCatalogue.offset(art.image(), "dangoMappings2"), word, vram));
         }
         // Metallic Madness's Dango: one tile word for every period (objects/r8/dango.asm:41).
-        int mmzDango1 = SharedObjectCatalogue.offset(payload, "mmzDangoMappings1");
+        int mmzDango1 = SharedObjectCatalogue.offset(art.image(), "mmzDangoMappings1");
         if (mmzDango1 >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            int word = SharedObjectCatalogue.offset(payload, "mmzDangoTile");
+            int word = SharedObjectCatalogue.offset(art.image(), "mmzDangoTile");
             art.register(DANGO_1, art.sheet(reader, mmzDango1, word, vram));
-            art.register(DANGO_2, art.sheet(reader, SharedObjectCatalogue.offset(payload, "mmzDangoMappings2"), word, vram));
+            art.register(DANGO_2, art.sheet(reader, SharedObjectCatalogue.offset(art.image(), "mmzDangoMappings2"), word, vram));
         }
         // Stardust Speedway's SpikeBallGfx is in section list 0 (r7/gfx_lists_1a.asm:57), PLC 2.
-        int spikeBall = SharedObjectCatalogue.offset(payload, "spikeBallMappings");
+        int spikeBall = SharedObjectCatalogue.offset(art.image(), "spikeBallMappings");
         if (spikeBall >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            art.register(SPIKE_BALL, art.sheet(reader, spikeBall, SharedObjectCatalogue.offset(payload, "spikeBallTile"), vram));
+            art.register(SPIKE_BALL, art.sheet(reader, spikeBall, SharedObjectCatalogue.offset(art.image(), "spikeBallTile"), vram));
         }
         // H door, its splash and the tunnel splash: sprite tiles from SetObjectSpriteTile indices $C and $D
         // (objects/r1/h_door.asm:72, 152) and tunnel_splash.asm:22-25. Palmtree Panic loads both splashes by section.
-        int hDoor = SharedObjectCatalogue.offset(payload, "hDoorMappings");
+        int hDoor = SharedObjectCatalogue.offset(art.image(), "hDoorMappings");
         if (hDoor >= 0) {
             if (vram == null) vram = gameplayVram(art);
             for (int tile : art.objectTileIds(0xC)) art.register(H_DOOR + tile, art.sheet(reader, hDoor, tile, vram));
-            int splash = SharedObjectCatalogue.offset(payload, "hDoorSplashMappings");
+            int splash = SharedObjectCatalogue.offset(art.image(), "hDoorSplashMappings");
             for (int tile : art.objectTileIds(0xD)) art.registerSectionSheet(H_DOOR_SPLASH + tile, splash, tile);
-            int tunnel = SharedObjectCatalogue.offset(payload, "tunnelSplashMappings");
+            int tunnel = SharedObjectCatalogue.offset(art.image(), "tunnelSplashMappings");
             for (String column : new String[] {"tunnelSplashTilePresent", "tunnelSplashTilePast"}) {
-                int tile = SharedObjectCatalogue.offset(payload, column);
+                int tile = SharedObjectCatalogue.offset(art.image(), column);
                 art.registerSectionSheet(TUNNEL_SPLASH + tile, tunnel, tile);
             }
         }
         // Wacky Workbench's spike chain (SpikeChainSprites1 for the parent, SpikeChainSprites2 for the balls).
-        int chain = SharedObjectCatalogue.offset(payload, "spikeChainMappings");
+        int chain = SharedObjectCatalogue.offset(art.image(), "spikeChainMappings");
         if (chain >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            int tile = SharedObjectCatalogue.offset(payload, "spikeChainTile");
+            int tile = SharedObjectCatalogue.offset(art.image(), "spikeChainTile");
             art.register(SPIKE_CHAIN, art.sheet(reader, chain, tile, vram));
-            art.register(SPIKE_CHAIN_BALL, art.sheet(reader, SharedObjectCatalogue.offset(payload, "spikeChainChildMappings"), tile, vram));
+            art.register(SPIKE_CHAIN_BALL, art.sheet(reader, SharedObjectCatalogue.offset(art.image(), "spikeChainChildMappings"), tile, vram));
         }
         // Wacky Workbench's tube door.
-        int tubeDoor = SharedObjectCatalogue.offset(payload, "wwzTubeDoorMappings");
+        int tubeDoor = SharedObjectCatalogue.offset(art.image(), "wwzTubeDoorMappings");
         if (tubeDoor >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            art.register(WWZ_TUBE_DOOR, art.sheet(reader, tubeDoor, SharedObjectCatalogue.offset(payload, "wwzTubeDoorTile"), vram));
+            art.register(WWZ_TUBE_DOOR, art.sheet(reader, tubeDoor, SharedObjectCatalogue.offset(art.image(), "wwzTubeDoorTile"), vram));
         }
         // The moving spring (tile from SetObjectSpriteTile index $E, objects/spring.asm:44-45).
-        int movingSpring = SharedObjectCatalogue.offset(payload, "movingSpringMappings");
+        int movingSpring = SharedObjectCatalogue.offset(art.image(), "movingSpringMappings");
         if (movingSpring >= 0) {
             if (vram == null) vram = gameplayVram(art);
             for (int tile : art.objectTileIds(0xE)) art.register(MOVING_SPRING + tile, art.sheet(reader, movingSpring, tile, vram));
         }
         // Stardust Speedway's swing (SwingGfx, r7/gfx_lists_1a.asm:56, PLC 2).
-        int swing = SharedObjectCatalogue.offset(payload, "swingMappings");
+        int swing = SharedObjectCatalogue.offset(art.image(), "swingMappings");
         if (swing >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            art.register(SWING, art.sheet(reader, swing, SharedObjectCatalogue.offset(payload, "swingTile"), vram));
+            art.register(SWING, art.sheet(reader, swing, SharedObjectCatalogue.offset(art.image(), "swingTile"), vram));
         }
         // Stardust Speedway's Hotaru (HotaruGfx in section list 0, r7/gfx_lists_2d.asm:61, PLC 2): the tile word is the
         // spawner's, by act (objects/r7/hotaru.asm:44-50).
-        int hotaru1 = SharedObjectCatalogue.offset(payload, "hotaruMappings1");
+        int hotaru1 = SharedObjectCatalogue.offset(art.image(), "hotaruMappings1");
         if (hotaru1 >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            int tile = SharedObjectCatalogue.offset(payload, payload.stage().actNumber() == 3 ? "hotaruTileAct3" : "hotaruTile");
+            int tile = SharedObjectCatalogue.offset(art.image(), payload.stage().actNumber() == 3 ? "hotaruTileAct3" : "hotaruTile");
             art.register(HOTARU_1, art.sheet(reader, hotaru1, tile, vram));
-            art.register(HOTARU_2, art.sheet(reader, SharedObjectCatalogue.offset(payload, "hotaruMappings2"), tile, vram));
-            art.register(HOTARU_SPARK, art.sheet(reader, SharedObjectCatalogue.offset(payload, "hotaruSparkMappings"), tile, vram));
+            art.register(HOTARU_2, art.sheet(reader, SharedObjectCatalogue.offset(art.image(), "hotaruMappings2"), tile, vram));
+            art.register(HOTARU_SPARK, art.sheet(reader, SharedObjectCatalogue.offset(art.image(), "hotaruSparkMappings"), tile, vram));
         }
         // Wacky Workbench's seesaw (the tile word is an immediate, objects/r6/seesaw.asm:31).
-        int wwzSeesaw = SharedObjectCatalogue.offset(payload, "wwzSeesawMappings");
+        int wwzSeesaw = SharedObjectCatalogue.offset(art.image(), "wwzSeesawMappings");
         if (wwzSeesaw >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            art.register(WWZ_SEESAW, art.sheet(reader, wwzSeesaw, SharedObjectCatalogue.offset(payload, "wwzSeesawTile"), vram));
+            art.register(WWZ_SEESAW, art.sheet(reader, wwzSeesaw, SharedObjectCatalogue.offset(art.image(), "wwzSeesawTile"), vram));
         }
         // Metallic Madness's seesaw (tile $3A0 for the body and platform, $43A0 for the ball: immediates, objects/r8/seesaw.asm:36, 48).
-        int mmzSeesaw = SharedObjectCatalogue.offset(payload, "mmzSeesawMappings");
+        int mmzSeesaw = SharedObjectCatalogue.offset(art.image(), "mmzSeesawMappings");
         if (mmzSeesaw >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            art.register(MMZ_SEESAW, art.sheet(reader, mmzSeesaw, SharedObjectCatalogue.offset(payload, "mmzSeesawTile"), vram));
+            art.register(MMZ_SEESAW, art.sheet(reader, mmzSeesaw, SharedObjectCatalogue.offset(art.image(), "mmzSeesawTile"), vram));
         }
         // Wacky Workbench's PohBeeGfx is in its main list (r6/gfx_lists_2d.asm:37).
-        int pohBee1 = SharedObjectCatalogue.offset(payload, "wwzPohBeeMappings1");
+        int pohBee1 = SharedObjectCatalogue.offset(art.image(), "wwzPohBeeMappings1");
         if (pohBee1 >= 0) {
             if (vram == null) vram = gameplayVram(art);
-            int tile = SharedObjectCatalogue.offset(payload, "wwzPohBeeTile");
+            int tile = SharedObjectCatalogue.offset(art.image(), "wwzPohBeeTile");
             art.register(WWZ_POH_BEE_1, art.sheet(reader, pohBee1, tile, vram));
-            art.register(WWZ_POH_BEE_2, art.sheet(reader, SharedObjectCatalogue.offset(payload, "wwzPohBeeMappings2"), tile, vram));
-            art.register(WWZ_POH_MISSILE, art.sheet(reader, SharedObjectCatalogue.offset(payload, "wwzPohMissileMappings"), tile, vram));
+            art.register(WWZ_POH_BEE_2, art.sheet(reader, SharedObjectCatalogue.offset(art.image(), "wwzPohBeeMappings2"), tile, vram));
+            art.register(WWZ_POH_MISSILE, art.sheet(reader, SharedObjectCatalogue.offset(art.image(), "wwzPohMissileMappings"), tile, vram));
         }
     }
 
@@ -226,15 +225,15 @@ public final class SharedObjectArt {
      * Metallic Madness's act-3 choice (cmpi.b #2,act, objects/r8/switch.asm:3-14).
      */
     static int switchTile(CdStagePayload payload) {
-        int tile = SharedObjectCatalogue.offset(payload, "switchTile");
+        int tile = SharedObjectCatalogue.constant(payload, "switchTile");
         if (tile >= 0) return tile;
-        return SharedObjectCatalogue.offset(payload, payload.stage().actNumber() == 3 ? "switchByActTileAct3" : "switchByActTile");
+        return SharedObjectCatalogue.constant(payload, payload.stage().actNumber() == 3 ? "switchByActTileAct3" : "switchByActTile");
     }
 
     /** Level-start VRAM plus PLC 2 where the stage has one. */
     private static CdStageVram gameplayVram(CdObjectArtProvider art) throws IOException {
         CdStageVram vram = art.vram().copy();
-        int plcLists = CdStageCatalogue.entry(art.payload()).plcLists();
+        int plcLists = art.image().entry().plcLists();
         if (CdStageVram.hasPlc(art.image(), plcLists, TITLE_CARD_PLC)) vram.loadPlc(art.image(), plcLists, TITLE_CARD_PLC);
         return vram;
     }

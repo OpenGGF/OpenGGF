@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.common;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.audio.GameSound;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.configuration.SonicConfiguration;
@@ -7,6 +8,7 @@ import com.openggf.game.DamageCause;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.internal.ObjectTerrainProbeLayout.SpriteState;
 import com.openggf.game.solid.SolidExecutionFrames;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.audio.CdSoundRequests;
 import com.openggf.game.soniccd.objects.art.CdObjectArtProvider;
 import com.openggf.game.soniccd.player.CdSonicAnimation;
@@ -547,6 +549,12 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
         return levels != null && levels.getCurrentLevel() instanceof com.openggf.game.soniccd.level.CdLevel cd ? cd : null;
     }
 
+    /** Standalone authored objects without a disc retain the original default rules. */
+    protected final CdReleaseVariant releaseVariant() {
+        var level = cdLevel();
+        return level == null ? CdReleaseVariant.USA : level.variant();
+    }
+
     /** The stage's level flags, or a detached default set outside a level. */
     protected CdLevelFlags flags() {
         var level = cdLevel();
@@ -590,6 +598,9 @@ public abstract class CdObject extends AbstractObjectInstance implements SpriteS
         if (timeZone() == 0) services.playMusic(CdSoundRequests.FADE_PCM);          // tst.b timeZone; bne .NotPast
         services.playMusic(CdSoundRequests.RESULTS_MUSIC);
         CdLevelFlags flags = flags();
+        if (services.playerQuery().mainPlayerOrNull() instanceof AbstractPlayableSprite player) {
+            CutsceneControl.takingInput(player);
+        }
         flags.ctrlLocked = true;                                                     // bset #0,ctrlLocked.w
         flags.playerCtrlHold = zone() == 5 && act() == 2 ? 0 : 0x808;
         var state = services.levelGamestate();

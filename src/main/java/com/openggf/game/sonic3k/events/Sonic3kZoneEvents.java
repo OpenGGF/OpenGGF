@@ -9,6 +9,7 @@ import com.openggf.game.GameStateManager;
 import com.openggf.game.GameModule;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.session.EngineServices;
+import com.openggf.game.session.GameplayRunPolicy;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic3k.S3kPaletteOwners;
 import com.openggf.game.sonic3k.S3kPaletteWriteSupport;
@@ -32,6 +33,8 @@ import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.DefaultObjectServices;
 import com.openggf.level.objects.ObjectServices;
 import com.openggf.sprites.managers.SpriteManager;
+import com.openggf.sprites.playable.AbstractPlayableSprite;
+import com.openggf.sprites.playable.NativePlayableRoutine;
 import com.openggf.game.palette.PaletteOwnershipRegistry;
 
 import java.io.IOException;
@@ -102,6 +105,55 @@ public abstract class Sonic3kZoneEvents {
 
     protected SpriteManager spriteManager() {
         return GameServices.sprites();
+    }
+
+    // Recorded fast restarts (both from start and from checkpoint) must keep
+    // their previous event timing through the death animation.
+    private boolean usesStockDeathRestart() {
+        return levelManager().runPolicy().deathRestart() == GameplayRunPolicy.DeathRestart.STOCK;
+    }
+
+    /** Events which continued unconditionally in recorded fast restarts. */
+    protected boolean stockDeathHoldsLevelEvent() {
+        var primary = spriteManager().getMainPlayable();
+        return primary != null && usesStockDeathRestart()
+                && NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(primary);
+    }
+
+    /**
+     * SpecialEvents (sonic3k.asm:104133-104146) reads Player_1 before
+     * the player and object slots in LevelLoop (sonic3k.asm:7916-7927).
+     * A kill in a later slot takes effect on the next pass. A hosted run
+     * can request STOCK deaths too, but retains its own movement rules.
+     */
+    protected boolean stockDeathHoldsSpecialEvents() {
+        return stockDeathHoldsLevelEvent() && !hostedRun();
+    }
+
+    protected boolean hostedRun() {
+        var mode = SessionManager.getCurrentGameplayMode();
+        return mode != null && mode.getRunZone() >= 0;
+    }
+
+    /** FBZ and SOZ already checked the dead flag on fast restarts. */
+    protected boolean levelEventDying(AbstractPlayableSprite primary) {
+        return usesStockDeathRestart()
+                ? NativePlayableRoutine.isAtOrBeyondDeathForNativeRead(primary) : primary.getDead();
+    }
+
+    // Offset_SomeObjectsDuringTransition scans the four Invincibility_stars
+    // slots only with Super_Tails_flag set (sonic3k.asm:104200-104210).
+    // Heroes keeps the form active when Tails hands the lead to a teammate.
+    protected int superTailsOffsetEndSlot() {
+        var sprites = spriteManager();
+        return superTailsActive(sprites.getMainPlayable())
+                || sprites.getSidekicks().stream().anyMatch(Sonic3kZoneEvents::superTailsActive)
+                ? 106 : 102;
+    }
+
+    private static boolean superTailsActive(AbstractPlayableSprite player) {
+        return player != null && player.getSuperStateController() != null
+                && player.getSuperStateController().isSuperTailsFormActive();
     }
 
     protected SpriteManager spriteManagerOrNull() {

@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 4,
+  "profile": "portable",
+  "driver": "s3k",
+  "package": {
+    "id": "kettle-13",
+    "name": "Two Lumps for the Ghost",
+    "version": "1.1.0",
+    "authors": [
+      "OpenGGF contributors"
+    ],
+    "license": "MIT",
+    "rights": {
+      "composition": null,
+      "notes": null
+    }
+  },
+  "generator": {
+    "tool": "OpenSMPSDeck",
+    "version": "0.1.0-SNAPSHOT",
+    "openggfAudio": "f3175b2225ad3b15be40d9075a7bb6a4dbeae4ca"
+  },
+  "provenance": {
+    "containsRomDerivedData": false,
+    "containsRetailSongData": false,
+    "derivedFromRetailSong": null,
+    "warnings": []
+  },
+  "requires": {
+    "stockAssets": true,
+    "games": [
+      "s3k"
+    ]
+  },
+  "driverOptions": {},
+  "bank": {
+    "form": "embedded",
+    "path": "track.bin",
+    "sha256": "5d1941eb67d2d4230fb225d966aa60833e70dac54b750f4cc0dbe40a2dfba776",
+    "assembledSha256": "65cd82969d0fbe2157f59380cdd8896ef6f2513dc5cd1897492351a26386b71e",
+    "base": 0,
+    "headerOffset": 0,
+    "localVoiceCount": 5,
+    "previewFrames": 2219,
+    "relocations": [
+      0,
+      6,
+      10,
+      14,
+      18,
+      22,
+      26,
+      30,
+      87,
+      90,
+      126,
+      133,
+      136,
+      147,
+      152,
+      165,
+      168,
+      171,
+      174,
+      214,
+      235,
+      238,
+      358,
+      373,
+      388,
+      454,
+      457,
+      464,
+      540,
+      632,
+      659,
+      778,
+      815,
+      824,
+      827,
+      838,
+      847,
+      909,
+      922,
+      931,
+      934,
+      945,
+      988,
+      997,
+      1000,
+      1003,
+      1006,
+      1017,
+      1020,
+      1023,
+      1034,
+      1037,
+      1046,
+      1057,
+      1070,
+      1089,
+      1190,
+      1193,
+      1208,
+      1223
+    ],
+    "relocationsComplete": true,
+    "fills": [
+      {
+        "offset": 1245,
+        "length": 25,
+        "asset": "fm/0"
+      },
+      {
+        "offset": 1270,
+        "length": 25,
+        "asset": "fm/1"
+      },
+      {
+        "offset": 1295,
+        "length": 25,
+        "asset": "fm/2"
+      },
+      {
+        "offset": 1320,
+        "length": 25,
+        "asset": "fm/3"
+      },
+      {
+        "offset": 1345,
+        "length": 25,
+        "asset": "fm/4"
+      }
+    ]
+  },
+  "assets": [
+    {
+      "key": "fm/0",
+      "kind": "FM_VOICE",
+      "id": "bass2",
+      "name": "Bass2",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 0,
+        "sha256": "dc556dd7ae23d66977c918a2ae0bb9adae8d9527074c919375144937a50528a1"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/1",
+      "kind": "FM_VOICE",
+      "id": "treble",
+      "name": "Treble",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 15,
+        "sha256": "74ba0a74b8e9c203853683a7f081870bf8ecce3176963ba2d1bdbd1c40bb11c0"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/2",
+      "kind": "FM_VOICE",
+      "id": "celesta",
+      "name": "Celesta",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 18,
+        "sha256": "35908553a647d302b3e1786df105ddb6fab226b4d350b018c9bebfa0ec34c990"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/3",
+      "kind": "FM_VOICE",
+      "id": "wood",
+      "name": "Wood",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 11,
+        "sha256": "a90498dc8af98df555ae07db87695d66fad97b7ea06cc769e806ca9735be2cb0"
+      },
+      "transforms": []
+    },
+    {
+      "key": "fm/4",
+      "kind": "FM_VOICE",
+      "id": "spark",
+      "name": "Spark",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "global-fm",
+        "slot": 30,
+        "sha256": "1e98f64be898f5387e37e7ab1524b6ae60f17378b918b66324d1a773f902a0f7"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/0",
+      "kind": "DAC_SAMPLE",
+      "id": "c",
+      "name": "Click",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 156,
+        "sha256": "9c9ceb8a9bd41aad4906e8fede194a3e27aecdaa25c7be4cf7b24724fc5df810"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/1",
+      "kind": "DAC_SAMPLE",
+      "id": "k",
+      "name": "Low kick",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 134,
+        "sha256": "0565c02299dba433faeb87d72c0814c002f792d28314a44684abb91287122160"
+      },
+      "transforms": []
+    },
+    {
+      "key": "dac/2",
+      "kind": "DAC_SAMPLE",
+      "id": "r",
+      "name": "Ride",
+      "origin": {
+        "type": "stock"
+      },
+      "ref": {
+        "game": "s3k",
+        "table": "dac",
+        "note": 137,
+        "sha256": "e9580666744ee7b1661b68507d74b12ecfdbda0faaccb173893af9222bfd8b9f"
+      },
+      "transforms": []
+    }
+  ],
+  "envelopeBindings": [],
+  "dacBindings": [
+    {
+      "note": 129,
+      "asset": "dac/0",
+      "rate": 10
+    },
+    {
+      "note": 130,
+      "asset": "dac/1",
+      "rate": 4
+    },
+    {
+      "note": 131,
+      "asset": "dac/2",
+      "rate": 10
+    }
+  ],
+  "globalVoices": null,
+  "source": {
+    "path": "source.smps.json",
+    "sha256": "2f4bd71366513a93e45a6eb307d343b4faaac702ae8a41b769ea6a42e5f5a2e9",
+    "redacted": true
+  }
+}

@@ -3,6 +3,7 @@ package com.openggf.android;
 import android.app.Application;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
 import android.util.Log;
 import android.view.Surface;
 
@@ -37,6 +38,7 @@ final class AndroidSession {
 
     final Handler ui = new Handler(Looper.getMainLooper());
     final AndroidHost host;
+    private final AndroidAudioRoutes routes;
     final AndroidGamepads gamepads;
     private final ArrayDeque<Consumer<HostWindow.Events>> events = new ArrayDeque<>();
 
@@ -66,6 +68,7 @@ final class AndroidSession {
         // AudioTrackDevice locks every call, so sound may run beside the drawing.
         System.setProperty(Engine.AUDIO_THREAD_PROPERTY, "true");
         gamepads = new AndroidGamepads(application, ui);
+        routes = new AndroidAudioRoutes(application, ui, host.audioFocus);
     }
 
     private synchronized void bindActivity(MainActivity next) {
@@ -172,6 +175,9 @@ final class AndroidSession {
     private void run() {
         String failure = null;
         try {
+            // At Android's usual priority this thread waits for a processor twice as often, and then a picture comes late.
+            // The sound thread stays ahead of it.
+            Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY);
             try (var diagnostics = host.startDiagnostics(created)) {
                 Engine.run(host);
             }
@@ -187,6 +193,7 @@ final class AndroidSession {
                 Log.e("OpenGGF", "Could not save crash report", reportingFailure);
             }
         } finally {
+            ui.post(routes::close);
             EngineServices.releaseProfilerOwnerThread();
             MainActivity target;
             synchronized (AndroidSession.class) {

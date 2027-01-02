@@ -3,6 +3,8 @@ package com.openggf.level;
 import com.openggf.game.BonusStageType;
 import com.openggf.game.SpecialStageEntryRequest;
 import com.openggf.game.GameOverExit;
+import com.openggf.game.LevelLoadCause;
+import com.openggf.game.session.LevelEntryProvenance;
 import com.openggf.level.objects.PersistentRespawnState;
 
 import java.util.Optional;
@@ -17,11 +19,8 @@ import java.util.OptionalInt;
  * any other singleton.
  */
 public class LevelTransitionCoordinator {
-    // Recorded entry kind for a standalone positioned boot (trace replay/capture).
-    // Pending until the next load is admitted; that load then owns it. Production
-    // loads declare nothing and keep their runtime return state as the authority.
-    private com.openggf.game.session.LevelEntryProvenance pendingDeclaredEntry;
-    private com.openggf.game.session.LevelEntryProvenance loadedDeclaredEntry;
+    private LevelEntryProvenance pendingDeclaredEntry;
+    private LevelEntryProvenance loadedDeclaredEntry;
 
 
     private final LevelStageEntryAdmission stageAdmission;
@@ -389,9 +388,11 @@ public class LevelTransitionCoordinator {
     }
 
     public boolean isSanctuaryOriginRestorePending(int zone, int act) {
-        return sanctuaryOriginRestorePending && bigRingReturn != null
-                && bigRingReturn.originZone() == zone
-                && bigRingReturn.originAct() == act;
+        return sanctuaryOriginRestorePending && isBigRingOrigin(zone, act);
+    }
+
+    private boolean isBigRingOrigin(int zone, int act) {
+        return bigRingReturn != null && bigRingReturn.originZone() == zone && bigRingReturn.originAct() == act;
     }
 
     public void completeSanctuaryOriginRestore() {
@@ -474,24 +475,34 @@ public class LevelTransitionCoordinator {
         this.bonusStageReturnCheckpointIndex = checkpointIndex;
     }
 
-    /** Returns true if this level load is a bonus stage return. */
-    void declareNextLoadEntry(com.openggf.game.session.LevelEntryProvenance provenance) {
+    boolean isNewGameEntry() {
+        return loadedDeclaredEntry == LevelEntryProvenance.NEW_GAME;
+    }
+
+    boolean usesCampaignEntrance() {
+        return isNewGameEntry() || loadedDeclaredEntry == LevelEntryProvenance.OPENING_ACT_RELOAD;
+    }
+
+    void declareNextLoadEntry(LevelEntryProvenance provenance) {
         pendingDeclaredEntry = provenance;
     }
 
-    /** Hands a pending declaration to the load being admitted; undeclared loads clear it. */
-    void admitDeclaredEntryForLoad() {
-        loadedDeclaredEntry = pendingDeclaredEntry;
+    /** A ring supplies the return position without replacing the act's entrance for later deaths. */
+    void admitDeclaredEntryForLoad(LevelLoadCause cause, int zone, int act) {
+        boolean reload = cause == LevelLoadCause.FULL_DEATH_RELOAD || cause == LevelLoadCause.FULL_RESTART
+                || (cause == LevelLoadCause.STAGE_RETURN_FULL_ASSEMBLY && isBigRingOrigin(zone, act));
+        loadedDeclaredEntry = pendingDeclaredEntry == null && reload && usesCampaignEntrance()
+                ? LevelEntryProvenance.OPENING_ACT_RELOAD : pendingDeclaredEntry;
         pendingDeclaredEntry = null;
     }
 
     boolean isDeclaredNativeStart() {
-        return loadedDeclaredEntry == com.openggf.game.session.LevelEntryProvenance.NATIVE_LEVEL_START
+        return loadedDeclaredEntry == LevelEntryProvenance.NATIVE_LEVEL_START
                 || isDeclaredTitlelessContinuation();
     }
 
     boolean isDeclaredTitlelessContinuation() {
-        return loadedDeclaredEntry == com.openggf.game.session.LevelEntryProvenance.NATIVE_TITLELESS_CONTINUATION;
+        return loadedDeclaredEntry == LevelEntryProvenance.NATIVE_TITLELESS_CONTINUATION;
     }
 
     /** Whether the loaded level was declared a star-post, bonus or special-stage return. */
@@ -733,15 +744,16 @@ public class LevelTransitionCoordinator {
     /** True once any engine-owned level-exit request has ended the main loop. */
     public boolean hasPendingLevelExit() {
         return sceneActExit != null || titleCardRequested
-                || respawnRequested
-                || nextActRequested
-                || nextZoneRequested
-                || specificZoneActRequested
-                || creditsRequested
-                || specialStageEntryRequest != null
-                || specialStageEntryRoutineArmed
-                || gameOverExitRequested != null
-                || bonusStageRequested != null;
+                || hasFadeRequest() || isSpecialStageRequested() || bonusStageRequested != null;
+    }
+
+    private boolean hasFadeRequest() {
+        return respawnRequested || gameOverExitRequested != null || nextActRequested
+                || nextZoneRequested || specificZoneActRequested || creditsRequested;
+    }
+
+    boolean needsHostDispatch() {
+        return hasFadeRequest() || hostReturnRequested || seamlessTransitionRequested;
     }
 
     /**

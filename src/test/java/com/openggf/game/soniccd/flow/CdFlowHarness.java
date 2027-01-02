@@ -7,6 +7,7 @@ import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.debug.playback.RecordedInputSnapshots;
 import com.openggf.game.GameMode;
 import com.openggf.game.GameServices;
+import com.openggf.game.launch.HostedMediaLaunch;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.session.WorldSessionPolicyAccess;
 import com.openggf.game.soniccd.CdDiscDataSource;
@@ -29,7 +30,7 @@ import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
 /**
- * Boots Sonic CD from the user's USA disc to the title through the engine's own hosts and drives it
+ * Boots Sonic CD from the user's disc to the title through the engine's own hosts and drives it
  * frame by frame with recorded pad input; {@link #row()} logs the program-flow state each frame.
  */
 final class CdFlowHarness implements AutoCloseable {
@@ -56,10 +57,20 @@ final class CdFlowHarness implements AutoCloseable {
 
     CdFlowHarness(int width, CdDiscDataSource disc,
                   java.util.function.Consumer<SonicCdGameModule> beforeBoot) throws Exception {
+        this(width, disc, new SonicCdGameModule(), beforeBoot);
+    }
+
+    /** The launch owns both the selected disc and its regional game module. */
+    CdFlowHarness(HostedMediaLaunch.Opened launch, int width) throws Exception {
+        this(width, (CdDiscDataSource) launch.source(), (SonicCdGameModule) launch.module(), null);
+    }
+
+    private CdFlowHarness(int width, CdDiscDataSource disc, SonicCdGameModule game,
+                          java.util.function.Consumer<SonicCdGameModule> beforeBoot) throws Exception {
         GameServices.configuration().setSessionOverride(SonicConfiguration.AUDIO_ENABLED, false);
         GameServices.configuration().setSessionOverride(SonicConfiguration.LEVEL_SELECT_ON_STARTUP, false);
         boot = new HeadlessGameBoot(width, 224);
-        module = new SonicCdGameModule();
+        module = game;
         scenes = module.getGameService(CdSceneCoordinator.class);
         if (beforeBoot != null) beforeBoot.accept(module);
         boot.setBootToTitle(true);

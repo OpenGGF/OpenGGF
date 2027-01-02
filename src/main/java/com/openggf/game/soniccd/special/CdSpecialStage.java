@@ -186,7 +186,7 @@ public final class CdSpecialStage {
         s.flags = sonic.flags & (CdSpecialSprites.NO_ANIMATE | CdSpecialSprites.NO_DRAW);
         sprites.draw(s);
         byte[] program = assets.subProgram();
-        int table = CdSpecialStageCatalogue.block("SonicArt").offset();
+        int table = assets.block("SonicArt").offset();
         int at = table + s.spriteFlag * 4;
         int pointer = ((program[at + 1] & 0xFF) << 16) | ((program[at + 2] & 0xFF) << 8) | (program[at + 3] & 0xFF);
         System.arraycopy(program, pointer - 0x10000, sonicArt, 0, sonicArt.length);
@@ -309,6 +309,9 @@ public final class CdSpecialStage {
     CdSpecialSprites sprites() { return sprites; }
     java.util.List<CdSpecialSprites.Entry> spriteEntries() { return sprites.entries; }
     CdSpecialEffects effects() { return effects; }
+    CdSpecialTimeStone timeStone() { return timeStone; }
+    CdSpecialSplash splash() { return splash; }
+    CdSpecialSprites.Sprite sonicShadow() { return sonicShadow; }
     CdSpecialAnimationScripts ufoRingScripts() { return ufoRingScripts; }
     CdSpecialAnimationScripts ufoShoeScripts() { return ufoShoeScripts; }
     CdSpecialAnimationScripts shadowScripts() { return shadowScripts; }

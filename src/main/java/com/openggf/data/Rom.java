@@ -7,6 +7,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.logging.Level;
@@ -206,23 +207,47 @@ public class Rom implements AutoCloseable {
             return memoryView.slice(0, memoryView.size());
         }
         FileChannel channel = requireFileChannel();
+        int size = checkedFileLength();
+        ByteBuffer buffer = ByteBuffer.allocate(size);
+        readFully(channel, buffer, 0, size);
+        return buffer.array();
+    }
+
+    /** Like readAllBytes, pin the current file contents even if a reader snapshot exists. */
+    void updateDigest(MessageDigest digest) throws IOException {
+        if (memoryView != null) {
+            requireMemoryOpen();
+            RomFingerprint.update(memoryView, digest, null);
+            return;
+        }
+        FileChannel channel = requireFileChannel();
+        int size = checkedFileLength();
+        ByteBuffer block = ByteBuffer.allocate(Math.min(CHECKSUM_BUFFER_SIZE, size));
+        for (int offset = 0; offset < size;) {
+            int count = Math.min(block.capacity(), size - offset);
+            block.clear().limit(count);
+            readFully(channel, block, offset, size);
+            digest.update(block.array(), 0, count);
+            offset += count;
+        }
+    }
+
+    private int checkedFileLength() throws IOException {
         long size = getSize();
         if (size > Integer.MAX_VALUE) {
             throw new IOException("ROM too large to buffer in memory: " + size + " bytes");
         }
-        ByteBuffer buffer = ByteBuffer.allocate((int) size);
-        long offset = 0;
+        return (int) size;
+    }
+
+    private static void readFully(FileChannel channel, ByteBuffer buffer, int offset, int size) throws IOException {
         while (buffer.hasRemaining()) {
             int read = channel.read(buffer, offset);
             if (read < 0) {
-                break;
+                throw new IOException("Unable to read entire ROM (read " + offset + " of " + size + " bytes)");
             }
             offset += read;
         }
-        if (offset < size) {
-            throw new IOException("Unable to read entire ROM (read " + offset + " of " + size + " bytes)");
-        }
-        return buffer.array();
     }
 
     public int readAddrRange() throws IOException {

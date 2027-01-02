@@ -62,7 +62,7 @@ public final class ObjWwzTubeDoor extends CdObject implements ReevaluatingSolidO
         var payload = level.payload();
         routine = 2;
         priority = 3;
-        tileWord = SharedObjectCatalogue.offset(payload, "wwzTubeDoorTile");
+        tileWord = SharedObjectCatalogue.constant(payload, "wwzTubeDoorTile");
         width = 4;
         yRadius = 0x20;
         flipped = getSpawn().subtype() != 0;                              // bset #0,obj.sprite_flags / obj.flags

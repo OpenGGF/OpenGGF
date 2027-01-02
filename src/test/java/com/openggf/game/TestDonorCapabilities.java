@@ -31,7 +31,7 @@ public class TestDonorCapabilities {
 
     @Test
     void sonic3kDonationResolvesSharedFamiliesForEarlierHostVocabulary() {
-        var donor = new Sonic3kGameModule().getDonorCapabilities();
+        var donor = new Sonic3kGameModule().getCrossGameDonorProvider().getDonorCapabilities();
         var expected = java.util.Map.ofEntries(
                 java.util.Map.entry(CanonicalAnimation.STOP, 0x0D),
                 java.util.Map.entry(CanonicalAnimation.FLOAT3, 0x0F),
@@ -137,7 +137,7 @@ public class TestDonorCapabilities {
 
     @Test
     void s3kDonorCapabilitiesMatchSpec() {
-        DonorCapabilities caps = new Sonic3kGameModule().getDonorCapabilities();
+        DonorCapabilities caps = new Sonic3kGameModule().getCrossGameDonorProvider().getDonorCapabilities();
         assertNotNull(caps);
         assertTrue(caps.getPlayableCharacters().contains(PlayerCharacter.SONIC_ALONE));
         assertTrue(caps.getPlayableCharacters().contains(PlayerCharacter.TAILS_ALONE));
@@ -150,6 +150,8 @@ public class TestDonorCapabilities {
         assertTrue(caps.hasElementalShields());
         assertTrue(caps.hasSidekick());
         var fallbacks = caps.getAnimationFallbacks();
+        assertEquals(CanonicalAnimation.BALANCE, fallbacks.get(CanonicalAnimation.BALANCE3));
+        assertEquals(CanonicalAnimation.BALANCE2, fallbacks.get(CanonicalAnimation.BALANCE4));
         assertEquals(CanonicalAnimation.ROLL, fallbacks.get(CanonicalAnimation.WARP1));
         assertEquals(CanonicalAnimation.SKID, fallbacks.get(CanonicalAnimation.STOP));
         assertEquals(CanonicalAnimation.HURT_FALL, fallbacks.get(CanonicalAnimation.SLIDE));

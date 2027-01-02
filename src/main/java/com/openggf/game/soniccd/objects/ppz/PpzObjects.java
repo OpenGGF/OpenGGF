@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.objects.ppz;
 
+import com.openggf.game.soniccd.objects.art.CdObjectCatalogue;
 import com.openggf.game.GameServices;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
@@ -44,18 +45,18 @@ public final class PpzObjects implements CdObjectRegistration {
         registrar.object(0x23, "Missile", (spawn, r) -> new PpzBlankObject(spawn, false));
         registrar.object(0x28, "Springboard", (spawn, r) -> new ObjSpringBoard(spawn));
         registrar.object(0x31, "Sonic hole", (spawn, r) -> new ObjSonicHole(spawn));
-        registrar.object(0x35, "Vertical tunnel door", p -> PpzObjectCatalogue.tunnelDoorMappings(p) >= 0,
+        registrar.object(0x35, "Vertical tunnel door", p -> PpzObjectCatalogue.has(p, "tunnelDoorMappings"),
                 (spawn, r) -> new PpzTunnelDoor(spawn));
         registrar.object(0x36, "Breakable wall", (spawn, r) -> new ObjBreakableWall(spawn));
         // --- end ppzobjb ---
         // --- ppz: routes A2 ---
         // $29 is ObjSwing in the act 2 index (Palmtree Panic/Object Index (Act 2 Present).asm:48); the other indexes do not list it.
-        registrar.object(0x29, "Swing", p -> PpzObjectCatalogue.entry(p).swingMappings() >= 0,
+        registrar.object(0x29, "Swing", p -> PpzObjectCatalogue.has(p, "swingMappings"),
                 (spawn, r) -> new PpzSwing(spawn));
         // --- end ppz: routes A2 ---
         // $13 is the checkpoint in Present and ObjNull in the other periods.
         // ObjectIndex (Level/Palmtree Panic/Object Index (Act 1 Past).asm:26).
-        registrar.object(0x13, "Null", p -> com.openggf.game.soniccd.objects.art.CdObjectCatalogue.entry(p).offset("checkpointId") != 0x13,
+        registrar.object(0x13, "Null", p -> CdObjectCatalogue.registrationId(p, "checkpointId") != 0x13,
                 (spawn, r) -> new CdNullObject(spawn));
         // ObjectIndex (Level/Palmtree Panic/Object Index (Act 1 Past).asm:54) uses ObjNull at $2F.
         // ObjNull (Level/Palmtree Panic/Object Index (Act 1 Past).asm:77-79) clears the slot.
@@ -66,7 +67,7 @@ public final class PpzObjects implements CdObjectRegistration {
                         ? new PpzAmyRose(spawn)
                         : new CdNullObject(spawn));
         // ObjectIndex (Level/Palmtree Panic/Object Index (Act 1 Present).asm:54-55).
-        registrar.object(0x30, "Amy heart", p -> PpzObjectCatalogue.entry(p).amyMappings() >= 0,
+        registrar.object(0x30, "Amy heart", p -> PpzObjectCatalogue.has(p, "amyMappings"),
                 (spawn, r) -> new PpzAmyRose.Heart(spawn));
     }
 

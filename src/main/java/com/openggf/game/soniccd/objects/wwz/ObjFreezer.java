@@ -224,7 +224,7 @@ public final class ObjFreezer extends WwzObject implements ObjectVisualFacing.No
         mapFrame = 0xA;
         breakTime = 20;
         piece = 2;
-        breakIntoPieces(WwzObjectCatalogue.offset(artProvider().payload(), "freezerIceBlockPieces"), 6);
+        breakIntoPieces(WwzObjectCatalogue.offset(artProvider().image(), "freezerIceBlockPieces"), 6);
     }
 
     /** ObjFreezer_IcePiece (:155-178). */
@@ -237,7 +237,7 @@ public final class ObjFreezer extends WwzObject implements ObjectVisualFacing.No
         }
         if (mapFrame != 0xB) {
             var provider = artProvider();
-            int table = WwzObjectCatalogue.offset(provider.payload(), "freezerIcePieceTable");
+            int table = WwzObjectCatalogue.offset(provider.image(), "freezerIcePieceTable");
             int offset = (short) provider.image().u16(table + piece * 2);
             breakIntoPieces(table + offset, 4);
         }

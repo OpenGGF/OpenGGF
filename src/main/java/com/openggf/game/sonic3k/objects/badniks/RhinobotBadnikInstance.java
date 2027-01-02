@@ -1,19 +1,21 @@
 package com.openggf.game.sonic3k.objects.badniks;
 
-import com.openggf.level.objects.ObjectVisualFacing;
-import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayableEntity;
-import com.openggf.graphics.GLCommand;
-
-import java.util.List;
+import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
 import com.openggf.game.sonic3k.audio.Sonic3kSfx;
-
-import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectLifetimeOps;
+import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.physics.TerrainCheckResult;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
+
+import java.util.List;
+
+import static com.openggf.configuration.SimulationViewport.NATIVE_WIDTH;
 
 /**
  * S3K Obj $8D - Rhinobot (AIZ).
@@ -73,6 +75,8 @@ public final class RhinobotBadnikInstance extends AbstractS3kBadnikInstance impl
     private boolean waitOffscreenDispatched;
     /** Prior Render_Sprites sign bit for the empty $20 by $20 placeholder. */
     private boolean placeholderRenderedOnscreen;
+    private boolean useNativeActivationWidth;
+    private boolean parkedInMargin;
     /** Native status7/Delete_Current_Sprite marker; the physical SST clears next dispatch. */
     private boolean nativeRetirementPending;
     private int statusFlags;
@@ -92,6 +96,11 @@ public final class RhinobotBadnikInstance extends AbstractS3kBadnikInstance impl
                 Sonic3kObjectArtKeys.RHINOBOT, COLLISION_SIZE_INDEX, PRIORITY_BUCKET);
         // Rhinobot_Init's field writes are NOT done here: the ROM performs them on
         // the routine-0 dispatch (see runInit), which costs a whole frame.
+    }
+
+    /** The optional palm start uses the native approach distance even in a wider view. */
+    public void waitForNativeView() {
+        useNativeActivationWidth = true;
     }
 
     /**
@@ -349,6 +358,21 @@ public final class RhinobotBadnikInstance extends AbstractS3kBadnikInstance impl
         if (waitOffscreenDispatched && !waitOffscreenReleased) {
             placeholderRenderedOnscreen = isWithinRenderSpriteBounds(
                     WAIT_OFFSCREEN_HALF_SIZE, WAIT_OFFSCREEN_HALF_SIZE);
+            parkedInMargin = false;
+            if (useNativeActivationWidth && placeholderRenderedOnscreen && services().camera().getWidth() > NATIVE_WIDTH) {
+                var camera = services().camera();
+                // The bomb and EggRobo borrow the enemy palette. Show the
+                // parked body when play gets it back. The normal waiter
+                // still owns the start of movement and collision.
+                parkedInMargin = camera.isLevelStarted();
+                // On resume the old left edge can put the patrol in the centre
+                // until the camera catches up. Require a native approach as well.
+                var player = camera.getFocusedSprite();
+                int left = currentX - WAIT_OFFSCREEN_HALF_SIZE;
+                placeholderRenderedOnscreen = camera.isLevelStarted() && player != null
+                        && left < NativeViewportFraming.nativeX(camera) + NATIVE_WIDTH
+                        && left < player.getCentreX() + NATIVE_WIDTH / 2;
+            }
         }
     }
 
@@ -370,8 +394,8 @@ public final class RhinobotBadnikInstance extends AbstractS3kBadnikInstance impl
 
     @Override
     public void appendRenderCommands(List<GLCommand> commands) {
-        // Map_Offscreen has zero pieces until Rhinobot_Init installs its body.
-        if (!initPending && !nativeRetirementPending) {
+        // Map_Offscreen has zero pieces outside the optional margin preview.
+        if ((!initPending || parkedInMargin) && !nativeRetirementPending) {
             super.appendRenderCommands(commands);
         }
     }

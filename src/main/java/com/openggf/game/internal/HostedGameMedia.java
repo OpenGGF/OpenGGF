@@ -1,11 +1,14 @@
 package com.openggf.game.internal;
 
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameDataSource;
 import com.openggf.game.GameModule;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Function;
 
 /**
  * A stock game hosted from user media other than a cartridge ROM (Sonic CD's disc image). The
@@ -41,8 +44,15 @@ public interface HostedGameMedia {
         NOT_THIS_GAME
     }
 
-    /** One inspected file: its kind and its diagnostic, a catalog sentence with exact paths and values. */
-    record Inspection(MediaKind kind, String detail) {
+    /**
+     * Lower scan order wins the game slot. A module may also name a library key for a usable
+     * release, so setup can remember the other images independently of the player's game choice.
+     */
+    record Inspection(MediaKind kind, String detail, int scanOrder, SonicConfiguration libraryKey) {
+        public Inspection(MediaKind kind, String detail) {
+            this(kind, detail, 0, null);
+        }
+
         public Inspection {
             java.util.Objects.requireNonNull(kind, "kind");
             detail = detail == null ? "" : detail;
@@ -54,6 +64,11 @@ public interface HostedGameMedia {
 
     /** Inspects one candidate file; never throws for a missing, foreign or damaged image. */
     default Inspection inspect(Path file) { return new Inspection(MediaKind.NOT_THIS_GAME, ""); }
+
+    /** Soundtrack choices identified in the player's library, using the pending Files settings. */
+    default List<String> soundtrackChoices(Function<SonicConfiguration, String> settings) {
+        return List.of();
+    }
 
     /** The game's full name, for the master title's header. */
     String displayName();
@@ -94,6 +109,13 @@ public interface HostedGameMedia {
         return openConfiguredMedia(config, progress);
     }
 
+    /** A release can require its own display and audio service cadence for the duration of play. */
+    enum VideoRegion { NTSC, PAL }
+
+    default java.util.Optional<VideoRegion> videoRegion(GameDataSource source) {
+        return java.util.Optional.empty();
+    }
+
     /** Exact configured input path for isolated authoring workers. */
     default Path configuredPath(SonicConfigurationService config) throws IOException {
         throw new IOException(displayName() + " has no authoring source locator");
@@ -119,6 +141,13 @@ public interface HostedGameMedia {
             SonicConfigurationService config) throws IOException {
         return java.util.Optional.empty();
     }
+
+    /**
+     * A player or scene is starting a fresh campaign without the game's title menu.
+     * The module owns any program state the chosen stage needs to return to. Isolated
+     * acts, replays and stages already dispatched by a native menu skip this step.
+     */
+    default void prepareDirectCampaign(GameModule module, int zone, int act) { }
 
     /** The level a recorded trace's directory starts in, read from its {@code metadata.json}. */
     Level levelOfTrace(Path traceDir) throws IOException;

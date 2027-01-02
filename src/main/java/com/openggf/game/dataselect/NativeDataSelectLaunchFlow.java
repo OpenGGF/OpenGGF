@@ -18,7 +18,9 @@ import com.openggf.game.save.*;
 import com.openggf.game.session.EngineContext;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayTeamBootstrap;
+import com.openggf.game.session.LevelEntryProvenance;
 import com.openggf.game.session.SessionManager;
+import com.openggf.level.LevelEntryInitialization;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -74,7 +76,12 @@ public final class NativeDataSelectLaunchFlow {
         host.initialize(gameplay);
         com.openggf.game.internal.FrontendPatternHandoffAccess.transfer(frontendPatterns, gameplay);
         var destination = hosted == null ? new DataSelectDestination(action.zone(), action.act()) : hosted.start(action);
-        if (hosted != null) gameplay.getGameStateManager().startNewGameFromTitle();
+        if (hosted != null) {
+            gameplay.getGameStateManager().startNewGameFromTitle();
+        } else if (action.type() == DataSelectActionType.NO_SAVE_START
+                || action.type() == DataSelectActionType.NEW_SLOT_START) {
+            LevelEntryInitialization.declareNextLoad(gameplay.getLevelManager(), LevelEntryProvenance.NEW_GAME);
+        }
         try {
             gameplay.getLevelManager().loadZoneAndActForFreshRuntime(destination.zone(), destination.act());
         } catch (IOException failure) {
@@ -299,9 +306,7 @@ public final class NativeDataSelectLaunchFlow {
         var provider = gameplay.getWorldSession() == null ? null
                 : gameplay.getWorldSession().getGameModule().getSaveSnapshotProvider();
         if (provider == null || !provider.restoreProgress(state, lives, continues, payload)) {
-            state.restoreSaveProgress(lives, continues, integers(payload.get("chaosEmeralds")),
-                    integers(payload.get("superEmeralds")),
-                    payload.get("emeraldsConverted") instanceof Boolean converted ? converted : null);
+            SavePayloadReader.restoreCommonProgress(state, lives, continues, payload);
         }
     }
 
@@ -314,10 +319,5 @@ public final class NativeDataSelectLaunchFlow {
 
     private static int integer(Map<String, Object> payload, String key, int fallback) {
         return payload.get(key) instanceof Number value ? value.intValue() : fallback;
-    }
-
-    private static List<Integer> integers(Object raw) {
-        if (!(raw instanceof List<?> list)) return List.of();
-        return list.stream().filter(Number.class::isInstance).map(Number.class::cast).map(Number::intValue).toList();
     }
 }

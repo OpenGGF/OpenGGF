@@ -1,5 +1,6 @@
 package com.openggf.desktop;
 
+import com.openggf.platform.gl.GlAside;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.Library;
 import org.lwjgl.system.MemoryStack;
@@ -38,10 +39,21 @@ final class DesktopEglContext implements NativeResource {
     private static final int EGL_CONTEXT_MAJOR_VERSION = 0x3098, EGL_CONTEXT_MINOR_VERSION = 0x30FB,
             EGL_CONTEXT_OPENGL_PROFILE_MASK = 0x30FD, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT = 0x1;
 
+    private static final ThreadLocal<DesktopEglContext> CURRENT = new ThreadLocal<>();
+
     private final SharedLibrary egl;
     private final long display;
     private final long surface;
     private final long context;
+    private final long config;
+    private final int api;
+    /** What the context was asked for. */
+    private int[] attributes;
+
+    /** The one that this thread draws with, or null. */
+    static DesktopEglContext current() {
+        return CURRENT.get();
+    }
 
     static DesktopEglContext create(int width, int height, boolean coreProfile, boolean embedded) {
         SharedLibrary egl = Library.loadNative(DesktopEglContext.class, "org.lwjgl.egl", "libEGL.so.1");
@@ -58,12 +70,12 @@ final class DesktopEglContext implements NativeResource {
         long getPlatformDisplay = function("eglGetPlatformDisplay");
         display = invokePPP(EGL_PLATFORM_SURFACELESS_MESA, NULL, NULL, getPlatformDisplay);
         if (display == NULL) throw failure("eglGetPlatformDisplay(surfaceless)");
-        long surfaceHandle = NULL, contextHandle = NULL;
+        api = embedded ? EGL_OPENGL_ES_API : EGL_OPENGL_API;
+        long surfaceHandle = NULL, contextHandle = NULL, configHandle;
         try (MemoryStack stack = MemoryStack.stackPush()) {
             IntBuffer major = stack.mallocInt(1), minor = stack.mallocInt(1);
             if (invokePPPI(display, memAddress(major), memAddress(minor), function("eglInitialize")) == 0)
                 throw failure("eglInitialize");
-            int api = embedded ? EGL_OPENGL_ES_API : EGL_OPENGL_API;
             if (invokeI(api, function("eglBindAPI")) == 0) throw failure("eglBindAPI");
             IntBuffer configAttributes = stack.ints(EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
                     EGL_RENDERABLE_TYPE, embedded ? EGL_OPENGL_ES3_BIT : EGL_OPENGL_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
@@ -72,28 +84,25 @@ final class DesktopEglContext implements NativeResource {
             IntBuffer count = stack.mallocInt(1);
             if (invokePPPPI(display, memAddress(configAttributes), memAddress(config), 1, memAddress(count),
                     function("eglChooseConfig")) == 0 || count.get(0) < 1) throw failure("eglChooseConfig(pbuffer)");
-            surfaceHandle = invokePPPP(display, config.get(0),
+            configHandle = config.get(0);
+            surfaceHandle = invokePPPP(display, configHandle,
                     memAddress(stack.ints(EGL_WIDTH, width, EGL_HEIGHT, height, EGL_NONE)),
                     function("eglCreatePbufferSurface"));
             if (surfaceHandle == NULL) throw failure("eglCreatePbufferSurface");
-            long createContext = function("eglCreateContext");
             if (embedded) {
-                IntBuffer attributes = stack.ints(EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 0, EGL_NONE);
-                contextHandle = invokePPPPP(display, config.get(0), NULL, memAddress(attributes), createContext);
+                contextHandle = createContext(configHandle, NULL, EGL_CONTEXT_MAJOR_VERSION, 3, EGL_CONTEXT_MINOR_VERSION, 0, EGL_NONE);
             } else if (coreProfile) {
                 // EGL may return exactly the requested version, even on a newer driver.
                 for (DesktopGlProfile profile : DesktopGlProfile.REQUEST_ORDER) {
-                    IntBuffer attributes = stack.ints(EGL_CONTEXT_MAJOR_VERSION, profile.major(),
+                    contextHandle = createContext(configHandle, NULL, EGL_CONTEXT_MAJOR_VERSION, profile.major(),
                             EGL_CONTEXT_MINOR_VERSION, profile.minor(),
                             EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT, EGL_NONE);
-                    contextHandle = invokePPPPP(display, config.get(0), NULL, memAddress(attributes), createContext);
                     if (contextHandle != NULL || profile == DesktopGlProfile.MINIMUM) break;
                     int error = invokeI(function("eglGetError"));
                     if (error != EGL_BAD_MATCH) throw failure("eglCreateContext", error);
                 }
             } else {
-                IntBuffer attributes = stack.ints(EGL_CONTEXT_MAJOR_VERSION, 2, EGL_CONTEXT_MINOR_VERSION, 1, EGL_NONE);
-                contextHandle = invokePPPPP(display, config.get(0), NULL, memAddress(attributes), createContext);
+                contextHandle = createContext(configHandle, NULL, EGL_CONTEXT_MAJOR_VERSION, 2, EGL_CONTEXT_MINOR_VERSION, 1, EGL_NONE);
             }
             if (contextHandle == NULL) throw failure("eglCreateContext");
             if (invokePPPPI(display, surfaceHandle, surfaceHandle, contextHandle, function("eglMakeCurrent")) == 0)
@@ -106,10 +115,37 @@ final class DesktopEglContext implements NativeResource {
         }
         surface = surfaceHandle;
         context = contextHandle;
+        config = configHandle;
+        CURRENT.set(this);
+    }
+
+    private long createContext(long config, long shared, int... attributes) {
+        this.attributes = attributes;
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            return invokePPPPP(display, config, shared, memAddress(stack.ints(attributes)), function("eglCreateContext"));
+        }
+    }
+
+    /** Another context that shares its objects with this one. It draws on no surface. */
+    DesktopAside aside() {
+        long other = createContext(config, context, attributes);
+        if (other == NULL) throw failure("eglCreateContext(shared)");
+        return new DesktopAside() {
+            @Override void makeCurrent(boolean here) {
+                // Which API a thread means is its own affair.
+                if (here) invokeI(api, function("eglBindAPI"));
+                if (invokePPPPI(display, NULL, NULL, here ? other : NULL, function("eglMakeCurrent")) == 0) throw failure("eglMakeCurrent(shared)");
+                if (here) return;
+                invokePPI(display, other, function("eglDestroyContext"));
+                invokeI(function("eglReleaseThread"));
+            }
+        };
     }
 
     @Override
     public void free() {
+        GlAside.closeAll();
+        CURRENT.remove();
         try {
             invokePPPPI(display, NULL, NULL, NULL, function("eglMakeCurrent"));
             invokePPI(display, context, function("eglDestroyContext"));

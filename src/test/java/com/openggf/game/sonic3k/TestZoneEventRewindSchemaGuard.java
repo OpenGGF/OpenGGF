@@ -44,6 +44,9 @@ public class TestZoneEventRewindSchemaGuard {
             // rewind-captured VBlank counter; this supplier is structural and cannot contribute
             // mutable gameplay state to a rewind snapshot.
             "vblankCounterSource",
+            // Already uploaded pictures for Knuckles' run-off. Its position and phase are
+            // captured; drawing checks these against the live atlas, so a stale copy draws nothing.
+            "runOffArt",
             // Queue facades/handles are derived from the scalar ordinal codecs
             // after HardwareTimingService restores its session ledger.
             "mainLevelBlockKosQueue",

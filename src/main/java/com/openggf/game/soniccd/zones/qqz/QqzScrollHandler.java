@@ -3,7 +3,9 @@ package com.openggf.game.soniccd.zones.qqz;
 import com.openggf.camera.Camera;
 import com.openggf.game.GameServices;
 import com.openggf.game.soniccd.CdPeriod;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.zones.CdZoneFragment;
 import com.openggf.level.scroll.AbstractZoneScrollHandler;
 import com.openggf.level.scroll.ScrollOutputRebuilder;
 import com.openggf.level.scroll.compose.ScrollEffectComposer;
@@ -52,7 +54,8 @@ import java.util.function.IntSupplier;
  * (scroll_1a:212-214) or the player is dead the routine does not run
  * ({@link com.openggf.game.soniccd.zones.CdLevelScrollGate}).
  */
-public final class QqzScrollHandler extends AbstractZoneScrollHandler implements ScrollOutputRebuilder, com.openggf.level.scroll.ScrollProjectionSource {
+public final class QqzScrollHandler extends AbstractZoneScrollHandler implements ScrollOutputRebuilder,
+        com.openggf.level.scroll.ScrollProjectionSource, CdZoneFragment.StageDraw {
     /** The seven scroll programs; see the class comment. */
     enum Program {
         A_ACT1, A_ACT2, B, C, D, C_ACT3, D_ACT3;
@@ -133,6 +136,7 @@ public final class QqzScrollHandler extends AbstractZoneScrollHandler implements
 
     private final Program program;
     private final IntSupplier playerCentreX;
+    private final CdReleaseVariant variant;
     private final ScrollEffectComposer composer = new ScrollEffectComposer();
 
     // Native RAM this routine owns: scroll_bg_x/bg2_x/bg3_x/bg_y are 16.16 longs (_Compatibility :130-157).
@@ -159,13 +163,14 @@ public final class QqzScrollHandler extends AbstractZoneScrollHandler implements
     private boolean conveyorReverse;
     private IntConsumer swapListener = state -> { };
 
-    public QqzScrollHandler(CdStagePayload payload) {
+    QqzScrollHandler(CdStagePayload payload, CdReleaseVariant variant) {
         // CheckBackgroundSwap reads the act's pair in every period, including
         // those sharing a scroll program (r5/background_swap_2a.asm:56-62).
-        this(Program.of(payload), payload.stage().actNumber() == 2 ? 0x1C00 : 0x2300, focusedSpriteCentreX());
+        this(Program.of(payload), payload.stage().actNumber() == 2 ? 0x1C00 : 0x2300, focusedSpriteCentreX(), variant);
     }
 
-    private QqzScrollHandler(Program program, int secondThreshold, IntSupplier playerCentreX) {
+    private QqzScrollHandler(Program program, int secondThreshold, IntSupplier playerCentreX, CdReleaseVariant variant) {
+        this.variant = variant;
         this.secondThreshold = secondThreshold;
         this.program = program;
         this.playerCentreX = playerCentreX;
@@ -331,7 +336,17 @@ public final class QqzScrollHandler extends AbstractZoneScrollHandler implements
         fgY = newY;
         projectBackgroundX(xMove);
         projectBackgroundY(fgY);
-        checkBackgroundSwap();
+        // loc_2018F2 (r5/main.asm:375-387) and CheckBackgroundSwap (r5/background_swap_1a.asm:3-8).
+        // Only the USA main loop checks here and defers a swap on a foreground redraw.
+        if (variant == CdReleaseVariant.USA && !foregroundFlags) checkBackgroundSwap();
+    }
+
+    @Override
+    public void beforeObjects() {
+        // sub_201DDE (r5/main.asm:865-879) follows DrawStage. Japan and Europe
+        // check here even when the previous scroll crossed a foreground block
+        // (CheckBackgroundSwap, r5/background_swap_1a.asm:72-94).
+        if (initialised && variant != CdReleaseVariant.USA) checkBackgroundSwap();
     }
 
     /** UpdateScroll (r5/scroll_1a.asm:234-252): layer rates, with no state dispatch. */
@@ -390,7 +405,7 @@ public final class QqzScrollHandler extends AbstractZoneScrollHandler implements
 
     /** CheckBackgroundSwap (background_swap_1a:3-54); no source for act 3 (scddisasm/src/r5/object_index_3.asm:74-76). */
     private void checkBackgroundSwap() {
-        if (!program.hasSwap() || foregroundFlags) return;    // tst.b scroll_flags_fg ; bne
+        if (!program.hasSwap()) return;
         int x = playerCentreX.getAsInt() & 0xFFFF;
         int state = 0;
         if (FIRST_THRESHOLD < x) {                            // cmp.w obj.x,d1 ; bcc stops at the first threshold >= x
@@ -578,8 +593,9 @@ public final class QqzScrollHandler extends AbstractZoneScrollHandler implements
         State frozen = (State) captureRewindState();
         Program frozenProgram = program;
         int frozenThreshold = secondThreshold;
+        CdReleaseVariant frozenVariant = variant;
         return view -> {
-            QqzScrollHandler scratch = new QqzScrollHandler(frozenProgram, frozenThreshold, () -> 0);
+            QqzScrollHandler scratch = new QqzScrollHandler(frozenProgram, frozenThreshold, () -> 0, frozenVariant);
             scratch.restoreRewindState(frozen);
             int dx = (short) (view.cameraX() - context.cameraX());
             // UpdateScroll's layer rates, without its clock, crossing flags or swap owner.

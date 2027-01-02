@@ -17,7 +17,13 @@ import java.util.List;
 public final class Sonic1HudStaticArtFactory {
     /** Map_HUD / Map_HUD_internal, World REV01; byte counts and five-byte pieces. */
     private static final int HUD_SAT_MAPPING_ADDR = 0x1CD6A;
-    private static final Layout LAYOUT = new Layout(0, 0, 0, true);
+    private static final Layout LAYOUT = new Layout(0, 1, 0, true);
+
+    /** Map_HUD y offsets and label widths; the digits to the right never change colour. */
+    private static final int TIME_ROW = -0x70;
+    private static final int TIME_WIDTH = 32;
+    private static final int RINGS_ROW = -0x60;
+    private static final int RINGS_WIDTH = 40;
 
     private Sonic1HudStaticArtFactory() {
     }
@@ -34,9 +40,9 @@ public final class Sonic1HudStaticArtFactory {
         }
         // Map_HUD_internal (docs/s1disasm/_maps/HUD.asm:4-19) uses distinct
         // glyphs for the I in TIME and RINGS, and a separate R from SCORE.
+        // Its .allred frame (docs/s1disasm/_maps/HUD.asm:61-76) moves only those two labels to palette line 1.
         SpriteMappingFrame normal = mapping.frame(false, false, false);
-        SpriteMappingFrame time = labelRow(normal, -0x70, 32);
-        SpriteMappingFrame rings = labelRow(normal, -0x60, 40);
+        SpriteMappingFrame red = mapping.frame(true, true, false);
         SpriteMappingFrame lives = common.livesFrame();
         if (facePalette != 0) {
             var face = lives.pieces().getFirst();
@@ -44,7 +50,8 @@ public final class Sonic1HudStaticArtFactory {
                     face.hFlip(), face.vFlip(), facePalette, face.priority()), lives.pieces().getLast()));
         }
         return new HudStaticArt(common.patterns(), common.scoreFrame(), common.debugScoreFrame(),
-                time, time, rings, rings, lives);
+                labelRow(normal, TIME_ROW, TIME_WIDTH), labelRow(red, TIME_ROW, TIME_WIDTH),
+                labelRow(normal, RINGS_ROW, RINGS_WIDTH), labelRow(red, RINGS_ROW, RINGS_WIDTH), lives);
     }
 
     static void installTails(Pattern[] lives, Pattern[] donor, boolean s3k) {

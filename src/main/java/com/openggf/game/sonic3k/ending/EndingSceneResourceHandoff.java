@@ -8,6 +8,7 @@ import com.openggf.game.rewind.RewindSnapshottable;
 import com.openggf.game.sonic3k.Sonic3kLevel;
 import com.openggf.game.sonic3k.Sonic3kPlcLoader;
 import com.openggf.game.sonic3k.constants.Sonic3kConstants;
+import com.openggf.game.sonic3k.events.Aiz1Sky;
 import com.openggf.game.sonic3k.resources.S3kKosRamDestinations;
 import com.openggf.game.sonic3k.resources.S3kRuntimeArtCoordinator;
 import com.openggf.game.sonic3k.runtime.EndingZoneRuntimeState;
@@ -64,7 +65,6 @@ public final class EndingSceneResourceHandoff {
             byte[][] payload=new byte[state.directCount()][];
             for(int i=0;i<payload.length;i++)payload[i]=queue.claim(s.hardwareTiming().pendingHandle(
                     HardwareWorkKind.KOS_DECOMPRESSION_QUEUE,state.directOrdinal(i)).orElseThrow());
-            if(sceneId==S3kEndingSceneState.AIZ)adjustAizChunks(payload[0]);
             int tableIndex=sceneId==S3kEndingSceneState.AIZ?0:27;
             int layoutAddress=rom.read32BitAddr(Sonic3kConstants.LEVEL_PTRS_ADDR+tableIndex*4)&0xFFFFFF;
             int collisionPtr=rom.read32BitAddr(Sonic3kConstants.SOLID_INDEXES_ADDR+tableIndex*4);
@@ -76,6 +76,8 @@ public final class EndingSceneResourceHandoff {
             var context=new LayoutMutationContext(LevelMutationSurface.forLevel(level),s.levelManager()::applyMutationEffects);
             s.zoneLayoutMutationPipeline().applyImmediatelyWithoutRedraw(c->{
                 level.applyBlockOverlay(payload[0],0,false);
+                // loc_5ACB8 (sonic3k.asm:121074-121077) bypasses the Player_mode check.
+                if(sceneId==S3kEndingSceneState.AIZ) Aiz1Sky.apply(level,c.surface());
                 level.applyChunkOverlay(payload[1],0,false);
                 if(sceneId==S3kEndingSceneState.AIZ)level.applyChunkOverlay(payload[2],0x268,false);
                 level.applySceneCollisionIndices(primary,secondary);
@@ -125,16 +127,6 @@ public final class EndingSceneResourceHandoff {
         return plane.advance(background?s.levelManager()::getBackgroundTileDescriptorAtWorld:
                 s.levelManager()::getForegroundTileDescriptorAtWorld);
     }
-    private static void adjustAizChunks(byte[] chunks){
-        // Adjust_AIZ1Chunks2 writes native 128x128 table words, not layout bytes.
-        for(int offset:new int[]{0x4C70,0x4CF0,0x4D70,0x52F0,0x4980,0x4D80,0x3420,0x3FA0})fill(chunks,offset,8,0x4B);
-        word(chunks,0x3430,0x402);fill(chunks,0x3432,6,0x4B);word(chunks,0x343E,2);
-        word(chunks,0x3FB4,0xC);word(chunks,0x3FB6,0x406);word(chunks,0x3FB8,0x4B);word(chunks,0x3FBA,0x4B);word(chunks,0x3FBE,0x40A);
-        word(chunks,0x5820,0x40B);fill(chunks,0x5822,6,0x4B);word(chunks,0x5834,0xC);word(chunks,0x5836,0x406);fill(chunks,0x5838,2,0x4B);
-    }
-    private static void fill(byte[] bytes,int offset,int count,int value){for(int i=0;i<count;i++)word(bytes,offset+i*2,value);}
-    private static void word(byte[] bytes,int offset,int value){bytes[offset]=(byte)(value>>>8);bytes[offset+1]=(byte)value;}
-
     /** Scene layouts change width; resident VRAM must also survive a rewind across uploads. */
     public static final class GeometryAdapter implements RewindSnapshottable<GeometrySnapshot>{
         private byte[] lastPatterns;

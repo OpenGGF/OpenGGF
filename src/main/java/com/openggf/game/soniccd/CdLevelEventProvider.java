@@ -1,20 +1,23 @@
 package com.openggf.game.soniccd;
 
 import com.openggf.game.GameServices;
+import com.openggf.game.ObjectArtOverlayProvider;
 import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.game.LevelEventProvider;
 import com.openggf.game.internal.StagePaletteWait;
 import com.openggf.game.soniccd.audio.CdSoundRequests;
+import com.openggf.game.soniccd.level.CdLevel;
 import com.openggf.game.soniccd.objects.boss.wwz.WwzBossRam;
 import com.openggf.game.soniccd.objects.common.CdFixedObjects;
+import com.openggf.game.soniccd.zones.CdZoneFragment;
 import com.openggf.level.LevelSpritePresentation;
 
 import java.util.OptionalInt;
 
 /**
- * Level events: {@code RunLevelEvents} (Level/_Events.asm) through {@link CdStageEvents}, after
- * the camera scroll, and the V-INT time-warp timer.
+ * Level events: {@code RunLevelEvents} (Level/_Events.asm) through {@link CdStageEvents} at
+ * the disc's camera update point, and the V-INT time-warp timer.
  */
 final class CdLevelEventProvider implements LevelEventProvider,
         com.openggf.game.internal.PowerUpMusic {
@@ -45,7 +48,11 @@ final class CdLevelEventProvider implements LevelEventProvider,
     }
 
     @Override public void initLevel(int zone, int act) { }
-    @Override public void update() { }
+    @Override public void update() {
+        // LevelScroll (Palmtree Panic/Scroll (Act 1 Present).asm:188-196).
+        // The Japanese and European programs scroll both axes before testing the new position.
+        runLevelEvents(false);
+    }
 
     /**
      * V-INT precedes the frame's object pass: VInt_Finish (Level/Main.asm:704-709) calls RunBoredTimer
@@ -55,7 +62,12 @@ final class CdLevelEventProvider implements LevelEventProvider,
         runBoredTimer();
         runTimeWarp();
         var level = GameServices.levelOrNull();
-        if (level != null && GameServices.module().getObjectArtProvider() instanceof
+        var parallax = GameServices.parallaxOrNull();
+        if (parallax != null && level != null && level.getCurrentLevel() instanceof CdLevel cd
+                && parallax.getHandler(SonicCdZoneRegistry.zoneIndex(cd.payload())) instanceof CdZoneFragment.StageDraw draw) {
+            draw.beforeObjects();
+        }
+        if (level != null && ObjectArtOverlayProvider.owner(GameServices.module().getObjectArtProvider()) instanceof
                 com.openggf.game.soniccd.objects.art.CdObjectArtProvider art) {
             var boss = art.zoneArt(WwzBossRam.class);
             if (boss != null && boss.willStartPaletteWait(level)) {
@@ -77,7 +89,7 @@ final class CdLevelEventProvider implements LevelEventProvider,
      * runs it in {@link CdFirstMainLoopIteration}.
      */
     static void chooseArtSection() {
-        if (GameServices.module().getObjectArtProvider() instanceof
+        if (ObjectArtOverlayProvider.owner(GameServices.module().getObjectArtProvider()) instanceof
                 com.openggf.game.soniccd.objects.art.CdObjectArtProvider art) {
             art.chooseSection(GameServices.camera().getX());
         }
@@ -116,7 +128,7 @@ final class CdLevelEventProvider implements LevelEventProvider,
     /** The lag V-INT's water call, VBlankLag (r4/main.asm:994-1022; the jsr at :1010), in the zones whose program has it. */
     private static void runLagVBlankWater() {
         var levels = com.openggf.game.GameServices.levelOrNull();
-        if (levels == null || !(levels.getCurrentLevel() instanceof com.openggf.game.soniccd.level.CdLevel level)) {
+        if (levels == null || !(levels.getCurrentLevel() instanceof CdLevel level)) {
             return;
         }
         if (com.openggf.game.soniccd.zones.CdZones.fragment(level.payload().stage().zone()).lagVBlankUpdatesWater()) {
@@ -144,22 +156,27 @@ final class CdLevelEventProvider implements LevelEventProvider,
         }
         com.openggf.game.soniccd.program.CdStageExit.afterObjectPass(module, levels, GameServices.gameStateOrNull(),
                 id -> com.openggf.game.GameServices.audio().playMusic(id));
-        runLevelEvents();
+        runLevelEvents(true);
     }
 
     /**
-     * {@code LevelScroll}'s {@code RunLevelEvents}, its first call (Palmtree Panic/Scroll (Act 1 Present).asm:177-192):
+     * {@code LevelScroll}'s {@code RunLevelEvents} (Palmtree Panic/Scroll (Act 1 Present).asm:177-196):
      * nothing while {@code scrollLock} is set, else the zone's routine (act 3's boss start and arena, objects/boss),
      * then the bottom-boundary handling every stage shares (Level/_Events.asm:7-53). The frame runs it after the
      * object pass; {@link CdFirstMainLoopIteration} runs it in the load's two {@code LevelScroll} calls.
      */
-    static void runLevelEvents() {
+    static void runLevelEvents(boolean beforeCamera) {
         var camera = com.openggf.game.GameServices.cameraOrNull();
         var levels = com.openggf.game.GameServices.levelOrNull();
         if (camera == null || levels == null
-                || !(levels.getCurrentLevel() instanceof com.openggf.game.soniccd.level.CdLevel level)) {
+                || !(levels.getCurrentLevel() instanceof CdLevel level)) {
             return;
         }
+        if (beforeCamera != (level.variant() == CdReleaseVariant.USA)) return;
+        runLevelEvents(level, camera, levels);
+    }
+
+    static void runLevelEvents(CdLevel level, com.openggf.camera.Camera camera, com.openggf.level.LevelManager levels) {
         if (level.flags().scrollLock) return;
         com.openggf.game.soniccd.objects.boss.CdBossLevelEvents.run(level, camera, camera.getFocusedSprite(),
                 levels.getObjectManager());

@@ -2,6 +2,7 @@ package com.openggf.level.objects;
 
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.sonic2.objects.S2ObjectWindowing;
+import com.openggf.game.soniccd.objects.CdObjectWindowing;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -18,6 +19,22 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class TestObjectPlacementManager {
+    @Test
+    void cdCounterCursorLoadsTheVisibleRightEdgeAndRetracesIt() {
+        var rock = new ObjectSpawn(0xD60, 0x2EE, 0x1B, 0, 0, false, 0);
+        var placement = new ObjectPlacementController(List.of(rock), () -> 800);
+        placement.setWindowingStrategy(CdObjectWindowing.INSTANCE);
+        placement.enableCounterBasedRespawn();
+        placement.enableSpawnerBeforeObjectPass();
+        placement.bindFrameStartSpawner((spawn, counter) -> true, () -> {});
+        // The $A00 chunk reaches $DA0 in an 800px view, but only $C80 at native width.
+        placement.reset(0xA00);
+        for (int x : new int[]{0xA00, 0x980, 0xAA0}) {
+            placement.runSpawnerBeforeObjectPass(x);
+            assertEquals(x != 0x980, placement.isBetweenLoadCursors(rock));
+        }
+    }
+
     @Test
     void twoAxisWindowRetirementStopsFallbackPlaneSwitchesWithoutClearingRespawn() {
         for (int cameraX : new int[]{0x680, 0x200}) {

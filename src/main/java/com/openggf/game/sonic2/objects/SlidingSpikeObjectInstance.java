@@ -85,12 +85,19 @@ public class SlidingSpikeObjectInstance extends AbstractObjectInstance
         }
         ensureChildSpawned();
         moveOnePixel();
-        if (child) {
+        if (child && peer != null) {
             reversePairWhenTouching();
         } else {
+            // A boost can break the parent. The surviving spike then owns the range check.
             deletePairWhenRangeLeavesScreen();
         }
         updateDynamicSpawn(currentX, currentY);
+    }
+
+    @Override
+    protected void onRemovedFromObjectManager() {
+        if (peer != null && peer.peer == this) peer.peer = null;
+        peer = null;
     }
 
     private void deletePairWhenRangeLeavesScreen() {
@@ -124,8 +131,11 @@ public class SlidingSpikeObjectInstance extends AbstractObjectInstance
                 spawn.renderFlags(), spawn.respawnTracked(), spawn.rawYWord());
         SlidingSpikeObjectInstance childSpike = spawnChild(
                 () -> new SlidingSpikeObjectInstance(childSpawn, getName(), propertiesFor(spawn.subtype()), true, this));
-        childSpike.peer = this;
-        this.peer = childSpike;
+        // AllocateObjectAfterCurrent can fail after construction. A rejected
+        // spike has no slot and cannot be referenced by a rewind snapshot.
+        if (!childSpike.isDestroyed()) {
+            peer = childSpike;
+        }
     }
 
     private void moveOnePixel() {
@@ -145,9 +155,6 @@ public class SlidingSpikeObjectInstance extends AbstractObjectInstance
     }
 
     private void reversePairWhenTouching() {
-        if (peer == null) {
-            return;
-        }
         if (peer.currentX + WIDTH_PIXELS == currentX - WIDTH_PIXELS) {
             direction ^= 1;
             peer.direction ^= 1;

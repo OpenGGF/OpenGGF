@@ -1,5 +1,6 @@
 package com.openggf.game.sonic1.objects;
 
+import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.level.objects.PlayerControlOwners;
 import com.openggf.audio.GameMusic;
 import com.openggf.game.sonic1.resources.Sonic1PlcService;
@@ -262,7 +263,7 @@ public class Sonic1EggPrisonObjectInstance extends AbstractObjectInstance
         // Keep player locked to right during opening sequence
         if (buttonTriggered && state != State.IDLE && state != State.COMPLETE) {
             visualControlOwners.acquire(player).setForceInputRight(true);
-            visualControlOwners.acquire(player).setControlLocked(true);
+            CutsceneControl.lockInput(visualControlOwners.acquire(player));
         }
     }
 

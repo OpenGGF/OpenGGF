@@ -1244,6 +1244,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
 
     private void resetZoneScopedRenderRegistries() {
         levelRenderer.boundsMask.reset();
+        levelRenderer.runOff.reset();
         if (camera != null) com.openggf.camera.CameraBoundaryPresentation.reset(camera);
         LevelZoneScopedRegistryResetter.reset(this, worldSession);
     }

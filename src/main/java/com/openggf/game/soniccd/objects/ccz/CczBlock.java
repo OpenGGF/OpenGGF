@@ -73,7 +73,7 @@ public final class CczBlock extends CczObject
             if (timer == 0) {
                 var provider = artProvider();
                 if (provider == null) return;
-                int table = CczObjectCatalogue.offset(provider.payload(), "blockMotionData");
+                int table = CczObjectCatalogue.offset(provider.image(), "blockMotionData");
                 int record = table + ((direction * 4) & 0xFF);       // add.b d0,d0 twice (legacy byte index)
                 var image = provider.image();
                 timer = image.u8(record);

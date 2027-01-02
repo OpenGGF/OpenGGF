@@ -6,8 +6,11 @@ import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameServices;
 import com.openggf.game.sonic3k.constants.Sonic3kZoneIds;
 import com.openggf.game.LevelStartPosition;
+import com.openggf.game.internal.DeferredLevelFixedObjectInstallation;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.session.SessionManager;
+import com.openggf.mods.code.ModBackedGamePatch;
+import com.openggf.mods.code.ModContextTestAccess;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.SharedLevel;
 import com.openggf.tests.TestEnvironment;
@@ -16,6 +19,7 @@ import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -82,6 +86,27 @@ class TestNativeFreshLevelStartS3k {
         assertEquals(3, queries.get());
         assertEquals(0x1D60, fixture.sprite().getCentreX(), "physical checkpoint position retains authority");
         assertEquals(0x1CC0, fixture.camera().getX(), "native checkpoint recomputes camera from its restored centre");
+    }
+
+    @Test
+    void objectOnlyModKeepsTheNativeFixedSlotsAfterTheTitleCardPrefix() {
+        var stock = new Sonic3kGameModule();
+        var module = new ModBackedGamePatch(ModContextTestAccess.freezeWithObject(
+                "example", "s3k", "extra", (spawn, registry) -> null)).apply(stock, null);
+        var registry = module.createObjectRegistry();
+        var fixed = assertInstanceOf(DeferredLevelFixedObjectInstallation.class, registry);
+        var title = ((Sonic3kLevelInitProfile) stock.getLevelInitProfile()).freshTitleCardSst();
+        title.beginPrefixOnly();
+        registry.installFixedSstObjects(Sonic3kZoneIds.ZONE_HCZ, 0,
+                (slot, factory) -> fail("Slot " + slot + " installed during the prefix"));
+        assertTrue(fixed.defersFixedLevelObjects());
+        var slots = new java.util.ArrayList<Integer>();
+        fixed.installDeferredFixedLevelObjects(Sonic3kZoneIds.ZONE_HCZ, 0, (slot, factory) -> {
+            slots.add(slot);
+            return null;
+        });
+        assertEquals(List.of(5), slots);
+        assertFalse(fixed.defersFixedLevelObjects());
     }
 
     @Test

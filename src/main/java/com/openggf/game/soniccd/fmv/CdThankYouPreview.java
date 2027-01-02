@@ -3,10 +3,10 @@ package com.openggf.game.soniccd.fmv;
 import com.openggf.data.compression.EnigmaReader;
 import com.openggf.game.MenuChrome;
 import com.openggf.game.soniccd.CdNativeFile;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.level.CdNemesisAsset;
 import com.openggf.game.soniccd.media.CdProgramAssets;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
-import com.openggf.game.soniccd.release.CdRetailReleases;
 import com.openggf.graphics.PixelFont;
 import com.openggf.level.PatternDesc;
 
@@ -17,7 +17,7 @@ import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.util.BitSet;
 
-/** A static archive contact sheet sampled from the authenticated USA disc. */
+/** A static archive contact sheet sampled from the authenticated retail disc. */
 final class CdThankYouPreview {
     // ThankYou_LoadFirstGraphics (Thank You/Main.asm:265-271) loads this bank starting at tile 1.
     private static final int ART_OFFSET = 0x452, FIRST_TILE = 1, ART_TILES = 154;
@@ -26,7 +26,7 @@ final class CdThankYouPreview {
     // ThankYou_LoadSecondGraphics (Thank You/Main.asm:277-283) starts the next bank here.
     private static final int MAP_END = 0xAAA;
     // ThankYou_InitialPaletteState (Thank You/Main.asm:684-693), 64 words copied at startup.
-    private static final int PALETTE_OFFSET = 0x19CE, PALETTE_WORDS = 64;
+    private static final int PALETTE_WORDS = 64;
 
     private static final int COLUMNS = 8, ROWS = 3;
     private static final int LEFT_CELL = 12, TOP_CELL = 10, CELL_STEP = 2;
@@ -35,8 +35,8 @@ final class CdThankYouPreview {
     private CdThankYouPreview() { }
 
     static CdProgramScreenRenderer.Frame load(CdProgramAssets disc) {
-        if (CdRetailReleases.find(disc.identity()).orElse(null) != CdRetailReleases.USA) {
-            throw new IllegalArgumentException("Thank You preview requires the verified Sonic CD USA disc");
+        if (disc.retailRelease().isEmpty()) {
+            throw new IllegalArgumentException("Thank You preview requires the verified Sonic CD disc");
         }
         try {
             // NemesisReader peeks eight bits for the last code and needs the real byte at MAP_OFFSET.
@@ -50,7 +50,7 @@ final class CdThankYouPreview {
                 throw new IOException("Unexpected Thank You map dimensions");
             }
             var palette = ByteBuffer.wrap(disc.read(CdNativeFile.THANKSMAIN,
-                    PALETTE_OFFSET, PALETTE_WORDS * Short.BYTES));
+                    disc.requireRelease().variant() == CdReleaseVariant.USA ? 0x19CE : 0x19C8, PALETTE_WORDS * Short.BYTES));
             var state = new CdProgramScreenState();
             for (int i = 0; i < PALETTE_WORDS; i++) state.setPalette(i, palette.getShort());
             // Use the first distinct references to this bank, in map order. Their disc palette and

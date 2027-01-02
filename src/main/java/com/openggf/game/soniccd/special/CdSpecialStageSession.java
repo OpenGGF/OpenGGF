@@ -1,7 +1,16 @@
 package com.openggf.game.soniccd.special;
 
+import com.openggf.configuration.WidescreenAspect;
+import com.openggf.game.SpecialStageViewport;
+import com.openggf.game.soniccd.program.CdProgramScreenRenderer.Sprite;
+
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+
+import static com.openggf.game.soniccd.special.CdSpecialStageTitleCard.TEXT_START;
+import static com.openggf.game.soniccd.special.CdSpecialStageTitleCard.TEXT_STEP;
 
 /**
  * The special stage's frame loop: the main-CPU program's {@code MainLoop} (Main.asm:174-231)
@@ -10,9 +19,9 @@ import java.util.Objects;
  * <p><b>Pacing.</b> Each loop pass starts one stage update ({@code UpdateStage}, Main.asm:
  * 2137-2156) and waits three V-blanks (routines 0/2, 1/3 and 4; Main.asm:179-194, 207-222)
  * before collecting the update's output ({@code GetSubCPUData}, scddisasm/src/Special Stage/Main.asm:3207-3233). The game
- * therefore runs at one update per three frames (20 per second), the reason the timer counts
- * 60 / 3 updates per second ({@code UpdateTimer}, scddisasm/src/Special Stage/Sub.asm:1724-1727). The wait for the graphics
- * operation ({@code .WaitGfx}, Sub.asm:305-307) completes inside those three frames.
+ * runs one update every three frames. The ordinary countdown reloads 20 on all three discs
+ * ({@code UpdateTimer}, scddisasm/src/Special Stage/Sub.asm:1724-1727), including Europe at 50 Hz.
+ * The graphics operation ({@code .WaitGfx}, Sub.asm:305-307) completes inside those three frames.
  *
  * <p><b>Input.</b> The controller is read in the first V-blank of each pass
  * ({@code VInt_CopyStage1_1}/{@code 2_1}, scddisasm/src/Special Stage/Main.asm:921-944), and the next pass's update reads
@@ -28,6 +37,7 @@ import java.util.Objects;
 public final class CdSpecialStageSession {
     /** Frames per update: the three V-blanks of one {@code MainLoop} pass. */
     public static final int FRAMES_PER_UPDATE = 3;
+    static final int TEXT_EXIT = WidescreenAspect.SUPER_32_9.pixelWidth() / 2 + 256;
     /** {@code FadeFromWhite}: three channels of eight steps, one V-blank each (scddisasm/src/Special Stage/Main.asm:2493-2525). */
     static final int FADE_IN_FRAMES = 1 + 3 * 8;
 
@@ -53,32 +63,41 @@ public final class CdSpecialStageSession {
     private CdSpecialStageFloorSides projectedSides;
     private CdSpecialStageFloorSides collectedSides;
     private final CdSpecialStageFloorSides[] floorSides = new CdSpecialStageFloorSides[2];
+    private List<Sprite> projectedWide = List.of(), collectedWide = List.of(), shownWide = List.of();
+    private int textX;
 
     public CdSpecialStageSession(CdSpecialStageAssets assets, CdSpecialStageEntry entry) throws IOException {
         this(assets, entry, CdSpecialStageScreen.WIDTH);
     }
 
     CdSpecialStageSession(CdSpecialStageAssets assets, CdSpecialStageEntry entry, int logicalWidth) throws IOException {
+        this(assets, entry, logicalWidth, new CdLookPose.History());
+    }
+
+    /** @param poses sees every update from the one that runs before the fade */
+    CdSpecialStageSession(CdSpecialStageAssets assets, CdSpecialStageEntry entry, int logicalWidth, CdLookPose.History poses)
+            throws IOException {
         Objects.requireNonNull(entry, "entry");
         this.stage = new CdSpecialStage(assets, entry.stageId(), entry.flags(), entry.timeStones());
         this.demo = entry.flags().demoInput() ? assets.demo(entry.stageId() == 5 ? 5 : 0) : null;
         // Start (Main.asm:146-170): one update renders the first floor, then the fade from white.
         this.screen = new CdSpecialStageScreen(assets, entry.stageId(), entry.flags());
-        stage.update(0, 0);
-        projectedSides = CdSpecialStageFloorSides.project(stage, logicalWidth);
+        poses.before(this);
+        update(0, 0, logicalWidth);
         stage.finishUpdate(0);
+        poses.updated(this);
         collect();
         fadeFrames = FADE_IN_FRAMES;
     }
 
     private final CdSpecialStageScreen screen;
-    private java.util.List<CdSpecialSprites.Entry> collectedSprites = java.util.List.of();
+    private List<CdSpecialSprites.Entry> collectedSprites = List.of();
     private final byte[] collectedArt = new byte[0x300];
-    private final java.util.List<CdSpecialSound> pendingSounds = new java.util.ArrayList<>();
+    private final List<CdSpecialSound> pendingSounds = new ArrayList<>();
 
     /** FM requests collected since the last call ({@code PlaySubFMSounds}, scddisasm/src/Special Stage/Main.asm:2686-2696). */
-    public java.util.List<CdSpecialSound> takeSounds() {
-        java.util.List<CdSpecialSound> out = java.util.List.copyOf(pendingSounds);
+    public List<CdSpecialSound> takeSounds() {
+        List<CdSpecialSound> out = List.copyOf(pendingSounds);
         pendingSounds.clear();
         return out;
     }
@@ -87,9 +106,10 @@ public final class CdSpecialStageSession {
     private void collect() {
         System.arraycopy(stage.image(), 0, collected, 0, collected.length);
         collectedSides = projectedSides;
+        collectedWide = projectedWide;
         screen.scrollFlags = stage.scrollFlags;
         stage.scrollFlags = 0;
-        collectedSprites = java.util.List.copyOf(stage.spriteEntries());
+        collectedSprites = List.copyOf(stage.spriteEntries());
         pendingSounds.addAll(stage.sounds());
         System.arraycopy(stage.sonicArt, 0, collectedArt, 0, collectedArt.length);
     }
@@ -111,7 +131,7 @@ public final class CdSpecialStageSession {
     }
 
     /**
-     * Advances one 60 Hz frame with the pad state of this frame (held and newly pressed,
+     * Advances one video frame with the pad state of this frame (held and newly pressed,
      * Genesis bit order: Start, A, C, B, Right, Left, Down, Up from bit 7).
      */
     public void frame(int padHold) {
@@ -135,7 +155,6 @@ public final class CdSpecialStageSession {
             else screen.fadeFromWhiteStep(step - 1);
             vblankFirst(1);
             readController(padHold);
-            screen.display = true; // bset #6,ipxVDPReg1+1 after the first VSync (Main.asm:163-165)
             if (--fadeFrames == 0) {
                 demoActive = demo != null; // Main.asm:168
             }
@@ -165,6 +184,7 @@ public final class CdSpecialStageSession {
                         collected.length / 2);
                 screen.copyFloor(collected, fillBuffer, 1);
                 screen.copySprites(collectedSprites, collectedArt); // CopySprites (scddisasm/src/Special Stage/Main.asm:1013-1016)
+                shownWide = collectedWide;
                 screen.paletteCycle();
                 screen.drawTimer(stage.timer());
                 screen.bgScroll(3, endAfterPass);
@@ -202,10 +222,45 @@ public final class CdSpecialStageSession {
 
     /** {@code MainLoop}'s head (Main.asm:176-180): start the sub-CPU update, scroll section 1. */
     private void passStart(int logicalWidth) {
-        stage.update(latchedHold, latchedTap);
-        projectedSides = CdSpecialStageFloorSides.project(stage, logicalWidth);
+        update(latchedHold, latchedTap, logicalWidth);
         screen.bgScroll(1, false);
         pass++;
+    }
+
+    private void update(int hold, int tap, int width) {
+        boolean wide = width > SpecialStageViewport.NATIVE_WIDTH;
+        var sides = wide ? new CdSpecialSprites.Sides(width, !stage.stageInactive()) : null;
+        var title = stage.titleCard();
+        boolean writingText = title.textAlive;
+        // Keep the deleted text moving in its old place in the draw order. No object lives
+        // longer in the stage. Even a signed byte's largest left offset is then out of sight.
+        if (!writingText && textX < TEXT_EXIT) {
+            textX += TEXT_STEP;
+            if (wide) stage.sprites().title(sides, title.textSprite, textX);
+        }
+        stage.sprites().collectSides(sides);
+        try {
+            stage.update(hold, tap);
+        } finally {
+            stage.sprites().collectSides(null);
+        }
+        if (writingText) textX = title.textX - 128;
+        projectedSides = CdSpecialStageFloorSides.project(stage, width);
+        projectedWide = wide ? sides.picture() : List.of();
+    }
+
+    int titleX() { return textX; }
+
+    /** How long until CopySprites first shows the card, two waits after the fade. Recorded lag holds it up. 0 from then on. */
+    int waitsForTitle() { return pass == 0 ? fadeFrames + 2 : pass == 1 && phase == 1 ? 1 : 0; }
+
+    List<Sprite> wideSprites(int width) {
+        int waits = waitsForTitle();
+        if (waits == 0) return shownWide;
+        // Work backwards from there, one 32-dot step per pass.
+        var sides = new CdSpecialSprites.Sides(width, false);
+        stage.sprites().title(sides, stage.titleCard().textSprite, TEXT_START + (waits - 1) / FRAMES_PER_UPDATE * TEXT_STEP);
+        return sides.picture();
     }
 
     private boolean endAfterPass;
@@ -232,8 +287,16 @@ public final class CdSpecialStageSession {
     public int frameCount() { return frame; }
     public int phase() { return phase; }
     public boolean fadingIn() { return fadeFrames > 0; }
+
+    /** How many colours the fade from white has finished: red, then green, then blue. At 0 everything is still white. */
+    float fadedIn() {
+        // The first wait shows the white palette, and so does a colour's first step of eight.
+        int step = FADE_IN_FRAMES - 2 - fadeFrames;
+        return step < 0 ? 0 : step / 8 + step % 8 / 7f;
+    }
     /** The floor image on screen this frame (row-major 256 x 96 colour indices, palette line 1). */
     public byte[] displayedFloor() { return buffers[shownBuffer]; }
+    byte[] pendingSonicArt() { return phase == 1 ? collectedArt : stage.sonicArt; }
 
     CdSpecialStageFloorSides displayedFloorSides() { return floorSides[shownBuffer]; }
 
@@ -244,10 +307,11 @@ public final class CdSpecialStageSession {
     }
 
     State capture() { return new State(
-            buffers[0], buffers[1], collectedSprites, java.util.List.copyOf(pendingSounds), demoCursor, latchedHold,
+            buffers[0], buffers[1], collectedSprites, List.copyOf(pendingSounds), demoCursor, latchedHold,
             latchedTap, previousHold, frame, phase, fadeFrames, shownBuffer, pass, fillBuffer, demoActive, ended,
             endAfterPass, collected, collectedArt, stage.capture(), screen.capture(),
-            projectedSides, collectedSides, floorSides[0], floorSides[1]); }
+            new Sides(projectedSides, collectedSides, floorSides[0], floorSides[1],
+                    projectedWide, collectedWide, shownWide, textX)); }
     void restore(State s) {
         CdStampFloor.restoreImage(s.buffer0, buffers[0]);
         CdStampFloor.restoreImage(s.buffer1, buffers[1]);
@@ -271,24 +335,33 @@ public final class CdSpecialStageSession {
         System.arraycopy(s.collectedArt, 0, collectedArt, 0, collectedArt.length);
         stage.restore(s.stage());
         screen.restore(s.screen());
-        projectedSides = s.projectedSides();
-        collectedSides = s.collectedSides();
-        floorSides[0] = s.floorSides0();
-        floorSides[1] = s.floorSides1();
+        Sides sides = s.sides();
+        projectedSides = sides.projected();
+        collectedSides = sides.collected();
+        floorSides[0] = sides.floor0();
+        floorSides[1] = sides.floor1();
+        projectedWide = sides.projectedWide();
+        collectedWide = sides.collectedWide();
+        shownWide = sides.shownWide();
+        textX = sides.textX();
     }
+
+    /** Width-dependent pictures at each hand-off. The lists and packed floor tiles are immutable. */
+    record Sides(CdSpecialStageFloorSides projected, CdSpecialStageFloorSides collected,
+                 CdSpecialStageFloorSides floor0, CdSpecialStageFloorSides floor1,
+                 List<Sprite> projectedWide, List<Sprite> collectedWide, List<Sprite> shownWide, int textX) {}
     record State(
-            byte[] buffer0, byte[] buffer1, java.util.List<CdSpecialSprites.Entry> collectedSprites,
-            java.util.List<CdSpecialSound> pendingSounds, int demoCursor, int latchedHold, int latchedTap,
+            byte[] buffer0, byte[] buffer1, List<CdSpecialSprites.Entry> collectedSprites,
+            List<CdSpecialSound> pendingSounds, int demoCursor, int latchedHold, int latchedTap,
             int previousHold, int frame, int phase, int fadeFrames, int shownBuffer, int pass, int fillBuffer,
             boolean demoActive, boolean ended, boolean endAfterPass, byte[] collected, byte[] collectedArt,
             CdSpecialStage.State stage, CdSpecialStageScreen.State screen,
-            CdSpecialStageFloorSides projectedSides, CdSpecialStageFloorSides collectedSides,
-            CdSpecialStageFloorSides floorSides0, CdSpecialStageFloorSides floorSides1) {
+            Sides sides) {
         State {
             // Stage, collection and each half-written buffer can hold different images.
             buffer0 = CdStampFloor.packPixels(buffer0);
             buffer1 = CdStampFloor.packPixels(buffer1);
-            collectedSprites = java.util.List.copyOf(collectedSprites); pendingSounds = java.util.List.copyOf(pendingSounds);
+            collectedSprites = List.copyOf(collectedSprites); pendingSounds = List.copyOf(pendingSounds);
             collected = CdStampFloor.packPixels(collected);
             collectedArt = collectedArt.clone();
         }

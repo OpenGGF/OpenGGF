@@ -86,7 +86,7 @@ public final class ObjGoddessStatue extends WwzObject implements ObjectVisualFac
         var rings = services().ringManager();
         var provider = artProvider();
         if (objects == null || rings == null || provider == null || !objects.hasFreeDynamicSlot()) return;   // FindObjSlot / bne.s .End
-        int table = WwzObjectCatalogue.offset(provider.payload(), "goddessXVels");
+        int table = WwzObjectCatalogue.offset(provider.image(), "goddessXVels");
         int xVel = (short) provider.image().u16(table + ((services().rng().nextRaw() << 1) & 0xE));   // Random / lsl.w #1 / andi.w #$E
         LostRingObjectInstance ring = LostRingObjectInstance.spawn(   // move.b #$11,oID(a1) (Level/Wacky Workbench/Objects/Goddess Statue/Main.asm:76)
                 com.openggf.level.rings.RingManagerInternalAccess.lostRingObjectId(rings), x + 24, y - 16, xVel, -0x200, 0, 0xFF,

@@ -83,7 +83,7 @@ abstract class MmzBossPiece extends CdBossPart {
 
     /** The stage-file offset of a boss table, or -1. */
     final int table(String column) {
-        return MmzBossCatalogue.offset(payload(), column);
+        return MmzBossCatalogue.offset(stageImage(), column);
     }
 
     final CdStageImage image() { return stageImage(); }

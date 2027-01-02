@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers [OpenGGF 0.8.20261229.1](../../changelog/v0.8-release-summary.md).
+This guide covers [OpenGGF 0.8.20261231](../../changelog/v0.8-release-summary.md).
 Earlier versions may have different menus.
 
 OpenGGF plays Sonic 1, Sonic 2, Sonic 3 & Knuckles and a preview of Sonic CD from
@@ -18,7 +18,8 @@ your own copies of the games. To get going:
 
 | Device | Needs |
 |---|---|
-| Windows or Linux PC | 64-bit Intel or AMD processor, and a graphics driver with OpenGL 3.3 or later |
+| Windows PC | 64-bit Intel or AMD processor and OpenGL 3.3 or later |
+| Linux PC | Intel or AMD x64 and OpenGL 3.3 or later. From 0.9, there’s also an ARM64 build and an OpenGL ES 3.0 fallback via EGL |
 | Mac | OpenGL 4.1. Intel Macs also need Java 25 |
 | Android | Android 10 or later, with OpenGL ES 3.0 |
 
@@ -38,7 +39,20 @@ already have OpenGGF, read [updating](#update-openggf) first.
 
 ### Linux
 
-Download `OpenGGF-linux.tar.gz`, then run these in the folder you saved it to:
+On 64-bit ARM Linux (`uname -m` prints `aarch64`), look for
+`OpenGGF-linux-arm64.zip` on the 0.9 release. Run `unzip OpenGGF-linux-arm64.zip`,
+then `cd OpenGGF` and `./OpenGGF`. The ARM64 package needs glibc 2.35 or
+later. The executable needs 2.34 and its bundled FreeType library needs 2.35.
+If the ZIP is missing, use the
+[universal JAR](#universal-jar) with an ARM64 Java 25 runtime.
+
+The desktop game needs X11 or Wayland. On handheld firmware with only a
+framebuffer or DRM/KMS, you’ll need a display server or compositor with
+EGL support first. We’ve tested the ARM64 build and the ES fallback with
+software rendering on Linux computers. We haven’t tried them on a handheld.
+[Check which graphics driver is active](troubleshooting.md).
+
+On Intel or AMD, download `OpenGGF-linux.tar.gz` and run
 
 ```bash
 tar -xzf OpenGGF-linux.tar.gz
@@ -113,7 +127,7 @@ guide from **Extras › Setup guide**.
 | Sonic 1 | The original cartridge ROM |
 | Sonic 2 | The original cartridge ROM |
 | Sonic 3 & Knuckles | One combined ROM, or separate Sonic 3 and Sonic & Knuckles ROMs in the same folder |
-| Sonic CD (preview) | The USA disc, as a `.chd`. On a computer you can also use the `.cue` with all 35 track files beside it |
+| Sonic CD (preview) | A retail disc from Japan, Europe or the USA as a `.chd`. On a computer you can also use the `.cue` with all 35 track files beside it |
 
 ROM files need to end in `.gen`, `.bin` or `.md`. On Android, Sonic CD needs about
 330 MB of free space for its copy. To make a `.chd` or check your disc, see
@@ -174,6 +188,12 @@ A few things to try in **Game Setup**:
 - **Rewind mistakes.** Turn on [rewind](configuration.md#how-do-i-enable-live-rewind).
 - **Hear Sonic 3's original music.** For Sonic 3 & Knuckles, set **Soundtrack** to
   **Sonic 3**. Both soundtracks are in the same ROM.
+- **Give Knuckles an opening scene.** In Sonic 3 & Knuckles, turn on
+  **Knuckles intro** and save. On Data Select, choose Knuckles alone on
+  **No Save** or an empty slot. He starts asleep under a palm on Angel
+  Island. Press **Start** on either controller to skip the scene. Either
+  way, you take control beside the palm. Go right after EggRobo or head
+  left to pick up the rings back towards the waterfall.
 
 ## Get Mods
 
@@ -196,7 +216,42 @@ adding your own files. To make one, start with
 **On Android,** install the new app over the old one. Your games, settings and saves
 stay. Don't uninstall the old app first, because that deletes them.
 
-**On a computer:**
+**On a computer**, a 0.9 release checks GitHub when you start OpenGGF. If
+there’s a newer release for your download, the start screen asks before
+downloading it. The offer shows counts for bug fixes, performance fixes
+and new features when the release lists them. Choose **What’s new** to
+read the highlights in English. Use the arrow keys, the
+D-pad or the mouse wheel to scroll. **Back** returns to the offer.
+**Not now** keeps the version you have. To check again,
+open **Extras → OpenGGF updates** and choose **Check now**.
+
+Choose **Download** to get the update. You can carry on playing while it
+downloads. Wait for **Update ready** before quitting. Choose **Quit and
+install** or quit normally when you’re done. OpenGGF won’t start while the
+installer is replacing files. Give it a moment and open it again.
+To keep this version, choose **Cancel
+update** before you quit.
+
+In **Extras → OpenGGF updates → When OpenGGF starts**, choose whether
+OpenGGF asks before downloading, downloads updates automatically or only
+checks when you ask. Even with automatic downloads, OpenGGF asks before
+changing release lines, as some mods may need updating too.
+
+The updater keeps your settings, saves, installed mods, projects, recordings
+and game files in place. Leave the files that came with OpenGGF together,
+including `OpenGGF.files` in native downloads. If you use the universal JAR,
+keep its name, `OpenGGF-universal.jar`.
+
+If an update fails, close other copies of OpenGGF, check that the folder
+is writable and has room for the download, the new game and a backup,
+then try **Check now**. After a replacement begins, the previous game files
+are in `.openggf-updates/previous` beside the program. If the game won't
+open, copy that folder's contents to a fresh folder and follow the steps
+below from step 3. Leave your original folder intact until you've checked
+your saves.
+
+**Updating by hand** works for older versions, development builds and
+installations which can’t update themselves.
 
 1. Close OpenGGF and back up `config.yaml` and the `saves` and `mods` folders.
 2. Extract the new version to a new folder.
