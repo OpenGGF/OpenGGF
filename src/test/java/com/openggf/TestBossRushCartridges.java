@@ -6,26 +6,38 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.game.GameServices;
 import com.openggf.game.palette.PaletteWriteSupport;
 import com.openggf.game.session.SessionManager;
+import com.openggf.game.sonic1.objects.bosses.FZPlasmaBall;
+import com.openggf.game.sonic1.objects.bosses.S1EggmanVisualComponent;
 import com.openggf.game.sonic1.objects.bosses.Sonic1FalseFloorInstance.FalseFloorBlock;
 import com.openggf.game.sonic2.audio.Sonic2Music;
 import com.openggf.game.sonic2.constants.Sonic2ObjectIds;
 import com.openggf.game.sonic2.objects.BumperObjectInstance;
 import com.openggf.game.sonic2.objects.FlipperObjectInstance;
+import com.openggf.game.sonic3k.Sonic3kObjectArtKeys;
+import com.openggf.game.sonic3k.objects.AizEndBossFlameColumnChild;
 import com.openggf.graphics.GraphicsManager;
+import com.openggf.level.objects.ObjectArtKeys;
 import com.openggf.level.objects.SolidObjectProvider;
+import com.openggf.level.objects.boss.AbstractBossChild;
 import com.openggf.level.objects.boss.AbstractBossInstance;
+import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
 import com.openggf.tests.TestSessionOutputPaths;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import openggf.bossrush.BossRushTestDriver;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.lwjgl.glfw.GLFW.*;
@@ -55,6 +67,59 @@ class TestBossRushCartridges extends BossRushClassicRoute {
             assertTrue(objects.stream().anyMatch(o -> o instanceof SolidObjectProvider
                     && o.getX() == 0x2AF8 && o.getY() == 0x4B0), "left laser wall");
         }
+    }
+
+    static Stream<Arguments> bossPartPalettes() {
+        return Stream.of(
+                Arguments.of("s1", "SLZ", ObjectArtKeys.BOSS_WEAPONS, Map.of(3, 1)),
+                Arguments.of("s1", "MZ", ObjectArtKeys.BOSS_WEAPONS, Map.of(4, 1)),
+                Arguments.of("s1", "SYZ", ObjectArtKeys.BOSS_WEAPONS, Map.of(5, 1)),
+                Arguments.of("s1", "FZ", ObjectArtKeys.FZ_PLASMA, Map.of(0, 1)),
+                Arguments.of("s3k", "AIZ2", Sonic3kObjectArtKeys.AIZ_END_BOSS, Map.of(0x21, 0)),
+                // Spin-up, column, spray, blade splash, chute and waterline.
+                Arguments.of("s3k", "HCZ2", Sonic3kObjectArtKeys.HCZ_END_BOSS,
+                        Map.of(0x17, 0, 0x15, 0, 0x0D, 0, 0x18, 0, 8, 0, 0x1A, 0)),
+                Arguments.of("s3k", "LBZ2", Sonic3kObjectArtKeys.LBZ_END_BOSS, Map.of(0x0E, 2, 7, 0)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("bossPartPalettes")
+    void bossPartsUseTheirOwnPaletteLines(String game, String fight, String key,
+                                          Map<Integer, Integer> linesByFrame) throws Exception {
+        boot(false, List.of(game));
+        open(BossRushTestDriver.cartridges("sonic", fight));
+        if (game.equals("s1")) {
+            approach(fight);
+        } else {
+            input.handleKeyEvent(right, GLFW_PRESS);
+            tick();
+            advanceUntil(() -> driver.step != null && driver.step.bossArenaActive(), 1100, fight);
+            if (!fight.equals("HCZ2")) input.handleKeyEvent(right, GLFW_RELEASE);
+        }
+        var sheet = GameServices.module().getObjectArtProvider().getSheet(key);
+        var pending = new HashMap<>(linesByFrame);
+        player().setInvulnerableFrames(3000);
+        for (int i = 0; i < 1600 && !pending.isEmpty(); i++) {
+            tick();
+            for (var part : GameServices.level().getObjectManager().getActiveObjects()) {
+                if (!(part instanceof AbstractBossChild || part instanceof S1EggmanVisualComponent
+                        || part instanceof FZPlasmaBall || part instanceof AizEndBossFlameColumnChild)) continue;
+                var draw = SpriteFrameCaptureInternalAccess.capture(() -> part.appendRenderCommands(List.of()));
+                for (var call : draw.calls()) {
+                    if (!(call instanceof SpriteFrameCaptureInternalAccess.FrameCall frame) || frame.sheet() != sheet) continue;
+                    Integer expected = pending.remove(frame.frameIndex());
+                    if (expected == null) continue;
+                    int base = frame.paletteOverride() < 0 ? sheet.getPaletteIndex() : frame.paletteOverride();
+                    var pieces = sheet.getFrame(frame.frameIndex()).pieces();
+                    assertFalse(pieces.isEmpty());
+                    for (var piece : pieces) {
+                        assertEquals(expected.intValue(), (base + piece.paletteIndex()) & 3,
+                                () -> fight + " frame " + frame.frameIndex());
+                    }
+                }
+            }
+        }
+        assertTrue(pending.isEmpty(), () -> fight + " missing frames " + pending.keySet());
     }
 
     @Test

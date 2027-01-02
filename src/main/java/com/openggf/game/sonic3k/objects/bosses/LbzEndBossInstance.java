@@ -1312,7 +1312,9 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
         public void appendRenderCommands(List<GLCommand> commands) {
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.LBZ_END_BOSS);
             if (renderer != null && renderer.isReady()) {
-                renderer.drawFrameIndex(0x0E, currentX, currentY, false, false);
+                // ObjDat3_74140 (sonic3k.asm:154206-154210). Once detached, loc_740AA
+                // switches the same frame to the debris palette (sheet default 1).
+                renderer.drawFrameIndex(0x0E, currentX, currentY, false, false, 2);
             }
         }
 
@@ -1870,7 +1872,8 @@ public final class LbzEndBossInstance extends AbstractBossInstance implements Sp
             }
             PatternSpriteRenderer renderer = getRenderer(Sonic3kObjectArtKeys.LBZ_END_BOSS);
             if (renderer != null && renderer.isReady()) {
-                renderer.drawFrameIndex(frame, currentX, currentY, false, false);
+                // loc_73BA0 uses word_74130 (sonic3k.asm:154198-154201) for smoke.
+                renderer.drawFrameIndex(frame, currentX, currentY, false, false, 0);
             }
         }
     }

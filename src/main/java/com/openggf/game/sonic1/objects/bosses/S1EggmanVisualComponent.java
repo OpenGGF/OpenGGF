@@ -21,6 +21,10 @@ public final class S1EggmanVisualComponent extends AbstractObjectInstance implem
     static final int FACE = 1;
     static final int FLAME = 2;
     static final int ACCESSORY = 3;
+
+    // BossMarble_TubeMain, BossStarLight_PipeMain and BossSpringYard_SpikeMain
+    // use Tile_Pal2. The Green Hill chain shares Map_BossItems but uses line 0.
+    static final int WEAPON_PALETTE = 1;
     // REV01 Ani_Eggman: table at $18468; $18484 is normal-face-1's script.
     static final int ANIMATION_TABLE = 0x18468;
 
@@ -158,7 +162,7 @@ public final class S1EggmanVisualComponent extends AbstractObjectInstance implem
         var renderer = manager.getRenderer(component == ACCESSORY
                 ? ObjectArtKeys.BOSS_WEAPONS : ObjectArtKeys.EGGMAN);
         if (renderer != null && renderer.isReady()) {
-            int palette = component == ACCESSORY ? shipOwner.getAccessoryPaletteOverride() : -1;
+            int palette = component == ACCESSORY ? WEAPON_PALETTE : -1;
             renderer.drawFrameIndex(mappingFrame, x, y, flip, false, palette);
         }
     }

@@ -3143,12 +3143,12 @@ public class Sonic1ObjectArtProvider implements ObjectArtProvider, HudSatLayoutS
                     new ObjectSpriteSheet(fzPatterns, launchMappings, 0, launchMappings.size()));
         }
 
-        // FZ_PLASMA: Energy ball projectiles (Map_Plasma)
+        // BossPlasma_MakeBalls selects Tile_Pal2 for Map_Plasma. The launcher stays on line 0.
         List<SpriteMappingFrame> plasmaMappings =
                 art.loadMappingFrames(Sonic1Constants.MAP_FZ_PLASMA_ADDR);
         if (!plasmaMappings.isEmpty()) {
             registerSheet(ObjectArtKeys.FZ_PLASMA,
-                    new ObjectSpriteSheet(fzPatterns, plasmaMappings, 0, plasmaMappings.size()));
+                    new ObjectSpriteSheet(fzPatterns, plasmaMappings, 1, plasmaMappings.size()));
         }
 
         // FZ_LEGS: Escape ship legs (Map_FZLegs), sourced from Nem_FzEggman.
