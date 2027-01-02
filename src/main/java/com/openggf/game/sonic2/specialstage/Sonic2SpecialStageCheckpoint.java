@@ -1040,6 +1040,11 @@ public class Sonic2SpecialStageCheckpoint {
         return rainbowRings;
     }
 
+    /** How many pictures closer the rainbow's rings have come since they appeared, or -1 while none can be seen. */
+    int rainbowStep() {
+        return isRainbowActive() && !rainbowRings.isEmpty() ? rainbowRings.getFirst().frameIndex - 1 : -1;
+    }
+
     public boolean isHandVisible() {
         if (nativeSlotPool != null) {
             return nativeSlotPool.isLive(nativeHand) && nativeHandRoutine == 6;

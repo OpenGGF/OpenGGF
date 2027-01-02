@@ -37,6 +37,8 @@ public final class HalfpipeFrame extends LookFrame {
     public List<LookSprite> spilledRings = List.of();
     /** HUD, banner, messages, checkpoint rainbow and hand, furthest back first. */
     public List<LookSprite> overlay = List.of();
+    /** The ROM's picture of the rings round an arch's balls, for a checkpoint in {@link #events}. */
+    public LookImage archRing;
     /** What happened in the last three seconds, newest last. */
     public List<Event> events = List.of();
 
@@ -130,7 +132,7 @@ public final class HalfpipeFrame extends LookFrame {
         public long id;
         /** Seconds since it happened. */
         public double age;
-        /** Where it happened. Zero for CHECKPOINT. */
+        /** Where it happened. A CHECKPOINT has the hoop whose arch gets its rings, and zeros for the rest. */
         public double s, degrees;
         public final double[] world = new double[3];
         /** Which player, or null. */

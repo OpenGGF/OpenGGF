@@ -164,7 +164,7 @@ class TestHalfpipeLook {
                     here ? List.of(new LookSprite(2, Role.LETTER, picture, 250 + (update - last) * 8, 80, 0, 'G', 2),
                             new LookSprite(3, Role.HAND, picture, 128, 72 - update % 4, 0, '\0', 3),
                             new LookSprite(4, Role.NUMBER, picture, 128, 4 + (last - update) * 8, 0, '4', 4)) : List.of(),
-                    List.of(), t.sonicRings(), t.tailsRings(), t.rings(), t.ringsToGo(), t.ringsToGoShown(),
+                    List.of(), -1, t.sonicRings(), t.tailsRings(), t.rings(), t.ringsToGo(), t.ringsToGoShown(),
                     t.skyScrollX(), t.skyScrollY()), update / 39.0);
         }
         HalfpipeFrame frame = motion.show((last + 10) / 39.0);

@@ -4,11 +4,10 @@ uniform float uBase, uEnd;
 uniform float uHoops[32]; // for each hoop, past uBase: the ring's near and far edge, the arrow's base and tip
 uniform float uLeans[8];  // how far each ring leans forward for every radius of height, in ring widths
 uniform float uHoopsShown; // rings further on than this are not painted
-uniform float uSoft;
 out vec2 vPlace;
 out vec3 vAt;
 out float vHeight;          // from -1 on the floor to 0 at the middle of the open top
-flat out vec4 vRing;        // the nearest ring: near and far edge, how far it leans for every radius of height, and how much of it shows
+flat out vec4 vRing;        // the nearest ring: near and far edge, how far it leans for every radius of height, and 1 if it shows
 flat out vec3 vArrow;       // the nearest arrow: base and tip, and its half width for every picture from the tip
 flat out float vLid;        // 1 on the end wall
 
@@ -37,7 +36,7 @@ void main()
         float far = abs(0.5 * (hoop.x + hoop.y) + lean * (across.y + 0.7) - middle);
         if (far < toRing) {
             toRing = far;
-            vRing = vec4(hoop.xy, lean, uSoft > 0.5 ? 1.0 - smoothstep(uHoopsShown - 2.0, uHoopsShown, hoop.x) : step(hoop.x, uHoopsShown));
+            vRing = vec4(hoop.xy, lean, step(hoop.x, uHoopsShown));
         }
         far = abs(0.5 * (hoop.z + hoop.w) - middle);
         if (far < toArrow && hoop.w > hoop.z) {

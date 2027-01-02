@@ -74,8 +74,9 @@ final class S3kLookCheck {
         glDisable(GL_BLEND);
         glClearColor(0, 0, 0, 0);
         var dot = ByteBuffer.allocateDirect(4);
-        try (var program = new LookKit.Program("spheres/bead.vert", "spheres/check-bead.frag");
+        try (var scene = new S3kScene();
              var discs = new Copies(new int[0], new float[0], new int[]{4, 4}, 1)) {
+            var bead = scene.brush("spheres/bead.vert", "spheres/check-bead.frag");
             for (double[] sample : new double[][]{{2, 1.25, 0, 0}, {-4, 4, 0, 0}, {-2, 3, 32, 0}, {2, 1, 0, 46}}) {
                 double angle = sample[2], rise = sample[3];
                 var view = new S3kLookMotion.View(0, 0, 0, angle, 0, 0, 0, rise, 0);
@@ -88,8 +89,8 @@ final class S3kLookCheck {
                 double nx = right / CENTRES, ny = (DOWN + up) / CENTRES, nz = (ahead - AHEAD) / CENTRES;
                 double lift = rise * scale * PITCH, out = right * (view.spread() - 1);
                 double height = CENTRES + Math.max(0, out * nx + lift * (ny + nz));
-                S3kModernLook.balls(program, new S3kLookFrame(view, 56), target)
-                        .set("uCentre", (float) (right + out), (float) (up + lift), (float) (ahead + lift), (float) cell.depth())
+                scene.begin(new S3kLookFrame(view, 56), target);
+                scene.use(bead).set("uCentre", (float) (right + out), (float) (up + lift), (float) (ahead + lift), (float) cell.depth())
                         .set("uNormal", (float) nx, (float) ny, (float) nz, (float) height);
 
                 // The shader gets only the projected drawing and its order relative to the horizon.

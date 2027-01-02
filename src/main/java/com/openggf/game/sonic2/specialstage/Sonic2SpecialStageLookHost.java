@@ -191,7 +191,7 @@ final class Sonic2SpecialStageLookHost extends LookHost<HalfpipeFrame> {
         int need = Math.max(0, stage.lookRingRequirement() - rings.totalRings());
         motion.add(new HalfpipeTick(update, time(update, last), stage.getCurrentStage(), track, s, playerList,
                 items(objectManager, objects, objectShadows, s, last), spilled, overlay, counters,
-                rings.sonicRings(), rings.tailsRings(), rings.totalRings(), need, objectManager.isRingsToGoEnabled(),
+                stage.getCheckpoint().rainbowStep(), rings.sonicRings(), rings.tailsRings(), rings.totalRings(), need, objectManager.isRingsToGoEnabled(),
                 stage.lookSkyX(), stage.lookSkyY()), now());
     }
 

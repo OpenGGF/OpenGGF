@@ -102,6 +102,17 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
   three 3D displays; only the number of track lines differs. `ModernLook` draws Modern.
 - **Characters and counters come from the ROM** through the frame, so Knuckles, Miles and
   a mod's characters work in every display. No Sega art ships in the engine.
+- **Nothing pops up.** The pipe ends 32 radii from the camera, but the ROM paints hoops only
+  up to 10 away, arrows up to 14 and arches up to 22. Its picture changes eight times a second,
+  so nobody sees them come. When everything moves smoothly you do. In 3D they come out of the
+  far end, where they are tiny, and 3D (H) lets them in bit by bit. Hard dots can't fade. In
+  3D (L) and (M) an arrow starts when it is a dot high, an arch when its balls can't fall
+  between the dots, and hoops where the ROM has them, which is where they are a dot wide.
+- **A checkpoint's rings hang on their arch.** The ROM puts seven ring sprites round the balls
+  of the third arch ahead and moves them once a picture, as its arches move. In 3D the arches
+  never stand still, so the displays place the rings on the balls themselves. They grow with
+  them, too. A display that is chosen while the rings are on their way finds the arch they hang
+  on from how many steps they have taken.
 - **A switch moves nothing.** Every display keeps the original's proportions and
   its places for the runners, rings, bombs and counters. A
   television showed the game's pixels a quarter wider than that.
@@ -135,6 +146,8 @@ stage update ──> HalfpipeTick ──> HalfpipeMotion ──> HalfpipeFrame �
 | Movement is even | The smoothing gets pictures that begin up to 3 ms late, miss a turn or move to another screen (`TestHalfpipeLook`). The frame loop runs against screens of 120 to 240 Hz (`TestLiveFrameLoadShedding`). Skipped updates must leave no gap in the numbers (`Sonic2SpecialStageBootstrapCadenceTest`) |
 | Slow phones keep up | Made-up phones of three speeds play the displays, on GL and ES. The quick one must never be slowed down by a measurement (`TestLookHost`, `TestLookPace`) |
 | Everything lines up | Films place the original and another display side by side from one run. The shared layer was also measured against the ROM's sprite positions over all seven recorded stages (below) |
+| Nothing pops up | On a straight, no picture of the far end may differ from the last twice as much as usual (`TestHalfpipeLook`) |
+| A checkpoint's rings move with their arch | The arch of rings has to widen with every picture, around the places the ROM gives it (`TestSonic2SpecialStageDisplays`) |
 | The wide original only adds | The ROM's own columns are compared pixel by pixel at 16:9 and 32:9, and each picture's joins against the ROM's edges (`TestHalfpipeSidePictures`) |
 
 ### How closely things line up

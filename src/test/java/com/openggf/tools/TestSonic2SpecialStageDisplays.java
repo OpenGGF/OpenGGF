@@ -164,6 +164,42 @@ class TestSonic2SpecialStageDisplays {
         });
     }
 
+    /**
+     * The ROM moves its rings once a picture, like the arch they hang on. In 3D both move all the time, and must do so together,
+     * even if the display is chosen while the rings are on their way.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {1640, 1690})
+    @RequiresRom(SonicGame.SONIC_2)
+    void aCheckpointsRingsComeWithTheirArch(int from) throws Exception {
+        List<int[]> rom = new ArrayList<>(), smooth = new ArrayList<>();
+        play(RECORDING, 320, 1715, (row, stage, recording) -> {
+            if (row < from) return;
+            byte[] original = picture(stage, ORIGINAL, 320, false), seen = picture(stage, "3D_HIGH", 320, false);
+            // They flash in four colours. Only this one is nowhere else on the screen.
+            if (row < 1702) return;
+            rom.add(purple(original));
+            smooth.add(purple(seen));
+        });
+        double off = 0;
+        for (int i = 0; i < rom.size(); i++) {
+            int[] now = smooth.get(i);
+            off += (double) ((now[1] - now[0]) - (rom.get(i)[1] - rom.get(i)[0])) / rom.size();
+            if (i > 0) assertTrue(now[1] - now[0] > smooth.get(i - 1)[1] - smooth.get(i - 1)[0], "the rings stand still in picture " + i);
+        }
+        assertEquals(0, off, 4, "dots that the arch of rings is wider than the ROM's");
+    }
+
+    /** The first and the last column with the purple of a checkpoint's rings. */
+    private static int[] purple(byte[] picture) {
+        int[] columns = IntStream.range(0, 320 * 224).filter(i -> {
+            int c = colour(picture, i);
+            return c >> 16 > 180 && (c >> 8 & 255) < 60 && (c & 255) > 180;
+        }).map(i -> i % 320).toArray();
+        assertTrue(columns.length > 100, "only " + columns.length + " purple dots");
+        return new int[] {IntStream.of(columns).min().orElseThrow(), IntStream.of(columns).max().orElseThrow()};
+    }
+
     /** How many dots within {@code reach} of one have at least this much of every colour. */
     private static int bright(byte[] picture, int width, int pixel, int reach, int least) {
         int found = 0;

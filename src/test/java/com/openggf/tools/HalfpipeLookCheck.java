@@ -33,6 +33,8 @@ import static com.openggf.platform.gl.GL.glGetString;
 final class HalfpipeLookCheck {
     private static final byte[] LAYOUT = {3, 0, 4, (byte) 0x81, 2, 3, (byte) 0x84, (byte) 0x80, 1, 2};
     private static final int UPDATES = 700, STEP = 7;
+    /** How much more than usual a picture may differ from the last. */
+    private static final double POP = 2;
     /** Rough stage colours for entries that looks ask for by number. */
     private static final int[][] COLOURS = {{49, 0x00B6DB}, {51, 0x0092B6}, {54, 0x006D92}, {50, 0xFFB624}, {52, 0xDB9224},
             {53, 0xB66D24}, {55, 0xFFFF00}, {59, 0xFF2400}, {60, 0x24DB00}, {61, 0x2424FF}, {62, 0xFFFFFF}, {63, 0x000000}};
@@ -55,6 +57,42 @@ final class HalfpipeLookCheck {
         run("Modern", ModernLook::new, pictures, 224, 0);
         run("Plain on a slow device", PlainLook::new, pictures, 150, 0);
         run("Modern on a slow device", ModernLook::new, pictures, 150, 0);
+        nothingPopsUp("Plain", PlainLook::new);
+        nothingPopsUp("Modern", ModernLook::new);
+    }
+
+    /**
+     * A straight shows the pipe to its far end. What comes into sight there must grow, so every picture has to differ
+     * from the one before about as much as any other does.
+     */
+    private void nothingPopsUp(String name, Supplier<StageLook<HalfpipeFrame>> maker) throws Exception {
+        HalfpipeTrack straight = new HalfpipeTrack(new byte[] {3, 3, 3, 3});
+        HalfpipeMotion motion = new HalfpipeMotion();
+        // Four times as large as the screen, which has the far end in its middle.
+        LookTarget target = new LookTarget(0, -1200, -300, 3200, 896, 800, 0, LookTarget.H32_PIXEL_ASPECT);
+        List<Double> changes = new ArrayList<>();
+        try (var check = new StageLookCheck<>(name + ", far end", maker, sky, true)) {
+            byte[] last = null;
+            for (int picture = 0, update = 0; picture < 150; picture++) {
+                for (; update / 39.0 <= picture / 60.0; update++) {
+                    motion.add(new HalfpipeTick(update, update / 39.0, 0, straight, update / 5.0, List.of(), List.of(), List.of(), List.of(), List.of(),
+                            -1, 0, 0, 0, 0, false, 0, 0), picture / 60.0);
+                }
+                HalfpipeFrame frame = motion.show(picture / 60.0);
+                colours(frame, UPDATES / 2);
+                byte[] seen = check.draw(name + ", picture " + picture, frame, target, new LookTarget(0, 300, 60, 200, 100, 800, 0, 1));
+                if (picture > 60) changes.add(difference(last, seen));
+                last = seen;
+            }
+        }
+        double usual = changes.stream().sorted().toList().get(changes.size() / 2), most = changes.stream().max(Double::compare).orElseThrow();
+        if (most > usual * POP) throw new AssertionError(name + ": one picture of a straight changes " + most / usual + " times as much as usual");
+    }
+
+    private static double difference(byte[] a, byte[] b) {
+        double sum = 0;
+        for (int i = 0; i < a.length; i++) sum += Math.abs((a[i] & 255) - (b[i] & 255));
+        return sum;
     }
 
     private void run(String name, Supplier<StageLook<HalfpipeFrame>> maker, Path pictures, int lines, int... resolutions) throws Exception {
@@ -141,7 +179,7 @@ final class HalfpipeLookCheck {
             for (int i = 0; i < 8; i++) spilled.add(sprite(60 + i, Role.RING, ring, 128 + (i - 4) * (update % 230 - 200) * 2, 150, '\0'));
         }
         return new HalfpipeTick(update, update / 39.0, 0, track, s, players, items, spilled, overlay, counters,
-                update / 20, update / 50, update / 14, Math.max(0, 40 - update / 14), update > 200, update / 9 % 256, update / 13 % 256);
+                update > 300 && update < 360 ? (update - 301) / 5 : -1, update / 20, update / 50, update / 14, Math.max(0, 40 - update / 14), update > 200, update / 9 % 256, update / 13 % 256);
     }
 
     private static LookSprite sprite(long id, Role role, LookImage image, float x, float y, char letter) {
