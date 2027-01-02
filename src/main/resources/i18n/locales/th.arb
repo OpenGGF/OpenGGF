@@ -35089,6 +35089,86 @@
       "reviewed": false
     }
   },
+  "editor.pose.heading": "ท่าจากเกมนี้",
+  "@editor.pose.heading": {
+    "x-openggf": {
+      "sourceHash": "bb0c26cd21ac9ccb8edc3286042872ae0948386686c71ade14f804bf09e7bfb7",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.birdFish": "นกและปลา",
+  "@editor.pose.birdFish": {
+    "x-openggf": {
+      "sourceHash": "e9adfa8122fccb28861c7db998dbf92990bbbb082ba53d42beeecf2310b923e6",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.chopper": "ชอปเปอร์",
+  "@editor.pose.chopper": {
+    "x-openggf": {
+      "sourceHash": "333535a80bbe5b4dadc4a15c906efc8226284918807866b80d7844385125cf11",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.hint": "สร้างศัตรูจากท่าเหล่านี้ วาดทับแต่ละเฟรมแล้วกำหนดท่าเคลื่อนไหวเอง",
+  "@editor.pose.hint": {
+    "x-openggf": {
+      "sourceHash": "706dbc434d6a200d78e596265076d44ef9bdf092e85c87a3c1daa6840b94c633",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.started": "เลือกเฟรมที่จะวาด ผู้รับต้องมีเกมเดียวกัน",
+  "@editor.pose.started": {
+    "x-openggf": {
+      "sourceHash": "b4ab2bd12a23fe6015dafb64035db907639febf5d183f5740ee4cfdfa1136995",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.share": "สำหรับท่าจากเกม ให้ใช้ “แชร์สไปรต์นี้” ภาพต้นฉบับจะมาจากตัวเกม",
+  "@editor.pose.share": {
+    "x-openggf": {
+      "sourceHash": "fc3aec0104ae4f589dbb5e396251cd300c2adcd174b45582f4d5348dad33ef14",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.fixed": "ท่าจากเกมอยู่กับที่ คุณย้ายหรือหมุนภาพที่วางทับได้",
+  "@editor.pose.fixed": {
+    "x-openggf": {
+      "sourceHash": "bcd182f361c70878434aa8ead8829ab5f233e1994c5b5d8b1e6a90a2295bc346",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.unavailable": "ใช้ท่านี้ไม่ได้ ตรวจสอบ ROM และเวอร์ชัน OpenGGF",
+  "@editor.pose.unavailable": {
+    "x-openggf": {
+      "sourceHash": "046e1d975d9799a7f92c91a97d7353211742d474afcfb74c5efcf89b3c8a5fb3",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.game": "สไปรต์นี้ต้องใช้ {game} เปิดโปรเจกต์ของเกมนั้น",
+  "@editor.pose.game": {
+    "x-openggf": {
+      "sourceHash": "dfe1aff09bcb9ff4131aabc04f7d557ab7dfb4daf880dd615d50de1550f130e1",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
+  "editor.pose.changed": "ภาพในเกมไม่ตรงกัน ตรวจสอบเวอร์ชัน ROM",
+  "@editor.pose.changed": {
+    "x-openggf": {
+      "sourceHash": "b33b9cd67f15820d5808b65f53197fc87ffa6ac54a875a4a0f9c88a3c448d0d1",
+      "origin": "openai-codex-gpt-6",
+      "reviewed": false
+    }
+  },
   "editor.host.sprite_studio_workspace": "สไปรต์สตูดิโอ",
   "@editor.host.sprite_studio_workspace": {
     "x-openggf": {

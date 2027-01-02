@@ -658,6 +658,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 			public void status(String message) { levelEditorController.setStatus(message); }
 			public void spriteEdited() { editorProjects.tour().recordSpriteStudioEdited(); }
+			public com.openggf.game.GamePoses gamePoses() {
+				return com.openggf.game.GamePoses.open(editorProjectBaseModule, editorProjectDataSource);
+			}
 			public void hear(com.openggf.level.objects.creation.CreationBehaviour sprite, com.openggf.level.objects.creation.CreationBehaviour.Option moment) {
 				com.openggf.level.objects.creation.CreationSounds.hear(GameServices.module(), audioManager, sprite, moment);
 			}
@@ -1872,8 +1875,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			graphicsManager.runPendingRenderThreadTasks();
 		}
 		try {
-			if (levelMod != null) startOwnLevels(levelMod, gameCode);
-			else enterConfiguredStartupMode();
+			if (levelMod != null) startOwnLevels(levelMod, gameCode, dataSource);
+			else enterConfiguredStartupMode(dataSource);
 		} catch (com.openggf.level.TeamArtCapacityRejection rejected) {
 			showTeamArtCapacityError(rejected);
 		}
@@ -2123,6 +2126,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	}
 
 	private void showSharedLevelLaunchError(String selectedGameId, String modId) {
+		showSharedLevelLaunchError(selectedGameId, modId, null);
+	}
+
+	private void showSharedLevelLaunchError(String selectedGameId, String modId, Throwable cause) {
 		MasterTitleScreen.ErrorAction switchOff = modId == null || modId.isBlank() ? null
 				: new MasterTitleScreen.ErrorAction(
 						com.openggf.i18n.UiMessages.text("share.launch.switch_off"),
@@ -2131,7 +2138,8 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 							SharedLevelLauncher.disableModInState(PlatformRuntime.storage().mods(), modId);
 							reloadExternalContentAtTitle();
 						});
-		showModLaunchError(selectedGameId, com.openggf.i18n.UiMessages.text("share.launch.failed_detail"), switchOff);
+		showModLaunchError(selectedGameId, com.openggf.editor.share.ShareUserMessages.poseMessage(
+				cause, com.openggf.i18n.UiMessages.text("share.launch.failed_detail")), switchOff);
 	}
 
 	private void showModLaunchError(String selectedGameId, String detail, MasterTitleScreen.ErrorAction recoveryAction) {
@@ -2771,6 +2779,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			clearEditorPlaytestMusic();
 		}
 		selectEditorProjectGame(document.metadata().gameId());
+		document.bindGamePoses(editorProjectBaseModule, editorProjectDataSource);
 		if (masterTitleScreen != null) { masterTitleScreen.cleanup(); masterTitleScreen = null; }
 		EditorCursorState cursor = shownEditorProject == document ? levelEditorController.worldCursor()
 				: new EditorCursorState(document.metadata().startX(), document.metadata().startY());
@@ -2846,10 +2855,12 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	 * Starts the first level of {@code modId} as No Save starts the stock game: with the configured team,
 	 * unless the level asks for one, and without touching a save slot.
 	 */
-	private void startOwnLevels(String modId, String gameCode) {
+	private void startOwnLevels(String modId, String gameCode, GameDataSource media) {
 		var setup = GameplayLaunchRequest.fromConfig(configService, gameCode);
 		try {
-			int zone = SharedLevelLauncher.firstZone(GameServices.module(), modId).orElseThrow();
+			var module = GameServices.module();
+			int zone = SharedLevelLauncher.firstZone(module, modId).orElseThrow();
+			SharedLevelLauncher.checkGamePoses(module, media, modId);
 			launchGameplayFromDataSelect(new com.openggf.game.dataselect.DataSelectAction(
 					com.openggf.game.dataselect.DataSelectActionType.NO_SAVE_START, -1, zone, 0,
 					new com.openggf.game.save.SelectedTeam(setup.mainCharacter(), setup.sidekicks())));
@@ -2862,7 +2873,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			if (ownLevelsOnly) throw failure; // The player's own process says that the level failed.
 			LOGGER.log(java.util.logging.Level.WARNING, "The levels of " + modId + " could not be opened", failure);
 			gameLoop.returnToMasterTitle();
-			showSharedLevelLaunchError(gameCode, modId);
+			showSharedLevelLaunchError(gameCode, modId, failure);
 			return;
 		}
 		if (gameLoop.getCurrentGameMode() == GameMode.LEVEL) GameLoopPlcLifecycle.revealDataSelectLaunch(
@@ -3357,7 +3368,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		graphicsManager.runPendingRenderThreadTasks();
 	}
 
-	private void enterConfiguredStartupMode() {
+	private void enterConfiguredStartupMode(GameDataSource media) {
 		if (ModSceneLauncher.openStartupScene(gameLoop, configService, window, graphicsManager,
 				(int) realWidth, (int) realHeight)) {
 			return;
@@ -3377,7 +3388,7 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			var levels = ModSubsystem.current().ownLevelsFor(game);
 			if (levels.isPresent()) {
 				ownLevelsOnly = PlatformRuntime.host() instanceof WorkerHost;
-				startOwnLevels(levels.orElseThrow(), game);
+				startOwnLevels(levels.orElseThrow(), game, media);
 				return;
 			}
 		}

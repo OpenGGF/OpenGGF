@@ -62,7 +62,17 @@ public final class CreationLibraryJson {
         node.put("id", value.id()).put("name", value.name()).put("width", value.width()).put("height", value.height())
                 .put("palette", value.palette());
         ArrayNode frames = node.putArray("frames");
-        for (CreationDefinition.Frame frame : value.frames()) frames.add(pack(frame));
+        for (CreationDefinition.Frame frame : value.frames()) {
+            var source = frame.reference();
+            if (source == null) frames.add(pack(frame));
+            else {
+                var linked = frames.addObject();
+                linked.put("game", source.game()).put("sheet", source.sheet())
+                        .put("pose", source.pose()).put("hash", source.hash());
+                var changes = linked.putArray("changes");
+                source.changes().forEach(changes::add);
+            }
+        }
         ArrayNode animations = node.putArray("animations");
         for (CreationDefinition.Animation animation : value.animations()) {
             ObjectNode entry = animations.addObject().put("role", animation.role().name()).put("loop", animation.loop().name());
@@ -83,8 +93,15 @@ public final class CreationLibraryJson {
             throw new IOException("Creation size is out of range");
         var frames = new ArrayList<CreationDefinition.Frame>();
         for (JsonNode frame : array(node, "frames", CreationDefinition.MAX_FRAMES)) {
-            if (!frame.isTextual()) throw new IOException("Creation frames must be text");
-            frames.add(unpack(frame.textValue(), width * height));
+            if (frame.isTextual()) frames.add(unpack(frame.textValue(), width * height));
+            else {
+                only(frame, Set.of("game", "sheet", "pose", "hash", "changes"));
+                var changes = new ArrayList<Integer>();
+                for (var change : array(frame, "changes", width * height)) changes.add(whole(change, "pose edit"));
+                var reference = new PoseReference(text(frame, "game"), text(frame, "sheet"),
+                        integer(frame, "pose"), text(frame, "hash"), changes);
+                frames.add(CreationDefinition.Frame.linked(reference, width * height));
+            }
         }
         var animations = new ArrayList<CreationDefinition.Animation>();
         for (JsonNode animation : array(node, "animations", CreationDefinition.Role.values().length)) {

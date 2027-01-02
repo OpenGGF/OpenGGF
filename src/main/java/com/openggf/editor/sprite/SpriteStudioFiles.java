@@ -73,6 +73,8 @@ public final class SpriteStudioFiles {
         file = file.toAbsolutePath().normalize();
         session.settle();
         var sprite = session.creation();
+        if (kind != Kind.SPRITE && sprite.usesGameArt())
+            throw new IOException(com.openggf.i18n.UiMessages.text("editor.pose.share"));
         var colors = new CreationPalette(sprite.name(), session.colors());
         if (replace) { write(session, kind, file, sprite, colors); return file; }
         // Taking the name first leaves no moment in which another program's file could be written over.
@@ -93,7 +95,7 @@ public final class SpriteStudioFiles {
         }
     }
 
-    /** The open sprite, then what it throws, makes or leaves. All take their colours along, since another level's lines hold others. */
+    /** The open sprite, then what it throws, makes or leaves. Game poses keep a level line by number. */
     private static CreationLibrary shared(SpriteStudioSession session) {
         var library = session.library();
         var sprites = library.withLinked(List.of(session.creation().id()));
@@ -104,12 +106,13 @@ public final class SpriteStudioFiles {
             palettes.add(library.palettes().get(palette - CreationDefinition.CUSTOM_PALETTE));
             return CreationDefinition.CUSTOM_PALETTE + palettes.size() - 1;
         });
-        for (var sprite : sprites) if (!sprite.usesCustomPalette() && palettes.size() < CreationLibrary.MAX_PALETTES)
+        for (var sprite : sprites) if (!sprite.usesGameArt() && !sprite.usesCustomPalette() && palettes.size() < CreationLibrary.MAX_PALETTES)
             rows.computeIfAbsent(sprite.palette(), line -> {
                 palettes.add(new CreationPalette(sprite.name(), session.colors(line)));
                 return CreationDefinition.CUSTOM_PALETTE + palettes.size() - 1;
             });
-        return new CreationLibrary(palettes, sprites.stream().map(sprite -> sprite.withPalette(rows.getOrDefault(sprite.palette(), sprite.palette()))).toList());
+        return new CreationLibrary(palettes, sprites.stream().map(sprite -> sprite.usesGameArt() && !sprite.usesCustomPalette()
+                ? sprite : sprite.withPalette(rows.getOrDefault(sprite.palette(), sprite.palette()))).toList());
     }
 
     private static String author() {
@@ -118,6 +121,9 @@ public final class SpriteStudioFiles {
 
     /** Adds the sprites of a shared file as one step and opens the first; says why when there is no room. */
     public static boolean add(SpriteStudioSession session, SpriteFile file) {
+        for (var sprite : file.library().creations()) {
+            for (var frame : sprite.frames()) if (!frame.ready()) return session.missingPose();
+        }
         session.settle();
         try {
             var merged = SpriteFile.mergeInto(session.library(), file.library());

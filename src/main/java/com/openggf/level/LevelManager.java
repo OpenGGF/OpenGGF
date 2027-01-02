@@ -776,7 +776,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                     : game.loadLevel(levelIndex);
         }
         loaded = gameModule == null ? loaded : java.util.Objects.requireNonNull(gameModule.transformDecodedLevel(loaded), "Decoded level transform");
-        moduleLevelLoads.installPlacements(gameModule, levelIndex, loaded, stockDecoded);
+        moduleLevelLoads.installPlacements(gameModule, worldDataSource(), levelIndex, loaded, stockDecoded);
         if (activeModZoneRuntimeContribution != null) {
             LevelGraphicsPublisher.publish(loaded, graphicsManager);
         }
@@ -867,7 +867,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         var data = preparedLoads.loadActData(this, levelIndex, mutationKey, activeDeferredResources, encounter);
         Level loaded = data.level();
         loaded = gameModule == null ? loaded : java.util.Objects.requireNonNull(gameModule.transformDecodedLevel(loaded), "Decoded level transform");
-        moduleLevelLoads.installPlacements(gameModule, levelIndex, loaded, data.stockDecoded());
+        moduleLevelLoads.installPlacements(gameModule, worldDataSource(), levelIndex, loaded, data.stockDecoded());
         writeCurrentLevel(loaded);
         installHudProfile();
         rebuildLevelDerivedState();

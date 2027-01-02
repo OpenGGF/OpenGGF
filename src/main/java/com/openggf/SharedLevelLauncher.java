@@ -10,8 +10,10 @@ import com.openggf.game.GameDataSource;
 import com.openggf.game.GameId;
 import com.openggf.game.GameModule;
 import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.GamePoses;
 import com.openggf.game.ZoneKey;
 import com.openggf.game.launch.HostedMediaLaunch;
+import com.openggf.game.modzone.ModZoneCreations;
 import com.openggf.game.modzone.ModZoneRegistrationException;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayTeamBootstrap;
@@ -94,6 +96,31 @@ final class SharedLevelLauncher {
                 .findFirst();
     }
 
+    /**
+     * Reject an incompatible campaign while we can still return to the hub or editor. Checking
+     * only the first act would allow a broken second act to interrupt a run in progress.
+     * Nothing is installed here. Each level binds its own immutable library when it loads.
+     */
+    static void checkGamePoses(GameModule module, GameDataSource media, String modId) {
+        var zones = module.getZoneRegistry();
+        GamePoses source = null;
+        for (int zone = 0; zone < zones.getZoneCount(); zone++) {
+            if (!(zones.zoneKey(zone) instanceof ZoneKey.Mod key) || !key.ownerModId().equals(modId)) continue;
+            for (var act : zones.getLevelDataForZone(zone)) {
+                var contribution = zones.modZoneRuntimeContribution(act.levelIndex());
+                if (contribution == null) continue;
+                var library = ModZoneCreations.library(contribution.levelData());
+                if (!GamePoses.needed(library)) continue;
+                if (source == null) source = GamePoses.open(module, media);
+                try {
+                    source.bind(library);
+                } catch (GamePoses.Unavailable missing) {
+                    throw new UncheckedIOException(missing);
+                }
+            }
+        }
+    }
+
     /** Resolves a target mod zone key on {@code module}, or empty when absent/unregistered. */
     static OptionalInt resolveTargetZone(GameModule module, ZoneKey startTarget) {
         if (module == null || startTarget == null) return OptionalInt.empty();
@@ -135,7 +162,7 @@ final class SharedLevelLauncher {
     static void disableModInState(Path modsDirectory, String modId) throws IOException {
         Objects.requireNonNull(modsDirectory, "modsDirectory");
         Objects.requireNonNull(modId, "modId");
-        ModStateStore stateStore = new ModStateStore(modsDirectory);
+        ModStateStore stateStore = new ModStateStore(modsDirectory.toAbsolutePath().normalize());
         ModState current = stateStore.load().state();
         List<ModState.Entry> entries = new ArrayList<>(current.entries().size());
         boolean found = false;
@@ -204,6 +231,7 @@ final class SharedLevelLauncher {
             int zone = resolveTargetZone(module, ZoneKey.mod(modId, localKey))
                     .orElseThrow(() -> new ShareUserMessages.UserFacingIOException(
                             UiMessages.text("share.play_as_friend.zone_missing")));
+            checkGamePoses(module, dataSource, modId);
             ModSubsystem subsystem = ModSubsystem.current();
             if (subsystem.policy().mayUseInSession()) {
                 subsystem.beginNormalSession(host.audioOutputSampleRate(), module.getGameCode());
@@ -241,7 +269,7 @@ final class SharedLevelLauncher {
             LOGGER.log(Level.WARNING, "Play as a friend failed", failure);
             restoreEditorAfterFailure(host, document, failure);
             throw new ShareUserMessages.UserFacingIOException(
-                    UiMessages.text("share.play_as_friend.failed"), failure);
+                    ShareUserMessages.poseMessage(failure, UiMessages.text("share.play_as_friend.failed")), failure);
         }
     }
 

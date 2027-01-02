@@ -13,6 +13,7 @@ experimental.
 | Make a sprite and play with it | [Your first sprite](#your-first-sprite) |
 | Draw, animate and colour | [Draw](#draw), [Animate](#animate), [Colours](#colours) |
 | Choose what a sprite does | [Behaviour](#behaviour) |
+| Make a new enemy from the game's pictures | [Poses from this game](#poses-from-this-game) |
 | Give Sonic, a ring or a badnik a new look | [Redraw a character or object](#redraw-a-character-or-object) |
 | Draw new terrain and slopes | [Paint the ground](#paint-the-ground) |
 | Bring in a PNG or give a sprite to a friend | [Pictures and sprite files](#pictures-and-sprite-files) |
@@ -134,6 +135,40 @@ Time limits, starting rings, ring and enemy goals, weather, darkness, low gravit
 the moves the player may use belong to the level. Set them in **Level settings**
 (`F3`).
 
+## Poses from this game
+
+In a Sonic 1 project, choose **New sprite** and look under **Poses from this
+game**. On small screens, open **Ready-made** first.
+
+- **Birds and fish** gives you six 64 × 64 frames from the special stage
+  background. The bird is first and the fish is last. The four frames in
+  between show them changing shape.
+- **Chopper** gives you the jumping fish's two 32 × 32 poses.
+
+You get a new flying enemy. The original object and the special stage stay as
+they were. Try duplicating a frame, drawing closed eyelids on the copy and
+putting that frame between two open eyes in **Animate**. Press `P` to watch.
+Choose how the enemy moves, attacks or reacts to a hit in **Behaviour**. Set
+the touch area to fit it, then use `Ctrl+Enter` to place it.
+
+The pictures use the level's colours. If the level cycles a colour, it moves on
+the enemy too. Pick a different line or give the sprite its own set in **Colours**.
+Hold `A` to compare your drawing with the game. `Shift+A` restores the current
+pose and `Ctrl+Shift+A` restores all the linked poses in this sprite. You keep
+the animation, behaviour and any frames you drew from scratch.
+
+When a sprite includes a game pose, choosing new colours keeps every frame on
+the same numbered swatches. You can't swap two swatches in a set that a game
+pose uses. Give a drawn sprite its own copy of the set if you want to swap them.
+
+A game pose has a fixed size and position. Copy takes only the ink you added.
+You can move a pasted drawing as often as you like before you put it down.
+Use **Share this sprite** or **Share level**. You can't save these poses as a
+PNG or sprite sheet. For each linked frame the file keeps the game and pose,
+a check that identifies the picture, and the pixels you changed or erased.
+Your friend needs a matching Sonic 1 ROM and a build with these poses. If the
+picture is missing or different, check the selected game and ROM version.
+
 ## Redraw a character or object
 
 Choose **Redraw a character or object** in the editor menu, or press `Ctrl+L` in the
@@ -193,7 +228,7 @@ change it everywhere.
   frames, make the picture smaller and mix in-between shades with dots. You can also
   drop a file on the window.
 - **Save picture** (`Ctrl+E`) writes the open frame and **Save sheet**
-  (`Ctrl+Shift+E`) every frame, both as PNG.
+  (`Ctrl+Shift+E`) every frame, both as PNG. These work on your own drawings.
 - **Share this sprite** (`Ctrl+Shift+S`) writes one `.ogfsprite` file with the
   drawing, animations, colours, behaviour and anything it throws or sends out. Your
   friend imports it the same way.

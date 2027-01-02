@@ -2,6 +2,8 @@ package com.openggf.editor.project;
 
 import com.openggf.debug.playback.Bk2FrameInput;
 import com.openggf.editor.LevelEditorController;
+import com.openggf.editor.share.LevelShareService;
+import com.openggf.editor.sprite.SpriteStudioSession;
 import com.openggf.game.*;
 import com.openggf.game.session.EditorCursorState;
 import com.openggf.level.AbstractLevel;
@@ -22,6 +24,9 @@ import com.openggf.sprites.NativePositionOps;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 import com.openggf.tests.RomTestUtils;
 import com.openggf.tools.GameplayCaptureSession;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,6 +49,64 @@ class TestCreationRuntime {
     private static final Bk2FrameInput IDLE = new Bk2FrameInput(0, 0, 0, false, "");
     private static final GameplayCaptureSession.Settings SETTINGS =
             new GameplayCaptureSession.Settings(320, "sonic", "none", "off", null, null, null);
+
+    @Test @RequiresRom(SonicGame.SONIC_1)
+    void sharedEnemiesResolveBeforeObjectsAreCreatedFromThePlayersGame() throws Exception {
+        var rom = RomTestUtils.ensureSonic1RomAvailable();
+        var game = GameId.S1;
+        var host = GameModuleRegistry.createStockModule(game);
+        var source = new TestEditorProjects.Fixture(game);
+        source.getChunk(1).setSolidTileAltIndex(source.getChunk(1).getSolidTileIndex());
+        source.getPalette(1).getColor(8).fromSegaFormat(0xc00);
+        var project = EditorProjectDocument.blank(TestEditorProjects.metadata(game, source), source, 6, 4);
+        var author = new com.openggf.data.Rom();
+        var studio = new SpriteStudioSession(CreationLibrary.EMPTY, project::setCreations, line -> new int[16]);
+        try {
+            assertTrue(author.open(rom.getPath()));
+            var pictures = GamePoses.open(host, new RomDataSource(author, "author"));
+            var editor = new LevelEditorController();
+            editor.attachLevel(project.level());
+            editor.configureSpawnEditing(host.createObjectRegistry(), host.getObjectPlacementEncoding());
+            int x = 144;
+            for (var sheet : pictures.sheets()) {
+                var enemy = studio.startFromGame(sheet.id(), pictures, sheet.id());
+                studio.frame(1);
+                studio.color(studio.pixel(2, 2) == 7 ? 6 : 7);
+                studio.press(2, 2, false);
+                studio.release();
+                editor.selectCreationBrush(enemy.id());
+                editor.setWorldCursor(new EditorCursorState(x, 136));
+                editor.placeObjectSpawnAtCursor();
+                x += 80;
+            }
+        } finally {
+            author.close();
+        }
+        assertEquals(2, project.level().getObjects().size());
+        var jar = directory.resolve("poses.jar");
+        var result = new LevelShareService().shareLevel(project, new LevelShareService.ShareRequest(
+                "Poses", "Tester", "", false, jar), host);
+        try (var play = new GameplayCaptureSession(SETTINGS)) {
+            play.applyMod(jar);
+            play.boot(rom.toPath(), 0, 0, SETTINGS);
+            var manager = GameServices.level();
+            var zones = manager.getGameModule().getZoneRegistry();
+            int zone = zones.resolveZoneKey(ZoneKey.mod(result.info().modId(), result.localKey())).orElseThrow();
+            manager.loadZoneAndAct(zone, 0, LevelLoadMode.PREVIEW_CAPTURE);
+            var library = LevelCreations.library(manager.getCurrentLevel());
+            assertEquals(studio.library(), library);
+            for (var sprite : library.creations()) {
+                var expected = studio.library().find(sprite.id()).frames();
+                assertEquals(1, expected.get(1).reference().changes().size());
+                for (int i = 0; i < expected.size(); i++) {
+                    var frame = sprite.frames().get(i);
+                    assertTrue(frame.ready());
+                    assertArrayEquals(expected.get(i).pixels(), frame.pixels());
+                }
+            }
+            assertEquals(2, manager.getObjectManager().activeObjectsOfType(CreationInstance.class).size());
+        }
+    }
 
     @ParameterizedTest @EnumSource(value = GameId.class, names = {"S1", "S2", "S3K"})
     void projectToPlayableCampaign(GameId game) throws Exception {

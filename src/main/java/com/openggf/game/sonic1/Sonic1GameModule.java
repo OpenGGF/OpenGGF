@@ -560,6 +560,7 @@ public class Sonic1GameModule implements com.openggf.game.internal.RetailRomAwar
     @Override
     public <T> T getGameService(Class<T> type) {
         if (unofferedServices.contains(type)) return null;
+        if (type == com.openggf.game.internal.GamePoseSource.class) return type.cast(Sonic1GamePoses.INSTANCE);
         if (type == com.openggf.game.internal.ReadyMadePieces.class) return type.cast(Sonic1ReadyMadePieces.INSTANCE);
         if (type == com.openggf.game.internal.StockActs.class) return type.cast(Sonic1StockActs.INSTANCE);
         if (type == com.openggf.level.objects.creation.CreationSounds.class)

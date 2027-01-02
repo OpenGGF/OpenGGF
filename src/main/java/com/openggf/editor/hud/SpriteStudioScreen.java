@@ -388,6 +388,7 @@ final class SpriteStudioScreen {
         }
         y += 2 * (height + 2) + 2;
         if (look != null) return originals(x, y, w);
+        if (creation.frames().get(session.frame()).reference() != null) y = originals(x, y, w);
         return button("panel.colors", x, y, w, UiMessages.text("editor.sprite_studio.choose_palette"), Icon.COLORS, () -> hud.open(Page.PALETTES));
     }
 
@@ -430,11 +431,11 @@ final class SpriteStudioScreen {
             default -> UiMessages.text("editor.sprite_studio.hint.copy");
         }, x, y, w, GOLD) + 2;
         boolean look = hud.look() != null;
-        int kinds = look ? 2 : 3;
+        boolean swap = session.canSwapColors();
+        int kinds = swap ? 3 : 2;
         float part = (float) Math.floor((w + 2) / kinds), height = compact ? 15 : 20;
         blend("panel.copy", new Rect(x, y, part - 2, height), Icon.COPY, Blend.COPY, UiMessages.text("editor.sprite_studio.color.copy"));
-        // Swapping redraws every pose in the other numbers, which gains a look nothing.
-        if (!look) blend("panel.swap", new Rect(x + part, y, part - 2, height), Icon.SWAP, Blend.SWAP, UiMessages.text("editor.sprite_studio.color.swap"));
+        if (swap) blend("panel.swap", new Rect(x + part, y, part - 2, height), Icon.SWAP, Blend.SWAP, UiMessages.text("editor.sprite_studio.color.swap"));
         blend("panel.ramp", new Rect(x + (kinds - 1) * part, y, part - 2, height), Icon.RAMP, Blend.RAMP, UiMessages.text("editor.sprite_studio.color.ramp"));
         y += height + 3;
         if (look) {

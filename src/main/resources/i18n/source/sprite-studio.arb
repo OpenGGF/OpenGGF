@@ -1,5 +1,51 @@
 {
   "@@locale": "en",
+  "editor.pose.heading": "Poses from this game",
+  "@editor.pose.heading": {
+    "description": "Heading for the game picture starters in Sprite Studio"
+  },
+  "editor.pose.birdFish": "Birds and fish",
+  "@editor.pose.birdFish": {
+    "description": "Sonic 1 special stage background and its in-between pictures, also the new sprite name"
+  },
+  "editor.pose.chopper": "Chopper",
+  "@editor.pose.chopper": {
+    "description": "Sonic 1 jumping fish robot, also the new sprite name"
+  },
+  "editor.pose.hint": "Start an enemy with these poses. Draw on each frame and give it your own moves.",
+  "@editor.pose.hint": {
+    "description": "Hint for starting a game-linked sprite"
+  },
+  "editor.pose.started": "Pick a frame to draw on. Anyone you share with needs the same game.",
+  "@editor.pose.started": {
+    "description": "Toast when creating a sprite from game poses"
+  },
+  "editor.pose.share": "Use Share this sprite for game poses. The game supplies the original pictures.",
+  "@editor.pose.share": {
+    "description": "Game art cannot be saved as a picture or sheet"
+  },
+  "editor.pose.fixed": "Game poses stay in place. You can move or turn a drawing you paste on top.",
+  "@editor.pose.fixed": {
+    "description": "Refusal when moving or resizing a game-linked frame"
+  },
+  "editor.pose.unavailable": "Pose unavailable. Check your ROM and OpenGGF version.",
+  "@editor.pose.unavailable": {
+    "description": "The game or this build cannot provide the requested picture"
+  },
+  "editor.pose.game": "This sprite needs {game}. Open a project for that game.",
+  "@editor.pose.game": {
+    "description": "A sprite references another game or the project has no media",
+    "placeholders": {
+      "game": {
+        "type": "String",
+        "example": "s1"
+      }
+    }
+  },
+  "editor.pose.changed": "Game art doesn’t match. Check your ROM version.",
+  "@editor.pose.changed": {
+    "description": "A pose has a different size, fingerprint or incompatible edits"
+  },
   "editor.host.sprite_studio_workspace": "Sprite Studio",
   "@editor.host.sprite_studio_workspace": {
     "description": "Level editor command that opens the pixel editor for custom sprites"
