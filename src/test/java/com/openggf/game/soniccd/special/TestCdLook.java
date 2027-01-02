@@ -35,6 +35,7 @@ class TestCdLook {
                     assertEquals(step, f.eye.x() - last.eye.x(), step * .05, label);
                     assertEquals(6 * step, Math.IEEEremainder(f.eye.yaw() - last.eye.yaw(), 512), step * .3, label);
                     assertEquals(8 * step, Math.IEEEremainder(f.scroll[0] - last.scroll[0], 512), step * .41, label);
+                    assertEquals(-6 * step, Math.IEEEremainder(f.scroll[1] - last.scroll[1], 96), step * .3, label);
                     assertEquals(n * step, f.eye.x(), .2, label);
                 }
                 last = f;
@@ -72,7 +73,7 @@ class TestCdLook {
 
     private static Tick pose(int n) {
         return new Tick(n, new Eye(n, 0, 352, n * 6 % 512, 352), 1, 0, 100, 6,
-                null, List.of(), List.of(), new float[]{n * 8 % 512, -n * 4 % 512});
+                null, List.of(), List.of(), new float[]{n * 8 % 512, -128 - n % 16 * 6});
     }
 
     @Test
