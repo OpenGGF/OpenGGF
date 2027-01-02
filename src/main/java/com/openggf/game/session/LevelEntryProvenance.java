@@ -15,7 +15,11 @@ public enum LevelEntryProvenance {
     /** Fresh body immediately after SpawnPlayers, before any object or terrain dispatch. */
     POSITIONED_FRESH_SPAWN,
     /** Restored body immediately after SpawnPlayers, before any object or terrain dispatch. */
-    POSITIONED_RETURN_SPAWN;
+    POSITIONED_RETURN_SPAWN,
+    /** First act of a new campaign. A fresh runtime can also be a load, retry or level selection. */
+    NEW_GAME,
+    /** The same act after a retry or a ring return. Its opening has already played. */
+    OPENING_ACT_RELOAD;
 
     public boolean isPositioned() {
         return this == UNCLASSIFIED_ENTRY || this == POSITIONED_ENTRY || hasPostSpawnCameraOrigin();

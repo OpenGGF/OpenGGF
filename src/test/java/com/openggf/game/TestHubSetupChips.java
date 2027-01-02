@@ -150,6 +150,24 @@ class TestHubSetupChips {
         assertTrue(checked > 1000, "combinations checked: " + checked);
         assertTrue(crowded > 0, "some combinations overflow the chip row");
     }
+
+    @Test void knucklesIntroChipOpensItsOwnRowAndAppearsOnlyWhenOn() {
+        var config = SonicConfigurationService.createStandalone(directory);
+        var store = new LaunchProfileStore(config);
+        var game = MasterTitleScreen.GameEntry.SONIC_3K;
+        var stock = LaunchProfile.stockFor(game);
+        assertFalse(labels(HubSetupChips.forStock(game, stock, store, config, 0)).contains("KNUCKLES INTRO"));
+        var chips = HubSetupChips.forStock(game, stock.withKnucklesIntro(true), store, config, 1);
+        var chip = chips.get(chips.size() - 2);
+        assertEquals("KNUCKLES INTRO", chip.label());
+        assertTrue(chip.thisGameOnly());
+        var panel = new LaunchConfigPanel(game, stock.withKnucklesIntro(true), store, config, null, null);
+        panel.focus(chip.row());
+        assertEquals(LaunchProfile.Row.KNUCKLES_INTRO, panel.selectedRowForTest());
+        assertFalse(labels(HubSetupChips.forStock(SONIC_2, LaunchProfile.stockFor(SONIC_2).withKnucklesIntro(true),
+                store, config, 0)).contains("KNUCKLES INTRO"), "Sonic 2 has no such row");
+    }
+
     @Test void crowdedProfilesKeepStatusInsideNativeViewport() {
         var config = SonicConfigurationService.createStandalone(directory);
         var store = new LaunchProfileStore(config);

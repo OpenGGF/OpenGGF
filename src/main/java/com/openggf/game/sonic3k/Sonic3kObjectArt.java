@@ -916,6 +916,20 @@ public class Sonic3kObjectArt {
         return new ObjectSpriteSheet(patterns.toArray(Pattern[]::new), frames, entry.palette(), 1);
     }
 
+    /** loc_63570 (sonic3k.asm:130715-130720) selects one player pose.
+     * Read its DPLC directly instead of pinning a second complete player sheet. */
+    ObjectSpriteSheet loadKnucklesBlastPose(Rom rom) throws IOException {
+        int pose = 0x8D;
+        var frame = S3kSpriteDataLoader.loadMappingFrames(reader, Sonic3kConstants.MAP_KNUCKLES_ADDR).get(pose);
+        var dplc = S3kSpriteDataLoader.loadDplcFrames(reader, Sonic3kConstants.DPLC_KNUCKLES_ADDR).get(pose);
+        var tiles = new ArrayList<Pattern>();
+        for (var load : dplc.requests()) {
+            int start = Sonic3kConstants.ART_UNC_KNUCKLES_ADDR + load.startTile() * Pattern.PATTERN_SIZE_IN_ROM;
+            tiles.addAll(Arrays.asList(loadUncompressedPatterns(rom, start, load.count() * Pattern.PATTERN_SIZE_IN_ROM)));
+        }
+        return new ObjectSpriteSheet(tiles.toArray(Pattern[]::new), List.of(frame), 0, 1);
+    }
+
     /**
      * Loads a standalone art sheet from a registry entry.
      * Dispatches based on the entry's compression type and DPLC presence.

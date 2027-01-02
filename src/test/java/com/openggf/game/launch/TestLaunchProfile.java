@@ -199,4 +199,23 @@ class TestLaunchProfile {
         assertTrue(profile.isNonStandard(MAIN_CHARACTER, entry));
         assertTrue(profile.isNonStandard(SIDEKICK, entry));
     }
+
+    @Test
+    void knucklesIntroSurvivesEveryOtherEditAndBelongsOnlyToSonic3k() {
+        LaunchProfile chosen = LaunchProfile.stockFor(SONIC_3K).withNext(LaunchProfile.Row.KNUCKLES_INTRO, SONIC_3K);
+        assertTrue(chosen.knucklesIntro());
+        assertEquals(1, chosen.enabledCount(SONIC_3K));
+        for (var row : LaunchProfile.Row.values()) {
+            if (row == LaunchProfile.Row.KNUCKLES_INTRO) continue;
+            assertTrue(chosen.withNext(row, SONIC_3K).knucklesIntro(), row.name());
+            assertTrue(chosen.withPrevious(row, SONIC_3K).knucklesIntro(), row.name());
+        }
+        assertTrue(chosen.withSidekicks("none").knucklesIntro());
+        var custom = chosen.withDonations(DonationPlan.expand(com.openggf.game.GameId.S3K, chosen));
+        assertTrue(custom.sanitizedFor(SONIC_3K).knucklesIntro());
+        assertTrue(custom.withSonic3Music(true).knucklesIntro());
+        assertTrue(custom.withDonations(null).knucklesIntro());
+        assertFalse(chosen.sanitizedFor(SONIC_2).knucklesIntro());
+        assertFalse(LaunchProfile.stockFor(SONIC_2).withNext(LaunchProfile.Row.KNUCKLES_INTRO, SONIC_2).knucklesIntro());
+    }
 }
