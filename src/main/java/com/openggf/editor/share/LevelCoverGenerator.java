@@ -577,7 +577,7 @@ public final class LevelCoverGenerator {
     private static void drawCreation(CreationDefinition sprite, CreationLibrary library, int[] paletteCache,
                                      int sx, int sy, boolean hFlip, boolean vFlip, int[] pixels) {
         int frameIdx = sprite.animation(CreationDefinition.Role.IDLE).steps().getFirst().frame();
-        var frame = sprite.frames().get(Math.clamp(frameIdx, 0, sprite.frames().size() - 1));
+        var frame = sprite.frames().get(Math.clamp(frameIdx, 0, sprite.frames().size() - 1)).authored();
         int w = sprite.width();
         int h = sprite.height();
         int left = sx - w / 2;

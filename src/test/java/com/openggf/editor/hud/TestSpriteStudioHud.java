@@ -7,6 +7,10 @@ import com.openggf.editor.sprite.SpriteStudioBehaviours;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioStarters;
 import com.openggf.editor.sprite.SpriteStudioText;
+import com.openggf.game.GameId;
+import com.openggf.game.GameModuleRegistry;
+import com.openggf.game.GamePoses;
+import com.openggf.game.RomDataSource;
 import com.openggf.i18n.UiMessages;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.authored.AuthoredObjectProperties;
@@ -18,6 +22,9 @@ import com.openggf.level.objects.creation.CreationSound;
 import com.openggf.level.objects.creation.CreationSounds;
 import com.openggf.platform.image.PixelImage;
 import com.openggf.platform.image.PngCodec;
+import com.openggf.tests.RomTestUtils;
+import com.openggf.tests.rules.RequiresRom;
+import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -53,6 +60,52 @@ class TestSpriteStudioHud {
         for (String id : starters) SpriteStudioStarters.create(bench.session(), SpriteStudioStarters.library().find(id));
         bench.hud.open(Page.STUDIO);
         bench.tick();
+    }
+
+    @Test @RequiresRom(SonicGame.SONIC_1)
+    void choosingAStarterEditingComparingRestoringAndSharingAnEnemy(@TempDir Path folder) throws Exception {
+        var rom = new com.openggf.data.Rom();
+        try {
+            assertTrue(rom.open(RomTestUtils.ensureSonic1RomAvailable().getPath()));
+            var source = GamePoses.open(GameModuleRegistry.createStockModule(GameId.S1), new RomDataSource(rom, "local"));
+            var author = new SpriteStudioBench(SpriteStudioProjects.open(GameId.S1), 1280, 720, key -> null, source);
+            assertNull(bench.hud.ui().find("game.special-bird-fish"));
+            author.click("game.special-bird-fish");
+            assertEquals(Page.STUDIO, author.hud.page);
+            assertEquals(6, author.session().creation().frames().size());
+            author.session().color(author.session().pixel(30, 30) == 5 ? 6 : 5);
+            author.stroke(LEFT, 30, 30);
+            assertTrue(author.session().changedPose(false));
+            author.input.handleKeyEvent(GLFW_KEY_A, GLFW_PRESS);
+            author.tick();
+            assertTrue(author.hud.original());
+            author.input.handleKeyEvent(GLFW_KEY_A, GLFW_RELEASE);
+            author.tick();
+            assertFalse(author.hud.original());
+            author.key(GLFW_KEY_A, GLFW_KEY_LEFT_SHIFT);
+            assertFalse(author.session().changedPose(true));
+            author.key(GLFW_KEY_Z, GLFW_KEY_LEFT_CONTROL);
+            assertTrue(author.session().changedPose(true));
+            author.click("tab.colors");
+            assertNull(author.hud.ui().find("panel.swap"));
+            author.click("panel.palettes");
+            assertNull(author.hud.ui().find("palette.keep"));
+            author.key(GLFW_KEY_ESCAPE);
+
+            var file = com.openggf.editor.sprite.SpriteStudioFiles.save(author.session(),
+                    com.openggf.editor.sprite.SpriteStudioFiles.Kind.SPRITE, folder.resolve("wings"));
+            assertTrue(bench.workspace.drop(List.of(file)));
+            bench.tick();
+            assertTrue(bench.hud.toast().contains("Sonic 1"), bench.hud.toast());
+            assertTrue(saved().isEmpty(), "the other game's project stays untouched");
+            var small = new SpriteStudioBench(SpriteStudioProjects.open(GameId.S1), 320, 224, key -> null, source);
+            small.click("game.chopper");
+            assertEquals(2, small.session().creation().frames().size());
+            small.key(GLFW_KEY_ENTER, GLFW_KEY_LEFT_CONTROL);
+            assertEquals("chopper", small.brush);
+        } finally {
+            rom.close();
+        }
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.editor.persistence.FullLevelExporter;
 import com.openggf.editor.project.EditorProjectDocument;
 import com.openggf.editor.project.EditorProjectMetadata;
+import com.openggf.editor.project.EditorProjectRuntimeModule;
 import com.openggf.editor.share.ShareUserMessages;
 import com.openggf.editor.sprite.SpriteStudioWorkspace;
 import com.openggf.game.CharacterKey;
@@ -15,17 +16,32 @@ import com.openggf.game.GameModuleRegistry;
 import com.openggf.game.GameplayLaunchTeam;
 import com.openggf.game.PlayableCharacterRegistry;
 import com.openggf.game.ZoneKey;
+import com.openggf.game.ZoneRegistry;
+import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.modzone.ModZoneRegistrationException;
 import com.openggf.game.session.GameplayModeContext;
 import com.openggf.game.session.GameplayTeamBootstrap;
+import com.openggf.io.DirectoryAccess;
+import com.openggf.io.ModAssetRoot;
+import com.openggf.io.ModInputLimits;
 import com.openggf.level.AbstractLevel;
 import com.openggf.level.Block;
 import com.openggf.level.Chunk;
 import com.openggf.level.Palette;
 import com.openggf.level.Pattern;
 import com.openggf.level.SolidTile;
+import com.openggf.level.objects.creation.CreationBehaviour;
+import com.openggf.level.objects.creation.CreationDefinition;
+import com.openggf.level.objects.creation.CreationLibrary;
+import com.openggf.level.objects.creation.PoseReference;
 import com.openggf.mods.ModState;
 import com.openggf.mods.ModStateStore;
+import com.openggf.mods.code.BakedLevelRef;
+import com.openggf.mods.code.ModLevelDefinitionParser;
+import com.openggf.mods.code.ModLevelExportStagingValidator;
+import com.openggf.mods.code.ModZoneLoader;
+import com.openggf.mods.code.ModZoneRegistry;
+import com.openggf.mods.code.PreparedModZone;
 import com.openggf.mods.run.RunEndReason;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -107,7 +123,10 @@ class TestSharedLevelLauncher {
                 new ModState.Entry("other-mod", true, 0, false, null),
                 new ModState.Entry("level-broken-1234", true, 1, false, null))));
 
-        SharedLevelLauncher.disableModInState(modsDir, "level-broken-1234");
+        // Desktop storage supplies a relative path. The state store only accepts absolute, normalized roots.
+        Path workingDir = Path.of("").toAbsolutePath();
+        Path supplied = workingDir.getRoot().equals(modsDir.getRoot()) ? workingDir.relativize(modsDir) : modsDir;
+        SharedLevelLauncher.disableModInState(supplied.resolve("."), "level-broken-1234");
 
         var after = store.load().state().entries();
         assertEquals(2, after.size());
@@ -170,6 +189,45 @@ class TestSharedLevelLauncher {
         assertTrue(restored.get(), "Editor must be restored on UnavailableRequiredCharacter");
         assertTrue(charEx.getMessage().toLowerCase(java.util.Locale.ROOT).contains("team")
                 || charEx.getMessage().toLowerCase(java.util.Locale.ROOT).contains("character"), charEx.getMessage());
+    }
+
+    @Test
+    void incompatibleSecondActIsRefusedBeforePlayingAndOtherCampaignsAreUnaffected() throws Exception {
+        var host = GameModuleRegistry.createStockModule(GameId.S2);
+        var project = minimalDoc();
+        var clean = campaignAct(host, project, "good", 0);
+        var first = campaignAct(host, project, "mixed", 0);
+        var blank = CreationDefinition.blank("mark", "Mark", 8, 8, 2, new CreationBehaviour.Hazard());
+        var link = new PoseReference("s1", "signals", 0, "0".repeat(64), List.of());
+        project.setCreations(CreationLibrary.EMPTY.with(new CreationDefinition(
+                blank.id(), blank.name(), 8, 8, 2, List.of(CreationDefinition.Frame.linked(link, 64)),
+                blank.animations(), blank.hitbox(), blank.behaviour())));
+        var second = campaignAct(host, project, "mixed", 1);
+        var zones = ModZoneRegistry.decorate(host.getZoneRegistry(), List.of(clean, first, second));
+        var module = new DelegatingGameModule(host, "test") {
+            @Override public ZoneRegistry getZoneRegistry() { return zones; }
+        };
+        var media = new com.openggf.game.RomDataSource(new com.openggf.data.Rom(), "test");
+        assertDoesNotThrow(() -> SharedLevelLauncher.checkGamePoses(module, media, "good"));
+        var restored = new AtomicBoolean();
+        var failure = assertThrows(ShareUserMessages.UserFacingIOException.class, () ->
+                SharedLevelLauncher.playFromEditor(stubEditorHost(module, restored, new AtomicBoolean(), null),
+                        project, host, media, "mixed", "studio"));
+        assertTrue(restored.get());
+        assertTrue(failure.getMessage().contains("Sonic 1"), failure::getMessage);
+    }
+
+    private PreparedModZone campaignAct(GameModule host, EditorProjectDocument project, String id, int act)
+            throws IOException {
+        var path = tempDir.resolve(id + "-" + act);
+        var request = EditorProjectRuntimeModule.request(project, path, 48, 48);
+        new FullLevelExporter(new ModLevelExportStagingValidator(host)).export(project.level(), request);
+        try (var assets = ModAssetRoot.directory(tempDir, path, ModInputLimits.production(), DirectoryAccess.TEST)) {
+            var definition = ModLevelDefinitionParser.read(assets, new BakedLevelRef("level.json"));
+            var data = ModZoneLoader.prepareHostData(definition);
+            return new PreparedModZone(id, "studio", null, definition, null, "Studio", 0, 0, 48, 48,
+                    host.getModZoneAdapter().runtimeProfile(id, data), data, false, act, null, true);
+        }
     }
 
     @Test

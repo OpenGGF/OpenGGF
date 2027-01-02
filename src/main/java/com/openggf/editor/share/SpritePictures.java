@@ -597,9 +597,14 @@ public final class SpritePictures {
         return new PixelImage(width, height, argb);
     }
 
+    private static void requireDrawing(CreationDefinition.Frame frame) {
+        if (frame.reference() != null) throw new IllegalArgumentException("Share game poses as sprites, not images");
+    }
+
     /** Encodes a single sprite frame as a PNG byte array. */
     public static byte[] encodeFramePng(CreationDefinition.Frame frame, int width, int height,
                                         CreationPalette palette) {
+        requireDrawing(frame);
         return PngCodec.encode(renderFrame(frame, width, height, palette));
     }
 
@@ -613,6 +618,7 @@ public final class SpritePictures {
     public static byte[] encodeSheetPng(List<CreationDefinition.Frame> frames, int frameWidth, int frameHeight,
                                         CreationPalette palette, int columns, int padding) {
         Objects.requireNonNull(frames, "frames");
+        frames.forEach(SpritePictures::requireDrawing);
         Objects.requireNonNull(palette, "palette");
         if (frames.isEmpty()) {
             throw new IllegalArgumentException("At least one frame is required to export a sheet");
@@ -662,6 +668,7 @@ public final class SpritePictures {
                                            CreationPalette palette, List<CreationDefinition.Step> steps,
                                            boolean loop) {
         Objects.requireNonNull(frames, "frames");
+        frames.forEach(SpritePictures::requireDrawing);
         Objects.requireNonNull(palette, "palette");
         Objects.requireNonNull(steps, "steps");
         if (frames.isEmpty() || steps.isEmpty()) {

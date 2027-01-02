@@ -15,7 +15,6 @@ import com.openggf.editor.sprite.SpriteStudioSession.Mirror;
 import com.openggf.editor.sprite.SpriteStudioSession.Tool;
 import com.openggf.editor.sprite.SpriteStudioText;
 import com.openggf.i18n.UiMessages;
-import com.openggf.level.objects.creation.CreationLibrary;
 import com.openggf.level.objects.creation.CreationPalette;
 import com.openggf.platform.PlatformRuntime;
 
@@ -139,6 +138,9 @@ public final class SpriteStudioCommands {
     public boolean offered(String id) {
         var ground = front.ground();
         if (EXTRAS.containsKey(id) && !front.has(EXTRAS.get(id))) return false;
+        if (ground == null && front.look() == null && ONLY_LOOKS.contains(id)) {
+            return session() != null && session().creation() != null && session().creation().usesGameArt();
+        }
         if (ground == null) return !id.startsWith("ground.") && !(front.look() == null ? ONLY_LOOKS : ONLY_SPRITES).contains(id);
         if (FOR_GROUND.contains(id)) return true;
         boolean shape = ground.mode() == Mode.SHAPE;
@@ -193,8 +195,15 @@ public final class SpriteStudioCommands {
         session().onion(on, on);
     }
 
-    private void restore(CreationLibrary original) {
-        session().change(original);
+    private boolean changed(boolean all) {
+        if (front.look() == null) return session() != null && session().changedPose(all);
+        return all ? front.look().changed() : front.look().changed(session().creation(), session().frame());
+    }
+
+    private void restore(boolean all) {
+        if (front.look() == null) session().replace(session().restoredPoses(all));
+        else session().change(all ? front.look().restored(session().library())
+                : front.look().restored(session().library(), session().creation().id(), session().frame()));
         front.say(UiMessages.text("editor.sprite_studio.toast.restored"));
     }
 
@@ -294,10 +303,9 @@ public final class SpriteStudioCommands {
         add(list, "sprite.new", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.new"), Icon.ADD, "Ctrl+N", GLFW_KEY_N, CTRL, null, false,
                 ALWAYS, NEVER, front::newSprite);
         add(list, "look.restore", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.restore"), Icon.ONCE, "Shift+A", GLFW_KEY_A, SHIFT, null, false,
-                () -> front.look().changed(session().creation(), session().frame()), NEVER,
-                () -> restore(front.look().restored(session().library(), session().creation().id(), session().frame())));
+                () -> changed(false), NEVER, () -> restore(false));
         add(list, "look.restore_all", Group.SPRITE, UiMessages.text("editor.sprite_studio.command.restore_all"), Icon.LOOP, "Ctrl+Shift+A", GLFW_KEY_A, CTRL | SHIFT, null, false,
-                () -> front.look().changed(), NEVER, () -> restore(front.look().restored(session().library())));
+                () -> changed(true), NEVER, () -> restore(true));
         extra(list, "sprite.looks", UiMessages.text("editor.sprite_studio.command.looks"), Icon.LOOK, "Ctrl+L", GLFW_KEY_L, CTRL);
         extra(list, "sprite.import", UiMessages.text("editor.sprite_studio.command.import"), Icon.PICTURE, "Ctrl+O", GLFW_KEY_O, CTRL);
         extra(list, "sprite.save_picture", UiMessages.text("editor.sprite_studio.command.save_picture"), Icon.PICTURE, "Ctrl+E", GLFW_KEY_E, CTRL);

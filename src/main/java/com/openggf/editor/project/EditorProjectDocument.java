@@ -165,6 +165,24 @@ public final class EditorProjectDocument {
     EditorProjectAssets assets() { return assets; }
     /** Custom sprites drawn for this project. */
     public CreationLibrary creations() { return creations; }
+    /** Populate a view from this game's own media without changing serialized project identity. */
+    public void bindGamePoses(com.openggf.game.GameModule module, com.openggf.game.GameDataSource media)
+            throws java.io.IOException {
+        if (!com.openggf.game.GamePoses.needed(creations)
+                && shelf.stamps().stream().noneMatch(stamp -> com.openggf.game.GamePoses.needed(stamp.sprites()))) return;
+        var source = com.openggf.game.GamePoses.open(module, media);
+        try {
+            var stamps = new java.util.ArrayList<com.openggf.editor.stamp.Stamp>();
+            for (var stamp : shelf.stamps()) stamps.add(stamp.bindGamePoses(source));
+            var bound = source.bind(creations);
+            if (bound != creations) setCreations(bound);
+            shelf = shelf.withStamps(stamps);
+        } catch (com.openggf.game.GamePoses.Unavailable missing) {
+            throw new com.openggf.editor.share.ShareUserMessages.UserFacingIOException(
+                    com.openggf.editor.share.ShareUserMessages.toUserMessage(missing), missing);
+        }
+    }
+
     public void setCreations(CreationLibrary value) {
         reconcilePlacements(Objects.requireNonNull(value, "creations"));
     }
