@@ -16,14 +16,8 @@ import static com.openggf.game.soniccd.special.CdSpecialStageSession.FRAMES_PER_
  */
 final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
     record Row(int number, Tick from, Tick to, int part) {}
-    private double last = Double.NaN;
 
     CdLookMotion() { super(60, 2); }
-
-    @Override public void reset() {
-        super.reset();
-        last = Double.NaN;
-    }
 
     /** A new pair starts on the second wait, four frames after the update on the left. */
     void accept(int number, Tick from, Tick to, int part, double now) {
@@ -31,16 +25,8 @@ final class CdLookMotion extends LookMotion<CdLookMotion.Row> {
         remember(new Row(number, from, to, part), now);
     }
 
-    void follow(double now) {
-        // A comparison film draws the two views of one moment in succession.
-        if (newest() != null && now != last) {
-            advance(now);
-            last = now;
-        }
-    }
-
     CdLookFrame show(double now, List<Actor> counters) {
-        follow(now);
+        advance(now);
         // The nanosecond clock can be just below a whole wait.
         long index = Math.min(newest, (long) (shown + 1e-6));
         Row row = tick(index);

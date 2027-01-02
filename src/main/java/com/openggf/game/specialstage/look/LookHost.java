@@ -24,13 +24,15 @@ import static com.openggf.platform.gl.GL.*;
  * Presents one display at a time. The last one stays up while another thread opens a new painter, and for that one's
  * first picture. All three resolutions share one painter. Only a game knows how to read a frame or the pictures behind it.
  */
-public abstract class LookHost<F extends LookFrame> {
+public abstract class LookHost<F extends LookFrame, M extends LookMotion<?>> {
     /**
      * Lines of a modern scene on a phone. Most screens have more, but those are too fine to make out, and every one costs time,
      * charge and heat. A hot phone runs its chip at half the speed and less.
      */
     private static final int PHONE_LINES = 720;
 
+    /** What to show between two updates of the stage. */
+    protected final M motion;
     private final float pixelAspect;
     private final List<Painter> painters = new ArrayList<>();
     private final Map<String, Display> displays = new HashMap<>();
@@ -47,7 +49,9 @@ public abstract class LookHost<F extends LookFrame> {
     private int hiddenPictures;
     private boolean following;
 
-    protected LookHost(float pixelAspect, int lines, Supplier<StageLook<F>> plain, Supplier<StageLook<F>> modern) {
+    /** @param lines how many the ROM's own picture of the ground has */
+    protected LookHost(M motion, float pixelAspect, int lines, Supplier<StageLook<F>> plain, Supplier<StageLook<F>> modern) {
+        this.motion = motion;
         this.pixelAspect = pixelAspect;
         Painter shared = new Painter(plain), other = new Painter(modern);
         painters.addAll(List.of(shared, other));
@@ -118,6 +122,15 @@ public abstract class LookHost<F extends LookFrame> {
         clock = live ? System::nanoTime : nanoseconds;
     }
 
+    /** Hold the picture still while play is paused. */
+    public final void paused(boolean paused) {
+        motion.paused(paused);
+    }
+
+    protected final boolean paused() {
+        return motion.paused;
+    }
+
     /** Whether the player has chosen anything but the original. */
     public final boolean smooth() {
         return chosen() != null;
@@ -165,6 +178,7 @@ public abstract class LookHost<F extends LookFrame> {
     /** Draws the stage and returns true, or returns false when the original should. */
     protected final boolean draw(GraphicsManager graphics, boolean visible, int width) {
         if (!canDraw(graphics)) return false;
+        double now = now();
         if (!following && !smooth()) return false;
         Object context = GL.getCapabilities();
         if (lookContext != context) {
@@ -174,15 +188,16 @@ public abstract class LookHost<F extends LookFrame> {
         lookContext = context;
         // Behind the white screen the displays take turns. Whichever is slow, the chosen one is next to be seen.
         Display judged = visible ? shown : chosen();
-        double now = now();
         if (judged != null && judged.trackLines == 0) judged.pace.picture((now - shownAt) * rate());
         shownAt = now;
+        boolean goesOn = visible && shown != null;
         Display next = next(visible), unseen = null;
         // Until the next one can draw, the one before stays.
         if (next == null || ready(graphics, next.painter, visible)) {
             if (next != null && next.painter.untried) unseen = next;
             else shown = next;
         }
+        if (!goesOn || shown == null) motion.follow(now);
         if (shown == null && unseen == null) return false;
         F frame = frame(graphics);
         graphics.flushPatternBatch();
@@ -304,5 +319,7 @@ public abstract class LookHost<F extends LookFrame> {
         shown = keptFrom = null;
         art = null;
         hiddenPictures = 0;
+        motion.paused(false);
+        motion.reset();
     }
 }

@@ -78,9 +78,17 @@ public abstract class LookMotion<T> {
         if (newest == 0) lastNow = now;
     }
 
-    /** Hold the picture still while play is paused. */
+    /** See {@link LookHost#paused(boolean)}. */
     public final void paused(boolean paused) {
         this.paused = paused;
+    }
+
+    /**
+     * Nobody sees this picture, because the original has the screen or a white one covers it. The next one that is seen
+     * starts in the right place, even in a pause, when nothing else would tell it how far the stage has got.
+     */
+    public void follow(double now) {
+        if (newest >= 0) advance(now, false);
     }
 
     /**
@@ -106,7 +114,12 @@ public abstract class LookMotion<T> {
 
     /** Move {@link #shown} on, and return the seconds since the last picture. */
     protected final double advance(double clock) {
-        if (paused) return 0;
+        return advance(clock, true);
+    }
+
+    private double advance(double clock, boolean seen) {
+        // A comparison film draws two views of one moment.
+        if (paused || beats > 0 && clock == lastStart) return 0;
         double now = beat(clock);
         double away = Double.isNaN(lastNow) ? 0 : now - lastNow;
         double dt = Math.max(0, Math.min(AWAY_SECONDS, away));
@@ -129,8 +142,8 @@ public abstract class LookMotion<T> {
         // on its own frame, allow for just the one refresh we are about to draw.
         double refresh = Math.min(1, rate * (beats > 1 ? pace : dt));
         double behind = meanIndex + measured * (now - meanTime) - refresh - shown;
-        if (away > AWAY_SECONDS) {
-            // After a time away there is nothing on the screen to move on from, so start in the right place.
+        if (!seen || away > AWAY_SECONDS) {
+            // There is nothing on the screen to move on from, so start in the right place.
             rate = measured;
             shown += behind + refresh;
         } else {

@@ -1,6 +1,8 @@
 // The spheres, on the ground and in the counter, each of its own stuff: crystal in glass, blasted steel, and rubber.
 // Needs modern/light.glsl, spheres/ball.glsl, around(), ground(), overhead() and axes().
 
+precision mediump float;
+
 // The ROM draws each ball in four shades. Run through them from the dark side to the lamp.
 struct Shades { vec3 deep, dim, body, bright; };
 const Shades BLUE = Shades(vec3(0, 0, 73), vec3(0, 30, 150), vec3(28, 73, 255), vec3(73, 160, 255));
@@ -14,9 +16,9 @@ vec3 lit(Shades s, float k)
 }
 
 // Undo the tilt and project from the back of the ball onto the face of the mark. y runs down.
-vec2 onBall(vec3 m, float tilt)
+highp vec2 onBall(highp vec3 m, float tilt)
 {
-    float c = cos(tilt), s = sin(tilt);
+    highp float c = cos(tilt), s = sin(tilt);
     return vec2(m.x, -m.y * c - m.z * s) * (1.74 / (1.0 + m.z * c - m.y * s));
 }
 
@@ -27,10 +29,14 @@ float gleam(vec3 n, vec3 back) { return max(dot(n, normalize(LAMP + back)), 0.0)
 #include "spheres/rubber.glsl"
 #include "spheres/steel.glsl"
 
+precision mediump float;
+
 // p runs from -1 to 1 with y down. Type numbers are the stage's cells. w is a pixel.
-vec3 orb(Ball b, vec2 p, float type, float w, float tilt)
+vec3 orb(Ball b, highp vec2 p, float type, float w, float tilt)
 {
-    vec3 m = vec3(p.x, -p.y, sqrt(max(0.0, 1.0 - dot(p, p))));   // right, up, towards us
+    highp vec3 m = vec3(p.x, -p.y, sqrt(max(0.0, 1.0 - dot(p, p))));   // right, up, towards us
     vec3 n = b.right * m.x + b.top * m.y + b.back * m.z;
     return shown(type == 3.0 ? steel(b, m, n, w, tilt) : type == 5.0 ? rubber(b, m, n, w, tilt) : crystal(b, m, n, type, w));
 }
+
+precision highp float;

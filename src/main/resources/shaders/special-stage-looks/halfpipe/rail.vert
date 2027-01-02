@@ -1,4 +1,4 @@
-#include "modern/scene.glsl"
+#include "halfpipe/scene.glsl"
 layout(location = 0) in vec3 aPlace;  // which end 0..1, pictures from there, around 0..1
 layout(location = 1) in vec2 aShape;  // thickness, and the end it faces
 layout(location = 2) in vec3 aRail;   // side, and where the rail starts and ends

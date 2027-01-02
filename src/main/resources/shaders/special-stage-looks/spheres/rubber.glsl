@@ -1,6 +1,7 @@
 // A yellow ball throws the player, and the ROM leaves it plain. Here it's rubber with the skin of a basketball, and the
 // spring of the levels is moulded into it: a thick pad, an open coil and a foot, in the proportions of Map_Spring's
 // third picture (sonic3k.asm:48449). Gives how high the rubber is at p, and how much light reaches it.
+precision mediump float;
 vec2 spring(vec2 p, float w)
 {
     const vec2 LEFT = vec2(-0.195, -0.095), RIGHT = vec2(0.205, 0.135);
@@ -24,10 +25,11 @@ vec3 pebbles(vec2 p)
     return vec3(-4.0 * off * dome, dome * dome);
 }
 
-vec3 rubber(Ball b, vec3 m, vec3 even, float w, float tilt)
+vec3 rubber(Ball b, highp vec3 m, vec3 even, float w, float tilt)
 {
     const float STEP = 0.012, PITCH = 0.075;
-    vec2 at = onBall(m, 0.8 * tilt), here = spring(at, w);
+    highp vec2 at = onBall(m, 0.8 * tilt);
+    vec2 here = spring(at, w);
     vec2 slope = 2.6 * (vec2(spring(at + vec2(STEP, 0.0), w).x, spring(at + vec2(0.0, STEP), w).x) - here.x);
     // The spring itself is smooth. Further off the pebbles melt together.
     vec3 skin = pebbles(at / PITCH);
@@ -45,3 +47,5 @@ vec3 rubber(Ball b, vec3 m, vec3 even, float w, float tilt)
     c += vec3(1.0, 0.93, 0.74) * 0.16 * (pow(shine, 9.0) + pow(shine, 40.0));
     return c + vec3(1.0, 0.85, 0.5) * 0.10 * sq(1.0 - m.z) * smoothstep(-0.6, 0.6, dot(even, b.up));
 }
+
+precision highp float;

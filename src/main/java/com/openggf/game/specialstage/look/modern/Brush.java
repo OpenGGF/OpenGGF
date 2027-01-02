@@ -14,7 +14,7 @@ public final class Brush implements LookKit.Resource {
 
     Brush(String vertex, String fragment, Map<String, ModernScene.Fact> facts, String... defined) throws IOException {
         program = new LookKit.Program(vertex, fragment, defined);
-        asks = facts.entrySet().stream().filter(fact -> program.has(fact.getKey())).map(Map.Entry::copyOf).toList();
+        asks = facts.entrySet().stream().filter(fact -> program.has(fact.getKey())).map(fact -> Map.entry(fact.getKey(), fact.getValue())).toList();
     }
 
     LookKit.Program use() {

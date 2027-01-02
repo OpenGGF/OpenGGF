@@ -1,5 +1,4 @@
-uniform sampler2D uPalette;
-uniform int uFirst;
+uniform vec3 uTileA, uTileB;
 uniform bool uFine;
 #include "spheres/surface.glsl"
 in vec2 vScreen;
@@ -17,7 +16,5 @@ void main()
     vec2 coverage = min(vec2(1.0), 2.0 * edge / max(fwidth(grid), vec2(1e-5)));
     parity *= mix(vec2(1.0), coverage, float(uFine));
     if (d < 0.0) discard;
-    vec3 first = texelFetch(uPalette, ivec2(uFirst, 0), 0).rgb;
-    vec3 second = texelFetch(uPalette, ivec2(uFirst ^ 4, 0), 0).rgb;
-    outColour = vec4(mix(first, second, 0.5 - 0.5 * parity.x * parity.y), 1.0);
+    outColour = vec4(mix(uTileA, uTileB, 0.5 - 0.5 * parity.x * parity.y), 1.0);
 }

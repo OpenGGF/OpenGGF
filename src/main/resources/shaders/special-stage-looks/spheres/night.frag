@@ -2,10 +2,10 @@
 #include "modern/star.glsl"
 #include "spheres/horizon.glsl"
 uniform float uTime;
-uniform vec3 uDawn, uBright;
+uniform mediump vec3 uDawn, uBright;
 in vec2 vPart, vAt;
 flat in vec4 vDetail;
-out vec4 outColour;
+out mediump vec4 outColour;
 
 void main()
 {

@@ -6,6 +6,7 @@ import com.openggf.tools.PresentationOffscreenTestContext;
 import com.openggf.tools.StageLookCheck;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -150,6 +151,37 @@ class TestCdLook {
                         assertEquals(x >= 2 * scale && x < 10 * scale ? 255 : 0, pixels[at + 1] & 255, "counter at " + x);
                     }
                 }
+            }
+        }
+    }
+
+    @Test
+    void nothingShinesThroughBetweenTheTilesOfACounter() throws Exception {
+        var map = striped(new byte[CdStampFloor.stampSpaceBytes()]);
+        var sky = new LookImage(0, 512, 352, 0, 0, new byte[512 * 352]);
+        var tile = new LookImage(1, 8, 8, 0, 0, new byte[64]);
+        Arrays.fill(tile.pixels, (byte) 33);
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(800, 448,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
+             var check = new StageLookCheck<>("CD", () -> new CdPlainLook(map, false), sky, false)) {
+            // A window seldom has a whole number of pixels for each of the 224 lines.
+            for (int height : new int[]{300, 333, 437}) {
+                int width = 800;
+                var target = new LookTarget(0, 0, 0, width, height, 224f * width / height, 224, 1);
+                var tick = new Tick(0, new Eye(2048, 2048, 352, 0, 352), 0, 0, 0, 0, map.at(0, 0), List.of(), List.of(), new float[256]);
+                List<Actor> tiles = new ArrayList<>();
+                for (int i = 0; i < 12; i++) tiles.add(new Actor(Kind.HUD, i, 0, 0, tile, 40 + i % 6 * 8, 8 + i / 6 * 8, Size.UNIT));
+                var frame = CdLookMotion.between(tick, tick, 0, tiles);
+                frame.palette[33 * 3 + 1] = 1;
+                byte[] pixels = check.draw("tiles in " + height + " lines", frame, target, true);
+                int whole = 0, part = 0;
+                for (int i = 1; i < width * height * 4; i += 4) {
+                    if (pixels[i] == -1) whole++;
+                    else if (pixels[i] != 0) part++;
+                }
+                float dot = height / 224f;
+                assertEquals(48 * 16 * dot * dot, whole, 64 * dot, "the counter at " + height);
+                assertEquals(0, part, "pixels that show what is behind the counter at " + height);
             }
         }
     }
