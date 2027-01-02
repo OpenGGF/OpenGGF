@@ -261,6 +261,43 @@ class TestCdLook {
         }
     }
 
+    @Test
+    void farPoolsContinueIntoTheSeaEvenBeyondTheCornersOfTheMap() throws Exception {
+        // The left half has the disc's coloured pool stamps. On the right the
+        // stamps are unwritten. At this distance only the reflection remains.
+        byte[] art = new byte[CdStampFloor.stampSpaceBytes()];
+        Arrays.fill(art, 512, 1024, (byte) 0xbb);
+        short[] cells = new short[128 * 128];
+        for (int y = 0; y < 128; y++) Arrays.fill(cells, y * 128, y * 128 + 64, (short) 4);
+        var map = new CdLookMap(art, new byte[512], cells, new int[0][], new int[0][]);
+        var eye = new Eye(2048, 2048, 352, 0, 352);
+        var tick = new Tick(1, eye, 1, 0, 100, 6, map.at(0, 0), List.of(), List.of(), new float[256]);
+        var frame = CdLookMotion.between(tick, tick, 0, List.of());
+        try (var ignored = PresentationOffscreenTestContext.openConfigured(800, 224,
+                PresentationOffscreenTestContext.LegacyProfile.ENGINE_CORE);
+             var scene = new CdScene(new CdCourse(map, 0), new short[16]);
+             var sea = new LookKit.Canvas(false);
+             var output = new LookKit.Canvas(false)) {
+            sea.begin(400, 112);
+            glClearColor(0.25f, 0.50f, 1, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            int reflection = sea.finish();
+            output.begin(800, 224);
+            glClearColor(0, 0, 0, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            scene.begin(frame, new LookTarget(0, 0, 0, 800, 224, 800, 0, 1));
+            scene.environment(scene.track.distant);
+            scene.road(reflection);
+            var top = ByteBuffer.allocateDirect(800 * 12 * 4);
+            glReadPixels(0, 84, 800, 12, GL_RGBA, GL_UNSIGNED_BYTE, top);
+            for (int i = 0; i < top.capacity(); i += 4) {
+                assertEquals(64, top.get(i) & 255, 1);
+                assertEquals(128, top.get(i + 1) & 255, 1);
+                assertEquals(255, top.get(i + 2) & 255, 1);
+            }
+        }
+    }
+
     private static CdLookMap striped(byte[] art) {
         var map = new short[128 * 128];
         Arrays.fill(map, (short) 4);

@@ -286,7 +286,10 @@ final class CdLookCheck {
         @Override protected int ground() { return 0; }
         @Override protected void gather() { }
         @Override protected void prepare() { sky.prepare(frame, target); }
-        @Override protected void paint() { sky.draw(frame, target); }
+        @Override protected void paint() {
+            sky.draw(frame, target);
+            sky.sea(frame, target, target.height);
+        }
         @Override protected void write(LookTarget screen) { }
     }
 

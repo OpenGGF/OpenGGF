@@ -18,17 +18,20 @@ bool underStone(vec3 ray)
     return vPart.x == 3 ? dot(at, at) > (23.85 * 23.85) : max(abs(at.x), abs(at.y)) > 13.4;
 }
 
+precision mediump float;
+
 void main()
 {
     int part = vPart.x, finish = vPart.y;
-    vec3 ray = vPosition - uEye;
+    highp vec3 ray = vPosition - uEye;
     if ((part == 3 || part == 5) && vLocal.z < 0.6 && underStone(ray)) discard;
     if (uMirror != 0) ray.z = vPosition.z + uEye.z + 2.0 * SEA * reliefAt(length(ray.xy));
-    vec3 eye = normalize(-ray), n = normalize(vNormal);
+    highp vec3 facing = normalize(vNormal);
+    vec3 eye = normalize(-ray), n = facing;
     float hit = vAction.y;
     float fine = clamp(1.35 - length(ray.xy) / 260.0, 0.0, 1.0);
-    vec2 at = abs(n.z) > 0.6 ? vPosition.xy : vec2(dot(vPosition.xy, vec2(-n.y, n.x)), vLocal.z);
-    float lod = clamp(log2(max(length(ray) * 0.016, 1.0)), 0.0, 5.0);
+    highp vec2 at = abs(facing.z) > 0.6 ? vPosition.xy : vec2(dot(vPosition.xy, vec2(-facing.y, facing.x)), vLocal.z);
+    highp float lod = clamp(log2(max(length(ray) * 0.016, 1.0)), 0.0, 5.0);
     vec3 sand = textureLod(uSurfaces, surfaceUV(CAST, at / 40.0), lod).rgb - 0.5;
     float broad = textureLod(uSurfaces, surfaceUV(STAIN, vPosition.xy / 73.0), lod).r - 0.5;
     float grain = sand.r * fine, gloss = 0.35, metal = 0.0;
@@ -43,7 +46,7 @@ void main()
         gloss = 0.41;
     } else if (finish == LAMP) {
         // Four bulbs behind the frosted plate.
-        float d = mod(vLocal.x, 7.0) - 3.5;
+        highp float d = mod(vLocal.x, 7.0) - 3.5;
         float bulbs = exp(-d * d / 5.0 - vLocal.y * vLocal.y / 9.0);
         float edge = smoothstep(11.6, 13.6, abs(vLocal.x)), top = smoothstep(0.1, 0.9, n.z);
         base = mix(vec3(0.30), lin(uLamp), 0.7) * 0.5;
@@ -76,21 +79,21 @@ void main()
         base = vec3(0.6);
         glow = vec3(1.0, 0.92, 0.62) * (0.8 + hit);
     } else if (finish == PIT) {
-        float rib = abs(fract(vLocal.z / 5.0) - 0.5);
+        highp float rib = abs(fract(vLocal.z / 5.0) - 0.5);
         base = vec3(0.05, 0.05, 0.06) * (0.6 + 0.8 * smoothstep(0.1, 0.25, rib));
         if (part == 5) glow = vec3(0.44, 0.03, 0.005) * smoothstep(6.0, 30.0, -vLocal.z);
         gloss = 0.07;
     } else if (finish == ENAMEL) {
         base = mix(vec3(0.27, 0.15, 0.80), vec3(0.045, 0.29, 0.91), max(0.0, vAction.w));
         base *= 0.75 + 0.4 * smoothstep(0.3, 1.4, vLocal.z);
-        float angle = fract(atan(vLocal.y, vLocal.x + 0.00001) * 4.0 / PI);
-        float seam = min(abs(angle - 0.5) * length(vLocal.xy) * PI / 4.0, abs(vLocal.z - 1.1));
+        highp float angle = fract(atan(vLocal.y, vLocal.x + 0.00001) * 4.0 / PI);
+        highp float seam = min(abs(angle - 0.5) * length(vLocal.xy) * PI / 4.0, abs(vLocal.z - 1.1));
         base *= 1.0 - 0.42 * cover(0.008 - seam, 0.015) * step(0.8, vLocal.z);
         gloss = 0.69;
     } else if (finish == RIB || finish == LENS || finish == BEAD) {
         base = vec3(0.26);
         if (finish == BEAD) {
-            float lamp = floor(atan(vLocal.y, vLocal.x) * (10.0 / PI) + 0.5);
+            highp float lamp = floor(atan(vLocal.y, vLocal.x) * (10.0 / PI) + 0.5);
             base = vec3(0.25, 0.18, 0.04);
             glow = vec3(1.0, 0.73, 0.12) * mix(0.12, 1.2, abs(mod(lamp, 2.0) - hit));
         } else if (finish == LENS) glow = vec3(0.18, 0.38, 0.95);
@@ -110,10 +113,10 @@ void main()
         else if (finish == TRIM) base = vec3(0.60);
         else if (finish == JAW) {
             base = mix(lin(uShade), vec3(0.24), 0.35);
-            vec2 q = vec2(vLocal.x + vLocal.y, vLocal.x - vLocal.y) * (0.7071 / 3.4);
-            vec2 f = abs(fract(q) - 0.5) * 3.4;
+            highp vec2 q = vec2(vLocal.x + vLocal.y, vLocal.x - vLocal.y) * (0.7071 / 3.4);
+            highp vec2 f = abs(fract(q) - 0.5) * 3.4;
             if (mod(floor(q.x) + floor(q.y), 2.0) > 0.5) f = f.yx;
-            float bump = length(max(f - vec2(0.0, 1.05), 0.0));
+            highp float bump = length(max(f - vec2(0.0, 1.05), 0.0));
             base *= 1.0 + 0.55 * cover(0.42 - bump, max(0.24, lod)) * fine;
             metal = 0.35;
         }

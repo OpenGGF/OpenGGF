@@ -126,8 +126,14 @@ final class CdModernLook extends ModernStage<CdLookFrame, CdScene> {
         mirror.begin(target.width / 2, target.height / 2);
         glClearColor(0, 0, 0, 0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        if (planes != null) {
+            glDisable(GL_DEPTH_TEST);
+            planes.draw(frame, target);
+            glEnable(GL_DEPTH_TEST);
+        }
         scene.use(machine).set("uMirror", 1);
         machines.draw(true);
+        if (sky != null) sky.sea(frame, target, target.height / 2);
         reflection = mirror.finish();
     }
 

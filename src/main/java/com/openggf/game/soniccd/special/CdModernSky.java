@@ -54,11 +54,16 @@ final class CdModernSky {
         mirrored = small.finish();
     }
 
-    /** Everything above the horizon, and the strip of sea behind the floor, at the far end of the depth buffer. */
+    /** Everything above the horizon, at the far end of the depth buffer. */
     void draw(CdLookFrame frame, LookTarget target) {
         sky(frame, target, LINES, target.height);
+    }
+
+    /** Share the half-size reflection with the machines. Include a line beyond
+     * the horizon for the filter to read in the last visible row. */
+    void sea(CdLookFrame frame, LookTarget target, int height) {
         var eye = frame.eye.camera();
-        lines(sea, target, CdSkyPlace.HORIZON, LINES, LINES, target.height).texture("uSky", 0, mirrored)
+        lines(sea, target, CdSkyPlace.HORIZON - 1, LINES, LINES, height).texture("uSky", 0, mirrored)
                 .set("uFar", place.sea[0], place.sea[1], place.sea[2]).set("uNear", place.sea[3], place.sea[4], place.sea[5])
                 .set("uEye", (float) eye.x(), (float) eye.y(), (float) eye.height()).set("uAngle", (float) eye.sin(), (float) eye.cos());
         scene.screen.draw();

@@ -12,7 +12,9 @@ void main()
         for (int x = -2; x < 2; x++) {
             vec2 d = vec2(x, y) + 0.5;
             vec4 s = textureLod(uDistant, vScreen + d / 1024.0, 0.0);
-            float w = (0.01 + exp(-dot(d, d))) * s.a * s.a * s.a;
+            // At level zero even one dot of pool has a larger weight than pure turf.
+            float amount = s.a < 15.5 / 255.0 ? s.a * 17.0 : s.a;
+            float w = (0.01 + exp(-dot(d, d))) * amount * amount * amount;
             total += w * s.rgb * s.rgb;
             weights += w;
         }

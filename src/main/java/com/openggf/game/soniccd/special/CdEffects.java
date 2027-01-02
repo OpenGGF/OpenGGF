@@ -41,7 +41,8 @@ final class CdEffects implements LookKit.Resource {
                         min(1, 0.34 + t / 9), depth.applyAsDouble(60), a.id() * 3 + (f.tick.update() - a.age()) % 89);
                 case SONIC -> {
                     if (rolled(a)) {
-                        double turn = -0.45 + PI / 2 * (a.picture() - 1 + f.fraction);
+                        // Centre each of the four views on its update.
+                        double turn = -0.35 + PI / 2 * (a.picture() - 1 + f.fraction - 0.5);
                         paint(front, a.x(), a.y() + sunk - 20, 17.5, 17.5, BALL, turn, depth.applyAsDouble(58), 0);
                     }
                 }

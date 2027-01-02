@@ -9,7 +9,7 @@ float rounded(vec2 p, vec2 extent, float radius)
     return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - radius;
 }
 
-float edgeOf(vec2 p, vec2 halfSize, float radius)
+mediump float edgeOf(vec2 p, vec2 halfSize, float radius)
 {
     return cover(-rounded(p, halfSize, radius), pixel);
 }
@@ -21,28 +21,28 @@ vec2 walls(vec2 p, vec2 halfSize, vec2 slope)
     return (halfSize - p * sign(slope)) / max(abs(slope), 0.0001);
 }
 
-void cut(inout vec3 colour, vec2 p, vec2 extent, float radius, float depth, float lip,
-         vec2 slope, vec2 sun, vec3 base)
+void cut(inout mediump vec3 colour, vec2 p, vec2 extent, float radius, float depth, float lip,
+         vec2 slope, vec2 sun, mediump vec3 base)
 {
     float d = rounded(p, extent, radius);
     colour *= 1.0 + 0.18 * cover(lip - d, pixel);
     if (d >= pixel) return;
     vec2 limits = walls(p, extent, slope);
     float z = min(limits.x, limits.y);
-    float edge = z < depth ? 0.48 - 0.20 * z / depth : 0.25;
-    float light = edgeOf(p + (slope + sun) * min(z, depth), extent, radius);
-    float facing = limits.x < limits.y ? -sign(slope.x) * sun.x : -sign(slope.y) * sun.y;
-    float shade = edge + light * (z < depth ? max(facing, 0.0) : 0.64);
+    mediump float edge = z < depth ? 0.48 - 0.20 * z / depth : 0.25;
+    mediump float light = edgeOf(p + (slope + sun) * min(z, depth), extent, radius);
+    mediump float facing = limits.x < limits.y ? -sign(slope.x) * sun.x : -sign(slope.y) * sun.y;
+    mediump float shade = edge + light * (z < depth ? max(facing, 0.0) : 0.64);
     colour = mix(colour, base * shade, cover(-d, pixel));
 }
 
-void grate(inout vec3 colour, vec2 p, vec2 extent, vec2 slope, float low, float chip)
+void grate(inout mediump vec3 colour, vec2 p, vec2 extent, vec2 slope, float low, mediump float chip)
 {
     float d = rounded(p, extent, 0.8);
     if (d < pixel) {
         vec2 hit = walls(p, extent, slope);
         float z = min(hit.x, hit.y) / low;
-        vec3 inside = vec3(0.027, 0.03, 0.036) * (1.0 - smoothstep(0.0, 30.0, z))
+        mediump vec3 inside = vec3(0.027, 0.03, 0.036) * (1.0 - smoothstep(0.0, 30.0, z))
                 * (1.0 + 0.6 * step(0.5, fract(z / 6.0)));
         if (z > 30.0) inside = 0.006 + lin(uLamp) * 0.065;
         vec2 q = vec2(p.x + p.y, p.x - p.y) * 0.7071;
@@ -56,13 +56,13 @@ void grate(inout vec3 colour, vec2 p, vec2 extent, vec2 slope, float low, float 
     colour = mix(colour, mix(lin(uStone), vec3(0.36), 0.6), cover(0.88 - abs(d - 0.7), pixel));
 }
 
-vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, float chip, vec3 colour)
+mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump float chip, mediump vec3 colour)
 {
     vec2 flip = vec2((angle & 4) == 0 ? 1.0 : -1.0, 1.0);
     vec2 c = turn((mod(p, 32.0) - 16.0) * flip, angle & 3);
     vec2 run = turn(slope * flip, angle & 3);
     vec2 sun = turn(SUN.xy / SUN.z * flip, angle & 3);
-    vec3 steel = mix(lin(uStone), vec3(0.33, 0.34, 0.36), 0.54) * (1.0 + 0.22 * chip);
+    mediump vec3 steel = mix(lin(uStone), vec3(0.33, 0.34, 0.36), 0.54) * (1.0 + 0.22 * chip);
     if (kind == SLOTS) {
         cut(colour, vec2(mod(c.x, 8.0) - 4.0, c.y), vec2(2.35, 13.2), 1.6, 2.8 * low,
                 0.8, run, sun, mix(lin(uShade), vec3(0.085), 0.25) * (0.9 + 0.3 * chip));
@@ -83,14 +83,14 @@ vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, float chip, vec
         float d = rounded(off, size, 0.8);
         colour *= 1.0 - 0.65 * exp(-max(d, 0.0) * 1.5);
         vec2 e = abs(off) - size;
-        float light = dot(sign(off) * (e.x > e.y ? vec2(1, 0) : vec2(0, 1)), sun);
+        mediump float light = dot(sign(off) * (e.x > e.y ? vec2(1, 0) : vec2(0, 1)), sun);
         colour = mix(colour, steel * (1.0 + light * smoothstep(-1.2, 0.0, d)), cover(-d, pixel));
         float bolt = length(toBolt);
         colour = mix(colour, vec3(0.04 + 0.25 * smoothstep(0.35, 0.85, bolt)), cover(0.95 - bolt, pixel));
     } else if (kind == STRIPES) {
         float lane = c.x - 8.6;
         float stripe = abs(mod(abs(c.y) + lane * 0.95 - 3.5, 16.0) - 8.0);
-        vec3 warning = mix(vec3(0.03), lin(uYellow) * vec3(0.94, 0.8, 1.0), cover(4.0 - stripe, pixel));
+        mediump vec3 warning = mix(vec3(0.03), lin(uYellow) * vec3(0.94, 0.8, 1.0), cover(4.0 - stripe, pixel));
         colour *= 1.0 - 0.62 * exp(-max(-lane, 0.0) * 1.4);
         colour = mix(colour, warning * (1.0 + 0.16 * chip), cover(lane, pixel));
         float brace = max(max(abs(c.y) - 6.6, -0.2 - c.x), max(abs(c.y) * 0.45 - c.x * 0.89 - 1.65, c.x - 8.4));

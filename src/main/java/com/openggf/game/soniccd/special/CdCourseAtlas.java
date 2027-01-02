@@ -5,6 +5,7 @@ import com.openggf.level.Palette;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -145,8 +146,7 @@ final class CdCourseAtlas {
         for (int i = 0; i < AREA; i++) {
             int c = course.map.colourAt(x * 32 + i % 32, y * 32 + i / 32);
             dots[i] = (byte) c;
-            // Stamp zero and the unwritten stamps in the outer sea both show
-            // the strip of water drawn with the backdrop, through the floor.
+            // Blank stamps show the open sea in the picture of the reflections.
             visible |= c != 0;
             band |= c == 2 || c == 3;
             field |= c >= 13;
@@ -171,6 +171,7 @@ final class CdCourseAtlas {
                 if (c == 3 || c == 6) paint[i] |= SHADOW;
             }
         }
+        if (!visible) Arrays.fill(relief, (byte) WATER);
         return new Stamp(mask(relief), mask(paint), reduce(part, dots, relief, paint), visible);
     }
 
@@ -195,7 +196,9 @@ final class CdCourseAtlas {
             boolean natural = (relief[i] & (WATER | GRASS)) != 0;
             float scale = 1;
             if (natural) {
-                sum[k + 3]++;
+                // Preserve the amount of water through all the mip levels. Turf
+                // uses the bottom 15 values, below a single dot of water (16).
+                sum[k + 3] += relief[i] == WATER ? 1 : 1f / 17;
                 scale = relief[i] == WATER ? 0.76f : 0.92f;
             } else if (part == Part.STONE) {
                 if ((paint[i] & WHITE) != 0) scale = 0.75f;
