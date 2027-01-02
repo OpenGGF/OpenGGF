@@ -1445,13 +1445,11 @@ that is X/A/B respectively; on a PlayStation controller that is
 Square/Cross/Circle respectively. The left trigger maps to X, pressing the
 right stick maps to Y and the right trigger maps to Z on either player's pad.
 
-On Android, open [Settings → Touch controls](android/README.md#choose-a-side-for-each-control)
-to choose the side of the movement pad, Jump, Pause and Rewind independently.
-By default the pad and Rewind are on the left, and Jump and Pause are on the
-right. The six-button layout in mod scenes, modded levels and Heroes mode
-uses the Jump side for the action buttons. **Swap sides** mirrors the layout.
-Android saves these choices, control
-size, opacity and vibration in the app's device preferences.
+On Android, open [Settings → Touch controls](android/README.md#arrange-the-touch-controls)
+to move and resize each control or pick a preset. You can switch between a
+floating stick and a fixed D-pad, change the style and opacity, and turn
+vibration on or off. Use the button preview to arrange Jump, the six action
+buttons and the debug controls. The tick saves these choices on this device.
 
 | Key | YAML path | Default | Key Name | Description |
 |-----|-----------|---------|----------|-------------|

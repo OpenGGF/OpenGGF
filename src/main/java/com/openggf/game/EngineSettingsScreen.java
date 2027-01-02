@@ -226,6 +226,16 @@ public final class EngineSettingsScreen {
     private SidekickTeamEditor sidekickEditor;
     private ExtraTeamsEditor teamsEditor;
 
+    public TouchSettingsPanel touchEditor() { return touchSettings; }
+
+    private boolean openTouchEditor() {
+        var host = PlatformRuntime.host();
+        if (host == null) return false;
+        touchSettings = new TouchSettingsPanel(host);
+        MenuFeedback.emit(CONFIRM);
+        return true;
+    }
+
     void close() {
         gamePicker.cancel();
         if (soundtrackScan != null) soundtrackScan.cancel();
@@ -271,7 +281,7 @@ public final class EngineSettingsScreen {
             return;
         }
         if (touchSettings != null) {
-            if (touchSettings.update(input, localPointer, frame.width())) touchSettings = null;
+            if (touchSettings.update(input, localPointer)) touchSettings = null;
             return;
         }
         if (languagePicker != null) {
@@ -338,7 +348,10 @@ public final class EngineSettingsScreen {
             return;
         }
         if (saveFocused) {
-            if (MenuInput.accept(input)) { if (apply()) closeRequested = true; }
+            if (MenuInput.accept(input)) {
+                if (showTouchSettings()) openTouchEditor();
+                else if (apply()) closeRequested = true;
+            }
             else if (MenuInput.down(input)) {
                 saveFocused = false;
                 tabsFocused = tabCount() > 1;
@@ -353,7 +366,7 @@ public final class EngineSettingsScreen {
             return;
         }
         if (tabsFocused) {
-            if (MenuInput.up(input) && draft.dirty()) { saveFocused = true; tabsFocused = false; MenuFeedback.emit(NAVIGATE); return; }
+            if (MenuInput.up(input) && (draft.dirty() || showTouchSettings())) { saveFocused = true; tabsFocused = false; MenuFeedback.emit(NAVIGATE); return; }
             if (MenuInput.left(input) || MenuInput.right(input)) {
                 selectCategory(Math.floorMod(category + (MenuInput.left(input) ? -1 : 1), tabCount()));
                 MenuFeedback.emit(NAVIGATE);
@@ -502,12 +515,7 @@ public final class EngineSettingsScreen {
         }
         if (showTouchSettings() && pointer.leftPressed()
                 && pointer.over(frame.width() - touchButtonWidth() - 8, 6, touchButtonWidth(), 20)) {
-            var host = PlatformRuntime.host();
-            if (host != null) {
-                touchSettings = new TouchSettingsPanel(host);
-                MenuFeedback.emit(CONFIRM);
-                return true;
-            }
+            return openTouchEditor();
         }
         if (draft.dirty() && pointer.over(frame.width() - saveButtonWidth() - 8, 8, saveButtonWidth(), saveButtonHeight())) {
             if (moved || pointer.leftPressed()) { saveFocused = true; tabsFocused = false; resetFocused = false; groupsFocused = false; }
@@ -1393,7 +1401,7 @@ public final class EngineSettingsScreen {
 
     private void renderContent() {
         int width = frame.width();
-        if (touchSettings != null) { touchSettings.render(font, width); return; }
+        if (touchSettings != null) return; // Drawn across the full safe surface by Engine.
         if (languagePicker != null) { languagePicker.render(font, width); return; }
         if (sidekickEditor != null) { sidekickEditor.render(font, width); return; }
         if (teamsEditor != null) { teamsEditor.render(font, width); return; }
@@ -1412,7 +1420,7 @@ public final class EngineSettingsScreen {
                     draft.dirty() || showTouchSettings() ? "" : UiMessages.text("settings.screen.all_games_caps"));
             if (showTouchSettings()) {
                 MenuChrome.button(font, width - touchButtonWidth() - 8, 6, touchButtonWidth(), 20,
-                        UiMessages.text("settings.touch.title"), false, false, ticks);
+                        UiMessages.text("settings.touch.title"), saveFocused, false, ticks);
             }
             if (draft.dirty()) {
                 int saveX = width - saveButtonWidth() - 8;
@@ -1445,7 +1453,8 @@ public final class EngineSettingsScreen {
             String status = message != null ? message : unsaved > 0 ? UiMessages.text("settings.unsaved_count", java.util.Map.of("count", unsaved))
                     : PendingRestart.current(config).isEmpty() ? null : restartStatus();
             List<MenuChrome.Hint> hints = new ArrayList<>();
-            if (saveFocused) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("settings.screen.save_caps")));
+            if (saveFocused) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput),
+                    UiMessages.text(showTouchSettings() ? "settings.touch.title" : "settings.screen.save_caps")));
             else if (resetFocused) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("settings.screen.reset_caps")));
             else if (modTabSelected() && !tabsFocused) hints.add(MenuChrome.hint(MenuChrome.confirmKey(lastInput), UiMessages.text("settings.mods.open_caps")));
             else if (!TouchMenuFooter.labelsOnly()) hints.add(MenuChrome.leftRight(lastInput, tabsFocused ? UiMessages.text("settings.screen.tab_caps") : groupsFocused ? UiMessages.text("settings.screen.group_caps") : UiMessages.text("settings.screen.change_caps")));
@@ -1714,7 +1723,8 @@ public final class EngineSettingsScreen {
             lines.add(controlsTab() ? UiMessages.text("settings.screen.restore_all_key_bindings_and_controller_settings") : UiMessages.text("settings.screen.restore_this_tab_s_settings_to_their_defaults"));
             lines.add(UiMessages.text("settings.screen.you_can_review_the_changes_before_saving"));
         } else if (saveFocused) {
-            lines.add(UiMessages.text("settings.screen.save_your_changes_and_return_to_the_menu"));
+            lines.add(UiMessages.text(showTouchSettings() ? "settings.touch.editor.open"
+                    : "settings.screen.save_your_changes_and_return_to_the_menu"));
             colors.add(null);
         } else if (groupsFocused) {
             lines.add(UiMessages.text("settings.screen.choose_player_1_player_2_controllers_or_shortcuts"));
