@@ -529,6 +529,18 @@ public final class LookKit {
             add(image, x, y, size, size, degrees, depth, red, green, blue, alpha, 0, 0, 0, 0);
         }
 
+        /**
+         * Queue one tile of a larger drawing that stands still, with its top left corner at {@code left + x} and {@code y}.
+         * Its edges lie on whole pixels of the screen, so that nothing shines through where it meets the next one.
+         */
+        public void tile(LookImage image, float left, float x, float y) {
+            float across = target.width / target.logicalWidth, down = target.height / 224f;
+            int first = Math.round((left + x) * across), last = Math.round((left + (x + image.width)) * across);
+            int top = Math.round(y * down), bottom = Math.round((y + image.height) * down);
+            add(image, first / across, top / down, (last - first) / across / image.width / target.pixelAspect,
+                    (bottom - top) / down / image.height, 0, -1, 1, 1, 1, 1, 0, 0, 0, 0);
+        }
+
         /** As above with separate width and height, and a colour mixed in by {@code glow} 0..1. */
         public void add(LookImage image, float x, float y, float wide, float high, float degrees, float depth,
                         float red, float green, float blue, float alpha,

@@ -161,12 +161,11 @@ final class CdPlainLook extends PlainStage<CdLookFrame> {
     @Override protected void front(CdLookFrame frame, LookTarget target) {
         float left = (target.logicalWidth - IMAGE_WIDTH) / 2;
         // The first mapping in the CD sprite table covers the later ones.
-        for (int i = frame.actors.size() - 1; i >= 0; i--) add(frame.actors.get(i), left);
-        for (var counter : frame.counters) add(counter, left);
-    }
-
-    private void add(CdLookFrame.Actor actor, float left) {
-        sprites.add(actor.image(), left + (float) actor.x(), (float) actor.y(),
-                (float) actor.scaleX(), (float) actor.scaleY(), 0, -1, 1, 1, 1, 1, 0, 0, 0, 0);
+        for (int i = frame.actors.size() - 1; i >= 0; i--) {
+            var actor = frame.actors.get(i);
+            sprites.add(actor.image(), left + (float) actor.x(), (float) actor.y(),
+                    (float) actor.scaleX(), (float) actor.scaleY(), 0, -1, 1, 1, 1, 1, 0, 0, 0, 0);
+        }
+        for (var counter : frame.counters) sprites.tile(counter.image(), left, (float) counter.x(), (float) counter.y());
     }
 }
