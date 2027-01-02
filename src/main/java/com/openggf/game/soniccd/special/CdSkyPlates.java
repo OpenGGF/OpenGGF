@@ -30,9 +30,10 @@ final class CdSkyPlates implements LookKit.Resource {
     private final Map<String, LookKit.Program> paints = new HashMap<>();
     private final List<Integer> textures = new ArrayList<>();
     private final List<String> layout = new ArrayList<>();
-    private int numbers, lines;
+    private int numbers, lines, wide;
     /** The strips, a thing that stands by itself, and a map of what each dot is or how high a wave is there. */
     private int sheet, single, map, billows, banks, bank;
+    private CdDoctor doctor;
     /** What is largest: stage 1's Earth, stage 2's giant or stage 5's dome. Then up to four things that hover. */
     private float[] ball = {0, 0, 1}, hovering = new float[16];
 
@@ -52,8 +53,9 @@ final class CdSkyPlates implements LookKit.Resource {
             if (each.kind() != Kind.STRIP) continue;
             layout.add("STRIP" + strips++ + " vec4(" + from + ", " + to + ", " + (lines + ROOM - from / (float) each.far()) + ", " + each.far() + ")");
             lines += high(each);
+            wide = each.wide();
         }
-        layout.add("SHEET " + (float) lines);
+        layout.add("SHEET vec2(" + wide + ", " + lines + ")");
     }
 
     /** Where the strips lie in the sheet, for cd/behind.glsl. */
@@ -62,7 +64,7 @@ final class CdSkyPlates implements LookKit.Resource {
     void paint(LookKit.Screen screen) {
         int line = 0;
         numbers = keep(LookKit.entries(dots));
-        sheet = picture(DOTS * fine, lines * fine);
+        sheet = picture(wide * fine, lines * fine);
         for (Plate each : place.plates) {
             boolean strip = each.kind() == Kind.STRIP, tile = each.kind() == Kind.TILE;
             int its = strip || each.kind() == Kind.SINGLE ? fine : 1, picture = strip ? sheet : picture(each.wide() * its, high(each) * its);
@@ -145,6 +147,12 @@ final class CdSkyPlates implements LookKit.Resource {
             case "cd/overhead.frag" -> {
                 ball = CdBalls.overhead(dots.pixels);
                 left = Math.round(ball[0]) - plate.wide() / 2;
+            }
+            case "cd/doctor.frag", "cd/moustache.frag", "cd/badge.frag" -> {
+                if (doctor == null) doctor = new CdDoctor(dots.pixels);
+                left = CdDoctor.MIDDLE - plate.wide() / 2;
+                paint.array("uFace", doctor.face).array("uBadge", doctor.badge);
+                hovering = doctor.stars;
             }
             case "cd/base.frag" -> paint.array("uBalls", CdBalls.domes(dots.pixels));
             case "cd/giant.frag" -> {

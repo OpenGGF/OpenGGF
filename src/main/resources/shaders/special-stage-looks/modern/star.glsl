@@ -13,3 +13,15 @@ vec3 starLight(vec2 off, float power, highp float time, highp float r, highp flo
 }
 
 precision highp float;
+
+// How deep a place lies in a star with five points, one of them up. p: from its middle, y up. fat: how far out its inner corners are.
+// away: across the edge that is nearest, outwards. Every arm has two sides, and each falls off in that direction.
+float starShape(vec2 p, float r, float fat, out vec2 away)
+{
+    float turn = atan(p.x, p.y) / (72.0 * DEG), arm = floor(turn + 0.5) * 72.0 * DEG, a = turn * 72.0 * DEG - arm;
+    vec2 q = length(p) * vec2(sin(abs(a)), cos(a)), along = normalize(fat * r * vec2(sin(36.0 * DEG), cos(36.0 * DEG)) - vec2(0.0, r));
+    vec2 off = vec2(-along.y, along.x);
+    away = vec2(off.x * (a < 0.0 ? -1.0 : 1.0), off.y);
+    away = vec2(away.x * cos(arm) + away.y * sin(arm), away.y * cos(arm) - away.x * sin(arm));
+    return -dot(q - vec2(0.0, r), off);
+}

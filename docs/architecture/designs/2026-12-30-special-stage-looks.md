@@ -656,6 +656,10 @@ adds what moves or shines. A pixel takes one to five reads.
 | | Tanks, silos and pumps along the horizon. Each kind has a pair of dots in a colour and at a distance that no other has | `CdWorks` tells them by that pair, and builds each of a few round and flat pieces. Pipes on legs are left to `built.glsl` |
 | | Rocks and bushes before the light | The ground of stage 4's islands (`ground.glsl`), with redder stone in deeper shade |
 | | A round edge with clouds at its left and nothing else on it | A planet with its sun behind it, so only that edge has day |
+| 8, the doctor | How wide the skull, a lens and the nose are in each line | `CdDoctor` lays ovals through them. `doctor.frag` makes one relief of them, in which the glasses and the nose throw shadows. He frowns, and his glasses mirror a horizon |
+| | Brown to both sides of him, with two gaps at each end | A moustache in three parts a side. `moustache.frag` lays six layers of locks along them, and each lock shines for itself |
+| | A bar with a star before it and two balls at each end | Gold, steel and enamel. `badge.frag` has the pieces, and the disc their sizes and places |
+| | Six white stars with pale blue tips | Stars of light |
 
 **What people have built** has one painter, `built.glsl`, for all places. A small map says
 what each dot is, such as a wall, a window or the dark between two houses, and how much light
@@ -680,6 +684,8 @@ stage 2's middle bank is ours to place, and it goes at the mean speed of the two
 **On a wide screen** the picture starts again after 512 dots. At 32:9 that would show two
 giants or two Earths at once. The one farther from the middle sinks behind the clouds, or
 turns into a crescent, between 250 and 400 dots out. At 16:9 nothing of that is in the picture.
+The doctor doesn't repeat. He stands in the middle, his strips are only as wide as he is, and
+his sky runs on at both sides.
 
 **Opening** has to be quick, because someone who always plays in Modern waits for it. What
 takes long is the driver's compiler. It works on threads of its own, so all programs are

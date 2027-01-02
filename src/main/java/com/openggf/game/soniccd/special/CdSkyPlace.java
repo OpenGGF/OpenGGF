@@ -23,7 +23,9 @@ enum CdSkyPlace {
     DUSK("cd/dusk.frag", 5, new float[] {1.08f, 0.50f, 1.15f, 1.08f, 0, 0.31f, 0.05f, 16, 7}, new int[] {81, 80, 192, 240},
             map("modern/billows.frag", 528, 528), map("cd/cells7.frag", CdSkyPlace.DOTS, 2 * CdSkyPlace.HORIZON),
             strip("cd/towers.frag", 24, 112, 1), strip("cd/wild.frag", CdSkyPlace.BACK + 80, CdSkyPlace.BACK + 128, 1), strip("cd/works.frag", 111, 128, 1),
-            single("cd/overhead.frag", 0, 78, 256));
+            single("cd/overhead.frag", 0, 78, 256)),
+    DOCTOR("cd/dawn.frag", 6, new float[] {0.50f, 0.74f, 1, 0.14f, 0.43f, 1, 0.75f, 22, 0}, new int[] {1},
+            part("cd/doctor.frag", 62, 128), part("cd/moustache.frag", 92, 128), part("cd/badge.frag", 20, 57));
 
     /** The disc's picture is so many dots wide, and ends at this line. The farther plane's lines come right after the nearer one's. */
     static final int DOTS = 512, HORIZON = 128, BACK = 128;
@@ -48,6 +50,9 @@ enum CdSkyPlace {
     }
 
     private static Plate strip(String shader, int from, int to, int far) { return new Plate(Kind.STRIP, shader, from, to, DOTS, far); }
+
+    /** Of a picture that stands in the middle and doesn't go round. */
+    private static Plate part(String shader, int from, int to) { return new Plate(Kind.STRIP, shader, from, to, 208, 1); }
 
     private static Plate single(String shader, int from, int to, int wide) { return new Plate(Kind.SINGLE, shader, from, to, wide, 1); }
 
