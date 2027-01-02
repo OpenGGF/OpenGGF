@@ -1,7 +1,7 @@
 package com.openggf.game.soniccd.objects.boss.ssz;
 
 import com.openggf.game.PlayableEntity;
-import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
@@ -159,8 +159,10 @@ public final class SszMetalSonic extends SszBossPiece {
                 }
                 step++;
                 timer = 0x3C;
-                // USA R7 variants 9 and 10: $1F when goodFuture ($FF156A) is set, else $20.
-                subCpu(flags().goodFuture ? SszBossEggman.SCMD_R7CMUS : SszBossEggman.SCMD_R7DMUS);
+                // MetalSonicObject_1_RoutineA (objects/r7/boss.asm:115-130) only tests
+                // goodFuture on the USA disc. Eggman's later escape checks it on all three.
+                boolean goodMusic = releaseVariant() == CdReleaseVariant.USA && flags().goodFuture;
+                subCpu(goodMusic ? SszBossEggman.SCMD_R7CMUS : SszBossEggman.SCMD_R7DMUS);
             }
             case 7 -> {                                         // MetalSonicObject_1_RoutineE
                 set(RACING);
@@ -504,7 +506,7 @@ public final class SszMetalSonic extends SszBossPiece {
     private void floorFollow() {
         int distance = floorDistance(0);
         if (distance > 8) {
-            int[] walk = liftWalk(stageImage(), payload(), xWord());
+            int[] walk = liftWalk(stageImage(), xWord());
             if (walk == null) return;
             clobberedA2 = walk[3];
             if (walk[0] == 0) {                                 // not found: bne past loc_20CA4E
@@ -524,10 +526,10 @@ public final class SszMetalSonic extends SszBossPiece {
      * sub_20CA8E (objects/r7/boss.asm:1407-1430) over word_20CABA from object X {@code x}: {found (1/0), dX, dY, a2's
      * byte offset after the walk}, or null without the table.
      */
-    static int[] liftWalk(CdStageImage image, CdStagePayload payload, int x) {
-        if (image == null || SszBossCatalogue.offset(payload, "metalLiftTable") < 0) return null;
+    static int[] liftWalk(CdStageImage image, int x) {
+        if (image == null || SszBossCatalogue.offset(image, "metalLiftTable") < 0) return null;
         for (int i = 0; ; i++) {
-            int[] entry = SszBossCatalogue.liftEntry(image, payload, i);
+            int[] entry = SszBossCatalogue.liftEntry(image, i);
             if (entry == null) return new int[] {0, 0, 0, i * 6 + 2};
             int d2 = (short) (entry[0] - x);
             if (d2 <= 0) d2 = (short) -d2;
@@ -537,8 +539,8 @@ public final class SszMetalSonic extends SszBossPiece {
     }
 
     /** sub_20CA8E's found entry near {@code x} as {X, dX, dY}, or null (Eggman's floor follow). */
-    static int[] liftNear(CdStageImage image, CdStagePayload payload, int x) {
-        int[] walk = liftWalk(image, payload, x);
+    static int[] liftNear(CdStageImage image, int x) {
+        int[] walk = liftWalk(image, x);
         return walk == null || walk[0] == 0 ? null : new int[] {x, walk[1], walk[2]};
     }
 

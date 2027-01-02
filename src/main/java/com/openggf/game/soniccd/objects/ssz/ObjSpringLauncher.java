@@ -134,7 +134,7 @@ public final class ObjSpringLauncher extends SszObject implements ObjectVisualFa
         if (!initialised || routine < 2 || routine > 8) return;
         var provider = artProvider();
         int table = routine == 2
-                ? SszObjectCatalogue.entry(provider.payload()).launchAnimations()
+                ? SszObjectCatalogue.entry(provider.image()).launchAnimations()
                 : provider.entry().springAnimations();
         animator.bindScript(provider.image(), table);
     }
@@ -198,7 +198,7 @@ public final class ObjSpringLauncher extends SszObject implements ObjectVisualFa
         width = 8;
         yRadius = 8;
         mapFrame = 1;
-        animator.bindScript(provider.image(), SszObjectCatalogue.entry(provider.payload()).launchAnimations());
+        animator.bindScript(provider.image(), SszObjectCatalogue.entry(provider.image()).launchAnimations());
         initialised = true;
         if (subtype >= 2) {                                  // :80-87
             state = subtype - 1;

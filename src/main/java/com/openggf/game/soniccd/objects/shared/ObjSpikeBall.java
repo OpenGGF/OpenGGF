@@ -58,13 +58,13 @@ public final class ObjSpikeBall extends CdObject implements TouchResponseProvide
         priority = 3;
         width = 0x10;
         yRadius = 0x10;
-        tileWord = SharedObjectCatalogue.offset(payload, "spikeBallTile");
+        tileWord = SharedObjectCatalogue.constant(payload, "spikeBallTile");
         originX = x;                                         // move.w obj.x(a0),obj.var_2a(a0) (:31)
         int zone = timeZone();
         var image = provider.image();
-        pauseFrames = image.u16(SharedObjectCatalogue.offset(payload, "spikeBallPauses") + zone * 2);
+        pauseFrames = image.u16(SharedObjectCatalogue.offset(artProvider().image(), "spikeBallPauses") + zone * 2);
         // SpikeBallObject_0_Routine0: time_zone*16 + subtype*8 into the move table (objects/r7/spike_ball.asm:37-45).
-        int record = SharedObjectCatalogue.offset(payload, "spikeBallMoves") + zone * 16 + (getSpawn().subtype() & 0xFF) * 8;
+        int record = SharedObjectCatalogue.offset(artProvider().image(), "spikeBallMoves") + zone * 16 + (getSpawn().subtype() & 0xFF) * 8;
         xSpeed = image.u16(record) << 8;                     // lsl.l #8,d0 on the zero-extended word (:46-53)
         ySpeed = image.u16(record + 2) << 8;
         returnFrames = image.u16(record + 4);

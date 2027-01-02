@@ -16,10 +16,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -34,7 +36,7 @@ import java.util.stream.Stream;
  * the sheet's or CHD's path, relative to the working directory); when that is blank, the ROM folder
  * ({@code roms.directory}, default the working directory) and its sub-folders two levels down, CUE sheets before
  * CHDs. A named image that
- * is not the USA disc is refused, not replaced by the folder search. Probing parses the layout and,
+ * does not qualify is refused, not replaced by the folder search. Probing parses the layout and,
  * if necessary, reads 512 bytes from the data track. Whole-disc verification happens when the game opens it
  * ({@link CdHostedMedia}).
  *
@@ -47,56 +49,69 @@ public final class CdDiscLocator {
     /** Sonic CD's track count: one data track and 34 audio tracks. */
     static final int TRACKS = 35;
 
-    /** What was found: the USA disc's sheet or CHD (its path as detail), or why there is none. */
-    public record Result(Optional<Path> disc, String detail) {
-        public boolean found() { return disc.isPresent(); }
+    /** A discovery is a hint only. Both game and music must pass their own whole-disc check. */
+    public record Image(Path path, CdReleaseVariant variant) { }
+
+    /** All identified images in play order. A named game still stands alone. */
+    public record Result(List<Image> images, String detail) {
+        public Result { images = List.copyOf(images); }
+        public boolean found() { return !images.isEmpty(); }
+        public Optional<Path> disc() { return images.stream().findFirst().map(Image::path); }
     }
 
     /** Raw-data digest of the original USA CHD layout. Other supported layouts use the data header. */
     private static final String USA_CHD_RAW_SHA1 = "8bcf26f53545dcd560ac9fd8db91766b977f1efd";
 
-    // CUE sheets before CHDs, so a folder holding both forms keeps using the sheet.
+    // The setup guide and the automatic search both prefer a CUE when both formats are present.
+    private static int formatOrder(Path file) {
+        return file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".chd") ? 1 : 0;
+    }
+
     private static final Comparator<Path> DISC_ORDER = Comparator
-            .comparing((Path p) -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".chd"))
+            .comparingInt(CdDiscLocator::formatOrder)
             .thenComparing(Path::toString, String.CASE_INSENSITIVE_ORDER);
 
     private CdDiscLocator() { }
 
-    /** Locates the USA disc under the configured places; never throws for a missing or foreign disc. */
+    /** Locates the disc under the configured places; never throws for a missing or foreign disc. */
     public static Result locate(SonicConfigurationService config) {
+        return locateGame(config == null ? key -> "" : config::getString);
+    }
+
+    static Result locateGame(Function<SonicConfiguration, String> settings) {
         String root = System.getProperty(CdHostedMedia.MEDIA_ROOT_PROPERTY);
         String where = "-D" + (root != null && !root.isBlank() ? CdHostedMedia.MEDIA_ROOT_PROPERTY
                 : CdHostedMedia.DISC_PATH_PROPERTY);
         try {
             Optional<Path> named = CdHostedMedia.propertyDisc();
-            // A named disc that is not the USA one is refused, never replaced by roms.soniccd or the folder search.
+            // A named disc that does not qualify is refused, never replaced by roms.soniccd or the folder search.
             if (named.isPresent()) return identify(List.of(named.get()), where);
         } catch (IOException missing) {
-            return new Result(Optional.empty(), missing.getMessage());
+            return new Result(List.of(), missing.getMessage());
         }
-        String configured = config == null ? null : config.getString(SonicConfiguration.SONIC_CD_DISC);
+        String configured = settings.apply(SonicConfiguration.SONIC_CD_DISC);
         if (configured != null && !configured.isBlank()) {
             // roms.soniccd names the sheet or CHD itself, as roms.sonic1/2/3k name an image: resolved against the
-            // working directory, and refused (never replaced by the folder search) when it is not the USA disc.
+            // working directory, and refused (never replaced by the folder search) when it does not qualify.
             Path disc = workingDirectory().resolve(configured.trim()).normalize();
             if (!Files.isRegularFile(disc)) {
-                return new Result(Optional.empty(), UiMessages.text("menu.soniccd.disc.config_not_a_file",
+                return new Result(List.of(), UiMessages.text("menu.soniccd.disc.config_not_a_file",
                         Map.of("path", disc.toString())));
             }
             return identify(List.of(disc), "roms.soniccd");
         }
-        Path folder = romFolder(config);
+        Path folder = romFolder(settings);
         if (!Files.isDirectory(folder)) {
-            return new Result(Optional.empty(), UiMessages.text("menu.soniccd.disc.rom_folder_missing",
+            return new Result(List.of(), UiMessages.text("menu.soniccd.disc.rom_folder_missing",
                     Map.of("folder", folder.toString())));
         }
         return identify(discsUnder(folder), folder.toString());
     }
 
     /** The folder the cartridge ROM scan uses: {@code roms.directory}, resolved against the working directory. */
-    static Path romFolder(SonicConfigurationService config) {
+    private static Path romFolder(Function<SonicConfiguration, String> settings) {
         Path base = workingDirectory();
-        String directory = config == null ? null : config.getString(SonicConfiguration.ROMS_DIRECTORY);
+        String directory = settings.apply(SonicConfiguration.ROMS_DIRECTORY);
         Path path = Path.of(directory == null || directory.isBlank() ? "." : directory);
         return (path.isAbsolute() ? path : base.resolve(path)).normalize();
     }
@@ -116,14 +131,15 @@ public final class CdDiscLocator {
     private static List<Path> discsUnder(Path folder) {
         List<Path> cues = new ArrayList<>();
         try (Stream<Path> walk = Files.walk(folder, SCAN_DEPTH + 1)) {
-            walk.filter(CdDiscLocator::isDiscImageName)
+            walk.takeWhile(ignored -> !Thread.currentThread().isInterrupted())
+                    .filter(CdDiscLocator::isDiscImageName)
                     .filter(Files::isRegularFile)
                     .filter(p -> !hidden(folder, p))
-                    .sorted(DISC_ORDER)
                     .forEach(cues::add);
-        } catch (IOException | java.io.UncheckedIOException unreadable) {
+        } catch (IOException | java.io.UncheckedIOException | SecurityException unreadable) {
             // An unreadable sub-folder ends the walk; what was listed so far is still probed.
         }
+        cues.sort(DISC_ORDER);
         return cues;
     }
 
@@ -132,22 +148,72 @@ public final class CdDiscLocator {
         return false;
     }
 
-    /** The first image whose data track carries the USA header, else the reason none qualifies. */
+    /** Prefer USA when scanning a collection, then the first other supported image in scan order. */
     private static Result identify(List<Path> cues, String where) {
         List<String> seen = new ArrayList<>();
+        List<Image> images = new ArrayList<>();
         for (Path cue : cues) {
+            if (Thread.currentThread().isInterrupted()) break;
             Probe probe = probe(cue);
-            if (probe.matchesUsa()) {
-                return new Result(Optional.of(cue), cue.toString());
+            if (probe.supported()) {
+                images.add(new Image(cue, probe.variant()));
+                continue;
             }
             if (probe.variant() != null || probe.problem() != null) seen.add(probe.describe(cue));
         }
-        if (seen.isEmpty()) {
-            return new Result(Optional.empty(), UiMessages.text("menu.soniccd.disc.not_found", Map.of("where", where)));
+        if (!images.isEmpty()) {
+            // Stable sort preserves the CUE/CHD and file order within each priority.
+            images.sort(Comparator.comparing(image -> image.variant() != CdReleaseVariant.USA));
+            return new Result(images, images.getFirst().path().toString());
         }
-        // Each finding is a complete sentence; the closing sentence names the supported release.
-        seen.add(UiMessages.text("menu.soniccd.disc.usa_only"));
-        return new Result(Optional.empty(), String.join(" ", seen));
+        if (seen.isEmpty()) {
+            return new Result(List.of(), UiMessages.text("menu.soniccd.disc.not_found", Map.of("where", where)));
+        }
+        return new Result(List.of(), String.join(" ", seen));
+    }
+
+    private static SonicConfiguration libraryKey(CdReleaseVariant variant) {
+        return switch (variant) {
+            case USA -> SonicConfiguration.HUB_SONIC_CD_USA;
+            case JAPAN -> SonicConfiguration.HUB_SONIC_CD_JAPAN;
+            case EUROPE -> SonicConfiguration.HUB_SONIC_CD_EUROPE;
+        };
+    }
+
+    /** Combine the game scan, other setup imports and, for a named game, the normal folder scan. */
+    static List<Image> soundtracks(Result game, Function<SonicConfiguration, String> settings) {
+        Map<Path, Image> images = new LinkedHashMap<>();
+        for (Image image : game.images()) images.put(image.path(), image);
+        for (var variant : CdReleaseVariant.values()) {
+            String path = settings.apply(libraryKey(variant));
+            if (path != null && !path.isBlank()) {
+                try {
+                    addImage(images, workingDirectory().resolve(path).normalize());
+                } catch (java.nio.file.InvalidPathException | SecurityException ignored) {
+                    // A stale import from another platform cannot prevent the game from opening.
+                }
+            }
+        }
+        String root = System.getProperty(CdHostedMedia.MEDIA_ROOT_PROPERTY, "");
+        if (!root.isBlank() || !System.getProperty(CdHostedMedia.DISC_PATH_PROPERTY, "").isBlank()
+                || !java.util.Objects.toString(settings.apply(SonicConfiguration.SONIC_CD_DISC), "").isBlank()) {
+            try {
+                Path folder = root.isBlank() ? romFolder(settings) : Path.of(root);
+                for (Path path : discsUnder(folder)) {
+                    if (Thread.currentThread().isInterrupted()) break;
+                    addImage(images, path);
+                }
+            } catch (java.nio.file.InvalidPathException | SecurityException ignored) {
+                // A named game remains usable even if the optional library folder is inaccessible.
+            }
+        }
+        return List.copyOf(images.values());
+    }
+
+    private static void addImage(Map<Path, Image> images, Path path) {
+        if (images.containsKey(path) || !isDiscImageName(path) || !Files.isRegularFile(path)) return;
+        Probe found = probe(path);
+        if (found.supported()) images.put(path, new Image(path, found.variant()));
     }
 
     /** Why a probed image cannot be played, with its exact facts. */
@@ -160,7 +226,11 @@ public final class CdDiscLocator {
 
     /** One sheet's header agreement and track shape; {@code variant} is null for a disc that is not Sonic CD. */
     record Probe(CdReleaseVariant variant, Problem problem) {
-        boolean matchesUsa() { return variant == CdReleaseVariant.USA && problem == null; }
+        boolean supported() { return variant != null && problem == null; }
+        boolean preferred() { return variant == CdReleaseVariant.USA; }
+
+        // Setup can receive files in any order. Encode the same release and format order as identify().
+        int scanOrder(Path file) { return (preferred() ? 0 : 2) + formatOrder(file); }
 
         /** One complete sentence about the image, in the UI language. */
         String describe(Path cue) {
@@ -189,13 +259,11 @@ public final class CdDiscLocator {
     public static HostedGameMedia.Inspection inspect(Path image) {
         Path absolute = image.toAbsolutePath().normalize();
         Probe probe = probe(absolute);
-        if (probe.variant() == CdReleaseVariant.USA && probe.problem() == null)
-            return new HostedGameMedia.Inspection(MediaKind.READY, absolute.toString());
+        if (probe.supported())
+            return new HostedGameMedia.Inspection(MediaKind.READY, absolute.toString(), probe.scanOrder(absolute),
+                    libraryKey(probe.variant()));
         if (probe.variant() != null && probe.problem() != null)
             return new HostedGameMedia.Inspection(MediaKind.INCOMPLETE, probe.describe(absolute));
-        if (probe.variant() != null)
-            return new HostedGameMedia.Inspection(MediaKind.OTHER_RELEASE,
-                    probe.describe(absolute) + " " + UiMessages.text("menu.soniccd.disc.usa_only"));
         if (probe.problem() != null)
             return new HostedGameMedia.Inspection(MediaKind.UNREADABLE, probe.describe(absolute));
         return new HostedGameMedia.Inspection(MediaKind.NOT_THIS_GAME, "");
@@ -222,7 +290,7 @@ public final class CdDiscLocator {
             }
             return new Probe(variant, null);
         } catch (IOException unreadable) {
-            // An image whose track files are missing, truncated or malformed is reported only when no USA
+            // An image whose track files are missing, truncated or malformed is reported only when no supported
             // disc is found, so a damaged Sonic CD image is named rather than silently ignored.
             return new Probe(null, new Problem.Unreadable(String.valueOf(unreadable.getMessage())));
         }

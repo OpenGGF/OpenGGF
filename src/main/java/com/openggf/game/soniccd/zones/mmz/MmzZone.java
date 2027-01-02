@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.zones.mmz;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.level.CdStageImage;
@@ -13,22 +14,22 @@ import com.openggf.level.scroll.ZoneScrollHandler;
 /** Metallic Madness presentation: background scroll, palette cycling and animated tiles for all ten stages. */
 public final class MmzZone implements CdZoneFragment {
     @Override
-    public ZoneScrollHandler createScrollHandler(CdStagePayload payload) {
+    public ZoneScrollHandler createScrollHandler(CdStagePayload payload, CdReleaseVariant variant) {
         if (payload.stage().zone() == CdZone.METALLIC_MADNESS) {
             return new MmzScrollHandler(payload);
         }
-        return CdZoneFragment.super.createScrollHandler(payload);
+        return CdZoneFragment.super.createScrollHandler(payload, variant);
     }
 
     @Override
     public AnimatedPaletteManager createPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
-        return MmzPaletteCycle.hasCycle(payload) ? new MmzPaletteCycle(payload, level, image) : null;
+        return MmzPaletteCycle.hasCycle(image) ? new MmzPaletteCycle(level, image) : null;
     }
 
     @Override
     public AnimatedPatternManager createAnimatedTiles(CdStagePayload payload, Level level, CdStageImage image) {
         // R83C/R83D gate their last animator on boss_door_flag, which the act 3 boss writes into the stage's signals.
-        return MmzAnimatedTiles.hasAnimation(payload) ? new MmzAnimatedTiles(payload, level, image, () -> bossDoorFlag(level)) : null;
+        return MmzAnimatedTiles.hasAnimation(image) ? new MmzAnimatedTiles(level, image, () -> bossDoorFlag(level)) : null;
     }
 
     /** {@code boss_door_flag} from the stage's signals ({@link MmzStageSignals#bossDoorFlag}); clear outside a stage. */

@@ -45,7 +45,7 @@ final class CczBossGear extends CczBossPiece {
         hidden = false;
         if (host != null) {
             y = host.yWord() & 0xFFFF;                                           // move.w obj.y(a1),obj.y(a0) (word)
-            if (host.has(MOVING)) animate(CczBossCatalogue.offset(payload(), "gearAnimations"));
+            if (host.has(MOVING)) animate(CczBossCatalogue.offset(stageImage(), "gearAnimations"));
         }
     }
 

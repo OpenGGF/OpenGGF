@@ -32,7 +32,7 @@ public final class ObjLightEdge extends SszObject implements ObjectVisualFacing.
 
     /** loc_206662 (objects/r7/light_edge.asm:56-63). */
     private void bindAnimationScript(CdObjectArtProvider provider) {
-        var entry = SszObjectCatalogue.entry(provider.payload());
+        var entry = SszObjectCatalogue.entry(provider.image());
         animator.bindScript(provider.image(), entry.lightEdgeAnimations());
     }
 

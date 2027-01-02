@@ -92,7 +92,7 @@ public final class MmzSpikeCrusher extends MmzObject implements ReevaluatingSoli
 
     private boolean hasArt() {
         var provider = artProvider();
-        return provider == null || MmzObjectCatalogue.offset(provider.payload(), "spikeCrusherMappings") >= 0;
+        return provider == null || MmzObjectCatalogue.offset(provider.image(), "spikeCrusherMappings") >= 0;
     }
 
     /** SpikeCrusherObject_0_Routine0 (objects/r8/trap_2.asm:81-147). */

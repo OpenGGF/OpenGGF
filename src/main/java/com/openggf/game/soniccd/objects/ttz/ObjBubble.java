@@ -139,7 +139,7 @@ public final class ObjBubble extends TtzObject implements ObjectVisualFacing.Non
         x = (baseX + wobble) & 0xFFFF;
         if (forPlayer) {
             pinNumber();                                      // bsr.s sub_2061D4 (player_bubbles.asm:77)
-        } else if (grown && com.openggf.game.soniccd.player.CdPlayerWater.breatheAtBubble(mainPlayer(), x, y)) {
+        } else if (grown && com.openggf.game.soniccd.player.CdPlayerWater.breatheAtBubble(mainPlayer(), x, y, releaseVariant())) {
             routine = 6;                                      // loc_20A600: breathed, then loc_20A5F2 (bubble_spawner.asm:59-96)
             anim += 3;
             if (animator != null) animator.anim = anim;

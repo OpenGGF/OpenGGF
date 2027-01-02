@@ -108,6 +108,8 @@ public final class EngineSettingsDraft {
     public Object value(SonicConfiguration key) { return values.get(key); }
     public long revision() { return revision; }
     public String text(SonicConfiguration key) { return textCache.getOrDefault(key, ""); }
+    /** A background media lookup must see pending file edits without touching the live draft. */
+    public Map<SonicConfiguration, String> textSnapshot() { return Map.copyOf(textCache); }
     private String format(SonicConfiguration key) {
         return formatValue(key, value(key));
     }

@@ -549,8 +549,13 @@ without waiting another frame.
 
 `CdLookHost` reads the mappings at `DrawObject` before clipping and the
 finished poses on the second wait. `CdLookMotion` gives the shared clock
-all three 60 Hz waits, including the ones between copies. A picture on a
-copy is at the start of a leg of the interpolation, the next two a third
+all three waits, including the ones between copies. The game disc sets
+the rate at 50 Hz in Europe and 60 Hz in Japan and the USA. A recording
+can override that rate for its session. Choosing music from another
+disc leaves it alone. The camera and Modern effects use the time those
+frames take. The countdown on screen still ticks every 20 stage updates
+on all three discs (`UpdateTimer`, scddisasm/src/Special Stage/Sub.asm:1724-1727).
+A picture on a copy starts the interpolation. The next two come a third
 and two thirds of the way along it. A faster screen sees more steps.
 The clock follows the average when two updates arrive together. A
 rewind resets the clock and restores the poses at that point in play.

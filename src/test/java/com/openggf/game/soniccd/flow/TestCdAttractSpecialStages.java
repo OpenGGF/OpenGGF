@@ -21,10 +21,12 @@ class TestCdAttractSpecialStages {
     static final CdTestDisc DISC = new CdTestDisc();
 
     @ParameterizedTest
-    @CsvSource({"2,0,0,160", "4,5,4,60"})
+    // The European disc supplies separate recordings for both attract demos.
+    @CsvSource({"2,0,0,160,3,20", "4,5,4,60,0,120"})
     void titleTimeoutRunsTheDiscDemoAndReturnsToTheTitle(
-            int precedingDemos, int stageIndex, int ufosLeft, int rings) throws Exception {
-        try (CdFlowHarness h = new CdFlowHarness(DISC.borrow(), null)) {
+            int precedingDemos, int stageIndex, int ntscUfos, int ntscRings, int palUfos, int palRings) throws Exception {
+        var disc = DISC.borrow();
+        try (CdFlowHarness h = new CdFlowHarness(disc, null)) {
             for (int i = 0; i < precedingDemos; i++) h.scenes.flow().titleExited(CdProgramFlow.EXIT_DEMO);
             h.until(() -> h.loop.getCurrentGameMode() == GameMode.SPECIAL_STAGE, 6000, 0);
             var provider = assertInstanceOf(CdSpecialStageProvider.class, h.loop.getActiveSpecialStageProvider());
@@ -33,8 +35,9 @@ class TestCdAttractSpecialStages {
 
             h.until(provider::isFinished, 3000, 0);
             var result = provider.result();
-            assertEquals(ufosLeft, result.ufosLeft());
-            assertEquals(rings, result.rings());
+            boolean pal = disc.variant().pal();
+            assertEquals(pal ? palUfos : ntscUfos, result.ufosLeft());
+            assertEquals(pal ? palRings : ntscRings, result.rings());
             assertFalse(result.showsResults());
             h.until(() -> {
                 GameMode mode = h.loop.getCurrentGameMode();

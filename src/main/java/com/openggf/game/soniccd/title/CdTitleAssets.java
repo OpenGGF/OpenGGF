@@ -2,6 +2,7 @@ package com.openggf.game.soniccd.title;
 
 import com.openggf.data.compression.KosinskiReader;
 import com.openggf.data.compression.NemesisReader;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.program.CdProgramData;
 
 import java.io.ByteArrayInputStream;
@@ -23,6 +24,7 @@ public final class CdTitleAssets {
         public int heightTiles() { return (size & 3) + 1; }
     }
 
+    final CdReleaseVariant variant;
     final int[] palTitle;
     final int[] palInit;
     final byte[] mapWater;
@@ -41,6 +43,7 @@ public final class CdTitleAssets {
     final int[] sineTable;
 
     public CdTitleAssets(CdProgramData data) {
+        variant = data.variant();
         palTitle = words(data.bytes("palTitle"));
         palInit = words(data.bytes("palInit"));
         mapWater = data.bytes("mapWater");

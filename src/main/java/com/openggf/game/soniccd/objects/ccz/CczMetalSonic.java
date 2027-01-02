@@ -249,7 +249,7 @@ public final class CczMetalSonic extends CczObject implements ObjectVisualFacing
         CdObjectArtProvider provider = provider();
         if (provider == null) return;
         if (introAnimator == null) {
-            int table = CczObjectCatalogue.offset(provider.payload(), "metalSonicAnimations");
+            int table = CczObjectCatalogue.offset(provider.image(), "metalSonicAnimations");
             if (table < 0) return;
             introAnimator = new IntroAnimator(provider.image(), table);
         }

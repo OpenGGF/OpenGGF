@@ -953,9 +953,13 @@ public class SonicConfigurationService {
         putDefault(SonicConfiguration.AUDIO_SFX_VOLUME, 100);
         putDefault(SonicConfiguration.AUDIO_HUB_MUSIC_ENABLED, false);
         putDefault(SonicConfiguration.AUDIO_HUB_MUSIC_VOLUME, 20);
+        putDefault(SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK, "GAME");
         putDefault(SonicConfiguration.MULTIPLAYER_CENSOR_PROFANITY, true);
         putDefault(SonicConfiguration.MULTIPLAYER_CHAT_DISABLED, false);
         putDefault(SonicConfiguration.HUB_LAST_GAME, "s2");
+        putDefault(SonicConfiguration.HUB_SONIC_CD_USA, "");
+        putDefault(SonicConfiguration.HUB_SONIC_CD_JAPAN, "");
+        putDefault(SonicConfiguration.HUB_SONIC_CD_EUROPE, "");
         putDefault(SonicConfiguration.HUB_DISMISSED_NOTICES, "");
         putDefault(SonicConfiguration.SETUP_GUIDE, "");
         putDefault(SonicConfiguration.HUB_CONTINUE_S1_CHARACTER, "");

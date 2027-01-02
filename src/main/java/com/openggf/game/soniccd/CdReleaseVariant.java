@@ -25,6 +25,11 @@ public enum CdReleaseVariant {
         this.productId = productId;
     }
 
+    /** Disc program cadence. FM timer service and movie streaming run independently of the display rate. */
+    public boolean pal() { return this == EUROPE; }
+    public int masterClockHz() { return pal() ? 53_203_424 : 53_693_175; }
+    public int masterClocksPerFrame() { return 3420 * (pal() ? 313 : 262); }
+
     public int sourceRegionValue() { return sourceRegionValue; }
     public String headerMarket() { return headerMarket; }
     public String discHeaderVolumeId() { return discHeaderVolumeId; }

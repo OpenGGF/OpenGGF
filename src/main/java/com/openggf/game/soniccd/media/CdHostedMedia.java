@@ -18,6 +18,7 @@ import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.SonicCdZoneRegistry;
 import com.openggf.game.soniccd.release.CdRetailRelease;
 import com.openggf.game.soniccd.release.CdRetailReleases;
+import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.i18n.UiMessages;
 
@@ -28,10 +29,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
- * Sonic CD's media: the user's USA disc and stage names. The launcher lists and boots the game through
+ * Sonic CD's media: the user's retail disc and stage names. The launcher lists and boots the game through
  * this ({@link #probe}, {@link #openConfiguredMedia}); the capture tools open it the same way. The disc is
  * found by {@link CdDiscLocator}: for tests and tools {@code -Dsoniccd.media.root=<dir holding USA/*.cue or
  * USA/*.chd>}, else {@code -Dsoniccd.disc.path=<the .cue or .chd>}; then the {@code roms.soniccd} key (the sheet's
@@ -46,6 +48,12 @@ public final class CdHostedMedia implements HostedGameMedia {
     private static final ObjectMapper TRACE_METADATA = EngineMappers.json()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+
+    @Override
+    public Optional<VideoRegion> videoRegion(GameDataSource source) {
+        if (!(source instanceof CdDiscDataSource disc)) return Optional.empty();
+        return Optional.of(disc.variant().pal() ? VideoRegion.PAL : VideoRegion.NTSC);
+    }
 
     @Override
     public int displayAct(int zone, int act) {
@@ -64,7 +72,7 @@ public final class CdHostedMedia implements HostedGameMedia {
     /** The tests' and tools' regional layout: a directory holding {@code USA/<disc>.cue} (or {@code .chd}). */
     public static final String MEDIA_ROOT_PROPERTY = "soniccd.media.root";
     /**
-     * The tests' and tools' single disc, as {@code sonic1.rom.path} names a cartridge: the USA disc's {@code .cue}
+     * The tests' and tools' single disc, as {@code sonic1.rom.path} names a cartridge: a retail disc's {@code .cue}
      * sheet or {@code .chd}. The queued test wrapper sets it from the ROM folder; {@link #MEDIA_ROOT_PROPERTY} wins.
      */
     public static final String DISC_PATH_PROPERTY = "soniccd.disc.path";
@@ -74,6 +82,9 @@ public final class CdHostedMedia implements HostedGameMedia {
     @Override public boolean candidate(Path file) { return CdDiscLocator.candidate(file); }
 
     @Override public Inspection inspect(Path file) { return CdDiscLocator.inspect(file); }
+    @Override public List<String> soundtrackChoices(Function<SonicConfiguration, String> settings) {
+        return CdSoundtrack.choices(settings);
+    }
     @Override public String menuLabel() { return "Sonic CD"; }
 
     @Override
@@ -83,9 +94,8 @@ public final class CdHostedMedia implements HostedGameMedia {
     }
 
     /**
-     * Opens the located USA disc and verifies it whole: every track's content must equal the USA
-     * release's record ({@link CdRetailReleases#USA}, Redump 29188). Another release, a damaged or
-     * replaced track, or a missing disc is refused with an {@link IOException} saying which.
+     * Opens a disc only if its header and whole-disc identity agree on a supported retail release.
+     * A missing or modified disc is refused before any save data is attached.
      */
     @Override
     public CdDiscDataSource openConfiguredMedia(SonicConfigurationService config) throws IOException {
@@ -96,13 +106,11 @@ public final class CdHostedMedia implements HostedGameMedia {
     public CdDiscDataSource openConfiguredMedia(SonicConfigurationService config,
                                                 com.openggf.game.internal.MediaCheckProgress progress)
             throws IOException {
-        CdDiscLocator.Result found = CdDiscLocator.locate(config);
-        if (!found.found()) throw new IOException(found.detail());
-        return openVerified(found.disc().orElseThrow(), progress);
+        return CdSoundtrack.open(config, Optional.empty(), progress);
     }
 
     /**
-     * The player's own opens (the launch, the shelf's title preview and its menu music): a CHD whose
+     * The player's launch and the shelf's menu music. A CHD whose
      * passed check is on record and unchanged opens without hashing; anything else gets the full check.
      * A disc named by the test and tool properties, or a process without an interactive host, always
      * gets the full check.
@@ -111,11 +119,13 @@ public final class CdHostedMedia implements HostedGameMedia {
     public CdDiscDataSource openForPlayer(SonicConfigurationService config,
                                           com.openggf.game.internal.MediaCheckProgress progress)
             throws IOException {
-        CdDiscLocator.Result found = CdDiscLocator.locate(config);
-        if (!found.found()) throw new IOException(found.detail());
-        Optional<Path> record = playerCheckRecord();
-        if (record.isPresent() && propertyDisc().isPresent()) record = Optional.empty();
-        return openForPlayer(found.disc().orElseThrow(), record, progress);
+        return CdSoundtrack.open(config, playerCheckRecord(), progress);
+    }
+
+    /** Silent previews and donated art and effects only need the game disc. */
+    public CdDiscDataSource openPlayerAssets(SonicConfigurationService config) throws IOException {
+        return openForPlayer(configuredPath(config), playerCheckRecord(),
+                com.openggf.game.internal.MediaCheckProgress.NONE);
     }
 
     /** Once discovery has selected an image, keep its name on failures from either check. */
@@ -131,7 +141,9 @@ public final class CdHostedMedia implements HostedGameMedia {
 
     /** The machine-local record of a passed check, when an interactive host owns the storage. */
     private static Optional<Path> playerCheckRecord() {
-        if (com.openggf.platform.PlatformRuntime.host() == null) return Optional.empty();
+        if (com.openggf.platform.PlatformRuntime.host() == null
+                || !System.getProperty(MEDIA_ROOT_PROPERTY, "").isBlank()
+                || !System.getProperty(DISC_PATH_PROPERTY, "").isBlank()) return Optional.empty();
         return Optional.of(com.openggf.platform.PlatformRuntime.storage().machineState()
                 .resolve(PLAYER_CHECK_RECORD));
     }
@@ -159,7 +171,7 @@ public final class CdHostedMedia implements HostedGameMedia {
     @Override
     public Optional<com.openggf.game.preview.TitlePreviewProvider.Sequence> titlePreview(
             SonicConfigurationService config) throws IOException {
-        try (var source = openForPlayer(config, com.openggf.game.internal.MediaCheckProgress.NONE)) {
+        try (var source = openPlayerAssets(config)) {
             return Optional.of(com.openggf.game.soniccd.title.CdTitlePreview.load(source));
         }
     }
@@ -171,7 +183,7 @@ public final class CdHostedMedia implements HostedGameMedia {
 
     @Override public GameDataSource openMedia(Path path) throws IOException { return openVerified(path); }
 
-    /** Accepts a CUE sheet or a CHD only when its decoded content equals the USA release's record. */
+    /** Accepts a CUE sheet or a CHD only when its decoded content matches a supported retail release. */
     static CdDiscDataSource openVerified(Path disc) throws IOException {
         return openVerified(disc, com.openggf.game.internal.MediaCheckProgress.NONE);
     }
@@ -180,7 +192,7 @@ public final class CdHostedMedia implements HostedGameMedia {
             throws IOException {
         CdDiscDataSource source = CdDiscDataSource.open(disc, progress);
         try {
-            requireUsa(source, disc.getFileName().toString());
+            requireRetail(source, disc.getFileName().toString());
             return source;
         } catch (IOException refused) {
             try {
@@ -192,29 +204,21 @@ public final class CdHostedMedia implements HostedGameMedia {
         }
     }
 
-    /** Verify an already-open replay source, using decoded release identity. */
-    public static void requireUsa(GameDataSource source) throws IOException {
-        requireUsa(source, null);
+    /** Players can use any supported pressing. No save or program is attached before this check. */
+    static void requireRetail(CdDiscDataSource source, String fileName) throws IOException {
+        if (source.assets().retailRelease().isEmpty()) {
+            throw new IOException(UiMessages.text("menu.soniccd.disc.verify_modified", Map.of("file", fileName)));
+        }
     }
 
-    /**
-     * Refuses anything but the unmodified USA disc. The message is a complete catalog sentence: the
-     * file name (null for replay media) and the matched release code are exact arguments.
-     */
-    static void requireUsa(GameDataSource source, String fileName) throws IOException {
+    /** The committed replay inputs and timings were recorded on the USA disc. */
+    public static void requireUsa(GameDataSource source) throws IOException {
         var release = source instanceof CdDiscDataSource disc
-                ? CdRetailReleases.find(disc.assets().identity()) : Optional.<CdRetailRelease>empty();
-        if (release.isEmpty() || release.get() != CdRetailReleases.USA) {
-            String message = release.isPresent()
-                    ? fileName == null
-                            ? UiMessages.text("menu.soniccd.disc.replay_other_release",
-                                    Map.of("release", release.get().variant().name()))
-                            : UiMessages.text("menu.soniccd.disc.verify_other_release",
-                                    Map.of("file", fileName, "release", release.get().variant().name()))
-                    : fileName == null
-                            ? UiMessages.text("menu.soniccd.disc.replay_modified")
-                            : UiMessages.text("menu.soniccd.disc.verify_modified", Map.of("file", fileName));
-            throw new IOException(message);
+                ? disc.assets().retailRelease() : Optional.<CdRetailRelease>empty();
+        if (release.isEmpty()) throw new IOException(UiMessages.text("menu.soniccd.disc.replay_modified"));
+        if (release.get() != CdRetailReleases.USA) {
+            throw new IOException(UiMessages.text("menu.soniccd.disc.replay_other_release",
+                    Map.of("release", release.get().variant().name())));
         }
     }
 
@@ -231,7 +235,7 @@ public final class CdHostedMedia implements HostedGameMedia {
         Path path = CdDiscLocator.workingDirectory().resolve(disc.trim()).normalize();
         if (!Files.isRegularFile(path)) {
             throw new IOException(DISC_PATH_PROPERTY + " names " + path + ", which is not a file. Name the Sonic CD "
-                    + "(USA) disc's .cue sheet or .chd.");
+                    + "disc's .cue sheet or .chd.");
         }
         return Optional.of(path);
     }

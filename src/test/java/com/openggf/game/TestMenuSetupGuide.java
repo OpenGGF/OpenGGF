@@ -29,6 +29,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -638,6 +640,30 @@ class TestMenuSetupGuide {
                 "Keep current file is the default");
     }
 
+    @Test void keepingTheGameStillRemembersEachSoundtrackAcrossImports() throws Exception {
+        try (var ignored = CdTestMedia.withoutDiscProperties()) {
+            var config = config();
+            Path usa = SyntheticProgramDisc.write(dir.resolve("first"), CdReleaseVariant.USA);
+            Path jp = SyntheticProgramDisc.write(dir.resolve("second/jp"), CdReleaseVariant.JAPAN);
+            Path eu = SyntheticProgramDisc.write(dir.resolve("third/eu"), CdReleaseVariant.EUROPE);
+            var games = SetupGuideLibrary.games();
+            var guide = guide(config, new SetupGuideSession(false), false);
+            guide.acceptFindings(SetupGuideLibrary.locate(usa, games));
+            available.put("scd", usa);
+            var others = SetupGuideLibrary.findCopies(List.of(jp, eu), games, false);
+            guide.acceptFindings(others);
+            assertTrue(guide.promptOpen());
+            key(guide, keyboard(config), GLFW_KEY_ENTER);
+            var stored = saved();
+            assertEquals(usa.toString(), stored.getString(SonicConfiguration.SONIC_CD_DISC));
+            var media = new CdHostedMedia();
+            assertEquals(List.of("GAME", "EUROPE", "JAPAN", "USA"), media.soundtrackChoices(stored::getString));
+            java.nio.file.Files.delete(jp.resolveSibling("audio12.bin"));
+            assertEquals(List.of("GAME", "EUROPE", "USA"), media.soundtrackChoices(stored::getString));
+            assertEquals(usa, media.configuredPath(stored));
+        }
+    }
+
     @Test void problemDiscsShowTheirKindAndDoNotBlockTheOtherGames() throws Exception {
         available.put("s2", dir.resolve("s2.gen"));
         var config = config();
@@ -649,10 +675,6 @@ class TestMenuSetupGuide {
         assertEquals(SetupGuideLibrary.Status.UNREADABLE, guide.status(cd));
         assertEquals("", saved().getString(SonicConfiguration.SONIC_CD_DISC));
         assertEquals(2, guide.focus(), "Continue stays available without Sonic CD");
-        var europe = SyntheticProgramDisc.write(dir.resolve("eu"), CdReleaseVariant.EUROPE);
-        guide.acceptFindings(SetupGuideLibrary.locate(europe, SetupGuideLibrary.games()));
-        assertEquals(SetupGuideLibrary.Status.WRONG_RELEASE, guide.status(cd));
-        assertEquals(MediaKind.OTHER_RELEASE, SetupGuideLibrary.locate(europe, SetupGuideLibrary.games()).findings().getFirst().kind());
     }
 
     @Nested class DiscDiscovery {
@@ -1016,7 +1038,50 @@ class TestMenuSetupGuide {
             assertEquals(before + 1, probes.get(), "one background check for the whole page");
         }
 
-        @Test void anUnreadableSelectionCannotBeAddedOrReplaceAWorkingDisc() throws Exception {
+        @Test void mixedDiscImportsPreferUsaButKeepAnExplicitRegionalChoice() throws Exception {
+            Path japan = SyntheticProgramDisc.write(dir.resolve("imports/a"), CdReleaseVariant.JAPAN);
+            Path europe = SyntheticProgramDisc.write(dir.resolve("imports/b"), CdReleaseVariant.EUROPE);
+            Path usa = SyntheticProgramDisc.write(dir.resolve("imports/z"), CdReleaseVariant.USA);
+            var games = SetupGuideLibrary.games();
+            // A folder grant can deliver copies in any order. The choice should match a desktop scan.
+            var copies = SetupGuideLibrary.findCopies(List.of(europe, japan, usa), games, false);
+            assertEquals(usa, copies.best(cd.id()).orElseThrow().file());
+            assertEquals(usa, SetupGuideLibrary.scan(dir.resolve("imports"), games).best(cd.id()).orElseThrow().file());
+            assertEquals(japan, SetupGuideLibrary.findCopies(List.of(europe, japan), games, false)
+                    .best(cd.id()).orElseThrow().file());
+            open();
+            guide.acceptFindings(SetupGuideLibrary.locate(europe, games));
+            assertEquals(europe.toString(), saved().getString(cd.key()));
+            guide.acceptFindings(copies);
+            assertTrue(guide.promptOpen());
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(europe.toString(), saved().getString(cd.key()), "Keep the selected disc by default");
+        }
+
+        @Test void replacingTheGameKeepsThePreviousDiscForMusicAndChecksTheReleaseAgain() throws Exception {
+            Path original = SyntheticProgramDisc.write(dir.resolve("old"), CdReleaseVariant.EUROPE);
+            Path replacement = SyntheticProgramDisc.write(dir.resolve("new"), CdReleaseVariant.JAPAN);
+            config.setConfigValue(cd.key(), original.toString());
+            open();
+            guide.acceptFindings(SetupGuideLibrary.locate(replacement, SetupGuideLibrary.games()));
+            assertTrue(guide.promptOpen());
+            SyntheticProgramDisc.write(replacement.getParent(), CdReleaseVariant.USA);
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            assertEquals(original.toString(), config.getString(cd.key()));
+            assertEquals(0, libraryChanges);
+
+            guide.acceptFindings(SetupGuideLibrary.locate(replacement, SetupGuideLibrary.games()));
+            key(guide, input, GLFW_KEY_RIGHT);
+            key(guide, input, GLFW_KEY_ENTER);
+            var stored = saved();
+            assertEquals(replacement.toString(), stored.getString(cd.key()));
+            assertEquals(List.of("GAME", "EUROPE", "USA"), new CdHostedMedia().soundtrackChoices(stored::getString));
+        }
+
+        @ParameterizedTest
+        @EnumSource(CdReleaseVariant.class)
+        void anUnreadableSelectionCannotBeAddedOrReplaceAWorkingDisc(CdReleaseVariant variant) throws Exception {
             open();
             Path cue = SyntheticProgramDisc.write(dir.resolve("chosen"), CdReleaseVariant.USA);
             var selected = SetupGuideLibrary.locate(cue, SetupGuideLibrary.games());
@@ -1024,8 +1089,10 @@ class TestMenuSetupGuide {
             guide.acceptFindings(selected);
             assertEquals(SetupGuideLibrary.Status.UNREADABLE, guide.status(cd));
             assertEquals("", config.getString(cd.key()));
-            Path good = SyntheticProgramDisc.write(dir.resolve("good"), CdReleaseVariant.USA);
-            guide.acceptFindings(SetupGuideLibrary.locate(good, SetupGuideLibrary.games()));
+            Path good = SyntheticProgramDisc.write(dir.resolve("good"), variant);
+            var found = SetupGuideLibrary.locate(good, SetupGuideLibrary.games());
+            assertEquals(MediaKind.READY, found.findings().getFirst().kind());
+            guide.acceptFindings(found);
             assertEquals(SetupGuideLibrary.Status.FOUND, guide.status(cd));
             assertEquals(1, libraryChanges);
             SyntheticProgramDisc.write(cue.getParent(), CdReleaseVariant.USA);

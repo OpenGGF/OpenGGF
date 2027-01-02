@@ -1,6 +1,7 @@
 package com.openggf.game.soniccd.objects.art;
 
 import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.level.CdStageTables;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -33,9 +34,15 @@ public final class CdObjectTables {
         this.rows = rows;
     }
 
-    /** Loads {@code /soniccd/object-catalogue-<owner>.tsv}; every stage payload must have a row. */
-    public static CdObjectTables load(String owner) {
-        String resource = "/soniccd/object-catalogue-" + owner + ".tsv";
+    private static final Map<String, CdStageTables<CdObjectTables>> CATALOGUES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The object registry, art decoder and section loader share these immutable catalogues. */
+    public static CdStageTables<CdObjectTables> regional(String owner) {
+        return CATALOGUES.computeIfAbsent(owner, key -> CdStageTables.load(
+                "/soniccd/object-catalogue-" + key + ".tsv", path -> read(key, path)));
+    }
+
+    private static CdObjectTables read(String owner, String resource) {
         Map<CdStagePayload, Map<String, Integer>> rows = new EnumMap<>(CdStagePayload.class);
         List<String> header = null;
         try (InputStream stream = CdObjectTables.class.getResourceAsStream(resource)) {

@@ -4,6 +4,7 @@ import com.openggf.data.compression.KosinskiReader;
 import com.openggf.game.internal.HostedDataSelect;
 import com.openggf.game.soniccd.CdDiscDataSource;
 import com.openggf.game.soniccd.CdNativeFile;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.level.Pattern;
 import com.openggf.level.PatternDesc;
 import com.openggf.util.PatternDecompressor;
@@ -27,17 +28,25 @@ public final class CdSpecialStageAssets {
     public static final int TIME_STONE_COUNT = 7;
     static final int FIRST_STONE_MAP = 0x29;
 
+    private final CdReleaseVariant variant;
     private final byte[] sub;
     private final byte[] main;
 
-    private CdSpecialStageAssets(byte[] sub, byte[] main) {
+    private CdSpecialStageAssets(CdReleaseVariant variant, byte[] sub, byte[] main) {
+        this.variant = variant;
         this.sub = sub;
         this.main = main;
     }
 
     public static CdSpecialStageAssets load(CdDiscDataSource disc) throws IOException {
         Objects.requireNonNull(disc, "disc");
-        return new CdSpecialStageAssets(disc.readFile(CdNativeFile.SPECSUB), disc.readFile(CdNativeFile.SPECMAIN));
+        return new CdSpecialStageAssets(disc.variant(), disc.readFile(CdNativeFile.SPECSUB), disc.readFile(CdNativeFile.SPECMAIN));
+    }
+
+    public CdReleaseVariant variant() { return variant; }
+
+    CdSpecialStageCatalogue.Block block(String name) {
+        return CdSpecialStageCatalogue.block(variant, name);
     }
 
     private byte[] file(CdSpecialStageCatalogue.Block block) {
@@ -51,19 +60,19 @@ public final class CdSpecialStageAssets {
     byte[] subProgram() { return sub; }
 
     byte[] raw(String name) {
-        var block = CdSpecialStageCatalogue.block(name);
+        var block = block(name);
         return Arrays.copyOfRange(file(block), block.offset(), block.offset() + block.length());
     }
 
     byte[] kosinski(String name) throws IOException {
-        var block = CdSpecialStageCatalogue.block(name);
+        var block = block(name);
         return KosinskiReader.decompress(Channels.newChannel(
                 new ByteArrayInputStream(file(block), block.offset(), block.length())));
     }
 
     /** Nemesis-compressed art from the catalogue, decoded to 32-byte tiles. */
     byte[] nemesis(String name) throws IOException {
-        var block = CdSpecialStageCatalogue.block(name);
+        var block = block(name);
         // The decoder reads ahead of the last code, so it is given the rest of the file.
         byte[] data = file(block);
         return com.openggf.data.compression.NemesisReader.decompress(Channels.newChannel(
@@ -81,7 +90,7 @@ public final class CdSpecialStageAssets {
      * word that is 0 for raw words and non-zero for Kosinski data ({@code tst.w (a0)+}).
      */
     Tilemap tilemap(int stage, int id) throws IOException {
-        var table = CdSpecialStageCatalogue.block("Tilemaps");
+        var table = block("Tilemaps");
         if (id < 1 || id * 12 > table.length()) throw new IllegalArgumentException("Tilemap " + id);
         int at = table.offset() + (id - 1) * 12;
         long pointer = long32(main, at);
@@ -94,7 +103,7 @@ public final class CdSpecialStageAssets {
             source = main;
             offset = (int) (pointer - origin);
         } else {
-            var index = CdSpecialStageCatalogue.block("SpecStageData");
+            var index = block("SpecStageData");
             source = sub;
             offset = (int) (long32(sub, index.offset() + stage * 6) - 0x10000 + (pointer - origin - main.length));
         }
@@ -174,7 +183,7 @@ public final class CdSpecialStageAssets {
 
     /** Animation scripts of a 3D-section object located by the catalogue (e.g. {@code MapSpr_Sonic}). */
     CdSpecialAnimationScripts animationScripts(String table) {
-        var block = CdSpecialStageCatalogue.block(table);
+        var block = block(table);
         return new CdSpecialAnimationScripts(file(block), block.offset());
     }
 
@@ -208,7 +217,7 @@ public final class CdSpecialStageAssets {
      * bytes are read. FixBugs = 0: the index is not bounded, so the window covers all $200 bytes.
      */
     private byte[] stampTypeWindow(String name) {
-        var block = CdSpecialStageCatalogue.block(name);
+        var block = block(name);
         return Arrays.copyOfRange(file(block), block.offset(), block.offset() + 0x200);
     }
 

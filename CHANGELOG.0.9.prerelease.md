@@ -7,6 +7,16 @@ and are part of this branch too. Add entries under the matching area heading; se
 
 ## Playing
 
+- **Sonic CD** now plays the Japanese and European retail discs as well as
+  the USA release. Choose your disc in **Settings → Files → Sonic CD disc**.
+  Europe runs at 50 Hz, Japan and the USA at 60 Hz. Recordings, playback
+  and the 3D and Modern special stages follow the game disc’s speed.
+  All three releases share your save.
+  Have more than one disc? **Settings → Sound → Sonic CD soundtrack**
+  lets you play the USA release with the Japanese music, for example.
+  It defaults to the disc you’re playing and goes back to it if the music
+  disc is missing. Thanks to PappyGD for the suggestion ([#1934](https://github.com/OpenGGF/OpenGGF/issues/1934)). <!-- update:feature -->
+
 - In **Sonic CD**’s special stages you can follow a UFO and its shadow
   past the edges of the old picture on a wide screen. The title card
   slides all the way out, too. If you put the HUD at the edge, the UFO
@@ -43,21 +53,22 @@ and are part of this branch too. Add entries under the matching area heading; se
   **Original** is still the default. All five play the same. <!-- update:feature -->
 - In the **Blue Spheres** game, the counter on the right now shows how many
   rings are left, as on the console. It used to count the ones you had. <!-- update:fix -->
-- On phones the **Modern** special stages use fewer lines than the screen has.
-  You can hardly tell, and the phone keeps cool and holds 60 pictures a second.
-  If a phone still can't keep up with **3D (H)** or **Modern**, the scene loses
-  a little more sharpness. The slowest phones show 30 pictures a second. The
-  counters always stay sharp. <!-- update:performance -->
+- On phones **Modern** draws the scene at up to 720 lines. If the phone
+  struggles with **3D (H)** or **Modern**, OpenGGF can draw fewer pixels or
+  show each picture twice. The counters stay sharp and play carries on at
+  the same speed. Sonic 2 and Blue Spheres ran at about 60 frames a second
+  on a Galaxy S21 Ultra. We haven’t timed Sonic CD’s special stages on a
+  phone yet. <!-- update:performance -->
 - On Android the game waits less often for a processor, so fewer pictures come
   late. <!-- update:performance -->
 - The **performance panel** (press P) now covers special stages in all three
   games. It names the display, shows the size it's drawn at and times the
   graphics chip. <!-- update:feature -->
 - **Sonic 2**’s special stage can now move smoothly. Pick **S2 Special Stage
-  display** in Settings → Display, or press H during a stage to switch at any
-  time. On a controller, tap View. On a phone or tablet, pause and tap
-  **Special stage**. **3D (L)** is as
-  blocky as the original, **3D (M)** is finer and **3D (H)** is sharp. **Modern**
+  display** in Settings → Display → Picture, or press H during a stage.
+  On a controller, tap View. On a phone or tablet, pause and tap
+  **Special stage**. **3D (L)** is as blocky as the original, **3D (M)** is
+  finer and **3D (H)** is sharp. **Modern**
   gives the whole stage a new look, with a shiny glass track, glowing crystal
   balls on the arches and solid rings and bombs. All of them can use the full
   speed of a 120 or 144 Hz screen. It plays

@@ -5,7 +5,7 @@
 A **mutator** lets a player change a rule in the middle of a game. Try one
 before writing your own. [Mutator Lab](../../../examples/example-mutators/README.md)
 works with Sonic 1, Sonic 2, Sonic 3 & Knuckles and Sonic CD. Supply your
-own ROM for the cartridge games or the verified USA disc for Sonic CD.
+own ROM for the cartridge games or a verified retail disc for Sonic CD.
 
 1. From an unpacked [kit](../getting-started.md) on macOS or Linux, run the
    two commands below. In PowerShell, use `py -3` for `python3` and

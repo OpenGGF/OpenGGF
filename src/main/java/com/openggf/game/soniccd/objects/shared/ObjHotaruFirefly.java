@@ -140,7 +140,7 @@ public final class ObjHotaruFirefly extends SharedBadnik implements SpawnRewindR
         slow = getSpawn().subtype() != 0;
         speed = slow ? -0x8000 : -0x10000;
         animator = new CdAnimator(artProvider().image(),
-                SharedObjectCatalogue.offset(payload, slow ? "hotaruAnims2" : "hotaruAnims1"), 0);
+                SharedObjectCatalogue.offset(artProvider().image(), slow ? "hotaruAnims2" : "hotaruAnims1"), 0);
         initialised = true;
         if (player != null && (player.getCentreX() & 0xFFFF) >= (x & 0xFFFF)) {   // cmp.w obj.x(a0),d0; blt (:205-207)
             speed = -speed;

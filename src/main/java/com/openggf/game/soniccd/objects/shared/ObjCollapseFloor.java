@@ -61,7 +61,7 @@ public final class ObjCollapseFloor extends CdObject implements ReevaluatingSoli
         priority = 3;
         yRadius = 0x11;
         // move.w #$4350,d0; cmpi.b #2,act; bne.s; move.w #$43A0,d0 (:27-33).
-        tileWord = SharedObjectCatalogue.offset(level.payload(), act() == 2 ? "collapseFloorTileAct3" : "collapseFloorTile");
+        tileWord = SharedObjectCatalogue.constant(level.payload(), act() == 2 ? "collapseFloorTileAct3" : "collapseFloorTile");
         columns = getSpawn().subtype() & 0xFF;
         mapFrame = (columns - 1) & 0xFF;                   // subq.b #1,d0; move.b d0,obj.sprite_frame
         width = (columns << 3) & 0xFF;                     // lsl.b #3,d1 into oXRadius and oWidth

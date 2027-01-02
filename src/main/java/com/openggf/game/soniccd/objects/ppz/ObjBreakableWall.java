@@ -190,7 +190,7 @@ public final class ObjBreakableWall extends CdObject implements ReevaluatingSoli
     private CdObjectArtAccess access() {
         var provider = artProvider();
         if (provider == null) return null;
-        var entry = PpzObjectCatalogue.entry(provider.payload());
+        var entry = PpzObjectCatalogue.entry(provider.image());
         if (entry.breakableWallFrames() < 0) return null;
         return new CdObjectArtAccess(provider.image(), entry.breakableWallFrames(), entry.breakableWallDeltas(),
                 entry.breakableWallSpeeds());

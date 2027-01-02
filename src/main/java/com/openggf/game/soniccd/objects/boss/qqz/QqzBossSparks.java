@@ -43,7 +43,7 @@ final class QqzBossSparks extends QqzBossPiece {
             default -> { }
         }
         if (skipDraw) return;
-        animate(QqzBossCatalogue.offset(payload(), "sparksAnimations"));
+        animate(QqzBossCatalogue.offset(stageImage(), "sparksAnimations"));
     }
 
     /** BossSparksObject_0_Routine0 (objects/r5/boss.asm:1002-1015). */

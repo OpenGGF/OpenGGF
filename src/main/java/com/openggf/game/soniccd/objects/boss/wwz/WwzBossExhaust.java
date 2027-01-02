@@ -43,7 +43,7 @@ final class WwzBossExhaust extends WwzBossPiece {
             }
         }
         var level = cdLevel();
-        animate(WwzBossCatalogue.offset(level == null ? null : level.payload(), "exhaustAnimations"));
+        animate(WwzBossCatalogue.offset(stageImage(), "exhaustAnimations"));
     }
 
     @Override String sheet() { return WwzBossArt.EXHAUST; }

@@ -756,7 +756,7 @@
   "@settings.key.sonic_cd_disc.label": {
     "description": "Settings label for stable configuration key SONIC_CD_DISC (roms.soniccd)."
   },
-  "settings.key.sonic_cd_disc.help": "Path of the Sonic CD (USA) disc's .cue sheet or lossless .chd; blank finds the disc in the ROM folder",
+  "settings.key.sonic_cd_disc.help": "Path to the Sonic CD .cue sheet or lossless .chd. Leave blank to search the ROM folder.",
   "@settings.key.sonic_cd_disc.help": {
     "description": "Settings help for stable configuration key SONIC_CD_DISC. Technical YAML documentation remains separate."
   },
@@ -2401,7 +2401,9 @@
   "@settings.mods.capture": {
     "description": "During capture, a tap binds the east face button and a hold cancels.",
     "placeholders": {
-      "button": {"type": "String"}
+      "button": {
+        "type": "String"
+      }
     }
   },
   "settings.mods.hold_cancel": "HOLD TO CANCEL",
@@ -3043,5 +3045,53 @@
         "type": "String"
       }
     }
+  },
+  "settings.key.audio_sonic_cd_soundtrack.label": "Sonic CD soundtrack",
+  "@settings.key.audio_sonic_cd_soundtrack.label": {
+    "description": "Sound setting for choosing which Sonic CD disc supplies music."
+  },
+  "settings.key.audio_sonic_cd_soundtrack.help": "Choose a music disc. If it’s missing, the game disc plays.",
+  "@settings.key.audio_sonic_cd_soundtrack.help": {
+    "description": "Only music uses this disc. If it is unavailable, music comes from the game disc."
+  },
+  "settings.value.GAME": "Game disc",
+  "@settings.value.GAME": {
+    "description": "Default soundtrack option. Play music from the disc running the game."
+  },
+  "settings.value.USA": "USA",
+  "@settings.value.USA": {
+    "description": "Region of a Sonic CD music disc."
+  },
+  "settings.key.hub_sonic_cd_usa.label": "Sonic CD (USA)",
+  "@settings.key.hub_sonic_cd_usa.label": {
+    "description": "Remembered Sonic CD disc path for this release in the library."
+  },
+  "settings.key.hub_sonic_cd_usa.help": "Sonic CD disc found by Setup (USA)",
+  "@settings.key.hub_sonic_cd_usa.help": {
+    "description": "Setup stores this file to offer its soundtrack without replacing the game."
+  },
+  "settings.value.JAPAN": "Japan",
+  "@settings.value.JAPAN": {
+    "description": "Region of a Sonic CD music disc."
+  },
+  "settings.key.hub_sonic_cd_japan.label": "Sonic CD (Japan)",
+  "@settings.key.hub_sonic_cd_japan.label": {
+    "description": "Remembered Sonic CD disc path for this release in the library."
+  },
+  "settings.key.hub_sonic_cd_japan.help": "Sonic CD disc found by Setup (Japan)",
+  "@settings.key.hub_sonic_cd_japan.help": {
+    "description": "Setup stores this file to offer its soundtrack without replacing the game."
+  },
+  "settings.value.EUROPE": "Europe",
+  "@settings.value.EUROPE": {
+    "description": "Region of a Sonic CD music disc."
+  },
+  "settings.key.hub_sonic_cd_europe.label": "Sonic CD (Europe)",
+  "@settings.key.hub_sonic_cd_europe.label": {
+    "description": "Remembered Sonic CD disc path for this release in the library."
+  },
+  "settings.key.hub_sonic_cd_europe.help": "Sonic CD disc found by Setup (Europe)",
+  "@settings.key.hub_sonic_cd_europe.help": {
+    "description": "Setup stores this file to offer its soundtrack without replacing the game."
   }
 }

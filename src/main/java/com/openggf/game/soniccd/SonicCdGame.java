@@ -5,7 +5,6 @@ import com.openggf.data.Rom;
 import com.openggf.game.DynamicStartPositionProvider;
 import com.openggf.game.Game;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.level.CdStageLoader;
 import com.openggf.level.Level;
@@ -129,7 +128,7 @@ public final class SonicCdGame extends Game implements PlayerSpriteArtProvider, 
     }
 
     int demoWord(int index) {
-        return demoImage.u16(CdStageCatalogue.entry(currentDemo).demoInput() + index * 2);
+        return demoImage.u16(demoImage.entry().demoInput() + index * 2);
     }
 
     /** Source of the catalogued stage object and presentation tables, or null before the first load. */
@@ -145,7 +144,8 @@ public final class SonicCdGame extends Game implements PlayerSpriteArtProvider, 
     @Override
     public SpriteArtSet loadPlayerSpriteArt(String characterCode) throws IOException {
         if (characterCode == null || !"sonic".equalsIgnoreCase(characterCode.trim())) return null;
-        return CdPlayerArt.load(playerImage(), playerEntry());
+        var image = playerImage();
+        return CdPlayerArt.load(image, image.entry());
     }
 
     @Override
@@ -154,7 +154,8 @@ public final class SonicCdGame extends Game implements PlayerSpriteArtProvider, 
         // A teammate may be transforming when we refresh art. Start from the
         // original disc colours, before any fades or form colours are applied.
         try {
-            return CdPlayerArt.normalPalette(playerImage(), playerEntry());
+            var image = playerImage();
+            return CdPlayerArt.normalPalette(image, image.entry());
         } catch (IOException failure) {
             throw new java.io.UncheckedIOException(failure);
         }
@@ -164,11 +165,6 @@ public final class SonicCdGame extends Game implements PlayerSpriteArtProvider, 
         if (currentDemo != null) return demoImage;
         // Authored terrain has no native stage load. Use the supplied disc's opening stage.
         return currentImage != null ? currentImage : loader.readStage(CdStagePayload.R11A);
-    }
-
-    private CdStageCatalogue.Entry playerEntry() {
-        return currentDemo != null ? CdStageCatalogue.entry(currentDemo)
-                : CdStageCatalogue.entry(currentImage != null ? current.payload() : CdStagePayload.R11A);
     }
 
     @Override public int getMusicId(int levelIdx) {

@@ -53,7 +53,7 @@ public final class MmzTrapDoor extends MmzObject implements ReevaluatingSolidObj
     /** True where the stage assembles the bare {@code DeleteObject} version (R82x). */
     private boolean deleted() {
         var provider = artProvider();
-        return provider != null && MmzObjectCatalogue.offset(provider.payload(), "trapDoorMappings") < 0;
+        return provider != null && MmzObjectCatalogue.offset(provider.image(), "trapDoorMappings") < 0;
     }
 
     @Override

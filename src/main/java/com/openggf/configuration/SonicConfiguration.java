@@ -822,6 +822,14 @@ public enum SonicConfiguration {
 	/** How the ball is drawn in the special stages and the Blue Spheres game. */
 	@EngineOnly S3K_SPECIAL_STAGE_DISPLAY,
 	/** How Sonic CD's UFO stage is drawn. */
-	@EngineOnly SCD_SPECIAL_STAGE_DISPLAY;
+	@EngineOnly SCD_SPECIAL_STAGE_DISPLAY,
+
+	/** GAME follows the played disc. An explicit release selects its CD audio only. */
+	@EngineOnly AUDIO_SONIC_CD_SOUNDTRACK,
+
+	/** Setup remembers one image per soundtrack even across separate imports. */
+	@EngineOnly HUB_SONIC_CD_USA,
+	@EngineOnly HUB_SONIC_CD_JAPAN,
+	@EngineOnly HUB_SONIC_CD_EUROPE;
 
 }

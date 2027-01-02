@@ -114,7 +114,7 @@ public final class ObjMmzTubeDoor extends CdObject implements ReevaluatingSolidO
         part.priority = 3;
         part.width = 8;
         part.yRadius = 4;
-        part.tileWord = SharedObjectCatalogue.offset(cdLevel().payload(), "mmzTubeDoorTile");
+        part.tileWord = SharedObjectCatalogue.constant(cdLevel().payload(), "mmzTubeDoorTile");
         part.y = y;
     }
 
@@ -127,7 +127,7 @@ public final class ObjMmzTubeDoor extends CdObject implements ReevaluatingSolidO
                 priority = 4;
                 width = 0x10;
                 yRadius = 4;
-                tileWord = SharedObjectCatalogue.offset(cdLevel().payload(), "mmzTubeDoorTile");
+                tileWord = SharedObjectCatalogue.constant(cdLevel().payload(), "mmzTubeDoorTile");
                 leafRoutine2();
             }
             case 2 -> leafRoutine2();
@@ -199,8 +199,8 @@ public final class ObjMmzTubeDoor extends CdObject implements ReevaluatingSolidO
     }
 
     private CdAnimator animator() {
-        if (animator == null) animator = animator(e -> com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue
-                .offset(artProvider().payload(), "mmzTubeDoorAnims"), 0);
+        if (animator == null) animator = animator(e ->
+                SharedObjectCatalogue.offset(artProvider().image(), "mmzTubeDoorAnims"), 0);
         return animator;
     }
 

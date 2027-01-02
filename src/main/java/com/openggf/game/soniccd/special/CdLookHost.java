@@ -1,7 +1,10 @@
 package com.openggf.game.soniccd.special;
 
+import com.openggf.configuration.FrameRateResolver;
 import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.specialstage.look.LookFrame;
 import com.openggf.game.specialstage.look.LookHost;
 import com.openggf.game.specialstage.look.LookImage;
@@ -35,10 +38,18 @@ final class CdLookHost extends LookHost<CdLookFrame, CdLookMotion> {
         return GameServices.configuration().getString(SonicConfiguration.SCD_SPECIAL_STAGE_DISPLAY);
     }
 
+    static int videoRate(CdReleaseVariant disc, SonicConfigurationService config) {
+        // HostedMediaLaunch binds the game disc unless a recording already owns the clock.
+        // A tool can also start a stage directly, without going through the launcher.
+        if (config.hasSessionOverride(SonicConfiguration.REGION)) return FrameRateResolver.simulation(config);
+        return disc.pal() ? 50 : 60;
+    }
+
     boolean draw(GraphicsManager graphics, CdSpecialStageSession session, int width) {
         if (!canDraw(graphics) || pictures == null && !smooth()) return false;
         if (pictures == null) {
             game = session;
+            motion.start(videoRate(game.stage().assets().variant(), GameServices.configuration()));
             pictures = new CdLookPictures(game);
             map = game.stage().floor().pictures();
         }

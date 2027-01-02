@@ -1,6 +1,8 @@
 package com.openggf.game.soniccd.zones.ttz;
 
 import com.openggf.game.soniccd.CdStagePayload;
+import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.level.CdStageTables;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -19,7 +21,8 @@ import java.util.Map;
  */
 final class TtzCatalogue {
     private static final String RESOURCE = "/soniccd/ttz-presentation.tsv";
-    private static final Map<CdStagePayload, List<Row>> ROWS = load();
+    private static final CdStageTables<Map<CdStagePayload, List<Row>>> ROWS =
+            CdStageTables.load(RESOURCE, TtzCatalogue::load);
 
     /**
      * {@code kind} is {@code cycle-std}, {@code cycle-upper} (a CycleColor script and its colours),
@@ -30,25 +33,25 @@ final class TtzCatalogue {
 
     private TtzCatalogue() { }
 
-    static List<Row> rows(CdStagePayload payload, String kind) {
-        List<Row> out = new ArrayList<>();
-        for (Row row : ROWS.getOrDefault(payload, List.of())) {
-            if (row.kind().equals(kind)) out.add(row);
-        }
-        return out;
+    static List<Row> rows(CdStageImage image) {
+        return ROWS.forRelease(image.variant()).getOrDefault(image.payload(), List.of());
+    }
+
+    static List<Row> rows(CdStageImage image, String kind) {
+        return rows(image).stream().filter(row -> row.kind().equals(kind)).toList();
     }
 
     /** The one wobble row of a Tidal Tempest stage. */
-    static int wobbleOffset(CdStagePayload payload) {
-        List<Row> rows = rows(payload, "wobble");
-        if (rows.size() != 1) throw new IllegalStateException(payload + " has no wobble table row");
-        return rows.get(0).a();
+    static int wobbleOffset(CdStageImage image) {
+        List<Row> rows = rows(image, "wobble");
+        if (rows.size() != 1) throw new IllegalStateException(image.payload() + " has no wobble table row");
+        return rows.getFirst().a();
     }
 
-    private static Map<CdStagePayload, List<Row>> load() {
+    private static Map<CdStagePayload, List<Row>> load(String resource) {
         Map<CdStagePayload, List<Row>> rows = new EnumMap<>(CdStagePayload.class);
-        try (InputStream stream = TtzCatalogue.class.getResourceAsStream(RESOURCE)) {
-            if (stream == null) throw new IllegalStateException("Missing " + RESOURCE);
+        try (InputStream stream = TtzCatalogue.class.getResourceAsStream(resource)) {
+            if (stream == null) throw new IllegalStateException("Missing " + resource);
             var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.US_ASCII));
             boolean header = false;
             for (String line; (line = reader.readLine()) != null; ) {
@@ -56,7 +59,7 @@ final class TtzCatalogue {
                 String[] cells = line.split("\t");
                 if (!header) {
                     if (!List.of(cells).equals(List.of("stage", "kind", "slot", "a", "b"))) {
-                        throw new IllegalStateException(RESOURCE + " has unexpected columns");
+                        throw new IllegalStateException(resource + " has unexpected columns");
                     }
                     header = true;
                     continue;

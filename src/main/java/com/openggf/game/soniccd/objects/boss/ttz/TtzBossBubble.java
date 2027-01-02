@@ -224,7 +224,7 @@ public final class TtzBossBubble extends TtzBossPart implements TouchResponseLis
         radiusY -= 0x10000;
         if (radiusX <= 0x100000 && eggman != null) {                    // cmpi.l #$100000,obj.var_3c; bgt.s loc_20CDA0
             CdStageImage image = stageImage();
-            int step = image == null ? 0 : TtzBossCatalogue.ringSpacing(image, payload(), eggman.bubbles);
+            int step = image == null ? 0 : TtzBossCatalogue.ringSpacing(image, eggman.bubbles);
             angle = (eggman.regroupCount * step) & 0xFFFF;              // mulu.w d0,d1; move.w d1,obj.var_34
             eggman.regroupCount = (eggman.regroupCount + 1) & 0xFF;
             radiusX = 0x100000;
@@ -248,7 +248,7 @@ public final class TtzBossBubble extends TtzBossPart implements TouchResponseLis
         if (image == null) {
             throw new IllegalStateException("Missing stage image for Tidal Tempest boss bubble in " + payload());
         }
-        int table = TtzBossCatalogue.offset(payload(), "bubbleAnimations");
+        int table = TtzBossCatalogue.offset(stageImage(), "bubbleAnimations");
         if (table < 0) {
             throw new IllegalStateException("Missing bubbleAnimations table for Tidal Tempest boss in " + payload());
         }

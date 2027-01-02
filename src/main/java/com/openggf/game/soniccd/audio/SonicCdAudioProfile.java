@@ -8,11 +8,13 @@ import com.openggf.audio.RingExtraLifeRequestOwner;
 import com.openggf.audio.RomlessSmpsSource;
 import com.openggf.audio.StreamedMusicPort;
 import com.openggf.audio.presentation.AudioRequestService;
+import com.openggf.audio.session.SmpsPhysicalPolicy;
 import com.openggf.audio.smps.SmpsCoordFlagHandlerOwner;
 import com.openggf.audio.smps.SmpsLoader;
 import com.openggf.audio.smps.SmpsSequencerConfig;
 import com.openggf.game.GameId;
 import com.openggf.game.soniccd.CdDiscDataSource;
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
 
 import java.io.BufferedReader;
@@ -196,9 +198,20 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
         owner.register(presentationGameId, ignored -> new CdFmCoordFlagHandler(fmDriver));
     }
 
+    private CdReleaseVariant release() {
+        var source = disc.get();
+        // An unbound profile, including a donor, retains its default NTSC rate.
+        return source == null ? CdReleaseVariant.USA : source.variant();
+    }
+
+    @Override
+    public SmpsPhysicalPolicy smpsPhysicalPolicy() {
+        return release().pal() ? CdPalFmPolicy.INSTANCE : super.smpsPhysicalPolicy();
+    }
+
     @Override
     public SmpsSequencerConfig getSequencerConfig() {
-        return CdFmSequencerConfig.standalone();
+        return CdFmSequencerConfig.standalone(release());
     }
 
     /**
@@ -261,14 +274,7 @@ public final class SonicCdAudioProfile extends AbstractAudioProfile implements R
 
     private CdCddaPlayer.TrackSource trackSource() {
         CdDiscDataSource current = disc.get();
-        if (current == null) return null;
-        var programs = current.assets();
-        return new CdCddaPlayer.TrackSource() {
-            @Override public long programFrames(int track) { return programs.audioTrackFrames(track); }
-            @Override public byte[] readFrames(int track, long firstFrame, int count) throws IOException {
-                return programs.readAudioFrames(track, firstFrame, count);
-            }
-        };
+        return current == null ? null : current.audioTracks();
     }
 
     private static int[][] loadStageMusic() {

@@ -102,7 +102,7 @@ abstract class SszBossPiece extends CdBossPart {
         CdStageImage image = stageImage();
         CdStagePayload payload = payload();
         if (image == null || payload == null) return -1;
-        int frame = SszBossCatalogue.scriptFrame(image, payload, column, step);
+        int frame = SszBossCatalogue.scriptFrame(image, column, step);
         if (frame != (timer & 0xFFFF)) {
             timer = (timer + 1) & 0xFFFF;
             return -1;
@@ -184,7 +184,7 @@ abstract class SszBossPiece extends CdBossPart {
     }
 
     final int table(String column) {
-        return SszBossCatalogue.offset(payload(), column);
+        return SszBossCatalogue.offset(stageImage(), column);
     }
 
     /**

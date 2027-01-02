@@ -93,8 +93,8 @@ things the original developers never had to plan for.
 - A graphics driver with OpenGL 3.3 core or later on Windows and Linux, or
   OpenGL 4.1 core on macOS. The 0.9 Linux game also supports OpenGL ES 3.0 through EGL.
 - Your own game files. The [Sonic CD preview](docs/guide/playing/game-status.md#sonic-cd-development-preview)
-  needs the USA disc. Use a lossless CHD on Android. Desktop also accepts
-  the CUE sheet with its tracks.
+  supports discs from Japan, Europe and the USA. Use a lossless CHD on
+  Android. Desktop also accepts the CUE sheet with its tracks.
 
 Our cartridge tests use these versions.
 
@@ -314,7 +314,7 @@ goal is finishing and testing the three original games. See the
 
 | Release | Status | Main themes |
 |---|---|---|
-| 0.9 | In development | Making levels of your own: a new level editor with a built-in pixel editor, sprites that do things without code, and levels you can send to a friend as one file. All of it in 20 languages. For developers, a [separate player](docs/modding/isolated-sessions.md) that runs mods in their own restricted process. See the [0.9 changelog](CHANGELOG.0.9.prerelease.md). |
+| 0.9 | In development | The new level editor includes a pixel editor and works in 20 languages. Give sprites actions without code and share a level as one file. Switch between [Original, 3D and Modern](docs/guide/playing/configuration.md#how-do-i-switch-special-stage-displays) in Sonic 2’s half-pipe, Blue Spheres and Sonic CD’s UFO stages. A [separate player](docs/modding/isolated-sessions.md) runs mods in their own restricted process. See the [0.9 changelog](CHANGELOG.0.9.prerelease.md). |
 | [0.8.20261231](docs/changelog/v0.8-release-summary.md) | Latest release | Fixes from player reports. Eggman reacts in more Sonic 2 boss fights, the last giant robot in Sonic 3 & Knuckles has its explosions and full laser, and Super characters change back before cutscenes. Sonic 1 skips Special Stages you've beaten, and Android has title codes by touch. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.8.20261230](docs/changelog/v0.8-release-summary.md) | Released | Sonic 2's special stages look like the original, and all of its credits appear. Fixes from player reports cover crashes and stuck screens in Angel Island and Sonic CD, the end of acts on wide screens, sound after you unplug headphones on Android and much more. Drawing and long recordings take less work. See the [0.8 changelog](CHANGELOG.0.8.md). |
 | [0.8.20261229.1](docs/changelog/v0.8-release-summary.md) | Released | More fixes from player reports. Super and Hyper characters keep their rings on spikes in Sonic 1 and Sonic CD, Boss Rush carries on after Super Sonic wins, and Tails and Knuckles get their own signposts and results in Sonic 1 and Sonic CD. See the [0.8 changelog](CHANGELOG.0.8.md). |

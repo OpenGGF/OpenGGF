@@ -1,5 +1,6 @@
 package com.openggf.game.soniccd.zones.ssz;
 
+import com.openggf.game.soniccd.CdReleaseVariant;
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.CdZone;
 import com.openggf.game.soniccd.level.CdStageImage;
@@ -16,16 +17,16 @@ import com.openggf.level.scroll.ZoneScrollHandler;
  */
 public final class SszZone implements CdZoneFragment {
     @Override
-    public ZoneScrollHandler createScrollHandler(CdStagePayload payload) {
+    public ZoneScrollHandler createScrollHandler(CdStagePayload payload, CdReleaseVariant variant) {
         if (payload.stage().zone() == CdZone.STARDUST_SPEEDWAY) {
             return new SszScrollHandler(payload);
         }
-        return CdZoneFragment.super.createScrollHandler(payload);
+        return CdZoneFragment.super.createScrollHandler(payload, variant);
     }
 
     @Override
     public AnimatedPaletteManager createPaletteCycle(CdStagePayload payload, Level level, CdStageImage image) {
-        return SszPaletteCycle.hasCycle(payload) ? new SszPaletteCycle(payload, level, image) : null;
+        return SszPaletteCycle.hasCycle(image) ? new SszPaletteCycle(payload, level, image) : null;
     }
 
     /**

@@ -9,8 +9,11 @@ description: Use when locating Sonic CD disassembly routines, labels, per-stage 
 docs/scddisasm`) at the revision shown by `git rev-parse HEAD:docs/scddisasm`.
 Check the local revision and edits before citing lines. Paths below are
 relative to `docs/scddisasm/src`. Runtime bytes come only from the
-user's USA disc image (`-Dsoniccd.disc.path` or `-Dsoniccd.media.root`); never read the disassembly at
-runtime and never transcribe its tables.
+player's Japanese, European or USA retail disc. Use `-Dsoniccd.disc.path` to
+check a single CUE or CHD. For all three CUE sets, use `-Dsoniccd.media.root`
+with `Japan/`, `Europe/` and `USA/` subdirectories. The committed trace
+replays require USA. Never read disassembly files at runtime or transcribe
+their tables.
 
 ## Where things are
 
@@ -43,6 +46,11 @@ python3 -I tools/soniccd/variant_census.py docs/scddisasm target/cd-variants
 Generated tables come from the disc and the disassembly by script:
 `tools/soniccd/stage_catalogue.py`, `object_catalogue.py --owner <z>`,
 `program_catalogue.py` and the per-zone catalogue scripts beside them.
+
+The Japanese and European stage programs share a layout. Read offsets
+from the opened stage image. Menus, special stages and other programs
+can differ on all three discs. Check the [regional catalogues](../../../docs/architecture/validation/2026-11-18-sonic-cd-regional-media.md#reproduce)
+after changing an anchor.
 
 ## Citing
 

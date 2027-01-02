@@ -62,7 +62,7 @@ public final class PpzTunnelPath extends CdObject implements ObjectVisualFacing.
         routine = 2;
         var provider = artProvider();
         if (provider == null) return;
-        var entry = PpzObjectCatalogue.entry(provider.payload());
+        var entry = PpzObjectCatalogue.entry(provider.image());
         var image = provider.image();
         int paths = entry.tunnelPathPaths();
         int d0 = ((getSpawn().subtype() & 0xFF) * 2) & 0xFE;
@@ -139,7 +139,7 @@ public final class PpzTunnelPath extends CdObject implements ObjectVisualFacing.
         int subtype = getSpawn().subtype() & 0xFF;
         if (subtype < 0x80) {                                                   // bmi.s .End
             var provider = artProvider();
-            int table = PpzObjectCatalogue.entry(provider.payload()).tunnelPathSpeeds();
+            int table = PpzObjectCatalogue.entry(provider.image()).tunnelPathSpeeds();
             int value = (short) provider.image().u16(table + (subtype & 0xF) * 2);
             if (value > (short) speed) speed = value;                           // cmp.w; ble.s .End
         }

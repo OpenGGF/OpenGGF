@@ -42,7 +42,7 @@ public final class CdTimeAttackScreen implements NativeMenuScreen {
             @Override public CdSaveRecord read() { return ram.readSave(); }
             @Override public void write(CdSaveRecord record) { ram.writeSave(record); }
         };
-        program = new CdTimeAttackProgram(assets, saves, new CdTimeAttackProgram.Host() {
+        program = new CdTimeAttackProgram(assets, coordinator.disc().soundtrackVariant(), saves, new CdTimeAttackProgram.Host() {
             @Override public int timeAttackLevel() { return flow.timeAttackLevel(); }
             @Override public int timeAttackTime() { return flow.timeAttackTime(); }
             @Override public int lives() { return flow.timeAttackLives(); }
@@ -63,6 +63,7 @@ public final class CdTimeAttackScreen implements NativeMenuScreen {
         if (program == null || exiting) return;
         program.frame(CdTitleScreen.pad(input.logical().player1()));
         audio = program.drainAudio();
+        for (var request : audio) com.openggf.game.GameServices.audio().playMusic(request.command());
         if (program.done()) {
             coordinator.timeAttackSelected(program.exitLevel());
             exiting = true;

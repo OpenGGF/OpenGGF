@@ -298,7 +298,7 @@ public final class PpzAmyRose extends CdObject implements ObjectVisualFacing.Sou
     private void animate(int animation) {
         var art = artProvider();
         if (art == null) return;
-        int table = PpzObjectCatalogue.entry(art.payload()).amyAnimations();
+        int table = PpzObjectCatalogue.entry(art.image()).amyAnimations();
         if (table < 0) return;
         if (animation != previousAnimation) {
             previousAnimation = animation;
@@ -337,7 +337,7 @@ public final class PpzAmyRose extends CdObject implements ObjectVisualFacing.Sou
     private void writePalette(boolean restore) {
         var art = artProvider();
         if (art == null) return;
-        var entry = PpzObjectCatalogue.entry(art.payload());
+        var entry = PpzObjectCatalogue.entry(art.image());
         int source = restore ? entry.amyRestorePalette() : entry.amyPalette();
         if (source < 0) return;
         byte[] palette = new byte[32];

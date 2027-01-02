@@ -221,7 +221,7 @@ public final class MmzDoor extends MmzObject implements ReevaluatingSolidObject,
     private void animate() {
         var provider = artProvider();
         if (provider == null) return;
-        int table = MmzObjectCatalogue.offset(provider.payload(), "doorAnimations");
+        int table = MmzObjectCatalogue.offset(provider.image(), "doorAnimations");
         if (table < 0) return;
         var image = provider.image();
         if (!animStarted) {                                       // oAnim ($0) != oPrevAnim ($FF)

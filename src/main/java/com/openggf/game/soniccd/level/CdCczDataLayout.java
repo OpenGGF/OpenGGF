@@ -27,11 +27,11 @@ public final class CdCczDataLayout {
             case R32A -> R32A_BACKGROUND_ROWS;
             default -> Programme.valueOf(payload.name()).range("BackgroundRows");
         };
-        byte[] bytes = image.slice(table.fileOffset(), table.length());
+        byte[] bytes = image.slice(image.entry().backgroundRows(), table.length());
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(bytes);
             if (!table.sha256().equals(HexBytes.format(digest))) {
-                throw new IllegalStateException(payload + ": background row selector hash differs from the USA disc");
+                throw new IllegalStateException(payload + ": background row selector hash differs from the retail discs");
             }
         } catch (NoSuchAlgorithmException e) {
             throw new AssertionError(e);

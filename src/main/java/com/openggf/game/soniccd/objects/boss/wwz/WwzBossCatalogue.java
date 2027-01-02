@@ -1,7 +1,7 @@
 package com.openggf.game.soniccd.objects.boss.wwz;
 
-import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
+import com.openggf.game.soniccd.level.CdStageTables;
 import com.openggf.game.soniccd.objects.art.CdObjectTables;
 
 /**
@@ -10,16 +10,16 @@ import com.openggf.game.soniccd.objects.art.CdObjectTables;
  * the boss's data tables, -1 outside R63C/R63D. Table values are read from the stage file here; none is transcribed.
  */
 public final class WwzBossCatalogue {
-    private static final CdObjectTables TABLES = CdObjectTables.load("bosswwz");
+    private static final CdStageTables<CdObjectTables> TABLES = CdObjectTables.regional("bosswwz");
 
     private WwzBossCatalogue() { }
 
-    public static int offset(CdStagePayload payload, String column) {
-        return payload == null ? -1 : TABLES.offset(payload, column);
+    public static int offset(CdStageImage image, String column) {
+        return image == null ? -1 : TABLES.forRelease(image.variant()).offset(image.payload(), column);
     }
 
     /** Word {@code index} of the table in {@code column}. */
-    static int word(CdStageImage image, CdStagePayload payload, String column, int index) {
-        return (short) image.u16(offset(payload, column) + index * 2);
+    static int word(CdStageImage image, String column, int index) {
+        return (short) image.u16(offset(image, column) + index * 2);
     }
 }

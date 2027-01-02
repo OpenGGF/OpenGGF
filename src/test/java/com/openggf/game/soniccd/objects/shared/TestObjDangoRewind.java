@@ -97,7 +97,7 @@ class TestObjDangoRewind {
             }
             assertFalse(level.flags().ctrlLocked, "R71A intro did not release control");
 
-            int dangoId = SharedObjectCatalogue.offset(payload, "dangoId");
+            int dangoId = SharedObjectCatalogue.constant(payload, "dangoId");
             assertTrue(dangoId >= 0, "R71A must define dangoId");
             ObjectSpawn targetSpawn = level.getObjects().stream()
                     .filter(s -> s.objectId() == dangoId)

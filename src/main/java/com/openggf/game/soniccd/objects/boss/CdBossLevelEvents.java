@@ -7,9 +7,9 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /**
  * The act 3 branch of {@code RunLevelEvents} (RunLevelEvents, Level/_Events.asm:7-12): on a boss stage the zone's
- * {@link CdBossFragment#levelEvents} runs where the USA {@code LevelScroll} calls RunLevelEvents, before
- * {@code ScrollCamX}/{@code ScrollCamY} (Palmtree Panic/Scroll (Act 2 Past).asm:265-285, REGION=USA), so the
- * camera step sees the bounds it writes. {@code LevelScroll} returns at once while {@code scrollLock} is set,
+ * {@link CdBossFragment#levelEvents} runs before the camera scroll on the USA disc and after both axes
+ * on the Japanese and European discs (Palmtree Panic/Scroll (Act 2 Past).asm:265-285).
+ * {@code LevelScroll} returns at once while {@code scrollLock} is set,
  * and the level loop skips it while the player is dead (Level_MainLoop, Level/Main.asm:333-421); events do not run then.
  *
  * <p>Camera bounds are the shared camera's: {@code leftBound} is the minimum camera X, {@code rightBound}

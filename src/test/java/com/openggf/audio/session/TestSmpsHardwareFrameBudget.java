@@ -34,6 +34,19 @@ class TestSmpsHardwareFrameBudget {
     }
 
     @Test
+    void aTimerDrivenPalChipAdvancesOneSecondAtItsOwnClock() {
+        int palClock = 53_203_424;
+        try (var stream = stream(SmpsHardwareFrameBudget.atMasterClock(SAMPLE_RATE, palClock).hz())) {
+            short[] buffer = new short[2 * SAMPLE_RATE / 50];
+            for (int frame = 0; frame < 50; frame++) {
+                stream.serviceAndRenderFrame(buffer, SAMPLE_RATE / 50);
+            }
+            long clock = masterClock(stream);
+            assertTrue(clock >= palClock && clock < palClock + LOOKAHEAD_BOUND, "PAL master clock " + clock);
+        }
+    }
+
+    @Test
     void presentationsAdvanceExactlyOneHardwareFrameAcrossARestore() {
         try (OwnedSmpsAudioStream stream = stream(SmpsHardwareFrameBudget.synthesisRate(SAMPLE_RATE, FRAME_RATE,
                 false))) {

@@ -53,9 +53,9 @@ public final class ObjWwzDoor extends CdObject implements ReevaluatingSolidObjec
         baseY = y;
         yRadius = 0x20;
         width = 8;
-        tileWord = SharedObjectCatalogue.offset(payload, "wwzDoorTile");
+        tileWord = SharedObjectCatalogue.constant(payload, "wwzDoorTile");
         if (act() == 2) {                                 // cmpi.b #2,act; bne.s DoorStoreSubtype
-            tileWord = SharedObjectCatalogue.offset(payload, "wwzDoorTileAct3");
+            tileWord = SharedObjectCatalogue.constant(payload, "wwzDoorTileAct3");
             width = 0x20;
             mapFrame = 1;
         }

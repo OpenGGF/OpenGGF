@@ -25,7 +25,7 @@ We haven't tested every feature in every game, level and setting yet.
 ## The games
 
 OpenGGF plays three cartridge games from ROMs you supply. New in 0.8, you can
-also try Sonic CD using your own USA disc image.
+also try Sonic CD with your own Japanese, European or USA disc image.
 
 The games share one engine for physics, collision, camera movement, water and
 sound. Each game adds its own rules. That lets the games borrow features from
@@ -37,7 +37,7 @@ the [level editor](#level-editor).
 | Sonic the Hedgehog | All zones and bosses, special stages, Labyrinth water, ending, credits and demos. Broadly playable from start to finish. |
 | Sonic the Hedgehog 2 | All zones and bosses, special stages, Tails, Super Sonic, the original options screen and sound test, ending and credits. Broadly playable from start to finish. |
 | Sonic 3 & Knuckles | Both Sonic 3 and Sonic & Knuckles, with routes for Sonic, Tails and Knuckles, Blue Sphere and all three bonus stages, the save screen and the endings. We are still testing every route and fixing differences from the original. |
-| [Sonic CD](playing/game-status.md#sonic-cd-development-preview) | Development preview with all seven rounds, time travel and special stages from your USA disc image. See [disc setup](playing/game-status.md#disc-setup) and [known gaps](playing/game-status.md#known-gaps-2). |
+| [Sonic CD](playing/game-status.md#sonic-cd-development-preview) | Development preview with all seven rounds, time travel and special stages from your disc image. See [disc setup](playing/game-status.md#disc-setup) and [known gaps](playing/game-status.md#known-gaps-2). |
 
 The engine also has these:
 
@@ -129,6 +129,10 @@ See the [audio system guide](contributing/audio-system.md).
   cover several updates after a delay. Exact uses the system clock.
   See [display timing](playing/configuration.md#how-do-i-switch-between-ntsc-and-pal).
 
+- **Special stages.** In 0.9, try a glass half-pipe in Sonic 2, a globe of
+  cut glass in Blue Spheres or reflective pools in Sonic CD. You can
+  [switch displays](playing/configuration.md#how-do-i-switch-special-stage-displays)
+  while paused to compare the same scene. **Original** is the default.
 - **Widescreen.** New in 0.7. The original games are 320 pixels wide. OpenGGF
   supports 352 and 400 pixel wide modes, and wider modes of 528 and 800 pixels are
   experimental. Our accuracy tests still use the original 320 pixel picture. See

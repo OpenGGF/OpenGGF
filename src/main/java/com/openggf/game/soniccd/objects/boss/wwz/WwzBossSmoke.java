@@ -67,7 +67,7 @@ final class WwzBossSmoke extends WwzBossPiece {
             setXWord(eggman.xWord());
             setYWord(eggman.yWord() - 0x40);
         }
-        animate(WwzBossCatalogue.offset(payload(), "smokeAnimations"));
+        animate(WwzBossCatalogue.offset(stageImage(), "smokeAnimations"));
         if (mapFrame >= 7) {                                 // BossSmokeStopDrawing
             hidden = true;
             return;
@@ -83,7 +83,7 @@ final class WwzBossSmoke extends WwzBossPiece {
             return;
         }
         integratePosition();
-        animate(WwzBossCatalogue.offset(payload(), "smokeAnimations"));
+        animate(WwzBossCatalogue.offset(stageImage(), "smokeAnimations"));
     }
 
     /**

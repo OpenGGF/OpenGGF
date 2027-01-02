@@ -2,7 +2,6 @@ package com.openggf.game.soniccd.zones.mmz;
 
 import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdLevel;
-import com.openggf.game.soniccd.level.CdStageCatalogue;
 import com.openggf.game.soniccd.level.CdStageImage;
 import com.openggf.game.soniccd.player.CdZonePlayerProfile;
 import com.openggf.level.LevelManager;
@@ -43,7 +42,7 @@ public final class MmzPlayerProfile implements CdZonePlayerProfile {
         this.image = image;
         // LevelDataIndex +8: the chunk table (CdLevel reads the same pointer).
         this.chunksOffset = conveyorBlocks
-                ? image.offsetOf(image.u32(CdStageCatalogue.entry(payload).levelDataIndex() + 8)) : 0;
+                ? image.offsetOf(image.u32(image.entry().levelDataIndex() + 8)) : 0;
     }
 
     public MmzStageSignals signals() {

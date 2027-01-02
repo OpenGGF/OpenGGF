@@ -10,10 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The provider runs a stage from a program-flow entry to its exit contract. The values are the
- * native stage-select Special Stage 1 run's (README of {@code ss1-demo}): all six UFOs broken,
- * 160 rings, timer stopped at 81, a temporary-mode stage that skips the results screen and
- * names stage 2 next ({@code .GetNextStage}, Sub.asm:341-356).
+ * The provider runs a stage from program entry to exit. In Special Stage 1 the NTSC demo
+ * breaks every UFO. The PAL recording presses Start with three UFOs left. Both skip the
+ * results screen and name stage 2 next ({@code .GetNextStage}, Sub.asm:341-356).
  */
 class TestCdSpecialStageProvider {
     @RegisterExtension
@@ -72,15 +71,17 @@ class TestCdSpecialStageProvider {
         }
         assertTrue(provider.isFinished(), "finished after " + frames + " frames");
         CdSpecialStageResult result = provider.result();
-        assertEquals(0, result.ufosLeft());
-        assertEquals(160, result.rings());
-        assertEquals(81, result.timer());
+        boolean pal = disc.variant().pal();
+        assertEquals(pal ? 3 : 0, result.ufosLeft());
+        assertEquals(pal ? 20 : 160, result.rings());
+        assertEquals(pal ? 52 : 81, result.timer());
         assertFalse(result.timeStoneWon());
-        assertFalse(result.manualExit());
+        assertEquals(pal, result.manualExit());
         assertFalse(result.showsResults());
         assertEquals(1, result.nextStageId());
-        // Native: update 1 at frame 2245, the last update at 3814, the stage leaves at the end of that pass.
-        assertEquals(CdSpecialStageSession.FADE_IN_FRAMES + (3814 - 2245) + CdSpecialStageSession.FRAMES_PER_UPDATE,
+        // First loop update to last, measured from stage select. Japan has the same span as USA.
+        int updateSpan = pal ? 4125 - 2184 : 3814 - 2245;
+        assertEquals(CdSpecialStageSession.FADE_IN_FRAMES + updateSpan + CdSpecialStageSession.FRAMES_PER_UPDATE,
                 frames, "frames from the first update to the end of the last pass, plus the fade");
     }
 }

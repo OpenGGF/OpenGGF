@@ -1,6 +1,5 @@
 package com.openggf.game.soniccd.player;
 
-import com.openggf.game.soniccd.CdStagePayload;
 import com.openggf.game.soniccd.level.CdStageImage;
 
 import java.util.ArrayList;
@@ -22,9 +21,10 @@ public record CdWaterCurrent(int left, int top, int right, int bottom, int xSpee
     private static final int MAX_RECORDS = 256;
 
     /** The stage's records, or an empty list when its {@code CheckWaterCurrents} has no table. */
-    public static List<CdWaterCurrent> forStage(CdStagePayload payload, CdStageImage image) {
-        int at = CdPlayerStageTables.entry(payload).waterCurrents();
-        if (at < 0 || image == null) return List.of();
+    public static List<CdWaterCurrent> forStage(CdStageImage image) {
+        if (image == null) return List.of();
+        int at = CdPlayerStageTables.entry(image).waterCurrents();
+        if (at < 0) return List.of();
         List<CdWaterCurrent> records = new ArrayList<>();
         // The scan tests the first record before any terminator (CheckWaterCurrentsScan, main.asm:792).
         do {
