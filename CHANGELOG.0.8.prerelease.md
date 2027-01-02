@@ -66,8 +66,12 @@ under the matching area heading; see the
   machinery stay where they were until you've run past them, and explosions play
   out. Before, parts of the room vanished in one go, such as Eggman's machine and
   the pillars in Final Zone and the floor blocks in Spring Yard. Lava Reef's lava
-  cools to dark rock when you win, as it does in the original game. Thanks to
-  Enixoy for the report.
+  cools to dark rock when you win, as it does in the original game, and you then
+  run on through the level itself: along the crystal corridor after **Lava Reef
+  2**, and over the cooled lava into the blue crystal cave after **Lava Reef 1**.
+  In very wide Native pictures, the view no longer stops and lurches on the way
+  out of **Emerald Hill**, **Chemical Plant** and **Aquatic Ruin**.
+  Thanks to Enixoy for the report.
 - **Star Light in Boss Rush** no longer ends the run with an error after you beat
   its boss in 32:9 widescreen.
 - In **Sonic 3 & Knuckles**, Sonic borrowed from **Sonic 1**, **Sonic 2** or

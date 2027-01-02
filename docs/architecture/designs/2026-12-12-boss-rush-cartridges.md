@@ -1872,6 +1872,27 @@ lines of the background and the terrain without sprites against the
 wrapped pre-fight plane at steps 200, 600 and 1200. Comparing two
 draws after defeat alone missed the defect.
 
+### Lava Reef exits on 2 January
+
+Both Lava Reef rooms now lead out over the level's own ground before
+anything repeats.
+
+- **End boss.** The boss map already holds the crystal corridor from
+  `$D00`, one step above the cooled lava. The exit keeps its full height
+  and repeats the column at `$E00`. The corridor is 64 pixels high, and
+  supply monitors stand higher than that, so a pit stop keeps the ceiling
+  in the picture but lets the runner up in front of it.
+- **Act 1.** The map ends at `$2E00`. The ground past it is act 2's, which
+  the game loads beside act 1 before it changes acts. The exit asks for the
+  same blocks, chunks and art (loc_56BD2 (sonic3k.asm:115320-115338)) and
+  reads act 2's layout row, floor shapes and rock list, with no level load.
+  Views wider than 400 pixels get one to three extra columns of cooled
+  lava, so that the palette still changes while neither rocks nor crystals
+  are in view.
+
+A seamless change to act 2 was rejected. It would load a level in the
+middle of the exit, only to leave it again a few seconds later.
+
 ### On the track
 
 Floating monitors gave no indication where to land. Moving them to

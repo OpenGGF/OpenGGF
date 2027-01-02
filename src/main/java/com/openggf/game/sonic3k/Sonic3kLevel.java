@@ -1174,6 +1174,17 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
     public synchronized void applyChunkOverlay(byte[] overlayData,
                                                int destOffsetBytes,
                                                boolean clearTrailing) {
+        applyChunkOverlay(overlayData, destOffsetBytes, clearTrailing,
+                primaryCollisionIndexTable, secondaryCollisionIndexTable);
+    }
+
+    /** Applies another act's chunks with the floor shapes that act gives them. */
+    public void applyChunkOverlay(byte[] overlayData, int destOffsetBytes, byte[][] solids) {
+        applyChunkOverlay(overlayData, destOffsetBytes, false, solids[0], solids[1]);
+    }
+
+    private synchronized void applyChunkOverlay(byte[] overlayData, int destOffsetBytes, boolean clearTrailing,
+                                                byte[] primarySolids, byte[] secondarySolids) {
         if (overlayData == null || overlayData.length == 0 || destOffsetBytes < 0) {
             return;
         }
@@ -1200,8 +1211,8 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
             System.arraycopy(overlayData, src, chunkBytes, 0, Chunk.CHUNK_SIZE_IN_ROM);
 
             int chunkIndex = startChunkIndex + i;
-            int solidIndex = readCollisionIndex(primaryCollisionIndexTable, chunkIndex, collisionIndexEncoding);
-            int altSolidIndex = readCollisionIndex(secondaryCollisionIndexTable, chunkIndex, collisionIndexEncoding);
+            int solidIndex = readCollisionIndex(primarySolids, chunkIndex, collisionIndexEncoding);
+            int altSolidIndex = readCollisionIndex(secondarySolids, chunkIndex, collisionIndexEncoding);
             Chunk chunk = new Chunk();
             chunk.fromSegaFormat(chunkBytes, solidIndex, altSolidIndex);
             newChunks[chunkIndex] = chunk;
@@ -1609,7 +1620,7 @@ public class Sonic3kLevel extends AbstractLevel implements EncodedCollisionLayou
         return Math.min(value, fallback);
     }
 
-    static int decodeLayoutRowOffset(int rowPointerWord) {
+    public static int decodeLayoutRowOffset(int rowPointerWord) {
         int pointer = rowPointerWord & Sonic3kConstants.LEVEL_LAYOUT_ROW_POINTER_MASK;
         if (pointer == 0) {
             return -1;

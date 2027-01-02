@@ -333,7 +333,8 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
             if (sharedData1.length >= Sonic3kConstants.ANPAL_LRZ12_1_SIZE
                     && sharedData2.length >= Sonic3kConstants.ANPAL_LRZ12_2_SIZE
                     && lrz1Data3.length >= Sonic3kConstants.ANPAL_LRZ1_3_SIZE) {
-                list.add(new Lrz1Cycle(sharedData1, sharedData2, lrz1Data3));
+                list.add(new Lrz1Cycle(sharedData1, sharedData2, lrz1Data3,
+                        safeSlice(reader, Sonic3kConstants.ANPAL_LRZ2_3_ADDR, Sonic3kConstants.ANPAL_LRZ2_3_SIZE)));
             }
         } else {
             // LRZ Act 2: channels A+B (shared) + channel D
@@ -1357,6 +1358,7 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
         private final byte[] sharedData1; // AnPal_PalLRZ12_1: 128 bytes (channel A)
         private final byte[] sharedData2; // AnPal_PalLRZ12_2: 28 bytes (channel B)
         private final byte[] lrz1Data3;   // AnPal_PalLRZ1_3: 34 bytes (channel C)
+        private final byte[] lrz2Data3;   // AnPal_PalLRZ2_3, once a hosted exit shows act 2's opening
 
         // Shared timer (channels A+B)
         private int timerAB;    // Palette_cycle_counter1, reset to 0xF
@@ -1370,7 +1372,8 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
         private boolean dirty2;
         private boolean dirty3;
 
-        Lrz1Cycle(byte[] sharedData1, byte[] sharedData2, byte[] lrz1Data3) {
+        Lrz1Cycle(byte[] sharedData1, byte[] sharedData2, byte[] lrz1Data3, byte[] lrz2Data3) {
+            this.lrz2Data3 = lrz2Data3;
             this.sharedData1 = sharedData1;
             this.sharedData2 = sharedData2;
             this.lrz1Data3 = lrz1Data3;
@@ -1423,12 +1426,24 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
             // Independent timer (channel C): period 8
             if (timerC > 0) {
                 timerC--;
+            } else if (showsActTwo()) {
+                // AnPal_LRZ2 (sonic3k.asm:3643-3686) keeps the same two words for its own channel.
+                timerC = 0xF;
+                int d0 = counterC & 0xF8;
+                counterC = (d0 + 8) & 0xFF;
+                byte[] shimmer = slice(lrz2Data3, d0, 4);
+                for (int colour = 11; colour <= 13; colour += 2) {
+                    S3kPaletteWriteSupport.applyContiguousPatch(registry, level, gm, S3kPaletteOwners.LRZ_ZONE_CYCLE,
+                            S3kPaletteOwners.PRIORITY_ZONE_CYCLE, 3, colour, shimmer);
+                }
+                dirty3 = true;
             } else {
                 timerC = 7;
 
                 // Channel C: AnPal_PalLRZ1_3 → palette 2 color 11
-                int d0 = counterC;
-                counterC += 2;
+                // Act 2's longer cycle leaves its own place in this word when a runner turns back.
+                int d0 = counterC < 0x22 ? counterC : 0;
+                counterC = d0 + 2;
                 if (counterC >= 0x22) {
                     counterC = 0;
                 }
@@ -1452,6 +1467,12 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
                 cacheFallbackPaletteTexture(registry, gm, level, 3);
                 dirty3 = false;
             }
+        }
+
+        private static boolean showsActTwo() {
+            return GameServices.hasRuntime() && com.openggf.game.sonic3k.runtime.S3kRuntimeStates.currentLrz(
+                    GameServices.zoneRuntimeRegistry()).filter(lrz -> lrz.act2Opening()
+                    == com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState.Act2Opening.COLOURED).isPresent();
         }
 
         /** Same timer word as act 2's cycle, see {@link Lrz2Cycle#applyObjectPhaseWrites}. */

@@ -93,11 +93,13 @@ public final class RunwayGroundCheck {
             // its actual join, then wrap the probe at the map edge.
             var exit = manager.runway.capture().extension();
             int start = exit != null && exit.solid() ? exit.nativeEnd() : recipe.left() + strip.period();
-            int x = Math.min(start, recipe.right() - strip.period());
+            // Ground joined past the map's edge has not wrapped yet, and its repeat lies out there too.
+            boolean past = exit != null && exit.terrain().recipe().right() > recipe.right();
+            int x = past ? start : Math.min(start, recipe.right() - strip.period());
             int row = recipe.floorY();
             int previous = surface(manager, sensor, x - 1, row);
             for (int i = 0; i <= strip.period(); i++) {
-                int column = x + i == recipe.right() ? recipe.left() : x + i;
+                int column = !past && x + i == recipe.right() ? recipe.left() : x + i;
                 int value = surface(manager, sensor, column, row);
                 assertTrue(Math.abs(value - previous) <= 2, label + " discontinuity at " + i);
                 previous = value;
@@ -132,10 +134,12 @@ public final class RunwayGroundCheck {
         // Check every original descriptor, including the leaves and flowers
         // above the collision row, up to the next genuinely solid storey.
         int top = recipe.floorY();
+        var onward = manager.activeGameModule().getLevelEventProvider() instanceof HostedEncounterEntry entry
+                ? entry.terrainPastMap() : null;
         while (layer == 0 && top > 0) {
             int y = top - Chunk.CHUNK_HEIGHT;
             int id = level.getMap().getValue(layer, recipe.sourceX() / size, y / size) & 255;
-            var block = level.getBlock(id);
+            var block = onward == null ? level.getBlock(id) : onward.terrain().at(onward.repeatsFrom(), y);
             boolean obstruction = false, gap = true;
             for (int i = 0; i < level.getChunksPerBlockSide(); i++) {
                 var c = block.getChunkDesc(i, y % size / Chunk.CHUNK_HEIGHT);
@@ -150,7 +154,7 @@ public final class RunwayGroundCheck {
         }
         for (int y = top; y < level.getLayerHeightBlocks(layer) * size; y += Chunk.CHUNK_HEIGHT) {
             int block = level.getMap().getValue(layer, recipe.sourceX() / size, y / size) & 255;
-            var donor = level.getBlock(block);
+            var donor = onward == null ? level.getBlock(block) : onward.terrain().at(onward.repeatsFrom(), y);
             for (int x = 0; x < size; x += Chunk.CHUNK_WIDTH) {
                 int drawn = recipe.left() + x;
                 if (drawn >= recipe.right()) break;

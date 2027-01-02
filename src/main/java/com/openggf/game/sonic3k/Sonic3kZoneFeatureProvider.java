@@ -349,6 +349,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
     private static final int VDP_BG_PLANE_WIDTH_PX = 512;
 
     private LrzRockSpriteRenderer lrzRockSpriteRenderer;
+    private LrzRockSpriteRenderer lrzAct2RockRenderer;
     private final AizBattleshipRenderFeature aizBattleshipRenderFeature = new AizBattleshipRenderFeature();
     private final AizTransitionRenderFeature aizTransitionRenderFeature = new AizTransitionRenderFeature();
     private final SpecialRenderEffect hczBgHighPriorityForegroundOverlayEffect =
@@ -1201,6 +1202,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         lrzRockSpriteRenderer = zoneIndex == Sonic3kZoneIds.ZONE_LRZ
                 ? LrzRockSpriteRenderer.load(rom, actIndex)
                 : null;
+        lrzAct2RockRenderer = zoneIndex == Sonic3kZoneIds.ZONE_LRZ ? LrzRockSpriteRenderer.load(rom, 1) : null;
     }
 
     /** The zone's rock renderer, or {@code null} outside Lava Reef acts 1 and 2. */
@@ -1245,9 +1247,16 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         }
         Camera camera = GameServices.camera();
         GraphicsManager graphics = GameServices.graphics();
-        renderer.draw(graphics, state, camera.getXCopy(), camera.getYCopy(),
-                com.openggf.level.LevelFrameRuntimeAccess.runwayRoomShift(GameServices.levelOrNull()),
+        int shift = com.openggf.level.LevelFrameRuntimeAccess.runwayRoomShift(GameServices.levelOrNull());
+        int joined = com.openggf.game.sonic3k.events.LrzAct2Opening.LEFT;
+        boolean onward = state.act2Opening().compareTo(LrzZoneRuntimeState.Act2Opening.READY) >= 0
+                && com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull());
+        renderer.draw(graphics, state, camera.getXCopy(), camera.getYCopy(), shift, onward ? joined : Integer.MAX_VALUE,
                 graphics.getViewportWidth(), graphics.getViewportHeight());
+        if (onward) {
+            lrzAct2RockRenderer.drawJoined(graphics, joined + shift, camera.getXCopy(), camera.getYCopy(),
+                    graphics.getViewportWidth(), graphics.getViewportHeight());
+        }
     }
 
     private void initSlotMachineRenderer(Rom rom) {

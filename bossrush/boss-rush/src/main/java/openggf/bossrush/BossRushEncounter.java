@@ -226,6 +226,9 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
                     runway, repeatWidth, onResolution, upperDeck);
         }
 
+        /** The level's own ground carries the runner up to the strip, which repeats the full height of its last column. */
+        boolean nativeExit() { return runway.floorY() == 0 && bank.extensionX() >= 0; }
+
         Departure floor(int y) {
             return new Departure(lockedCameraMaxX, bank, new RunHandle.Runway(runway.sourceX(),
                     runway.sourceWidth(), runway.left(), runway.right(), runway.wrapCameraX(), y), repeatWidth, onResolution, upperDeck);

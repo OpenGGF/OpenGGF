@@ -1,5 +1,6 @@
 package com.openggf.level;
 
+import com.openggf.camera.CameraBoundaryPresentation;
 import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.GameServices;
@@ -75,6 +76,18 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     @RewindTransient(reason = "The last displayed floor belongs to the retained terrain")
     private int displayedFloor;
     private int standingFloor;
+    /** Obj_IncLevEndXGradual (sonic3k.asm:178250-178267). Its Y twin gathers speed twice as fast. */
+    private static final int LEVEL_END_ACCELERATION = 0x4000;
+    private Opening opening;
+    /** The platform (72), the monitor on it (32), and a runner standing beside that. */
+    private static final int SUPPLY_HEADROOM = 72 + 40;
+    /** Three chunks, which any passage leaves clear. What is solid below that is a bump in the floor itself. */
+    private static final int RUNNER_HEADROOM = 48;
+    /** The top, left, right and bottom solid bits of a 16-bit S3K or S2 chunk word. */
+    private static final int SOLIDITY = 0xF000;
+
+    /** The speed (16.16) at which the view opens onto ground past the map, and the scroll limit it then gets back. */
+    record Opening(int speed, int scrollCap) { }
     @RewindTransient(reason = "The retained picture chooses its drawing origin again after restore")
     private int retainedRow;
     RunwayBank bank;
@@ -224,9 +237,9 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     record Arrival(int centreX, int centreY, int apparentAct) { }
 
     record Snapshot(State phase, Arrival retryTarget, int retryZone, int retryAct, boolean awaitingArena,
-                    RunwayBank bank, int standingFloor, Exit extension, Room room) {
+                    RunwayBank bank, int standingFloor, Exit extension, Room room, Opening opening) {
         Snapshot(State phase, Arrival retryTarget, int retryZone, int retryAct) {
-            this(phase, retryTarget, retryZone, retryAct, false, null, 0, null, null);
+            this(phase, retryTarget, retryZone, retryAct, false, null, 0, null, null, null);
         }
     }
 
@@ -247,6 +260,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
             throw new IllegalStateException("Runway stop or advance already in progress");
         }
         if (onStrip() && bankX == -1 && bankRow == -1) {
+            endOpening();
+            openCeiling();
             stop = new RunwayStop(manager, state.strip());
             // A fixed floor can retain Scroll_lock (loc_7F2DC (sonic3k.asm:169851-169857)).
             // Follow the runner through the stop and on to the next approach.
@@ -259,6 +274,47 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
         sampledAdvanceReady = false;
         return stop;
+    }
+
+    /**
+     * The supplies stand higher than some corridors. Their ceiling stays in the picture, but lets a runner
+     * up in front of it from here on. Every other exit already has the room, and keeps its blocks as they are.
+     */
+    private void openCeiling() {
+        var strip = state.strip();
+        int floor = strip.recipe().floorY();
+        boolean low = false;
+        for (int y = floor - RUNNER_HEADROOM; floor != 0 && y >= 0 && y > floor - SUPPLY_HEADROOM; y -= Chunk.CHUNK_HEIGHT) {
+            for (int x = 0; x < strip.period(); x += Chunk.CHUNK_WIDTH) {
+                var chunk = strip.chunkAt(strip.recipe().left() + x, y);
+                low |= chunk != null && (chunk.get() & SOLIDITY) != 0;
+            }
+        }
+        if (!low) return;
+        state = new State(withoutCeiling(strip), state.distance(), state.retaining(), state.installedAt());
+        if (extension != null) {
+            extension = new Exit(withoutCeiling(extension.terrain()), extension.nativeStart(), extension.nativeEnd(), extension.solid());
+        }
+    }
+
+    private static Strip withoutCeiling(Strip strip) {
+        int side = strip.side(), stride = strip.period() / (side * Chunk.CHUNK_WIDTH);
+        int rows = (strip.recipe().floorY() - RUNNER_HEADROOM) / Chunk.CHUNK_HEIGHT + 1;
+        var blocks = strip.blocks().clone();
+        for (int i = 0; i < blocks.length; i++) {
+            int above = Math.min(side, rows - i / stride * side);
+            if (blocks[i] == null || above <= 0) continue;
+            var opened = new Block(side);
+            for (int y = 0; y < side; y++) {
+                for (int x = 0; x < side; x++) {
+                    var chunk = blocks[i].getChunkDesc(x, y);
+                    boolean inTheWay = y < above && (chunk.get() & SOLIDITY) != 0;
+                    opened.setChunkDesc(x, y, inTheWay ? new ChunkDesc(chunk.get() & ~SOLIDITY) : chunk);
+                }
+            }
+            blocks[i] = opened;
+        }
+        return new Strip(strip.recipe(), strip.period(), blocks, side);
     }
 
     void closeStop() {
@@ -360,9 +416,11 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
                 || camera.getX() < recipe.left() || (platform.isEmpty() && camera.getX() >= recipe.right())) {
             throw new IllegalArgumentException("Runway must enclose the live camera and a complete repeat of the source terrain");
         }
-        var strip = stitch(level, recipe, period, platform.orElse(0));
         var player = camera.getFocusedSprite();
         int topBit = player == null ? 0x0C : player.getTopSolidBit();
+        var onward = encounter == null || recipe.floorY() != 0 ? null : encounter.terrainPastMap();
+        var strip = withFloorRow(onward == null ? stitch(level, recipe, period, platform.orElse(0))
+                : runOnto(onward, recipe, period), player, topBit);
         bank = platform.isPresent() ? null : RunwayBank.of(manager, strip, topBit);
         java.util.function.IntPredicate arena = platform.isPresent() ? x -> true : roomReach(strip);
         keepRoom(strip, platform.isPresent(), arena);
@@ -400,6 +458,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
             }
         }
         rememberFloor();
+        opening = onward == null ? null : new Opening(0, camera.getFastScrollCap());
+        if (opening != null) camera.setFastScrollCap(0);
         releaseBounds();
         // The stitched floor now owns the whole viewport. Reprojecting the
         // departing arena's fading edge would cover the runner and the new
@@ -410,6 +470,19 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         // has retired. Only the platform and carried effects remain live.
         ObjectManagerInternalAccess.retireRunwayObjects(manager.objectManager, arena, room != null);
         if (encounter != null) encounter.restoreRunwayArt();
+    }
+
+    /** A whole native column names no row. Its running surface is the first unbroken one under the runner. */
+    private Strip withFloorRow(Strip strip, AbstractPlayableSprite player, int topBit) {
+        var whole = strip.recipe();
+        if (whole.floorY() != 0 || player == null) return strip;
+        int height = manager.level.getLayerHeightBlocks(0) * strip.side() * Chunk.CHUNK_HEIGHT;
+        for (int y = Math.max(1, player.getCentreY() / Chunk.CHUNK_HEIGHT) * Chunk.CHUNK_HEIGHT; y < height; y += Chunk.CHUNK_HEIGHT) {
+            var found = new Strip(new Recipe(whole.sourceX(), whole.sourceWidth(), whole.left(), whole.right(),
+                    whole.wrapCameraX(), y), strip.period(), strip.blocks(), strip.side());
+            if (RunwayBank.of(manager, found, topBit) != null) return found;
+        }
+        return strip;
     }
 
     /**
@@ -652,10 +725,47 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         Strip strip = state.strip();
         if (strip == null) return;
         rememberFloor();
+        openOnward();
         releaseBounds();
         leaveRoom();
         retireArenaObjects();
         wrapCameraAndPlayers(strip);
+    }
+
+    /**
+     * Child1_Act2LevelSize (sonic3k.asm:180699-180706) opens the way right and lets the view settle on the
+     * runner. Both limits gather speed, so the picture starts to move as gently as it does after the results.
+     */
+    private void openOnward() {
+        if (opening == null) return;
+        var camera = manager.camera;
+        int speed = opening.speed() + LEVEL_END_ACCELERATION;
+        opening = new Opening(speed, opening.scrollCap());
+        camera.setFastScrollCap(Math.min(opening.scrollCap(), speed >> 16));
+        camera.setMaxY((short) Math.max(camera.getMaxY(), Math.min(manager.level.getMaxY(), camera.getMaxY() + (2 * speed >> 16))));
+        var player = camera.getFocusedSprite();
+        if (player == null || player.getCentreX() - camera.getX() <= camera.getWidth() / 2
+                || speed >> 16 >= opening.scrollCap()) endOpening();
+    }
+
+    private void endOpening() {
+        if (opening == null) return;
+        manager.camera.setFastScrollCap(opening.scrollCap());
+        manager.camera.setMaxY((short) Math.max(manager.camera.getMaxY(), manager.level.getMaxY()));
+        opening = null;
+    }
+
+    /** The strip that carries the runner on from there, joined ahead of the ground already in the picture. */
+    private Strip runOnto(com.openggf.game.internal.HostedEncounterEntry.Onward onward, Recipe recipe, int period) {
+        int side = manager.level.getChunksPerBlockSide(), size = side * Chunk.CHUNK_WIDTH, stride = period / size;
+        var blocks = new Block[manager.level.getLayerHeightBlocks(0) * stride];
+        for (int i = 0; i < blocks.length; i++) {
+            blocks[i] = onward.terrain().at(onward.repeatsFrom() + i % stride * size, i / stride * size);
+        }
+        var strip = new Strip(recipe, period, blocks, side);
+        int end = onward.repeatsFrom(), seen = end + CameraPresentationAccess.width(manager.camera);
+        extension = new Exit(picture(strip, 0, end, Math.ceilDiv(seen, size) * size, onward.terrain()::at), 0, end, true);
+        return strip;
     }
 
     private void leaveRoom() {
@@ -671,11 +781,16 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     private void wrapCameraAndPlayers(Strip strip) {
         var camera = manager.camera;
-        int beyond = camera.getX() - strip.recipe().wrapCameraX();
+        int inset = CameraPresentationAccess.hasMargin(camera) ? CameraPresentationAccess.centredInset(camera) : 0;
+        // A Native picture is wider than the camera's window, so it reaches both ends of the map first and
+        // would stop there. Wrap a step before its right end, and far enough on to land clear of its left.
+        int last = strip.recipe().right() - camera.getWidth() - (inset == 0 ? 0 : inset + camera.getFastScrollCap());
+        int wrapX = Math.max(strip.recipe().wrapCameraX(), Math.min(strip.recipe().left() + strip.period() + inset, last));
+        int beyond = camera.getX() - wrapX;
         if (beyond < 0) return;
         // Leave the runner on the joined slope itself for as long as the map allows.
-        if (extension != null && extension.solid()
-                && camera.getX() < strip.recipe().right() - camera.getWidth()) return;
+        if (extension != null && extension.solid() && extension.terrain().recipe().right() <= strip.recipe().right()
+                && camera.getX() < last) return;
         int delta = (beyond / strip.period() + 1) * strip.period();
         if (extension != null) {
             int start = extension.nativeStart() - delta, end = extension.nativeEnd() - delta;
@@ -693,10 +808,13 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         for (var object : manager.objectManager.getActiveObjects()) {
             if (object instanceof com.openggf.game.internal.HostedEncounterEntry.CarriedEffect effect) {
                 effect.rebaseWorldX(-delta);
+            } else if (object instanceof com.openggf.game.internal.HostedEncounterEntry.Support support) {
+                support.rebaseWorldX(-delta);
             }
         }
         camera.setXAfterRenderCopy((short) (camera.getX() - delta));
         camera.setXCopy((short) (camera.getXCopy() - delta));
+        CameraBoundaryPresentation.rebase(camera, -delta);
         state = new State(strip, state.distance() + delta, state.retaining(), -1);
         if (stop != null) {
             stop.shift(-delta);
@@ -713,8 +831,13 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     private interface Blocks { Block at(int x, int y); }
 
     private Strip picture(Strip strip, int start, int end, Blocks seen) {
+        // Ground joined past the map's end stays whole until the first wrap has moved it back inside.
+        int shown = extension == null ? 0 : extension.terrain().recipe().right();
+        return picture(strip, start, end, end <= strip.recipe().right() ? strip.recipe().right() : shown, seen);
+    }
+
+    private Strip picture(Strip strip, int start, int end, int span, Blocks seen) {
         int size = strip.side() * Chunk.CHUNK_WIDTH;
-        int span = strip.recipe().right();
         int stride = span / size;
         var blocks = new Block[manager.level.getLayerHeightBlocks(0) * stride];
         for (int i = 0; i < blocks.length; i++) {
@@ -901,8 +1024,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         var mode = SessionManager.getCurrentGameplayMode();
         return mode != null && mode.getLevelManager() == manager
                 ? new Snapshot(state, retryTarget, mode.getRunZone(), mode.getRunAct(), awaitingArena, bank, standingFloor,
-                        extension, room)
-                : new Snapshot(state, retryTarget, -1, -1, awaitingArena, bank, standingFloor, extension, room);
+                        extension, room, opening)
+                : new Snapshot(state, retryTarget, -1, -1, awaitingArena, bank, standingFloor, extension, room, opening);
     }
 
     @Override public void restore(Snapshot saved) {
@@ -914,6 +1037,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         standingFloor = saved.standingFloor();
         extension = saved.extension();
         room = saved.room();
+        opening = saved.opening();
         groundImage = null;
         awaitingArena = saved.awaitingArena();
         retryTarget = saved.retryTarget();

@@ -64,6 +64,14 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
         if (entry == 4) {
             timer = (short)(timer - 1);
             if (timer >= 0) { motion.y = (motion.y + 1) & 65535; return; }
+            if (LrzEndBossPaletteRestore.coolsWithTheWin(services())) {
+                // loc_799E0 (sonic3k.asm:161847-161876) opens the way right once the tally is over.
+                // A fight which runs on into the next has no capsule or tally, and keeps its controls.
+                entry = 6; childrenReleased = true;
+                services().gameState().setCurrentBossId(0);
+                openExit();
+                return;
+            }
             entry = 5; childrenReleased = true;
             services().gameState().setEndOfLevelActive(true);
             services().gameState().setCurrentBossId(0);
@@ -77,7 +85,7 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
                 entry = 6;
                 spawnFreeChild(() -> new SongFadeTransitionInstance(90, Sonic3kMusic.LRZ2.id));
                 restorePlayers();
-                spawnFreeChild(() -> new com.openggf.game.sonic3k.objects.bosses.HczEndBossGradualMaxXExtender(0,0,0xEC0));
+                openExit();
                 spawnFreeChild(() -> new S3kStartNewLevelObjectInstance(new ObjectSpawn(0xFE8,0x5E0,0xB3,0x2D,0,false,0)));
             }
             return;
@@ -111,6 +119,9 @@ public final class LrzEndBossObjectInstance extends AbstractObjectInstance
             default -> throw new IllegalStateException("LRZ end-boss routine " + routine);
         }
         consumeMineHit();
+    }
+    private void openExit() {
+        spawnFreeChild(() -> new com.openggf.game.sonic3k.objects.bosses.HczEndBossGradualMaxXExtender(0,0,0xEC0));
     }
     private void waitCallback() {
         timer = (short)(timer - 1);

@@ -6,6 +6,7 @@ import com.openggf.game.ShieldType;
 import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
 import com.openggf.game.sonic3k.runtime.S3kRuntimeStates;
 import com.openggf.graphics.GLCommand;
+import com.openggf.level.LevelFrameRuntimeAccess;
 import com.openggf.level.LevelLostRingSpawnInternalAccess;
 import com.openggf.level.objects.*;
 import com.openggf.sprites.NativePositionOps;
@@ -14,7 +15,8 @@ import java.util.List;
 
 /** Obj_59FC4: invisible LRZ3 lava solid, slope publisher and fractional current. */
 public final class LrzBossLavaSurfaceObjectInstance extends AbstractObjectInstance
-        implements SlopedSolidProvider, SolidObjectListener, ZeroArgRewindRecreatable, RomObjectCodePointerProvider {
+        implements SlopedSolidProvider, SolidObjectListener, ZeroArgRewindRecreatable, RomObjectCodePointerProvider,
+        com.openggf.game.internal.HostedEncounterEntry.Support {
     // Derived view of HScroll_table+$110. The owning runtime captures the underlying table.
     private final transient byte[] slope = new byte[176];
     private boolean tilted;
@@ -30,8 +32,14 @@ public final class LrzBossLavaSurfaceObjectInstance extends AbstractObjectInstan
     @Override public void update(int vIntRunCount, PlayableEntity player) {
         tilted = state().backgroundRoutine() == 0xC;
         state().bossAct().advanceLava(tilted);
-        updateDynamicSpawn(tilted ? 0xAA0 : 0xB80, 0x640);
+        updateDynamicSpawn((tilted ? 0xAA0 : 0xB80) - LevelFrameRuntimeAccess.runwayTravel(services().levelManager()), 0x640);
     }
+
+    /** The cooled pool is the only floor in its room, so it stays until a hosted exit has left the room behind. */
+    @Override public boolean supportsRunway() {
+        return !LevelFrameRuntimeAccess.runwayOwnsPicture(services().levelManager());
+    }
+    @Override public void rebaseWorldX(int delta) { updateDynamicSpawn(getX() + delta, 0x640); }
 
     @Override public byte[] getSlopeData() {
         if (!tilted) return null;

@@ -145,6 +145,12 @@ public final class LevelFrameRuntimeAccess {
         else level.spritePresentationRenderer().drawInRoom(graphics, draw);
     }
 
+    /** The same for an overlay that ends inside the fought room, at level column {@code endX}. */
+    public static void drawInRoom(LevelManager level, com.openggf.graphics.GraphicsManager graphics, int endX,
+                                  Runnable draw) {
+        level.spritePresentationRenderer().drawInRoom(graphics, endX, draw);
+    }
+
     /** Draw the view behind a hosted exit's strip, beyond a fought room that has another. */
     public static void drawPastRoom(LevelManager level, com.openggf.graphics.GraphicsManager graphics, Runnable draw) {
         level.spritePresentationRenderer().drawPastRoom(graphics, draw);
@@ -173,11 +179,11 @@ public final class LevelFrameRuntimeAccess {
         return !GameplayRunRouting.usesPublishedEventGates(enteringEncounter(level) && !onRunwayStrip(level));
     }
 
-    /** Whether a picture wider than the original screen slides when a room locks. Attempts and movies keep theirs. */
+    /** Whether a picture wider than the original screen slides when a room locks, or a runway opens it. Attempts and movies keep theirs. */
     public static boolean easesPictureLimits(Camera camera) {
         if (camera == null || !com.openggf.camera.CameraPresentationAccess.hasMargin(camera)) return false;
         LevelManager level = GameServices.levelOrNull();
-        return !GameplayRunRouting.usesPublishedEventGates(enteringEncounter(level) && !onRunwayStrip(level));
+        return !GameplayRunRouting.usesPublishedEventGates(enteringEncounter(level));
     }
 
     /** A scripted gate reads the original picture, including its travel inside a fitted room. */

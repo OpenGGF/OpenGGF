@@ -619,6 +619,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             resolve(first);
         }
         buttons(INPUT_RIGHT);
+        climbOffTheLava(first, () -> { });
         advanceUntil(driver::restStopVisible, 1000, "start of the supply track");
     }
 
@@ -1867,6 +1868,22 @@ class TestBossRushIsland extends BossRushClassicRoute {
         }
     }
 
+    /** The crystal corridor starts one step above the cooled lava, and the step is the level's own wall. */
+    private void climbOffTheLava(String id, RouteCheck each) throws Exception {
+        if (!id.equals("LRZ3")) return;
+        int blocked = 0, jump = 0, x = 0;
+        for (int i = 0; i < 900 && (player().getCentreX() < 0xD20 || player().getAir()); i++) {
+            blocked = !player().getAir() && player().getCentreX() == x ? blocked + 1 : 0;
+            x = player().getCentreX();
+            if (blocked == 8) jump = 20;
+            buttons(INPUT_RIGHT | (jump-- > 0 ? INPUT_JUMP : 0));
+            stepProtected();
+            each.play();
+        }
+        assertTrue(player().getCentreX() >= 0xD20, () -> status("still below the corridor"));
+        buttons(INPUT_RIGHT);
+    }
+
     private void leave(String id, boolean linked, boolean launchesFlight) throws Exception {
         buttons(INPUT_RIGHT);
         int stopped = loop.hostedRuns.hudTimeFrames();
@@ -1880,6 +1897,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             default -> false;
         };
         try (var hold = delay ? PreparedLevelWorkerTestSync.holdWorker() : null) {
+            climbOffTheLava(id, () -> { });
             if (expectedStop) {
                 visitStop(source, stopped, linked, delay);
             } else {
@@ -2078,6 +2096,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             buttons(INPUT_RIGHT);
             var level = GameServices.level();
             try (var hold = PreparedLevelWorkerTestSync.holdWorker()) {
+                climbOffTheLava(ids[ids.length - 1], () -> { });
                 advanceUntil(() -> com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(level), 900, "the floor repeats");
                 for (int i = 0; i < 24; i++) stepProtected();
                 assertFalse(com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(level));
@@ -2086,8 +2105,9 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 assertTrue(beyond.size() > 4, () -> "behind the new floor: " + beyond);
                 assertNotEquals(beyond, colours(both, 0, 80), "the old room is still beside it");
                 advanceUntil(() -> com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(level), 200, "the room has gone");
-                assertEquals(beyond, colours(drawGameplay(LevelManager.LevelRenderOptions.tilesOnly()), 320, 400),
-                        "the same view stays when the room has gone");
+                var alone = colours(drawGameplay(LevelManager.LevelRenderOptions.tilesOnly()), 320, 400);
+                // Lava Reef's own corridor has more crystals than the piece of it that repeats.
+                assertTrue(alone.size() > 4 && beyond.containsAll(alone), () -> "the same view stays when the room has gone: " + alone);
             }
             // The next act also waits for its pictures of this floor and view, which are taken as they are drawn.
             PreparedLevelWorkerTestSync.awaitSubmittedWork();
@@ -2105,6 +2125,157 @@ class TestBossRushIsland extends BossRushClassicRoute {
         var colours = new java.util.TreeSet<Integer>();
         for (int y = 0; y < 90; y++) for (int x = left; x < right; x++) colours.add(picture.argb(x, y));
         return colours;
+    }
+
+    /**
+     * loc_799E0 (sonic3k.asm:161847-161876) and loc_56CAA (sonic3k.asm:115393-115420) lead out of the two lava
+     * rooms over ground of their own. A hosted exit keeps every column of it, and only then repeats the last.
+     */
+    @ParameterizedTest
+    @CsvSource({"LRZ1,LRZ3,400,EDGE,OFF", "LRZ3,HPZ,400,EDGE,OFF", "LRZ1,AIZ1,800,EDGE,OFF", "LRZ3,SSZG,320,EDGE,OFF",
+            "LRZ3,HPZ,800,NATIVE,OFF", "LRZ3,HPZ,800,NATIVE,EVERY_BOSS"})
+    void aLavaRoomLeadsOnThroughTheLevelsOwnGround(String id, String next, int width, String mode, String stops) throws Exception {
+        screenWidth = width;
+        boolean rewinds = width != 400 && mode.equals("EDGE");
+        withGame(false, () -> {
+            segment = "Lava Reef exit";
+            GameServices.configuration().setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, mode);
+            open(BossRushTestDriver.cartridges("sonic", id, next).withPitStops(stops));
+            approachIsland(id);
+            resolve(id, 1);
+            var manager = GameServices.level();
+            var map = manager.getCurrentLevel().getMap();
+            boolean drill = id.equals("LRZ1");
+            int start = drill ? 0x2C00 : 0xD00, row = drill ? 0x780 : 0x600;
+            var ground = new java.util.ArrayList<Integer>();
+            // Act 2's first row (Levels/LRZ/Layout/2.bin): rocks, their end, lava, and the crystal cave.
+            if (drill) ground.addAll(List.of(2, 2, 2, 2, 2, 0xC8, 0x10, 0x10, 0x10));
+            for (int i = 0; drill && width == 800 && i < 3; i++) ground.add(0x10);
+            for (int i = 0; drill && i < 2; i++) ground.add(0xF);
+            for (int x = start; !drill && x <= 0xE00; x += 0x80) ground.add(map.getValue(0, x >> 7, row >> 7) & 0xFF);
+            var registry = com.openggf.game.session.SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            var camera = GameServices.camera();
+            buttons(INPUT_RIGHT);
+            // What is drawn. A wide Native picture meets the end of the map before the camera does.
+            int[] last = {seenLeft()};
+            RouteCheck look = () -> {
+                int seen = seenLeft();
+                assertTrue(Math.abs(seen - last[0]) <= 16, () -> status("the picture jumps from " + last[0]));
+                last[0] = seen;
+            };
+            climbOffTheLava(id, look);
+            for (int i = 0; i < 600 && !com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(manager); i++) {
+                stepProtected();
+                look.play();
+            }
+            com.openggf.game.rewind.CompositeSnapshot[] middle = {null};
+            var played = new java.util.ArrayList<String>();
+            int columns = 0;
+            for (int i = 0; i < 1800 && GameServices.level() == manager; i++) {
+                int travel = com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(manager);
+                int x = player().getCentreX(), column = Math.min((x + travel - start) / 0x80, ground.size() - 1);
+                for (int y = row - 0x80; y < row + 0x80; y += 0x10) {
+                    var shown = manager.getChunkDescAt((byte) 0, x, y);
+                    if (y >= row) assertEquals(manager.getCurrentLevel().getBlock(ground.get(column))
+                            .getChunkDesc(x % 0x80 / 0x10, (y - row) / 0x10).get(), shown.get(), () -> status("ground"));
+                    else assertNotEquals(0, shown.getChunkIndex(), () -> status("nothing is cut off above the ground"));
+                }
+                columns = Math.max(columns, column);
+                if (rewinds && i == 0) middle[0] = registry.capture();
+                if (rewinds && i < 90) played.add(player().getCentreX() + "," + player().getCentreY() + "," + camera.getX()
+                        + "," + camera.getY() + "," + travel);
+                if (rewinds && i == 90) {
+                    registry.restore(middle[0]);
+                    for (var step : played) {
+                        assertEquals(step, player().getCentreX() + "," + player().getCentreY() + "," + camera.getX() + ","
+                                + camera.getY() + "," + com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(manager));
+                        stepProtected();
+                    }
+                }
+                if (rewinds && i == 400) break;
+                if (i % 60 == 4) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+                stepProtected();
+                if (GameServices.level() == manager) look.play();
+            }
+            assertEquals(ground.size() - 1, columns, "the runner crosses every column");
+            // A restore drops the act that was being prepared, as in every exit.
+            if (!rewinds) assertNotSame(manager, GameServices.level(), () -> status("the next act takes over"));
+        });
+    }
+
+    /** Every runway wraps before a wide Native picture meets the end of the map, and a slide still under way goes on. */
+    @ParameterizedTest
+    @CsvSource({"ARZ,CNZ", "OOZ,MTZ"})
+    void aWideNativePictureScrollsSteadilyAlongARunway(String id, String next) throws Exception {
+        screenWidth = 800;
+        installed = List.of("s2");
+        withGame(false, () -> {
+            segment = "Native runway";
+            GameServices.configuration().setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, "NATIVE");
+            open(BossRushTestDriver.cartridges("sonic", id, next).withPitStops("OFF"));
+            approach(id);
+            resolve(id);
+            var level = GameServices.level();
+            buttons(INPUT_RIGHT);
+            int left = seenLeft();
+            for (int i = 0; i < 1800; i++) {
+                if (i % 60 == 4) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+                stepProtected();
+                if (GameServices.level() != level) break;
+                int from = left;
+                left = seenLeft();
+                assertTrue(Math.abs(left - from) <= 16, () -> status("the picture jumps from " + from));
+            }
+            assertNotSame(level, GameServices.level(), () -> status("the next act takes over"));
+        });
+    }
+
+    private static int seenLeft() {
+        return com.openggf.camera.CameraPresentationAccess.leftWithShake(GameServices.camera())
+                + com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(GameServices.level());
+    }
+
+    /** loc_78B08 (sonic3k.asm:160612-160628) recolours the cave and shuts the way back. A hosted exit leaves it open. */
+    @ParameterizedTest
+    @CsvSource({"320,EDGE", "800,NATIVE"})
+    void theRocksKeepTheirColoursWhenTheRunnerTurnsBack(int width, String mode) throws Exception {
+        screenWidth = width;
+        withGame(false, () -> {
+            segment = "Lava Reef turn back";
+            GameServices.configuration().setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, mode);
+            open(BossRushTestDriver.cartridges("sonic", "LRZ1", "LRZ3").withPitStops("OFF"));
+            approachIsland("LRZ1");
+            resolve("LRZ1", 1);
+            var registry = com.openggf.game.session.SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            int rocksEnd = 0x2C00 + 0x2B2;
+            buttons(INPUT_RIGHT);
+            for (int i = 0; i < 900 && seenLeft() < rocksEnd - 0x40; i++) stepProtected();
+            var rocks = lavaReefColours();
+            for (int turn : new int[] {INPUT_RIGHT, com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT, INPUT_RIGHT}) {
+                boolean out = turn == INPUT_RIGHT;
+                buttons(turn);
+                var before = registry.capture();
+                var played = new java.util.ArrayList<List<Integer>>();
+                for (int i = 0; i < 400 && (out ? seenLeft() < rocksEnd + 0x40 : seenLeft() > rocksEnd - 0x80); i++) {
+                    stepProtected();
+                    var shown = lavaReefColours();
+                    played.add(shown);
+                    if (seenLeft() < rocksEnd) assertEquals(rocks, shown, () -> status("the rocks' own colours"));
+                }
+                assertEquals(out, !rocks.equals(lavaReefColours()), () -> status("the cave has colours of its own"));
+                registry.restore(before);
+                for (var shown : played) {
+                    stepProtected();
+                    assertEquals(shown, lavaReefColours(), "the same colours after a rewind");
+                }
+            }
+        });
+    }
+
+    /** Lines 2 to 4, without the colours AnPal_LRZ1 and AnPal_LRZ2 (sonic3k.asm:3569-3686) keep moving. */
+    private static List<Integer> lavaReefColours() {
+        return java.util.stream.IntStream.range(16, 64).filter(i -> i != 43 && (i < 59 || i > 62))
+                .mapToObj(i -> paletteRow(i >> 4)[i & 15]).toList();
     }
 
     /** No capsule starts word_78EAA (sonic3k.asm:160963-160969) in a hosted room, so the win does. */
@@ -2149,6 +2320,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 assertEquals(rings, player().getRingCount());
             }
             buttons(INPUT_RIGHT);
+            climbOffTheLava(id, () -> assertEquals(cooled, shownLava()));
             for (int i = 0; i < 1800; i++) {
                 stepProtected();
                 if (GameServices.level() != level) break;
@@ -2191,22 +2363,20 @@ class TestBossRushIsland extends BossRushClassicRoute {
         return java.util.stream.IntStream.range(0, 16).map(i -> PlaneRasterizer.argb(palette.getColor(i))).toArray();
     }
 
-    private void verifyDeathEggSky(RgbaImage sky, RgbaImage world) {
+    private void verifyDeathEggSky(RgbaImage sky) {
         var scroll = com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(GameServices.level());
         int[] offsets = scroll.horizontal();
         int width = GameServices.camera().getWidth();
         assertEquals(deathEggSky.width(), scroll.period());
-        // The top 64 lines expose the Death Egg above the foreground cliffs.
-        // Check the background pass and the composed terrain without sprites.
+        // The Death Egg is in the top 64 lines. The crystal corridor fills the picture in front of it by now.
         for (int y = 0; y < 64; y++) {
             int row = (2 * y + 1) * offsets.length / (2 * sky.height());
             int sourceY = Math.floorMod(row + Math.round(scroll.y()), deathEggSky.height());
             for (int x = 0; x < sky.width(); x++) {
                 int sourceX = (2 * x + 1) * width / (2 * sky.width()) - (short) offsets[row];
                 int expected = deathEggSky.argb(Math.floorMod(sourceX, scroll.period()), sourceY);
-                if (expected != sky.argb(x, y) || expected != world.argb(x, y)) {
+                if (expected != sky.argb(x, y)) {
                     assertEquals(expected, sky.argb(x, y), "Death Egg background at " + x + ", " + y);
-                    assertEquals(expected, world.argb(x, y), "Death Egg in play at " + x + ", " + y);
                 }
             }
         }
@@ -2242,7 +2412,7 @@ class TestBossRushIsland extends BossRushClassicRoute {
             }
         }
         assertTrue(body > 80, () -> status("runner occluded by the arena"));
-        if (deathEggSky != null) verifyDeathEggSky(sky, drawGameplay(LevelManager.LevelRenderOptions.tilesOnly()));
+        if (deathEggSky != null) verifyDeathEggSky(sky);
     }
 
     private void assertLavaReefMountains(RgbaImage sky, int row) {

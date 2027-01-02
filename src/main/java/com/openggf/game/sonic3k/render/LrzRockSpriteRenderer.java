@@ -176,15 +176,30 @@ public final class LrzRockSpriteRenderer {
     /**
      * {@code sub_1CB68}. {@code viewportWidth}/{@code viewportHeight} only widen the ROM window for
      * a viewport larger than the 320x224 it was written for; at 320x224 this is the ROM's exact set.
+     * Nothing from {@code right} on is drawn.
      */
     public void draw(GraphicsManager graphics, LrzZoneRuntimeState state,
-                     int cameraX, int cameraY, int roomShift, int viewportWidth, int viewportHeight) {
+                     int cameraX, int cameraY, int roomShift, int right, int viewportWidth, int viewportHeight) {
         var level = com.openggf.game.GameServices.levelOrNull();
         forEachVisibleRock(state, cameraX - roomShift, cameraY, viewportWidth, viewportHeight, record -> {
-            if (com.openggf.level.LevelFrameRuntimeAccess.showsLevelArt(level, placementX[record])) {
+            if (placementX[record] < right && com.openggf.level.LevelFrameRuntimeAccess.showsLevelArt(level, placementX[record])) {
                 drawRock(graphics, placementSpriteIndex[record], placementX[record] + roomShift, placementY[record]);
             }
         });
+    }
+
+    /**
+     * Act 2's rocks where its first columns follow act 1's arena. The blocks leave gaps for them, and act 1's own
+     * list ends with its map. {@code left} is where act 2's column 0 is now.
+     */
+    public void drawJoined(GraphicsManager graphics, int left, int cameraX, int cameraY, int viewportWidth, int viewportHeight) {
+        for (int record = 0; record < placementCount(); record++) {
+            int x = placementX[record] + left - cameraX, y = placementY[record] - cameraY + VERTICAL_WINDOW_MARGIN;
+            if (x > -WINDOW_FRONT_MARGIN && x < viewportWidth + WINDOW_FRONT_MARGIN
+                    && y >= 0 && y < viewportHeight + 2 * VERTICAL_WINDOW_MARGIN) {
+                drawRock(graphics, placementSpriteIndex[record], placementX[record] + left, placementY[record]);
+            }
+        }
     }
 
     /** One placement record the ROM would emit this frame, in sprite-table order. */
