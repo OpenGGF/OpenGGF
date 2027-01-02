@@ -1,10 +1,13 @@
 package com.openggf.game.sonic3k.objects;
 
 import com.openggf.camera.Camera;
+import com.openggf.camera.CameraPresentationAccess;
 import com.openggf.camera.NativeViewportFraming;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
+import com.openggf.game.CheckpointState;
 import com.openggf.game.GameServices;
+import com.openggf.game.internal.NativeArenaCameraFraming;
 import com.openggf.game.palette.PaletteSurface;
 import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.SessionManager;
@@ -13,6 +16,8 @@ import com.openggf.game.sonic3k.Sonic3kLevelEventManager;
 import com.openggf.game.sonic3k.constants.Sonic3kObjectIds;
 import com.openggf.game.sonic3k.events.S3kFbzEventWriteSupport;
 import com.openggf.game.sonic3k.objects.bosses.LbzEndBossInstance;
+import com.openggf.game.sonic3k.runtime.LrzZoneRuntimeState;
+import com.openggf.game.sonic3k.runtime.SszZoneRuntimeState;
 import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.ObjectManager;
 import com.openggf.level.objects.ObjectSpawn;
@@ -42,22 +47,33 @@ class TestOrdinaryBossCamera {
     private ObjectManager objects;
     private HeadlessTestFixture fixture;
 
-    private void start(int zone, int act, int x, int y, int width) {
+    private void start(int zone, int act, int x, int y, int width) { start(zone, act, x, y, width, "EDGE"); }
+
+    private void start(int zone, int act, int x, int y, int width, String drawMode) {
         fixture = HeadlessTestFixture.builder().withZoneAndAct(zone, act)
                 .startPosition((short) x, (short) y).startPositionIsCentre().build();
         objects = GameServices.level().getObjectManager();
         camera = GameServices.camera();
-        resize(width);
+        resize(width, drawMode);
         camera.updatePosition(true);
     }
 
-    private void resize(int width) {
+    private void resize(int width) { resize(width, "EDGE"); }
+
+    private void resize(int width, String drawMode) {
         var config = SonicConfigurationService.createStandalone(temp);
         config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, width);
-        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+        config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, drawMode);
         camera.refreshViewportDimensions(config);
-        assertEquals(width, camera.getWidth());
+        assertEquals(width, CameraPresentationAccess.width(camera));
     }
+
+    private void restartFromPost(int x, int y) {
+        ((CheckpointState) GameServices.level().getCheckpointState()).saveCheckpoint(1, x, y, false);
+        GameServices.level().respawnPlayer();
+    }
+
+    private int pictureLeft() { return camera.getX() - CameraPresentationAccess.inset(camera); }
 
     @AfterEach void restoreViewport() {
         if (camera != null) camera.refreshViewportDimensions(GameServices.configuration());
@@ -103,16 +119,79 @@ class TestOrdinaryBossCamera {
     void deathEggScrollsIntoItsBossRoomAtThePlayersPace(int width, boolean recording) {
         start(11, 1, 0x326C, 0x4AC, width);
         if (recording) GameplayRunRouting.beginUserRecording(SessionManager.getCurrentGameplayMode().getWorldSession());
-        int room = NativeViewportFraming.visibleLeft(0x3470, width);
+        // The widest picture shows the whole room. Narrower ones stop at its left end, then follow.
+        int room = width == 800 ? NativeViewportFraming.visibleLeft(0x3470, width) : 0x3400;
         int fastest = 0;
-        for (int tick = 0; tick < 300 && camera.getX() != room; tick++) {
+        for (int tick = 0; tick < 300 && camera.getX() < room; tick++) {
             int before = camera.getX();
             fixture.stepFrame(false, false, false, true, false);
             fastest = Math.max(fastest, camera.getX() - before);
         }
-        assertEquals(room, camera.getX());
+        assertTrue(camera.getX() >= room);
         if (recording) assertTrue(fastest > 100, "a recording keeps the camera it ran with");
         else assertTrue(fastest <= 16, "the picture jumped " + fastest + " pixels");
+    }
+
+    /** Obj_DEZEndBoss (sonic3k.asm:169639-169658) lets the original picture travel $E0 pixels inside the room. */
+    @ParameterizedTest @ValueSource(ints = {320, 400, 528, 800})
+    void turningBackInsideDeathEggsBossRoomStaysInThePicture(int width) {
+        start(11, 1, 0x326C, 0x4AC, width);
+        var player = fixture.sprite();
+        for (int tick = 0; tick < 300 && camera.getMinX() != 0x3400; tick++) {
+            fixture.stepFrame(false, false, false, true, false);
+        }
+        assertEquals(0x3400, camera.getMinX());
+        for (int tick = 0; tick < 200; tick++) {
+            fixture.stepFrame(false, false, true, false, false);
+            assertTrue(player.getCentreX() - 8 >= camera.getX(), "out of the picture at " + player.getCentreX());
+        }
+        assertEquals(0x3410, player.getCentreX(), "the original room's left wall");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"DEZ, 400", "DEZ, 528", "DEZ, 800", "SSZ, 400", "SSZ, 800", "LRZ, 800"})
+    void restartingFromAPostForgetsTheRoomThatHeldThePicture(String room, int width) {
+        boolean deathEgg = room.equals("DEZ"), sanctuary = room.equals("SSZ");
+        int x = deathEgg ? 0x326C : sanctuary ? 0x1900 : 0x100, y = deathEgg ? 0x4A8 : sanctuary ? 0xC20 : 0x400;
+        start(deathEgg ? 11 : sanctuary ? 10 : 22, deathEgg ? 1 : 0, x, y, width);
+        restartFromPost(x, y);
+        int first = camera.getX();
+        if (deathEgg) {
+            for (int tick = 0; tick < 300 && camera.getMinX() != 0x3400; tick++) {
+                fixture.stepFrame(false, false, false, true, false);
+            }
+        } else if (sanctuary) {
+            ((SszZoneRuntimeState) GameServices.zoneRuntimeState()).setEventsBgByte(6, 1);
+        } else {
+            ((LrzZoneRuntimeState) GameServices.zoneRuntimeState()).setCenterNativeArenaCamera(true);
+        }
+        var held = NativeArenaCameraFraming.current();
+        assertTrue(held.centerNativeArenaCamera());
+        GameServices.level().respawnPlayer();
+        assertEquals(x, camera.getFocusedSprite().getCentreX());
+        assertEquals(first, camera.getX(), "the picture starts where a first entry does");
+        assertFalse(held.centerNativeArenaCamera());
+    }
+
+    /** A locking gate rewrites the limits a wider picture is fitted to. */
+    @ParameterizedTest
+    @CsvSource({"DEZ, 400, false", "DEZ, 800, false", "SSZ, 400, false", "SSZ, 800, false", "DEZ, 800, true", "SSZ, 800, true"})
+    void nativePictureSlidesIntoALockedRoom(String room, int width, boolean recording) {
+        boolean deathEgg = room.equals("DEZ");
+        start(deathEgg ? 11 : 10, deathEgg ? 1 : 0, deathEgg ? 0x326C : 0x19C0, deathEgg ? 0x4AC : 0x66C, width, "NATIVE");
+        if (!deathEgg) restartFromPost(0x19C0, 0x66C);
+        if (recording) GameplayRunRouting.beginUserRecording(SessionManager.getCurrentGameplayMode().getWorldSession());
+        int worst = 0, settled = deathEgg ? width == 800 ? 0x3380 : 0x3490 : NativeViewportFraming.visibleLeft(0x19A0, width);
+        for (int tick = 0; tick < 420; tick++) {
+            int left = pictureLeft(), view = camera.getX();
+            fixture.stepFrame(false, false, false, tick < 300, false);
+            int moved = Math.abs(pictureLeft() - left);
+            worst = Math.max(worst, moved - Math.max(2, Math.abs(camera.getX() - view)));
+            assertTrue(pictureLeft() <= camera.getX() && pictureLeft() + width >= camera.getX() + 320);
+        }
+        assertEquals(settled, pictureLeft());
+        if (recording) assertTrue(worst > 100, "a recording keeps the picture it ran with");
+        else assertEquals(0, worst, "the picture jumped");
     }
 
     @Test void launchBasePansTwoNativePixelsPerTickEvenFromAnOffset() {

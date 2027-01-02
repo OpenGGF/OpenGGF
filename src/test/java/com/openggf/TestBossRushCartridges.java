@@ -507,13 +507,19 @@ class TestBossRushCartridges extends BossRushClassicRoute {
         }
     }
 
-    @Test
-    void deathEggOpensWithItsRoomAlreadyInPlace() throws Exception {
-        screenWidth = 400;
-        boot(false, List.of("s3k"));
-        open(BossRushTestDriver.cartridges("sonic", "SKDEZ2").withPitStops("OFF"));
-        for (int i = 0; i < 400 && player().isControlLocked(); i++) tick();
-        assertEquals(0x3448, GameServices.camera().getX() & 0xFFFF);
+    @ParameterizedTest
+    @CsvSource({"SKDEZ2,s3k,400,EDGE,0x3400", "SKDEZ2,s3k,800,EDGE,0x3380", "SKDEZ2,s3k,800,NATIVE,0x3380",
+            "EHZ,s2,800,NATIVE,0x27B0"})
+    void fightOpensWithItsRoomAlreadyInPlace(String id, String game, int width, String drawMode, String left) throws Exception {
+        screenWidth = width;
+        boot(false, List.of(game));
+        GameServices.configuration().setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, drawMode);
+        open(BossRushTestDriver.cartridges("sonic", id).withPitStops("OFF"));
+        for (int i = 0; i < 200; i++) {
+            var camera = GameServices.camera();
+            assertEquals(Integer.decode(left), camera.getX() - CameraPresentationAccess.inset(camera), "frame " + i);
+            tick();
+        }
     }
 
     /** Star Light has the shortest exit. The widest picture and one repeat of its floor must both fit. */

@@ -3298,6 +3298,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 }
             }
             preparedLoads.positionApproachCamera(this);
+            LevelCameraInitialization.openPicture(camera);
             // loc_62B6 (sonic3k.asm:7762-7767) and loc_2D7AC (sonic3k.asm:62231-62245)
             // install the title graph before loc_6468 loads the positioned
             // layout. Reseeking its window must preserve those live SSTs.

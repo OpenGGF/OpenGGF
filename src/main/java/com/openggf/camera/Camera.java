@@ -227,6 +227,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		}
 		if (force) {
             forcedRecentreSerial++;
+			boundaryDestination.forgetDrawn();
 			// Position camera using ROM's level-load formula:
 			//   v_screenposx = MainCharacter.x_pos - $A0  (subi.w #160,d1)
 			//   v_screenposy = MainCharacter.y_pos - $60  (subi.w  #96,d0)
@@ -246,7 +247,8 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 					(short) (maxX - nativeArenaInset()));
 			var horizontalLock = widescreenHorizontalArenaLock();
 			var arena = NativeViewportFraming.arena(this);
-			if (horizontalLock.isPresent()) x = (short) horizontalLock.getAsInt();
+			if (horizontalLock.isPresent()) x = (short) heldRoomX(horizontalLock.getAsInt(),
+					focusedSprite.getCentreX() - DeadzoneGeometry.rightEdge(width));
 			else if (arena != null) x = arena.project(this, x, true, true);
 			x = (short) Math.min(x, viewportMaxX);
 			y = clampAxisWithWrap(y, minY, maxY);
@@ -581,8 +583,8 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		// Do not use the full camera freeze: the native vertical routine below
 		// must still follow the player (e.g. DEZ2's gravity-reversing arena).
 		var horizontalLock = widescreenHorizontalArenaLock();
-		if (horizontalLock.isPresent() && (x == (short) horizontalLock.getAsInt()
-				|| !com.openggf.game.internal.NativeArenaCameraFraming.current().easesToLockedHorizontalCamera())) {
+		if (horizontalLock.isPresent()
+				&& !com.openggf.game.internal.NativeArenaCameraFraming.current().easesToLockedHorizontalCamera()) {
 			return (short) horizontalLock.getAsInt();
 		}
 		var arena = NativeViewportFraming.arena(this);
@@ -676,7 +678,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		if (horizontalLock.isPresent()) {
 			// The ROM scrolls into this room as it follows the player. Keep that
 			// pace on the way to the held position, or ease in if nobody moves.
-			int held = horizontalLock.getAsInt();
+			int held = heldRoomX(horizontalLock.getAsInt(), nextX);
 			int travel = held > x ? nextX - followStart : followStart - nextX;
 			int step = Math.min(fastScrollCap, Math.max(BOUNDARY_EASE_STEP, travel));
 			return (short) Math.clamp(held, x - step, x + step);
@@ -705,6 +707,27 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 					NativeViewportFraming.visibleLeft(nativeLeft.getAsInt(), width));
 		}
 		return java.util.OptionalInt.empty();
+	}
+
+	/**
+	 * A view that shows the whole room holds still. A narrower one follows the player between
+	 * the room's ends, as the original picture does, so nobody can walk out of it.
+	 */
+	private int heldRoomX(int held, int follow) {
+		var framing = com.openggf.game.internal.NativeArenaCameraFraming.current();
+		if (!framing.easesToLockedHorizontalCamera()) return held;
+		int centre = NativeViewportFraming.nativeLeft(held, width);
+		int reach = framing.lockedNativeHorizontalReach();
+		int first = centre - reach, last = centre + reach + 320 - width;
+		return last <= first ? held : Math.clamp(follow, first, last);
+	}
+
+	/** Puts a view that opens inside a held room where the next step would bring it. */
+	void openInHeldRoom() {
+		var held = widescreenHorizontalArenaLock();
+		if (held.isPresent() && focusedSprite != null) {
+			x = (short) heldRoomX(held.getAsInt(), focusedSprite.getCentreX() - DeadzoneGeometry.rightEdge(width));
+		}
 	}
 
 	/** ROM SH_MoveCameraLeft: enforce only the projected left boundary. */
@@ -1243,13 +1266,22 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	int getPresentationInset(int cameraX) {
 		int extra = presentationWidth - width;
 		if (extra <= 0) return 0;
-		int left = cameraX - extra / 2;
-		if (minX <= maxX) {
-			int lowest = NativeViewportFraming.pictureMinX(this), highest = maxX + width - presentationWidth;
-			left = lowest <= highest ? Math.clamp(left, lowest, highest)
-					: NativeViewportFraming.centeredNativeLeft(lowest, maxX) - extra / 2;
-		}
+		int fitted = fittedPictureLeft(x, extra);
+		int left = fittedPictureLeft(cameraX, extra) + boundaryDestination.easedLeft(fitted, x) - fitted;
 		return cameraX - Math.clamp(left, cameraX - extra, cameraX);
+	}
+
+	private int fittedPictureLeft(int cameraX, int extra) {
+		int left = cameraX - extra / 2;
+		boolean announced = boundaryDestination.fitsAnnouncedRoom();
+		int roomMaxX = announced ? CameraBoundaryPresentation.maxX(this) : maxX;
+		int lowest = announced ? CameraBoundaryPresentation.minX(this) : NativeViewportFraming.pictureMinX(this);
+		if (announced || minX <= maxX) {
+			int highest = roomMaxX + width - presentationWidth;
+			left = lowest <= highest ? Math.clamp(left, lowest, highest)
+					: NativeViewportFraming.centeredNativeLeft(lowest, roomMaxX) - extra / 2;
+		}
+		return Math.clamp(left, cameraX - extra, cameraX);
 	}
 
 	/**
@@ -1299,11 +1331,13 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		projection.deadzoneMode = deadzoneMode;
 		projection.restoreValues(capture());
 		projection.boundaryDestination.setEntrance(boundaryDestination.entrance());
+		projection.boundaryDestination.copyDrawn(boundaryDestination);
 		projection.focusedSprite = focusedSprite;
 		return projection;
 	}
 
 	private void applyViewportWidths(SonicConfigurationService config) {
+		boundaryDestination.forgetDrawn();
 		presentationWidth = config.getShort(SonicConfiguration.SCREEN_WIDTH_PIXELS);
 		width = (short) com.openggf.configuration.SimulationViewport.width(presentationWidth,
 				com.openggf.configuration.WidescreenDrawMode.parse(

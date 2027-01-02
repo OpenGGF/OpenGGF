@@ -48,6 +48,8 @@ public final class S3kDezZoneRuntimeState implements S3kZoneRuntimeState, S3kCam
     public void lockWidescreenHorizontalArena(int nativeMinX, int nativeMaxX) {
         widescreenHorizontalAnchor = com.openggf.camera.NativeViewportFraming.centeredNativeLeft(nativeMinX, nativeMaxX);
     }
+    /** Obj_DEZEndBoss word_7F0C6 lets the original camera travel $3400-$34E0. */
+    public int lockedNativeHorizontalReach() { return widescreenHorizontalAnchor < 0 ? 0 : 0x70; }
     public void clearWidescreenHorizontalArenaLock() { widescreenHorizontalAnchor = -1; }
     public boolean centerNativeArenaCamera() { return centerNativeArenaCamera; }
     public void setCenterNativeArenaCamera(boolean value) { centerNativeArenaCamera = value; }
