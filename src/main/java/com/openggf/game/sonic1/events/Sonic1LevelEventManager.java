@@ -31,14 +31,7 @@ import java.nio.ByteBuffer;
  * counter, which is needed because S1 zones can revert routines independently.
  */
 public class Sonic1LevelEventManager extends AbstractLevelEventManager implements FixedAirCountdown,
-        com.openggf.game.internal.PowerUpMusic, com.openggf.game.internal.HostedEncounterEntry.WayOut {
-    /** A wide picture's left limit lies inside the narrow shaft behind Labyrinth 3's boss room. */
-    @Override
-    public boolean leadsBehindEntrance(int centreX, int centreY) {
-        return currentZone == Sonic1ZoneConstants.ZONE_LZ && currentAct == 2
-                && centreX < 0x1BA8 && centreY >= 0x70 && centreY < 0x580;
-    }
-
+        com.openggf.game.internal.PowerUpMusic {
     @Override
     public boolean keepBossMusic(AbstractPlayableSprite player) {
         return isBossActive() || player.currentGameStateOrNull() != null && player.currentGameState().isBossFightActive();

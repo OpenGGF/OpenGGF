@@ -115,7 +115,7 @@ import java.util.logging.Logger;
  * Zone event handlers will be added incrementally per zone.
  */
 public class Sonic3kLevelEventManager extends AbstractLevelEventManager
-        implements CheckpointRuntimeStateProvider, HostedEncounterEntry, HostedEncounterEntry.WayOut, PowerUpMusic,
+        implements CheckpointRuntimeStateProvider, HostedEncounterEntry, PowerUpMusic,
         AizObjectEventBridge, CnzObjectEventBridge, HczObjectEventBridge, MgzObjectEventBridge,
         FbzObjectEventBridge, IczObjectEventBridge,
         S3kTransitionEventBridge, AizPreparedTransitionArtBridge, CameraMinimumYPolicy {
@@ -316,12 +316,13 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     }
 
     @Override
-    public boolean leadsBehindEntrance(int centreX, int centreY) {
+    public boolean belowEncounterEntrance(int centreX, int centreY) {
         if (currentAct != 1) return false;
-        // The cave under the burning jungle's ledge opens only to the left.
-        if (currentZone == Sonic3kZoneIds.ZONE_AIZ) return centreX < 0xF60 && centreY >= 0x3A0;
-        // Knuckles can only climb out of the pit below his arena at its left wall.
-        return currentZone == Sonic3kZoneIds.ZONE_MGZ && getPlayerCharacter() == PlayerCharacter.KNUCKLES
+        boolean knuckles = getPlayerCharacter() == PlayerCharacter.KNUCKLES;
+        // The cave under the burning jungle's ledge. Knuckles starts on the route below it.
+        if (currentZone == Sonic3kZoneIds.ZONE_AIZ) return !knuckles && centreX < 0xF60 && centreY >= 0x3A0;
+        // The pit below Knuckles' arena.
+        return currentZone == Sonic3kZoneIds.ZONE_MGZ && knuckles
                 && centreX >= 0x3A00 && centreX < 0x3D80 && centreY >= 0x120;
     }
 

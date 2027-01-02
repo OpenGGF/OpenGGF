@@ -29,10 +29,13 @@ public final class CameraBoundaryPresentation {
     }
 
     static final class Destination implements RewindSnapshottable<Destination.State> {
-        private static final Entrance OPEN = new Entrance(false, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        static final Entrance OPEN = new Entrance(false, Integer.MIN_VALUE, Integer.MIN_VALUE, false);
         private static final State NONE = new State(false, 0, 0, null, OPEN);
-        /** Where a hosted entrance stops the camera, and the limit the act itself had there. */
-        record Entrance(boolean shut, int left, int actLeft) { }
+        /**
+         * Where a hosted entrance stops the picture, and the limit the act itself had there.
+         * {@code held} says the entrance wrote the camera's present limit. Any other writer ends that.
+         */
+        record Entrance(boolean shut, int pictureLeft, int actLeft, boolean held) { }
         record State(boolean pending, int minX, int maxX, NativeViewportFraming.Arena arena, Entrance entrance) { }
         private State state = NONE;
         NativeViewportFraming.Arena arena() { return state.arena(); }
@@ -43,6 +46,12 @@ public final class CameraBoundaryPresentation {
         void setEntrance(Entrance entrance) {
             if (!state.entrance().equals(entrance)) {
                 state = new State(state.pending(), state.minX(), state.maxX(), state.arena(), entrance);
+            }
+        }
+        void releaseEntranceLimit() {
+            var entrance = state.entrance();
+            if (entrance.held()) {
+                setEntrance(new Entrance(entrance.shut(), entrance.pictureLeft(), entrance.actLeft(), false));
             }
         }
         void clearDestination() {

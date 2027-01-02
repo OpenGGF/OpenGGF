@@ -14,11 +14,6 @@ import com.openggf.game.ModApi;
  * screen at {@code maxY} ({@code maxY + 0xE0}) is a death. A level object can still move the character (a
  * spring, a conveyor) within those walls.
  *
- * <p>Without a fence the level owns its bounds, and the other limits are not read. A positive
- * {@code minX} still shuts the act behind the spawn: the camera stops there, as at a level's normal
- * left limit, until the act starts its first arena. A wide picture stops half its extra width
- * further left. A nearer limit that the act sets itself stays as it is. Zero leaves the act open.
- *
  * @param spawnX ROM centre X of the main character at each load
  * @param spawnY ROM centre Y of the main character at each load (standing on the floor)
  * @param minX   leftmost camera X (the camera's top-left corner)

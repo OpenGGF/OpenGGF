@@ -162,10 +162,7 @@ record BossRushEncounter(String id, String name, String gameId, int zone, int ac
     RunSpec spec(BossRushSettings.Character character) {
         requireEntrance();
         var policy = GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros();
-        // The act behind the entrance stays closed until the arena takes over the camera.
-        // Zero would leave it open, here and at every later entrance of the run.
-        int left = Math.max(1, arrival.cameraX());
-        var entry = new RunArea(arrival.x(), arrival.y(), left, left, 0, 0, false, apparentAct);
+        var entry = RunArea.entryAt(arrival.x(), arrival.y(), apparentAct);
         return new RunSpec(gameId, zone, act, character.code, policy, entry);
     }
 

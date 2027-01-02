@@ -24,10 +24,16 @@ class TestLevelBoundsMaskGeometry {
         var camera = new Camera(config);
         level.camera = camera;
         camera.setMaxX((short) 2000);
-        camera.setMinX((short) 1000);
+        com.openggf.camera.NativeViewportFraming.shutEntrance(camera, 1000, 760);
         camera.setX((short) 1000);
-        com.openggf.camera.NativeViewportFraming.shutEntrance(camera, 1000, 0);
         assertEquals(0, LevelScrollPresentation.captureArenaMask(level).left());
+        com.openggf.camera.NativeViewportFraming.openEntrance(camera);
+        assertEquals(0, camera.getMinX(), "a fight without a wall gets the act's own limit back");
+
+        com.openggf.camera.NativeViewportFraming.shutEntrance(camera, 1000, 760);
+        camera.setMinX((short) 1000);
+        com.openggf.camera.NativeViewportFraming.openEntrance(camera);
+        assertEquals(1000, camera.getMinX(), "an arena wall at the same place stays");
         camera.setX((short) 1900);
         camera.setMinX((short) 1900);
         assertTrue(LevelScrollPresentation.captureArenaMask(level).left() > 0);

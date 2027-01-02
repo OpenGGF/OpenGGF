@@ -258,12 +258,12 @@ public final class LevelFrameRuntimeAccess {
                 : java.util.OptionalInt.of(level.runway.approach.left);
     }
 
-    /** Whether the runner has dropped somewhere that only leads back past the entrance. */
-    public static boolean leadsBehindEntrance(LevelManager level, int centreX, int centreY) {
+    /** Whether the runner has dropped below the entrance, where only the closed act leads back up. */
+    public static boolean belowEntrance(LevelManager level, int centreX, int centreY) {
         var module = level.activeGameModule();
         return module != null && module.getLevelEventProvider()
-                instanceof com.openggf.game.internal.HostedEncounterEntry.WayOut owner
-                && owner.leadsBehindEntrance(centreX, centreY);
+                instanceof com.openggf.game.internal.HostedEncounterEntry owner
+                && owner.belowEncounterEntrance(centreX, centreY);
     }
 
     /** Common entry point for a fresh fight, a prepared approach and a death retry. */

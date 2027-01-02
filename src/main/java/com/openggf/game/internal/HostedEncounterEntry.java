@@ -9,14 +9,8 @@ package com.openggf.game.internal;
 public interface HostedEncounterEntry {
     void prepareEncounterEntry(int apparentAct, int centreX, int centreY);
 
-    /**
-     * Ground below an entrance whose only way out leads back past it. The
-     * hosted entrance limit would seal a fallen runner in there, so it lifts
-     * until they have climbed back into the entrance.
-     */
-    interface WayOut {
-        boolean leadsBehindEntrance(int centreX, int centreY);
-    }
+    /** Ground below the entrance whose only way back up lies outside it. */
+    default boolean belowEncounterEntrance(int centreX, int centreY) { return false; }
 
     /** Restore scenery resources displaced by arena objects when the
      * departure resumes an earlier view of the same level. */

@@ -701,11 +701,12 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 		return value < visibleMin ? visibleMin : value;
 	}
 
-	/** A shut entrance also stops the margin an approaching arena adds on the left. */
+	/** A shut entrance has its own margin, and limits the one an approaching arena adds. */
 	private short leftmostX() {
 		int left = minX - nativeArenaInset();
 		var entrance = boundaryDestination.entrance();
-		return (short) (entrance.shut() ? Math.max(left, entrance.left()) : left);
+		if (entrance.held()) return (short) entrance.pictureLeft();
+		return (short) (entrance.shut() ? Math.max(left, entrance.pictureLeft()) : left);
 	}
 
 	/**
@@ -1318,12 +1319,14 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 */
 	public void setMinX(short minX) {
 		boundaryDestination.clearDestination();
+		boundaryDestination.releaseEntranceLimit();
 		this.minX = minX;
 		this.minXTarget = minX;
 	}
 
 	/** Writes only ROM {@code Camera_min_X_pos}, preserving its stored target. */
 	public void setMinXCurrent(short minX) {
+		boundaryDestination.releaseEntranceLimit();
 		this.minX = minX;
 	}
 
@@ -1333,6 +1336,7 @@ public class Camera implements RewindSnapshottable<CameraSnapshot> {
 	 */
 	public void setMinXTarget(short minXTarget) {
 		boundaryDestination.clearDestination();
+		boundaryDestination.releaseEntranceLimit();
 		this.minXTarget = minXTarget;
 	}
 
