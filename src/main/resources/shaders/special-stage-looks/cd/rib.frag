@@ -6,7 +6,7 @@ uniform vec3 uBall;        // the dome's radius, and half a rib's width at the h
 
 const float PLATES = 34.0; // dots from one collar to the next
 
-float bar(float d, float soft) { return smoothstep(soft, -soft, d); }
+float bar(float d, float soft) { return 1.0 - smoothstep(-soft, soft, d); }
 
 // How far it stands out, in dots. x: across. s: up along the rib.
 float relief(float x, float s)

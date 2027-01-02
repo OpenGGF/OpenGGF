@@ -167,8 +167,8 @@ final class CdLookCheck {
             }
         }
         measurements.report("Stage " + number);
-        // So far Modern has a sky of its own in three of the stages.
-        if (List.of(1, 2, 5).contains(number)) checkModernSky(number, frames);
+        // So far Modern has a sky of its own in four of the stages.
+        if (List.of(1, 2, 3, 5).contains(number)) checkModernSky(number, frames);
         counters(SpecialStagePilot.entry(number));
     }
 

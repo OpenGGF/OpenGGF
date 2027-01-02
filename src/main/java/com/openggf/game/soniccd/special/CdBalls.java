@@ -1,5 +1,9 @@
 package com.openggf.game.soniccd.special;
 
+import org.lwjgl.BufferUtils;
+
+import java.nio.FloatBuffer;
+
 import static com.openggf.game.soniccd.special.CdSkyPlace.*;
 
 /** The round things in the disc's backdrops: where each stands, and how large it is. */
@@ -64,6 +68,62 @@ final class CdBalls {
         }
         float half = (right - left) / 2f, high = HORIZON - 0.5f - top, radius = (half * half + high * high) / (2 * high);
         return new float[] {left + half, top + radius, radius};
+    }
+
+    /** Stage 3's domes: the middle, the radius, the top and the foot of each. Nothing else in front is blue there. */
+    static float[] domes(byte[] dots) {
+        float[] out = new float[16];
+        int n = 0, left = -1, top = HORIZON, foot = 0;
+        for (int x = 0; x < DOTS && n < out.length; x++) {
+            boolean any = false;
+            for (int y = HORIZON / 2; y < HORIZON; y++) {
+                int dot = dots[y * DOTS + x];
+                if (dot < 34 || dot > 38) continue;
+                any = true;
+                top = Math.min(top, y);
+                foot = Math.max(foot, y + 1);
+            }
+            if (any && left < 0) left = x;
+            if (any || left < 0) continue;
+            for (float each : new float[] {(left + x) / 2f, (x - left) / 2f, top, foot}) out[n++] = each;
+            left = -1;
+            top = HORIZON;
+            foot = 0;
+        }
+        return out;
+    }
+
+    /**
+     * Stage 3's strings of bubbles. The colours of their dots take turns. For every eight columns: the middle of the
+     * nearest string, its top, its foot, and 1 if it comes near.
+     */
+    static FloatBuffer strings(byte[] dots) {
+        var out = BufferUtils.createFloatBuffer(DOTS / 8 * 4);
+        int first = -1, last = -1, top = HORIZON, foot = 0;
+        for (int x = 0; x < DOTS; x++) {
+            int high = HORIZON, low = 0;
+            for (int y = 0; y < HORIZON; y++) {
+                int dot = dots[y * DOTS + x];
+                if (dot < 26 || dot > 29) continue;
+                high = Math.min(high, y);
+                low = y + 1;
+            }
+            if (low > 0) {
+                if (first < 0) first = x;
+                last = x;
+                top = Math.min(top, high);
+                foot = Math.max(foot, low);
+            }
+            if (first < 0 || x - last < 5 && x < DOTS - 1) continue;
+            float middle = (first + last + 1) / 2f;
+            for (int each = (int) middle / 8 - 1; each < middle / 8 + 1; each++) {
+                if (Math.abs(each * 8 + 4 - middle) < 8) out.put((each & DOTS / 8 - 1) * 4, new float[] {middle, top, foot, 1});
+            }
+            first = -1;
+            top = HORIZON;
+            foot = 0;
+        }
+        return out;
     }
 
     /**

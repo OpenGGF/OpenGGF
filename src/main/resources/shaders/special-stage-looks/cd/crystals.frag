@@ -13,7 +13,7 @@ const vec3 KEY = vec3(-0.6183, 0.5485, 0.5585);
 vec3 world(vec3 d)
 {
     vec3 c = mix(vec3(0.004, 0.012, 0.075), vec3(0.012, 0.045, 0.30), smoothstep(-0.3, 1.0, d.y));
-    c = mix(c, vec3(0.045, 0.12, 0.36), smoothstep(0.0, -0.8, d.y));
+    c = mix(c, vec3(0.045, 0.12, 0.36), 1.0 - smoothstep(-0.8, 0.0, d.y));
     c += 3.2 * smoothstep(0.86, 0.95, dot(d, KEY));
     c += vec3(0.35, 0.70, 1.0) * 1.5 * smoothstep(0.88, 0.96, dot(d, vec3(0.9032, 0.2125, 0.3719)));
     c += vec3(0.15, 0.50, 1.0) * 1.2 * smoothstep(0.90, 0.98, dot(d, vec3(-0.2506, 0.3509, -0.9023)));
@@ -101,11 +101,11 @@ vec4 crystal(vec2 at, ivec2 some)
     }
     vec3 c = (inside + tint * vec3(0.0068, 0.034, 0.255)) * 1.05 + vec3(0.0, 0.0025, 0.03);
     // It's milky towards the root.
-    c = mix(c, pale * (0.25 + 0.80 * lit), 0.02 + 0.55 * smoothstep(0.52, 0.76, veil) * smoothstep(13.0, 1.0, up) + 0.30 * lit * lit);
+    c = mix(c, pale * (0.25 + 0.80 * lit), 0.02 + 0.55 * smoothstep(0.52, 0.76, veil) * (1.0 - smoothstep(1.0, 13.0, up)) + 0.30 * lit * lit);
     c += mirror * world(reflect(d, n)) + lit * vec3(0.012, 0.042, 0.12);
     c += mix(vec3(0.25, 0.60, 1.0), pale, lit) * (exp(-e * e / 0.0256) * (0.14 + 0.75 * lit) + exp(-e / 0.9) * (0.04 + 0.10 * lit));
     c += pow(max(dot(n, normalize(KEY - d)), 0.0), 60.0) * (0.54 + 0.54 * fine);
-    c = mix(c, vec3(0.05, 0.16, 0.70), 0.60 * smoothstep(3.0, 0.0, up));               // the haze they stand in
+    c = mix(c, vec3(0.05, 0.16, 0.70), 0.60 * (1.0 - smoothstep(0.0, 3.0, up)));               // the haze they stand in
     float l = clamp(dot(c, vec3(0.40, 0.45, 0.15)) * 1.20 * (0.80 + 0.35 * smoothstep(0.0, 26.0, up)), 0.0, 1.0);
     return vec4(mix(c, blue(pow(l, 0.74)), 0.78), 1.0);
 }

@@ -4,7 +4,7 @@
 // SINGLE is a thing with a texture of its own: its first line and its last, and how many columns.
 uniform sampler2D uSheet;
 uniform float uTime;       // seconds
-uniform vec4 uMoved;       // how far some of the disc's lines have scrolled, in dots
+uniform float uMoved[8];   // how far some of the disc's lines have scrolled, in dots
 uniform float uFine;       // which of the sheet's halved copies has a texel to a pixel
 uniform float uPixel;      // lines to a pixel
 in vec2 vAt;

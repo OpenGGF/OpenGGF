@@ -57,24 +57,24 @@ final class CdModernSky {
     /** Everything above the horizon, and the strip of sea behind the floor, at the far end of the depth buffer. */
     void draw(CdLookFrame frame, LookTarget target) {
         sky(frame, target, LINES, target.height);
-        var eye = frame.eye.camera();
-        lines(sea, target, CdSkyPlace.HORIZON, LINES, LINES, target.height).texture("uSky", 0, mirrored)
-                .set("uFar", place.sea[0], place.sea[1], place.sea[2]).set("uNear", place.sea[3], place.sea[4], place.sea[5])
-                .set("uEye", (float) eye.x(), (float) eye.y(), (float) eye.height()).set("uAngle", (float) eye.sin(), (float) eye.cos());
+        lines(sea, frame, target, CdSkyPlace.HORIZON, LINES, LINES, target.height).texture("uSky", 0, mirrored)
+                .set("uFar", place.sea[0], place.sea[1], place.sea[2]).set("uNear", place.sea[3], place.sea[4], place.sea[5]);
         scene.screen.draw();
     }
 
     /** In a picture of so many of the disc's lines, and as many pixels high. */
     private void sky(CdLookFrame frame, LookTarget target, int lines, int height) {
-        float[] moved = new float[4];
+        float[] moved = new float[8];
         for (int i = 0; i < place.moved.length; i++) moved[i] = frame.scroll[place.moved[i]];
-        plates.show(lines(sky, target, 0, CdSkyPlace.HORIZON, lines, height).set("uMoved", moved[0], moved[1], moved[2], moved[3]), lines / (double) height);
+        plates.show(lines(sky, frame, target, 0, CdSkyPlace.HORIZON, lines, height).array("uMoved", moved), lines / (double) height);
         scene.screen.draw();
     }
 
-    private LookKit.Program lines(Brush brush, LookTarget target, int from, int to, int all, int height) {
+    private LookKit.Program lines(Brush brush, CdLookFrame frame, LookTarget target, int from, int to, int all, int height) {
+        var eye = frame.eye.camera();
         scene.solid();
-        return scene.use(brush).set("uWidth", target.logicalWidth).set("uLines", from, to, all).set("uPixel", (float) all / height);
+        return scene.use(brush).set("uWidth", target.logicalWidth).set("uLines", from, to, all).set("uPixel", (float) all / height)
+                .set("uEye", (float) eye.x(), (float) eye.y(), (float) eye.height()).set("uAngle", (float) eye.sin(), (float) eye.cos());
     }
 
     /** The sky as a small soft texture, as wide as the picture and upright, for water and metal. */
