@@ -2,6 +2,9 @@ package com.openggf.sprites.managers;
 
 import com.openggf.sprites.playable.CutsceneControl;
 import com.openggf.game.EngineOnly;
+import com.openggf.game.CrossGameFeatureInternalAccess;
+import com.openggf.game.launch.DonationPlan.SpecialMove;
+import com.openggf.sprites.playable.HomingAttack;
 import com.openggf.sprites.playable.PlayableArchetype;
 
 import com.openggf.level.objects.ObjectManagerInternalAccess;
@@ -130,6 +133,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	private final short rollDecel;
 
 	// Input tracking
+	final DropDash dropDash = new DropDash();
 	private boolean jumpPressed;
 	/**
 	 * Executed movement updates this player has spent dead (one per executed level step); a fast
@@ -290,6 +294,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	@EngineOnly
 	@Override
 	public void resetTransientState() {
+		dropDash.cancel();
 		jumpPressed = false;
 		jumpPrevious = false;
 		jumpReleasedSinceJump = false;
@@ -1657,6 +1662,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 
 	/** Release charged spindash (s2.asm:37244) */
 	private void doReleaseSpindash() {
+		releaseIntoRoll((sprite.getSpindashCounter() >> 8) & 0xFF);
+		// loc_11D6C (sonic3k.asm:23826-23829) and Obj01_Spindash_ResetScr
+		// (s2.asm:37687-37699) probe the floor with the live velocity words.
+		// The first grounded roll computes velocity from the newly stored inertia.
+		doLevelBoundaryAndAnglePos();
+	}
+
+	private void releaseIntoRoll(int revs) {
 		short preReleaseCentreY = sprite.getCentreY();
 		sprite.applyRollingRadii(false);
 		setRollAnimation();
@@ -1669,7 +1682,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		NativeDustDisplayInternalAccess.chargeReleased(sprite);
 
 		short[] table = getSpindashSpeedTable();
-		int speedIndex = Math.min((sprite.getSpindashCounter() >> 8) & 0xFF, table.length - 1);
+		int speedIndex = Math.min(revs, table.length - 1);
 		short spindashGSpeed = table[speedIndex];
 
 		Camera camera = camera();
@@ -1694,10 +1707,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		com.openggf.sprites.playable.PlayerAbilityAudio.play(sprite, GameSound.SPINDASH_RELEASE, audioManager);
 		com.openggf.game.mutators.PlayableAudioEvents.spindashReleased(sprite);
 		easeSpindashCameraBias();
-		// loc_11D6C (sonic3k.asm:23826-23829) and Obj01_Spindash_ResetScr
-		// (s2.asm:37687-37699) probe the floor with the live velocity words.
-		// The first grounded roll computes velocity from the newly stored inertia.
-		doLevelBoundaryAndAnglePos();
+	}
+
+	private void releaseDropDash(int previousAbility) {
+		if (!dropDash.consumeLanding(sprite, previousAbility)) return;
+		// Contact has already resolved the floor. Use a fresh spin dash's speed,
+		// pose, camera and sound without another ground probe or movement step.
+		releaseIntoRoll(0);
+		projectRollVelocity(sprite.getGSpeed());
 	}
 
 	// ========================================
@@ -1760,6 +1777,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		sprite.setAir(true);
 		sprite.setPushing(false);
 		sprite.setJumping(true);
+		dropDash.jumped(sprite);
 		jumpPressed = true;
 		jumpReleasedSinceJump = false;
 		sprite.setStickToConvex(false);
@@ -1841,6 +1859,14 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 					&& movementRules.air().airAbilityAcceptsOverlappingJumpPress());
 			if ((jumpReleasedSinceJump || acceptsOverlappingPress)
 					&& inputJumpPress && isAirAbilityWindowOpen()) {
+				// Consume only the selected action. An A hold must not spend a shield or
+				// a transformation as well. Other jump buttons keep their native dispatch.
+				if (dropDash.holding() || (CrossGameFeatureInternalAccess.specialMoveFor(sprite) == SpecialMove.HOMING_ATTACK
+						&& HomingAttack.start(sprite, HomingAttack.Mode.HOMING))) {
+					jumpReleasedSinceJump = false;
+					inputJumpPress = false;
+					return;
+				}
 				if (com.openggf.sprites.playable.CharacterRuntimeHooks.activateAbility(
 						sprite, inputUp, inputDown, inputLeft, inputRight)) {
 					jumpReleasedSinceJump = false;
@@ -4330,13 +4356,17 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	 * ROM: loc_115C6 (sonic3k.asm lines 23048-23066).
 	 */
 	private void convertRollVelocity(short gSpeed) {
+		projectRollVelocity(gSpeed);
+		collisionSystem().resolveGroundWallCollision(FrameCollisionPlan.terrainOnly(), sprite);
+	}
+
+	private void projectRollVelocity(short gSpeed) {
 		int hexAngle = sprite.getAngle() & 0xFF;
 		short xVel = (short) ((gSpeed * TrigLookupTable.cosHex(hexAngle)) >> 8);
 		short yVel = (short) ((gSpeed * TrigLookupTable.sinHex(hexAngle)) >> 8);
 		xVel = (short) Math.max(-0x1000, Math.min(0x1000, xVel));
 		sprite.setXSpeed(xVel);
 		sprite.setYSpeed(yVel);
-		collisionSystem().resolveGroundWallCollision(FrameCollisionPlan.terrainOnly(), sprite);
 	}
 
 	// ========================================
@@ -5405,6 +5435,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 		if (isFlatAngle(angle)) {
 			applyPostLandingAbilities(sprite, savedDoubleJumpFlag);
 		}
+		releaseDropDash(savedDoubleJumpFlag);
 	}
 
 	/**
@@ -5433,6 +5464,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
         sprite.setYSpeed((short) 0);
         sprite.setGSpeed(sprite.getXSpeed());
         applyPostLandingAbilities(sprite, savedDoubleJumpFlag);
+        releaseDropDash(savedDoubleJumpFlag);
     }
 
 	private void applyPostLandingAbilities(AbstractPlayableSprite sprite, int savedDoubleJumpFlag) {
@@ -5454,6 +5486,7 @@ public class PlayableSpriteMovement extends AbstractSpriteMovementManager<Abstra
 	@EngineOnly
 	public void applyPostObjectLandingAbilities(AbstractPlayableSprite sprite, int savedDoubleJumpFlag) {
 		applyPostLandingAbilities(sprite, savedDoubleJumpFlag);
+		releaseDropDash(savedDoubleJumpFlag);
 	}
 
 	/**

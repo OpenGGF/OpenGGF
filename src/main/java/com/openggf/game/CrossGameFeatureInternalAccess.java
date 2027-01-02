@@ -3,6 +3,7 @@ package com.openggf.game;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.AudioManagerInternalAccess;
 import com.openggf.audio.GameSound;
+import com.openggf.game.launch.DonationPlan.SpecialMove;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 /** Engine-only reads of the donation in force, deliberately outside the creator-facing Mod API. */
@@ -46,6 +47,14 @@ public final class CrossGameFeatureInternalAccess {
         var team = GameServices.crossGameFeatures().team();
         var member = team == null ? null : team.member(player);
         return member != null && member.moves() != member.sprites();
+    }
+
+    /** Only an actual configured roster member inherits the move saved on its card. */
+    public static SpecialMove specialMoveFor(AbstractPlayableSprite player) {
+        if (!CrossGameFeatureProvider.isActive()) return SpecialMove.ORIGINAL;
+        var team = GameServices.crossGameFeatures().team();
+        var member = team == null ? null : team.member(player);
+        return member == null ? SpecialMove.ORIGINAL : member.specialMove();
     }
 
     public static boolean anyDonatedArt() {

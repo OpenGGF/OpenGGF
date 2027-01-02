@@ -2265,6 +2265,39 @@
   "@launch.team.moves": {
     "description": "Per-player source of the character's default abilities."
   },
+  "launch.team.special_move": "Special move",
+  "@launch.team.special_move": {
+    "description": "Sonic-only selector on the Team page for the special ability used during a jump."
+  },
+  "launch.team.drop_dash": "Drop Dash",
+  "@launch.team.drop_dash": {
+    "description": "Name of the move Sonic charges in the air and releases on landing."
+  },
+  "launch.team.default_hint": "Use the jump ability set in Advanced.",
+  "@launch.team.default_hint": {
+    "description": "Team hint for Default. Use the translated name of the Advanced button."
+  },
+  "launch.team.drop_dash_hint": "Hold {key} in the air. Dash on landing.",
+  "@launch.team.drop_dash_hint": {
+    "description": "Team hint for Drop Dash. The key is the bound name of the jump button.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "launch.team.homing_attack": "Homing Attack",
+  "@launch.team.homing_attack": {
+    "description": "Special move name. Sonic targets a nearby enemy in midair."
+  },
+  "launch.team.shield_hint": "Press jump again for a brief shield.",
+  "@launch.team.shield_hint": {
+    "description": "Team hint for the Insta-Shield jump ability."
+  },
+  "launch.team.homing_hint": "Press jump again to attack a nearby enemy.",
+  "@launch.team.homing_hint": {
+    "description": "Team hint for the Homing Attack jump ability."
+  },
   "launch.team.charge": "Charge moves",
   "@launch.team.charge": {
     "description": "Source of the spin dash and, for Sonic CD, the Super Peel-Out."

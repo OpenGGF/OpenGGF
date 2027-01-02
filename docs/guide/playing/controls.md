@@ -27,6 +27,11 @@ down to bind B, C, X, Y and Z. They start unbound on the keyboard. A, B and C
 all jump during platforming. The original games ignore X, Y and Z. Mods can
 use all six buttons, and [Heroes mode](#heroes-mode) uses X and Z.
 
+With **Drop Dash** selected on Sonic's [team card](configuration.md#how-do-i-enable-cross-game-features),
+hold A (Space by default) after jumping. Keep it held through the spin sound
+to roll forward on landing. Release A before landing to cancel. Holding B or
+C alone still gives an ordinary jump.
+
 On a touchscreen, mod scenes, modded levels and Heroes mode show six action
 buttons on the side you chose for Jump. Regular levels keep the large Jump
 button. The [input visualiser](configuration.md#how-do-i-show-which-buttons-im-holding)

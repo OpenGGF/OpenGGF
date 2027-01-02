@@ -1021,9 +1021,9 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	private void processPlayableSlots(PlayableDispatchContext context,
-			LevelDebugPlacementProvider placementProvider, PlayerInputState placementInput,
+			LevelDebugPlacementProvider placementProvider, PlayerInputState playerOneInput,
 			boolean engineDebug) {
-		processPlayableSlots(context, placementProvider, placementInput, engineDebug, null);
+		processPlayableSlots(context, placementProvider, playerOneInput, engineDebug, null);
 	}
 
 	void runInitialTitlePlayer(AbstractPlayableSprite player) {
@@ -1043,7 +1043,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 	}
 
 	private void processPlayableSlots(PlayableDispatchContext context,
-			LevelDebugPlacementProvider placementProvider, PlayerInputState placementInput,
+			LevelDebugPlacementProvider placementProvider, PlayerInputState playerOneInput,
 			boolean engineDebug, AbstractPlayableSprite selectedSlot) {
         // Objects read this tick's physical controller edges after the playable slots
         // have composed their own scripted, forced or CPU logical input.
@@ -1089,7 +1089,7 @@ public class SpriteManager implements PlayableSstDispatcher {
 						playable.applyQueuedControlStateForFrameStart();
 					}
 					if (playable == placementActor && LevelDebugPlacement.of(currentGameStateManager())
-							.dispatch(placementProvider, levelManager, playable, placementInput, engineDebug)) {
+							.dispatch(placementProvider, levelManager, playable, playerOneInput, engineDebug)) {
 						continue;
 					}
 					if (context.debugModePressed()) {
@@ -1237,6 +1237,11 @@ public class SpriteManager implements PlayableSstDispatcher {
 						}
 					}
 
+					// Keep the filtered physical A button distinct from B/C, injected jumps and CPU input.
+					if (playable.getMovementManager() instanceof PlayableSpriteMovement movement) {
+						movement.dropDash.sample(playable, effectiveJump && nativeRoster == null
+								&& scriptedActorInputs == null && playerOneInput.actionHeld(PlayerInputState.Action.A));
+					}
 					tickPlayablePhysics(playable, effectiveUp, effectiveDown, effectiveLeft,
 							effectiveRight, effectiveJump, effectiveTest,
 							context.speedUp(), context.slowDown(),
