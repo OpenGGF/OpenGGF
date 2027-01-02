@@ -76,7 +76,7 @@ final class ObjectRewindPlayerBindings {
     }
 
     void enqueue(Class<?> baseType, DynamicObjectEntry entry) {
-        if (entry == null || entry.slotIndex() < 0) return;
+        if (entry == null || (entry.slotIndex() < 0 && !entry.rewindableAuxiliary())) return;
         if (admittedEntries.containsKey(entry)) return;
         if (entry.objectId() != null) {
             DynamicObjectEntry previous = admittedIds.get(entry.objectId());

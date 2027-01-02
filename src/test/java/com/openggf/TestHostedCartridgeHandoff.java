@@ -20,6 +20,7 @@ import com.openggf.graphics.ScreenshotCapture;
 import com.openggf.level.RunwayBackgroundProbe;
 import com.openggf.level.PreparedLevelWorkerTestSync;
 import com.openggf.level.objects.ObjectArtKeys;
+import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.mods.run.RunEndReason;
 import com.openggf.mods.run.RunHandle;
@@ -115,6 +116,35 @@ class TestHostedCartridgeHandoff {
             assertTrue(GameServices.camera().getX() > 0x2940);
             assertFalse(session.loop().hostedRuns.isActive());
             if (COLD) pictures.saveSource(output);
+        }
+    }
+
+    @Test
+    void greenHillToAngelIslandKeepsTheCarriedShieldScript() throws Exception {
+        var source = RomTestUtils.ensureSonic1RomAvailable();
+        var next = RomTestUtils.ensureSonic3kRomAvailable();
+        assumeTrue(PresentationOffscreenTestContext.requested() && source != null && next != null);
+        var settings = new GameplayCaptureSession.Settings(320, "sonic", "", "off", null, null, null);
+        var policy = GameplayRunPolicy.isolatedAct().withFastRestarts().withoutZoneIntros();
+        var spec = new RunSpec("s1", GHZ.zone(), GHZ.act(), "sonic", policy,
+                com.openggf.mods.run.RunArea.entryAt(GHZ.centreX(), GHZ.centreY()));
+        var target = new RunHandle.Destination("s3k", AIZ, 0);
+        try (var session = new GameplayCaptureSession(settings)) {
+            var handle = openSource(session, settings, source, spec, GameId.S3K, next, new ArrayList<>());
+            handle.startRunway(GHZ_STRIP);
+            assertTrue(handle.prepareEncounter(target));
+            handle.setPlayerLoadout(7, ShieldType.BASIC);
+            for (int i = 0; i < 480 && !handle.encounterReady(); i++) {
+                step(session, INPUT_RIGHT);
+                session.renderFrame();
+                if (i == 3) PreparedLevelWorkerTestSync.awaitSubmittedWork();
+            }
+            assertTrue(handle.advanceEncounter(target));
+            step(session, INPUT_RIGHT);
+            assertEquals(GameId.S3K, GameServices.module().getGameId());
+            var loop = ObjectManagerInternalAccess.plainShieldSequence(session.player().getShieldObject());
+            assertEquals(6, java.util.stream.IntStream.rangeClosed(1, 12).map(loop).filter(i -> i == 0).count(),
+                    "Green Hill's shield blinks off for half the cycle after palette remapping");
         }
     }
 
