@@ -80,8 +80,11 @@ class Sonic1SYZEvents extends Sonic1ZoneEvents {
      * ROM: move.w #id_BossBlock,(v_lvlobjspace+$40).w
      */
     private void updateAct3Main() {
-        // DLE_SYZ3_Main (_inc/DynamicLevelEvents.asm:603-610) lays the floor before Sonic arrives.
-        int camX = LevelFrameRuntimeAccess.eventTriggerX(camera()) & 0xFFFF;
+        // DLE_SYZ3_Main (_inc/DynamicLevelEvents.asm:603-614). When running
+        // in from another arena the wide left edge can still be behind the
+        // floor trigger. Otherwise keep the campaign's event window.
+        int camX = (LevelFrameRuntimeAccess.enteringEncounter(levelManager())
+                ? LevelFrameRuntimeAccess.bossTriggerX(levelManager()) : LevelFrameRuntimeAccess.eventTriggerX(camera())) & 0xFFFF;
 
         if (camX < (BOSS_SYZ_X - 0x140)) {
             return; // locret_71CE

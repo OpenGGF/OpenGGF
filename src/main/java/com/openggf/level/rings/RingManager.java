@@ -675,6 +675,14 @@ public class RingManager implements RewindSnapshottable<RingSnapshot> {
     }
 
     private void awardStageRing(AbstractPlayableSprite player) {
+        if (acquisitionDomain == com.openggf.game.mutators.RingAcquisitionDomain.FLIGHT_FUEL) {
+            // The hosted challenge consumes this balance as flight time. Refill it without
+            // triggering the ordinary ring thresholds, bonus life or extra-life music.
+            player.setRingCount(player.getRingCount() + 1);
+            playRingAcquisitionSound();
+            notifyNativeRingPickup(player);
+            return;
+        }
         if (!ringExtraLifeReplacesPickupSound) playRingAcquisitionSound();
         boolean awardedExtraLife;
         var roster = nativeCompetitionStreamingActive() ? nativeCompetitionRoster() : null;

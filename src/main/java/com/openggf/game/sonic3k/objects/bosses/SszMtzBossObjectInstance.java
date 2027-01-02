@@ -30,6 +30,8 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * ROM {@code Obj_SSZMTZBoss} (sonic3k.asm:163101-163441): the Metropolis recreation, the second of
  * Sky Sanctuary act 1's three rebuilt boss fights. Like the Green Hill one it is not placed —
@@ -92,6 +94,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
 
     /** {@code move.b #8,collision_property(a0)}. */
     private static final int HIT_COUNT = 8;
+    private static final int HARD_HIT_COUNT = 9;
     /** {@code move.b #$11,collision_flags(a0)} in {@code loc_7A72C}. */
     public static final int COLLISION_SIZE_INITIAL = 0x11;
     /** {@code move.b #$F,collision_flags(a0)} in {@code sub_7ACF2}: the restore is a smaller box. */
@@ -141,6 +144,11 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
     public static final int LASER_INTERVAL = 0x1E;
     /** {@code move.b #$10,$33(a0)}: the recoil pause a shot costs the ship. */
     public static final int LASER_RECOIL_FRAMES = 0x10;
+    // Hard's last dive puts two pairs higher up the wall. The longer
+    // interval straddles the bottom, where the ship holds within jump range.
+    private static final int EARLY_PAIR = 24;
+    private static final int LOW_OPENING = 24;
+    private enum DivePattern { NORMAL, STAGGERED, RECOVERED }
     /** {@code move.w #$400,x_vel(a0)} in {@code loc_7AC7A}. */
     private static final int ESCAPE_X_VEL = 0x400;
     /** {@code move.w #(2*60)-1,$2E(a0)} in {@code loc_85674}. */
@@ -223,6 +231,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
     /** {@code $31(a0)} and {@code SSZ_MTZ_boss_laser_timer}. */
     private int laserShotsLeft;
     private int laserTimer;
+    private DivePattern divePattern = DivePattern.NORMAL;
     /** {@code $1D(a0)}: the hover phase {@code sub_7A85A} advances by four a frame. */
     private int hoverPhase = HOVER_PHASE_START;
     /** {@code $38(a0)} and {@code $3A(a0)}: the arm lengths the orbit reads as its radii. */
@@ -289,7 +298,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
                                boolean entryApplied, boolean paletteLoaded,
                                int bossX, int bossY, int bossXVel, int bossYVel,
                                int drawX, int drawY, int phase, int laserState, int laserRecoil,
-                               int laserShotsLeft, int laserTimer, int hoverPhase,
+                               int laserShotsLeft, int laserTimer, DivePattern divePattern, int hoverPhase,
                                int armX, int armY, int armSignal, int armCycles,
                                boolean launchRequest, int liveOrbs, boolean headingRight,
                                boolean turnedOnce, boolean renderFlipped, int collisionSize,
@@ -311,7 +320,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
                 table.map(t -> t.encodeObject(head)).orElse(null), List.copyOf(orbIds),
                 waitTimer, initExecuted, dispatcherInstalled, entryApplied, paletteLoaded,
                 bossX, bossY, bossXVel, bossYVel, drawX, drawY, phase, laserState, laserRecoil,
-                laserShotsLeft, laserTimer, hoverPhase, armX, armY, armSignal, armCycles,
+                laserShotsLeft, laserTimer, divePattern, hoverPhase, armX, armY, armSignal, armCycles,
                 launchRequest, liveOrbs, headingRight, turnedOnce, renderFlipped, collisionSize,
                 allOrbsShouldPop, escaped, escaping, escapeRunning,
                 super.state.invulnerable, super.state.invulnerabilityTimer,
@@ -343,6 +352,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
         laserRecoil = extra.laserRecoil();
         laserShotsLeft = extra.laserShotsLeft();
         laserTimer = extra.laserTimer();
+        divePattern = extra.divePattern();
         hoverPhase = extra.hoverPhase();
         armX = extra.armX();
         armY = extra.armY();
@@ -620,13 +630,19 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
         applyHoverPosition();
     }
 
+    /** One extra pixel per ten steps in Hard, without changing the endpoint or orbit count. */
+    private int armStep(int radius) {
+        return radius % 11 == 0 && hardBosses(services()) ? 2 : 1;
+    }
+
     /** {@code loc_7A93C}. */
     private void updateArmsUp() {
         if (armX < ARM_RAISED) {
-            armX++;
-            armY++;
+            int step = armStep(armX);
+            armX += step;
+            armY += step;
         } else {
-            armY--;
+            armY -= armStep(armY);
             if (armY == 0) {
                 phase = STATE_ARMS_DOWN;
             }
@@ -637,9 +653,9 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
     /** {@code loc_7A95A}. */
     private void updateArmsDown() {
         if (armX >= ARM_REST) {
-            armX--;
+            armX -= armStep(armX);
         } else {
-            armY++;
+            armY += armStep(armY);
             if (armY >= ARM_REST) {
                 bossYVel = DESCENT_Y_VEL;
                 phase = STATE_DESCEND;
@@ -652,12 +668,12 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
     /** {@code loc_7A98A}: the hit reaction, which waits for every launched orb to be gone. */
     private void updateHitRise() {
         if (armY != 0) {
-            armY--;
+            armY -= armStep(armY);
         } else {
             armSignal = -1;
         }
         if (armX >= ARM_REST) {
-            armX--;
+            armX -= armStep(armX);
         }
         moveBoss();
         if (bossWordY() < HIGH_HOVER_Y) {
@@ -677,9 +693,9 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
         if (armCycles != 0) {
             if (armSignal == 0) {
                 if (armY < ARM_REST) {
-                    armY++;
+                    armY += armStep(armY);
                 } else {
-                    bossYVel = DESCENT_Y_VEL;
+                    bossYVel = hardBosses(services()) ? 0x11A : DESCENT_Y_VEL;
                     phase = STATE_DESCEND;
                     turnedOnce = false;
                 }
@@ -732,10 +748,17 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
     private void armLaserDive(boolean flipped) {
         laserState = 2;
         bossYVel = LUNGE_SPEED;
-        laserShotsLeft = encounterRecipe == SkySanctuaryMetropolisRecipe.FOURTH_PAIR
-                ? LASER_SHOTS + 1 : LASER_SHOTS;
-        laserTimer = LASER_INTERVAL;
+        laserShotsLeft = shotsPerDive();
+        if (divePattern == DivePattern.NORMAL && state.hitCount == 1 && hardBosses(services())) {
+            divePattern = DivePattern.STAGGERED;
+            services().playSfx(Sonic3kSfx.CHARGING.id);
+        }
+        laserTimer = divePattern == DivePattern.STAGGERED ? EARLY_PAIR : LASER_INTERVAL;
         renderFlipped = flipped;
+    }
+
+    private int shotsPerDive() {
+        return encounterRecipe == SkySanctuaryMetropolisRecipe.FOURTH_PAIR ? LASER_SHOTS + 1 : LASER_SHOTS;
     }
 
     /** {@code loc_7AACE}. */
@@ -746,6 +769,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
             laserState = 4;
             // bchg #7,$2E(a0): the next pass climbs away from the side it dived on.
             headingRight = !headingRight;
+            if (divePattern == DivePattern.STAGGERED) laserRecoil = LOW_OPENING;
         } else if (!headingRight) {
             if (bossWordX() < PATROL_MIN_X) {
                 bossXVel = 0;
@@ -765,6 +789,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
         if (bossWordY() < HIGH_HOVER_Y) {
             bossYVel = 0;
             laserState = 0;
+            if (divePattern == DivePattern.STAGGERED) divePattern = DivePattern.RECOVERED;
         }
         fireLasers();
     }
@@ -778,6 +803,10 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
         laserShotsLeft--;
         laserRecoil = LASER_RECOIL_FRAMES;
         laserTimer = LASER_INTERVAL;
+        if (divePattern == DivePattern.STAGGERED) {
+            if (laserShotsLeft == shotsPerDive() - 1) laserTimer = EARLY_PAIR;
+            if (laserShotsLeft == shotsPerDive() - 2) laserTimer = EARLY_PAIR + LOW_OPENING;
+        }
         // ChildObjDat_7AB80: offsets (-$C,-4), (-$18,-4). CreateChild1_Normal
         // increments d2 by 2, yielding native subtypes 0 and 2 (not array indexes).
         for (int index = 0; index < SszMtzBossLaserChild.LASER_PAIR; index++) {
@@ -812,6 +841,9 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
         if (!windowJustArmed) {
             return;
         }
+        // The eighth hit is nonfatal only on Hard. With all seven orbs
+        // released, stopping the ship here can strand it between dive gates.
+        if (armCycles == 0 && hardBosses(services())) return;
         // st $39(a0): the next orb to update launches itself.
         launchRequest = true;
         if (armCycles != 0) {
@@ -936,6 +968,7 @@ public final class SszMtzBossObjectInstance extends AbstractBossInstance
         if (entryApplied || tryServices() == null) {
             return;
         }
+        if (hardBosses(services())) state.hitCount = HARD_HIT_COUNT;
         setBossFlag(true);
         S3kLevelMusicRestore.fadeSanctuaryMusic(services(), false);
         // Obj_SSZMTZBoss (sonic3k.asm:163101-163107).

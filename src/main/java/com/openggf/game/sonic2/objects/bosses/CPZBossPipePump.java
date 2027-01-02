@@ -47,7 +47,7 @@ public class CPZBossPipePump extends AbstractObjectInstance implements RewindRec
         this.anim = 2;
         this.mappingFrame = 0;
         this.yOffset = 0x58;
-        this.timer = 0x12;
+        this.timer = pumpInterval();
         this.timer3 = 2;
         this.animationState = new ObjectAnimationState(CPZBossAnimations.getDripperAnimations(), anim, mappingFrame);
         animate();  // Initialize mappingFrame to correct first frame for this anim
@@ -87,6 +87,11 @@ public class CPZBossPipePump extends AbstractObjectInstance implements RewindRec
         }
     }
 
+    private int pumpInterval() {
+        // Match the quicker fill so the pump has time to retract before pursuit.
+        return mainBoss != null && mainBoss.usesHardPour() ? 16 : 0x12;
+    }
+
     private void updatePumpAnimate() {
         x = parentPipe.getPipeX();
         y = parentPipe.getPipeY();
@@ -94,7 +99,7 @@ public class CPZBossPipePump extends AbstractObjectInstance implements RewindRec
 
         timer--;
         if (timer == 0) {
-            timer = 0x12;
+            timer = pumpInterval();
             yOffset -= 8;
             if (yOffset < 0) {
                 timer = 6;
@@ -103,7 +108,7 @@ public class CPZBossPipePump extends AbstractObjectInstance implements RewindRec
             }
             if (yOffset == 0) {
                 anim = 3;
-                timer = 0x0C;
+                timer = mainBoss != null && mainBoss.usesHardPour() ? 10 : 0x0C;
             }
         }
         y += yOffset;

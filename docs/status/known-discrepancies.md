@@ -1414,6 +1414,20 @@ the timing of hosted runs and movies. It also turns back at the Green Hill
 signpost approach with a 528-pixel view. `TestAngelIslandLevelLimits` checks
 that both drops end on solid ground at 800 pixels.
 
+The free-running strip between hosted encounters has a separate boundary.
+The last visible left edge is the strip end minus the viewport width.
+`LevelRunway.releaseBounds` converts that edge to the native camera
+coordinate before setting the movement wall. Treating the visible edge
+as the native one could stop a runner before the first wrap at 800 pixels.
+Ordinary levels, active arenas and supply rooms keep their own walls.
+
+The incoming room can run its first sprite pass before the approach
+is visible. Keep placements behind the entrance deferred through that
+pass. Otherwise the rotating platform in Flying Battery can push the
+runner backwards before the cage fight. The live approach takes over
+placement filtering when the new room appears. Its arena trigger returns
+the native ground and objects to the fight.
+
 ---
 
 ## Object Despawn and Visibility Windows

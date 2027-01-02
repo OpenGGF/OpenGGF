@@ -187,11 +187,15 @@ public class SYZBossSpike extends AbstractBossChild implements TouchResponseProv
     void updateExtension() {
         if (bossRoutineSecondary == 4) {
             // During block drop phase
-            if (bossDropSubPhase == 0) {
-                // Descending — extend spike
+            if (bossDropSubPhase == 0
+                    || bossDropSubPhase == Sonic1SYZBossInstance.DROP_SUB_FALSE_COLUMN
+                    || bossDropSubPhase == Sonic1SYZBossInstance.DROP_SUB_LOCK) {
+                // Descending or marking a column for the Hard final dive.
                 if (extensionDepth < 0x94) {
                     extensionDepth += 7;
                 }
+            } else if (bossDropSubPhase == Sonic1SYZBossInstance.DROP_SUB_SHIFT) {
+                extensionDepth = Math.max(0, extensionDepth - 7);
             } else if (bossDropSubPhase == 6 && bossTimer < 0) {
                 // Settling with timer negative — retract
                 if (extensionDepth > 0) {

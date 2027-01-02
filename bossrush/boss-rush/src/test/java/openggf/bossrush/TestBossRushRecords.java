@@ -157,6 +157,37 @@ class TestBossRushRecords {
     }
 
     @Test
+    void hardTimesAreSeparateForEveryPresetRunnerAndOrderedCustomRoute() {
+        var seen = new java.util.HashSet<String>();
+        for (var scope : BossRushGames.values()) {
+            for (var runner : scope.characters()) {
+                var ordinary = new BossRushSettings(0, 3, defaults.lifeLoss(), runner,
+                        defaults.restStopSupplies(), BossRushSettings.Carry.NONE, scope, BossRushSettings.PitStops.OFF);
+                var hard = ordinary.hardMode();
+                assertTrue(seen.add(hard.fingerprint()));
+                assertTrue(seen.add(hard.withCustomRoute(hard.route()).fingerprint()));
+                assertNotEquals(ordinary.fingerprint(), hard.fingerprint());
+                assertTrue(hard.route().getFirst().spec(runner, hard.hard()).policy().hardBosses());
+            }
+        }
+        assertEquals(22, seen.size());
+        var store = ModStorageFactory.forOwner(saveRoot, "boss-rush");
+        assertTrue(store.write("best-trial-ehz-hard-v1-total.txt", "123"));
+        var normal = defaults.withCustomRoute(List.of(first));
+        var hard = normal.hardMode();
+        assertTrue(records().save(normal, result(true, 75, 75)));
+        assertEquals(BossRushRecords.NO_BEST, records().load(hard, hard.route()).total());
+        assertTrue(records().save(hard, result(true, 92, 92)));
+        assertEquals(92, records().load(hard, hard.route()).split(first));
+        assertEquals(75, records().load(normal, normal.route()).total());
+        assertEquals("123", store.read("best-trial-ehz-hard-v1-total.txt").orElseThrow());
+        var two = hard.withCustomRoute(route.subList(0, 2));
+        assertNotEquals(two.fingerprint(), two.withCustomRoute(two.route().reversed()).fingerprint());
+        assertEquals(hard.fingerprint(), hard.withPitStops(BossRushSettings.PitStops.EVERY_BOSS).fingerprint());
+        assertEquals(BossRushSettings.PitStops.OFF, hard.withPitStops(BossRushSettings.PitStops.EVERY_BOSS).pitStops());
+    }
+
+    @Test
     void sharedStockHasItsOwnPersonalBests() {
         var shared = new BossRushSettings(defaults.rings(), defaults.lives(), defaults.lifeLoss(), defaults.character(),
                 BossRushSettings.RestStopSupplies.SHARED_STOCK);

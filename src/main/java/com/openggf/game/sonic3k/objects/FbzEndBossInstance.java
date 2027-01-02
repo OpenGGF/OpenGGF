@@ -32,6 +32,8 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /** Locked-on {@code Obj_FBZEndBoss} ($AC, sonic3k.asm:148698-149618). */
 public final class FbzEndBossInstance extends AbstractBossInstance
         implements SpawnConstructionContextRewindRecreatable, FbzEndBossGraphMember, ObjectVisualFacing.Source {
@@ -102,6 +104,10 @@ public final class FbzEndBossInstance extends AbstractBossInstance
     private boolean attackLatch;
     /** Native root {@code $38} bit 1: weapon busy/activation signal. */
     private boolean weaponTrigger;
+    private boolean hard;
+    private int finalPause;
+    private int weaponOffset;
+    private boolean finalVolleyFired;
     /**
      * {@code loc_7081A} returns without drawing only on the zero-angle transition into
      * {@code Wait_FadeToLevelMusic}; later non-expiring wait executions draw the root.
@@ -229,6 +235,8 @@ public final class FbzEndBossInstance extends AbstractBossInstance
         exitHallArtOrdinal = serviceExitArt(exitHallArtOrdinal);
         if (!nativeStarted) {
             nativeStarted = true;
+            hard = hardBosses(services());
+            if (hard) state.hitCount = 9;
             if (services().gameState() != null) {
                 services().gameState().setCurrentBossId(OBJECT_ID);
                 // Obj_FBZEndBoss (sonic3k.asm:148766-148768) re-locks the same act.
@@ -332,13 +340,19 @@ public final class FbzEndBossInstance extends AbstractBossInstance
         attackLatch = false;
         // loc_70700 commits one finite cycle. Keep the public stock helper at9:
         // the immediate wave is separate from the decrement-before-test budget.
-        timer = 0x3F;
+        timer = hard ? 0x37 : 0x3F;
         attackRoundsLeft = encounterRecipe == FlyingBatteryBossRecipe.EXTRA_BEAT ? 10 : attackRounds();
         phaseOrdinal = Phase.ATTACK.ordinal();
     }
 
     private void updateAttack(PlayableEntity player) {
         if (arms.size() == 2) state.x = (short) ((arm(0).getX() + arm(1).getX()) >> 1);
+        if (hard && state.hitCount == 1 && !finalVolleyFired) {
+            // Finish this arm movement before the last swing. Do not start
+            // another automatic Knuckles volley while waiting for the apex.
+            if (--timer < 0) beginRotation();
+            return;
+        }
         PlayableEntity target = nearestNativeTarget(player);
         boolean knuckles = resolveCharacter() == PlayerCharacter.KNUCKLES;
         boolean closeAndGrounded = target != null
@@ -351,7 +365,7 @@ public final class FbzEndBossInstance extends AbstractBossInstance
         weaponTrigger = gate.weaponActive();
         if (gate.stopTimer()) return;
         if (--timer >= 0) return;
-        timer = 0x1F;
+        timer = hard ? 0x1C : 0x1F;
         attackLatch = false;
         attackRoundsLeft--;
         if (attackRoundsLeft >= 0) {
@@ -359,6 +373,10 @@ public final class FbzEndBossInstance extends AbstractBossInstance
             if (target != null) facingRight = (short) target.getCentreX() >= (short) state.x;
         }
         if (attackRoundsLeft >= 0) return;
+        beginRotation();
+    }
+
+    private void beginRotation() {
         timer = rotationTimer(resolveCharacter());
         phaseOrdinal = Phase.ROTATION.ordinal();
     }
@@ -366,8 +384,31 @@ public final class FbzEndBossInstance extends AbstractBossInstance
     private void updateRotation() {
         // loc_707BC sets bit1 throughout Knuckles' rotation; Sonic/Tails
         // take loc_707CA without that write. The weapon child owns the volley.
-        if (resolveCharacter() == PlayerCharacter.KNUCKLES) weaponTrigger = true;
+        if (hard && state.hitCount == 1 && !finalVolleyFired && angle == 0x80) {
+            // Wait for the previous burst to clear, show the offset nozzle,
+            // then let the flame stack descend with the normal low swing.
+            // Contact stays live throughout, including on the firing frame.
+            if (weaponTrigger && weapon != null) return;
+            if (finalPause == 0) {
+                weaponOffset = facingRight ? 0x10 : -0x10;
+                finalPause = 24;
+                services().playSfx(Sonic3kSfx.CHARGING.id);
+            }
+            if (--finalPause > 0) return;
+            finalVolleyFired = true;
+            weaponTrigger = true;
+        }
+        // Space automatic Hard bursts by a full revolution so no earlier
+        // stack is still burning on the next pass through the bottom.
+        if (resolveCharacter() == PlayerCharacter.KNUCKLES
+                && (!hard || (angle == 0 && (state.hitCount > 1 || finalVolleyFired)))) weaponTrigger = true;
         playRotationTickIfNativeBoundary();
+        // Three extra even steps per half turn (about 5%). Consume their
+        // time too, preserving both endpoints and the exact zero-angle exit.
+        if (hard && (angle & 0x7F) % 40 == 20) {
+            angle += 2;
+            timer--;
+        }
         angle = (angle + 2) & 0xFF;
         updateCircularPosition();
         if (--timer >= 0) return;
@@ -730,7 +771,13 @@ public final class FbzEndBossInstance extends AbstractBossInstance
     boolean isArmTriggerActive() { return armTrigger; }
     void clearArmTrigger() { armTrigger = false; }
     boolean isWeaponTriggerActive() { return weaponTrigger; }
-    void clearWeaponTrigger() { weaponTrigger = false; }
+    int weaponOffset() { return weaponOffset; }
+    int volleyWait() {
+        // The last stack must keep the same offset through its longest flame
+        // (80 updates to light and 25 to burn), even as the ship swings back.
+        return weaponOffset != 0 ? 0x6C : hard ? 0x56 : 0x5F;
+    }
+    void clearWeaponTrigger() { weaponTrigger = false; weaponOffset = 0; }
     boolean isDismantling() { return dismantling; }
     void attach(FbzEndBossGraphMember member) {
         if (member instanceof FbzEndBossShipChild value) ship = value;

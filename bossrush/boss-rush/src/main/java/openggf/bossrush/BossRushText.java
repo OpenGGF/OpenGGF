@@ -44,6 +44,10 @@ final class BossRushText {
         return messages == null ? fallback : messages.text(id, args);
     }
 
+    static String hard(ModMessages messages) {
+        return msg(messages, "menu.value.hard", "Hard");
+    }
+
     static String languageTag(ModMessages messages) {
         return messages == null ? "en" : messages.languageTag();
     }

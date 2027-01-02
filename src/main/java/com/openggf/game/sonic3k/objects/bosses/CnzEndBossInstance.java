@@ -41,6 +41,8 @@ import com.openggf.sprites.NativePositionOps;
 import java.util.List;
 import java.io.IOException;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * ROM port of CNZ Act 2's {@code Obj_CNZEndBoss} magnetic boss.
  *
@@ -138,6 +140,12 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
     private boolean defeatScatterStarted;
     private boolean defeatBodyHidden;
     private int hitCount = HIT_COUNT;
+    private boolean hard;
+    private boolean finalDrop;
+    private boolean finalDropUsed;
+    private int falseDropTicks;
+    private int committedX;
+    private int lowHoldTicks;
     private int hitInvulnerabilityTimer;
     private boolean capsuleResultsComplete;
     private boolean postCapsuleReleaseComplete;
@@ -213,9 +221,16 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
                 if (waitExpired()) beginTracking();
             }
             case TRACK -> {
+                if (finalDrop) {
+                    updateFalseDrop();
+                    return;
+                }
                 trackClosestPlayer(player);
                 swingAndMove();
-                if (waitExpired()) beginMagnetDrop();
+                if (waitExpired()) {
+                    if (hard && hitCount == 1 && !finalDropUsed) beginFalseDrop();
+                    else beginMagnetDrop();
+                }
             }
             case MAGNET_DROP -> updateMagnetDrop();
             case ALIGN -> updateAlign();
@@ -265,6 +280,8 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
 
     /** ROM {@code loc_6E4F2}: routine zero owns all six native child allocations. */
     private void initializeNativeRoutineZero() {
+        hard = hardBosses(services());
+        if (hard && hitCount == HIT_COUNT) hitCount = 10;
         startupComplete = true;
         routine = Routine.ENTRY;
         routineTimer = ENTRY_WAIT;
@@ -373,7 +390,8 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
 
     private void beginTracking() {
         routine = Routine.TRACK;
-        routineTimer = TRACK_WAIT;
+        finalDrop = false;
+        routineTimer = hard ? 159 : TRACK_WAIT;
     }
 
     private void trackClosestPlayer(PlayableEntity fallback) {
@@ -388,13 +406,43 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         }
         if (target == null || best < 0x10) return;
         facingRight = target.getCentreX() > centreX;
-        xVelocity = facingRight ? TRACK_SPEED : -TRACK_SPEED;
+        int speed = hard ? 0x11A : TRACK_SPEED;
+        xVelocity = facingRight ? speed : -speed;
+    }
+
+    private void beginFalseDrop() {
+        finalDrop = true;
+        finalDropUsed = true;
+        xVelocity = 0;
+        falseDropTicks = 32;
+        // The $80 camera scroll and $140 native screen share this midpoint.
+        // Pick a side once. The player can cross under the retracting magnet
+        // without redirecting the real vertical drop or the field.
+        int middle = STORED_BOUND_BASE + 0xE0;
+        committedX = middle + (centreX < middle ? 72 : -72);
+        services().playSfx(Sonic3kSfx.ALARM.id);
+    }
+
+    int falseDropOffset() {
+        return Math.min(falseDropTicks, 32 - falseDropTicks) * 2;
+    }
+
+    private void updateFalseDrop() {
+        swingAndMove();
+        if (falseDropTicks > 0) {
+            falseDropTicks--;
+        } else if (centreX != committedX) {
+            facingRight = centreX < committedX;
+            centreX += Math.clamp(committedX - centreX, -2, 2);
+        } else {
+            beginMagnetDrop();
+        }
     }
 
     private void beginMagnetDrop() {
         routine = Routine.MAGNET_DROP;
         xVelocity = 0;
-        magnetChild.beginDrop();
+        magnetChild.beginDrop(finalDrop);
     }
 
     private void updateMagnetDrop() {
@@ -478,10 +526,15 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         // loc_6E69C changes routine without storing d0 (the incremented Y).
         // The parent therefore begins ascent one pixel above the magnet target.
         magnetChild.reattachAtDescentBottom();
+        if (finalDrop) lowHoldTicks = 32;
         routine = Routine.ASCEND;
     }
 
     private void updateAscent() {
+        if (lowHoldTicks > 0) {
+            lowHoldTicks--;
+            return;
+        }
         int nextY = centreY - 1;
         if (nextY > savedHoverY) {
             centreY = nextY;
@@ -501,6 +554,10 @@ public final class CnzEndBossInstance extends AbstractObjectInstance
         xSubpixel += xVelocity;
         ySubpixel += yVelocity;
         centreX += xSubpixel >> 8;
+        if (hard && routine == Routine.TRACK) {
+            // Leave room for the bouncing magnet to run out toward either wall.
+            centreX = Math.clamp(centreX, STORED_BOUND_BASE + 88, STORED_BOUND_BASE + 0x1C0 - 88);
+        }
         centreY += ySubpixel >> 8;
         xSubpixel &= 0xFF;
         ySubpixel &= 0xFF;

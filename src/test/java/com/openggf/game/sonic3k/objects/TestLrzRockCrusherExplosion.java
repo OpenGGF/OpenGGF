@@ -155,6 +155,7 @@ class TestLrzRockCrusherExplosion {
         assertEquals(0x084F, firstExplosion.getY(), "native row 6340 slot 12 y=2127");
         assertEquals(2, firstExplosion.rawCursorForTest(),
                 "slot 12 child also ran its first update on the same pass");
+        assertEquals(1, firstExplosion.rawTimerForTest(), "the first delay comes from the animation");
         assertEquals(1, playedSfx.stream().filter(id -> id == Sonic3kSfx.EXPLODE.id).count());
 
         // Advance through turns 1..93: draws land on turns 3, 6, ..., 90 (31 draws total),
@@ -169,6 +170,11 @@ class TestLrzRockCrusherExplosion {
             assertSame(controller, NativeSstSlotAccess.currentOwner(manager, 7), "slot 7 at turn " + turn);
             assertEquals(CRUSHER_X, controller.getX());
             assertEquals(CROSSING_Y, controller.getY());
+            if (turn == 21) {
+                assertTrue(firstExplosion.pendingDeleteForTest(), "the end marker schedules deletion");
+                assertSame(firstExplosion, NativeSstSlotAccess.currentOwner(manager, 12));
+            }
+            if (turn == 22) assertTrue(firstExplosion.isDestroyed(), "the next dispatch frees the slot");
             if (turn == 3) {
                 var secondExplosion = manager.activeObjectsOfType(S3kBossExplosionChild.class).stream()
                         .filter(child -> child != firstExplosion)

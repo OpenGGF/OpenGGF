@@ -31,6 +31,8 @@ import com.openggf.level.render.PatternSpriteRenderer;
 
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * S3K SKL object {@code $9D} - the Lava Reef act 1 miniboss ({@code Obj_LRZMiniboss},
  * sonic3k.asm:160077-160976, ROM {@code $78500}).
@@ -285,6 +287,8 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     /** {@code anim_frame_timer(a0)}. */
     private int animTimer;
     private boolean childrenCreated;
+    private boolean hard;
+    private boolean finalStopUsed;
 
     public LrzMinibossInstance(ObjectSpawn spawn) {
         super(spawn, "LRZMiniboss");
@@ -392,6 +396,8 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     private void initialiseAndCreateChildren() {
         if (!childrenCreated) {
             childrenCreated = true;
+            hard = hardBosses(services());
+            if (hard) state.hitCount = 8;
             // Two CreateChild8_TreeListRepeated rings of 12. addq.w #2,d2 steps the subtype by
             // two, so each ring runs 0, 2, ... $16 and loc_7880A sorts them into one arm
             // segment (0), ten orbiters, and one firing hand ($16).
@@ -476,6 +482,11 @@ public final class LrzMinibossInstance extends AbstractBossInstance
             }
             case CONTINUATION_786A6 -> {
                 // loc_786A6: stop swinging and hold briefly before the drop.
+                if (hard && state.hitCount == 1 && !finalStopUsed) {
+                    finalStopUsed = true;
+                    mappingFrame = 3;
+                    playSfx(Sonic3kSfx.MECHA_SPARK.id);
+                }
                 state.routine = ROUTINE_PRE_DROP_WAIT;
                 waitTimer = PRE_DROP_TIMER;
                 continuation = CONTINUATION_786BC;
@@ -512,9 +523,11 @@ public final class LrzMinibossInstance extends AbstractBossInstance
                 // $1F instead of $15F, which is what makes the fight close out quickly.
                 continuation = CONTINUATION_785EA;
                 if ((flags38 & BOTH_HANDS_DEAD) == BOTH_HANDS_DEAD) {
-                    waitTimer = HOVER_TIMER_ENRAGED;
+                    waitTimer = hard ? 0x1B : HOVER_TIMER_ENRAGED;
                 } else {
-                    waitTimer = HOVER_TIMER;
+                    // Even the later hand still has its full three shots
+                    // before retraction. Keep the slam opening at 96 updates.
+                    waitTimer = hard ? 0x13F : HOVER_TIMER;
                     flags38 |= FLAG_ARMS_EXTENDED;
                     flags38 &= ~FLAG_HAND_RELOAD;
                 }
@@ -549,7 +562,18 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     /** {@code loc_78666} (sonic3k.asm:160196-160203). */
     private void swing(int vIntRunCount, PlayableEntity player) {
         swingUpAndDown();
-        trackPlayer(vIntRunCount, player);
+        if (hard && state.hitCount == 1 && !finalStopUsed && waitTimer >= 0x20 && waitTimer < 0x30) {
+            // One false stop with the drill partly extended, then two
+            // tracking periods before the ordinary full-length lock.
+            if (waitTimer == 0x2F) playSfx(Sonic3kSfx.BOSS_ACTIVATE.id);
+            mappingFrame = 3;
+            state.xVel = 0;
+        } else {
+            if (hard && waitTimer == 0x1F && !finalStopUsed && state.hitCount == 1) {
+                mappingFrame = INITIAL_MAPPING_FRAME;
+            }
+            trackPlayer(vIntRunCount, player);
+        }
         moveSprite2();
         objWait();
     }
@@ -605,7 +629,8 @@ public final class LrzMinibossInstance extends AbstractBossInstance
         if (distance <= TRACKING_DEADBAND) {
             return;
         }
-        state.xVel = player.getCentreX() < state.x ? -TRACKING_SPEED : TRACKING_SPEED;
+        int speed = hard ? 0x233 : TRACKING_SPEED;
+        state.xVel = player.getCentreX() < state.x ? -speed : speed;
     }
 
     /** {@code Swing_Setup1} (sonic3k.asm:136899-136905). */
@@ -649,6 +674,12 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     /** {@code MoveSprite2}: integrate velocity with no gravity. */
     private void moveSprite2() {
         state.xFixed += state.xVel << 8;
+        if (hard) {
+            // Leave the two end lanes clear. Use the native arena, never
+            // the edges of a widescreen presentation.
+            state.xFixed = Math.clamp(state.xFixed, (ARENA_LOCK_X + 0x50) << 16,
+                    (ARENA_LOCK_X + 0x140 - 0x50) << 16);
+        }
         state.yFixed += state.yVel << 8;
         state.updatePositionFromFixed();
     }
@@ -1018,7 +1049,7 @@ public final class LrzMinibossInstance extends AbstractBossInstance
     }
 
     private void registerDamage(int marker) {
-        if (state.defeated || collisionFlagsByte == 0) {
+        if (state.defeated || collisionFlagsByte == 0 || (hard && collisionFlagsByte == SLAM_COLLISION_FLAGS)) {
             return;
         }
         savedCollisionFlags = collisionFlagsByte;

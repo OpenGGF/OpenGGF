@@ -30,6 +30,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * S3K SKL object $92 - MHZ Act 1 miniboss.
  *
@@ -160,6 +162,10 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
     private static final int ROUTINE_FINAL_ESCAPE_RETURN_WAIT = 0x2E;
 
     private boolean cameraInitPending;
+    private boolean hard;
+    private boolean delayedCut;
+    private boolean holdingAxe;
+    private int lowOpening;
     private int mappingFrame;
     private int animFrame;
     private int animFrameTimer;
@@ -209,6 +215,14 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         boolean appliedCameraInit = applyPendingCameraInit(vIntRunCount);
         if (!appliedCameraInit) {
             updateEncounterRoutine();
+            if (lowOpening > 0 && !state.defeated) {
+                // Ease down during the follow-through, then return to the
+                // same swing before either character's next scripted move.
+                int dy = lowOpening > 36 ? 1 : lowOpening <= 12 ? -1 : 0;
+                state.yFixed += dy << 16;
+                state.updatePositionFromFixed();
+                lowOpening--;
+            }
         }
         if (defeatDispatchPending) {
             installDefeatWait();
@@ -411,6 +425,8 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
         if (svc == null || svc.camera() == null) {
             return false;
         }
+        hard = hardBosses(svc);
+        if (hard) state.hitCount = 8;
 
         // loc_75220's $110 is relative to the native 320px camera origin.
         // Use that same world-space origin for approach and escape below;
@@ -666,7 +682,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
     private void updateChoppingAnimation() {
         swingUpAndDown();
         state.applyVelocity();
-        int animateResult = animateRawMultiDelay(CHOPPING_SCRIPT);
+        int animateResult = animateChop(CHOPPING_SCRIPT, true);
         if (animateResult == 1 && animFrame == 0x0A) {
             setCustomFlag(SCRATCH_42, getCustomFlag(SCRATCH_42) - 1);
             ObjectServices svc = tryServices();
@@ -674,6 +690,30 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
                 svc.playSfx(Sonic3kSfx.CHOP_TREE.id);
             }
         }
+    }
+
+    private int animateChop(int[] script, boolean runCallback) {
+        int result = animateRawMultiDelay(script, runCallback);
+        if (!hard || result != 1) return result;
+        // Keep every drawing and the single tree-frame change at $0A.
+        // Shorten both nine-tick arcs by one tick and trim the recovery.
+        if (mappingFrame == 9) animFrameTimer--;
+        if (script == CHOPPING_SCRIPT && (animFrame == 0x0A || animFrame == 0x12)) {
+            animFrameTimer -= 6;
+        }
+        if (animFrame == 4 && state.hitCount == 1 && !delayedCut) {
+            delayedCut = true;
+            holdingAxe = true;
+            animFrameTimer += 24;
+            services().playSfx(Sonic3kSfx.CHOP_STUCK.id);
+        }
+        if (animFrame == 0x0A && holdingAxe) {
+            // If the last trunk section is already stuck, preserve the
+            // native launch. Never conjure a chip after the tree is spent.
+            holdingAxe = false;
+            lowOpening = 48;
+        }
+        return result;
     }
 
     private int animateRawMultiDelay(int[] script) {
@@ -782,7 +822,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
     }
 
     private void updateFinalStuckAnimation() {
-        int animateResult = animateRawMultiDelay(FINAL_STUCK_SCRIPT);
+        int animateResult = animateChop(FINAL_STUCK_SCRIPT, true);
         if (animateResult == 0) {
             return;
         }
@@ -888,7 +928,7 @@ public final class MhzMinibossInstance extends AbstractBossInstance implements S
     private void updateFinalEscapeSwing() {
         swingUpAndDown();
         state.applyVelocity();
-        int animateResult = animateRawMultiDelay(CHOPPING_SCRIPT, false);
+        int animateResult = animateChop(CHOPPING_SCRIPT, false);
         if (animateResult == 1 && animFrame == 0x0A) {
             state.routine = ROUTINE_FINAL_ESCAPE_ANIMATE;
             mappingFrame = 0x0F;

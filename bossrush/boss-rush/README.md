@@ -30,6 +30,27 @@ selected game. If you change games and your runner cannot play the
 new route, the selection returns to Sonic. All three give Sonic a
 49-fight run, with a single clock and life count.
 
+## Difficulty
+
+Choose **Normal** (the default) or **Hard** after selecting a runner.
+Both work with any available game selection and **Custom**. Going back
+to Normal in setup restores the ring, life and supply choices you made
+before you switched. Hard times have their own records.
+
+**Hard** gives you three lives for the whole route. You retry the current
+fight when you die. A linked pair restarts from its first fight, even if
+you died in the second one. Your third death ends the run. There are no
+shields, monitors, pit stops or ordinary rings. In **The Doomsday** Sonic
+gets exactly 50 fuel rings each time he starts. Collect more to keep
+flying. Fuel cannot earn a life.
+
+Watch for changes as each fight progresses. The Emerald Hill drill car
+can pause on its last pass. At Star Light, a dip marks the next seesaw
+and you can still send the bomb back. In fights where you have to lure
+the boss or evade an attack, the last approach or volley can change too.
+
+## Normal setup
+
 Choose 0–50 starting rings, 0–99 lives and what to do when you lose a
 life. The defaults are Sonic, 3 rings, 3 lives, **Retry boss**,
 **Every 3rd boss** pit stops and **Restock**. With **None**, the first death ends the run. With lives
@@ -78,6 +99,8 @@ offer items the rule allows. Retrying restores the filtered supplies.
 Sonic begins The Doomsday with at least 50 rings. If he already has
 more, he keeps them.
 
+## Timing and records
+
 Fight time runs from the arena trigger to the killing hit or death. The
 approach, escape, runway, death animation, reload and fades are untimed.
 Failed attempts stay in the run total. The cartridge HUD shows score,
@@ -92,7 +115,8 @@ then Left and Right to choose **Retry run** or **Back**.
 
 Local records keep the fastest completed run and the fastest clear of each
 boss independently. A game over can improve a split for a boss you defeated.
-Records are grouped by character, starting rings, lives, life-loss rule,
+Hard records follow the runner and route. Normal records are grouped by
+character, starting rings, lives, life-loss rule,
 pit-stop cadence, rest-stop supply policy, final carry and selected games. Custom routes
 are keyed by their exact ordered encounter list so they never mix with
 full-game records or differently ordered custom routes. They use the mod's private save

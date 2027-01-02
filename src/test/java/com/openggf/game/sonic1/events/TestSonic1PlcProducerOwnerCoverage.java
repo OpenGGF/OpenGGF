@@ -1,5 +1,7 @@
 package com.openggf.game.sonic1.events;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.snapshot.NemesisPlcQueueSnapshot;
 import com.openggf.game.session.SessionManager;
@@ -14,7 +16,9 @@ import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.api.parallel.Isolated;
@@ -23,6 +27,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -56,6 +61,32 @@ class TestSonic1PlcProducerOwnerCoverage {
     @AfterEach
     void tearDown() {
         SessionManager.clear();
+    }
+
+    @Test
+    void campaignFloorsStillWaitForTheVisibleCameraOnAWideScreen(@TempDir Path temp) {
+        var camera = GameServices.camera();
+        var config = SonicConfigurationService.createStandalone(temp);
+        config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, 800);
+        try {
+            camera.refreshViewportDimensions(config);
+            assertEquals(800, camera.getWidth());
+            checkFloorBoundary(new Sonic1SYZEvents(), 2, 0, 0x2AC0);
+            checkFloorBoundary(new Sonic1SBZEvents(), 1, 2, 0x1EB0);
+        } finally {
+            camera.refreshViewportDimensions(GameServices.configuration());
+        }
+    }
+
+    private static void checkFloorBoundary(Sonic1ZoneEvents owner, int act, int routine, int trigger) {
+        owner.init();
+        owner.setEventRoutine(routine);
+        GameServices.camera().setX((short) (trigger - 1));
+        owner.update(act);
+        assertEquals(routine, owner.getEventRoutine(), "the floor must not appear one pixel early");
+        GameServices.camera().setX((short) trigger);
+        owner.update(act);
+        assertEquals(routine + 2, owner.getEventRoutine(), "the floor is in place at the trigger");
     }
 
     @ParameterizedTest(name = "{0}")

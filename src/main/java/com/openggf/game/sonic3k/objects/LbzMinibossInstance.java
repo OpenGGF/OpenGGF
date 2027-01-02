@@ -1,6 +1,6 @@
 package com.openggf.game.sonic3k.objects;
 
-import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.PlayableEntity;
 import com.openggf.game.PlayerCharacter;
 import com.openggf.game.rewind.RewindStateful;
@@ -22,6 +22,7 @@ import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
 import com.openggf.level.objects.RomWorldPositionedObject;
 import com.openggf.level.objects.ObjectSpawn;
+import com.openggf.level.objects.ObjectVisualFacing;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.SubpixelMotion;
 import com.openggf.level.objects.TouchResponseAttackable;
@@ -36,6 +37,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * Launch Base Zone Act 1 miniboss.
@@ -78,6 +81,9 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
     private static final int TRACK_VEL = 0x0100;
     private static final int PLAYER_TARGET_Y_OFFSET = -0x38;
     private static final int KNUCKLES_TARGET_X_OFFSET = 0x20;
+    // A fully extended arm reaches 5 * 8 + 16 pixels. With two
+    // machines alive, leave space for a jump between the two tips.
+    private static final int HARD_TWIN_OFFSET = 88;
     private static final int TARGET_DEADBAND = 4;
     private static final int ARM_COLLISION_FLAGS = 0x98;
     private static final int BODY_PALETTE_LINE = 1;
@@ -120,6 +126,9 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
     private int waitTimer = -1;
     private WaitCallback waitCallback = WaitCallback.NONE;
     private int hitCount = INITIAL_HITS;
+    private boolean hard;
+    private boolean heldFinalArc;
+    private int armHold;
     private int collisionFlags;
     private int hitReactionTimer;
     private int savedRoutine;
@@ -300,6 +309,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         // ROM loc_72840 runs after the routine body each frame, so the final
         // hit-flash frame still applies the loc_72558 rise before restoring.
         updateHitReaction();
+        if (hard) updateFinalArc();
         // ROM: the arm/centre children are independent objects updated every
         // frame from creation, regardless of the parent's routine.
         updatePanels();
@@ -485,7 +495,8 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         ensureArtLoaded();
         loadPalette();
         homeX = getX();
-        hitCount = INITIAL_HITS;
+        hard = hardBosses(services());
+        hitCount = hard ? (knucklesFightParent == null ? 8 : 7) : INITIAL_HITS;
         collisionFlags = 0;
         services().gameState().setCurrentBossId(Sonic3kObjectIds.LBZ_MINIBOSS);
         ensurePanelsCreated();
@@ -516,12 +527,17 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
     private void startRiseWait() {
         routine = ROUTINE_RISE_WAIT;
         motion.yVel = 0;
+        if (hard && knucklesFightParent != null) {
+            int spread = ((HARD_TWIN_OFFSET - KNUCKLES_TARGET_X_OFFSET) << 8) / (RISE_WAIT + 1);
+            motion.xVel = spawn.subtype() == 0 ? -spread : spread;
+        }
         waitTimer = RISE_WAIT;
         waitCallback = WaitCallback.ARM_OPENING;
     }
 
     private void armOpening() {
         routine = ROUTINE_OPENING;
+        if (hard) motion.xVel = 0;
         parentBit1 = true;
         setOpeningDelay(OPENING_LOOP_START);
         bodyFrame = BODY_RAW_FRAMES[0];
@@ -568,17 +584,57 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         // ROM loc_724E2 adds the offset to the boss x before comparing, so the
         // boss settles at player x MINUS $20 for subtype 0 (and plus for the
         // second Knuckles boss).
-        int bossX = getX();
-        if (isKnuckles()) {
-            bossX += spawn.subtype() == 0 ? KNUCKLES_TARGET_X_OFFSET : -KNUCKLES_TARGET_X_OFFSET;
+        int targetX = player.getCentreX() & 0xFFFF;
+        var peer = hard ? liveTwin() : null;
+        int side = spawn.subtype() == 0 ? -1 : 1;
+        if (hard && knucklesFightParent != null) {
+            // Clamp the shared midpoint, so both bodies return on screen
+            // even if the camera was at one end when their boxes opened.
+            // After the first kill, clamp the survivor's own target.
+            if (peer == null) targetX += side * KNUCKLES_TARGET_X_OFFSET;
+            if (services().camera() != null) {
+                int left = NativeViewportFraming.nativeX(services().camera());
+                int inset = 24 + (peer == null ? 0 : HARD_TWIN_OFFSET);
+                targetX = Math.clamp(targetX, left + inset, left + 320 - inset);
+            }
+            if (peer != null) targetX += side * HARD_TWIN_OFFSET;
+        } else if (isKnuckles()) {
+            targetX += side * KNUCKLES_TARGET_X_OFFSET;
         }
         // loc_72502 (sonic3k.asm:151539-151543) reads P1's live x_pos word.
-        int dx = signedDelta(player.getCentreX() & 0xFFFF, bossX);
+        int dx = signedDelta(targetX, getX());
         motion.xVel = Math.abs(dx) <= TARGET_DEADBAND ? 0 : (dx < 0 ? -TRACK_VEL : TRACK_VEL);
+        if (peer != null) {
+            // One machine may be rising from a hit while the other still
+            // tracks. Neither can close the lane against its stationary twin.
+            int towardPeer = -side;
+            int separation = (peer.getX() - getX()) * towardPeer;
+            if (separation <= 2 * HARD_TWIN_OFFSET && motion.xVel * towardPeer > 0) motion.xVel = 0;
+        }
 
-        int targetY = (player.getCentreY() + PLAYER_TARGET_Y_OFFSET) & 0xFFFF;
+        boolean finalTwin = heldFinalArc && knucklesFightParent != null;
+        int targetY = (player.getCentreY() + (finalTwin ? -0x28 : PLAYER_TARGET_Y_OFFSET)) & 0xFFFF;
         int dy = signedDelta(targetY, getY());
         motion.yVel = Math.abs(dy) <= TARGET_DEADBAND ? 0 : (dy < 0 ? -TRACK_VEL : TRACK_VEL);
+        if (finalTwin) {
+            // The survivor feints upward once, then returns within reach
+            // of the shorter jump. Its vulnerable centre stays live.
+            if (armHold > 10) motion.yVel = -TRACK_VEL;
+            else if (motion.yVel > 0) motion.yVel = 0x180;
+        }
+    }
+
+    private void updateFinalArc() {
+        if (armHold > 0) armHold--;
+        if (heldFinalArc || hitCount != 1 || hitReactionTimer != 0 || panels.isEmpty()) return;
+        PanelState root = panels.get(1);
+        // The root drives the linked arm. Freeze the entire chain at
+        // the upward crossing, including its waits and its contact points.
+        if (!root.deleted && Math.abs(root.angle - 0x80) <= 2 && liveTwin() == null) {
+            heldFinalArc = true;
+            armHold = 20;
+            services().playSfx(Sonic3kSfx.BOSS_ROTATE.id);
+        }
     }
 
     private boolean isKnuckles() {
@@ -677,16 +733,16 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
                 new int[] {segaWord});
     }
 
-    private boolean lastMinibossDefeated() {
+    private LbzMinibossInstance liveTwin() {
         // loc_7289A (sonic3k.asm:151900-151911) scores each robot separately.
         // loc_8CFC8 (sonic3k.asm:192664-192668) requires both subtypes. Observe
         // their final hits here, leaving the later box callbacks on their own clock.
-        if (knucklesFightParent == null || services().objectManager() == null) return true;
+        if (knucklesFightParent == null || services().objectManager() == null) return null;
         for (var object : services().objectManager().getActiveObjects()) {
             if (object instanceof LbzMinibossInstance peer && peer != this
-                    && peer.knucklesFightParent == knucklesFightParent && !peer.defeated && !peer.isDestroyed()) return false;
+                    && peer.knucklesFightParent == knucklesFightParent && !peer.defeated && !peer.isDestroyed()) return peer;
         }
-        return true;
+        return null;
     }
 
     private void startDefeat() {
@@ -695,7 +751,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
         hitReactionTimer = 0;
         restoreBossFlashColor();
         services().gameState().addScore(1000);
-        if (lastMinibossDefeated()) services().gameState().setBossDefeatConfirmedThisStep(true);
+        if (liveTwin() == null) services().gameState().setBossDefeatConfirmedThisStep(true);
         if (!isKnuckles()) {
             // ROM: BossDefeated_StopTimer clears Update_HUD_timer; the Knuckles
             // route's loc_728C2 goes through plain BossDefeated instead.
@@ -1047,6 +1103,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
             this.frame = center ? CENTER_ANIM_ROW_FRAMES[0][0] : PANEL_FRAMES[index];
             this.angle = center ? 0 : (secondRing ? PANEL_ANGLE_B[index] : PANEL_ANGLE_A[index]);
             this.bit1 = !center && index == 5;
+            if (hard && knucklesFightParent != null && spawn.subtype() != 0) childWaitTimer += 18;
             if (center) {
                 childWaitTimer = -1;
                 waitCallback = PanelWaitCallback.NONE;
@@ -1141,6 +1198,10 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
                 detachAndPropagate();
                 return;
             }
+            if (armHold > 0 && !secondRing) {
+                moveCircular();
+                return;
+            }
             updateLinkedArmRoutine();
         }
 
@@ -1152,7 +1213,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
                 }
                 case ROUTINE_ROTATE_IF_ARMED -> {
                     if (bit1) {
-                        angle = (angle + angleDelta) & 0xFF;
+                        rotate(PANEL_ROUTINE4_WAITS[index]);
                         moveCircular();
                         tickPanelWait();
                     } else {
@@ -1168,7 +1229,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
                     }
                 }
                 case ROUTINE_ROTATE_AND_WAIT -> {
-                    angle = (angle + angleDelta) & 0xFF;
+                    rotate(PANEL_ROUTINE8_WAITS[index]);
                     tickPanelWait();
                     moveCircular();
                 }
@@ -1178,6 +1239,25 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
                 }
                 default -> moveCircular();
             }
+        }
+
+        private int rotationWait(int delay) {
+            if (!hard) return delay;
+            int percent = knucklesFightParent == null ? 110 : 105;
+            return ((delay + 1) * 100 + percent / 2) / percent - 1;
+        }
+
+        private void rotate(int delay) {
+            if (!hard) {
+                angle = (angle + angleDelta) & 0xFF;
+                return;
+            }
+            // Cover the original arc exactly in fewer steps so the next
+            // link still meets its parent at the scripted angle.
+            int total = (delay + 1) * angleDelta;
+            int ticks = rotationWait(delay) + 1;
+            int step = (childWaitTimer + 1) * total / ticks - childWaitTimer * total / ticks;
+            angle = (angle + step) & 0xFF;
         }
 
         private void tickPanelWait() {
@@ -1201,12 +1281,12 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
 
         private void startRotateIfArmed() {
             childRoutine = ROUTINE_ROTATE_IF_ARMED;
-            childWaitTimer = PANEL_ROUTINE4_WAITS[index];
+            childWaitTimer = rotationWait(PANEL_ROUTINE4_WAITS[index]);
             waitCallback = PanelWaitCallback.AFTER_ROTATE_IF_ARMED;
         }
 
         private void afterRotateIfArmed() {
-            childWaitTimer = PANEL_ROUTINE8_WAITS[index];
+            childWaitTimer = rotationWait(PANEL_ROUTINE8_WAITS[index]);
             waitCallback = PanelWaitCallback.AFTER_ROTATE_AND_WAIT;
             if (index != 0) {
                 childRoutine = ROUTINE_SYNC_TO_PARENT;
@@ -1224,7 +1304,7 @@ public final class LbzMinibossInstance extends AbstractObjectInstance
             startRotateIfArmed();
             if (index == 5) {
                 childRoutine = ROUTINE_OUTER_PAUSE;
-                childWaitTimer = 0x3C;
+                childWaitTimer = hard ? (knucklesFightParent == null ? 50 : 55) : 0x3C;
                 waitCallback = PanelWaitCallback.START_ROTATE_IF_ARMED;
                 bit1 = true;
             }

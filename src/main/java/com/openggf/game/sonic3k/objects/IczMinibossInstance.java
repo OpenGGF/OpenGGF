@@ -31,6 +31,8 @@ import com.openggf.physics.TrigLookupTable;
 import java.util.Arrays;
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * IceCap Act 1 miniboss (object 0xBC).
  *
@@ -162,6 +164,10 @@ public final class IczMinibossInstance extends AbstractBossInstance
     // on its own dispatch in loc_71446 (sonic3k.asm:149969-149976).
     private boolean shardsCreated;
     private boolean orbThrowRight;
+    // Hard changes the free orbit only. The release and throw routines wait
+    // for exact angles on a four-unit grid and must always be able to land.
+    private int orbitBoostInterval;
+    private int reversedOrbitTicks;
     private int mappingFrame;
     private int defeatTimer;
     private boolean hitFlashBright;
@@ -399,6 +405,10 @@ public final class IczMinibossInstance extends AbstractBossInstance
     private void initializeArenaGate(ObjectServices services) {
         arenaGateInitialized = true;
         int subtype = spawn.subtype() & 0xFF;
+        if (hardBosses(services)) {
+            state.hitCount = subtype == 0 ? 8 : 7;
+            orbitBoostInterval = subtype == 0 ? 10 : 20;
+        }
         arenaAnchorY = subtype == 0 ? UPPER_ROUTE_ANCHOR_Y : LOWER_ROUTE_ANCHOR_Y;
         arenaAnchorX = ARENA_ANCHOR_X;
 
@@ -430,6 +440,11 @@ public final class IczMinibossInstance extends AbstractBossInstance
     }
 
     private boolean isOutsideObjectLoadRange(ObjectServices services) {
+        // A wide hosted approach can load the controller before the native
+        // gate. The placement cursor will not revisit that column as we enter.
+        if (com.openggf.level.LevelFrameRuntimeAccess.enteringEncounter(services.levelManager())) {
+            return !isInRangeAt(state.x);
+        }
         int cameraX = NativeViewportFraming.nativeX(services.camera()) & 0xFFFF;
         int cameraXCoarseBack = (cameraX - 0x80) & 0xFF80;
         int objectXCoarse = state.x & 0xFF80;
@@ -495,7 +510,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
     private void enterSpinup() {
         startAttackPalette(false);
         state.routine = ROUTINE_PALETTE_SPINUP;
-        routineTimer = SPINUP_TIME;
+        routineTimer = orbitBoostInterval != 0 ? SPINUP_TIME - 12 : SPINUP_TIME;
         waitCallback = WaitCallback.ARM_ORBS;
     }
 
@@ -546,6 +561,13 @@ public final class IczMinibossInstance extends AbstractBossInstance
     }
 
     private void enterOrbAttack() {
+        // Finish closing the low opening before the throw sequence takes
+        // ownership of the ring. Keep the body vulnerable throughout.
+        if (reversedOrbitTicks > 0 && reversedOrbitTicks < reversalDuration()) {
+            routineTimer = reversalDuration() - reversedOrbitTicks - 1;
+            waitCallback = WaitCallback.START_ORB_ATTACK;
+            return;
+        }
         state.routine = ROUTINE_ORB_ATTACK;
         parentFlags |= PARENT_FLAG_ORB_RELEASE;
         orbThrowRight = arenaAnchorX + 0xA0 >= state.x;
@@ -611,7 +633,7 @@ public final class IczMinibossInstance extends AbstractBossInstance
         state.routine = ROUTINE_WAIT;
         state.xVel = 0;
         state.yVel = 0;
-        routineTimer = 0xFF;
+        routineTimer = orbitBoostInterval != 0 ? 0xDF : 0xFF;
         waitCallback = WaitCallback.START_SPINUP;
     }
 
@@ -660,9 +682,19 @@ public final class IczMinibossInstance extends AbstractBossInstance
     }
 
     private void updateOrbs(int vIntRunCount) {
+        if (orbitBoostInterval != 0 && state.hitCount == 1 && !state.invulnerable
+                && orbs.length != 0 && orbs[0].routine == ORB_ROUTINE_ORBIT_UNTIL_PARENT_READY
+                && (parentFlags & PARENT_FLAG_ORB_RELEASE) == 0 && reversedOrbitTicks < reversalDuration()) {
+            if (reversedOrbitTicks++ == 0) playSfx(Sonic3kSfx.BOSS_ROTATE.id);
+        }
         for (OrbState orb : orbs) {
             updateOrb(orb, vIntRunCount);
         }
+    }
+
+    private int reversalDuration() {
+        // Leave the lower route's shorter jump an extra half second.
+        return spawn.subtype() == 0 ? 64 : 94;
     }
 
     private void updateOrb(OrbState orb, int vIntRunCount) {
@@ -757,10 +789,21 @@ public final class IczMinibossInstance extends AbstractBossInstance
     }
 
     private void orbitAcquire(OrbState orb) {
-        orb.angleC = (orb.angleC + 4) & 0xFF;
+        int step = 4;
+        if (orbitBoostInterval != 0 && orb.routine == ORB_ROUTINE_ORBIT_UNTIL_PARENT_READY) {
+            if ((orb.angleD + 1) % orbitBoostInterval == 0) step += 4;
+            if (reversedOrbitTicks > 0) step = -step;
+        }
+        orb.angleC = (orb.angleC + step) & 0xFF;
         moveOrbAtAngleLookup(orb);
         orb.angleD = (orb.angleD + 1) & 0xFF;
         adjustOrbVerticalAndFrame(orb, orb.angleD);
+        if (reversedOrbitTicks > 0 && reversedOrbitTicks < reversalDuration()) {
+            // Lift the visible orbs and their touch regions together, then
+            // ease them back to the original throw track.
+            int ramp = Math.min(reversedOrbitTicks, reversalDuration() - reversedOrbitTicks);
+            orb.y -= Math.min(48, 3 * ramp);
+        }
     }
 
     private void updateOrbReleaseParentGate(OrbState orb) {

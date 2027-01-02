@@ -30,10 +30,13 @@ import com.openggf.level.objects.TouchResponseProfile;
 import com.openggf.level.objects.TouchResponseResult;
 import com.openggf.level.objects.boss.AbstractBossInstance;
 import com.openggf.level.render.PatternSpriteRenderer;
+import com.openggf.physics.ObjectTerrainUtils;
 import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.logging.Logger;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * AIZ miniboss object (0x91).
@@ -103,6 +106,8 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
     private int defeatHandoffTimer = -1;
     /** Captured with this boss; a new spawn/respawn owns no preceding attack. */
     private int difficultyFollowupTimer = -1;
+    private boolean hard;
+    private int feintTicks = -1;
 
     private enum WaitCallback {
         NONE,
@@ -354,6 +359,8 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
     }
 
     private void updateInit() {
+        hard = hardBosses(services());
+        if (hard && state.hitCount == HIT_COUNT) state.hitCount = 8;
         S3kAizEventWriteSupport.setBossFlag(services(), true);
         services().gameState().setCurrentBossId(0x91);
         loadBossPalette();
@@ -434,9 +441,12 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
     private void onFlamePrepComplete() {
         // ROM: loc_68AFE — enter BREATH routine ($A) with Swing_UpAndDown_Count
         state.routine = ROUTINE_BREATH;
-        swingMotion.setCycleCounter(BREATH_CYCLE_COUNT);
+        // Hard removes one idle oscillation after firing. The barrels still
+        // finish their native warning and shot sequence on the Knuckles route.
+        swingMotion.setCycleCounter(hard ? BREATH_CYCLE_COUNT - 2 : BREATH_CYCLE_COUNT);
         services().playSfx(Sonic3kSfx.FLAMETHROWER_QUIET.id);
         spawnBreathFlames();
+        if (hard) warnFloorFlame(0);
         // No frame timer — phase progresses via swing half-cycle counting
         waitTimer = -1;
         waitCallback = WaitCallback.NONE;
@@ -488,7 +498,7 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
         state.routine = ROUTINE_HOLD;
         state.xVel = 0;
         state.yVel = 0;
-        setWait(HOLD_TIME, WaitCallback.HORIZONTAL_ARC_START);
+        setWait(hard ? 10 : HOLD_TIME, WaitCallback.HORIZONTAL_ARC_START);
     }
 
     /**
@@ -505,8 +515,9 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
 
         // ROM: d0=$100, if bit was 0 (now 1) → neg → x_vel=-$100 (left)
         //      if bit was 1 (now 0) → no neg → x_vel=$100 (right)
-        int xVel = ((bits & PARENT_BIT_ALT_HORIZONTAL) != 0) ? -DESCEND_VEL : DESCEND_VEL;
-        state.xVel = xVel;
+        int speed = hard ? (currentPlayerCharacter() == PlayerCharacter.KNUCKLES ? 0x10D : 0x11A)
+                : DESCEND_VEL;
+        state.xVel = ((bits & PARENT_BIT_ALT_HORIZONTAL) != 0) ? -speed : speed;
         swingMotion.setup1(state);
         // No frame timer — phase progresses via swing half-cycle counting
         waitTimer = -1;
@@ -519,12 +530,28 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
      * When the half-cycle counter expires, calls the current callback (pivot or complete).
      */
     private void updateHorizontalSwingCount() {
+        if (feintTicks > 0) {
+            if (--feintTicks == 12) state.renderFlags ^= 1;
+            if (feintTicks == 0) onHorizontalArcPivot();
+            return;
+        }
         var result = swingMotion.updateAndCount(state);
         if (result == AizMinibossSwingMotion.CountResult.EXPIRED) {
             runHorizontalCallback();
             return;
         }
         state.applyVelocity();
+        if (hard) {
+            // Crossing faster must not push the barrel cluster into the wall or
+            // change the next low pass. Coast vertically at the native bank.
+            int left = AizZoneRuntimeState.minibossCameraX(currentPlayerCharacter());
+            int x = Math.clamp(state.x, left + 42, left + 272);
+            if (x != state.x) {
+                state.x = x;
+                state.xFixed = x << 16;
+                state.xVel = 0;
+            }
+        }
     }
 
     /**
@@ -533,6 +560,15 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
      * apply one frame of movement, then continue horizontal swing.
      */
     private void onHorizontalArcPivot() {
+        if (hard && state.hitCount == 1 && feintTicks < 0) {
+            // Fake the turn once above the centre, marking only the trailing
+            // bank. The opposite landing stays clear through the return.
+            feintTicks = 24;
+            state.renderFlags ^= 1;
+            services().playSfx(Sonic3kSfx.ALARM.id);
+            warnFloorFlame(state.xVel < 0 ? 64 : -64);
+            return;
+        }
         swingMotion.setCycleCounter(HORIZONTAL_CYCLE_COUNT);
         state.renderFlags ^= 1;
         state.applyVelocity(); // ROM: jmp (MoveSprite2).l
@@ -547,7 +583,7 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
         state.routine = ROUTINE_HOLD;
         state.xVel = 0;
         state.yVel = 0;
-        setWait(HOLD_TIME, WaitCallback.BREATH_CYCLE_COMPLETE);
+        setWait(hard ? 10 : HOLD_TIME, WaitCallback.BREATH_CYCLE_COMPLETE);
     }
 
     private void updateWaitOnly() {
@@ -673,6 +709,24 @@ public class AizMinibossInstance extends AbstractBossInstance implements RewindR
                     BREATH_FLAME_X_OFFSETS[flameIndex],
                     BREATH_FLAME_Y_OFFSETS[flameIndex],
                     flameIndex * 2, difficultyAttack));
+        }
+    }
+
+    // Hard leaves the floor intact. Probe the actual native arena, independent
+    // of the widescreen inset and of the lower Knuckles room's floor height.
+    private void warnFloorFlame(int offset) {
+        if (state.hitCount <= 0 || getRenderer(Sonic3kObjectArtKeys.AIZ_MINIBOSS_FLAME) == null) return;
+        int x = AizZoneRuntimeState.minibossCameraX(currentPlayerCharacter()) + 160 + offset;
+        int top = services().camera().getY();
+        int bottom = top + 224;
+        for (int y = top + 48; y <= bottom; y += 8) {
+            var floor = ObjectTerrainUtils.checkObjectFloor(services().levelManager(), x, y, null);
+            if (floor.foundSurface()) {
+                int surface = y + floor.distance();
+                if (surface < top + 32 || surface > bottom) return;
+                spawnChild(() -> AizMinibossFlameChild.floorWarning(this, x, surface));
+                return;
+            }
         }
     }
 

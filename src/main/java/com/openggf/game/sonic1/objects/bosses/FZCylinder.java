@@ -66,6 +66,7 @@ public class FZCylinder extends AbstractBossChild implements SolidObjectProvider
     // Extension state
     private int direction;           // objoff_29: -1 = extending (bottom), +1 = extending (top), 0 = idle
     private int extensionFixed;      // objoff_3C: 32-bit fixed-point extension offset
+    private int extensionBoost;
     private boolean active;          // obRoutine >= 4
     private boolean activationDeferred; // first-frame defer: ROM runs the routine-2
                                         // Action body (objoff_3C=0) on the activation
@@ -181,6 +182,12 @@ public class FZCylinder extends AbstractBossChild implements SolidObjectProvider
     public void activate(int dir) {
         this.direction = dir;
         this.active = true;
+        // Hard keeps the half-pixel warning, full stroke and return. Speed up
+        // only the crush from 3 to 3.15625 px/tick. Choose at activation so a
+        // hit cannot change the stroke underfoot. Give the last hit full time.
+        boolean faster = ((Sonic1FZBossInstance) parent).usesHardMachinery()
+                && parent.getState().hitCount > 1;
+        extensionBoost = faster ? 0x2A800 : 0x28000;
         // ROM EggmanCylinder_Action (routine 2) sets objoff_29 then advances obRoutine
         // to 4 on the SAME frame, but falls through to its loc_1A4EA body with
         // objoff_3C still cleared to 0 (clr.l objoff_3C at _incObj/85,84,86 Boss - FZ
@@ -291,7 +298,7 @@ public class FZCylinder extends AbstractBossChild implements SolidObjectProvider
             // (docs/s1disasm/_incObj/85,84,86 Boss - FZ Main, Cylinders, and Plasma
             // Balls.asm:793-796).
             if ((extensionFixed >> 16) < -0x10) {
-                extensionFixed -= 0x28000; // ROM: subi.l #$28000
+                extensionFixed -= extensionBoost; // ROM: subi.l #$28000
             }
 
             // ROM: subi.l #$8000,objoff_3C — base extension speed
@@ -337,7 +344,7 @@ public class FZCylinder extends AbstractBossChild implements SolidObjectProvider
             // Extending (ROM: loc_1A646)
             // ROM: cmpi.w #$10,objoff_3C — boost when near limit
             if ((extensionFixed >> 16) >= 0x10) {
-                extensionFixed += 0x28000; // ROM: addi.l #$28000
+                extensionFixed += extensionBoost; // ROM: addi.l #$28000
             }
 
             // ROM: addi.l #$8000,objoff_3C — base extension speed

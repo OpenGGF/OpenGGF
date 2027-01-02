@@ -20,6 +20,8 @@ import java.io.IOException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /** Locked-on object {@code $AB}, {@code Obj_FBZ2Subboss} (sonic3k.asm:148033-148695). */
 public final class Fbz2SubbossInstance extends AbstractObjectInstance
         implements TouchResponseProvider, TouchResponseAttackable,
@@ -73,6 +75,10 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
     private int timer;
     /** Native byte $39 starts at six and defeats after decrementing below zero. */
     private int cycleCounter = 6;
+    private boolean hard;
+    private int trackingSteps;
+    private int finalAimPause;
+    private boolean finalSweep;
     private int collisionFlags = 0x1C;
     private int collisionProperty = 0x7F;
     private int hitFlashTimer;
@@ -135,8 +141,7 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
                     // loc_6FE3A clears it when the next laser cycle starts.
                     phaseOrdinal = Phase.CYCLE_WAIT.ordinal(); timer = 0x7F;
                 } else {
-                    if ((vIntRunCount & 0x1F) == 0 && mainPlayer != null) aimAt(mainPlayer);
-                    moveWithinCorners();
+                    trackLaser(vIntRunCount, mainPlayer);
                 }
             }
             case CYCLE_WAIT -> { if (--timer < 0) completeLaserCycle(mainPlayer); }
@@ -158,7 +163,10 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
     private void initialize() {
         if (tryServices() != null && services().camera() != null) {
             if (!cameraInActivationRange()) {
-                destroyRespawnableIfPastNativeCameraWindow();
+                // Obj_FBZ2Subboss (sonic3k.asm:148098-148106) gates setup on the camera.
+                // Wider placement can admit the waiting laser before that gate opens.
+                // Keep the native gate and the active and defeated retirement checks.
+                if (!isInRangeAt(x)) ObjectLifetimeOps.destroyRespawnableOffscreen(this);
                 return;
             }
             storedCameraMaxY = Short.toUnsignedInt(services().camera().getMaxYTarget());
@@ -172,6 +180,7 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
             }
         }
         initialized = true;
+        hard = hardBosses(tryServices());
         phaseOrdinal = Phase.WAIT_P1.ordinal();
         character = resolveCharacter();
         setBossFlag(true);
@@ -219,6 +228,33 @@ public final class Fbz2SubbossInstance extends AbstractObjectInstance
     private void aimAt(PlayableEntity mainPlayer) {
         if (mainPlayer != null)
             xVelocity = (mainPlayer.getCentreX() & 0xFFFF) <= x ? -0x100 : 0x100;
+    }
+
+    boolean quickerRecharge() {
+        // The full $7F wait after lock covers the live beam. Trim only the
+        // slow first blink of subsequent charges, before the sound cue.
+        return hard && cycleCounter < 6;
+    }
+
+    void signalFinalAim() {
+        if (!hard || cycleCounter != 0 || finalSweep) return;
+        finalSweep = true;
+        finalAimPause = 12;
+        services().playSfx(Sonic3kSfx.MECHA_SPARK.id);
+    }
+
+    private void trackLaser(int vIntRunCount, PlayableEntity mainPlayer) {
+        if (finalAimPause > 0) {
+            if (--finalAimPause == 0) xVelocity = -xVelocity;
+            return;
+        }
+        if (!finalSweep && (vIntRunCount & 0x1F) == 0) aimAt(mainPlayer);
+        moveWithinCorners();
+        // Use the same corner check for the extra pixel on every tenth step.
+        if (hard && ++trackingSteps == 10) {
+            trackingSteps = 0;
+            moveWithinCorners();
+        }
     }
 
     private void moveWithinCorners() {

@@ -25,7 +25,7 @@ class TestBossRushRestStop {
             BossRushRestStop.Stock.full(), false, BossRushSettings.Carry.ALL);
 
     @Test
-    void setupMenuCyclesPitStopsAndFitsNineRowsAboveFooter() {
+    void setupMenuCyclesPitStopsAndFitsTenRowsAboveFooter() {
         var scene = new BossRushScene();
         var ctx = mock(SceneContext.class);
         var gameplay = mock(SceneGameplay.class);
@@ -60,13 +60,13 @@ class TestBossRushRestStop {
         }).when(canvas).fill(anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
         scene.draw(ctx, canvas);
 
-        // Move up 3 rows from Start run (row 8) to Pit stops (row 5), then cycle Right -> Off -> Every boss -> Every 2nd boss.
+        // Move up from Start run to Pit stops, then cycle Right -> Off -> Every boss -> Every 2nd boss.
         press(scene, ctx, SceneButtons.UP, 3);
         press(scene, ctx, SceneButtons.RIGHT, 1); // Every 3rd boss -> Off
         scene.draw(ctx, canvas);
         press(scene, ctx, SceneButtons.RIGHT, 1); // Off -> Every boss
         press(scene, ctx, SceneButtons.RIGHT, 1); // Every boss -> Every 2nd boss
-        press(scene, ctx, SceneButtons.DOWN, 3);  // Back to Start run (row 8)
+        press(scene, ctx, SceneButtons.DOWN, 3);  // Back to Start run
 
         when(ctx.input()).thenReturn(LogicalInputSnapshot.neutral().withMenuPolicy(true, false));
         scene.update(ctx);

@@ -15,6 +15,8 @@ import com.openggf.level.objects.*;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /** Obj_DEZEndBoss $7F06C: the released enemies, never player attacks, own damage publication. */
 public final class DezEndBossInstance extends DezEndBossSprite implements SpawnRewindRecreatable,DezEndBossEnemy.Owner, ObjectVisualFacing.Container,
         com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
@@ -33,6 +35,8 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
     private int timer;
     private int callback;
     private int enemyCount;
+    private enum Deployment { NORMAL, FOLLOW_UP, RECOVERED }
+    private Deployment deployment = Deployment.NORMAL;
     private int animationScript;
     private int animationCursor;
     private int animationTimer;
@@ -175,6 +179,15 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
             case 0x7F166 -> startPatrol();
             case 0x7F194 -> {
                 if(enemyCount>=3) { timer=0xF; return; }
+                // At one return left, stagger two real deployments. Keep the
+                // shield animation, gravity delay and live-enemy cap on both.
+                if (deployment == Deployment.FOLLOW_UP) {
+                    deployment = Deployment.RECOVERED;
+                } else if (deployment == Deployment.NORMAL && damage.health() == 1
+                        && hardBosses(services())) {
+                    deployment = Deployment.FOLLOW_UP;
+                    services().playSfx(Sonic3kSfx.BOSS_ACTIVATE.id);
+                }
                 routine=6; enemyCount=(enemyCount+1)&255; control|=8; callback=0x7F1DE;
                 setAnimation(0x7FCD4);
                 var shield=spawnChild(()->new DezEndBossShield(this));
@@ -185,7 +198,11 @@ public final class DezEndBossInstance extends DezEndBossSprite implements SpawnR
             default -> throw new IllegalStateException("Unknown DEZ boss callback "+address);
         }
     }
-    private void startPatrol() { routine=4; control&=0xF3; timer=0xB3; callback=0x7F194; }
+    private void startPatrol() {
+        routine=4; control&=0xF3; callback=0x7F194;
+        timer = deployment == Deployment.FOLLOW_UP ? 0x5F
+                : hardBosses(services()) ? 0xA1 : 0xB3;
+    }
     private void setAnimation(int script) { animationScript=script; animationCursor=animationTimer=0; }
     private void animate() {
         animationTimer=(byte)(animationTimer-1); if(animationTimer>=0) return;

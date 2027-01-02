@@ -21,6 +21,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /** SKL $98, Obj_SOZEndBoss ($7764A). Shell, pilot and arena remain separate native owners. */
 public final class SozEndBossInstance extends AbstractObjectInstance
         implements SpawnRewindRecreatable, TouchResponseProvider, TouchResponseAttackable, ObjectVisualFacing.Source, com.openggf.level.objects.boss.InstagibBossTarget,
@@ -54,6 +56,11 @@ public final class SozEndBossInstance extends AbstractObjectInstance
     private int routine, savedRoutine, xFixed, yFixed, baseY, xVelocity, yVelocity;
     private int timer, initialWalkTimer, strideTimer, footPauseTimer, phaseStep, armStep, armAngle, angle;
     private int chargeTimer = 0xC0, hits = 8, flashTimer;
+    // Leave a full approach lane in front of the walking wall, even after
+    // a missed opening. The foreground passage starts at $4E80.
+    private static final int HARD_TURN_X = 0x50C0;
+    private boolean hard;
+    private boolean finalChargeStarted;
     private boolean collisionEnabled, hitPending, defeated, dismantling, hidden, flipped;
     private int escapePhase, swingVelocity, swingDirection, forcedJumpTimer;
     // Timing-ledger KosM jobs this boss submitted and has not yet claimed.
@@ -78,7 +85,10 @@ public final class SozEndBossInstance extends AbstractObjectInstance
             case 10 -> {charge();if(--timer<0){routine=8;reverseAtBoundary();phaseStep=(phaseStep&0xFF)|((-(phaseStep>>>8)&0xFF)<<8);
                 armStep=(short)-armStep;timer=strideTimer;}}
             case 12 -> {
-                if(runtime().events().bossWallHitY()==0){routine=savedRoutine;collisionEnabled=false;hitPending=false;flashPalette(false);}
+                // A killing touch already accepted by the exposed pilot wins
+                // over a same-update wall closure in the challenge.
+                if(hard && hitPending && hits==0)updateHits();
+                else if(runtime().events().bossWallHitY()==0){routine=savedRoutine;collisionEnabled=false;hitPending=false;flashPalette(false);}
                 else updateHits();
             }
             default -> throw new IllegalStateException("SOZ end-boss routine "+routine);
@@ -86,6 +96,8 @@ public final class SozEndBossInstance extends AbstractObjectInstance
         runtime().events().bossX(getX());runtime().events().bossY(getY());
     }
     private void initialize() {
+        hard = hardBosses(services());
+        if (hard) chargeTimer = 0xAC;
         routine=2;
         // The direct six-child table and both linked tables have independent
         // prefix-failure boundaries. All helpers search after the root SST.
@@ -144,17 +156,32 @@ public final class SozEndBossInstance extends AbstractObjectInstance
     private void loadWalk(boolean returnRight) {
         int address=returnRight?0x78060:knuckles()?0x77766:0x7775A;
         xVelocity=word(address);phaseStep=word(address+2);armStep=word(address+4);
+        // Retain each route's limb and bob periods and the fast retreat.
+        if (hard && !returnRight) xVelocity = xVelocity * 105 / 100;
         initialWalkTimer=word(address+6);timer=initialWalkTimer;strideTimer=word(address+8);footPauseTimer=word(address+10);
     }
     private void reverseAtBoundary() {
         if((byte)(armAngle>>>8)>=0)return;
-        if(xVelocity<0 && getX()<0x4E80)loadWalk(true);
+        if(xVelocity<0 && (hard ? getX() <= HARD_TURN_X : getX()<0x4E80))loadWalk(true);
         else if(xVelocity>=0 && getX()>=0x5210)loadWalk(false);
     }
-    private void move(){xFixed+=(short)xVelocity<<8;yFixed+=(short)yVelocity<<8;}
+    private void move(){
+        xFixed+=(short)xVelocity<<8;yFixed+=(short)yVelocity<<8;
+        // Wait at the limit for the native foot-down reversal. This one
+        // position drives both the background shell and all its solids.
+        if (hard && escapePhase == 0 && xVelocity < 0 && getX() < HARD_TURN_X) {
+            xFixed = HARD_TURN_X << 16;
+        }
+    }
     private void bob(){angle=(angle-(phaseStep>>>8))&255;yFixed=((baseY+(TrigLookupTable.sinHex(angle)>>4))<<16)|(yFixed&0xFFFF);}
-    private void charge(){if(--chargeTimer<0){chargeTimer=0x200;services().playSfx(Sonic3kSfx.CHARGING.id);
-        spawnChild(()->new SozEndBossChild(this,null,12));}}
+    private void charge() {
+        if (--chargeTimer >= 0) return;
+        chargeTimer = hard ? 0x1CC : 0x200;
+        boolean doublePulse = hard && hits == 1 && !finalChargeStarted;
+        if (doublePulse) finalChargeStarted = true;
+        services().playSfx(Sonic3kSfx.CHARGING.id);
+        spawnChild(() -> SozEndBossChild.charge(this, doublePulse));
+    }
     void openShell(PlayableEntity player) {
         runtime().events().bossWallHitY(player.getCentreY());savedRoutine=routine;routine=12;collisionEnabled=true;
         player.setXSpeed((short)-0x400);player.setYSpeed((short)-0x300);
@@ -163,6 +190,9 @@ public final class SozEndBossInstance extends AbstractObjectInstance
     @Override public int getCollisionProperty(){return hits;}
     @Override public void onPlayerAttack(PlayableEntity player,TouchResponseResult result) {
         if(getCollisionFlags()==0)return;hits--;hitPending=true;collisionEnabled=false;if(hits==0)defeated=true;
+        // Let the player take the last hit now if the shell stays open.
+        // Otherwise start the double warning on the next walking step.
+        if (hard && hits == 1) chargeTimer = 0;
     }
     private void updateHits() {
         if(collisionEnabled)return;

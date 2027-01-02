@@ -17,7 +17,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 
-/** Obj_DEZMiniboss $A6: independent eye publishes both eight-hit phases. */
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
+/** Obj_DEZMiniboss $A6: the independent eye publishes both phases. */
 public final class DezMinibossInstance extends DezMinibossSprite implements SpawnRewindRecreatable, ObjectVisualFacing.Source,
         com.openggf.level.objects.observe.HitPointSource,
         com.openggf.game.internal.HostedEncounterEntry.DefeatPresentation {
@@ -35,6 +37,9 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
     private final S3kSharedBossCameraGate cameraGate=new S3kSharedBossCameraGate();
     private final DezMinibossArtState art=new DezMinibossArtState();
     private final DezMinibossPaletteState palette=new DezMinibossPaletteState();
+    private static final int STOCK_PHASE_HITS = 8;
+    private static final int HARD_PHASE_HITS = 9;
+    private int phaseHits = STOCK_PHASE_HITS;
     private int routine;
     private int timer;
     private int callback;
@@ -66,8 +71,11 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
                 phaseOne();
                 if((vIntRunCount&0x1F)==0) services().playSfx(Sonic3kSfx.GRAVITY_TUNNEL.id);
                 if(collisionProperty!=seenHits) {
-                    seenHits=collisionProperty; control|=2;
-                    if(collisionProperty>=8) {
+                    seenHits=collisionProperty;
+                    // Hard's first strike cracks the eye without expelling an
+                    // orb. Each remaining hit releases one of the same eight.
+                    if (phaseHits == STOCK_PHASE_HITS || seenHits > 1) control |= 2;
+                    if(collisionProperty>=phaseHits) {
                         codePointer=0x7DF8C; routine=0; timer=0x7F; callback=0x7DFB8; status|=0x40;
                         // ROM $7EE70 is bsr.w to its own return address: call AND fallthrough.
                         spawnChild(()->new DezMinibossExplosionController(this,0xE));
@@ -106,6 +114,7 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
         }
         // Placement can precede installation of its zone runtime.
         if (!(services().zoneRuntimeState() instanceof S3kDezZoneRuntimeState state)) return;
+        if (hardBosses(services())) phaseHits = HARD_PHASE_HITS;
         state.setBossFlag(true);
         // Obj_DEZMiniboss (sonic3k.asm:167755-167772).
         if (services().gameState() != null) services().gameState().setHostedBossArena(true);
@@ -185,7 +194,7 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
     private void phaseTwoHit() {
         if(collisionProperty==seenHits) return;
         seenHits=collisionProperty;
-        if(collisionProperty<8) {
+        if(collisionProperty<phaseHits) {
             angularMagnitude=0x800; palette.start(services()); boolean active=(control&2)!=0; control|=2;
             if(!active) spawnChild(()->new DezMinibossBeam(this,arenaMinY));
         } else {
@@ -220,11 +229,26 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
             }
             case 6 -> {
                 if((control&2)!=0) routine=8;
-                else { yVelocity=(short)(yVelocity+0x20); move(0); if(yVelocity>=0) routine=8; }
+                else {
+                    yVelocity=(short)(yVelocity+0x20);
+                    // Once the beam has actually released, sweep across the
+                    // crest of the last leap. Leave the low lane clear and
+                    // keep both arm platforms attached through the crossing.
+                    if (phaseHits == HARD_PHASE_HITS && seenHits == phaseHits - 1 && yVelocity == -0x200) {
+                        xVelocity = getX() < (arenaMinX + arenaMaxX) / 2 ? 0x180 : -0x180;
+                        services().playSfx(Sonic3kSfx.BOSS_ZOOM.id);
+                    }
+                    move(0);
+                    if(yVelocity>=0) routine=8;
+                }
             }
             case 8 -> {
                 if((control&4)==0) {
-                    routine=10; yVelocity=0x100; word3A=0;
+                    routine=10; word3A=0;
+                    if (phaseHits == HARD_PHASE_HITS) {
+                        xVelocity = 0;
+                        yVelocity = 0x11A;
+                    } else yVelocity=0x100;
                     if((control&2)==0) { control|=0x40; angularMagnitude=word3C=0x100; }
                     else { control|=0x80; angularMagnitude=word3C=0x800; }
                 }
@@ -303,12 +327,21 @@ public final class DezMinibossInstance extends DezMinibossSprite implements Spaw
      * phase's transition; $7E0A6 owns the second eight hits; $85668 is the defeat countdown.
      */
     public static int remainingHits(int code, int hits) {
-        return code == 0x85668 ? 0 : code == 0x7E0A6 ? 8 - hits : code == 0x7DF8C ? 8 : 16 - hits;
+        return remainingHits(code, hits, STOCK_PHASE_HITS);
+    }
+
+    private static int remainingHits(int code, int hits, int phaseHits) {
+        return switch (code) {
+            case 0x85668 -> 0;
+            case 0x7E0A6 -> phaseHits - hits;
+            case 0x7DF8C -> phaseHits;
+            default -> 2 * phaseHits - hits;
+        };
     }
 
     @Override
     public int hitsRemaining() {
-        return remainingHits(codePointer, collisionProperty);
+        return remainingHits(codePointer, collisionProperty, phaseHits);
     }
 
     @Override

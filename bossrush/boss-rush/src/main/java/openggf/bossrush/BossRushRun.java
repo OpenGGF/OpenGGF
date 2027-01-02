@@ -25,6 +25,10 @@ final class BossRushRun implements RunHost {
     private final Map<BossRushEncounter, Integer> clearedBestSplits = new HashMap<>();
     private final BossRushRecords.Bests previousBests;
     private final ModMessages messages;
+    private final String hardLabel;
+    private final String fuelLabel;
+    private int lastFuel = -1;
+    private String fuelBalance;
     private Entry entry;
     // Successive bosses in one native act keep the first retry point and loadout.
     private Entry linkedOrigin;
@@ -51,6 +55,8 @@ final class BossRushRun implements RunHost {
         this.settings = settings;
         this.previousBests = previousBests;
         this.messages = messages;
+        hardLabel = settings.hard() ? BossRushText.hard(messages) : "";
+        fuelLabel = settings.hard() ? hardLabel + " / " + BossRushText.msg(messages, "hard.hud.fuel", "Fuel") : "";
         this.route = List.copyOf(route);
         int last = route.size() - 1;
         while (last > 0 && route.get(last).linked()) last--;
@@ -78,7 +84,7 @@ final class BossRushRun implements RunHost {
     BossRushEncounter currentEncounter() { return route.get(encounterIndex); }
 
     void launch(SceneGameplay gameplay) {
-        handle = gameplay.launch(currentEncounter().spec(settings.character()), this);
+        handle = gameplay.launch(currentEncounter().spec(settings.character(), settings.hard()), this);
     }
 
     /** Called by the resumed scene while the launcher is still holding black. */
@@ -98,6 +104,7 @@ final class BossRushRun implements RunHost {
         phase = Phase.APPROACH;
         attemptFrames = 0;
         handle.setPlayerLoadout(entry.rings(), entry.shield());
+        updateFuelBalance(entry.rings());
         handle.setHudTime(totalFrames);
         handle.setHudTimeHundredths(true);
         handle.setHudLives(remainingLives);
@@ -168,6 +175,7 @@ final class BossRushRun implements RunHost {
     @Override
     public void afterStep(RunStep step) {
         var encounter = currentEncounter();
+        if (settings.hard() && encounter.minimumRings() > 0) updateFuelBalance(handle.playerRings());
         switch (phase) {
             case APPROACH -> {
                 // The preceding step was inactive (or this is the first step after a load).
@@ -268,7 +276,13 @@ final class BossRushRun implements RunHost {
         else if (linkedOrigin == null) linkedOrigin = entry;
         encounterIndex++;
         int minimum = currentEncounter().minimumRings();
-        if (handle.playerRings() < minimum) handle.setPlayerLoadout(minimum, handle.playerShield());
+        if (settings.hard()) {
+            // A linked fight may retain the same live player. Only required flight fuel carries a balance.
+            handle.setPlayerLoadout(minimum, null);
+            updateFuelBalance(minimum);
+        } else if (handle.playerRings() < minimum) {
+            handle.setPlayerLoadout(minimum, handle.playerShield());
+        }
         entry = new Entry(handle.playerRings(), handle.playerShield(),
                 restStop != null ? restStop.stock() : entry.stock());
         restStop = null;
@@ -315,7 +329,7 @@ final class BossRushRun implements RunHost {
 
     private void finish(boolean cleared) {
         result = new Result(cleared, List.copyOf(splits), totalFrames, deaths, retries,
-                handle.playerRings(), handle.playerShield(), Map.copyOf(clearedBestSplits));
+                handle.playerRings(), handle.playerShield(), Map.copyOf(clearedBestSplits), settings.hard());
         phase = Phase.DONE;
         handle.leave();
     }
@@ -328,9 +342,23 @@ final class BossRushRun implements RunHost {
     @Override
     public void drawOverlay(LevelOverlayCanvas canvas) {
         if (handle == null) return;
+        if (settings.hard()) {
+            BossRushPresentation.drawHardBadge(canvas, fuelBalance == null ? hardLabel : fuelBalance);
+            return;
+        }
         var room = restStop != null && !restStop.continued() ? handle.runwayStop() : null;
         if (room != null) {
             BossRushPresentation.drawRestStop(canvas, restStop, route.get(encounterIndex + 1), splits.getLast(), room, messages);
+        }
+    }
+
+    private void updateFuelBalance(int rings) {
+        if (!settings.hard() || currentEncounter().minimumRings() == 0) {
+            fuelBalance = null;
+            lastFuel = -1;
+        } else if (rings != lastFuel) {
+            lastFuel = rings;
+            fuelBalance = fuelLabel + " " + rings;
         }
     }
 
@@ -343,7 +371,12 @@ final class BossRushRun implements RunHost {
     }
 
     record Result(boolean cleared, List<Split> splits, int totalFrames, int deaths, int retries,
-                  int rings, ShieldType shield, Map<BossRushEncounter, Integer> clearedBestSplits) { }
+                  int rings, ShieldType shield, Map<BossRushEncounter, Integer> clearedBestSplits, boolean hard) {
+        Result(boolean cleared, List<Split> splits, int totalFrames, int deaths, int retries,
+               int rings, ShieldType shield, Map<BossRushEncounter, Integer> clearedBestSplits) {
+            this(cleared, splits, totalFrames, deaths, retries, rings, shield, clearedBestSplits, false);
+        }
+    }
 
     @Override
     public void onRunEnded(RunEndReason reason) {

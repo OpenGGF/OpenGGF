@@ -77,27 +77,50 @@ public final class RunwayGroundCheck {
     }
 
     public static void departure(String label) {
+        departure(label, -1);
+    }
+
+    public static void departure(String label, int extensionX) {
         var manager = GameServices.level();
         var owner = manager.activeGameModule().getLevelEventProvider();
         var layer = owner instanceof HostedEncounterEntry entry ? entry.scrollingPlatformLayer() : java.util.OptionalInt.empty();
         // The fought room can still cover the left of the picture. Check the floor the runner is on.
         var strip = manager.runway.ground();
         assertNotNull(strip, label);
-        verifyDrawing(label, manager, strip, layer.orElse(0));
+        var recipe = strip.recipe();
+        int first = recipe.left();
+        if (manager.runway.extendingExit()) {
+            // A wide picture may still include native scenery after the
+            // first wrap. Check those columns against their original map,
+            // and the new floor against the donor at the shifted join.
+            assertTrue(extensionX >= 0, label);
+            int delta = manager.runway.distance();
+            first = extensionX - delta;
+            var level = manager.getCurrentLevel();
+            int size = level.getBlockPixelSize();
+            for (int x = recipe.left(); x < first; x += size) {
+                for (int y = 0; y < level.getLayerHeightBlocks(0); y++) {
+                    int index = level.getMap().getValue(0, (x + delta) / size, y) & 255;
+                    assertSame(level.getBlock(index), strip.blockAt(x, y * size), label);
+                }
+            }
+        }
+        int period = manager.runway.sourcePeriod();
+        assertTrue(first >= recipe.left() && first + period <= recipe.right(), label);
+        verifyDrawing(label, manager, strip, first, layer.orElse(0));
         // A scrolling platform supports its own riders independently of its plane.
         if (layer.isEmpty()) {
             assertNotNull(manager.runway.bank, label);
             var sensor = sensor(manager);
-            var recipe = strip.recipe();
             // Marble fits just one repeat beyond the native slope. Include
             // its actual join, then wrap the probe at the map edge.
             var exit = manager.runway.capture().extension();
-            int start = exit != null && exit.solid() ? exit.nativeEnd() : recipe.left() + strip.period();
-            int x = Math.min(start, recipe.right() - strip.period());
+            int start = exit != null && exit.solid() ? exit.nativeEnd() : first + period;
+            int x = Math.min(start, recipe.right() - period);
             int row = recipe.floorY();
             int previous = surface(manager, sensor, x - 1, row);
-            for (int i = 0; i <= strip.period(); i++) {
-                int column = x + i == recipe.right() ? recipe.left() : x + i;
+            for (int i = 0; i <= period; i++) {
+                int column = x + i == recipe.right() ? first : x + i;
                 int value = surface(manager, sensor, column, row);
                 assertTrue(Math.abs(value - previous) <= 2, label + " discontinuity at " + i);
                 previous = value;
@@ -110,7 +133,7 @@ public final class RunwayGroundCheck {
         var track = manager.runway.approach;
         var strip = track.leadIn;
         if (strip == null) return;
-        verifyDrawing(label, manager, strip, 0);
+        verifyDrawing(label, manager, strip, strip.recipe().left(), 0);
         var sensor = sensor(manager);
         int row = strip.recipe().floorY();
         int previous = track.floorY;
@@ -122,7 +145,7 @@ public final class RunwayGroundCheck {
         }
     }
 
-    private static void verifyDrawing(String label, LevelManager manager, LevelRunway.Strip strip, int layer) {
+    private static void verifyDrawing(String label, LevelManager manager, LevelRunway.Strip strip, int first, int layer) {
         var level = manager.getCurrentLevel();
         int size = level.getBlockPixelSize();
         var recipe = strip.recipe();
@@ -152,7 +175,7 @@ public final class RunwayGroundCheck {
             int block = level.getMap().getValue(layer, recipe.sourceX() / size, y / size) & 255;
             var donor = level.getBlock(block);
             for (int x = 0; x < size; x += Chunk.CHUNK_WIDTH) {
-                int drawn = recipe.left() + x;
+                int drawn = first + x;
                 if (drawn >= recipe.right()) break;
                 var expected = donor.getChunkDesc(x / Chunk.CHUNK_WIDTH, y % size / Chunk.CHUNK_HEIGHT);
                 assertSame(expected, strip.chunkAt(drawn, y), label);

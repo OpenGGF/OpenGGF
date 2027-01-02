@@ -261,8 +261,14 @@ final class BossRushRoutePicker {
 
     void draw(SceneCanvas canvas, String confirm, String back, BossRushSettings.Character character,
               ModMessages messages) {
+        draw(canvas, confirm, back, character, messages, false);
+    }
+
+    void draw(SceneCanvas canvas, String confirm, String back, BossRushSettings.Character character,
+              ModMessages messages, boolean hard) {
         int width = canvas.width();
-        SceneMenuChrome.page(canvas, BossRushText.msg(messages, "picker.title", "CUSTOM ROUTE"));
+        String title = BossRushText.msg(messages, "picker.title", "CUSTOM ROUTE");
+        SceneMenuChrome.page(canvas, hard ? BossRushText.hard(messages) + "  /  " + title : title);
 
         int totalFights = fightCount();
         String summary = totalFights == 0

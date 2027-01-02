@@ -27,6 +27,8 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * ROM {@code Obj_SSZGHZBoss} (sonic3k.asm:162654-163020): the Green Hill recreation, the first of
  * Sky Sanctuary act 1's three rebuilt boss fights. It is not placed — {@code sub_575EA}'s
@@ -81,6 +83,7 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
 
     /** {@code move.b #8,collision_property(a0)}. */
     private static final int HIT_COUNT = 8;
+    private static final int HARD_HIT_COUNT = 10;
     /** {@code ObjDat_SSZGHZBoss}: {@code dc.b $1C,$20,$A,$F}. */
     private static final int COLLISION_SIZE = 0x0F;
     private static final int SHIP_MAPPING_FRAME = 0x0A;
@@ -97,6 +100,9 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
     /** {@code move.w #$100,y_vel(a0)} / {@code move.w #-$100,x_vel(a0)}. */
     private static final int FALL_Y_VEL = 0x100;
     private static final int RUN_X_VEL = -0x100;
+    // Hard covers the same half-span in 29 steps and the full span in 58.
+    private static final int HARD_RUN_X_VEL = -0x11A;
+    private static final int HARD_SWEEP_FRAMES = 58;
     /** {@code move.w #$C0,d0} / {@code move.w #$10,$40(a0)}. */
     private static final int SWING_MAX = 0xC0;
     private static final int SWING_ACCELERATION = 0x10;
@@ -192,6 +198,8 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
     private boolean ballReachedFarSide;
     private boolean escaped;
     private boolean chainPhaseActive;
+    private enum SwingPattern { NORMAL, SHORT, LONG, RECOVERED }
+    private SwingPattern swingPattern = SwingPattern.NORMAL;
 
     private boolean entryApplied;
     private boolean paletteLoaded;
@@ -216,7 +224,7 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
                                boolean escaped, boolean chainPhaseActive, boolean entryApplied,
                                boolean paletteLoaded, boolean escaping, boolean escapeRunning,
                                boolean initExecuted, boolean dispatcherInstalled,
-                               boolean statusBit7,
+                               boolean statusBit7, SwingPattern swingPattern,
                                boolean invulnerable, int invulnerabilityTimer)
             implements PerObjectRewindSnapshot.ObjectSubclassRewindExtra {}
 
@@ -234,7 +242,7 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
                 waitTimer, waitContinuation.ordinal(), xPos, yPos, xVel, yVel, swingMax,
                 swingAcceleration, swingDown, renderFlipped, chainReady, ballReachedFarSide,
                 escaped, chainPhaseActive, entryApplied, paletteLoaded, escaping, escapeRunning,
-                initExecuted, dispatcherInstalled, statusBit7, state.invulnerable,
+                initExecuted, dispatcherInstalled, statusBit7, swingPattern, state.invulnerable,
                 state.invulnerabilityTimer));
     }
 
@@ -265,6 +273,7 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
         initExecuted = extra.initExecuted();
         dispatcherInstalled = extra.dispatcherInstalled();
         statusBit7 = extra.statusBit7();
+        swingPattern = extra.swingPattern();
         state.invulnerable = extra.invulnerable();
         state.invulnerabilityTimer = extra.invulnerabilityTimer();
         head = (SszMechaSonicHeadChild) resolve(context, extra.headId());
@@ -454,6 +463,7 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
         if (entryApplied || tryServices() == null) {
             return;
         }
+        if (hardBosses(services())) state.hitCount = HARD_HIT_COUNT;
         // move.b #1,(Boss_flag).w in the init; loc_7A3F8's clr.b is the only thing that clears it.
         setBossFlag(true);
         S3kLevelMusicRestore.fadeSanctuaryMusic(services(), false);
@@ -499,7 +509,7 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
     private void endFall() {
         state.routine = ROUTINE_RUN_IN;
         waitContinuation = Continuation.NONE;
-        xVel = RUN_X_VEL;
+        xVel = hardBosses(services()) ? HARD_RUN_X_VEL : RUN_X_VEL;
         shield = spawnChild(() -> new SszGhzBossShieldChild(
                 new ObjectSpawn(getX() + SszGhzBossShieldChild.CHILD_DX, getY(),
                         0, 0, 0, false, 0), this));
@@ -545,8 +555,9 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
         }
         state.routine = ROUTINE_SWEEP;
         chainPhaseActive = false;
-        xVel = RUN_X_VEL;
-        waitTimer = TURN_WAIT_FRAMES;
+        boolean hard = hardBosses(services());
+        xVel = hard ? HARD_RUN_X_VEL : RUN_X_VEL;
+        waitTimer = hard ? HARD_SWEEP_FRAMES / 2 - 1 : TURN_WAIT_FRAMES;
         waitContinuation = Continuation.TURN_AROUND;
     }
 
@@ -575,8 +586,31 @@ public final class SszGhzBossObjectInstance extends AbstractBossInstance
         chainPhaseActive = false;
         xVel = -xVel;
         renderFlipped = !renderFlipped;
-        waitTimer = REVERSE_WAIT_FRAMES;
+        boolean hard = hardBosses(services());
+        waitTimer = hard ? HARD_SWEEP_FRAMES - 1 : REVERSE_WAIT_FRAMES;
+        // Let the moving ball reach the old limit first. The short swing and
+        // full return play once, even if the player misses the next opening.
+        if (hard && state.hitCount == 1) {
+            swingPattern = switch (swingPattern) {
+                case NORMAL -> {
+                    services().playSfx(Sonic3kSfx.BOSS_ROTATE.id);
+                    yield SwingPattern.SHORT;
+                }
+                case SHORT -> SwingPattern.LONG;
+                case LONG, RECOVERED -> SwingPattern.RECOVERED;
+            };
+        }
         waitContinuation = Continuation.TURN_AROUND;
+    }
+
+    /** Hard turns the ball sooner, leaving the stock arc for the long return. */
+    int swingLimit() {
+        if (!hardBosses(services())) return 0x40;
+        return switch (swingPattern) {
+            case SHORT -> 0x28;
+            case LONG -> 0x40;
+            default -> 0x3A;
+        };
     }
 
     /** {@code Swing_UpAndDown}. */

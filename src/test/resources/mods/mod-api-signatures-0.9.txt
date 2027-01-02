@@ -2219,6 +2219,7 @@ CONSTRUCTOR com.openggf.game.session.GameplayRunPolicy public  <init>(boolean,bo
 CONSTRUCTOR com.openggf.game.session.GameplayRunPolicy public  <init>(boolean,boolean,com.openggf.game.session.GameplayRunPolicy$ActCompletion,boolean,boolean,com.openggf.game.session.GameplayRunPolicy$DeathRestart,boolean,boolean,com.openggf.game.arena.MonitorRule)
 CONSTRUCTOR com.openggf.game.session.GameplayRunPolicy public  <init>(boolean,boolean,com.openggf.game.session.GameplayRunPolicy$ActCompletion,boolean,boolean,com.openggf.game.session.GameplayRunPolicy$DeathRestart,boolean,boolean,com.openggf.game.arena.MonitorRule,boolean)
 CONSTRUCTOR com.openggf.game.session.GameplayRunPolicy public  <init>(boolean,boolean,com.openggf.game.session.GameplayRunPolicy$ActCompletion,boolean,boolean,com.openggf.game.session.GameplayRunPolicy$DeathRestart,boolean,boolean,com.openggf.game.arena.MonitorRule,boolean,boolean)
+CONSTRUCTOR com.openggf.game.session.GameplayRunPolicy public  <init>(boolean,boolean,com.openggf.game.session.GameplayRunPolicy$ActCompletion,boolean,boolean,com.openggf.game.session.GameplayRunPolicy$DeathRestart,boolean,boolean,com.openggf.game.arena.MonitorRule,boolean,boolean,boolean)
 CONSTRUCTOR com.openggf.game.session.WorldSession public  <init>(com.openggf.game.GameModule)
 CONSTRUCTOR com.openggf.game.session.WorldSession public  <init>(com.openggf.game.GameModule,com.openggf.game.GameModule,com.openggf.game.GameDataSource,com.openggf.game.save.SaveSessionContext)
 CONSTRUCTOR com.openggf.game.session.WorldSession public  <init>(com.openggf.game.GameModule,com.openggf.game.GameModule,com.openggf.game.save.SaveSessionContext)
@@ -9520,6 +9521,7 @@ METHOD com.openggf.game.session.EngineContext public,static  com.openggf.game.se
 METHOD com.openggf.game.session.GameplayRunPolicy public  boolean bonusStageEntry()
 METHOD com.openggf.game.session.GameplayRunPolicy public  boolean editorEntry()
 METHOD com.openggf.game.session.GameplayRunPolicy public  boolean fastDeathRestart()
+METHOD com.openggf.game.session.GameplayRunPolicy public  boolean hardBosses()
 METHOD com.openggf.game.session.GameplayRunPolicy public  boolean liveRewind()
 METHOD com.openggf.game.session.GameplayRunPolicy public  boolean livesCounter()
 METHOD com.openggf.game.session.GameplayRunPolicy public  boolean returnsToHostOnActCompletion()
@@ -9529,6 +9531,7 @@ METHOD com.openggf.game.session.GameplayRunPolicy public  boolean teamSwitch()
 METHOD com.openggf.game.session.GameplayRunPolicy public  boolean zoneIntros()
 METHOD com.openggf.game.session.GameplayRunPolicy public  com.openggf.game.arena.MonitorRule monitors()
 METHOD com.openggf.game.session.GameplayRunPolicy public  com.openggf.game.session.GameplayRunPolicy withFastRestarts()
+METHOD com.openggf.game.session.GameplayRunPolicy public  com.openggf.game.session.GameplayRunPolicy withHardBosses()
 METHOD com.openggf.game.session.GameplayRunPolicy public  com.openggf.game.session.GameplayRunPolicy withoutZoneIntros()
 METHOD com.openggf.game.session.GameplayRunPolicy public  com.openggf.game.session.GameplayRunPolicy$ActCompletion actCompletion()
 METHOD com.openggf.game.session.GameplayRunPolicy public  com.openggf.game.session.GameplayRunPolicy$DeathRestart deathRestart()
@@ -18271,6 +18274,7 @@ RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy actCompletion com.op
 RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy bonusStageEntry boolean
 RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy deathRestart com.openggf.game.session.GameplayRunPolicy$DeathRestart
 RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy editorEntry boolean
+RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy hardBosses boolean
 RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy liveRewind boolean
 RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy livesCounter boolean
 RECORD-COMPONENT com.openggf.game.session.GameplayRunPolicy monitors com.openggf.game.arena.MonitorRule

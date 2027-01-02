@@ -14,9 +14,11 @@ import com.openggf.graphics.GLCommand;
 import com.openggf.level.objects.AbstractObjectInstance;
 import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectRenderManager;
+import com.openggf.level.objects.ObjectServices;
 import com.openggf.level.objects.SpawnRewindRecreatable;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectInstance;
+import com.openggf.level.objects.ObjectLifetimeOps;
 import com.openggf.level.objects.ObjectConstructionContext;
 import com.openggf.level.objects.RewindRecreateContext;
 import com.openggf.level.objects.RewindRecreatable;
@@ -29,6 +31,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 import java.util.function.Supplier;
+
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
 
 /**
  * DEZ Silver Sonic / Mecha Sonic (Object 0xAF).
@@ -90,6 +94,12 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
     // Velocity constants (8.8 fixed-point)
     /** Dash speed (ROM: move.w #$800,d0) */
     private static final int DASH_SPEED = 0x800;
+    // Hard: a faster launch with stronger braking. The sum over all 52
+    // moves is 52 * (2249 + 311) / 2 = 260 * 256, exactly the original
+    // crossing. The constant-speed jump covers those same 260 pixels.
+    private static final int HARD_DASH_SPEED = 2249;
+    private static final int HARD_DASH_DECEL = 38;
+    private static final int HARD_DASH_MOVES = 52;
     /** Slow dash speed (ROM: move.w #$400,d0) */
     private static final int SLOW_DASH_SPEED = 0x400;
     /** Deceleration rate per frame (ROM: $20) */
@@ -218,8 +228,21 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
     private MechaSonicTargetingSensor targetingSensor;
     private MechaSonicLEDWindow ledWindow;
 
+    private boolean hard;
+    private boolean finalComboUsed;
+    private boolean lowReturnPending;
+
     public Sonic2MechaSonicInstance(ObjectSpawn spawn) {
         super(spawn, "DEZ Mecha Sonic");
+    }
+
+    @Override
+    public void setServices(ObjectServices services) {
+        super.setServices(services);
+        if (!hard && hardBosses(services)) {
+            hard = true;
+            state.hitCount = 10;
+        }
     }
 
     @Override
@@ -429,6 +452,14 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         if (actionTimer == 0) {
             state.routine = ROUTINE_ATTACK;
             attackSubRoutine = ATTACK_TABLE[attackIndex & 0x0F];
+            if (hard && state.hitCount == 1 && !finalComboUsed) {
+                // Crouch and wind up the normal high leap. Instead of the
+                // spike fan, signal one low roll back across the corridor.
+                finalComboUsed = true;
+                lowReturnPending = true;
+                attackSubRoutine = ATTACK_AIM_DASH_WALK;
+                services().playSfx(Sonic2Sfx.MECHA_SONIC_BUZZ.id);
+            }
             attackIndex = (attackIndex + 1) & 0xFF;
             attackPhase = 0;
             dashRepeatCount = 0;
@@ -453,7 +484,7 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
 
     private void transitionToIdle() {
         state.routine = ROUTINE_IDLE;
-        actionTimer = IDLE_DURATION;
+        actionTimer = hard ? 90 : IDLE_DURATION;
         anim = 0;
         currentFrame = FRAME_STAND;
         ballForm = false;
@@ -524,10 +555,9 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
                 actionTimer--;
                 if (actionTimer < 0) {
                     attackPhase = 2;
-                    actionTimer = 0x40;
                     // ROM: loc_3994E — anim=1 (crouch, frame 3), start dash, play sound
                     anim = 1;
-                    startDash(DASH_SPEED);
+                    startFastDash();
                     services().playSfx(Sonic2Sfx.SPINDASH_RELEASE.id);
                     // ROM: loc_3994E — LED anim 2 (back thruster variant) on dash start
                     if (ledWindow != null) ledWindow.setAnimId(2);
@@ -555,7 +585,7 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
                 } else {
                     // ROM: At timer=$20, switch to anim 2 (dash start: {4,5,4,3})
                     // ROM: LED routine $12 (hidden) midway through dash
-                    if (actionTimer == 0x20) {
+                    if (actionTimer == (hard ? HARD_DASH_MOVES / 2 : 0x20)) {
                         anim = 2;
                         if (ledWindow != null) ledWindow.setVisible(false);
                     }
@@ -602,9 +632,8 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
                 actionTimer--;
                 if (actionTimer < 0) {
                     attackPhase = 3;
-                    actionTimer = 0x40;
                     // ROM: loc_39A56 — start dash, no sound, no anim change
-                    startDash(DASH_SPEED);
+                    startFastDash();
                 } else {
                     animateSpriteChecked();
                 }
@@ -716,11 +745,20 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
                 actionTimer--;
                 if (actionTimer < 0) {
                     // ROM: loc_39A7C — stop, flip direction, anim=5
-                    attackPhase = 6;
-                    anim = 5;
                     state.xVel = 0;
                     state.yVel = 0;
                     facingLeft = !facingLeft;
+                    if (lowReturnPending) {
+                        lowReturnPending = false;
+                        attackSubRoutine = ATTACK_AIM_AND_DASH;
+                        attackPhase = 2;
+                        actionTimer = AIM_HOLD_DURATION;
+                        anim = 4;
+                        services().playSfx(Sonic2Sfx.LASER_BEAM.id);
+                    } else {
+                        attackPhase = 6;
+                        anim = 5;
+                    }
                 } else {
                     // ROM: loc_39B28 — ObjCheckFloorDist + add.w d1,y_pos(a0)
                     TerrainCheckResult floor = ObjectTerrainUtils.checkFloorDist(state.x, state.y, Y_RADIUS);
@@ -877,15 +915,18 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         // facingLeft is NOT set here — ROM only toggles it at end-of-dash (loc_39A7C)
     }
 
+    private void startFastDash() {
+        // The outer attack loop applies the first move on this pass.
+        actionTimer = hard ? HARD_DASH_MOVES - 1 : 0x40;
+        startDash(hard ? HARD_DASH_SPEED : DASH_SPEED);
+    }
+
     private void applyDeceleration() {
         // ROM: move.w #-$20,d0 / tst.w x_vel(a0) / bge.s + / neg.w d0
         // ROM pushes -$20 (left), then if xVel >= 0, negates to +$20 (right decel).
         // This means: xVel >= 0 -> subtract, xVel < 0 -> add. Note >= 0, not > 0.
-        if (state.xVel >= 0) {
-            state.xVel -= DECEL_RATE;
-        } else {
-            state.xVel += DECEL_RATE;
-        }
+        int decel = hard ? HARD_DASH_DECEL : DECEL_RATE;
+        state.xVel += state.xVel >= 0 ? -decel : decel;
     }
 
     private void fireSpikeballs() {
@@ -1426,6 +1467,10 @@ public class Sonic2MechaSonicInstance extends AbstractBossInstance implements Re
         public void update(int vIntRunCount, PlayableEntity playerEntity) {
             AbstractPlayableSprite player = (AbstractPlayableSprite) playerEntity;
             if (!beginUpdate(vIntRunCount)) return;
+            if (parent.defeated() && ((Sonic2MechaSonicInstance) parent).hard) {
+                ObjectLifetimeOps.expireDynamic(this);
+                return;
+            }
             xFixed += (xVel << 8);
             yFixed += (yVel << 8);
             currentX = xFixed >> 16;

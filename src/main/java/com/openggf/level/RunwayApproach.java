@@ -2,6 +2,7 @@ package com.openggf.level;
 
 import com.openggf.camera.Camera;
 import com.openggf.camera.CameraPresentationAccess;
+import com.openggf.camera.NativeViewportFraming;
 import com.openggf.game.GameServices;
 import com.openggf.game.mutation.MutationEffects;
 import com.openggf.graphics.PreparedLevelGraphics;
@@ -425,8 +426,22 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         return level.frameCounter == installedAt ? x - publicationLead : x;
     }
 
+    // A centred lock can leave the previous cartridge visible in the extra
+    // columns for the entire fight. Once both the runner and the middle of
+    // the view have cleared the post, sweep those columns away behind them.
+    // The edge is a function of the crossing, including on a reversal. The
+    // two images keep their scroll phase and the landing stays in world space.
+    private int visibleEdge(int left) {
+        int width = level.cachedScreenWidth;
+        int inset = NativeViewportFraming.inset(width);
+        int edge = joinX - left;
+        if (inset == 0) return edge;
+        int rear = Math.min(level.camera.getFocusedSprite().getCentreX() - joinX, width / 2 - edge);
+        return edge - Math.clamp(2 * (rear - 2 * MARGIN), 0, inset);
+    }
+
     boolean coversViewport(int x) {
-        return !arenaOwnsRoom() && joinX - displayedLeft(x) >= level.cachedScreenWidth;
+        return !arenaOwnsRoom() && visibleEdge(displayedLeft(x)) >= level.cachedScreenWidth;
     }
 
     void beforePlacement() {
@@ -483,6 +498,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
             return null;
         }
         x = displayedLeft(x);
+        int edge = visibleEdge(x);
         // The outgoing animation stays on the live gameplay clock until
         // the support hides it. Only the destination scenery uses its native
         // publication delay. Reusing the delayed actor would show the same
@@ -490,8 +506,8 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         var pose = actor == null ? null : actor.visible();
         // Clip at the same column as the plane. Dropping the old pose
         // when its centre crosses the edge cuts off the trailing foot.
-        boolean show = pose != null && pose.x() - pose.pixels().width() / 2 < joinX;
-        drawnJoin = new LevelFrameRuntimeAccess.RunwayJoin(joinX - x, floorY - y);
+        boolean show = pose != null && pose.x() - pose.pixels().width() / 2 < x + edge;
+        drawnJoin = new LevelFrameRuntimeAccess.RunwayJoin(edge, floorY - y);
         int dx = sourceMotion + x - left;
         int playerX = show ? pose.x() - CameraPresentationAccess.leftWithShake(level.camera) : 0;
         int playerY = show ? pose.y() - y : 0;
@@ -502,7 +518,7 @@ final class RunwayApproach implements SeamlessTransitionResourceHandoff {
         if (show && bank != null && !player.getAir() && !player.isOnObject() && pose.x() < joinX) {
             playerY += bank.surface(bankPhase + dx + playerX, player.getXRadius()) - bankFloor;
         }
-        return new View(joinX - x, dx, y - cameraTop, sourceTop, sourcePeriod,
+        return new View(edge, dx, y - cameraTop, sourceTop, sourcePeriod,
                 level.cachedScreenWidth, level.cachedScreenHeight, show ? pose : null, playerX, playerY);
     }
 }

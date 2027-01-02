@@ -338,7 +338,11 @@ public final class SszGhzBossChainLinkChild extends AbstractObjectInstance
         int biased = (angle - SWING_BIAS) & 0xFF;
         // sls d1: set when the subtraction was Low or Same, i.e. angle <= $40.
         boolean lowOrSame = (angle & 0xFF) <= SWING_BIAS;
-        if (Integer.compareUnsigned(biased, SWING_HALF) < 0) {
+        // Only shorten an outgoing arc. A new limit can be inside the ball's
+        // current angle on the frame after the ship has turned around.
+        int limit = boss.swingLimit();
+        boolean earlyTurn = limit < SWING_BIAS && (step > 0 ? (byte) angle >= limit : (byte) angle <= -limit);
+        if (earlyTurn || Integer.compareUnsigned(biased, SWING_HALF) < 0) {
             step = -step;
             boolean reachedTravelEnd = boss.isRenderFlippedForTest() ? lowOrSame : !lowOrSame;
             if (reachedTravelEnd) {

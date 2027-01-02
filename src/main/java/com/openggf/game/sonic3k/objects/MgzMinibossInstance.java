@@ -47,6 +47,8 @@ import com.openggf.sprites.playable.AbstractPlayableSprite;
 
 import java.util.List;
 
+import static com.openggf.game.mutators.LevelMutatorPolicyAccess.hardBosses;
+
 /**
  * S3K Obj $9F — Marble Garden Act 1 miniboss.
  *
@@ -140,6 +142,10 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
     private DrillArmChild rightArm;
 
     private boolean counterCadence;
+    private boolean hard;
+    private int tunnelStride;
+    private boolean doubleRattlePending;
+    private int markedDrop = -1;
 
     public MgzMinibossInstance(ObjectSpawn spawn) {
         this(spawn, false);
@@ -204,6 +210,8 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
     }
 
     private void updateInit() {
+        hard = hardBosses(services());
+        if (hard && state.hitCount == HIT_COUNT) state.hitCount = 8;
         services().gameState().setCurrentBossId(Sonic3kObjectIds.MGZ_MINIBOSS);
         services().camera().setMaxX((short) ARENA_LOCK_X);
         NativeViewportFraming.approachArena(services().camera(), ARENA_LOCK_X, ARENA_LOCK_X);
@@ -249,12 +257,17 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
     private void updateTunnelUp() {
         enforceArenaLock();
         animateRaw();
-        state.y--;
-
-        TerrainCheckResult ceiling = ObjectTerrainUtils.checkNativeUpwardCeilingDist(
-                state.x, state.y, BODY_Y_RADIUS);
-        if (ceiling.distance() < 0) {
-            enterCeilingShake();
+        // The horizontal reposition is instantaneous. Speed up the climb
+        // instead, keeping every pixel's ceiling check and both full warnings.
+        int steps = hard && ++tunnelStride % 8 == 0 ? 2 : 1;
+        for (int i = 0; i < steps; i++) {
+            state.y--;
+            TerrainCheckResult ceiling = ObjectTerrainUtils.checkNativeUpwardCeilingDist(
+                    state.x, state.y, BODY_Y_RADIUS);
+            if (ceiling.distance() < 0) {
+                enterCeilingShake();
+                break;
+            }
         }
     }
 
@@ -281,7 +294,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
             // TunnelbotMiniboss_RumbleWait keeps its entire rumble warning.
             // A damaged remix leaves the ceiling sooner, with the full native
             // second drop warning and all attackable fall/return movement intact.
-            routineTimer = counterCadence && state.hitCount <= 4 ? 0x1F : WAIT_TIME;
+            routineTimer = hard ? 0x33 : counterCadence && state.hitCount <= 4 ? 0x1F : WAIT_TIME;
         }
     }
 
@@ -291,17 +304,43 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
             return;
         }
 
+        int randomIndex = markedDrop >= 0 ? markedDrop : (services().rng().nextWord() & 0x0E) >> 1;
+        // The two innermost lanes put a drill arm just 12 pixels from
+        // centre. Move those drops out one lane to preserve the crossing.
+        if (hard && (randomIndex == 3 || randomIndex == 4)) randomIndex = randomIndex == 3 ? 2 : 5;
+        if (doubleRattlePending) {
+            // Reserve the actual drop once. The opposite ceiling sheds only
+            // harmless chips, then the marked side gets its full shake.
+            doubleRattlePending = false;
+            markedDrop = randomIndex;
+            rattleSection(DROP_X_OFFSETS.length - 1 - randomIndex);
+            routineTimer = 31;
+            return;
+        }
+        if (markedDrop >= 0) {
+            rattleSection(markedDrop);
+            markedDrop = -1;
+        }
         state.routine = ROUTINE_DROP_SHAKE;
         upsideDown = true;
         routineTimer = SHAKE_TIME;
         setScreenShakeActive(true);
-        int randomIndex = ((services().rng().nextWord() & 0xFFFF) & 0x0E) >> 1;
         state.x = NativeViewportFraming.nativeX(services().camera()) + DROP_X_OFFSETS[randomIndex];
         state.y -= 0x40;
         if (isKnuckles(playerEntity)) {
             boolean mirrored = randomIndex < 4;
             spawnChild(() -> new KnucklesSpikePlatformChild(
                     new ObjectSpawn(state.x, state.y, 0, 0, mirrored ? 1 : 0, false, 0)));
+        }
+    }
+
+    private void rattleSection(int index) {
+        int x = NativeViewportFraming.nativeX(services().camera()) + DROP_X_OFFSETS[index];
+        int y = services().camera().getY();
+        services().playSfx(Sonic3kSfx.BIG_RUMBLE.id);
+        for (int i = -1; i <= 1; i++) {
+            int dx = i * 12;
+            spawnChild(() -> new CeilingDebrisChild(x + dx, y - Math.abs(dx), 1, false));
         }
     }
 
@@ -399,6 +438,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
     }
 
     private void enterTunnelUp() {
+        tunnelStride = 0;
         state.routine = ROUTINE_TUNNEL_UP;
         animFrameIndex = 0;
         animTimer = 0;
@@ -547,7 +587,9 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
         int x = NativeViewportFraming.nativeX(camera) - 0x40 + (random & 0x1FF);
         int y = camera.getY() - 0x20;
         int frame = (services().rng().nextWord() & 0xFFFF) & 0x03;
-        boolean spire = frame == 0;
+        // Preserve the RNG draw, but send only inert rubble through the
+        // central crossing. Neither bank's drill column targets this strip.
+        boolean spire = frame == 0 && (!hard || Math.abs(x - NativeViewportFraming.nativeX(camera) - 160) >= 48);
         if (spire) {
             spawnChild(() -> new CeilingSpireChild(x, y, frame));
         } else {
@@ -703,7 +745,7 @@ public final class MgzMinibossInstance extends AbstractBossInstance implements S
 
     @Override
     protected void onHitTaken(int remainingHits) {
-        // sub_88A62 only drives flash and collision restore.
+        doubleRattlePending = hard && remainingHits == 1;
     }
 
     @Override

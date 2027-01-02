@@ -1,6 +1,9 @@
 package com.openggf.level;
 
+import com.openggf.configuration.SonicConfiguration;
+import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
+import com.openggf.sprites.NativePositionOps;
 import com.openggf.tests.HeadlessTestFixture;
 import com.openggf.tests.rules.RequiresRom;
 import com.openggf.tests.rules.SonicGame;
@@ -15,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -72,6 +76,47 @@ class TestRunwayApproachLeadIn {
         })
         void leadInUsesFullNativeBankAndVisibleFloor(String id, int zone, int act, int x, int y, int leadIn) {
             verifyFullBankLeadIn(id, zone, act, x, y, leadIn, true);
+        }
+
+        @Test
+        void widePostTracksTheCrossingUntilTheNewArenaOwnsTheGround(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp) {
+            HeadlessTestFixture.builder().withZoneAndAct(3, 0).withSkippedZoneIntro().build();
+            var level = GameServices.level();
+            var camera = level.camera;
+            var player = camera.getFocusedSprite();
+            var config = SonicConfigurationService.createStandalone(temp);
+            config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, 800);
+            config.setSessionOverride(SonicConfiguration.WIDESCREEN_DRAW_MODE, "EDGE");
+            int oldWidth = level.cachedScreenWidth;
+            try {
+                camera.refreshViewportDimensions(config);
+                level.cachedScreenWidth = camera.getWidth();
+                var track = new RunwayApproach(level, new LevelRunway.Encounter(3, 0, 0x31B0, 0x22C, 7));
+                int left = track.joinX - 144;
+                camera.setX((short) left);
+                NativePositionOps.writeXPosResetSubpixel(player, track.joinX);
+                var crossing = track.view(left, 0);
+                assertEquals(144, crossing.edge(), "the post stays over the physical join under the runner");
+                NativePositionOps.writeXPosResetSubpixel(player, left + 400);
+                var beyond = track.view(left, 0);
+                assertTrue(beyond.edge() + 24 <= 0, "the entire foot has cleared the side of the picture");
+                assertEquals(crossing.dx(), beyond.dx(), "withdrawing the edge must not slide the old floor");
+                NativePositionOps.writeXPosResetSubpixel(player, track.joinX);
+                assertEquals(crossing.edge(), track.view(left, 0).edge(), "reversing restores the original join");
+                NativePositionOps.writeXPosResetSubpixel(player, left + 400);
+                level.runway.approach = track;
+                track.arrive();
+                int wall = camera.getMinX();
+                track.beforePlacement();
+                assertNull(track.view(left, 0), "after the arena trigger the old scene stays gone");
+                assertNull(track.drawnJoin(), "the retiring split is gone from the HUD too");
+                assertSame(track, level.runway.approach, "retain the approach for placement and rewind");
+                assertEquals(wall, camera.getMinX());
+            } finally {
+                level.runway.approach = null;
+                level.cachedScreenWidth = oldWidth;
+                camera.refreshViewportDimensions(GameServices.configuration());
+            }
         }
 
         @Test

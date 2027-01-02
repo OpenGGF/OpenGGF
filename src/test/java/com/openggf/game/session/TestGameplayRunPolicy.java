@@ -1,5 +1,7 @@
 package com.openggf.game.session;
 
+import com.openggf.mods.run.RunSpec;
+import com.openggf.mods.run.TrackKind;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -8,6 +10,20 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TestGameplayRunPolicy {
+    @Test
+    void hardBossesOptInSurvivesHostedLaunchAndCannotEnterCampaignOrCompetition() {
+        var ordinary = GameplayRunPolicy.isolatedAct();
+        assertFalse(ordinary.hardBosses());
+        var challenge = ordinary.withHardBosses().withFastRestarts().withoutZoneIntros();
+        assertTrue(new RunSpec("s2", 0, 1, "sonic", challenge).policy().hardBosses());
+        assertThrows(IllegalArgumentException.class, () -> GameplayRunPolicy.stock().withHardBosses());
+        assertThrows(IllegalArgumentException.class, () -> GameplayRunPolicy.competition().withHardBosses());
+        assertThrows(IllegalArgumentException.class,
+                () -> new RunSpec("s2", 0, 1, "sonic", challenge, null, TrackKind.ARENA));
+        assertThrows(IllegalArgumentException.class,
+                () -> new RunSpec("s2", 0, 1, "sonic", challenge, null, TrackKind.ACT, true));
+    }
+
     @Test
     void stockAndIsolatedActKeepTheShippedDeath() {
         for (GameplayRunPolicy policy : new GameplayRunPolicy[] {

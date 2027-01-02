@@ -12,6 +12,14 @@
   "menu.title": "MARATONA DE CHEFES",
   "menu.no_games": "Adicione Sonic 1, Sonic 2 ou Sonic 3 & Knuckles na tela inicial para jogar a Maratona de Chefes.",
   "menu.row.games": "Jogos",
+  "menu.row.difficulty": "Dificuldade",
+  "menu.value.normal": "Padrão",
+  "menu.value.hard": "Difícil",
+  "hard.attempts": "3 vidas. Repita o chefe ou a dupla.",
+  "hard.supplies": "Sem anéis, escudos ou paradas.",
+  "hard.fuel": "Doomsday começa com 50 anéis de combustível.",
+  "hard.records": "Os tempos do Difícil ficam separados.",
+  "hard.hud.fuel": "Combustível",
   "menu.row.starting_rings": "Anéis iniciais",
   "menu.row.lives": "Vidas",
   "menu.row.life_loss": "Ao perder vida",
@@ -626,6 +634,62 @@
     "x-openggf": {
       "origin": "gemini-4-neon",
       "sourceHash": "55995dcc3302ebfdc1a6126fa74817053205de3c5e42a5010dc3b44b49c735c0",
+      "reviewed": false
+    }
+  },
+  "@menu.row.difficulty": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6f226af018019c4b5e5fe74742495bb336e89e20da435d4eaa83f836a02d0703",
+      "reviewed": false
+    }
+  },
+  "@menu.value.normal": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "6b89c888f93425c83b2a62d031f5fb09089e6dfb155cfd7b86c82a004c4e2b70",
+      "reviewed": false
+    }
+  },
+  "@menu.value.hard": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "4708be8184d19cc743980b620681d62242896020395ae18a79052419df85f848",
+      "reviewed": false
+    }
+  },
+  "@hard.attempts": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1ec269299b978150626c780147f6e5c41742c891aa102e0560f3a4fe070538a6",
+      "reviewed": false
+    }
+  },
+  "@hard.supplies": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "1cb767ddb9b1e259ea13b5d5ded445edb95fca8cd9829f25bd57cff544cae8d2",
+      "reviewed": false
+    }
+  },
+  "@hard.fuel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "93e39a982fcefdd1e5196db3dc106d4d5e1ad0ae25e851722602db465aa8b5be",
+      "reviewed": false
+    }
+  },
+  "@hard.records": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "d16c0d8e613ede083c37f38fcae7f7f02ad708f038d4fd20a3c1b2310afddccf",
+      "reviewed": false
+    }
+  },
+  "@hard.hud.fuel": {
+    "x-openggf": {
+      "origin": "openai-codex-gpt-6",
+      "sourceHash": "0b6cd1950a3be4049094ae89b64c323ad18db50e665cb5921a17534a551ba2e1",
       "reviewed": false
     }
   }
