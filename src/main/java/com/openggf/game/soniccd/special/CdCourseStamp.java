@@ -39,13 +39,15 @@ final class CdCourseStamp {
             Arrays.fill(relief, (byte) METAL);
         } else if (part == Part.WORKS) {
             works(stamp);
-        } else if (part == Part.STONE || part == Part.HALF_GRATE && course.ground == Ground.DECK) {
+        } else if (part == Part.STONE || part == Part.HALF_GRATE && course.ground == Ground.DECK
+                || course.ground == Ground.PLATFORM && (part == Part.SHEET || part == Part.TRUSS || part == Part.GIRDER)) {
             switch (course.ground) {
                 case CONCRETE -> concrete();
                 case GRAVEL -> gravel(stamp);
                 case LAWN, SANDSTONE -> lawn(course.ground == Ground.SANDSTONE);
                 case DECK -> deck(stamp);
                 case GRANITE -> granite(course.map, x, y, stamp);
+                case PLATFORM -> platform(course.map, x, y, stamp);
             }
         } else if (part == Part.NOTCH || part == Part.RAM || part == Part.CLAMP || part == Part.VENT
                 || part == Part.PAIR || part == Part.FLUTE && course.ground == Ground.DECK) {
@@ -172,6 +174,61 @@ final class CdCourseStamp {
 
     private static int block(int i) { return i / (32 * 16) * 2 + i % 32 / 16; }
 
+    // As on the sixth course, match the unshaded stamp before reading the ink.
+    // The shadow turns red into black, white into the palest chip of granite,
+    // and the white grid into exactly the colour of the road.
+    private void platform(CdLookMap.Cells map, int x, int y, int stamp) {
+        int source = switch (stamp) {
+            case 4, 5, 6, 7, 8, 9 -> 3;
+            case 11, 12 -> 10;
+            case 33, 98, 100 -> 31;
+            case 99, 101 -> 32;
+            case 39, 41 -> stamp - 1;
+            case 77, 78, 79, 80, 81 -> stamp - 9;
+            case 89 -> 68;
+            default -> stamp;
+        };
+        boolean bank = switch (stamp) {
+            case 51, 54, 55, 60, 62, 87, 97 -> true;
+            default -> false;
+        };
+        boolean racing = source >= 68 && source <= 76;
+        boolean rail = band && stamp != 45 && stamp != 46;
+        boolean curve = stamp >= 63 && stamp <= 67 || stamp == 58;
+        for (int i = 0; i < AREA; i++) {
+            int ink = dots[i];
+            int c = source == stamp ? ink : map.colourFrom(source, x * 32 + i % 32, y * 32 + i / 32);
+            if (c != ink) paint[i] = SHADOW;
+            if (rail && (c == 2 || c == 3 || c == 15 || curve && (c == 8 || c == 1)
+                    || c == 8 && beside(i, 15, 15))) {
+                relief[i] = HIGH;
+                if (c == 15) paint[i] |= YELLOW; // blue studs in the yellow rail
+            } else if (type == 3 || stamp == 96 || bank && wet(i)) {
+                relief[i] = WATER;
+                if (c == 8 || c == 5) paint[i] = SHADOW;
+            } else if (c >= 10 && c <= 12 || c == 8 && beside(i, 10, 12)) {
+                relief[i] = HIGH | ROUGH;
+            } else if (racing && c == 13 && beside(i, 8, 8) && beside(i, 1, 1)) {
+                // The hairline between the grass and the white enamel.
+                relief[i] = HIGH;
+            } else if (racing && (c == 1 || c == 4)) {
+                relief[i] = HIGH;
+                paint[i] |= c == 1 ? WHITE : GROOVE;
+            } else if (!band && c == 1) paint[i] |= WHITE;
+            else if (c == 2) paint[i] |= YELLOW;
+        }
+    }
+
+    // At a cut corner, only the submerged part of each two-dot cross
+    // belongs to the water. Ignore the black hairline under the rail.
+    private boolean wet(int i) {
+        int c = dots[i];
+        if (c == 0 || c == 8 && solid(i)) return true;
+        int x = i % 32, y = i / 32;
+        return (c == 1 || c == 5) && (x == 15 || x == 16 || y == 15 || y == 16)
+                && (beside(i, 0, 0) || beside(i, 8, 8, true));
+    }
+
     private void works(int stamp) {
         // The brass fittings and even the gaps between adjacent cylinders
         // belong to the machine. Only at the clipped corners can the deck
@@ -229,12 +286,14 @@ final class CdCourseStamp {
         return changes >= 9;
     }
 
-    private boolean beside(int i, int low, int high) {
+    private boolean beside(int i, int low, int high) { return beside(i, low, high, false); }
+
+    private boolean beside(int i, int low, int high, boolean solidOnly) {
         int x = i % 32, y = i / 32;
         for (int v = Math.max(y - 2, 0); v <= Math.min(y + 2, 31); v++) {
             for (int u = Math.max(x - 2, 0); u <= Math.min(x + 2, 31); u++) {
                 int c = dots[v * 32 + u];
-                if (c >= low && c <= high) return true;
+                if (c >= low && c <= high && (!solidOnly || solid(v * 32 + u))) return true;
             }
         }
         return false;

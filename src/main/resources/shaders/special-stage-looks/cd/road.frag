@@ -10,6 +10,9 @@ out vec4 outColour;
 float pixel;
 mediump float detail;
 vec2 longer, shorter;
+#if defined(STAGE_6) || defined(STAGE_7)
+#define GRANITE
+#endif
 #include "cd/fittings.glsl"
 
 // The grain moves many times its own width in one picture. Use the two
@@ -132,7 +135,7 @@ mediump vec3 painted(vec2 p, vec2 ray, vec4 shape, float low, vec3 view)
     mediump float shadow = 1.0 - smoothstep(-1.45, 1.45, marks.a);
     mediump vec3 stone = mix(lin(uStone), lin(uShade), shadow);
     mediump float wear = 1.0 - 0.25 * detail * smoothstep(0.1, 0.9, -chip + 1.4 * scuff);
-#ifdef STAGE_6
+#ifdef GRANITE
     // The crystal faces lose contrast once their own width goes by in
     // less than the shutter interval. Keep their mean tone at speed.
     chip = mix(chip, 0.145, 0.29 * smoothstep(0.42, 1.48, length(longer)));
@@ -158,7 +161,7 @@ mediump vec3 painted(vec2 p, vec2 ray, vec4 shape, float low, vec3 view)
 #endif
     mediump vec3 white = vec3(0.76, 0.76, 0.73) * wear * (1.0 + 0.10 * chip);
     mediump vec3 yellow = mix(lin(uYellow), lin(uAmber), shadow) * vec3(0.92, 0.80, 1.0) * wear;
-#ifdef STAGE_6
+#ifdef GRANITE
     white *= 1.0 - 0.37 * shadow;
 #endif
     colour = mix(colour, white, cover(-marks.r, pixel));
@@ -314,8 +317,21 @@ mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
 mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
 {
     mediump vec3 own = lin(textureLod(uNatural, p / 4096.0, 0.0).rgb);
-    mediump float shadow = 1.0 - smoothstep(-1.4, 1.4, field(p, true).a);
+    vec4 marks = field(p, true);
+    mediump float shadow = 1.0 - smoothstep(-1.4, 1.4, marks.a);
     mediump vec3 paint = mix(lin(uYellow), lin(uAmber), shadow) * vec3(0.94, 0.80, 1.0);
+#ifdef STAGE_7
+    // The grass turns are edged like a racetrack. The other rails have
+    // blue glass insets, even on the diagonal corners of the platforms.
+    // Continue the nearer ink over the rolled edge and down the side.
+    mediump float stripe = 1.0 - smoothstep(1.5, 3.0, min(marks.r, marks.b));
+    mediump vec3 band = mix(vec3(0.84), lin(uRed), cover((marks.r - marks.b) * 0.5, pixel));
+    paint = mix(paint, band * (1.0 - 0.52 * shadow), stripe);
+    float stud = -marks.g;
+    paint = mix(paint, vec3(0.015), cover(stud + 0.62, pixel));
+    paint = mix(paint, lin(uStud) + 0.08, cover(stud + 0.18, pixel));
+    own = lin(uLamp) * vec3(0.54, 0.68, 0.68) * (1.0 - 0.45 * shadow);
+#endif
     if (part == SIDE) {
         vec2 outward = slopeAt(p, 0);
         float f = z / (KERB * low);
@@ -364,11 +380,25 @@ mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
     float joint = abs(mod(along + 12.0, 24.0) - 12.0);
     kerb *= 1.0 - 0.48 * cover(0.18 - joint, max(pixel, 0.3)) * detail;
 #ifdef STAGE_4
-    float lamp = -field(p, true).r;
+    float lamp = -marks.r;
     kerb = mix(kerb, vec3(0.024), cover(0.84 + lamp, pixel));
     kerb = mix(kerb, lin(uStud) + 0.07, cover(0.12 + lamp, pixel));
 #endif
     return mix(kerb * (0.34 + 0.94 * max(0.0, dot(n, SUN))), turf, grass);
+}
+#endif
+
+#ifdef STAGE_7
+// One two-dot cross in each stamp. Broaden each arm separately over
+// the moving footprint. The two halves of the cubic together integrate
+// to one radius, so a softened line still has two dots' worth of light.
+mediump float poolGrid(vec2 p)
+{
+    vec2 width = max(vec2(pixel), sqrt(longer * longer + shorter * shorter));
+    vec2 radius = clamp(width * 4.0, 2.0, 16.0);
+    vec2 d = abs(mod(p, 32.0) - 16.0);
+    vec2 line = (2.0 / radius) * (1.0 - smoothstep(vec2(0.0), radius, d));
+    return line.x + line.y - line.x * line.y;
 }
 #endif
 
@@ -377,6 +407,24 @@ mediump vec3 quay(vec2 p, float z, float low, vec3 view)
     vec2 inward = -slopeAt(p, 1);
     float depth = -z / low, f = depth / SEA;
     float along = abs(inward.x) > abs(inward.y) ? p.y : p.x;
+#ifdef STAGE_7
+    // A rolled steel tray on flanged feet. Between the feet the grid
+    // continues under the platform, in the shadow of the overhang.
+    vec2 ray = -view.xy / view.z;
+    vec2 under = p + ray * ((SEA - depth) * low + 12.0 / max(1.0, length(ray) / 1.5));
+    mediump vec3 dark = lin(uPool) * 0.15 + vec3(0.06, 0.09, 0.075) * poolGrid(under);
+    float leg = mod(along, 32.0) - 16.0;
+    float flange = smoothstep(1.7, 2.1, abs(depth - 5.25));
+    float radius = 3.1 + 1.55 * flange;
+    float t = clamp(leg / radius, -1.0, 1.0);
+    mediump vec3 metal = mix(lin(uStone), vec3(0.36, 0.43, 0.46), 0.53);
+    mediump vec3 foot = metal * (0.16 + 0.58 * sq(1.0 - abs(t + 0.32)) + 0.42 * flange);
+    foot *= (0.4 + 0.6 * smoothstep(2.1, 5.5, depth)) * (1.0 - 0.63 * smoothstep(7.6, SEA, depth));
+    mediump vec3 gap = mix(dark, foot, cover(radius - abs(leg), pixel));
+    mediump float light = 0.44 + 0.70 * max(0.0, dot(inward, SUN.xy));
+    mediump vec3 lip = metal * light * (0.35 + 0.92 * cover(1.5 - depth, pixel / low));
+    return mix(gap, lip, cover(2.55 - depth, pixel / low));
+#else
     mediump float streak = grain(STAIN, vec2(along, depth * 0.17), 23.0).r - 0.5;
     mediump float chip = grain(CAST, vec2(along, depth), 48.0).r - 0.5;
     mediump float groove = cover(0.45 - abs(depth - 4.6), pixel / low);
@@ -392,6 +440,7 @@ mediump vec3 quay(vec2 p, float z, float low, vec3 view)
                 * (0.15 + 0.6 * sq(net)) * smoothstep(0.15, 1.0, f);
     return mix(c * (1.0 - 0.45 * f), trim, cover(1.7 - depth, pixel / low))
             * (0.34 + max(0.0, dot(n, SUN))) + bounce;
+#endif
 }
 
 mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
@@ -423,6 +472,13 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
     // and a little green light from the rails move over it.
     mediump vec3 bottom = deep * (0.84 + 0.56 * swell.x + 0.37 * net * detail);
     bottom *= 0.42 + 0.58 * smoothstep(0.0, 14.0 * low + 1.0, bank);
+#elif defined(STAGE_7)
+    // The white grid lies on the bed. Refract it through the moving
+    // surface and keep the disc's long shadows under the platforms.
+    mediump float sun = smoothstep(-1.6, 1.6, field(p, true).a);
+    mediump vec3 bottom = deep * (0.83 + 0.68 * net * detail + 0.25 * swell.x);
+    bottom += vec3(0.50, 0.68, 0.59) * poolGrid(dive) * (0.84 + 0.48 * net);
+    bottom *= 0.16 + 0.84 * sun;
 #elif defined(STAGE_6)
     // Dark wine along the quay and a clear purple pool beyond.
     mediump vec3 bottom = mix(own, deep, 0.45) * (0.78 + 0.57 * net + 0.36 * swell.x);
@@ -449,7 +505,11 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
         if (up > SEA * low) break;
         s = -field(p + run * up, false).g;
         if (s < 0.10) {
+#ifdef STAGE_7
+            sky = quay(p + run * up, up - SEA * low, low, vec3(r.xy, -max(r.z, 0.05)));
+#else
             sky = mix(lin(uShade) * 0.12, lin(uStone) * 0.30, up / (SEA * low)) + own * 0.1;
+#endif
             break;
         }
     }

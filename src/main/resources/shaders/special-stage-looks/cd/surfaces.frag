@@ -36,7 +36,7 @@ vec4 surface(float tone, float high, float steep)
 
 vec4 stone(vec2 uv)
 {
-#ifdef STAGE_6
+#if defined(STAGE_6) || defined(STAGE_7)
     // In a square of a thousand dots the disc has about 330 pale
     // chips and 90 dark ones. Give the chips flat, polished faces.
     vec3 crystal = grainsAt(uv, 48.0);

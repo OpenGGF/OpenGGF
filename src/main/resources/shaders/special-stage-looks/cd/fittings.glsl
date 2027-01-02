@@ -53,7 +53,7 @@ void grate(inout mediump vec3 colour, vec2 p, vec2 extent, vec2 slope, float low
         vec2 wall = min(abs(mod(q + run, 5.0) - 2.5), abs(mod(q + run * 0.5, 5.0) - 2.5));
         inside = mix(inside, vec3(0.095, 0.10, 0.115), cover(0.54 - min(wall.x, wall.y), pixel));
         inside = mix(inside, vec3(0.43, 0.45, 0.48) * (1.0 + 0.2 * chip), cover(0.56 - min(bar.x, bar.y), pixel));
-#ifdef STAGE_6
+#ifdef GRANITE
         // At speed the pixel crosses the bright edge of a bar and sees
         // into the dark shaft in one exposure. Keep the frame itself sharp.
         inside = mix(inside, vec3(0.18, 0.19, 0.21), 0.68 * smoothstep(0.35, 1.82, length(longer)));
@@ -72,14 +72,14 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
     mediump vec3 steel = mix(lin(uStone), vec3(0.33, 0.34, 0.36), 0.54) * (1.0 + 0.22 * chip);
     if (kind == GRATE) {
         grate(colour, c, vec2(14.4), run, low, chip);
-#if defined(STAGE_1) || defined(STAGE_6)
+#if defined(STAGE_1) || defined(GRANITE)
     } else if (kind == SLOTS) {
-#ifdef STAGE_6
+#ifdef GRANITE
         mediump vec3 plate = colour;
 #endif
         cut(colour, vec2(mod(c.x, 8.0) - 4.0, c.y), vec2(2.35, 13.2), 1.6, 2.8 * low,
                 0.8, run, sun, mix(lin(uShade), vec3(0.085), 0.25) * (0.9 + 0.3 * chip));
-#ifdef STAGE_6
+#ifdef GRANITE
         // A row of four openings. Only motion across the slots costs contrast.
         float runAcross = abs(turn(longer * flip, angle & 3).x);
         colour = mix(colour, plate * 0.55, 0.59 * smoothstep(0.34, 1.72, runAcross));
@@ -136,7 +136,7 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         cut(colour, off, vec2(w, 13.5), 1.2, 4.5 * low, 0.62, run, sun, vec3(0.025));
         float pin = length(vec2(abs(c.x) - 13.4, c.y - 11.5));
         colour = mix(colour, vec3(0.76 - 0.68 * smoothstep(0.52, 0.98, pin)), cover(1.1 - pin, pixel));
-#ifdef STAGE_6
+#ifdef GRANITE
     } else if (kind == RIM || kind == STRIPES) {
         // One continuous warning band around the two outside corners.
         float d = (kind == RIM ? c.y : min(c.x, c.y)) + 8.0;
@@ -149,7 +149,7 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         mediump vec3 warning = mix(vec3(0.024), yellow, cover(4.0 - stripe, pixel));
         colour = mix(colour, warning * (1.0 + 0.22 * chip), cover(-d, pixel));
         colour = mix(colour, steel * (1.0 - 0.62 * sign(d)), cover(0.9 - abs(d), pixel));
-#ifdef STAGE_6
+#ifdef GRANITE
         float pin = length(vec2(mod(c.x, 16.0) - 8.0, c.y + 5.4));
         if (kind == STRIPES) pin = min(pin, length(vec2(c.x + 5.4, c.y - 8.0)));
         colour = mix(colour, vec3(0.57 - 0.49 * smoothstep(0.37, 0.94, pin)), cover(1.2 - pin, pixel));
@@ -244,6 +244,49 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         float joint = min(abs(off.x - off.y) * 0.7071, abs(m - 13.5));
         colour = mix(plate, steel * 0.12, cover(0.47 - joint, max(0.40, pixel)) * smoothstep(2.8, 3.9, m));
         colour = mix(colour, vec3(0.045), cover(1.0 - length(off - 8.2), pixel));
+#elif defined(STAGE_7)
+    } else if (kind == HALF_GRATE) {
+        grate(colour, c - vec2(8.0, 0.0), vec2(6.8, 14.4), run, low, chip);
+    } else if (kind == LADDER || kind == FLUTE) {
+        bool steps = kind == LADDER;
+        float period = steps ? 3.0 : 8.0;
+        float line = mod(c.y + period * 0.5, period) - period * 0.5;
+        float edge = steps ? max(abs(c.x) - 7.6, abs(c.y) - 9.1) : abs(c.y) - 12.0;
+        float blur = max(pixel, abs(turn(longer * flip, angle & 3).y));
+        mediump float groove = cover(0.63 - abs(line), blur);
+        mediump float lip = cover(0.42 - abs(line - 0.95), blur);
+        mediump vec3 bars = steel * (0.84 - 0.66 * groove + 0.64 * lip);
+        colour = mix(colour, bars, cover(-edge, pixel));
+        if (steps) colour *= 1.0 - 0.68 * cover(0.48 - abs(abs(c.x) - 7.6), pixel);
+    } else if (kind == CLAMP || kind == BRACKET) {
+        float radius = length(c);
+        float rim = radius - (kind == CLAMP ? 11.8 : 13.9);
+        colour = mix(colour, steel * 0.17, cover(0.75 - rim, pixel));
+        mediump float shine = 0.84 + 0.055 * dot(c, sun) * cover(2.2 + rim, pixel);
+        colour = mix(colour, steel * shine, cover(-rim, pixel));
+        if (kind == CLAMP) {
+            float notch = min(length(vec2(abs(c.x) - 3.1, c.y + 2.9)), length(c - vec2(0, 3.2)));
+            colour = mix(colour, vec3(0.014), cover(1.2 - notch, pixel));
+            float ring = radius - 8.7;
+            colour *= 1.0 - 0.68 * cover(0.72 - abs(ring), pixel);
+            colour += 0.18 * cover(0.42 - abs(ring - 1.1), pixel);
+            float bolt = length(abs(c) - vec2(8.0, 11.5));
+            colour = mix(colour, steel * (0.24 + 1.45 * smoothstep(0.58, 1.14, bolt)), cover(1.57 - bolt, pixel));
+        } else {
+            float ridge = min(c.y, (c.x + c.y) * 0.7071);
+            colour *= 1.0 - 0.73 * cover(0.70 - abs(abs(ridge) - 2.0), pixel);
+        }
+    } else if (kind == TRUSS || kind == GIRDER) {
+        // The apron between the row of blue studs and the platform.
+        vec2 edge = vec2(abs(c.x) - 10.8, c.y - 3.0);
+        vec2 off = kind == TRUSS ? vec2(edge.x, abs(edge.y + 3.7) - 2.7) : edge;
+        vec2 span = kind == TRUSS ? vec2(2.65, 1.13) : vec2(1.22, 7.4);
+        cut(colour, off, span, 0.48, 3.4 * low, 0.41, run, sun, vec3(0.018));
+        colour *= 1.0 - 0.71 * cover(0.52 - abs(abs(c.x) - 5.8), pixel);
+        if (kind == GIRDER) {
+            float tie = max(abs(c.x) - 5.8, abs(c.y - 1.0) - 0.93);
+            colour = mix(colour, steel * (1.1 - 0.5 * sign(c.y - 1.0)), cover(-tie, pixel));
+        }
 #elif defined(STAGE_3)
     } else if (kind == CLAMP) {
         vec2 off = c - vec2(0, 1.8);
@@ -265,7 +308,7 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
 #endif
 #endif
 #if !defined(STAGE_2) && !defined(STAGE_4)
-#ifdef STAGE_6
+#ifdef GRANITE
     } else if (kind == LID || kind == PLATE) {
         vec2 off = c, size = vec2(14.6), toBolt = abs(c) - 11.6;
 #else

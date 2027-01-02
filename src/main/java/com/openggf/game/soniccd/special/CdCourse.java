@@ -25,7 +25,7 @@ final class CdCourse {
     /** Track and rough ground share a palette. The ground selects the materials
      * in surfaces.frag and road.frag when the display opens. */
     enum Ground {
-        CONCRETE(10, 18), GRAVEL(14, 18), LAWN(14, 23), SANDSTONE(14, 23), DECK(9, 23), GRANITE(12, 23);
+        CONCRETE(10, 18), GRAVEL(14, 18), LAWN(14, 23), SANDSTONE(14, 23), DECK(9, 23), GRANITE(12, 23), PLATFORM(10, 15);
 
         final int lamp, grate;
 
@@ -153,6 +153,27 @@ final class CdCourse {
                 fit(Part.LID, 0, 31);
                 fit(Part.VENT, 0, 39);
                 fit(Part.SHEET, 0, 83);
+            }
+            case PLATFORM -> {
+                fit(Part.LID, 0, 17);
+                fit(Part.STRIPES, 0, 18);
+                fit(Part.RIM, 0, 19);
+                fit(Part.STRIPES, 3, 20);
+                fit(Part.STRIPES, 1, 21);
+                fit(Part.RIM, 2, 22);
+                fit(Part.STRIPES, 2, 23);
+                fit(Part.SLOTS, 1, 24);
+                fit(Part.CLAMP, 0, 25);
+                fit(Part.FLUTE, 0, 26);
+                fit(Part.RAM, 0, 27);
+                fit(Part.LADDER, 0, 28);
+                fit(Part.NOTCH, 0, 29, 30);
+                fit(Part.TRUSS, 0, 31, 33, 98, 100);
+                fit(Part.GIRDER, 0, 32, 99, 101);
+                fit(Part.BRACKET, 0, 34);
+                fit(Part.HALF_GRATE, 0, 42);
+                fit(Part.PLATE, 0, 43);
+                fit(Part.SHEET, 0, 53, 54, 55, 56, 94, 95, 97);
             }
         }
     }

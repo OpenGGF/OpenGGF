@@ -67,7 +67,7 @@ final class CdCourseAtlas {
         // and quays never wears away fine white paint or inscriptions.
         locate(relief, 0);
         rounded = switch (course.ground) {
-            case DECK, GRANITE -> corners.size();
+            case DECK, GRANITE, PLATFORM -> corners.size();
             default -> 0;
         };
         locate(paint, 2);
@@ -163,14 +163,21 @@ final class CdCourseAtlas {
                 // uses the bottom 15 values, below a single dot of water (16).
                 sum[k + 3] += relief[i] == WATER ? 1 : 1f / 17;
                 scale = relief[i] == WATER ? 0.76f : 0.92f;
-                if (course.ground == CdCourse.Ground.GRAVEL && relief[i] == WATER && (c == 0 || c == 8)) c = 9;
+                if (relief[i] == WATER) {
+                    if (course.ground == CdCourse.Ground.GRAVEL && (c == 0 || c == 8)) c = 9;
+                    // The seventh pool draws the white grid at depth. Keep the
+                    // surface and all its mips free of the unrefracted lines.
+                    if (course.ground == CdCourse.Ground.PLATFORM) c = c == 5 || c == 8 ? 8 : 0;
+                }
             } else if (part == Part.STONE) {
                 if ((paint[i] & WHITE) != 0) scale = 0.75f;
                 else if ((paint[i] & GROOVE) != 0) scale = 0.65f;
                 else if (relief[i] == HIGH || (paint[i] & YELLOW) != 0) scale = 0.86f;
                 // The granite inks already include the correct proportions
                 // of light, dark and shadowed chips for this square.
-                else if (course.ground != CdCourse.Ground.GRANITE) c = (paint[i] & SHADOW) != 0 ? 6 : 5;
+                else if (course.ground != CdCourse.Ground.GRANITE && course.ground != CdCourse.Ground.PLATFORM) {
+                    c = (paint[i] & SHADOW) != 0 ? 6 : 5;
+                }
             } else if (part == Part.GRATE || part == Part.HALF_GRATE && c != 5) {
                 c = 1;
                 scale = 0.18f;

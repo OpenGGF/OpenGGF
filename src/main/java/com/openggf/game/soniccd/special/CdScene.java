@@ -39,11 +39,17 @@ final class CdScene extends ModernScene<CdLookFrame> {
             float[] sea = course.place.sea;
             fact("uPool", (p, name) -> p.set(name, sea[3], sea[4], sea[5]));
         }
-        colour("uStud", 16 + (course.ground == CdCourse.Ground.DECK ? 10 : 13));
+        colour("uStud", 16 + switch (course.ground) {
+            case DECK -> 10;
+            case PLATFORM -> 15;
+            default -> 13;
+        });
         colour("uRust", 16 + 14);
         if (course.ground == CdCourse.Ground.GRANITE) {
             colour("uFleck", 16 + 15);
             colour("uPaver", 16 + 10);
+        } else if (course.ground == CdCourse.Ground.PLATFORM) {
+            colour("uFleck", 16 + 13);
         }
         colour("uStone", 16 + 5);
         colour("uShade", 16 + 6);
