@@ -328,6 +328,12 @@ final class ObjectCallbackRouter {
         return initialDispatch != null ? initialDispatch.currentReservation() : null;
     }
 
+    // A creator or an initial-dispatch callback may change the world while a
+    // list is being read. Keep the exact per-entry callback sequence there.
+    boolean canIndexNativeSlots() {
+        return boundary == null && currentReservation() == null;
+    }
+
     private String boundaryOwner(ObjectInstance object) {
         return boundary != null ? owners.get(object) : null;
     }

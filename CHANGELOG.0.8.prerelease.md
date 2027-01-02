@@ -47,6 +47,8 @@ under the matching area heading; see the
   invincibility stars turn too.
 - In Sonic 1, Sonic CD and Sonic 3 & Knuckles, picking up invincibility
   no longer freezes a teammate’s stars.
+- In **Sonic 3 & Knuckles**, checking for contact with several objects
+  now takes less work in busy areas of Carnival Night and Flying Battery.
 - When the leader dies, Sonic and other partners who can't fly now slow down
   or land, and stand still on paused platforms and bridges. They leave rings
   and enemies alone until play resumes. Thanks to SYM for reporting this (#1976).

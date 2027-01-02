@@ -307,10 +307,7 @@ public class ObjectManager {
             // frame's Touch_Loop dereferences, skipping an SST whose collision_flags
             // are zero (sonic3k.asm:20695-20700). An occupant with no touch response
             // has none, so a reused slot holding one leaves nothing to touch.
-            collisionResponseList.configureSlotAddressedEntries(slot -> {
-                ObjectInstance occupant = isProcessedSstSlot(slot) ? currentNativeSstOwner(slot) : null;
-                return occupant instanceof TouchResponseProvider ? occupant : null;
-            });
+            collisionResponseList.configureSlotAddressedEntries(this, this::isProcessedSstSlot);
         }
         this.windowingStrategy = registry != null
                 ? registry.objectWindowingStrategy()

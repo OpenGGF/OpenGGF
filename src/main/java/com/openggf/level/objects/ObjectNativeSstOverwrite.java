@@ -164,27 +164,33 @@ final class ObjectNativeSstOverwrite {
             List<ObjectInstance> dynamic,
             ObjectCallbackRouter callbacks,
             int slot) {
-        AbstractObjectInstance owner = null;
-        for (var group : List.of(placed, dynamic)) {
-            for (var instance : group) {
-                if (instance instanceof AbstractObjectInstance object
-                        && callbacks.slotIndex(object) == slot
-                        && !callbacks.isDestroyed(object)) {
-                    if (owner != null && owner != object) {
-                        throw new IllegalStateException("Multiple native SST dispatch owners: " + slot);
-                    }
-                    owner = object;
+        // Short lists still scan. Visit both groups in their original order without
+        // allocating a List.of wrapper and an extra iterator for every word.
+        var owner = scanOwners(placed, callbacks, slot, null);
+        return scanOwners(dynamic, callbacks, slot, owner);
+    }
+
+    private static AbstractObjectInstance scanOwners(
+            Iterable<ObjectInstance> group, ObjectCallbackRouter callbacks, int slot,
+            AbstractObjectInstance owner) {
+        for (var instance : group) {
+            if (instance instanceof AbstractObjectInstance object
+                    && callbacks.slotIndex(object) == slot
+                    && !callbacks.isDestroyed(object)) {
+                if (owner != null && owner != object) {
+                    throw new IllegalStateException("Multiple native SST dispatch owners: " + slot);
                 }
+                owner = object;
             }
         }
         return owner;
     }
 
     /**
-     * One render pass's slot lookup: the same answer (and the same duplicate-owner failure) as
+     * One read-only pass's slot lookup: the same answer (and the same duplicate-owner failure) as
      * {@link #currentOwner} for every slot, provided the population and slot indices do not change
      * between {@link #rebuild} and the lookups. Slot indices are read once per pass instead of
-     * scanning every object for every queued sprite; destruction is still read at lookup time,
+     * scanning every object for every slot; destruction is still read at lookup time,
      * only for that slot's candidates, in the original placed-then-dynamic order.
      */
     static final class OwnerIndex {
@@ -205,6 +211,15 @@ final class ObjectNativeSstOverwrite {
             this.placed = placed;
             this.dynamic = dynamic;
             this.callbacks = callbacks;
+            built = false;
+        }
+
+        /** Drop the pass's occupants even when the next list is empty. */
+        void clear() {
+            java.util.Arrays.fill(candidates, null);
+            placed = null;
+            dynamic = null;
+            callbacks = null;
             built = false;
         }
 
