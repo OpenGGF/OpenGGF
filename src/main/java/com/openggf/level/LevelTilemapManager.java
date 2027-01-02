@@ -265,6 +265,8 @@ public class LevelTilemapManager {
     LevelTilemapManager cinematicBackgroundCopy() {
         var copy = new LevelTilemapManager(geometry, graphicsManager, gameState);
         copy.cinematicBackground = true;
+        if (cinematicForeground == null) cinematicForeground = new ForegroundLayoutBaseline();
+        copy.cinematicForeground = cinematicForeground;
         copy.backgroundDescriptorRevision = backgroundDescriptorRevision;
         copy.backgroundTilemapWidthTiles = backgroundTilemapWidthTiles;
         copy.backgroundTilemapHeightTiles = backgroundTilemapHeightTiles;
@@ -336,6 +338,10 @@ public class LevelTilemapManager {
     }
 
     private boolean cinematicBackground;
+
+    // Views are disposable. Keep one private layout image across views, never a live texture,
+    // atlas, palette or camera. A view can write its own descriptors without poisoning the next.
+    private ForegroundLayoutBaseline cinematicForeground;
 
     private BackgroundBuildParameters cinematicParameters;
 
@@ -1200,7 +1206,20 @@ public class LevelTilemapManager {
                 && beginForegroundStream(params, blockLookup)) {
             return;
         }
+        boolean cacheLayout = cinematicParameters != null && ringRows == 0 && !wraps
+                && foregroundStrip == null && retainedPlanes[0] == null && foregroundDescriptorRevision == 0
+                && flatForegroundGeometry(params);
+        if (cacheLayout) {
+            foregroundTilemapData = cinematicForeground.copyUnchangedImage(geometry);
+            if (foregroundTilemapData != null) {
+                foregroundTilemapWidthTiles = params.builtWidthPx() / Pattern.PATTERN_WIDTH;
+                foregroundTilemapHeightTiles = params.builtHeightPx() / Pattern.PATTERN_HEIGHT;
+                return;
+            }
+        }
         TilemapData data = buildTilemapData((byte) 0, params, blockLookup);
+        if (cacheLayout) cinematicForeground.capture(geometry.level(), data.data.clone(),
+                params.builtWidthPx(), params.builtHeightPx(), geometry.blockPixelSize());
         if (ringRows > 0) {
             // A retained VDP plane ring replaces the layout rows: build exactly its height
             // so the shader's WrapY (mod TilemapHeight) repeats it where the VDP does.
@@ -1758,8 +1777,11 @@ public class LevelTilemapManager {
 
     /** True when a full build with {@code params} draws exactly the flat layer-0 layout image. */
     private boolean flatForegroundImage(BgBuildParams params) {
-        return foregroundCellRedrawEligible()
-                && params.xQueryOffset() == 0 && params.yQueryOffset() == 0
+        return foregroundCellRedrawEligible() && flatForegroundGeometry(params);
+    }
+
+    private boolean flatForegroundGeometry(BgBuildParams params) {
+        return params.xQueryOffset() == 0 && params.yQueryOffset() == 0
                 && params.xQueryWrapWidthPx() == 0 && !params.bgLinearRowOverflow()
                 && params.builtWidthPx() == geometry.fgWidthPx()
                 && params.builtHeightPx() == geometry.fgHeightPx();
@@ -2966,6 +2988,7 @@ public class LevelTilemapManager {
      * Clears all tilemap arrays, dirty flags, and prebuilt data.
      */
     public void resetState() {
+        cinematicForeground = null;
         clearRetainedPlaneKey(0);
         clearRetainedPlaneKey(1);
         retainedForegroundRenderer = null;

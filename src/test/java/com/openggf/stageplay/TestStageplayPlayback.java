@@ -79,8 +79,23 @@ class TestStageplayPlayback {
         assertEquals(GameplayFrameDisposition.HOLD,player.beforeFrame(course,null));
         assertEquals(StageplayControl.Status.COMPLETED,player.status()); assertEquals(1,host.stops);
         assertEquals(GameplayFrameDisposition.ADVANCE_NATIVE_INPUT,player.beforeFrame(course,null));
+        player.restore(player.capture());
+        assertEquals(-1, host.seek, "restoring a finished scene must not reopen the worker on its last frame");
         assertTrue(player.requiresExclusiveControl()); player.close(); assertEquals(1,host.abandons);
     }
+    @Test void openingLeavesFirstFrameFreeThenPreparesDuringTitlePresentation() {
+        var player = player();
+        var opening = mock(com.openggf.stageplay.runtime.StageplayResources.Opening.class);
+        when(course.presentationReady()).thenReturn(false);
+        player.playOnEntry(opening);
+        assertEquals(GameplayFrameDisposition.ADVANCE_NATIVE_INPUT, player.beforeFrame(course, null));
+        verifyNoInteractions(opening);
+        assertEquals(GameplayFrameDisposition.ADVANCE_NATIVE_INPUT, player.beforeFrame(course, null));
+        verify(opening).start();
+        player.cancel();
+        verify(opening).close();
+    }
+
     @Test void waitsForEntryAndRestoresVisualTransportWithoutRepeatingOldCues() {
         var player=player(); when(course.presentationReady()).thenReturn(false); player.play();
         assertEquals(GameplayFrameDisposition.ADVANCE_NATIVE_INPUT,player.beforeFrame(course,null));
@@ -95,6 +110,14 @@ class TestStageplayPlayback {
         assertTrue(player.drawScene()); assertEquals(0,host.stops);
         assertThrows(IllegalStateException.class,()->player.beforeFrame(course,null));
         assertEquals(StageplayControl.Status.CANCELLED,player.status()); assertEquals(1,host.stops);
+    }
+    @Test void detachedSkipBeforeEntryNeverRequestsAWorkerPicture() {
+        var player = player();
+        player.play();
+        player.skip();
+        player.beforeFrame(course, null);
+        assertEquals(StageplayControl.Status.SKIPPED, player.status());
+        assertEquals(0, host.pictures);
     }
     @Test void skipDoesNotEmitSkippedCuesAndReloadNeverRestoresIntoTheNewWorld() {
         var player=player(); player.play(); player.beforeFrame(course,null); player.skip(); player.beforeFrame(course,null);
@@ -122,6 +145,11 @@ class TestStageplayPlayback {
     static class FakeHost implements StageplayPlayback.Host {
         final List<Integer> heard=new ArrayList<>(); int seek,stops,abandons; boolean drawFailure,current=true;
         com.openggf.audio.rewind.AudioLogicalSnapshot entry;
+        int pictures;
+        public StageplayTimeline.Frame resolveFrame(StageplayTimeline.Frame frame) {
+            pictures++;
+            return StageplayPlayback.Host.super.resolveFrame(frame);
+        }
         public void prepare() { } public void seek(int frame) {seek=frame;}
         public void playFrame(int frame) {heard.add(frame);}
         public void draw(int frame) {if(drawFailure)throw new IllegalStateException("renderer lost");}

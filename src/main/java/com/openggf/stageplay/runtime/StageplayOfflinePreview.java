@@ -1,5 +1,7 @@
 package com.openggf.stageplay.runtime;
 
+import com.openggf.game.session.GameplayWorkers;
+
 import com.openggf.serialization.EngineMappers;
 
 import com.openggf.platform.EngineThreads;
@@ -19,7 +21,9 @@ import java.util.concurrent.*;
 /** Process boundary for editor preview: the active editor/gameplay session never leaves its host. */
 final class StageplayOfflinePreview implements AutoCloseable {
     private static final ObjectMapper JSON = EngineMappers.json();
-    private Process process;
+    private final GameplayWorkers workers;
+    private volatile Process process;
+    private volatile boolean retired;
     private StageplayProcessInput output;
     private BufferedWriter input;
     private com.openggf.stageplay.StageplayScene scene;
@@ -32,7 +36,18 @@ final class StageplayOfflinePreview implements AutoCloseable {
     private final ArrayDeque<String> diagnostics = new ArrayDeque<>();
     private final StageplayPreviewAssets.Source assets;
 
-    StageplayOfflinePreview(StageplayPreviewAssets.Source assets) { this.assets = Objects.requireNonNull(assets); }
+    StageplayOfflinePreview(StageplayPreviewAssets.Source assets) {
+        this.assets = Objects.requireNonNull(assets);
+        var gameplay = com.openggf.game.session.SessionManager.getCurrentGameplayMode();
+        workers = gameplay == null ? new GameplayWorkers() : gameplay.childProcesses();
+    }
+
+    // Cancellation may race ProcessBuilder.start. Only the resolver touches the stream state.
+    void retire() {
+        retired = true;
+        var owned = process;
+        if (owned != null) owned.toHandle().destroyForcibly();
+    }
 
     StageplayTimeline.Frame resolve(StageplayDocument value, StageplayTimeline.Frame authoredFrame) {
         return resolve(com.openggf.stageplay.StageplayScene.of(value), authoredFrame);
@@ -51,8 +66,9 @@ final class StageplayOfflinePreview implements AutoCloseable {
             var requestValue = JSON.createObjectNode().put("frame",frame);
             if (camera != null) requestValue.set("camera",JSON.valueToTree(camera));
             input.write(JSON.writeValueAsString(requestValue)); input.newLine(); input.flush();
+            var stream = output;
             var request = CompletableFuture.supplyAsync(() -> {
-                try { return output.readLine(20*1024*1024); } catch(IOException error) { throw new UncheckedIOException(error); }
+                try { return stream.readLine(20*1024*1024); } catch(IOException error) { throw new UncheckedIOException(error); }
             });
             String response=request.get(90,TimeUnit.SECONDS);
             if(response==null || response.length()>20*1024*1024) throw new IOException("Live preview worker exited or exceeded response limit: "+String.join(" | ",diagnostics));
@@ -99,8 +115,9 @@ final class StageplayOfflinePreview implements AutoCloseable {
             var requestValue = JSON.createObjectNode().put("frame",frame);
             requestValue.set("ground",JSON.readTree(com.openggf.stageplay.StageplayGround.Json.encode(batch)));
             input.write(JSON.writeValueAsString(requestValue)); input.newLine(); input.flush(); submitted = true;
+            var stream = output;
             var response = CompletableFuture.supplyAsync(() -> {
-                try { return output.readLine(com.openggf.stageplay.StageplayGround.MAX_REPORT_CHARS + 1024); }
+                try { return stream.readLine(com.openggf.stageplay.StageplayGround.MAX_REPORT_CHARS + 1024); }
                 catch (IOException failure) { throw new UncheckedIOException(failure); }
             });
             long deadline = started + (batch.maxMillis()+90000L)*1_000_000;
@@ -132,6 +149,7 @@ final class StageplayOfflinePreview implements AutoCloseable {
             throw new IOException("Isolated ground preview failed: "+failure.getMessage(),failure);
         }
     }
+    boolean running() { return process != null && process.isAlive(); }
     long processId() { return process == null ? 0 : process.pid(); }
     SceneImage image() { return image; }
     List<StageplayObjectInspection> objectInspection() { return objectInspection; }
@@ -171,8 +189,11 @@ final class StageplayOfflinePreview implements AutoCloseable {
         var requiredGames = new LinkedHashSet<>(StageplayRomTransport.requiredGames(value.document())); requiredGames.addAll(extraGames);
         String descriptor=StageplayRomTransport.configured(requiredGames, EngineServices.current().roms());
         String assetDescriptor=assets.encode(value);
+        if (retired) throw new IOException("Stageplay opening cancelled");
         process = previewWorker(System.getProperty("org.graalvm.nativeimage.imagecode") != null).start();
         Process owned=process;
+        workers.attach(owned);
+        if (retired) throw new IOException("Stageplay opening cancelled");
         EngineThreads.start("stageplay-live-diagnostics", ()-> {
             try(var reader=new BufferedReader(new InputStreamReader(owned.getErrorStream(),StandardCharsets.UTF_8))) {
                 String line; while((line=reader.readLine())!=null) synchronized(diagnostics) {
@@ -187,12 +208,11 @@ final class StageplayOfflinePreview implements AutoCloseable {
         input.write(assetDescriptor); input.newLine(); input.flush(); scene=value; workerGames=Set.copyOf(requiredGames);
     }
     @Override public void close() {
-        if(process!=null) {
-            var owned=process; process=null;
-            try { owned.getOutputStream().close(); if(!owned.waitFor(2,TimeUnit.SECONDS)) { owned.destroy(); if(!owned.waitFor(2,TimeUnit.SECONDS)) owned.destroyForcibly(); } }
-            catch(IOException ignored) { owned.destroyForcibly(); }
-            catch(InterruptedException interrupted) { owned.destroyForcibly(); Thread.currentThread().interrupt(); }
-        }
+        var owned = process;
+        process = null;
+        input = null;
+        output = null;
+        if (owned != null) workers.release(owned);
         scene=null; workerGames=Set.of(); sample=null; image=null; sound=null; requestedCamera=null; objectInspection=List.of();
     }
 }

@@ -81,3 +81,7 @@ under the matching area heading; see the
 ## Playback
 
 ## Routes and Stageplay
+
+- Live **Stageplay** scenes run more smoothly, and the pause before Stageplay
+  Demo’s opening scene is shorter. Thanks to Amar Aliji for reporting the
+  slowdown!
