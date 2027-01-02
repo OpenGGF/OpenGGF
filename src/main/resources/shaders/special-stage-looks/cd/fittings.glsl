@@ -1,7 +1,8 @@
 // The fittings of CdCourse.Part. Dimensions are in map dots, measured from the
 // middle of the stamp, turned into the orientation in which its art was drawn.
 const int GRATE = 8, SLOTS = 9, DRAIN = 10, LID = 11, HALF_GRATE = 12,
-          JOINT = 13, QUAY = 14, SLOT = 15, STRIPES = 16, ROLLERS = 17, END = 18, CHANNEL = 19;
+          JOINT = 13, QUAY = 14, SLOT = 15, STRIPES = 16, ROLLERS = 17, END = 18, CHANNEL = 19,
+          NOTCH = 20, CLAMP = 21, RAM = 22, VENT = 23, RIM = 24, TRUSS = 25, GIRDER = 26, BRACKET = 27;
 
 float rounded(vec2 p, vec2 extent, float radius)
 {
@@ -63,8 +64,10 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
     vec2 run = turn(slope * flip, angle & 3);
     vec2 sun = turn(SUN.xy / SUN.z * flip, angle & 3);
     mediump vec3 steel = mix(lin(uStone), vec3(0.33, 0.34, 0.36), 0.54) * (1.0 + 0.22 * chip);
+    if (kind == GRATE) {
+        grate(colour, c, vec2(14.4), run, low, chip);
 #ifdef STAGE_2
-    if (kind == END || kind == CHANNEL) {
+    } else if (kind == END || kind == CHANNEL) {
         // A narrow blue trough below a rolled steel lip. The straight
         // pieces meet the rounded ends without an edge across the trough.
         vec2 off = c - vec2(0.0, kind == END ? 21.0 : 0.0);
@@ -84,8 +87,8 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         mediump float light = 0.72 + 0.39 * smoothstep(-3.2, 1.6, off.x * sign(c.x) * sun.x);
         colour = mix(vec3(0.03, 0.034, 0.048), steel * light, cover(-d, pixel));
         colour += 0.29 * cover(0.54 - abs(d + 0.9), pixel) * smoothstep(0.0, 1.6, -off.y);
-#else
-    if (kind == SLOTS) {
+#elif defined(STAGE_1)
+    } else if (kind == SLOTS) {
         cut(colour, vec2(mod(c.x, 8.0) - 4.0, c.y), vec2(2.35, 13.2), 1.6, 2.8 * low,
                 0.8, run, sun, mix(lin(uShade), vec3(0.085), 0.25) * (0.9 + 0.3 * chip));
     } else if (kind == DRAIN) {
@@ -96,6 +99,68 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         cut(colour, c + vec2(1.6, 0.5), vec2(2.5, 6.2), 0.8, 3.5 * low, 0.8, run, sun, vec3(0.02));
     } else if (kind == SLOT) {
         cut(colour, c - vec2(0.0, 0.3), vec2(14.2, 2.2), 0.6, 4.5 * low, 0.8, run, sun, vec3(0.018));
+    } else if (kind == STRIPES) {
+        float lane = c.x - 8.6;
+        float stripe = abs(mod(abs(c.y) + lane * 0.95 - 3.5, 16.0) - 8.0);
+        mediump vec3 warning = mix(vec3(0.03), lin(uYellow) * vec3(0.94, 0.8, 1.0), cover(4.0 - stripe, pixel));
+        colour *= 1.0 - 0.62 * exp(-max(-lane, 0.0) * 1.4);
+        colour = mix(colour, warning * (1.0 + 0.16 * chip), cover(lane, pixel));
+        float brace = max(max(abs(c.y) - 6.6, -0.2 - c.x), max(abs(c.y) * 0.45 - c.x * 0.89 - 1.65, c.x - 8.4));
+        float bolt = length(vec2(c.x - 4.4, abs(c.y) - 12.6)) - 1.7;
+        float d = min(brace, bolt);
+        colour *= 1.0 - 0.65 * exp(-max(0.0, d) * 1.5);
+        colour = mix(colour, steel * (0.76 + 0.48 * smoothstep(-1.45, -0.2, d)), cover(-d, pixel));
+    } else if (kind == HALF_GRATE) {
+        grate(colour, c + vec2(7.0, 0.0), vec2(6.6, 14.4), run, low, chip);
+#else
+    } else if (kind == NOTCH) {
+        // A shallow socket on the edge of a slab, flanked by two pins.
+        vec2 off = c - vec2(0.0, 23.2);
+        float w = 7.3 + 0.73 * clamp(c.y - 10.0, 0.0, 4.0);
+        cut(colour, off, vec2(w, 13.5), 1.2, 4.5 * low, 0.62, run, sun, vec3(0.025));
+        float pin = length(vec2(abs(c.x) - 13.4, c.y - 11.5));
+        colour = mix(colour, vec3(0.76 - 0.68 * smoothstep(0.52, 0.98, pin)), cover(1.1 - pin, pixel));
+    } else if (kind == RAM || kind == VENT || kind == RIM) {
+        // Striped header and a sliding piston or three louvres below it.
+        float d = c.y + 8.0;
+        float stripe = abs(mod(c.x + d + 4.0, 16.0) - 8.0);
+        mediump vec3 yellow = lin(uYellow) * vec3(0.95, 0.80, 1.0);
+        mediump vec3 warning = mix(vec3(0.024), yellow, cover(4.0 - stripe, pixel));
+        colour = mix(colour, warning * (1.0 + 0.22 * chip), cover(-d, pixel));
+        colour = mix(colour, steel * (1.0 - 0.62 * sign(d)), cover(0.9 - abs(d), pixel));
+        if (kind == VENT) {
+            vec2 q = c - vec2(0.0, -1.0);
+            if (abs(q.y) < 4.5) cut(colour, vec2(q.x, mod(q.y + 1.5, 3.0) - 1.5), vec2(7.6, 0.82),
+                    0.52, 3.2 * low, 0.35, run, sun, vec3(0.034));
+        } else if (kind == RAM) {
+            vec2 q = c - vec2(0.0, 4.0);
+            cut(colour, q, vec2(6.3, 10.4), 1.6, 3.4 * low, 1.0, run, sun, vec3(0.024));
+            mediump float shine = exp(-0.48 * abs(q.x + 1.9));
+            colour = mix(colour, steel * (0.43 + 1.52 * shine), edgeOf(q, vec2(3.8, 8.0), 1.5));
+            colour = mix(colour, steel * (0.48 + 0.72 * shine), edgeOf(q + vec2(0, 8), vec2(8.8, 3.8), 1.6));
+        } else {
+            float pin = length(vec2(mod(c.x, 8.0) - 4.0, c.y + 4.8));
+            colour = mix(colour, steel * (1.9 - 1.7 * smoothstep(0.5, 1.0, pin)), cover(1.2 - pin, pixel));
+        }
+    } else if (kind == CLAMP) {
+        vec2 off = c - vec2(0, 1.8);
+        float d = rounded(off, vec2(9.6, 8.2), 2.8);
+        float rib = abs(mod(off.y - 0.5, 4.2) - 2.1);
+        mediump vec3 slat = steel * (0.55 + 0.95 * smoothstep(0.3, 1.35, rib));
+        colour = mix(colour, slat, cover(6.1 - abs(off.y), pixel));
+        colour = mix(colour, vec3(0.025), cover(-d, pixel));
+        colour = mix(colour, steel * (0.54 + 0.72 * smoothstep(-0.8, 1.5, off.y)), cover(-d - 2.0, pixel));
+        cut(colour, off + vec2(0, 1), vec2(5.4, 1.9), 1.1, 2.0 * low, 0.44, run, sun, vec3(0.063));
+    } else if (kind == TRUSS || kind == GIRDER || kind == BRACKET) {
+        // The frame around the outside of the course.
+        float rail = abs(mod(c.x, 16.0) - 8.0);
+        float crossbar = abs(abs(c.x) - abs(c.y)) * 0.7071;
+        float tie = min(crossbar, 15.0 - max(abs(c.x), abs(c.y)));
+        float bar = kind == GIRDER ? rail - 5.2 : tie - (kind == TRUSS ? 0.81 : 3.2);
+        colour = mix(vec3(0.017), steel * (0.38 + 0.55 * smoothstep(-0.6, 1.7, -bar)), cover(-bar, pixel));
+        if (kind == BRACKET) colour = mix(colour, lin(uLamp), cover(3.0 - length(c), pixel));
+#endif
+#if !defined(STAGE_2)
     } else if (kind == LID || kind == QUAY) {
         // The plates set into the stone at the edge of the water have a pair
         // of bolts each. The square access covers have one in each corner.
@@ -109,22 +174,11 @@ mediump vec3 fitting(int kind, int angle, vec2 p, vec2 slope, float low, mediump
         colour = mix(colour, steel * (1.0 + light * smoothstep(-1.2, 0.0, d)), cover(-d, pixel));
         float bolt = length(toBolt);
         colour = mix(colour, vec3(0.04 + 0.25 * smoothstep(0.35, 0.85, bolt)), cover(0.95 - bolt, pixel));
-    } else if (kind == STRIPES) {
-        float lane = c.x - 8.6;
-        float stripe = abs(mod(abs(c.y) + lane * 0.95 - 3.5, 16.0) - 8.0);
-        mediump vec3 warning = mix(vec3(0.03), lin(uYellow) * vec3(0.94, 0.8, 1.0), cover(4.0 - stripe, pixel));
-        colour *= 1.0 - 0.62 * exp(-max(-lane, 0.0) * 1.4);
-        colour = mix(colour, warning * (1.0 + 0.16 * chip), cover(lane, pixel));
-        float brace = max(max(abs(c.y) - 6.6, -0.2 - c.x), max(abs(c.y) * 0.45 - c.x * 0.89 - 1.65, c.x - 8.4));
-        float bolt = length(vec2(c.x - 4.4, abs(c.y) - 12.6)) - 1.7;
-        float d = min(brace, bolt);
-        colour *= 1.0 - 0.65 * exp(-max(0.0, d) * 1.5);
-        colour = mix(colour, steel * (0.76 + 0.48 * smoothstep(-1.45, -0.2, d)), cover(-d, pixel));
+#ifndef STAGE_1
+        float ring = abs(length(c) - 7.2);
+        colour = mix(colour, steel * (0.15 + 1.65 * smoothstep(0.25, 0.96, ring)), cover(1.5 - ring, pixel));
 #endif
-    } else if (kind == GRATE) {
-        grate(colour, c, vec2(14.4), run, low, chip);
-    } else if (kind == HALF_GRATE) {
-        grate(colour, c + vec2(7.0, 0.0), vec2(6.6, 14.4), run, low, chip);
+#endif
     }
     return colour;
 }

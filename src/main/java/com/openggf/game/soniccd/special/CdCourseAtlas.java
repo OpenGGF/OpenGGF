@@ -5,12 +5,12 @@ import com.openggf.level.Palette;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static com.openggf.game.soniccd.special.CdCourse.Part;
+import static com.openggf.game.soniccd.special.CdCourseStamp.*;
 import static com.openggf.game.soniccd.special.CdStampFloor.*;
 
 /**
@@ -21,10 +21,6 @@ import static com.openggf.game.soniccd.special.CdStampFloor.*;
  */
 final class CdCourseAtlas {
     static final int COLUMNS = 32;
-    private static final int AREA = STAMP_EDGE * STAMP_EDGE;
-    // Each group of four bits becomes four signed distances in cd/edges.frag.
-    private static final int HIGH = 1, WATER = 2, ROUGH = 4, METAL = 8;
-    private static final int WHITE = 1, YELLOW = 2, GROOVE = 4, SHADOW = 8;
     private final List<byte[]> masks = new ArrayList<>();
     private final Map<ByteBuffer, Integer> numbers = new HashMap<>();
     private final List<Long> corners = new ArrayList<>();
@@ -139,84 +135,8 @@ final class CdCourseAtlas {
     private record Stamp(int relief, int paint, byte[] colours) {}
 
     private Stamp stamp(int x, int y, Part part) {
-        int type = course.map.type(x, y);
-        byte[] dots = new byte[AREA], relief = new byte[AREA], paint = new byte[AREA];
-        boolean band = false, field = type == 4, visible = false, bank = type == 3;
-        boolean grit = course.ground == CdCourse.Ground.GRAVEL;
-        for (int i = 0; i < AREA; i++) {
-            int c = course.map.colourAt(x * 32 + i % 32, y * 32 + i / 32);
-            dots[i] = (byte) c;
-            // Blank stamps carry the water on across the open sea.
-            visible |= c != 0;
-            band |= c == 2 || c == 3;
-            field |= c >= 13;
-            bank |= c == 0 || c == 8 || c >= 9;
-            grit &= c >= 5 && c <= 7;
-        }
-        boolean kerb = band && part == Part.STONE;
-        // Here the plain grey squares are shadow, the dithered ones gravel.
-        int stamp = course.map.entry(x, y) >> 2 & 511;
-        grit &= type == 4 || stamp == 15 || stamp >= 42 && stamp <= 62;
-        for (int i = 0; i < AREA; i++) {
-            int c = dots[i];
-            if (part.machine()) {
-                relief[i] = METAL;
-            } else if (part == Part.STONE) {
-                if (course.ground == CdCourse.Ground.GRAVEL) {
-                    if (grit && gravel(dots, i)) {
-                        relief[i] = ROUGH;
-                    } else if (c == 0 || c >= 9 || c == 8 && !band) {
-                        relief[i] = WATER;
-                    } else if (c == 1 && !bank) paint[i] = WHITE;
-                    else if (c == 2 || c == 3) paint[i] = YELLOW;
-                    else if (c == 8 || c == 7 && !bank && !grit) paint[i] = GROOVE;
-                    if (c == 3 || c == 6) paint[i] |= SHADOW;
-                    continue;
-                }
-                // A dither or sparkle belongs to the material around it. The thin
-                // black and white outlines either side of a kerb are its bevel.
-                boolean turf = c >= 13 || c == 8 && field && (!band || beside(dots, i, 13, 15));
-                boolean pool = type == 3 && c != 5 && c != 6 || c >= 9 && c <= 12
-                        || c == 8 && !kerb && beside(dots, i, 9, 12);
-                if (turf) relief[i] = HIGH | ROUGH;
-                else if (pool) relief[i] = WATER;
-                else if (kerb && (c == 2 || c == 3)) relief[i] = HIGH;
-                else if (!kerb && c == 1) paint[i] = WHITE;
-                else if (c == 2 || c == 3) paint[i] = YELLOW;
-                else if (!kerb && (c == 7 || c == 8)) paint[i] = GROOVE;
-                if (c == 3 || c == 6) paint[i] |= SHADOW;
-            }
-        }
-        if (!visible) Arrays.fill(relief, (byte) WATER);
-        return new Stamp(mask(relief), mask(paint), reduce(part, dots, relief, paint));
-    }
-
-    // A gravel patch can begin several stamps before the centre is rough to run on.
-    // Dither among the three greys traces the bed, even through a painted shadow.
-    // On a solid shadow boundary only one pair per line changes colour.
-    private static boolean gravel(byte[] dots, int i) {
-        int x = i % 32, y = i / 32;
-        int left = Math.clamp(x - 2, 0, 27), top = Math.clamp(y - 2, 0, 27);
-        int changes = 0;
-        for (int v = top; v < top + 5; v++) {
-            for (int u = left; u < left + 5; u++) {
-                int k = v * 32 + u;
-                if (u > left && dots[k - 1] != dots[k]) changes++;
-                if (v > top && dots[k - 32] != dots[k]) changes++;
-            }
-        }
-        return changes >= 9;
-    }
-
-    private static boolean beside(byte[] dots, int i, int low, int high) {
-        int x = i % 32, y = i / 32;
-        for (int v = Math.max(y - 2, 0); v <= Math.min(y + 2, 31); v++) {
-            for (int u = Math.max(x - 2, 0); u <= Math.min(x + 2, 31); u++) {
-                int c = dots[v * 32 + u];
-                if (c >= low && c <= high) return true;
-            }
-        }
-        return false;
+        var s = new CdCourseStamp(course, x, y, part);
+        return new Stamp(mask(s.relief), mask(s.paint), reduce(part, s.dots, s.relief, s.paint));
     }
 
     /** First level of the distant picture. Average the materials' finished colours

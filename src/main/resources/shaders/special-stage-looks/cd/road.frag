@@ -192,13 +192,18 @@ mediump vec3 raised(int part, vec2 p, vec2 ray, vec4 shape, float z, float low)
     mediump vec3 turf = vec3(0.0);
     mediump float grass = 0.0;
     if (shape.b < 2.1 + pixel) {
-        mediump vec4 blade = grain(ROUGH, p, 64.0);
-        vec2 lift = ray * 2.2 * low * detail;
-        blade = grain(ROUGH, p - lift * (blade.a - 0.15), 64.0);
-#ifndef PHONE
-        blade = grain(ROUGH, p - lift * (blade.a - 0.15), 64.0);
+#if defined(STAGE_3) || defined(STAGE_4)
+        const float reach = 1.08, period = 39.0;
+#else
+        const float reach = 2.2, period = 64.0;
 #endif
-        grass = cover((blade.a - 0.35) * 2.4 * detail - shape.b, pixel);
+        mediump vec4 blade = grain(ROUGH, p, period);
+        vec2 lift = ray * reach * low * detail;
+        blade = grain(ROUGH, p - lift * (blade.a - 0.15), period);
+#ifndef PHONE
+        blade = grain(ROUGH, p - lift * (blade.a - 0.15), period);
+#endif
+        grass = cover((blade.a - 0.35) * (reach + 0.2) * detail - shape.b, pixel);
         mediump float tip = mix(0.62, blade.r, detail);
         mediump vec3 n = normalize(vec3((blade.gb - 0.5) * 1.6 * detail, 1.0));
         mediump float light = (0.34 + 0.94 * max(dot(n, SUN), 0.0)) * (0.55 + 0.45 * smoothstep(0.0, 0.55, blade.a));
@@ -250,7 +255,8 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
 #endif
     swell *= mix(0.35, 1.0, calm);
     vec2 dive = p + ray * (12.0 / max(1.0, length(ray) / 1.5)) + swell * 6.0;
-    mediump float net = grain(WAVES, dive + 0.64 * uTime, 64.0).r;
+    mediump vec4 caustic = grain(WAVES, dive + 0.64 * uTime, 64.0);
+    mediump float net = caustic.r;
 #ifndef PHONE
     net *= 0.55 + 0.75 * grain(WAVES, dive.yx - 0.69 * uTime, 53.0).r;
 #endif
@@ -260,6 +266,11 @@ mediump vec3 pool(vec2 p, vec2 ray, float bank, float low, vec3 view)
     // and a little green light from the rails move over it.
     mediump vec3 bottom = own * (0.55 + 0.37 * net * detail);
     bottom += vec3(0.003, 0.014, 0.22) * smoothstep(0.0, 14.0 * low + 1.0, bank);
+#elif defined(STAGE_3)
+    // Points of sky in the deep blue. Filter both the glints and their
+    // reflections through the same moving footprint as the waves.
+    mediump vec3 bottom = own * (0.67 + 0.39 * net * detail);
+    bottom += vec3(0.21, 0.68, 0.88) * caustic.a * (0.38 + 1.55 * net) * detail;
 #else
     mediump vec3 bottom = own * (0.41 + 2.45 * mix(0.18, net, detail)) * mix(0.4, 1.0, smoothstep(0.0, 14.0 * low + 1.0, bank));
 #endif

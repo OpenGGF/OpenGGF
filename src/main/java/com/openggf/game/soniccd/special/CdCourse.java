@@ -14,7 +14,8 @@ final class CdCourse {
     // Also the fitting numbers in cd/fittings.glsl. Machines take the first seven.
     enum Part {
         STONE, RAIL, STAR, FAN, SPRING, DOOR, BOOSTER, LAUNCHER,
-        GRATE, SLOTS, DRAIN, LID, HALF_GRATE, JOINT, QUAY, SLOT, STRIPES, ROLLERS, END, CHANNEL;
+        GRATE, SLOTS, DRAIN, LID, HALF_GRATE, JOINT, QUAY, SLOT, STRIPES, ROLLERS, END, CHANNEL,
+        NOTCH, CLAMP, RAM, VENT, RIM, TRUSS, GIRDER, BRACKET;
 
         boolean machine() { return this != STONE && ordinal() < GRATE.ordinal(); }
 
@@ -24,7 +25,7 @@ final class CdCourse {
     /** Track and rough ground share a palette. The ground selects the materials
      * in surfaces.frag and road.frag when the display opens. */
     enum Ground {
-        CONCRETE(10, 18), GRAVEL(14, 18);
+        CONCRETE(10, 18), GRAVEL(14, 18), LAWN(14, 23);
 
         final int lamp, grate;
 
@@ -52,7 +53,8 @@ final class CdCourse {
     CdCourse(CdLookMap art, int stage) {
         // Both animations will run in the mesh. Read a known step even on a mid-game switch.
         map = art.at(0, 0);
-        ground = stage == 1 ? Ground.GRAVEL : Ground.CONCRETE;
+        var courses = Ground.values();
+        ground = stage < courses.length ? courses[stage] : Ground.CONCRETE;
         fittings();
         for (int y = 0; y < MAP_STAMPS; y++) for (int x = 0; x < MAP_STAMPS; x++) {
             if (at(x, y) != null) continue;
@@ -87,6 +89,17 @@ final class CdCourse {
                 fit(Part.ROLLERS, 0, 20);
                 fit(Part.END, 0, 21);
                 fit(Part.CHANNEL, 0, 22);
+            }
+            case LAWN -> {
+                fit(Part.NOTCH, 0, 21, 22);
+                fit(Part.LID, 0, 31);
+                fit(Part.CLAMP, 0, 32, 34);
+                fit(Part.RAM, 0, 33, 35);
+                fit(Part.VENT, 0, 41);
+                fit(Part.RIM, 3, 85, 88, 91);
+                fit(Part.TRUSS, 0, 102);
+                fit(Part.GIRDER, 0, 103, 104);
+                fit(Part.BRACKET, 0, 40, 97, 105);
             }
         }
     }

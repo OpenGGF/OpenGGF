@@ -86,7 +86,11 @@ vec4 pool(vec2 uv)
     vec3 a = grainsAt(uv, 7.0), b = grainsAt(uv, 11.0);
     float net = max(exp(-12.0 * (a.y - a.x)), 0.56 * exp(-14.0 * (b.y - b.x)));
     float wave = 0.16 + 0.48 * noiseAt(uv, 11.0) + 0.19 * noiseAt(uv, 26.0);
-    return surface(net, wave, 56.0);
+    vec4 water = surface(net, wave, 56.0);
+#ifdef STAGE_3
+    water.a = 1.0 - smoothstep(0.012, 0.115, b.x);
+#endif
+    return water;
 }
 
 float flecks(vec2 uv, vec2 period)
