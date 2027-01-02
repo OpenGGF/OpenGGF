@@ -614,11 +614,21 @@ keep the screen's resolution.
 
 ## Sonic CD in Modern
 
-The first course is a concrete race circuit. The disc supplies its plan,
-colours and the footprints of the machines. Only the picture has height.
-Sonic still hits a bumper when a corner eight dots from his centre enters
-its cell. He drops into the water at the same place and loses exactly the
-same time.
+The disc supplies the plan and colours of all eight courses and the
+footprints of their machines. Only the picture has height. Sonic still
+hits a bumper when a corner eight dots from his centre enters its cell.
+He drops into the water at the same place and loses the same time.
+
+| Stage | Ground | Rough or green | Water | What to look for |
+| --- | --- | --- | --- | --- |
+| 1 | Khaki concrete | Thick turf inside a yellow kerb | Light blue | Light plays on the bottom. Grates, drains and slotted covers sink into the road |
+| 2 | Grey concrete | Shallow beds of gravel | Deep blue | Blue channels with rollers. A channel keeps its depth through the join between two stamps |
+| 3 | Blue-grey concrete | Short grass with a thin yellow edge | Deep blue with points of light | A fine black line belongs to the kerb. A patch of black beside it is deep water |
+| 4 | Peach sandstone | Lawn mown in checks | Blue | Two steel ladder tracks lie flush with the stone. Their rungs pass under Sonic while the long rails stay sharp |
+| 5 | Grey deck with engraved circuits | Rusty pipes and housings | Black | Lamps keep their places on the water as the reflections turn. The rim of the landing pad runs across four stamps |
+| 6 | Lavender granite | Green and gold paving | Wine purple | The green blocks have brass studs. To tell a dark chip from a shadow, compare the same stone in sunlight |
+| 7 | Blue-green granite and steel plates | Bright grass and a red-and-white kerb | Crimson | The platforms stand on steel feet. The white joints between the tiles on the pool floor bend a little as the water moves |
+| 8 | Khaki concrete | Thick turf | Light blue | The secret course uses the first course's materials on a map of its own. Its empty border has the type of a rail but no rail on it |
 
 `CdCourse` reads a machine's direction as the game does for a booster.
 Paint and fittings follow the art instead. Mirror X before turning a
@@ -629,9 +639,10 @@ wrong side. The two-by-two launchers and fans have one centre apiece.
 covers the join. Its sixteen dots of margin on each side give the
 graphics chip room to measure distances to each material and smooth a
 curve along its tangent. Paint and relief have separate indices so that
-a change of stripe needn't duplicate a shoreline. The first course uses
-434 of the atlas's 448 tiles, each 32 dots square with a dot of gutter on each side.
-The temporary masks go away once the outlines are ready.
+a change of stripe needn't duplicate a shoreline. The fullest atlas is on
+stage 4, with 1,513 of 1,536 tiles in use. Each tile is 32 dots square
+with a dot of gutter on each side. At 1,088 by 1,632 texels it takes
+6.77 MiB. The temporary masks go away once the outlines are ready.
 
 The drawing order keeps the most expensive work off hidden pixels.
 
@@ -648,7 +659,9 @@ The drawing order keeps the most expensive work off hidden pixels.
 3. Draw the backdrop behind the course. The shared Modern scene handles
    the runner, rings, cut stone, glints, glow and lettering. Sonic has
    priority over a UFO he hits. A machine in front of him can still
-   hide his feet.
+   hide his feet. Each saucer has its own centre of perspective so a
+   round saucer stays round at the edge of a wide screen. Its depth
+   still decides whether a rail hides it.
 
 At speed a chip in the concrete can travel forty pixels in one picture.
 The surface texture uses the footprint swept in two fifths of a picture.
@@ -657,7 +670,11 @@ that texture requests anisotropic filtering, up to four samples on
 desktop GL or two on ES where available. The broad stains, chips in
 the paint and scuffs in both directions share a single sample. Lines
 that guide the player stay sharp. In the distance two samples along
-the road read the average of the finished materials.
+the road read the average of the finished materials. Each mip level
+keeps the fraction of the ground covered by water. Far enough away,
+that part of the pixel shows the same sea that lies beyond the map.
+A clear dot in the pool reveals the painted band on the back plane.
+On stage 7 that band runs from crimson through two pinks to white.
 
 A machine reacts to the update that set Sonic's routine or bumper flag.
 `CdMachineHit` records the contact before his forward move. Working back
