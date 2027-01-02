@@ -112,6 +112,20 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
     private Act2Opening act2Opening = Act2Opening.NONE;
     public Act2Opening act2Opening() { return act2Opening; }
     public void setAct2Opening(Act2Opening stage) { act2Opening = Objects.requireNonNull(stage); }
+    /** Palette lines 2 to 4, which {@code loc_78B08} (sonic3k.asm:160612-160628) replaces. */
+    public static final int ROCK_COLOUR_BYTES = 3 * 32;
+    /** Those lines as they were, for a runner who turns back. Only set while {@link Act2Opening#COLOURED}. */
+    private byte[] rockColours;
+    public void showAct2Colours(byte[] replaced) {
+        rockColours = replaced;
+        act2Opening = Act2Opening.COLOURED;
+    }
+    public byte[] leaveAct2Colours() {
+        byte[] replaced = rockColours;
+        rockColours = null;
+        act2Opening = Act2Opening.READY;
+        return replaced;
+    }
     private int act2ChunkJobOrdinal = -1;
     private int act2BlockJobOrdinal = -1;
     private short cameraStoredMinX;
@@ -328,7 +342,8 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
 
     @Override
     public byte[] captureBytes() {
-        ByteBuffer buffer = ByteBuffer.allocate(CAPTURE_BYTES + TERRAIN_JOB_BYTES);
+        ByteBuffer buffer = ByteBuffer.allocate(CAPTURE_BYTES + TERRAIN_JOB_BYTES
+                + (rockColours == null ? 0 : ROCK_COLOUR_BYTES));
         screenShake.captureTo(buffer);
         buffer.putInt(appliedScreenShakeOffset);
         buffer.putShort(backgroundRoutine);
@@ -360,6 +375,7 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
                 | act2Opening.ordinal() << 2));
         buffer.putInt(act2ChunkJobOrdinal);
         buffer.putInt(act2BlockJobOrdinal);
+        if (rockColours != null) buffer.put(rockColours);
         return buffer.array();
     }
 
@@ -403,5 +419,7 @@ public final class LrzZoneRuntimeState implements S3kZoneRuntimeState, S3kCamera
         boolean hasTerrainJobs = buffer.remaining() >= TERRAIN_JOB_BYTES;
         act2ChunkJobOrdinal = hasTerrainJobs ? buffer.getInt() : -1;
         act2BlockJobOrdinal = hasTerrainJobs ? buffer.getInt() : -1;
+        rockColours = act2Opening == Act2Opening.COLOURED ? new byte[ROCK_COLOUR_BYTES] : null;
+        if (rockColours != null) buffer.get(rockColours);
     }
 }

@@ -506,11 +506,31 @@ public class Sonic3kLRZEvents extends Sonic3kZoneEvents {
         levelManager().flushQueuedLayoutMutations();
     }
 
+    /**
+     * {@code loc_78B08} (sonic3k.asm:160612-160628) also stops the view from going back past the change. A hosted
+     * exit leaves the way back open, so the rocks get the fight's colours back before they return to the picture.
+     */
     private void colourAct2Opening(LrzZoneRuntimeState lrz) {
+        var level = levelManager();
         int left = com.openggf.camera.CameraPresentationAccess.leftWithShake(camera())
-                + com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(levelManager());
-        if (lrz.act2Opening() != LrzZoneRuntimeState.Act2Opening.READY || !LrzAct2Opening.rocksLeft(left)) return;
-        lrz.setAct2Opening(LrzZoneRuntimeState.Act2Opening.COLOURED);
+                + com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(level);
+        boolean cave = LrzAct2Opening.rocksLeft(left) || com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(level);
+        if (cave == (lrz.act2Opening() == LrzZoneRuntimeState.Act2Opening.COLOURED)) return;
+        if (!cave) {
+            byte[] rocks = lrz.leaveAct2Colours();
+            for (int line = 1; line <= 3; line++) {
+                S3kPaletteWriteSupport.applyLine(paletteRegistryOrNull(), level.getCurrentLevel(), graphics(),
+                        S3kPaletteOwners.ZONE_EVENT_PALETTE_LOAD, S3kPaletteOwners.PRIORITY_ZONE_EVENT, line,
+                        java.util.Arrays.copyOfRange(rocks, (line - 1) * PALETTE_LINE_BYTES, line * PALETTE_LINE_BYTES), true);
+            }
+            return;
+        }
+        var rocks = java.nio.ByteBuffer.allocate(LrzZoneRuntimeState.ROCK_COLOUR_BYTES);
+        for (int colour = 16; colour < 64; colour++) {
+            rocks.putShort((short) com.openggf.game.palette.PaletteWriteSupport.segaWordFromColor(
+                    level.getCurrentLevel().getPalette(colour >> 4).getColor(colour & 15)));
+        }
+        lrz.showAct2Colours(rocks.array());
         loadPalette(1, Sonic3kConstants.PAL_LRZ2_ADDR);
         loadPalette(2, Sonic3kConstants.PAL_LRZ_MINIBOSS_3_ADDR);
         loadPalette(3, Sonic3kConstants.PAL_LRZ_MINIBOSS_3_ADDR + PALETTE_LINE_BYTES);

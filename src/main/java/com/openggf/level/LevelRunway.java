@@ -780,11 +780,16 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     private void wrapCameraAndPlayers(Strip strip) {
         var camera = manager.camera;
-        int beyond = camera.getX() - strip.recipe().wrapCameraX();
+        int inset = CameraPresentationAccess.hasMargin(camera) ? CameraPresentationAccess.centredInset(camera) : 0;
+        // A Native picture is wider than the camera's window, so it reaches both ends of the map first and
+        // would stop there. Wrap a step before its right end, and far enough on to land clear of its left.
+        int last = strip.recipe().right() - camera.getWidth() - (inset == 0 ? 0 : inset + camera.getFastScrollCap());
+        int wrapX = Math.max(strip.recipe().wrapCameraX(), Math.min(strip.recipe().left() + strip.period() + inset, last));
+        int beyond = camera.getX() - wrapX;
         if (beyond < 0) return;
         // Leave the runner on the joined slope itself for as long as the map allows.
         if (extension != null && extension.solid() && extension.terrain().recipe().right() <= strip.recipe().right()
-                && camera.getX() < strip.recipe().right() - camera.getWidth()) return;
+                && camera.getX() < last) return;
         int delta = (beyond / strip.period() + 1) * strip.period();
         if (extension != null) {
             int start = extension.nativeStart() - delta, end = extension.nativeEnd() - delta;

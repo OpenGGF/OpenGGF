@@ -1441,8 +1441,9 @@ class Sonic3kPaletteCycler implements AnimatedPaletteManager {
                 timerC = 7;
 
                 // Channel C: AnPal_PalLRZ1_3 → palette 2 color 11
-                int d0 = counterC;
-                counterC += 2;
+                // Act 2's longer cycle leaves its own place in this word when a runner turns back.
+                int d0 = counterC < 0x22 ? counterC : 0;
+                counterC = d0 + 2;
                 if (counterC >= 0x22) {
                     counterC = 0;
                 }

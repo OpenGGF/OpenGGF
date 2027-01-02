@@ -58,6 +58,8 @@ under the matching area heading; see the
   cools to dark rock when you win, as it does in the original game, and you then
   run on through the level itself: along the crystal corridor after **Lava Reef
   2**, and over the cooled lava into the blue crystal cave after **Lava Reef 1**.
+  In very wide Native pictures, the view no longer stops and lurches on the way
+  out of **Chemical Plant** and **Aquatic Ruin**.
   Thanks to Enixoy for the report.
 - **Star Light in Boss Rush** no longer ends the run with an error after you beat
   its boss in 32:9 widescreen.

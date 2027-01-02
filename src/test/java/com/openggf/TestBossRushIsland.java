@@ -2132,13 +2132,15 @@ class TestBossRushIsland extends BossRushClassicRoute {
      * rooms over ground of their own. A hosted exit keeps every column of it, and only then repeats the last.
      */
     @ParameterizedTest
-    @CsvSource({"LRZ1,LRZ3,400", "LRZ3,HPZ,400", "LRZ1,AIZ1,800", "LRZ3,SSZG,320"})
-    void aLavaRoomLeadsOnThroughTheLevelsOwnGround(String id, String next, int width) throws Exception {
+    @CsvSource({"LRZ1,LRZ3,400,EDGE,OFF", "LRZ3,HPZ,400,EDGE,OFF", "LRZ1,AIZ1,800,EDGE,OFF", "LRZ3,SSZG,320,EDGE,OFF",
+            "LRZ3,HPZ,800,NATIVE,OFF", "LRZ3,HPZ,800,NATIVE,EVERY_BOSS"})
+    void aLavaRoomLeadsOnThroughTheLevelsOwnGround(String id, String next, int width, String mode, String stops) throws Exception {
         screenWidth = width;
-        boolean rewinds = width != 400;
+        boolean rewinds = width != 400 && mode.equals("EDGE");
         withGame(false, () -> {
             segment = "Lava Reef exit";
-            open(BossRushTestDriver.cartridges("sonic", id, next).withPitStops("OFF"));
+            GameServices.configuration().setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, mode);
+            open(BossRushTestDriver.cartridges("sonic", id, next).withPitStops(stops));
             approachIsland(id);
             resolve(id, 1);
             var manager = GameServices.level();
@@ -2154,11 +2156,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
             var registry = com.openggf.game.session.SessionManager.getCurrentGameplayMode().getRewindRegistry();
             var camera = GameServices.camera();
             buttons(INPUT_RIGHT);
-            int[] last = {camera.getX()};
+            // What is drawn. A wide Native picture meets the end of the map before the camera does.
+            int[] last = {seenLeft()};
             RouteCheck look = () -> {
-                int travel = com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(manager);
-                int seen = camera.getX() + travel;
-                assertTrue(Math.abs(seen - last[0]) <= 16, () -> status("the view jumps from " + last[0]));
+                int seen = seenLeft();
+                assertTrue(Math.abs(seen - last[0]) <= 16, () -> status("the picture jumps from " + last[0]));
                 last[0] = seen;
             };
             climbOffTheLava(id, look);
@@ -2199,6 +2201,54 @@ class TestBossRushIsland extends BossRushClassicRoute {
             // A restore drops the act that was being prepared, as in every exit.
             if (!rewinds) assertNotSame(manager, GameServices.level(), () -> status("the next act takes over"));
         });
+    }
+
+    private static int seenLeft() {
+        return com.openggf.camera.CameraPresentationAccess.leftWithShake(GameServices.camera())
+                + com.openggf.level.LevelFrameRuntimeAccess.runwayTravel(GameServices.level());
+    }
+
+    /** loc_78B08 (sonic3k.asm:160612-160628) recolours the cave and shuts the way back. A hosted exit leaves it open. */
+    @ParameterizedTest
+    @CsvSource({"320,EDGE", "800,NATIVE"})
+    void theRocksKeepTheirColoursWhenTheRunnerTurnsBack(int width, String mode) throws Exception {
+        screenWidth = width;
+        withGame(false, () -> {
+            segment = "Lava Reef turn back";
+            GameServices.configuration().setConfigValue(SonicConfiguration.WIDESCREEN_DRAW_MODE, mode);
+            open(BossRushTestDriver.cartridges("sonic", "LRZ1", "LRZ3").withPitStops("OFF"));
+            approachIsland("LRZ1");
+            resolve("LRZ1", 1);
+            var registry = com.openggf.game.session.SessionManager.getCurrentGameplayMode().getRewindRegistry();
+            int rocksEnd = 0x2C00 + 0x2B2;
+            buttons(INPUT_RIGHT);
+            for (int i = 0; i < 900 && seenLeft() < rocksEnd - 0x40; i++) stepProtected();
+            var rocks = lavaReefColours();
+            for (int turn : new int[] {INPUT_RIGHT, com.openggf.sprites.playable.AbstractPlayableSprite.INPUT_LEFT, INPUT_RIGHT}) {
+                boolean out = turn == INPUT_RIGHT;
+                buttons(turn);
+                var before = registry.capture();
+                var played = new java.util.ArrayList<List<Integer>>();
+                for (int i = 0; i < 400 && (out ? seenLeft() < rocksEnd + 0x40 : seenLeft() > rocksEnd - 0x80); i++) {
+                    stepProtected();
+                    var shown = lavaReefColours();
+                    played.add(shown);
+                    if (seenLeft() < rocksEnd) assertEquals(rocks, shown, () -> status("the rocks' own colours"));
+                }
+                assertEquals(out, !rocks.equals(lavaReefColours()), () -> status("the cave has colours of its own"));
+                registry.restore(before);
+                for (var shown : played) {
+                    stepProtected();
+                    assertEquals(shown, lavaReefColours(), "the same colours after a rewind");
+                }
+            }
+        });
+    }
+
+    /** Lines 2 to 4, without the colours AnPal_LRZ1 and AnPal_LRZ2 (sonic3k.asm:3569-3686) keep moving. */
+    private static List<Integer> lavaReefColours() {
+        return java.util.stream.IntStream.range(16, 64).filter(i -> i != 43 && (i < 59 || i > 62))
+                .mapToObj(i -> paletteRow(i >> 4)[i & 15]).toList();
     }
 
     /** No capsule starts word_78EAA (sonic3k.asm:160963-160969) in a hosted room, so the win does. */
