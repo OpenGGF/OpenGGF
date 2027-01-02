@@ -375,8 +375,20 @@ public final class CdObjectArtProvider implements ObjectArtProvider, com.openggf
                                     com.openggf.game.GameServices.configuration())),
                     fallback -> donor.getDonorRenderContext().getEffectivePaletteLine(fallback));
         } else {
+            var manager = com.openggf.game.GameServices.levelOrNull();
+            var world = manager == null ? null : manager.getWorldSession();
+            var look = world == null ? null : world.resolvedGameModule().getGameService(
+                    com.openggf.game.workshop.WorkshopLaunch.class);
+            var face = com.openggf.game.workshop.WorkshopLife.helmet(look);
             var creator = creatorArt();
-            if (creator != null && creator.hudLifeIcon() != null) {
+            if (face != null) {
+                lives.show(face, fallback -> {
+                    var main = com.openggf.sprites.managers.SpriteManagerInternalAccess.builtInMainBody(
+                            com.openggf.game.GameServices.spritesOrNull());
+                    return com.openggf.sprites.render.PlayerResidentBanks.workshopLine(
+                            main == null ? null : main.getSpriteRenderer(), fallback);
+                });
+            } else if (creator != null && creator.hudLifeIcon() != null) {
                 lives.show(com.openggf.game.presentation.CharacterNameComposer.tiles(creator.hudLifeIcon()),
                         com.openggf.game.presentation.CharacterIconPalette::activeLine);
             }

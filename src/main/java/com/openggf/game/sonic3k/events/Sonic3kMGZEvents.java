@@ -1984,6 +1984,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     }
 
     private boolean isBossTransitionTails(AbstractPlayableSprite sidekick) {
+        if (com.openggf.sprites.managers.SpriteManagerInternalAccess.isCoopPlayer(spriteManager(), sidekick)) return false;
         // A creator can borrow Tails' route without flight. In that case let
         // the normal solo transition supply its temporary carrier.
         if (sidekick.getSecondaryAbility() != SecondaryAbility.FLY) {

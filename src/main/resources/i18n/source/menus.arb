@@ -7138,5 +7138,551 @@
   "speed.failed": "Setup did not finish. Nothing was changed.",
   "@speed.failed": {
     "description": "One-time speed setup on Android 10 to 14. Any other failure."
+  },
+  "workshop.title": "Character Workshop",
+  "@workshop.title": {
+    "description": "Character Workshop. Extras menu item and title for the character colour editor."
+  },
+  "workshop.player": "Player {number}",
+  "@workshop.player": {
+    "description": "Character Workshop. Initial name for a new character. The number identifies a local player from 1 to 4.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "workshop.library": "My characters",
+  "@workshop.library": {
+    "description": "Character Workshop. Opens the private local library."
+  },
+  "workshop.name": "Character name",
+  "@workshop.name": {
+    "description": "Character Workshop. Title of the name entry screen."
+  },
+  "workshop.moves": "Moves like",
+  "@workshop.moves": {
+    "description": "Character Workshop. Caption above the choice of the complete move set."
+  },
+  "workshop.reset": "Reset",
+  "@workshop.reset": {
+    "description": "Character Workshop. Restore just the selected colour from the game."
+  },
+  "workshop.red": "Red",
+  "@workshop.red": {
+    "description": "Character Workshop. Red colour channel. Limit to 43 pixels."
+  },
+  "workshop.green": "Green",
+  "@workshop.green": {
+    "description": "Character Workshop. Green colour channel. Limit to 43 pixels."
+  },
+  "workshop.blue": "Blue",
+  "@workshop.blue": {
+    "description": "Character Workshop. Blue colour channel. Limit to 43 pixels."
+  },
+  "workshop.save": "Save",
+  "@workshop.save": {
+    "description": "Character Workshop. Save the current design on this device."
+  },
+  "workshop.play": "Play",
+  "@workshop.play": {
+    "description": "Character Workshop. Start the game using the selected characters."
+  },
+  "workshop.move": "Move",
+  "@workshop.move": {
+    "description": "Character Workshop. Hint for moving the focus up and down."
+  },
+  "workshop.adjust": "Adjust",
+  "@workshop.adjust": {
+    "description": "Character Workshop. Hint for changing a value left and right."
+  },
+  "workshop.select": "Select",
+  "@workshop.select": {
+    "description": "Character Workshop. Hint for accepting the focused command."
+  },
+  "workshop.saved": "Saved on this device",
+  "@workshop.saved": {
+    "description": "Character Workshop. Confirmation after saving a character."
+  },
+  "workshop.play_unsaved": "Play without saving changes?",
+  "@workshop.play_unsaved": {
+    "description": "Character Workshop. Confirm that unsaved designs will be used only in this game."
+  },
+  "workshop.discard": "Discard unsaved changes?",
+  "@workshop.discard": {
+    "description": "Character Workshop. Confirm discarding a draft."
+  },
+  "workshop.leave": "Leave",
+  "@workshop.leave": {
+    "description": "Character Workshop. Confirm leaving without saving."
+  },
+  "workshop.cancel": "Cancel",
+  "@workshop.cancel": {
+    "description": "Character Workshop. Keep the current draft or character."
+  },
+  "workshop.replace": "Replace",
+  "@workshop.replace": {
+    "description": "Character Workshop. Confirm replacing a draft with another design."
+  },
+  "workshop.new": "New character",
+  "@workshop.new": {
+    "description": "Character Workshop. Start an empty design for this seat."
+  },
+  "workshop.import": "Import a file",
+  "@workshop.import": {
+    "description": "Character Workshop. Open a character file and store a private copy."
+  },
+  "workshop.choose_file": "Choose an .ogfoc file",
+  "@workshop.choose_file": {
+    "description": "Character Workshop. File picker instructions. Preserve the file extension."
+  },
+  "workshop.entry": "{name}   ·   {moves}",
+  "@workshop.entry": {
+    "description": "Character Workshop. A saved design and the stock character it moves like. Both are proper names.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "moves": {
+        "type": "String"
+      }
+    }
+  },
+  "workshop.rename": "Rename",
+  "@workshop.rename": {
+    "description": "Character Workshop. Give the selected saved design a new name."
+  },
+  "workshop.copy": "Make a copy",
+  "@workshop.copy": {
+    "description": "Character Workshop. Copy a saved character under a name of your choice."
+  },
+  "workshop.export": "Export a file",
+  "@workshop.export": {
+    "description": "Character Workshop. Export a separate copy of a saved design."
+  },
+  "workshop.choose_folder": "Choose a folder for the copy",
+  "@workshop.choose_folder": {
+    "description": "Character Workshop. Folder picker instructions for an export."
+  },
+  "workshop.exported": "Exported a new .ogfoc file",
+  "@workshop.exported": {
+    "description": "Character Workshop. Export completed. Preserve the extension."
+  },
+  "workshop.imported": "Saved a private copy",
+  "@workshop.imported": {
+    "description": "Character Workshop. Import completed. The source file stays untouched."
+  },
+  "workshop.delete": "Delete",
+  "@workshop.delete": {
+    "description": "Character Workshop. Delete a saved design after confirmation."
+  },
+  "workshop.delete_prompt": "Delete this character?",
+  "@workshop.delete_prompt": {
+    "description": "Character Workshop. Confirm removal from the local library."
+  },
+  "workshop.invalid_name": "Choose a shorter, visible name",
+  "@workshop.invalid_name": {
+    "description": "Character Workshop. Name is empty, contains unsafe text or exceeds the file limit."
+  },
+  "workshop.file_error": "Could not use this file or folder",
+  "@workshop.file_error": {
+    "description": "Character Workshop. File reading, validation, write or access failure."
+  },
+  "workshop.unreadable": "Some saved characters could not be read",
+  "@workshop.unreadable": {
+    "description": "Character Workshop. Library omitted a damaged file."
+  },
+  "workshop.packs": "Missing packs. Using available parts.",
+  "@workshop.packs": {
+    "description": "Character Workshop. A file lists external parts packs. No downloads are offered."
+  },
+  "workshop.parts": "Some parts are unavailable. Using defaults.",
+  "@workshop.parts": {
+    "description": "Character Workshop. The file includes additional visual parts or ink mappings."
+  },
+  "workshop.fur_group": "Fur · all shades",
+  "@workshop.fur_group": {
+    "description": "Character Workshop. Short label for fur group."
+  },
+  "workshop.eyes": "Eyes & outline",
+  "@workshop.eyes": {
+    "description": "Character Workshop. Short label for eyes."
+  },
+  "workshop.fur_dark": "Fur shadow",
+  "@workshop.fur_dark": {
+    "description": "Character Workshop. Short label for fur dark."
+  },
+  "workshop.fur": "Fur",
+  "@workshop.fur": {
+    "description": "Character Workshop. Short label for fur."
+  },
+  "workshop.fur_light": "Fur light",
+  "@workshop.fur_light": {
+    "description": "Character Workshop. Short label for fur light."
+  },
+  "workshop.fur_shine": "Fur highlight",
+  "@workshop.fur_shine": {
+    "description": "Character Workshop. Short label for fur shine."
+  },
+  "workshop.white": "Gloves & eyes",
+  "@workshop.white": {
+    "description": "Character Workshop. Short label for white."
+  },
+  "workshop.glove_light": "Gloves light",
+  "@workshop.glove_light": {
+    "description": "Character Workshop. Short label for glove light."
+  },
+  "workshop.glove_mid": "Gloves",
+  "@workshop.glove_mid": {
+    "description": "Character Workshop. Short label for glove mid."
+  },
+  "workshop.glove_dark": "Gloves dark",
+  "@workshop.glove_dark": {
+    "description": "Character Workshop. Short label for glove dark."
+  },
+  "workshop.skin": "Skin",
+  "@workshop.skin": {
+    "description": "Character Workshop. Short label for skin."
+  },
+  "workshop.skin_dark": "Skin shadow",
+  "@workshop.skin_dark": {
+    "description": "Character Workshop. Short label for skin dark."
+  },
+  "workshop.shoe": "Shoes",
+  "@workshop.shoe": {
+    "description": "Character Workshop. Short label for shoe."
+  },
+  "workshop.shoe_dark": "Shoes & shadow",
+  "@workshop.shoe_dark": {
+    "description": "Character Workshop. Short label for shoe dark."
+  },
+  "workshop.buckle": "Buckles light",
+  "@workshop.buckle": {
+    "description": "Character Workshop. Short label for buckle."
+  },
+  "workshop.buckle_dark": "Buckles",
+  "@workshop.buckle_dark": {
+    "description": "Character Workshop. Short label for buckle dark."
+  },
+  "workshop.roll": "Roll highlight",
+  "@workshop.roll": {
+    "description": "Character Workshop. Short label for roll."
+  },
+  "workshop.tail_white": "Gloves & tips",
+  "@workshop.tail_white": {
+    "description": "Character Workshop. Short label for tail white."
+  },
+  "workshop.unused": "Unused",
+  "@workshop.unused": {
+    "description": "Character Workshop. Short label for unused."
+  },
+  "workshop.fur_trim": "Fur & trim",
+  "@workshop.fur_trim": {
+    "description": "Character Workshop. Short label for fur trim."
+  },
+  "workshop.outfit": "Parts",
+  "@workshop.outfit": {
+    "description": "Character Workshop. Short label for outfit."
+  },
+  "workshop.colours": "Colours",
+  "@workshop.colours": {
+    "description": "Character Workshop. Short label for colours."
+  },
+  "workshop.original": "Original",
+  "@workshop.original": {
+    "description": "Character Workshop. Short label for original."
+  },
+  "workshop.head": "Head",
+  "@workshop.head": {
+    "description": "Character Workshop. Short label for head."
+  },
+  "workshop.body": "Body",
+  "@workshop.body": {
+    "description": "Character Workshop. Short label for body."
+  },
+  "workshop.neck": "Neck",
+  "@workshop.neck": {
+    "description": "Character Workshop. Short label for neck."
+  },
+  "workshop.footwear": "Shoes",
+  "@workshop.footwear": {
+    "description": "Character Workshop. Short label for footwear."
+  },
+  "workshop.comet": "Comet",
+  "@workshop.comet": {
+    "description": "Character Workshop. Short label for comet."
+  },
+  "workshop.lynx": "Lynx",
+  "@workshop.lynx": {
+    "description": "Character Workshop. Short label for lynx."
+  },
+  "workshop.rook": "Rook",
+  "@workshop.rook": {
+    "description": "Character Workshop. Short label for rook."
+  },
+  "workshop.scarf": "Scarf",
+  "@workshop.scarf": {
+    "description": "Character Workshop. Short label for scarf."
+  },
+  "workshop.jacket": "Jacket",
+  "@workshop.jacket": {
+    "description": "Character Workshop. Short label for jacket."
+  },
+  "workshop.game": "Choose a game",
+  "@workshop.game": {
+    "description": "Character Workshop. Short label for game."
+  },
+  "workshop.needs_knuckles": "Knuckles needs Sonic 3 & Knuckles",
+  "@workshop.needs_knuckles": {
+    "description": "Character Workshop. Short label for needs knuckles."
+  },
+  "workshop.needs_tails": "Tails needs Sonic 2 or Sonic 3 & Knuckles",
+  "@workshop.needs_tails": {
+    "description": "Character Workshop. Short label for needs tails."
+  },
+  "workshop.shoe_trim": "Green trim",
+  "@workshop.shoe_trim": {
+    "description": "Character Workshop. Short label for shoe trim."
+  },
+  "workshop.stock_look": "Original look for {players}",
+  "@workshop.stock_look": {
+    "description": "Character Workshop. HUD warning when the palette is full. Players is a list of seat labels such as P2 P4.",
+    "placeholders": {
+      "players": {
+        "type": "String"
+      }
+    }
+  },
+  "hub.action.coop": "Co-op",
+  "@hub.action.coop": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.title": "Co-op",
+  "@coop.title": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.summary": "Play together on one screen",
+  "@coop.summary": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.join": "Press a button to join",
+  "@coop.join": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.project.changed": "Level changed. Reopen Co-op.",
+  "@coop.project.changed": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.unreadable": "Open and save this level in the editor.",
+  "@coop.project.unreadable": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.team": "Remove the fixed team in the editor.",
+  "@coop.project.team": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.media": "Choose a level without external media.",
+  "@coop.project.media": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.scene": "Stageplay scenes need solo play.",
+  "@coop.project.scene": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.room": "Make more space behind the start.",
+  "@coop.project.room": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.ground": "Add ground under the whole team.",
+  "@coop.project.ground": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.project.load": "Check the level and its game files.",
+  "@coop.project.load": {
+    "description": "Local editor level unavailable at the co-op join screen. Keep the reason short."
+  },
+  "coop.ready": "READY",
+  "@coop.ready": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.choose": "CHOOSE",
+  "@coop.choose": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.play": "to play",
+  "@coop.play": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.wait": "Join with at least two players",
+  "@coop.wait": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.pick.title": "P1   Starting level",
+  "@coop.pick.title": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.mine": "My levels",
+  "@coop.pick.mine": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.level": "Level",
+  "@coop.pick.level": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.act": "Act",
+  "@coop.pick.act": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.zone": "Zone",
+  "@coop.pick.zone": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.choose": "Choose",
+  "@coop.pick.choose": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.help": "Pick a zone, then move left or right to change act.",
+  "@coop.pick.help": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.pick.local": "Play one saved level and return here after the goal.",
+  "@coop.pick.local": {
+    "description": "Starting level selection in local co-op. Keep short for the 320-pixel display."
+  },
+  "coop.camera": "Camera",
+  "@coop.camera": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.pace": "Follow the run",
+  "@coop.pace": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.p1": "Follow player 1",
+  "@coop.p1": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.pad": "Pad",
+  "@coop.pad": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.note": "No saves, special stages or bonus stages",
+  "@coop.note": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.sonic": "Sonic",
+  "@coop.sonic": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.tails": "Tails",
+  "@coop.tails": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.knuckles": "Knuckles",
+  "@coop.knuckles": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.character": "Character",
+  "@coop.character": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.back": "Back",
+  "@coop.back": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.confirm": "Join / ready",
+  "@coop.confirm": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.paused": "Co-op paused",
+  "@coop.paused": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.lost": "Pad disconnected",
+  "@coop.lost": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.connect": "Reconnect and press Start",
+  "@coop.connect": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.resume": "Resume",
+  "@coop.resume": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.end": "End run",
+  "@coop.end": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.drop.any": "Any player can confirm",
+  "@coop.drop.any": {
+    "description": "Local co-op. A disconnected player can be dropped by any teammate. Up to 28 characters."
+  },
+  "coop.drop.only": "must confirm",
+  "@coop.drop.only": {
+    "description": "Local co-op. Follows the player number of the person who must confirm leaving. Up to 24 characters."
+  },
+  "coop.wait.hit": "HIT!",
+  "@coop.wait.hit": {
+    "description": "Co-op return. Hit the boss to bring back your partner. Up to 4 uppercase characters."
+  },
+  "coop.wait.ride": "RIDE",
+  "@coop.wait.ride": {
+    "description": "Co-op return. Waiting for a ride to end. Up to 6 uppercase characters."
+  },
+  "coop.wait.hurt": "HURT",
+  "@coop.wait.hurt": {
+    "description": "Co-op return. Waiting for a teammate to recover. Up to 6 uppercase characters."
+  },
+  "coop.wait.unsafe": "UNSAFE",
+  "@coop.wait.unsafe": {
+    "description": "Co-op return. No safe place to land. Up to 6 uppercase characters."
+  },
+  "coop.drop": "Drop player",
+  "@coop.drop": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.rejoin": "Reconnect",
+  "@coop.rejoin": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.press": "Press",
+  "@coop.press": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.choosing": "still choosing",
+  "@coop.choosing": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.stay": "Keep player 1 in view when you split up.",
+  "@coop.stay": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.lead": "Follow whoever runs ahead of the group.",
+  "@coop.lead": {
+    "description": "Local shared-screen co-op. Keep short for the native 320-pixel display."
+  },
+  "coop.controls": "Up / Down   Start to select",
+  "@coop.controls": {
+    "description": "Local co-op pause menu. Up to 28 characters."
+  },
+  "coop.handoff": "Next player leads",
+  "@coop.handoff": {
+    "description": "Local co-op pause menu. Up to 28 characters."
+  },
+  "coop.arrows": "Arrow keys",
+  "@coop.arrows": {
+    "description": "The four arrow keys move this keyboard player."
+  },
+  "workshop.play_solo": "Play solo",
+  "@workshop.play_solo": {
+    "description": "Character Workshop. Play solo"
+  },
+  "workshop.edit": "Edit character",
+  "@workshop.edit": {
+    "description": "Character Workshop. Edit character"
+  },
+  "workshop.saved_coop": "Saved. Choose it in Co-op.",
+  "@workshop.saved_coop": {
+    "description": "Character Workshop. Saved. Choose it in Co-op."
   }
 }

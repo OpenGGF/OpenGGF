@@ -120,6 +120,12 @@ public final class ObjectTerrainUtils {
         return checkFloorDistAtPoint(x, y, true, (byte) 0);
     }
 
+    /** Initial placement runs before the new camera and scrolling layers are bound. */
+    public static TerrainCheckResult checkPlayerEntryFloor(LevelManager level, int x, int y, int top) {
+        if (level == null) return TerrainCheckResult.noCollision();
+        return checkFloorDistAtPoint(level, (byte) 0, x, y, true, top != SOLIDITY_TOP, top);
+    }
+
     /**
      * Game-internal player FindFloor entry (Sonic_CheckFloor, skdisasm044:19875..19927).
      * The caller supplies the querying player's live bit and collision-index path;

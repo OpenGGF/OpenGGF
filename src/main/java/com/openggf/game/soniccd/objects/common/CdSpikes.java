@@ -46,14 +46,23 @@ public final class CdSpikes extends CdObject implements BreakableSpikes, Reevalu
             }
         }
         // ObjSpikes_Main: cmpi.w #$20,d0; bcc.s .Display on |player Y - Y| (scddisasm/src/Level/_Objects/Spikes/Main.asm:36-45).
-        if (!(player instanceof AbstractPlayableSprite sprite)
-                || Math.abs((short) (sprite.getCentreY() - y)) >= 0x20) return;
+        if (!(player instanceof AbstractPlayableSprite sprite)) return;
+        var coop = com.openggf.game.coop.CoopRoster.from(services().worldSession());
+        if (coop == null ? !near(sprite) : coop.members().stream().noneMatch(this::near)) return;
         if (vFlip()) {
             solidObject(ReevaluatingSolidObject.Entry.SOLID);  // Spikes/Main.asm:46-50
             return;
         }
+        onSolidContact(Entry.SOLID, sprite, actor -> hurtRider(actor, vIntRunCount));
+    }
+
+    private boolean near(AbstractPlayableSprite player) {
+        return Math.abs((short) (player.getCentreY() - y)) < 0x20;
+    }
+
+    private void hurtRider(AbstractPlayableSprite sprite, int vIntRunCount) {
         // ObjSpikes_Main .ChkStand (Level/_Objects/Spikes/Main.asm:54-62).
-        if (!solidObject(ReevaluatingSolidObject.Entry.SOLID) || !stoodOn(sprite)
+        if (!stoodOn(sprite)
                 || CdTimeTravel.starsActive(services().gameModule()) || sprite.getInvincibleFrames() > 0
                 || sprite.isSuperSonic()) return;
         // cmpi.b #4,oRoutine; bcc; tst.w oPlayerHurt; bne (Spikes/Main.asm:66-69).

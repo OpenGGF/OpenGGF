@@ -82,9 +82,11 @@ public final class GameplayRunRouting {
         var mode = SessionManager.getCurrentGameplayMode();
         if (mode == null) return false;
         var world = mode.getWorldSession();
-        return mode.getRunZone() >= 0 || mode.getRunPolicy().returnsToHostOnActCompletion()
-                || world.exclusiveLiveInput || world.userRecording
-                || (includeOriginalMovies && world.originalRecordingReplay);
+        if (world.exclusiveLiveInput || (includeOriginalMovies && world.originalRecordingReplay) || world.userRecording
+                || mode.getRunPolicy().returnsToHostOnActCompletion()) return true;
+        // A shared campaign also records its starting act. Its camera still follows
+        // the live party, whichever player is leading the pack.
+        return mode.getRunZone() >= 0 && com.openggf.game.coop.CoopRoster.from(world) == null;
     }
 
     /** Capture the host before a cartridge change. The worker must not read the live world. */

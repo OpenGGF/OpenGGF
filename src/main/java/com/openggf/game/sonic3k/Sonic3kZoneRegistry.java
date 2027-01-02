@@ -1,6 +1,8 @@
 package com.openggf.game.sonic3k;
 
 import com.openggf.game.AbstractZoneRegistry;
+import com.openggf.game.GameId;
+import com.openggf.game.coop.CoopStartChoice;
 import com.openggf.game.sonic3k.audio.Sonic3kMusic;
 import com.openggf.level.LevelData;
 import com.openggf.level.LevelDescriptor;
@@ -18,7 +20,7 @@ import java.util.List;
  * act slots, exactly as the ROM's level tables do; see the constructor for
  * the citations.
  */
-public class Sonic3kZoneRegistry extends AbstractZoneRegistry {
+public class Sonic3kZoneRegistry extends AbstractZoneRegistry implements CoopStartChoice.Catalogue {
     // Zone display names -- indexed by ROM zone ID (0-23). The ROM's own
     // per-zone tables run 0-23 (LevelPtrs, LevelSizes and LevelMusic_Playlist
     // are each 48 entries indexed zone*2+act; see the constructor).
@@ -146,5 +148,13 @@ public class Sonic3kZoneRegistry extends AbstractZoneRegistry {
             return acts[0];
         }
         return acts[actIndex];
+    }
+
+    @Override
+    public List<CoopStartChoice> campaignStarts(GameId game) {
+        var rows = new java.util.ArrayList<CoopStartChoice>();
+        com.openggf.game.sonic3k.levelselect.Sonic3kLockedOnLevelSelect.campaignEntries((label, word) ->
+                rows.add(new CoopStartChoice(label, game, word >>> 8, word & 255, null)));
+        return List.copyOf(rows);
     }
 }

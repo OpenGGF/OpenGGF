@@ -593,7 +593,7 @@ public final class SonicCdGameModule implements GameModule, SpriteTableBuildProf
     @com.openggf.game.EngineOnly
     public static TeamPreview teamPreview() {
         return new TeamPreview(POLICIES.rules(), false,
-                (config, catalogue, character) -> CdGameDonor.portrait(config));
+                (config, catalogue, character) -> CdGameDonor.portrait(config), (config, catalogue, character) -> CdGameDonor.preview(config));
     }
 
     private static final com.openggf.game.rules.GamePolicies POLICIES =

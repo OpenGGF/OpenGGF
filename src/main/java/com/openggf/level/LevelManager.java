@@ -1794,6 +1794,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
     @EngineOnly
     public void resetLevelGamestate(LevelState newState) {
         this.levelGamestate = newState;
+        var coop = com.openggf.game.coop.CoopRoster.from(worldSession);
+        if (coop != null) coop.resetRingBalances();
         AuthoredRules.start(level, newState);
     }
 
@@ -1925,7 +1927,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                 graphicsManager.getUiRenderPipeline().setHudRenderManager(hudRenderManager);
             }
 
-            LevelHudArtPatterns.cache(provider, graphicsManager, hudRenderManager, HUD_PATTERN_BASE, level);
+            LevelHudArtPatterns.cache(provider, graphicsManager, hudRenderManager, HUD_PATTERN_BASE, level, gameModule);
             }
 
         } catch (IOException e) {
@@ -3190,6 +3192,8 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         // driver receives this command when the entry is published.
         if (!preparedLoads.assemblingHostedEntry()) audioManager.setSpeedShoes(false);
         LevelContinuationCarry.restoreShield(transitions, playable);
+        var coop = com.openggf.game.coop.CoopRoster.from(worldSession);
+        if (coop != null) coop.placePartners(playable, worldSession);
     }
 
     /**
@@ -3380,16 +3384,7 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
         placeSidekicks(xOffset, yOffset, true);
     }
 
-    /** Entry provenance determines whether native spawn side effects are already complete. */
-    void repositionSidekicks(int xOffset, int yOffset,
-                                   com.openggf.game.session.LevelEntryProvenance provenance) {
-        java.util.Objects.requireNonNull(provenance, "provenance");
-        if (!provenance.isPositioned()) return;
-        placeSidekicks(xOffset, yOffset,
-                provenance == com.openggf.game.session.LevelEntryProvenance.UNCLASSIFIED_ENTRY);
-    }
-
-    private void placeSidekicks(int xOffset, int yOffset, boolean initializeLeaderHistory) {
+    void placeSidekicks(int xOffset, int yOffset, boolean initializeLeaderHistory) {
         spriteManager.removeTemporarySidekicks();
         Sprite player = com.openggf.sprites.managers.SpriteManagerInternalAccess.mainRoleSprite(spriteManager, resolveMainCharacterCode());
         if (player == null) {
@@ -3409,7 +3404,9 @@ public class LevelManager extends InitialProcessSpritesLevelManagerBase {
                     (short) (leaderInit.getCentreX() - 0x20),
                     (short) (leaderInit.getCentreY() + 4));
         }
+        var coop = com.openggf.game.coop.CoopRoster.from(worldSession);
         for (AbstractPlayableSprite sidekick : spriteManager.getSidekicks()) {
+            if (coop != null && coop.slotOf(sidekick) >= 0) continue;
             // Intentional positioned entries re-anchor the whole team. Native
             // entries bypass this operation through their explicit provenance.
             // ROM writes only the x_pos/y_pos words here (S2 InitPlayers

@@ -56,7 +56,7 @@ public final class CdPlayerWater implements RewindSnapshottable<CdPlayerWater.Sn
          * Creates one bubble with {@code obj.var_38} = {@code numberTimer}; false when no dynamic
          * slot is free ({@code SpawnObject; bne}).
          */
-        boolean spawn(LevelManager levels, ObjectSpawn spawn, int angle, int numberTimer);
+        boolean spawn(LevelManager levels, ObjectSpawn spawn, int angle, int numberTimer, int seat);
     }
 
     public record Snapshot(boolean installed, int drownTimer, int second, int numberTimer, int numberReload,
@@ -153,7 +153,7 @@ public final class CdPlayerWater implements RewindSnapshottable<CdPlayerWater.Sn
     public static void resetDrownFor(com.openggf.game.PlayableEntity entity) {
         if (entity instanceof AbstractPlayableSprite player
                 && player.currentGameModule().getPhysicsProvider() instanceof SonicCdPhysicsProvider provider) {
-            provider.stage().water().resetDrown(player);
+            provider.stage().water(player).resetDrown(player);
         }
     }
 
@@ -171,7 +171,7 @@ public final class CdPlayerWater implements RewindSnapshottable<CdPlayerWater.Sn
         if (!(player.currentGameModule().getPhysicsProvider() instanceof SonicCdPhysicsProvider provider)) {
             return false;
         }
-        provider.stage().water().breathe(player);
+        provider.stage().water(player).breathe(player);
         return true;
     }
 
@@ -289,7 +289,9 @@ public final class CdPlayerWater implements RewindSnapshottable<CdPlayerWater.Sn
                 numberTimer = 0x1C;
             }
         }
-        bubbles.spawn(levels, new ObjectSpawn(x, y, 0x21, subtype, 0, false, 0), angle, numberTimer);
+        var party = com.openggf.game.coop.CoopRoster.from(levels.getWorldSession());
+        bubbles.spawn(levels, new ObjectSpawn(x, y, 0x21, subtype, 0, false, 0), angle, numberTimer,
+                party == null ? 0 : party.slotOf(player));
         burstLeft = (byte) (burstLeft - 1);                  // subq.b #1,obj.var_34; bpl
         if (burstLeft < 0) burstFlags = 0;
     }

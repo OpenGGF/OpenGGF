@@ -22,6 +22,7 @@ public final class Sonic3kIntroCarryParticipants {
     static AbstractPlayableSprite storyCarrier(SpriteManager sprites) {
         var players = sprites.getRegisteredSidekicks();
         var configuredP2 = players.stream()
+                .filter(player -> !SpriteManagerInternalAccess.isCoopPlayer(sprites, player))
                 .filter(player -> !SpriteManagerInternalAccess.usesNativeScriptedArt(sprites, player))
                 .findFirst().orElse(null);
         if (configuredP2 != null && configuredP2.getSecondaryAbility() == SecondaryAbility.FLY)

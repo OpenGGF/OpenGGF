@@ -246,7 +246,8 @@ final class ObjectTouchResponseController {
                     objectCallbacks.run(instance, () -> special.orCollisionProperty(3));
                 }
                 PlayableEntity nativeP2 = objectManager.services().playerQuery().nativeP2OrNull();
-                if (nativeP2 != null) {
+                var coop = com.openggf.game.coop.CoopRoster.from(objectManager.services().worldSession());
+                if (nativeP2 != null && (coop == null || coop.slotOf(nativeP2) < 0)) {
                     if (player instanceof Knuckles) {
                         int targetX = objectCallbacks.call(instance, instance::getX);
                         int targetY = objectCallbacks.call(instance, instance::getY);
@@ -452,15 +453,27 @@ final class ObjectTouchResponseController {
     }
 
     void update(PlayableEntity player, int frameCounter, boolean usePreUpdateState) {
+        updateHuman(player, frameCounter, usePreUpdateState, null);
+    }
+
+    void updateHumanPartner(PlayableEntity player, int frameCounter, boolean usePreUpdateState) {
+        updateHuman(player, frameCounter, usePreUpdateState,
+                sidekickOverlaps.computeIfAbsent(player, ignored -> new OverlapBufferPair()));
+    }
+
+    private void updateHuman(PlayableEntity player, int frameCounter, boolean usePreUpdateState,
+                             OverlapBufferPair partner) {
+        Set<ObjectInstance> previous = partner == null ? overlapping : partner.overlapping;
+        Set<ObjectInstance> next = partner == null ? building : partner.building;
         currentFrameCounter = frameCounter;
         if (player == null || objectManager == null || player.getDead() || table == null) {
-            overlapping.clear();
+            previous.clear();
             debugState.clear();
             return;
         }
 
         if (com.openggf.game.LevelDebugPlacement.bypassesInteractions(player)) {
-            overlapping.clear();
+            previous.clear();
             debugState.clear();
             return;
         }
@@ -474,7 +487,7 @@ final class ObjectTouchResponseController {
         // See PlayableEntity#isTouchResponseSuppressedByObjectControl() for
         // the cross-game ROM citations.
         if (player.isTouchResponseSuppressedByObjectControl()) {
-            overlapping.clear();
+            previous.clear();
             debugState.clear();
             return;
         }
@@ -531,15 +544,16 @@ final class ObjectTouchResponseController {
         // - 'overlapping' contains last frame's overlapping objects
         // - 'building' will be populated with this frame's overlapping objects
         // Clear building to prepare for this frame's data
-        building.clear();
+        next.clear();
 
         processCollisionLoop(player, playerX, playerY, playerHeight, playerWidth,
-                building, overlapping, false, usePreUpdateState);
+                next, previous, false, usePreUpdateState);
 
-        // Swap buffers: building becomes overlapping for next frame
-        Set<ObjectInstance> temp = overlapping;
-        overlapping = building;
-        building = temp;
+        if (partner != null) partner.swap();
+        else {
+            overlapping = next;
+            building = previous;
+        }
         instaShieldActive = false;
         currentPlayer = null;
     }
@@ -1699,6 +1713,7 @@ final class ObjectTouchResponseController {
         // (s2.asm:85604..85611), branch by player slot before checking rings.
         return profile != null
                 && profile.actorContextPolicy() == TouchActorContextPolicy.MAIN_FULL_SIDEKICK_HURT_ONLY
+                && com.openggf.game.coop.CoopRoster.from(objectManager.services().worldSession()) == null
                 && module != null && module.supportsSidekick()
                 && player == objectManager.services().playerQuery().nativeP2OrNull();
     }

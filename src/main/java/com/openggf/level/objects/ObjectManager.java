@@ -824,7 +824,12 @@ public class ObjectManager {
         if (player.isCpuControlled()) {
             touchResponses.updateSidekick(player, touchFrameCounter, usePreUpdateState);
         } else {
-            touchResponses.update(player, touchFrameCounter, usePreUpdateState);
+            var coop = com.openggf.game.coop.CoopRoster.from(objectServices.worldSession());
+            if (coop != null && coop.partners().contains(player)) {
+                touchResponses.updateHumanPartner(player, touchFrameCounter, usePreUpdateState);
+            } else {
+                touchResponses.update(player, touchFrameCounter, usePreUpdateState);
+            }
         }
     }
 

@@ -23,7 +23,10 @@ public final class Sonic3kRingAwardService {
         LevelState level = services.levelGamestate();
         int current = level != null ? level.getRings() : collector.getRingCount();
         int next = Math.min(MAX_RINGS, current + 1);
-        if (level != null) {
+        var coop = com.openggf.game.coop.CoopRoster.from(services.worldSession());
+        if (coop != null && level != null) {
+            collector.setRingCount(collector.getRingCount() + next - current);
+        } else if (level != null) {
             level.setRings(next);
         } else if (domain == RingAcquisitionDomain.FLIGHT_FUEL) {
             collector.setRingCount(next);

@@ -476,12 +476,20 @@ public final class HeroesModeRuntime {
     // Eligibility
     // ------------------------------------------------------------------
 
+    /** A local human takes the lead without joining or leaving the follower chain. */
+    public static boolean canLeadParty(GameStateManager state, AbstractPlayableSprite candidate) {
+        return !candidate.isCpuControlled() && leaderRefusal(state, candidate) == null;
+    }
+
     /** Refusal reason for the current leader handing over now, or {@code null}. */
     String leaderRefusal(AbstractPlayableSprite leader) {
+        return leaderRefusal(gameplay.getGameStateManager(), leader);
+    }
+
+    private static String leaderRefusal(GameStateManager state, AbstractPlayableSprite leader) {
         if (leader == null) return "leader:none";
         String reason = bodyRefusal(leader);
         if (reason != null) return "leader:" + reason;
-        GameStateManager state = gameplay.getGameStateManager();
         if (state != null && NativeGameStateOps.isBossFightUndecided(state)) return "global:boss";
         if (state != null && state.isEndOfLevelActive()) return "global:end-of-level";
         if (carrying(leader)) return "global:carry";

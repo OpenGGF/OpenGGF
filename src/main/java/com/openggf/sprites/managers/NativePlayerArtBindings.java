@@ -170,6 +170,12 @@ final class NativePlayerArtBindings {
             var currentTail = player.getTailsTailsController();
             var tailRam = currentTail == null ? null : currentTail.captureRewindState();
             boolean nativeMapping = next != null;
+            if (nativeMapping) {
+                com.openggf.sprites.render.PlayerResidentBanks.borrowWorkshopArt(ordinaryRenderer, nativeRenderer);
+                if (nativeTail != null && ordinaryTail != null)
+                    com.openggf.sprites.render.PlayerResidentBanks.shareWorkshopPalette(
+                            ordinaryTail.getRenderer(), nativeTail.getRenderer());
+            }
             player.setSpriteRenderer(nativeMapping ? nativeRenderer : ordinaryRenderer);
             player.setAnimationFrameCount(nativeMapping ? nativeFrameCount : ordinaryFrameCount);
             player.setAnimationProfile(next == Phase.ACTIVE ? nativeProfile : ordinaryProfile);

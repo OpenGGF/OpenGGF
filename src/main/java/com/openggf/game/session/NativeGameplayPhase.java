@@ -11,7 +11,12 @@ public final class NativeGameplayPhase {
         if(context.bonusStageProvider()!=null && context.bonusStageProvider().getActiveType()!=BonusStageType.NONE)
             return GameplayObservation.Phase.STAGE;
         var leader=context.spriteManager()==null?null:context.spriteManager().getMainPlayable();
-        return leader!=null && leader.getDead() || context.levelManager()!=null && context.levelManager().isLevelInactiveForTransition()
-                ? GameplayObservation.Phase.TRANSITION:GameplayObservation.Phase.ACTIVE;
+        var level = context.levelManager();
+        if (level != null && level.isLevelInactiveForTransition()) return GameplayObservation.Phase.TRANSITION;
+        if (leader != null && leader.getDead()) {
+            var coop = level == null ? null : com.openggf.game.coop.CoopRoster.from(level.getWorldSession());
+            if (coop == null || coop.wipe()) return GameplayObservation.Phase.TRANSITION;
+        }
+        return GameplayObservation.Phase.ACTIVE;
     }
 }

@@ -9,6 +9,31 @@ import com.openggf.sprites.playable.PlayableMutatorPolicySource;
 public final class SpriteManagerInternalAccess {
     private SpriteManagerInternalAccess() { }
 
+    public static void bindCoop(SpriteManager manager, com.openggf.game.coop.CoopRoster roster) {
+        manager.coop = roster;
+    }
+
+    public static com.openggf.game.coop.CoopRoster coop(SpriteManager manager) {
+        return manager.coop;
+    }
+
+    /** A scripted carrier can borrow a CPU sidekick, never a human seat. */
+    public static boolean isCoopPlayer(SpriteManager manager, AbstractPlayableSprite player) {
+        return manager.coop != null && manager.coop.slotOf(player) >= 0;
+    }
+
+    public static com.openggf.control.CoopInputFrame coopInput(SpriteManager manager) {
+        return manager.coopInput();
+    }
+
+    public static com.openggf.control.CoopInputFrame previousCoopInput(SpriteManager manager) {
+        return manager.previousCoopInput();
+    }
+
+    public static void publishCoopInput(SpriteManager manager) {
+        manager.publishCoopInput();
+    }
+
     /** A single slot of the native locked title pass, before its art is submitted. */
     public static void runInitialTitlePlayer(SpriteManager manager, AbstractPlayableSprite player) {
         requireEngineCaller();
@@ -239,6 +264,15 @@ public final class SpriteManagerInternalAccess {
             com.openggf.sprites.playable.AbstractPlayableSprite newLeader) {
         requireEngineCaller();
         manager.teamRoles().commit(oldLeader, newLeader, manager.builtInMainBody());
+    }
+
+    /** Keep co-op controllers and the configured story team attached to their own bodies. */
+    public static void commitPartyLeader(SpriteManager manager, AbstractPlayableSprite next) {
+        requireEngineCaller();
+        if (manager.coop == null || manager.coop.slotOf(next) != manager.coop.pilot()) {
+            throw new IllegalArgumentException("Expected the remaining co-op pilot");
+        }
+        manager.teamRoles().commitHuman(next, manager.coop.members().getFirst());
     }
 
     /** Buffered switch request (direction -1/0/+1 and frames left), rewind-captured with the roles. */

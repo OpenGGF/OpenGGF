@@ -119,6 +119,25 @@ class TestEngine {
     Path tempDir;
 
     @Test
+    void failedCoopLaunchDoesNotPersistTheSelectedGame() throws Exception {
+        var config = SonicConfigurationService.createStandalone(tempDir);
+        config.setConfigValue(SonicConfiguration.DEFAULT_ROM, "s2");
+        var engine = newTestEngine(config, mock(GraphicsManager.class));
+        var hub = mock(MasterTitleScreen.class);
+        setPrivateField(engine, "masterTitleScreen", hub);
+        when(hub.selectedCoop()).thenReturn(mock(com.openggf.game.coop.CoopSession.class));
+        var failure = new IllegalStateException("Hub failed to retire");
+        org.mockito.Mockito.doThrow(failure).when(hub).cleanup();
+        assertEquals(failure, org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+                () -> engine.exitMasterTitleScreen("s1")));
+        assertEquals("s2", config.getString(SonicConfiguration.DEFAULT_ROM));
+        config.setConfigValue(SonicConfiguration.AUDIO_MUSIC_VOLUME, 12);
+        config.saveConfig();
+        assertEquals("s2", SonicConfigurationService.createStandalone(tempDir).getString(SonicConfiguration.DEFAULT_ROM));
+    }
+
+
+    @Test
     void screenshotRequestIsConsumedWhileTheViewportIsEmpty() throws Exception {
         var engine = newTestEngine(SonicConfigurationService.createStandalone(tempDir), new GraphicsManager());
         try (var ignored = PresentationOffscreenTestContext.openConfigured(

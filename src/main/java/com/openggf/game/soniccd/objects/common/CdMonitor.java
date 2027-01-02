@@ -46,6 +46,8 @@ public final class CdMonitor extends CdObject
     private int ySub;
     private int yVel;
     private boolean pendingBreak;
+    // A co-op break and its item execute on different turns. Carry the stable seat through both.
+    private int breakerSeat = -1;
     private transient CdAnimator animator;
     private int[] animState = {-1, 0, 0, 0, 0};
     private int mapFrame;
@@ -138,7 +140,7 @@ public final class CdMonitor extends CdObject
         services().playSfx(com.openggf.audio.GameSound.BADNIK_HIT); // FM_DESTROY (Monitor and Time Post/Main.asm:382)
         var objects = services().objectManager();
         if (objects != null) {
-            objects.addDynamicObject(new CdMonitorItem(x, y, spawn.subtype(), 0));
+            objects.addDynamicObject(new CdMonitorItem(x, y, spawn.subtype(), 0, breakerSeat));
             objects.addDynamicObject(new CdExplosion(x, y, 1, false, 0, 0));
         }
         ObjectLifetimeOps.markSpawnRemembered(objects, spawn);
@@ -162,6 +164,8 @@ public final class CdMonitor extends CdObject
         // .GoingDown: cmpi.b #2,oAnim(a0) (roll); neg.w oYVel(a0); addq.b #2,oRoutine(a1) (Monitor and Time Post/Main.asm:116-120).
         if (player.getAnimationId() != player.resolveAnimationId(com.openggf.game.CanonicalAnimation.ROLL)) return;
         player.setYSpeed((short) -player.getYSpeed());
+        var party = com.openggf.game.coop.CoopRoster.from(services().worldSession());
+        if (party != null) breakerSeat = party.slotOf(player);
         routine = 4;
         pendingBreak = true;
     }

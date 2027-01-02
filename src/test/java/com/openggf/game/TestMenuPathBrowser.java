@@ -242,6 +242,17 @@ class TestMenuPathBrowser {
     }
 
     @Test
+    void characterPickerKeepsFoldersAndOnlyListsDesignFiles() throws Exception {
+        Files.createDirectory(directory.resolve("Friends"));
+        Files.writeString(directory.resolve("rose.OGFOC"), "candidate");
+        Files.writeString(directory.resolve("rose.ogfoc.bak"), "backup");
+        Files.writeString(directory.resolve("cartridge.gen"), "unrelated");
+        var browser = MenuPathBrowser.files(directory.toString(), ".ogfoc", "Designs", "Choose a file");
+        assertEquals(List.of("Friends", "rose.OGFOC"), visibleEntries(browser,
+                List.of("Friends", "rose.OGFOC", "rose.ogfoc.bak", "cartridge.gen")));
+    }
+
+    @Test
     void romTagsAreHintsAndOtherFilesRemainSelectable() throws Exception {
         Path files = Files.createDirectory(directory.resolve("files"));
         Files.writeString(files.resolve("cartridge.GEN"), "candidate");
