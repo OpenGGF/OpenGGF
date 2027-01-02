@@ -1591,6 +1591,24 @@ has its own pause, restart and sound-focus commands. Each worker runs at
 320×224, NTSC60 with REALISTIC loading, the usual intros, a fixed roster and
 no donor. It keeps these settings in memory and leaves your bindings alone.
 
+## Desktop updates
+
+Change **Extras → OpenGGF updates → When OpenGGF starts** in a desktop
+release. The choice belongs to that copy of OpenGGF. The game writes
+`.openggf-updates/mode` beside the executable, the macOS app or the universal
+JAR. Copying `config.yaml` to another computer leaves this choice behind.
+
+| Mode | On launch |
+| --- | --- |
+| `ASK` (default) | Check GitHub and ask before downloading. |
+| `AUTOMATIC` | Also download updates for the same release line. Ask before changing lines, e.g. from 0.9 to 0.10. |
+| `MANUAL` | Contact GitHub for updates only when you choose **Check now**. |
+
+The check requests the public release list. It sends no ROM list, settings or
+save data. The game applies a verified, ready update on normal exit. See
+[updating and recovery](docs/guide/playing/getting-started.md#update-openggf).
+Development builds and Android skip the desktop updater.
+
 ## Install location and bundled mods
 
 These JVM system properties (`-D<name>=<value>` on the `java` command line) are not

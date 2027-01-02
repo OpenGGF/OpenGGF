@@ -7,6 +7,7 @@ import re
 import struct
 import sys
 import tarfile
+import unicodedata
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'modding/marketplace'))
@@ -117,6 +118,60 @@ def check_identity(path, version, commit, root):
             check_native_text(path, program, name, accepted)
 
 
+_FLAG = re.compile(r'<!--\s*update:([a-z-]+)\s*-->')
+
+
+def _paragraph(markdown):
+    """The game draws plain text. Keep links and formatting in the full changelog."""
+    text = ' '.join(_FLAG.sub('', markdown).split())
+    text = re.sub(r'\[([^]]+)\]\([^)]+\)', r'\1', text).replace('**', '').replace('`', '')
+    if '<' in text or len(text.encode('utf-8')) > 800:
+        return ''
+    if any(unicodedata.category(c) in ('Cc', 'Cf') for c in text):
+        return ''
+    return text
+
+
+def player_highlights(root, version):
+    """Count explicitly classified changes in this release, independently of the English examples."""
+    line = '.'.join(version.split('.')[:2])
+    path = root / f'CHANGELOG.{line}.md'
+    if not path.is_file():
+        return ''
+    chapters = re.split(r'^# OpenGGF (\S+)[ \t]*$', path.read_text(encoding='utf-8'), flags=re.M)
+    chapter = next((body for tag, body in zip(chapters[1::2], chapters[2::2]) if tag == version), '')
+    intro, *sections = re.split(r'^## .+$', chapter, flags=re.M)
+    summary = re.sub(r'^\d{1,2} [a-zA-Z]+ \d{4}\.\s*', '', intro.strip().split('\n\n', 1)[0])
+    counts = dict(fix=0, performance=0, feature=0)
+    examples = {}
+    for item in re.findall(r'^- .*(?:\n[ \t].*)*', chapter, flags=re.M):
+        flags = _FLAG.findall(item)
+        if not flags:
+            continue
+        if len(flags) != 1 or flags[0] not in counts:
+            continue
+        kind = flags[0]
+        counts[kind] += 1
+        if kind not in examples and (plain := _paragraph(item)):
+            examples[kind] = plain
+    if len(re.findall(r'<!--\s*update\s*:', chapter, re.I)) != sum(counts.values()):
+        print('::warning ::Check for misplaced, invalid or ambiguous update flags in this release.', file=sys.stderr)
+    marker = ''
+    if any(counts.values()):
+        marker = ('<!-- openggf-counts fixes={fix} performance={performance} features={feature} -->\n'
+                  .format(**counts))
+        paragraphs = [_paragraph(summary), *examples.values()]
+    else:
+        # Releases without classifications still have readable notes. Never guess from prose.
+        bullets = [re.search(r'^- .*(?:\n[ \t].*)*', section, flags=re.M) for section in sections]
+        paragraphs = [_paragraph(summary), *(_paragraph(b[0]) for b in bullets if b)]
+    text = [p for p in paragraphs if p]
+    if not text and not marker:
+        return ''
+    return (f'## What’s new in OpenGGF {version}\n\n<!-- openggf-highlights {version} -->\n'
+            + marker + '\n\n'.join(text[:6]) + '\n<!-- /openggf-highlights -->\n\n')
+
+
 def release_files(root, macos, version, commit, *, linux_arm64=False):
     policy = dict(line.split('=', 1) for line in
                   (root / 'mod-api-release-policy.properties').read_text().splitlines()
@@ -160,5 +215,9 @@ if __name__ == '__main__':
         print('::warning ::Publishing without a Linux ARM64 package.', file=sys.stderr)
     files = release_files(Path('.'), os.environ['MACOS_OUTCOME'] == 'success',
                           os.environ['VERSION'], os.environ['GITHUB_SHA'], linux_arm64=arm)
+    highlights = player_highlights(Path('.'), os.environ['VERSION'])
+    if not highlights:
+        print('::warning ::No player highlights found for this release.', file=sys.stderr)
+    (Path(os.environ['RUNNER_TEMP']) / 'player-highlights.md').write_text(highlights, encoding='utf-8')
     with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
         print('list<<EOF', *files, 'EOF', sep='\n', file=output)

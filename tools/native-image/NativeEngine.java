@@ -21,6 +21,14 @@ public final class NativeEngine {
             System.setProperty("org.lwjgl.librarypath", root.toString());
         if (System.getProperty("openggf.installDir") == null)
             System.setProperty("openggf.installDir", root.toString());
+        if (args.length == 2 && args[0].equals("--check-update-package")) {
+            com.openggf.desktop.update.UpdateInstaller.checkPackage(Path.of(args[1]));
+            return;
+        }
+        if (args.length == 1 && args[0].equals("--finish-update")) {
+            com.openggf.desktop.update.UpdateInstaller.main(new String[0]);
+            return;
+        }
         boolean preview = args.length == 1 && args[0].equals("--stageplay-preview");
         try (var input = NativeEngine.class.getResourceAsStream("/native-mod-members.tsv")) {
             if (input == null) throw new IllegalStateException("Native retention contract missing");

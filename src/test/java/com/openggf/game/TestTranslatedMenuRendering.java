@@ -5,6 +5,7 @@ import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.graphics.*;
 import com.openggf.graphics.text.*;
 import com.openggf.i18n.UiMessages;
+import com.openggf.platform.AppUpdates;
 import com.openggf.tools.PresentationOffscreenTestContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -63,6 +64,63 @@ class TestTranslatedMenuRendering {
                 }
                 for (var language : UiMessages.languages()) {
                     UiMessages.selectLanguage(language.tag());
+                    var updates = new TestAppUpdatePage.Updates();
+                    var details = new AppUpdates.Highlights(
+                            "Fixes from player reports for partners, water, crashes, rewind and borrowed characters."
+                            + "\n\n- In Marble Garden, Sonic or Tails from Sonic 2 no longer gets stuck on a pulley."
+                            + "\n\n- Mods that add zones no longer break the original levels.", 12, 3, 17);
+                    for (String state : List.of("AVAILABLE", "DOWNLOADING", "READY", "FAILED", "policy", "notes",
+                            "oneKind", "unclassified")) {
+                        boolean policy = state.equals("policy");
+                        boolean notes = state.equals("notes");
+                        boolean oneKind = state.equals("oneKind"), unclassified = state.equals("unclassified");
+                        updates.highlights = oneKind || unclassified
+                                ? new AppUpdates.Highlights(details.text(), oneKind ? 1 : 0, 0, 0) : details;
+                        updates.newLine = true;
+                        updates.step = policy || notes || oneKind || unclassified ? AppUpdates.Step.AVAILABLE
+                                : AppUpdates.Step.valueOf(state);
+                        var page = new AppUpdatePage(updates, true, true);
+                        if (policy || notes) page.update(new TitleHubNavigation(),
+                                new MasterTitlePointer(160, notes ? 130 : 170, true, true, false, 0), 320, null);
+                        clear(); draws.clear();
+                        font.beginMegaBatch();
+                        page.draw(font, 320, 12, null);
+                        font.endMegaBatch();
+                        recordBounds(draws, language.tag() + " updates " + state, failures);
+                        if (notes) assertTrue(draws.stream().anyMatch(d -> d.text().contains("Marble Garden")),
+                                language.tag() + " should show the full release highlights");
+                        if (!notes) assertFalse(draws.stream().anyMatch(d -> d.text().contains("Fixes from player")),
+                                    "The English description belongs in What’s new");
+                        if (updates.step == AppUpdates.Step.AVAILABLE && !policy && !notes) {
+                            // A translation of a statistic may also be a perfectly good caption for the notes button.
+                            int notesY = draws.stream().filter(d -> d.text().equals(UiMessages.text("updates.whatsNew")))
+                                    .mapToInt(Draw::y).max().orElseThrow();
+                            var summary = draws.stream().filter(d -> d.y() < notesY).map(Draw::text).toList();
+                            if (oneKind || unclassified) {
+                                assertEquals(oneKind, summary.contains(UiMessages.text("updates.bugsFixed")));
+                                assertEquals(oneKind, summary.contains("1"));
+                                assertFalse(summary.contains(UiMessages.text("updates.newFeatures")));
+                                assertFalse(summary.contains(UiMessages.text("updates.performanceFixes")));
+                                assertFalse(summary.contains("0"));
+                            } else {
+                                for (String shown : List.of("12", "3", "17", UiMessages.text("updates.bugsFixed"),
+                                        UiMessages.text("updates.performanceFixes"), UiMessages.text("updates.newFeatures"))) {
+                                    if (!summary.contains(shown))
+                                        failures.add(language.tag() + " missing or clipped update statistic " + shown);
+                                }
+                            }
+                            var offer = updates.status();
+                            var heading = draws.stream().filter(d -> d.text().contains(offer.version()))
+                                    .findFirst().orElseThrow();
+                            var line = HostText.shared().shape(heading.text(), MenuPixelFont.face(heading.scale()),
+                                    heading.language());
+                            int arrow = line.caretX(heading.text().indexOf('→'));
+                            assertTrue(line.caretX(heading.text().indexOf(offer.current())) < arrow
+                                    && arrow < line.caretX(heading.text().indexOf(offer.version())),
+                                    language.tag() + " should show the installed version pointing at the update");
+                        }
+                        export(language.tag() + "-updates-" + state);
+                    }
                     clear(); draws.clear(); settings.render(320);
                     recordBounds(draws, language.tag() + " settings", failures);
                     export(language.tag() + "-settings");

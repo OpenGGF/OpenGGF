@@ -128,6 +128,10 @@ run `java -jar OpenGGF-universal.jar`. Get more of our mods from **Mods → Disc
 in the game. Mod authors can download the
 [Creator Kit](docs/modding/getting-started.md) from the same release.
 
+From 0.9, desktop releases check for updates on launch. Choose **What’s new**
+to read the highlights before you download. In **Extras → OpenGGF updates** you can
+[change this or check now](docs/guide/playing/getting-started.md#update-openggf).
+
 ### Build from source
 
 You need JDK 25, Maven and Python 3 with Pillow to package the example art.

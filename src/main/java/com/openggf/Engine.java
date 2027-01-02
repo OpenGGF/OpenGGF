@@ -3217,7 +3217,10 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		for (int i = 0; i < titleEntries.size() && PlatformRuntime.capabilities().multiplayer(); i++)
 			if (MULTIPLAYER_MOD_ID.equals(titleEntries.get(i).ownerModId())) multiplayerEntry = extras.size() + i;
 		if (PlatformRuntime.host() instanceof WorkerHost) screen.useFixedLibrary();
-		else screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
+		else {
+			screen.setSetupGuideSession(setupGuideSession, multiplayerEntry);
+			if (PlatformRuntime.host() != null) screen.setAppUpdates(PlatformRuntime.host().updates());
+		}
 		return screen;
 	}
 
@@ -6135,9 +6138,9 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 			}
 		}
 		// Desktop only: a fault that ends the process saves a report the next launch shows.
-		com.openggf.game.crash.FatalExitReport.install(
-				PlatformRuntime.desktopHost().storage().crashReports(), Thread.currentThread());
-		run(PlatformRuntime.desktopHost());
+		var desktop = PlatformRuntime.desktopHost();
+		com.openggf.game.crash.FatalExitReport.install(desktop.storage().crashReports(), Thread.currentThread());
+		desktop.runPlayer(() -> run(desktop));
 	}
 
 	private static String findNativeLibsDir() {
