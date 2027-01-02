@@ -663,6 +663,72 @@ class TestTeamDonations {
         assertBorrowedFace(MasterTitleScreen.GameEntry.SONIC_3K, "knuckles", "s3k", character, donor);
     }
 
+    /** #1987: the same team in the two games that kept the starting character's icon. */
+    @Test
+    void theLivesIconFollowsTheLeaderInSonic1() throws Exception {
+        var fixture = boot(SONIC_1, ICON_TEAM, "s1,s2,s3k,s3k");
+        fixture.stepIdleFrames(12);
+        assertLivesIconFollows(() -> fixture.stepIdleFrames(1), () -> {
+            var art = com.openggf.level.LevelHudCoverAccess.staticArt(GameServices.level());
+            int face = art.livesFrame().pieces().getFirst().tileIndex();
+            return Arrays.copyOfRange(art.patterns(), face, face + 4);
+        });
+    }
+
+    @Test
+    void theLivesIconFollowsTheLeaderInSonicCd() throws Exception {
+        configureCdTeam(ICON_TEAM, "scd,s2,s3k,s3k");
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var loop = boot.boot(disc, new SonicCdGameModule(), 0, 0);
+            for (int i = 0; i < 240; i++) loop.step();
+            assertLivesIconFollows(loop::step, () -> {
+                var sheet = GameServices.level().getObjectRenderManager().getSheet(
+                        com.openggf.game.soniccd.objects.art.CdObjectArtProvider.HUD);
+                var icon = sheet.getFrame(1).pieces().getFirst();
+                var leader = GameServices.sprites().getMainPlayable();
+                assertEquals(CrossGameFeatureInternalAccess.donatedArt(leader)
+                        ? leader.getSpriteRenderer().getRenderContext().getEffectivePaletteLine(0) : 0, icon.paletteIndex());
+                return Arrays.copyOfRange(sheet.getPatterns(), icon.tileIndex(), icon.tileIndex() + 4);
+            });
+        }
+    }
+
+    private static final List<String> ICON_TEAM = List.of("sonic", "tails", "knuckles", "sonic");
+
+    private static void assertLivesIconFollows(Runnable step, java.util.function.Supplier<com.openggf.level.Pattern[]> icon)
+            throws Exception {
+        var mode = SessionManager.getCurrentGameplayMode();
+        var heroes = mode.getHeroesMode();
+        var start = pixels(icon.get());
+        for (int i = 1; i <= ICON_TEAM.size(); i++) {
+            var previous = pixels(icon.get());
+            var before = mode.getRewindRegistry().capture();
+            for (int idle = 0; idle < 5; idle++) step.run();
+            heroes.requestSwitch(1);
+            step.run();
+            var leader = GameServices.sprites().getMainPlayable();
+            assertSame(heroes.team().get(i % ICON_TEAM.size()), leader);
+            var expected = i == ICON_TEAM.size() ? start : pixels(Arrays.copyOf(CrossGameFeatureInternalAccess.loadLifeArt(
+                    leader.currentCrossGameFeatures(), leader.characterKey().persisted()), 4));
+            assertNotEquals(previous, expected);
+            assertEquals(expected, pixels(icon.get()), "leader " + i);
+            for (int idle = 0; idle < 40; idle++) step.run();
+            var after = mode.getRewindRegistry().capture();
+            mode.getRewindRegistry().restore(before);
+            step.run();
+            assertEquals(previous, pixels(icon.get()), "rewound to before leader " + i);
+            mode.getRewindRegistry().restore(after);
+            step.run();
+            assertEquals(expected, pixels(icon.get()), "forward again to leader " + i);
+        }
+    }
+
+    private static List<Integer> pixels(com.openggf.level.Pattern[] tiles) {
+        return Arrays.stream(tiles).flatMap(tile -> java.util.stream.IntStream.range(0, 64)
+                .mapToObj(i -> (int) tile.getPixel(i % 8, i / 8))).toList();
+    }
+
     private void assertBorrowedFace(MasterTitleScreen.GameEntry game, String first, String host,
                                     String character, String donor) throws Exception {
         var fixture = boot(game, List.of(first, character), host + "," + donor);

@@ -3,12 +3,24 @@ package com.openggf.game.session;
 import com.openggf.audio.AudioManager;
 import com.openggf.audio.GameSound;
 import com.openggf.camera.Camera;
+import com.openggf.game.CharacterKey;
+import com.openggf.game.CrossGameFeatureInternalAccess;
+import com.openggf.game.ObjectArtOverlayProvider;
+import com.openggf.game.internal.ObjectDrawnHud;
 import com.openggf.game.internal.ScriptedTeamFlight;
+import com.openggf.game.internal.TeamLifeIconArt;
+import com.openggf.game.presentation.CharacterIconPalette;
+import com.openggf.game.presentation.CharacterNameComposer;
+import com.openggf.game.presentation.StageCharacterPresentation;
 import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameStateManager;
 import com.openggf.game.NoOpBonusStageProvider;
+import com.openggf.level.LevelHudCoverAccess;
+import com.openggf.level.LevelManager;
+import com.openggf.level.Pattern;
+import com.openggf.level.objects.HudStaticArt;
 import com.openggf.level.objects.ObjectManagerInternalAccess;
 import com.openggf.sprites.managers.SpriteManager;
 import com.openggf.sprites.managers.SpriteManagerInternalAccess;
@@ -18,9 +30,12 @@ import com.openggf.sprites.playable.SidekickCpuController;
 import com.openggf.sprites.playable.SuperStateInternalAccess;
 import com.openggf.sprites.playable.SuperState;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.function.IntUnaryOperator;
 
 /**
  * Heroes mode: hands the controlled-leader role between members of the sidekick team.
@@ -66,7 +81,7 @@ public final class HeroesModeRuntime {
     private final TeamSuperShield teamShield = new TeamSuperShield();
     /** Life icon presentation: the HUD it was applied to (a level load builds a new one). */
     private Object iconHud;
-    private com.openggf.level.objects.HudStaticArt startHudArt;
+    private HudStaticArt startHudArt;
     private AbstractPlayableSprite iconLeader;
     private String iconRefusal;
     private int requested;
@@ -152,53 +167,87 @@ public final class HeroesModeRuntime {
     // HUD life icon
     // ------------------------------------------------------------------
 
-    /**
-     * The host supplies the leader's name and layout. Borrowed faces draw on the leader's own
-     * palette context, as a sidekick body does. Without art keep the starting character's icon.
-     */
+    /** Without art keep the starting character's icon. Nothing is loaded until the leader changes. */
     private void syncLifeIcon(SpriteManager sprites) {
         var level = gameplay.getLevelManager();
-        Object hud = level != null ? com.openggf.level.LevelHudCoverAccess.hudIdentity(level) : null;
+        var module = level != null ? level.getGameModule() : null;
+        if (module == null) return;
+        var drawn = module.getGameService(ObjectDrawnHud.class);
+        Object hud = drawn != null ? drawn.lifeIconIdentity() : LevelHudCoverAccess.hudIdentity(level);
         if (hud == null) return;
         AbstractPlayableSprite main = SpriteManagerInternalAccess.builtInMainBody(sprites);
         if (hud != iconHud) {
             // A fresh HUD shows the starting character's icon, as the level load cached it.
             iconHud = hud;
-            startHudArt = com.openggf.level.LevelHudCoverAccess.staticArt(level);
+            startHudArt = LevelHudCoverAccess.staticArt(level);
             iconLeader = main;
         }
         AbstractPlayableSprite leader = sprites.getMainPlayable();
         if (leader == null || leader == iconLeader) return;
         iconLeader = leader;
-        com.openggf.level.objects.HudStaticArt art = null;
-        java.util.function.IntUnaryOperator line = null;
-        iconRefusal = null;
-        if (main != null && leader.characterKey().equals(main.characterKey())) {
-            art = startHudArt;
-        } else if (leader.characterKey().isBuiltin() && level.getGameModule() != null
-                && com.openggf.game.ObjectArtOverlayProvider.owner(level.getGameModule().getObjectArtProvider())
-                        instanceof com.openggf.game.internal.TeamLifeIconArt icons) {
-            try {
-                var donor = com.openggf.game.CrossGameFeatureInternalAccess.borrowedLifeArt(leader);
-                art = icons.hudStaticArtForLifeIcon(leader.characterKey().persisted(), donor);
-                if (art != null && donor != null) art = withBorrowedFace(art, donor);
-                line = fallback -> ownPaletteLine(leader, fallback, donor != null);
-            } catch (java.io.IOException failure) {
-                throw new java.io.UncheckedIOException(failure);
+        // Two Sonics can come from different games.
+        boolean starting = main != null && leader.characterKey().equals(main.characterKey())
+                && Objects.equals(CrossGameFeatureInternalAccess.artGame(leader), CrossGameFeatureInternalAccess.artGame(main));
+        boolean shown = !starting && showLeaderIcon(level, drawn, leader);
+        iconRefusal = starting || shown ? null : "no-icon:" + leader.characterKey();
+        if (shown) return;
+        if (drawn != null) drawn.showLifeIcon(null, null);
+        else LevelHudCoverAccess.showLifeIcon(level, startHudArt, null);
+    }
+
+    /**
+     * The host supplies the leader's name and layout. Borrowed and creator faces draw on the leader's
+     * own palette context, as a sidekick body does.
+     */
+    private static boolean showLeaderIcon(LevelManager level, ObjectDrawnHud drawn, AbstractPlayableSprite leader) {
+        var icons = ObjectArtOverlayProvider.owner(level.getGameModule().getObjectArtProvider())
+                instanceof TeamLifeIconArt owner ? owner : null;
+        if (drawn == null && icons == null) return false;
+        Pattern[] face;
+        HudStaticArt art = null;
+        IntUnaryOperator line;
+        try {
+            if (leader.characterKey().isBuiltin()) {
+                Pattern[] donor = CrossGameFeatureInternalAccess.borrowedLifeArt(leader);
+                String game = CrossGameFeatureInternalAccess.artGame(leader);
+                face = donor;
+                // A donor without icons leaves the host's face, which is drawn in the host's colours.
+                line = donor == null && game != null ? fallback -> fallback
+                        : fallback -> ownPaletteLine(leader, fallback, donor != null);
+                if (drawn == null) {
+                    art = icons.hudStaticArtForLifeIcon(leader.characterKey().persisted(), donor, game);
+                } else if (donor == null && CharacterKey.SONIC.equals(leader.characterKey())) {
+                    face = drawn.nativeLifeIcon();
+                }
+            } else {
+                var creator = StageCharacterPresentation.of(leader.characterKey());
+                var icon = CharacterIconPalette.hudIcon(creator);
+                if (icon == null) return false;
+                face = CharacterNameComposer.tiles(icon);
+                line = fallback -> CharacterIconPalette.line(leader, fallback);
+                if (drawn == null) art = icons.hudStaticArtForCreator(creator);
             }
+        } catch (IOException failure) {
+            throw new UncheckedIOException(failure);
+        } catch (IllegalArgumentException failure) {
+            // The host's counter may not fit or spell a creator's name. Only its own launch reports that.
+            if (leader.characterKey().isBuiltin()) throw failure;
+            return false;
         }
-        if (art == null || !com.openggf.level.LevelHudCoverAccess.showLifeIcon(level, art, line)) {
-            iconRefusal = "no-rom-icon:" + leader.characterKey();
-            com.openggf.level.LevelHudCoverAccess.showLifeIcon(level, startHudArt, null);
+        if (drawn != null) {
+            if (face == null) return false;
+            drawn.showLifeIcon(face, line);
+            return true;
         }
+        if (art != null && face != null) art = withBorrowedFace(art, face);
+        return art != null && LevelHudCoverAccess.showLifeIcon(level, art, line);
     }
 
     /** Replaces the lives frame's 2x2 face with the donor's; the name stays the host's. */
-    private static com.openggf.level.objects.HudStaticArt withBorrowedFace(
-            com.openggf.level.objects.HudStaticArt art, com.openggf.level.Pattern[] face) {
+    private static HudStaticArt withBorrowedFace(HudStaticArt art, Pattern[] face) {
         var patterns = art.patterns().clone();
         System.arraycopy(face, 0, patterns, art.livesFrame().pieces().getFirst().tileIndex(), 4);
-        return new com.openggf.level.objects.HudStaticArt(patterns, art.scoreFrame(), art.debugScoreFrame(),
+        return new HudStaticArt(patterns, art.scoreFrame(), art.debugScoreFrame(),
                 art.timeFrame(), art.timeFlashFrame(), art.ringsFrame(), art.ringsFlashFrame(), art.livesFrame());
     }
 
