@@ -36,7 +36,7 @@ public final class TouchLayout {
         }
 
         // At least 8 mm across, twice that for the two opposing directions on the pad.
-        static int minimumRadius(double mm) { return Math.max(7, (int) Math.ceil(4 * mm)); }
+        private static int minimumRadius(double mm) { return Math.max(7, (int) Math.ceil(4 * mm)); }
 
         private int radius(Button button, int size) {
             int min = minimumRadius(mm()) * (button == MOVEMENT ? 2 : 1);
@@ -56,17 +56,21 @@ public final class TouchLayout {
 
         private Disc disc(TouchProfile profile, Button button, Disc original) {
             Placement p = profile.positions().get(button);
-            if (p == null) {
-                int r = radius(button, percent(button, original));
-                if (original.radius() == r) return original;
-                p = anchor(button, original.x(), original.y(), percent(button, original));
-            }
+            // Only a control the player placed has a custom minimum. The automatic fit may
+            // have made smaller discs to keep all six buttons apart in a narrow margin.
+            if (p == null) return original;
             int r = radius(button, p.size());
             return new Disc(left() + r + (int) Math.round((right() - left() - 2 * r) * p.x() / 10000.0),
                     top() + r + (int) Math.round((bottom() - top() - 2 * r) * p.y() / 10000.0), r);
         }
 
         Layout apply(Layout base, TouchProfile profile, TouchControlContext context, boolean rewind) {
+            // Jump and the letter buttons never appear together. An edit in one preview
+            // must leave the other preview's hit padding and icons unchanged too.
+            if (!profile.fixed() && profile.positions().keySet().stream().noneMatch(button -> {
+                Disc visible = base.button(button);
+                return visible != null && visible.radius() > 0;
+            })) return base;
             Disc pad = disc(profile, MOVEMENT, base.pad());
             Disc pause = disc(profile, PAUSE, base.pause());
             Disc history = rewind ? disc(profile, REWIND, base.rewind()) : base.rewind();

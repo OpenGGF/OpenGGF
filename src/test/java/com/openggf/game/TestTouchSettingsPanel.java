@@ -65,6 +65,26 @@ class TestTouchSettingsPanel {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({"1600,720,320,96", "2400,1080,420,44", "1340,800,170,0"})
+    void movingJumpDoesNotResizeTheAutomaticControlsInOtherLayouts(int width, int height, int dpi, int inset) {
+        var screen = new Screen(width, height, 0, width, height, new Insets(0, 0, inset, 0), dpi / 25.4);
+        var change = DEFAULT.withProfile(TouchProfile.AUTO.place(Button.JUMP, new Placement(6700, 5600, 100)));
+        assertNotEquals(screen.fit(GAMEPLAY, true, DEFAULT).jump(), screen.fit(GAMEPLAY, true, change).jump());
+        for (var mode : new TouchControlContext[]{SIX_BUTTON_GAMEPLAY, DEBUG_GAMEPLAY}) {
+            var original = screen.fit(mode, true, DEFAULT);
+            assertFalse(original.overlaps());
+            assertEquals(original, screen.fit(mode, true, change), () -> mode + " should keep its own controls");
+            // The pad, unlike Jump, is shared. Editing it still leaves the letter buttons and Start alone.
+            var movedPad = change.withProfile(change.profile().place(Button.MOVEMENT, new Placement(200, 8800, 100)));
+            var moved = screen.fit(mode, true, movedPad);
+            assertNotEquals(original.pad(), moved.pad());
+            assertEquals(original.scene(), moved.scene());
+            assertEquals(original.pause(), moved.pause());
+            assertEquals(original.rewind(), moved.rewind());
+        }
+    }
+
     @Test
     void draggingToTheBottomCornersUsesGlassBoundsOnlyForCustomPositions() {
         var safe = new Insets(212, 90, 112, 120, new DisplayEdges(100, 0, 0, 0));

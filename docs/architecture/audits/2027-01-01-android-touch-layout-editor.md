@@ -63,9 +63,13 @@ Automatic controls and menus still respect system gesture insets. For
 custom positions Android reports the physical cut-out separately. The
 rectangle inside the rounded corners starts at the 45° point of the largest
 corner. Add about 1 mm for the control rim. The toolbar stays outside
-the gesture strips. In the six-button layout, allow the automatic Start
-and Rewind pair to extend into the picture if their minimum custom sizes
-would otherwise make them overlap.
+the gesture strips. Apply the minimum diameter only to a control the player
+placed. On Android 14 at 1600 × 720 and 320 dpi, moving Jump used to grow
+the six automatic buttons from a radius of 10 to 16 logical units at
+30-unit spacing. Even with no edits to that preview they overlapped. Keep
+automatic controls, including Start and Rewind, at their fitted size.
+`TestTouchSettingsPanel.movingJumpDoesNotResizeTheAutomaticControlsInOtherLayouts`
+checks both separate and shared placements.
 
 Android [guarantees ordinary taps outside the system windows](https://developer.android.com/reference/android/view/WindowInsets.Type#systemGestures())
 even inside the gesture strips. OpenGGF uses sticky immersive mode on
