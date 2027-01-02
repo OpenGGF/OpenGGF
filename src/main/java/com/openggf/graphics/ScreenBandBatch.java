@@ -3,15 +3,14 @@ package com.openggf.graphics;
 import com.openggf.platform.memory.MemoryUtil;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.FloatBuffer;
 
 import static com.openggf.platform.gl.GL.*;
 
 /**
- * Screen-space tiles with independent window-pixel Y scissors. Keep the original
- * quad (including its UV inset) at fractional scale. Cutting the quad at a line
- * boundary changes both rasterisation ties and the interpolated texture samples.
+ * Screen-space tiles with independent window-pixel Y scissors. Clip the quad
+ * before rasterisation except at nearest-sampling ties, where changing the
+ * triangles can move an interpolated coordinate across a texel boundary.
  * Owned by one instanced renderer. Each submission drains synchronously.
  */
 final class ScreenBandBatch {
@@ -19,30 +18,22 @@ final class ScreenBandBatch {
     private static final int CAPACITY = 4096;
     private final GraphicsManager graphics;
     private final GLCommandable draw = (x, y, w, h) -> execute();
-    private final float[] data = new float[CAPACITY * FLOATS];
+    private final ShaderProgram shader;
+    private final int projection, atlasSize, viewport, vao, vbo;
     private PatternAtlas atlas;
+    private float[] data;
     private FloatBuffer buffer;
-    private ShaderProgram shader;
-    private int projection, atlasSize, vao, vbo;
     private int used, page;
+    private int width, height, logicalWidth;
+    private boolean[] tiesX, tiesY;
 
-    ScreenBandBatch(GraphicsManager graphics) {
+    ScreenBandBatch(GraphicsManager graphics) throws IOException {
         this.graphics = graphics;
-    }
-
-    void begin() {
-        used = 0;
-        atlas = graphics.getPatternAtlas();
-        if (shader != null) return;
-        try {
-            shader = new ShaderProgram("shaders/shader_screen_band.vert", "shaders/shader_screen_band.frag");
-        } catch (IOException failure) {
-            throw new UncheckedIOException(failure);
-        }
+        shader = new ShaderProgram("shaders/shader_screen_band.vert", "shaders/shader_screen_band.frag");
         shader.cacheUniformLocations();
         projection = glGetUniformLocation(shader.getProgramId(), "ProjectionMatrix");
         atlasSize = glGetUniformLocation(shader.getProgramId(), "Atlas");
-        buffer = MemoryUtil.memAllocFloat(data.length);
+        viewport = glGetUniformLocation(shader.getProgramId(), "ViewportY");
         vao = glGenVertexArrays();
         vbo = glGenBuffers();
         glBindVertexArray(vao);
@@ -54,6 +45,43 @@ final class ScreenBandBatch {
         glBindVertexArray(0);
     }
 
+    void begin() {
+        used = 0;
+        atlas = graphics.getPatternAtlas();
+        if (buffer == null) {
+            data = new float[CAPACITY * FLOATS];
+            buffer = MemoryUtil.memAllocFloat(data.length);
+        }
+        if (width != graphics.getViewportWidth() || logicalWidth != graphics.getProjectionWidth()) {
+            width = graphics.getViewportWidth();
+            logicalWidth = graphics.getProjectionWidth();
+            tiesX = samplingTies(logicalWidth, width);
+        }
+        if (height != graphics.getViewportHeight()) {
+            height = graphics.getViewportHeight();
+            tiesY = samplingTies(224, height);
+        }
+    }
+
+    // Invert the atlas UV inset for each of the seven internal texel edges.
+    // Flips reverse the same set. Include a leading tile for negative origins.
+    // Keep a margin of 1/128 window pixel or eight float ulps at the far edge
+    // of a 2048-texel atlas, whichever covers more interpolation roundoff.
+    private static boolean[] samplingTies(int length, int pixels) {
+        double scale = (double) pixels / length;
+        double margin = Math.max(1.0 / 128, 8 * Math.ulp(2048f) * scale);
+        double inset = PatternAtlas.UV_INSET_PIXELS;
+        boolean[] ties = new boolean[length + 8];
+        for (int edge = 1; edge < 8; edge++) {
+            double offset = (edge - inset) * 8 / (8 - 2 * inset);
+            for (int i = 0; i < ties.length; i++) {
+                double pixel = (i - 8 + offset) * scale;
+                if (Math.abs(pixel - Math.floor(pixel) - 0.5) <= margin) ties[i] = true;
+            }
+        }
+        return ties;
+    }
+
     void tile(int id, int word, int x, int y, int bottom, int top) {
         var entry = atlas.getEntry(id);
         if (entry == null) return;
@@ -61,7 +89,10 @@ final class ScreenBandBatch {
         page = entry.atlasIndex();
         // Both integers fit exactly in binary32. Screen X includes a partially
         // visible tile on the left. Each atlas axis holds at most 256 tiles.
-        data[used++] = (y + 8) * 16384 + x + 8;
+        // A negative position keeps the original quad. Even X ties matter:
+        // cutting only Y changes the diagonal used for interpolation.
+        int position = (y + 8) * 16384 + x + 8;
+        data[used++] = tiesX[x + 8] || tiesY[y + 8] ? -position : position;
         data[used++] = entry.tileX() | entry.tileY() << 8 | ((word >> 11) & 15) << 16;
         data[used++] = bottom;
         data[used++] = top;
@@ -90,6 +121,7 @@ final class ScreenBandBatch {
         int paletteUnit = shared ? 3 : 0, atlasUnit = shared ? 2 : 1;
         shader.use();
         glUniformMatrix4fv(projection, false, graphics.getProjectionMatrixBuffer());
+        glUniform2f(viewport, graphics.getViewportY(), height);
         glUniform3f(atlasSize, atlas.getAtlasWidth(), atlas.getAtlasHeight(), PatternAtlas.UV_INSET_PIXELS);
         glActiveTexture(GL_TEXTURE0 + paletteUnit);
         glBindTexture(GL_TEXTURE_2D, graphics.getCombinedPaletteTextureId());
@@ -112,9 +144,15 @@ final class ScreenBandBatch {
     }
 
     void cleanup() {
-        if (shader != null) shader.cleanup();
+        shader.cleanup();
+        glDeleteBuffers(vbo);
+        glDeleteVertexArrays(vao);
+    }
+
+    void releaseBuffer() {
         if (buffer != null) MemoryUtil.memFree(buffer);
-        if (vbo != 0) glDeleteBuffers(vbo);
-        if (vao != 0) glDeleteVertexArrays(vao);
+        buffer = null;
+        data = null;
+        atlas = null;
     }
 }
