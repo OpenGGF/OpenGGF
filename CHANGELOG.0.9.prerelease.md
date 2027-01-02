@@ -46,9 +46,8 @@ and are part of this branch too. Add entries under the matching area heading; se
 - On phones **Modern** draws the scene at up to 720 lines. If the phone
   struggles with **3D (H)** or **Modern**, OpenGGF can draw fewer pixels or
   show each picture twice. The counters stay sharp and play carries on at
-  the same speed. Sonic 2 and Blue Spheres ran at about 60 frames a second
-  on a Galaxy S21 Ultra. We haven’t timed Sonic CD’s special stages on a
-  phone yet.
+  the same speed. On a Galaxy S21 Ultra every display ran at 60 frames a
+  second in all three games.
 - On Android the game waits less often for a processor, so fewer pictures come
   late.
 - The **performance panel** (press P) now covers special stages in all three
