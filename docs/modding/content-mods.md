@@ -514,6 +514,13 @@ controllers, including Golf, keep their neutral-input behavior. Controlled input
 press edges from controller state so the course advances reproducibly. `afterTick` receives
 whether a world step ran. Keep aim, menus and feedback in the controller; keep physics in
 native gameplay. Stock modules return no controller and retain their normal path.
+A registered Stageplay player or authored scene can share a session with one
+non-exclusive controller. Stageplay handles the request, entry presentation and
+playback through the final held row. Your controller resumes on the next row.
+Both keep their own rewind state. Return `true` from `requiresExclusiveControl()`
+if your mode must run alone. Two ordinary non-exclusive controllers still compete
+for one slot. The later registration takes it, so avoid depending on both running.
+
 Initial setup rows are excluded from movie/history input; subsequent HOLD rows
 are included. Released native title-card text continues its presentation exit,
 including its normal control-lock ownership, on controlled rows. Pending entry

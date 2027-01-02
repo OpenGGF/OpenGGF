@@ -8,6 +8,18 @@ import java.util.Objects;
 public final class ModPatchPlanAssembler {
     private ModPatchPlanAssembler() { }
 
+    /** An earlier provider may fail when a backing patch checks whether it can compose. */
+    public static final class InheritedCallbackFailure extends RuntimeException {
+        private final PatchOwner.Mod owner;
+
+        public InheritedCallbackFailure(String owner, Throwable cause) {
+            super(cause);
+            this.owner = new PatchOwner.Mod(owner);
+        }
+
+        PatchOwner.Mod owner() { return owner; }
+    }
+
     public static List<RegisteredPatch> backingFirst(PatchOwner.Mod owner,
                                                       GamePatch backing,
                                                       List<GamePatch> explicitPatches) {

@@ -2,7 +2,10 @@ package com.openggf.mods.code;
 
 import com.openggf.game.GameModule;
 import com.openggf.game.GameServiceBundle;
+import com.openggf.game.internal.NativeProviderDispatch;
 import com.openggf.game.mode.GameplayFrameController;
+import com.openggf.game.mode.SceneFrameController;
+import com.openggf.game.patch.ControllerConflict;
 import com.openggf.game.sonic3k.difficulty.AizMinibossAttackPolicy;
 import com.openggf.game.patch.DelegatingGameModule;
 import com.openggf.game.rewind.RewindSnapshottable;
@@ -18,7 +21,8 @@ final class OwnedModServices {
         if (plan.serviceBundles().isEmpty() && plan.decodedLevelPatches().isEmpty()) return base;
         Objects.requireNonNull(boundary, "Service and decoded-level contributions require a fault boundary");
         com.openggf.game.rewind.NativeRewindAdapterPublication.reserve(base);
-        return boundary.call(plan.ownerModId(), () -> {
+        LinkedHashMap<Class<?>,Supplier<?>> services = new LinkedHashMap<>();
+        GameModule decorated = boundary.call(plan.ownerModId(), () -> {
             LinkedHashMap<Class<?>,Object> fixed = new LinkedHashMap<>();
             LinkedHashMap<Class<?>,Supplier<?>> dynamic = new LinkedHashMap<>();
             LinkedHashMap<String,RewindSnapshottable<?>> adapters = new LinkedHashMap<>();
@@ -42,11 +46,6 @@ final class OwnedModServices {
                 bundle.rewindAdapters().forEach((key,value) -> adapters.put("services/" + entry.getKey() + "/" + key,value));
             }
             Object controller = fixed.get(GameplayFrameController.class);
-            if (controller instanceof GameplayFrameController incoming) {
-                GameplayFrameController existing = base.gameplayFrameController();
-                if (existing != null && (existing.requiresExclusiveControl() || incoming.requiresExclusiveControl()))
-                    throw new IllegalArgumentException("An exclusive gameplay controller cannot replace or be replaced by another controller");
-            }
             if (controller instanceof RewindSnapshottable<?> && adapters.values().stream().noneMatch(value -> value == controller))
                 throw new IllegalArgumentException("A rewindable frame controller must be captured in its service graph");
             Object observer = fixed.get(com.openggf.game.GameplayObserver.class);
@@ -55,7 +54,6 @@ final class OwnedModServices {
                 throw new IllegalArgumentException("Gameplay observers require a stable captured bundle instance");
             com.openggf.game.rewind.NativeRewindAdapterPublication.reserve(base);
             OwnerBoundCallbacks callbacks = new OwnerBoundCallbacks(plan.ownerModId(), boundary, plan.contributionLimit(), adapters);
-            LinkedHashMap<Class<?>,Supplier<?>> services = new LinkedHashMap<>();
             fixed.forEach((contract, value) -> {
                 Object bound = bind(callbacks,contract,value);
                 services.put(contract, () -> bound);
@@ -124,7 +122,37 @@ final class OwnedModServices {
                 }
             };
         });
+
+        // Composition is a host decision. Both participants are already bound to their
+        // respective owners, including calls to requiresExclusiveControl().
+        var supplied = services.get(GameplayFrameController.class);
+        if (supplied != null) {
+            var existing = base.gameplayFrameController();
+            if (existing != null) {
+                var selected = combine(existing, (GameplayFrameController) supplied.get(), plan.ownerModId());
+                services.put(GameplayFrameController.class, () -> selected);
+            }
+        }
+        return decorated;
     }
+
+    private static GameplayFrameController combine(GameplayFrameController existing,
+            GameplayFrameController incoming, String owner) {
+        var firstScene = AuthoredStageplayServices.sceneActivity(existing);
+        var secondScene = AuthoredStageplayServices.sceneActivity(incoming);
+        if (firstScene != null) {
+            if (!incoming.requiresExclusiveControl())
+                return new SceneFrameController(existing, firstScene, incoming);
+        } else if (!existing.requiresExclusiveControl()) {
+            if (secondScene != null) return new SceneFrameController(incoming, secondScene, existing);
+            // Two arbitrary gameplay modes have no agreed input or world-admission order.
+            if (!incoming.requiresExclusiveControl()) return incoming;
+        }
+        if (existing instanceof SceneFrameController pair)
+            existing = secondScene != null ? pair.scene() : pair.gameplay();
+        throw new ControllerConflict(NativeProviderDispatch.controllerOwner(existing), owner);
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static Object bind(OwnerBoundCallbacks callbacks, Class<?> contract, Object value) {
         return callbacks.bind((Class)contract,value);

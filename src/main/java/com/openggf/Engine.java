@@ -1908,6 +1908,14 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 	private void handlePatchLaunchAbort(
 			com.openggf.game.patch.ResolutionResult.LaunchAborted aborted,
 			boolean activeSession) {
+		if (aborted.cause() instanceof com.openggf.game.patch.ControllerConflict conflict) {
+			String game = configService.getString(SonicConfiguration.DEFAULT_ROM);
+			if (activeSession) returnToMasterTitleScreen();
+			else openLaunchErrorScreen();
+			masterTitleScreen.showControllerConflict(game,
+					controllerName(conflict.existing()), controllerName(conflict.incoming()));
+			return;
+		}
 		LOGGER.log(java.util.logging.Level.SEVERE,
 				"Mod patch launch aborted at " + aborted.patchId(), aborted.cause());
 		java.util.Set<String> failedMods = aborted.failedOwners().stream()
@@ -1925,11 +1933,24 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		}
 	}
 
+	private static String controllerName(String owner) {
+		if (owner == null) return "OpenGGF";
+		for (var mod : ModSubsystem.current().processCatalog().effective().orderedEnabled()) {
+			if (mod.manifest().id().equals(owner)) return mod.displayName();
+		}
+		return owner;
+	}
+
 	private void showModLaunchError() {
 		showModLaunchError(configService.getString(SonicConfiguration.DEFAULT_ROM));
 	}
 
 	private void showModLaunchError(String selectedGameId) {
+		openLaunchErrorScreen();
+		if (!showPendingModFault(selectedGameId)) masterTitleScreen.showModLaunchError(selectedGameId);
+	}
+
+	private void openLaunchErrorScreen() {
 		gameplayMode = null;
 		gameLoop.setGameplayMode(null);
 		if (masterTitleScreen != null) {
@@ -1939,7 +1960,6 @@ public class Engine implements com.openggf.graphics.RenderProjection {
 		if (graphicsManager.isGlInitialized()) {
 			masterTitleScreen.initialize();
 		}
-		if (!showPendingModFault(selectedGameId)) masterTitleScreen.showModLaunchError(selectedGameId);
 		gameLoop.setGameMode(GameMode.MASTER_TITLE_SCREEN);
 	}
 
