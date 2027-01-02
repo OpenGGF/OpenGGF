@@ -125,7 +125,9 @@ public class LaunchProfileStore {
                 configService.getString(keys.aspect()),
                 configService.getString(keys.mainCharacter()),
                 configService.getString(keys.sidekick()),
-                usesSonic3Music(entry.gameId, configService));
+                usesSonic3Music(entry.gameId, configService),
+                entry == MasterTitleScreen.GameEntry.SONIC_3K
+                        && configService.getBoolean(SonicConfiguration.LAUNCH_S3K_KNUCKLES_INTRO));
         if (DonationPlan.CUSTOM.equals(crossGameSource)) {
             try {
                 profile = profile.withDonations(DonationPlan.parse(com.openggf.game.GameId.fromCode(entry.gameId),
@@ -155,6 +157,7 @@ public class LaunchProfileStore {
         values.put(keys.sidekick(), sanitized.sidekick());
         if (entry == MasterTitleScreen.GameEntry.SONIC_3K) {
             values.put(SonicConfiguration.LAUNCH_S3K_SOUNDTRACK, sanitized.sonic3Music() ? "s3" : "s3k");
+            values.put(SonicConfiguration.LAUNCH_S3K_KNUCKLES_INTRO, sanitized.knucklesIntro());
         }
         try {
             ConfigurationPersistence.apply(configService, values);

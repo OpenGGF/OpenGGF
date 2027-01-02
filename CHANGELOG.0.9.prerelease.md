@@ -43,6 +43,11 @@ and are part of this branch too. Add entries under the matching area heading; se
   Resume a level from the hub to fit a new screen size. Gameplay keeps its
   original width. Ralsei peluche suggested this experimental option
   ([#1352](https://github.com/OpenGGF/OpenGGF/issues/1352)).
+- In **Sonic 3 & Knuckles**, turn on **Knuckles intro** in Game Setup
+  and start a new game as Knuckles alone. A coconut wakes him up. He
+  checks the wrong side of the palm and nods off just in time for
+  EggRobo's bomb. Play starts beside the palm even if you press
+  **Start** to skip the scene.
 
 ## Modding and tools
 

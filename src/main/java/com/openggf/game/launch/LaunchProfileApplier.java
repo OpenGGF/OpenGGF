@@ -62,8 +62,9 @@ public class LaunchProfileApplier {
             configService.setSessionOverride(SonicConfiguration.DISPLAY_ASPECT, sanitized.aspect());
         }
         if (entry == MasterTitleScreen.GameEntry.SONIC_3K) {
-            // Keep the running selection when Game Setup is edited during a suspension.
+            // Keep the running selections when Game Setup is edited during a suspension.
             configService.setSessionOverride(SonicConfiguration.S3K_USE_SONIC_3_MUSIC, sanitized.sonic3Music());
+            configService.setSessionOverride(SonicConfiguration.S3K_KNUCKLES_INTRO, sanitized.knucklesIntro());
         }
     }
 }

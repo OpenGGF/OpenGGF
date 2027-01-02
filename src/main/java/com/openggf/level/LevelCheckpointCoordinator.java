@@ -25,7 +25,7 @@ final class LevelCheckpointCoordinator {
 
     void admitLoadPolicies(com.openggf.game.session.WorldSession world, com.openggf.game.LevelLoadCause cause,
                            LevelLoadContext context, LevelTransitionCoordinator transitions) {
-        transitions.admitDeclaredEntryForLoad();
+        transitions.admitDeclaredEntryForLoad(cause, levelManager.getCurrentZone(), levelManager.getCurrentAct());
         if (com.openggf.game.LevelLoadMutatorAdmission.normalize(world, cause, context)) {
             transitions.clearLastStarPostHit();
             clearPendingPersistentRespawn();

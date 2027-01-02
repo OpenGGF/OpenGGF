@@ -210,6 +210,7 @@ launch:
     mainCharacter: "sonic"   # Default Sonic 3&K launch profile: main character
     sidekick: "tails"   # Default Sonic 3&K launch profile: sidekick character
     soundtrack: "s3k"   # Music for Sonic 3&K (s3k or s3)
+    knucklesIntro: false   # Opening scene for new solo Knuckles games on Angel Island
 
 # ── Discord Rich Presence ──
 discord:
