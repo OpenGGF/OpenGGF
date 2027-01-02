@@ -253,6 +253,10 @@ public final class CdSubCpuAudio {
      */
     public ProgramPcm beginProgramPcm() {
         awaitPresentation();
+        // SPCmd_LoadOpening, SPCmd_LoadBadEnd and SPCmd_LoadGoodEnd (CD System Program/SPX.asm:1393-1462)
+        // read the program files before streaming. ReadSectors (CD System Program/SP.asm:505-529)
+        // puts the drive into ROMREADN, ending CD audio playback without a separate stop command.
+        if (cdda != null) cdda.stop();
         pcm = null;                                       // timer stopped: no driver ticks while the program runs
         loadedBank = null;                                // move.l #0,curPCMDriver after the program
         program = new ProgramPcm(chip);

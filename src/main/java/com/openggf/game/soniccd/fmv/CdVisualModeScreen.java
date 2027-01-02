@@ -9,6 +9,7 @@ import com.openggf.game.MenuStyle;
 import com.openggf.game.nativemenu.NativeMenuScreen;
 import com.openggf.game.soniccd.CdLoadTiming;
 import com.openggf.game.soniccd.audio.CdSubCpuAudio;
+import com.openggf.game.soniccd.audio.SonicCdAudioProfile;
 import com.openggf.game.soniccd.ending.CdEndings;
 import com.openggf.game.soniccd.program.CdProgramScreenRenderer;
 import com.openggf.game.soniccd.program.CdSceneCoordinator;
@@ -132,7 +133,7 @@ final class CdVisualModeScreen implements NativeMenuScreen {
             return;
         }
         var assets = new CdFmvAssets(coordinator.data());
-        videoAudio = CdFmvScreen.subCpuAudio();
+        videoAudio = SonicCdAudioProfile.takeVideoAudio(GameServices.audio());
         var pcm = videoAudio != null ? videoAudio.beginProgramPcm() : CdSubCpuAudio.ProgramPcm.detached();
         try {
             video = switch (choice) {
