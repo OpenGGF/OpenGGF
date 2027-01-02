@@ -27943,11 +27943,11 @@
       "reviewed": false
     }
   },
-  "settings.key.scd_special_stage_display.help": "「オリジナル」はゲーム本来の画像を使います。3D では地面が滑らかに回転します。L は元のドットサイズ、M はその半分、H は画面の最大解像度で表示します。現在「モダン」の見た目は H と同じです。",
+  "settings.key.scd_special_stage_display.help": "「オリジナル」はゲーム本来の画像を使います。3D では地面が滑らかに回転します。L は元のドットサイズ、M はその半分、H は画面の最大解像度で表示します。「モダン」では本物のバンパーや水のある立体的なコースになります。",
   "@settings.key.scd_special_stage_display.help": {
     "x-openggf": {
-      "origin": "openai-codex-gpt-6",
-      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "origin": "claude-opus-5-6",
+      "sourceHash": "998cb501e7e0f2160811e01eaccaa6722c0b3885b685e2c5ad6a3482597e522d",
       "reviewed": false
     }
   },

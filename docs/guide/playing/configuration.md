@@ -586,7 +586,7 @@ saves this choice separately from Sonic 2 and Blue Spheres.
 | **3D (L)** | The floor turns smoothly and keeps its chunky 224-line pixels | `"3D_LOW"` |
 | **3D (M)** | Smaller pixels with the same sharp edges at 448 lines | `"3D_MEDIUM"` |
 | **3D (H)** | The floor at the full resolution of your window | `"3D_HIGH"` |
-| **Modern** | A modelled course with moving bumpers, springs, fans and trapdoors. The first course has its own materials so far. | `"MODERN"` |
+| **Modern** | A solid course with moving bumpers, springs, fans and trapdoors. Each stage has its own materials and new scenery. | `"MODERN"` |
 
 In 3D and Modern, the ground, scenery and UFOs move at your screen’s refresh rate,
 even at 120 or 144 Hz. You can leave interpolation off. Phones and tablets

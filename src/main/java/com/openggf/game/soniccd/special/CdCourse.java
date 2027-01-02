@@ -58,8 +58,7 @@ final class CdCourse {
         // The secret stage uses the first course's concrete, lawn and
         // fittings on its own map, with its own palette and machines.
         ground = stage == 7 ? Ground.CONCRETE : Ground.values()[stage];
-        var places = CdSkyPlace.values();
-        place = stage < places.length ? places[stage] : null;
+        place = CdSkyPlace.values()[stage];
         fittings();
         for (int y = 0; y < MAP_STAMPS; y++) for (int x = 0; x < MAP_STAMPS; x++) {
             if (at(x, y) != null) continue;
@@ -76,16 +75,6 @@ final class CdCourse {
     }
 
     Cell at(int x, int y) { return cells[y * MAP_STAMPS + x]; }
-
-    // A clear dot in the floor reveals plane B. The first ink of the
-    // background palette (32) is itself clear. Use the filled lower band.
-    int poolInk() {
-        return switch (ground) {
-            case PLATFORM -> 40;
-            case CONCRETE -> 28;
-            default -> 32;
-        };
-    }
 
     private void fittings() {
         fit(Part.GRATE, 0, ground.grate);

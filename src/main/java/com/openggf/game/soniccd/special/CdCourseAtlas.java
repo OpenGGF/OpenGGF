@@ -169,7 +169,9 @@ final class CdCourseAtlas {
                     // The seventh pool draws the white grid at depth. Keep the
                     // surface and all its mips free of the unrefracted lines.
                     if (course.ground == CdCourse.Ground.PLATFORM) {
-                        c = course.poolInk() - 16; // Pal_SS begins with the second palette.
+                        // A clear dot shows the lower band of the farther plane, in
+                        // colour 40. Pal_SS begins with the second palette.
+                        c = 40 - 16;
                         scale = (paint[i] & SHADOW) != 0 ? 0.24f : 1.0f;
                     }
                 }

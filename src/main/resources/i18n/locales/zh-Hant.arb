@@ -27941,11 +27941,11 @@
       "reviewed": false
     }
   },
-  "settings.key.scd_special_stage_display.help": "「原版」使用遊戲原有的畫面。在 3D 模式下，地面會平滑旋轉。L 保持原版的像素大小，M 將像素邊長減半，H 使用螢幕的完整解析度。目前「現代」的畫面與 H 相同。",
+  "settings.key.scd_special_stage_display.help": "「原版」使用遊戲原有的畫面。在 3D 模式下，地面會平滑旋轉。L 保持原版的像素大小，M 將像素邊長減半，H 使用螢幕的完整解析度。「現代」會顯示立體賽道，配有真實的彈球柱和水面。",
   "@settings.key.scd_special_stage_display.help": {
     "x-openggf": {
-      "origin": "openai-codex-gpt-6",
-      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "origin": "claude-opus-5-6",
+      "sourceHash": "998cb501e7e0f2160811e01eaccaa6722c0b3885b685e2c5ad6a3482597e522d",
       "reviewed": false
     }
   },

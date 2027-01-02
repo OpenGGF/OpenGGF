@@ -777,7 +777,7 @@ thread has just opened.
 
 ## Try it
 
-Choose **S2 Special Stage display** or **S3K Special Stage display** under
+Choose **S2**, **S3K** or **Sonic CD Special Stage display** under
 **Settings → Display → Picture**, or press H during a stage. `tools/special-stage-looks/look.sh film` films any part of a recorded stage as
 one display or two side by side, also with another team or a mod's characters, and
 `look.sh check` runs the checks above for Sonic 2. Use `look.sh check s3k` for Blue Spheres.
@@ -865,7 +865,9 @@ display from the best parts of all six:
   original's code did it in about one start of five, until it became a method of
   its own. Test a new look with the compiler's `StressIGVN` and `RepeatCompilation`
   options.
-- Every display holds 60 pictures a second on a Galaxy S21 Ultra at its full 3200x1440.
+- Every display of Sonic 2 and Blue Spheres holds 60 pictures a second on a Galaxy S21 Ultra
+  at its full 3200x1440. Sonic CD's haven't been timed on a phone yet. On a PC its Modern
+  takes the graphics card about as long as Sonic 2's.
   Of the 16.7 ms that allows, none takes more than 5 on the graphics chip. About one picture
   in a thousand stays for a second turn because Android lets the game wait for a processor
   (see the [results from that phone](../validation/performance/2026-12-26-android-performance.md#results-from-a-galaxy-s21-ultra)).

@@ -27943,11 +27943,11 @@
       "reviewed": false
     }
   },
-  "settings.key.scd_special_stage_display.help": "Asli memakai gambar dari game. Dalam 3D, lantai berputar dengan mulus. L mempertahankan ukuran piksel asli, M memperkecilnya menjadi separuh, dan H memakai resolusi penuh layar. Saat ini Modern tampak seperti H.",
+  "settings.key.scd_special_stage_display.help": "Asli memakai gambar dari game. Dalam 3D, lantai berputar dengan mulus. L mempertahankan ukuran piksel asli, M memperkecilnya menjadi separuh, dan H memakai resolusi penuh layar. Modern menampilkan lintasan padat dengan pemantul dan air sungguhan.",
   "@settings.key.scd_special_stage_display.help": {
     "x-openggf": {
-      "origin": "openai-codex-gpt-6",
-      "sourceHash": "5d25b7b1c79e7c7d8a3b1e1e50fd41c6b26221e6105c34af490844cb3258fcb3",
+      "origin": "claude-opus-5-6",
+      "sourceHash": "998cb501e7e0f2160811e01eaccaa6722c0b3885b685e2c5ad6a3482597e522d",
       "reviewed": false
     }
   },

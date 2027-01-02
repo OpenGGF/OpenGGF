@@ -36,7 +36,6 @@ final class CdModernLook extends ModernStage<CdLookFrame, CdScene> {
     private Brush machine, shade, effect;
     private LookKit.Canvas mirror;
     private CdModernSky sky;
-    private CdCourseSky planes;
     private CdMachines machines;
     private CdSigns signs;
     private CdEffects effects;
@@ -60,11 +59,7 @@ final class CdModernLook extends ModernStage<CdLookFrame, CdScene> {
     }
 
     @Override protected void furnish(LookArt art) throws IOException {
-        if (scene.course.place != null && scene.course.place.shader != null) {
-            sky = new CdModernSky(scene, art, stage + 1);
-        } else {
-            planes = scene.keep(new CdCourseSky(scene, art, stage));
-        }
+        sky = new CdModernSky(scene, art, stage + 1);
         mirror = scene.keep(new LookKit.Canvas(true));
         machines = scene.keep(new CdMachines(scene.course, widths));
         effects = scene.keep(new CdEffects());
@@ -112,40 +107,25 @@ final class CdModernLook extends ModernStage<CdLookFrame, CdScene> {
     }
 
     @Override protected void prepare() {
-        if (sky != null) {
-            sky.prepare(frame, target);
-            scene.environment(sky.mirrored());
-        } else {
-            planes.prepare(frame, target);
-            scene.environment(planes.mirrored());
-        }
+        sky.prepare(frame, target);
+        scene.environment(sky.mirrored());
         // A half-size view of the solid objects from beneath the water.
         scene.solid();
         glEnable(GL_DEPTH_TEST);
         mirror.begin(target.width / 2, target.height / 2);
         glClearColor(0, 0, 0, 0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        if (planes != null) {
-            glDisable(GL_DEPTH_TEST);
-            planes.draw(frame, target);
-            glEnable(GL_DEPTH_TEST);
-        }
         scene.use(machine).set("uMirror", 1);
         machines.draw(true);
-        if (sky != null) sky.sea(frame, target, target.height / 2);
+        sky.sea(frame, target, target.height / 2);
         reflection = mirror.finish();
     }
 
     @Override protected void paint() {
-        if (planes != null) {
-            glDisable(GL_DEPTH_TEST);
-            planes.draw(frame, target);
-            glEnable(GL_DEPTH_TEST);
-        }
         scene.use(machine).set("uMirror", 0);
         machines.draw(false);
         scene.road(reflection);
-        if (sky != null) sky.draw(frame, target);
+        sky.draw(frame, target);
 
         scene.clear();
         scene.use(shade);
