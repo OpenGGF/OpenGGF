@@ -8,10 +8,12 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
-- In Edge widescreen, you can now get past the tower in **Launch Base 1**
-  and reach Final Zone past the false floor and spring in **Scrap Brain**.
-  Knuckles and Eggman also turn up where they should in Hydrocity, Carnival
-  Night and Flying Battery.
+- In Edge widescreen, the ground rises in both **Hill Top** acts and the floor
+  appears in time in **Spring Yard 3** and **Scrap Brain 2**. You can get
+  past the tower in **Launch Base 1** and take the spring to Final Zone in
+  **Scrap Brain 3**. Knuckles and Eggman turn up in **Hydrocity 2**,
+  **Carnival Night 2** and **Flying Battery 2**, and the last star post in
+  Flying Battery restores the scenery when you restart.
 
 - **Heroes mode:** your shield now always stays with the character you control, even if you
   switch before it leaves the monitor. It used to get stuck on a teammate. Other items still
