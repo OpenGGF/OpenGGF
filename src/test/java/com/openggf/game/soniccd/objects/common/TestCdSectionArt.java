@@ -17,11 +17,15 @@ import com.openggf.game.soniccd.objects.projector.ProjectorObjectCatalogue;
 import com.openggf.game.soniccd.objects.projector.ProjectorVariant;
 import com.openggf.game.soniccd.objects.shared.SharedObjectArt;
 import com.openggf.game.soniccd.objects.shared.SharedObjectCatalogue;
+import com.openggf.game.soniccd.zones.mmz.MmzStageSignals;
+import com.openggf.level.objects.InvincibilityStarsObjectInstance;
 import com.openggf.level.objects.ObjectInstance;
 import com.openggf.level.objects.ObjectSpawn;
 import com.openggf.level.objects.ObjectSpriteSheet;
+import com.openggf.level.objects.ShieldObjectInstance;
 import com.openggf.level.render.SpriteFrameCaptureInternalAccess;
 import com.openggf.level.rings.LostRingObjectInstance;
+import com.openggf.physics.Direction;
 import com.openggf.tests.HeadlessTestRunner;
 import com.openggf.tools.GameplayCaptureSession;
 import com.openggf.tools.HeadlessGameBoot;
@@ -177,6 +181,105 @@ class TestCdSectionArt {
         }
         assertEquals(1, pictures.size(), "one swing picture in every section");
         assertFalse(pictures.getFirst().isEmpty(), "the swing is visible");
+    }
+
+    private static List<SpriteFrameCaptureInternalAccess.FrameCall> draw(ObjectInstance effect) {
+        var draw = SpriteFrameCaptureInternalAccess.capture(() -> effect.appendRenderCommands(List.of()));
+        return draw.calls().stream().map(SpriteFrameCaptureInternalAccess.FrameCall.class::cast).toList();
+    }
+
+    @Test
+    void metallicMadnessPowerUpsFollowTheStageLayer() throws Exception {
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var payload = CdStagePayload.R81A;
+            boot.boot(DISC.borrow(), new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
+            var sonic = GameServices.camera().getFocusedSprite();
+            var signals = MmzStageSignals.of(sonic.currentGameModule(), (CdLevel) GameServices.level().getCurrentLevel());
+            sonic.giveShield();
+            var shield = (ShieldObjectInstance) sonic.getShieldObject();
+            sonic.giveInvincibility();
+            var stars = (InvincibilityStarsObjectInstance) sonic.getInvincibilityObject();
+            for (boolean high : List.of(true, false)) {
+                sonic.setHighPriority(!high);
+                assertEquals(high, shield.isHighPriority());
+                assertEquals(high, stars.isHighPriority());
+                signals.flipStageLayer();
+            }
+        }
+    }
+
+    @Test
+    void shieldAndStarsLatchBothFlipsWhenEachPictureLoads() throws Exception {
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            boot.boot(DISC.borrow(), new SonicCdGameModule(), 0, 0);
+            var sonic = GameServices.camera().getFocusedSprite();
+            sonic.giveShield();
+            var shield = (ShieldObjectInstance) sonic.getShieldObject();
+            shield.update(0, sonic);
+            sonic.setAir(true);
+            sonic.setDirection(Direction.LEFT);
+            shield.update(1, sonic);
+            sonic.setAir(false);
+            sonic.setDirection(Direction.RIGHT);
+            shield.update(2, sonic);
+            var held = draw(shield).getFirst();
+            assertTrue(held.hFlip() && held.vFlip());
+            sonic.giveInvincibility();
+            var stars = (InvincibilityStarsObjectInstance) sonic.getInvincibilityObject();
+            stars.update(0, sonic);
+            stars.update(1, sonic);
+            sonic.setAir(true);
+            sonic.setDirection(Direction.LEFT);
+            stars.update(2, sonic);
+            var calls = draw(stars);
+            assertFalse(calls.getFirst().hFlip() || calls.getFirst().vFlip());
+            assertTrue(calls.get(1).hFlip() && calls.get(1).vFlip());
+        }
+    }
+
+    /** Ani_Powerup entry zero, byte_23ED86 (Level/_Objects/Powerup/Data/Animations.asm:11). */
+    @Test
+    void shieldDrawsTwoTicksPerPictureIncludingTheBlankFrames() throws Exception {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var payload = CdStagePayload.R11A;
+            boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
+            var sonic = GameServices.camera().getFocusedSprite();
+            sonic.giveShield();
+            var shield = (ShieldObjectInstance) sonic.getShieldObject();
+            assertTrue(draw(shield).isEmpty(), "grant");
+            shield.update(0, sonic);
+            assertTrue(draw(shield).isEmpty(), "ObjPowerup_Init");
+            var frames = new ArrayList<Integer>();
+            for (int tick = 0; tick < 13; tick++) {
+                shield.update(tick + 1, sonic);
+                frames.add(draw(shield).getFirst().frameIndex());
+            }
+            assertEquals(List.of(1, 1, 0, 0, 2, 2, 0, 0, 3, 3, 0, 0, 1), frames);
+        }
+    }
+
+    /** ObjPowerup_ShowStars (Level/_Objects/Powerup/Main.asm:95-133), Ani_Powerup entries 1–4. */
+    @Test
+    void invincibilityTrailsUseTheStarPicturesAndLeaveGapsInTheOlderLayers() throws Exception {
+        var disc = DISC.borrow();
+        try (var boot = new HeadlessGameBoot(320, 224)) {
+            var payload = CdStagePayload.R11A;
+            boot.boot(disc, new SonicCdGameModule(), SonicCdZoneRegistry.zoneIndex(payload), SonicCdZoneRegistry.actIndex(payload));
+            var sonic = GameServices.camera().getFocusedSprite();
+            sonic.giveInvincibility();
+            var stars = (InvincibilityStarsObjectInstance) sonic.getInvincibilityObject();
+            stars.update(0, sonic); // ObjPowerup_Init
+            for (int tick = 0; tick < 24; tick++) {
+                stars.update(tick + 1, sonic);
+                int frame = 4 + tick / 6;
+                int phase = tick % 6;
+                assertEquals(List.of(frame, phase % 3 < 2 ? frame : 0, phase < 2 || phase == 3 ? frame : 0,
+                                phase % 3 == 0 ? frame : 0),
+                        draw(stars).stream().map(SpriteFrameCaptureInternalAccess.FrameCall::frameIndex).toList(),
+                        "trail tick " + tick);
+            }
+        }
     }
 
     @Test
