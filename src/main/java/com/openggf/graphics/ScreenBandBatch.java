@@ -67,6 +67,9 @@ final class ScreenBandBatch {
     // Flips reverse the same set. Include a leading tile for negative origins.
     // Keep a margin of 1/128 window pixel or eight float ulps at the far edge
     // of a 2048-texel atlas, whichever covers more interpolation roundoff.
+    // This covers GPUs that snap vertices to 1/256 pixel. GLES also allows 1/16,
+    // where a trimmed tile may pick the neighbouring texel on a few rows.
+    // A margin wide enough for that would leave many more tiles untrimmed.
     private static boolean[] samplingTies(int length, int pixels) {
         double scale = (double) pixels / length;
         double margin = Math.max(1.0 / 128, 8 * Math.ulp(2048f) * scale);
