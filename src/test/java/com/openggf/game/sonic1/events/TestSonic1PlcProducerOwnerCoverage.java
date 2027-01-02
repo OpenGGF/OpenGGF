@@ -4,6 +4,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.game.GameServices;
 import com.openggf.game.rewind.snapshot.NemesisPlcQueueSnapshot;
+import com.openggf.game.session.GameplayRunRouting;
 import com.openggf.game.session.SessionManager;
 import com.openggf.game.sonic1.constants.Sonic1Constants;
 import com.openggf.game.sonic1.resources.Sonic1PlcService;
@@ -64,16 +65,32 @@ class TestSonic1PlcProducerOwnerCoverage {
     }
 
     @Test
-    void campaignFloorsStillWaitForTheVisibleCameraOnAWideScreen(@TempDir Path temp) {
+    void wideCampaignFloorsUseTheCentreWindowAndRecordedRunsKeepTheirOriginalTriggers(@TempDir Path temp) {
         var camera = GameServices.camera();
         var config = SonicConfigurationService.createStandalone(temp);
         config.setSessionOverride(SonicConfiguration.SCREEN_WIDTH_PIXELS, 800);
+        short originalMax = camera.getMaxX();
         try {
             camera.refreshViewportDimensions(config);
             assertEquals(800, camera.getWidth());
+            // The native 320-pixel window starts 240 pixels inside an 800-pixel view.
+            // In Scrap Brain the signpost also has to release the corridor.
+            camera.setMaxX((short) 0x1EAF);
+            var blocked = new Sonic1SBZEvents();
+            blocked.init();
+            blocked.setEventRoutine(2);
+            camera.setX((short) (0x1EB0 - 240));
+            blocked.update(1);
+            assertEquals(2, blocked.getEventRoutine(), "the signpost still holds the corridor");
+            camera.setMaxX((short) 0x2C00);
+            checkFloorBoundary(new Sonic1SYZEvents(), 2, 0, 0x2AC0 - 240);
+            checkFloorBoundary(new Sonic1SBZEvents(), 1, 2, 0x1EB0 - 240);
+
+            GameplayRunRouting.beginOriginalRecordingReplay(SessionManager.getCurrentGameplayMode().getWorldSession());
             checkFloorBoundary(new Sonic1SYZEvents(), 2, 0, 0x2AC0);
             checkFloorBoundary(new Sonic1SBZEvents(), 1, 2, 0x1EB0);
         } finally {
+            camera.setMaxX(originalMax);
             camera.refreshViewportDimensions(GameServices.configuration());
         }
     }
