@@ -8,6 +8,11 @@ under the matching area heading; see the
 
 ## Gameplay and presentation
 
+- In native widescreen, Scrap Brain's spiked balls now keep swinging on their
+  chains at the edges of the screen. Other Sonic 1 swings, spike chains,
+  spike poles, Orbinauts and Caterkillers keep their parts too, as do the
+  swinging platforms in Sandopolis. Thanks to Raiscan for spotting this.
+
 - The pipe under Eggman’s ship in **Star Light** now flashes with the ship when
   you hit it. Thanks to Amar Aliji for spotting the black patch! We also corrected
   the colours of Spring Yard’s spike, Final Zone’s plasma balls and boss effects

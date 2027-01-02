@@ -1,6 +1,7 @@
 package com.openggf.game.sonic1.objects.badniks;
 
 import com.openggf.level.objects.ObjectVisualFacing;
+import com.openggf.level.objects.DormantObjectFormation;
 import com.openggf.game.PlayableEntity;
 
 import com.openggf.debug.DebugRenderContext;
@@ -62,7 +63,7 @@ import java.util.List;
  * </ul>
  */
 public class Sonic1CaterkillerBadnikInstance extends AbstractBadnikInstance
-        implements CaterkillerParentState, RewindRecreatable, ObjectVisualFacing.Source {
+        implements CaterkillerParentState, RewindRecreatable, ObjectVisualFacing.Source, DormantObjectFormation.Linked {
     @Override public ObjectVisualFacing.Basis nativeFacing() {
         return facingLeft ? ObjectVisualFacing.Basis.LEFT : ObjectVisualFacing.Basis.RIGHT;
     }
@@ -728,6 +729,21 @@ public class Sonic1CaterkillerBadnikInstance extends AbstractBadnikInstance
     @Override
     public int getPriorityBucket() {
         return RenderPriority.clamp(4); // obPriority = 4
+    }
+
+    @Override
+    public List<Part> dormantParts() {
+        // Cat_Main .loopCreateBodySegments: three pieces, frame 8, behind the head.
+        int spacing = facingLeft ? SEGMENT_SPACING : -SEGMENT_SPACING;
+        return List.of(new Part(spawn, getPriorityBucket(), getTileOcclusionPaletteMask(), 0,
+                        () -> appendRenderCommands(List.of())),
+                new Part(spawn, 5, getTileOcclusionPaletteMask(), BODY_SEGMENT_COUNT * SEGMENT_SPACING, () -> {
+                    var renderer = getRenderer(ObjectArtKeys.CATERKILLER);
+                    if (renderer == null) return;
+                    for (int i = 1; i <= BODY_SEGMENT_COUNT; i++) {
+                        renderer.drawFrameIndex(8, currentX + i * spacing, currentY, !facingLeft, false);
+                    }
+                }));
     }
 
     @Override
