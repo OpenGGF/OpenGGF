@@ -212,6 +212,10 @@ greys the switch out when the selected game has no sidekicks. Switching is off
 during trace replay and recording, in Competition and Time Attack, and in special
 and bonus stages.
 
+Most boss fights turn switching off until the boss is beaten. It stays off after that
+if the act's results, a cutscene or another fight has started. Several fights in
+Sonic 3 & Knuckles and every boss in Sonic CD leave it on.
+
 A switch skips members that cannot take over right now, such as one that is hurt,
 respawning or riding an object. If nobody can, the press waits about a third of a
 second and then gives up with the game's error sound. The camera pans to the new
@@ -238,8 +242,9 @@ If anyone stayed behind, the first of those teammates in team order
 pilots the Tornado. Otherwise Super Tails lands in the empty cockpit and
 turns back to normal. If Tails wasn't on the team, he flies in to meet you.
 
-A shield moves to the member you control. Invincibility and speed shoes stay
-with the member who collected them.
+A shield always belongs to the member you control. Invincibility and speed shoes
+stay with the member who received them. If you switch while an item is still
+rising from its monitor, the member you control now gets it.
 Air countdowns follow their bodies when you switch.
 
 When the member you control turns Super, the whole team joins in. A follower

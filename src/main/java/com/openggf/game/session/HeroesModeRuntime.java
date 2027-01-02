@@ -16,6 +16,7 @@ import com.openggf.configuration.SonicConfiguration;
 import com.openggf.configuration.SonicConfigurationService;
 import com.openggf.control.InputHandler;
 import com.openggf.game.GameStateManager;
+import com.openggf.game.NativeGameStateOps;
 import com.openggf.game.NoOpBonusStageProvider;
 import com.openggf.level.LevelHudCoverAccess;
 import com.openggf.level.LevelManager;
@@ -158,7 +159,12 @@ public final class HeroesModeRuntime {
         everActive = true;
         if (press != 0) SpriteManagerInternalAccess.setPendingSwitch(sprites, press, BUFFER_FRAMES);
         int direction = SpriteManagerInternalAccess.pendingSwitchDirection(sprites);
-        if (direction != 0) attempt(sprites, direction);
+        // A monitor can hand a shield to a leader who is already swimming, and so can a switch.
+        PlayableSpriteInternalAccess.putOutShieldUnderwater(sprites.getMainPlayable());
+        if (direction != 0) {
+            attempt(sprites, direction);
+            PlayableSpriteInternalAccess.putOutShieldUnderwater(sprites.getMainPlayable());
+        }
         coordinateTeamSuper(sprites);
         syncLifeIcon(sprites);
     }
@@ -465,7 +471,7 @@ public final class HeroesModeRuntime {
         String reason = bodyRefusal(leader);
         if (reason != null) return "leader:" + reason;
         GameStateManager state = gameplay.getGameStateManager();
-        if (state != null && state.isBossFightActive()) return "global:boss";
+        if (state != null && NativeGameStateOps.isBossFightUndecided(state)) return "global:boss";
         if (state != null && state.isEndOfLevelActive()) return "global:end-of-level";
         if (carrying(leader)) return "global:carry";
         return null;
@@ -544,7 +550,7 @@ public final class HeroesModeRuntime {
         var level = gameplay.getLevelManager();
         ObjectManagerInternalAccess.handOverTouchResponseMainRole(
                 level != null ? level.getObjectManager() : null, old, next);
-        PlayableSpriteInternalAccess.exchangeShields(old, next);
+        handOverShield(old, next);
         PlayableSpriteInternalAccess.handOverCountdownAudio(old, next);
 
         if (camera != null) {
@@ -557,6 +563,22 @@ public final class HeroesModeRuntime {
             }
         }
         return cut;
+    }
+
+    /**
+     * The shield belongs to whoever leads. It normally comes from the old leader. One that reached
+     * a teammate some other way, such as a mod's pickup, comes to the new leader here instead.
+     */
+    private void handOverShield(AbstractPlayableSprite old, AbstractPlayableSprite next) {
+        if (old.hasShield()) {
+            PlayableSpriteInternalAccess.exchangeShields(old, next);
+        } else if (!next.hasShield()) {
+            for (AbstractPlayableSprite member : team()) {
+                if (!member.hasShield()) continue;
+                PlayableSpriteInternalAccess.exchangeShields(member, next);
+                return;
+            }
+        }
     }
 
     private static int clamp(int value, int min, int max) {

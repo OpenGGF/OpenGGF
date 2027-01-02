@@ -180,6 +180,8 @@ public class SpriteManager implements PlayableSstDispatcher {
 	private java.util.function.Consumer<InputHandler> frameBoundaryHook;
 	/** Heroes mode: whether this session's team may switch leaders (session wiring, like the hooks). */
 	private java.util.function.BooleanSupplier teamSwitchSource;
+	/** Heroes mode: whether the leader can switch in this run, at this moment and with this team. */
+	private java.util.function.BooleanSupplier leaderSwitchSource;
 	/** Heroes mode presentation owner: draws a playable's body and any team effect around it. */
 	private java.util.function.BiConsumer<AbstractPlayableSprite, Runnable> playableDrawHook;
 
@@ -210,8 +212,13 @@ public class SpriteManager implements PlayableSstDispatcher {
 		playableDrawHook = hook;
 	}
 
-	void setTeamSwitchSource(java.util.function.BooleanSupplier source) {
-		teamSwitchSource = source;
+	void setTeamSwitchSource(java.util.function.BooleanSupplier enabled, java.util.function.BooleanSupplier active) {
+		teamSwitchSource = enabled;
+		leaderSwitchSource = active;
+	}
+
+	boolean leaderCanSwitch() {
+		return leaderSwitchSource != null && leaderSwitchSource.getAsBoolean();
 	}
 
 	boolean teamSwitchEnabled() {
