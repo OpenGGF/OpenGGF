@@ -19,6 +19,12 @@ public final class InputHandlerInternalAccess {
 
     private InputHandlerInternalAccess() { }
 
+    /** A seek or release retry spent this pass without admitting the player's buttons. */
+    public static void finishRewindPass(InputHandler input) {
+        input.update();
+        if (input.coop != null) input.coop.afterRewind();
+    }
+
     public static long acknowledgedFrames(InputHandler input) { return input.menuFrame; }
 
     public static void backPointerPress(InputHandler input) { input.latchPointerPress(WindowInputCodes.MOUSE_BUTTON_RIGHT); }
@@ -66,6 +72,9 @@ public final class InputHandlerInternalAccess {
         // Recorded gameplay may strip live player presses, while physical text
         // menus retain the original sample until their actual owner acknowledges.
         LogicalInputSnapshot physicalGamepad;
+        LogicalInputSnapshot coopRow;
+        boolean coopSealed;
+        int legacyJump = -1, legacyPause = -1;
         GamepadInputManager.LogicalHistory priorGamepad;
         RetainedGameplayInput carry;
         OrderedGameplayInput.Sample admission;

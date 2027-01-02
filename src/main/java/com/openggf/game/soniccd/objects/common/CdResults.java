@@ -149,7 +149,12 @@ public final class CdResults extends CdObject implements ObjectVisualFacing.NonD
         if (plcDrain > 0 && --plcDrain > 0) return;
         boolean ssz3 = zone() == 5 && act() == 2;
         var camera = services().camera();
-        if (!ssz3) {
+        // A moved signpost can be anywhere in an editor level. The shared camera
+        // follows the runners there, so a walk past its right edge may never occur.
+        // Only that one-act co-op host proceeds as soon as the results art is ready.
+        boolean sharedProject = services().runPolicy().returnsToHostOnActCompletion()
+                && com.openggf.game.coop.CoopRoster.from(services().worldSession()) != null;
+        if (!ssz3 && !sharedProject) {
             if (player == null || camera == null) return;
             if (((camera.getX() + 336) & 0xFFFF) >= (player.getCentreX() & 0xFFFF)) return;
         }

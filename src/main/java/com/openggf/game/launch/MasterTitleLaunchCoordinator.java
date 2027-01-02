@@ -52,8 +52,12 @@ public class MasterTitleLaunchCoordinator {
     public void prepareExit(String selectedGameId, boolean programmaticSelection) {
         configService.clearSessionOverrides();
         MasterTitleScreen.GameEntry entry = MasterTitleScreen.GameEntry.fromGameId(selectedGameId);
-        if (!programmaticSelection) {
-            MasterTitleScreen screen = hub.get();
+        MasterTitleScreen screen = hub.get();
+        if (screen != null && screen.selectedCoop() != null) {
+            screen.selectedCoop().apply(configService);
+        } else if (screen != null && screen.selectedWorkshopSolo() != null) {
+            screen.selectedWorkshopSolo().apply(configService);
+        } else if (!programmaticSelection) {
             LaunchProfileStore hubStore = screen != null ? screen.launchProfileStore() : null;
             LaunchProfileStore store = hubStore != null ? hubStore : profileStore;
             profileApplier.apply(store.load(entry), entry, store);

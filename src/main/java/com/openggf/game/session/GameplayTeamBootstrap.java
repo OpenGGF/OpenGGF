@@ -102,6 +102,9 @@ public final class GameplayTeamBootstrap {
         Objects.requireNonNull(configService, "configService");
         Objects.requireNonNull(findingSink, "findingSink");
 
+        var coop = com.openggf.sprites.managers.SpriteManagerInternalAccess.coop(spriteManager);
+        if (coop != null) return registerHumans(coop, registry, spriteManager, mainX, mainY);
+
         String mainCharacter = ActiveGameplayTeamResolver.resolveMainCharacterCode(configService);
         ResolvedCharacter main = resolve(registry, availability, mainCharacter, findingSink);
         if (!main.key().isBuiltin() && main.definition().behavesLike()
@@ -161,6 +164,25 @@ public final class GameplayTeamBootstrap {
         }
 
         return new BootstrappedTeam(mainSprite, List.copyOf(sidekicks));
+    }
+
+    private static BootstrappedTeam registerHumans(com.openggf.game.coop.CoopRoster roster,
+            PlayableCharacterRegistry registry, SpriteManager sprites, short x, short y) {
+        var members = new ArrayList<AbstractPlayableSprite>(roster.seats().size());
+        for (var seat : roster.seats()) {
+            var definition = registry.find(seat.character()).orElseThrow(() ->
+                    new UnavailableRequiredCharacter(seat.character()));
+            var player = CharacterConstructionScope.inTeamSlot(seat.slot(),
+                    () -> definition.spriteFactory().create(seat.bodyCode(), x, y));
+            if (player.isCpuControlled() || player.getCpuController() != null
+                    || !seat.bodyCode().equals(player.getCode()) || !seat.character().equals(player.characterKey())) {
+                throw new IllegalStateException("Invalid human player " + seat.bodyCode());
+            }
+            members.add(player);
+        }
+        members.forEach(sprites::addSprite);
+        roster.bind(sprites);
+        return new BootstrappedTeam(members.getFirst(), roster.partners());
     }
 
     public static void repositionRegisteredSidekicks(GameModule module, LevelManager levelManager) {

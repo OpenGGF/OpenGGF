@@ -345,6 +345,7 @@ class TestHostedCartridgeHandoff {
     static void dispatch(GameplayCaptureSession session, RunHandle handle, int input, boolean draw) {
         var profiler = GameServices.profiler();
         var timing = new StagingSamples();
+        profiler.setEnabled(true);
         profiler.setSampleSink(timing);
         try {
             for (String phase : List.of("level.runway.stage.output", "level.runway.stage.submit")) {
@@ -739,6 +740,7 @@ class TestHostedCartridgeHandoff {
         assertFalse(handle.encounterReady(), "the host samples readiness at a frame boundary");
         var timing = new StagingSamples();
         var profiler = GameServices.profiler();
+        profiler.setEnabled(true);
         profiler.setSampleSink(timing);
         try (var local = capture == null ? audio.beginLiveCaptureAudio(60) : null) {
             var tap = capture == null ? local : capture;

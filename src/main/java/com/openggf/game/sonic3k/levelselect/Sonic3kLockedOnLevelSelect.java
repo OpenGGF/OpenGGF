@@ -8,7 +8,7 @@ import static com.openggf.game.sonic3k.levelselect.Sonic3kLevelSelectConstants.Z
 import static com.openggf.game.sonic3k.levelselect.Sonic3kLevelSelectConstants.charToTile;
 
 /** LS_Level_Order (sonic3k.asm:10169-10202) and LevelSelectText (sonic3k.asm:10589-10606). */
-final class Sonic3kLockedOnLevelSelect {
+public final class Sonic3kLockedOnLevelSelect {
     private static final int LEFT_ROWS = 9;
     static final int SOUND_TEST = 32;
     static final int COUNT = SOUND_TEST + 1;
@@ -39,6 +39,20 @@ final class Sonic3kLockedOnLevelSelect {
             new Row("SOUND TEST  *", 0xFFFF, 0xFFFF, '*'));
 
     private Sonic3kLockedOnLevelSelect() {
+    }
+
+    /** The campaign rows precede the bonus and special stages and sound test. */
+    public static void campaignEntries(java.util.function.ObjIntConsumer<String> visit) {
+        for (Row row : ROWS) {
+            if (row.first() == 0x1400) break;
+            visit.accept(row.first() == 0x0C00 ? row.name() : row.name() + " " + row.firstAct(), row.first());
+            String second = switch (row.second()) {
+                case 0x1601 -> "HIDDEN PALACE";
+                case 0x1700 -> "DEATH EGG BOSS";
+                default -> row.name() + " " + (char) (row.firstAct() + 1);
+            };
+            visit.accept(second, row.second());
+        }
     }
 
     static int word(int index) {

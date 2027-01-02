@@ -58,6 +58,7 @@ public final class CdTimePost extends CdObject
     private int spin;
     private int mapFrame;
     private boolean touched;
+    private int firstSeat = -1;
     private CdAnimator animator;
 
     public CdTimePost(ObjectSpawn spawn) {
@@ -123,7 +124,7 @@ public final class CdTimePost extends CdObject
         routine = Routine.SPIN;
         ObjectLifetimeOps.markSpawnRemembered(services().objectManager(), spawn);   // bset #0,2(a2,d0.w)
         CdTimeTravel tt = CdTimeTravel.of(services().gameModule());
-        if (tt != null) tt.touchTimePost(past());
+        if (tt != null) tt.touchTimePost(past(), firstSeat);
     }
 
     /** ObjTimePost_Spin (Monitor and Time Post/Main.asm:179-190). */
@@ -152,6 +153,9 @@ public final class CdTimePost extends CdObject
                 || !(playerEntity instanceof AbstractPlayableSprite player) || player.isCpuControlled()) {
             return;
         }
+        if (touched) return;
+        var party = com.openggf.game.coop.CoopRoster.from(services().worldSession());
+        firstSeat = party == null ? -1 : party.slotOf(player);
         touched = true;                                                    // addq.b #1,oColStatus(a1)
     }
 

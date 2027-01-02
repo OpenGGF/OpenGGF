@@ -66,6 +66,12 @@ class TestCdRegionalMedia {
                 var game = entry.getKey();
                 config.setSessionOverride(SonicConfiguration.SONIC_CD_DISC, entry.getValue().toString());
                 config.setSessionOverride(SonicConfiguration.AUDIO_SONIC_CD_SOUNDTRACK, "GAME");
+                // A lobby portrait comes from the selected game's disc without adopting its clock.
+                var region = config.getString(SonicConfiguration.REGION);
+                boolean overridden = config.hasSessionOverride(SonicConfiguration.REGION);
+                assertNotNull(CdGameDonor.preview(config));
+                assertEquals(region, config.getString(SonicConfiguration.REGION));
+                assertEquals(overridden, config.hasSessionOverride(SonicConfiguration.REGION));
                 try (var reference = media.openConfiguredMedia(config)) {
                     assertEquals(game, reference.soundtrackVariant());
                     for (var other : paths.entrySet()) {

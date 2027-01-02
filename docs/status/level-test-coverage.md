@@ -1,10 +1,19 @@
 # Level test coverage backlog
 
+`TestCoopReturns.cageStillReadsPartnerJumpAfterTheFirstRiderLeaves` checks
+Carnival Night 1 at 320 pixels. Sonic changes his cage pose as human Tails
+boards, then both jump off in turn. Full routes, rewind on the cage, donor
+characters and wider views remain open for this interaction.
+
 `TestSonic1LevelLimits` covers the Green Hill Act 1 tunnel threshold at 400
 pixels in EDGE mode, including hosted and recorded runs. The same conversion
 applies to the other Green Hill acts, Marble, Spring Yard 2, Star Light 3,
 and Scrap Brain 1 and 2. A separate 528-pixel check turns back when
 Green Hill's signpost approach locks the visible left edge.
+`TestCoopNativePresentation` checks both sides of the tunnel threshold at
+400 pixels after each of the four players takes the lead. It sets the camera
+at the boundary and also checks the original timing during recording.
+A full four-player run through the tunnel remains open.
 
 `TestAngelIslandLevelLimits` covers the [Sonic](../architecture/validation/levels/s3k-aiz1-sonic.md#first-descent)
 and [Knuckles](../architecture/validation/levels/s3k-aiz2.md#knuckles-descent)

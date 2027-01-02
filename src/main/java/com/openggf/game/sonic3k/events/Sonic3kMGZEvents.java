@@ -1982,6 +1982,7 @@ public class Sonic3kMGZEvents extends Sonic3kZoneEvents {
     }
 
     private boolean isBossTransitionTails(AbstractPlayableSprite sidekick) {
+        if (com.openggf.sprites.managers.SpriteManagerInternalAccess.isCoopPlayer(spriteManager(), sidekick)) return false;
         String characterName = spriteManager().getSidekickCharacterName(sidekick);
         return "tails".equalsIgnoreCase(characterName)
                 || PlayableArchetype.isTails(sidekick)

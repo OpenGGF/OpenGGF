@@ -76,6 +76,7 @@ public class InputHandler {
     private final OrderedGameplayInput orderedGameplay = new OrderedGameplayInput();
     private final OrderedGameplayInput.Sample reusableAdmissionSample = OrderedGameplayInput.newReusableSample();
     private List<Integer> gameplayPadOwners;
+    CoopLocalInput coop;
 
     private OrderedGameplayInput.Sample admittedPhysicalSample() {
         return inputPass == null ? null : inputPass.admission;
@@ -96,6 +97,21 @@ public class InputHandler {
         inputPass.previewGameplay = true;
         refreshLogicalSnapshot();
         return logicalSnapshot;
+    }
+
+    void sealCoopRow() {
+        if (inputPass != null) inputPass.coopSealed = true;
+    }
+
+    void noteLegacyGameKeys(int jump, int pause) {
+        if (inputPass == null) return;
+        inputPass.legacyJump = jump;
+        inputPass.legacyPause = pause;
+    }
+
+    private boolean rowOwnsKey(int key) {
+        return !mappingKeyboard && inputPass != null && inputPass.coopSealed
+                && (gameplayKey(key) || key == inputPass.legacyJump || key == inputPass.legacyPause);
     }
 
     private boolean gameplayKey(int key) {
@@ -120,6 +136,12 @@ public class InputHandler {
     }
 
     private void observeGameplayPads() {
+        if (coop != null) {
+            coop.observe(gamepadInputManager.physicalDevices(), inputBindings, orderedGameplay);
+            gameplayPadOwners = null;
+            if (gamepadSuppressed || logicalOverride != null) discardOrderedGameplayInput();
+            return;
+        }
         var observation = gamepadInputManager.observedPlayers(inputBindings);
         orderedGameplay.observePlayers(observation.players().player1(), observation.players().player2());
         if (gameplayPadOwners != null && !gameplayPadOwners.equals(observation.owners())) {
@@ -402,6 +424,7 @@ public class InputHandler {
 	 * @return Whether the key is pressed or not
 	 */
 	public boolean isKeyDown(int keyCode) {
+		if (rowOwnsKey(keyCode)) return false;
 		if (exclusiveHeldInput != null) return false;
 		// The twin of the guard in isKeyPressed, and load-bearing for the same
 		// reason. An unbound binding is -1, and so is rewindKey() when live
@@ -545,6 +568,7 @@ public class InputHandler {
 	 * @return Whether the key was just pressed
 	 */
 	public boolean isKeyPressed(int keyCode) {
+		if (rowOwnsKey(keyCode)) return false;
 		if (exclusiveHeldInput != null) return false;
 		if (!mappingKeyboard && touchMenuKeyPressed(keyCode)) return true;
 		// An explicitly empty binding resolves to -1, and so do the unbound
@@ -822,6 +846,10 @@ public class InputHandler {
 			}
 			trackSceneGamepads(gamepadInputManager.physicalDevices(), monotonicClock.getAsLong());
             observeGameplayPads();
+            if (coop != null) {
+                gamepadSnapshot = coop.primaryPads();
+                if (inputPass != null) inputPass.gamepad = gamepadSnapshot;
+            }
             if (rebound) discardOrderedGameplayInput();
             if (gamepadInputManager.hasPresentationPress() && !keyboardPresentationPending) {
 				controllerPresentation = true;
@@ -847,6 +875,11 @@ public class InputHandler {
 		menuGamepadSnapshot = gamepadSnapshot;
 		physicalGamepadSnapshot = gamepadSuppressed ? LogicalInputSnapshot.neutral()
 				: inputPass == null ? gamepadSnapshot : inputPass.physicalGamepad;
+        if (coop != null) {
+            coop.keyboards(keyboardP1, keyboardP2);
+            keyboardP1 = coop.keyboard(0);
+            keyboardP2 = coop.keyboard(1);
+        }
 		notePlayerDevice(0, keyboardP1, gamepadSnapshot.player1());
 		notePlayerDevice(1, keyboardP2, gamepadSnapshot.player2());
 		if (logicalOverride != null) {
@@ -861,6 +894,7 @@ public class InputHandler {
 						gamepadInputManager.logicalHistory());
 			}
 			logicalSnapshot = logicalOverride;
+            publishCoopRow();
 			return;
 		}
 		PlayerInputState p1 = keyboardP1.merge(gamepadSnapshot.player1());
@@ -874,7 +908,18 @@ public class InputHandler {
 		if (inputPass != null && inputPass.carry != null) {
 			logicalSnapshot = inputPass.carry.apply(logicalSnapshot);
 		}
+        publishCoopRow();
 	}
+
+    private void publishCoopRow() {
+        if (coop == null || inputPass != null && (inputPass.observationOnly || inputPass.hostControls)) return;
+        if (inputPass == null || inputPass.coopRow == null) {
+            logicalSnapshot = coop.devices(admittedPhysicalSample(), gamepadSuppressed, logicalOverride);
+            if (inputPass != null) inputPass.coopRow = logicalSnapshot;
+        } else {
+            logicalSnapshot = inputPass.coopRow;
+        }
+    }
 
 	private RetainedGameplayInput retainedGameplayInput;
 
@@ -992,6 +1037,7 @@ public class InputHandler {
 		return known != null ? known : controllerPresentation;
 	}
 
+    List<GamepadStateSource.DeviceState> coopDevices() { return gamepadInputManager.physicalDevices(); }
 	InputBindings currentBindings() { return inputBindings; }
 
 	ControllerPromptStyle playerControllerStyle(int player) { return gamepadInputManager.playerStyle(player); }

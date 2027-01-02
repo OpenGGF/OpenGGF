@@ -6,6 +6,12 @@ import java.util.Objects;
 public final class LevelArtInternalAccess {
     private LevelArtInternalAccess() { }
 
+    /** Local presentation fallback only. No palette lease is needed to query it. */
+    public static String stockLookSeats(LevelManager manager) {
+        return manager != null && manager.getCurrentLevel() instanceof AbstractLevel level
+                ? level.stockLookSeats() : "";
+    }
+
     public static void initializeObjectArt(LevelManager level) {
         Objects.requireNonNull(level, "level").initObjectArt();
     }

@@ -75,6 +75,32 @@ and are part of this branch too. Add entries under the matching area heading; se
   same moment as in **Original**. The stage carries on while a new display gets
   ready. **Original** is still the default, and now fills the whole screen in
   widescreen. Thanks to moomeow96 for asking! <!-- update:feature -->
+
+- A developer preview of **Extras > Character Workshop** lets you recolour
+  and dress up to four players in Sonic 1, Sonic 2, Sonic 3 & Knuckles and
+  Sonic CD. Mix helmets, shoes, a jacket and a scarf in the live preview.
+  The life counter wears the first player’s helmet. Save a private design
+  or share an `.ogfoc` file. Play solo in the Workshop or pick a saved look
+  when joining **Co-op**. The same design works in any game that offers
+  its moves, including Knuckles in Sonic 3 & Knuckles. The name stays in
+  the saved file and on this machine’s display. Start with
+  `-Dopenggf.characterWorkshop=true` to try it. <!-- update:feature -->
+- Fixed a stall on the Angel Island title card when starting a game directly
+  from the hub. <!-- update:fix -->
+- An opt-in shared-screen co-op prototype lets two to four people control
+  their own characters in story play. Start with `-Dopenggf.sharedScreen=true`
+  to enable it. Pick **Co-op** under a game, join with
+  controllers or two sets of keys, then choose characters and a camera.
+  Once ready, player 1 can pick a zone and act with the keyboard or pad.
+  On platforms with the editor, **My levels** lets the team play a
+  saved editor project together and return to Co-op after the goal.
+  If player 1 leaves, the next player leads with their own character.
+  Where Tails can fly, each player flying as Tails or a Tails-based design
+  can pick up one teammate. The passenger presses jump to let go.
+  Everyone keeps their own rings. Co-op skips saves, special and bonus stages.
+  A returning player can rejoin on a teammate’s moving platform.
+  If nobody can get back to safe ground within two seconds, the team
+  restarts at the checkpoint. A recall alone costs no life. <!-- update:feature -->
 - **Linux on 64-bit ARM** has its own download, `OpenGGF-linux-arm64.zip`.
   Linux now tries OpenGL ES 3.0 if it can’t open an OpenGL 3.3 core window.
   Thanks to MILES for asking about the Anbernic RG40XX H. We haven’t tested

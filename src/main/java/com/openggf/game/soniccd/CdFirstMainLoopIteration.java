@@ -78,7 +78,9 @@ final class CdFirstMainLoopIteration {
         // ObjSonic_Init, so the loaded state is levelFrames 1 for objects as for Sonic (Level/Main.asm:400-403).
         ObjectManagerInternalAccess.runSpawnerBeforeObjectPass(objects, camera.getX());
         com.openggf.game.soniccd.objects.common.CdFixedObjects.run(objects, player);
-        ObjectManagerInternalAccess.runObjectPassAfterVBlank(objects, camera.getX(), player, List.of(), 0, true);
+        var coop = com.openggf.game.coop.CoopRoster.from(level.getWorldSession());
+        ObjectManagerInternalAccess.runObjectPassAfterVBlank(objects, camera.getX(), player,
+                coop == null ? List.of() : coop.partners(), 0, true);
         levelScroll(1);                                  // iteration 1: bsr.w LevelScroll (Level/Main.asm:418)
         // StageMainLoopDraw (common/main.asm:440-447) and .DrawObjects
         // (Level/Main.asm:417-425) publish visibility before the next object pass.

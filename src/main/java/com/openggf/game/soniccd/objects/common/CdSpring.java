@@ -162,19 +162,22 @@ public final class CdSpring extends CdObject implements ReevaluatingSolidObject,
             return;
         }
         if (!(player instanceof AbstractPlayableSprite sprite)) return;
+        visitSolidContacts(kind == Kind.DOWN ? Entry.BOTTOM : Entry.SOLID, sprite, this::onContact);
+    }
+
+    private void onContact(AbstractPlayableSprite sprite, boolean vertical) {
         switch (kind) {
             // ObjSpring_Main_Up: bsr ObjSpring_SolidObject; bne .Action (Spring/Main.asm:257-262).
-            case UP -> { if (solidObject(ReevaluatingSolidObject.Entry.SOLID)) launchUp(sprite); }
+            case UP -> { if (vertical) launchUp(sprite); }
             // ObjSpring_Main_Side: SolidObject, then btst #5,oFlags(a0) (Spring/Main.asm:304-315).
             case SIDE -> {
-                solidObject(ReevaluatingSolidObject.Entry.SOLID);
                 if (pushedBy(sprite)) launchSide(sprite);
             }
             // ObjSpring_Main_Down: BtmSolidObject; bne .Action (Spring/Main.asm:373-380).
-            case DOWN -> { if (solidObject(ReevaluatingSolidObject.Entry.BOTTOM)) launchDown(sprite); }
+            case DOWN -> { if (vertical) launchDown(sprite); }
             // ObjSpring_Main_Diag: SolidObject; bne, else btst #5,oFlags(a0) (Spring/Main.asm:414-425).
             case DIAGONAL -> {
-                if (solidObject(ReevaluatingSolidObject.Entry.SOLID) || pushedBy(sprite)) launchDiagonal(sprite);
+                if (vertical || pushedBy(sprite)) launchDiagonal(sprite);
             }
         }
     }

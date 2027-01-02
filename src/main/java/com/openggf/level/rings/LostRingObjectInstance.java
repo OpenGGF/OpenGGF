@@ -312,17 +312,26 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         if (!(actor instanceof AbstractPlayableSprite playable)) return -1;
         var level = playable.currentLevelManagerIfAvailable();
         var roster = level != null ? NativeCompetitionRoster.from(level.getWorldSession()) : null;
-        return roster != null ? roster.slotOf(playable) : -1;
+        if (roster != null) return roster.slotOf(playable);
+        var coop = level == null ? null : com.openggf.game.coop.CoopRoster.from(level.getWorldSession());
+        return coop == null ? -1 : coop.slotOf(playable);
     }
 
-    private NativeCompetitionRoster nativeRosterForCapturedSlot() {
+    private record Participant(AbstractPlayableSprite player, LevelState state) { }
+
+    // A delayed owner or collector can run under a different update actor. Recover the
+    // original participant by the captured slot, never by character or camera focus.
+    private Participant participant(int slot) {
         var services = servicesOrNull();
         var world = services != null ? services.worldSession() : null;
         if (world == null && services != null && services.levelManager() != null)
             world = services.levelManager().getWorldSession();
         var roster = NativeCompetitionRoster.from(world);
-        if (roster == null) throw new IllegalStateException("Native lost-ring owner world is unavailable");
-        return roster;
+        if (roster != null) return new Participant(roster.player(slot), roster.levelState(slot));
+        var coop = com.openggf.game.coop.CoopRoster.from(world);
+        if (coop == null) throw new IllegalStateException("Native lost-ring owner world is unavailable");
+        var actor = coop.members().get(slot);
+        return new Participant(actor, actor.currentLevelState());
     }
 
     @Override
@@ -492,7 +501,7 @@ public class LostRingObjectInstance extends AbstractObjectInstance
             RingManager rings = services != null ? services.ringManager() : null;
             if (rings == null) return;
             AbstractPlayableSprite lossOwner = nativeLossOwnerSlot >= 0
-                    ? nativeRosterForCapturedSlot().player(nativeLossOwnerSlot)
+                    ? participant(nativeLossOwnerSlot).player()
                     : player instanceof AbstractPlayableSprite playable ? playable : null;
             if (lossOwner == null) return;
             RingManagerInternalAccess.spillFromPendingOwner(rings, this, lossOwner, pendingSpillRings,
@@ -510,7 +519,7 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         }
         if (clearMainPlayerRingsOnFirstUpdate) {
             if (nativeLossOwnerSlot >= 0) {
-                nativeRosterForCapturedSlot().levelState(nativeLossOwnerSlot).resetRingsForLoss();
+                participant(nativeLossOwnerSlot).state().resetRingsForLoss();
             } else if (player instanceof AbstractPlayableSprite playable) {
                 playable.setRingCount(0);
             }
@@ -533,13 +542,13 @@ public class LostRingObjectInstance extends AbstractObjectInstance
         // skipping ahead to another overlapping ring.
         if (collected && !collectionRoutineStarted
                 && com.openggf.game.mutators.LevelMutatorPolicyAccess.ringsAllowed(servicesOrNull())) {
-            var collectorRoster = nativeCollectorSlot >= 0 ? nativeRosterForCapturedSlot() : null;
+            var collector = nativeCollectorSlot >= 0 ? participant(nativeCollectorSlot) : null;
             collectionRoutineStarted = true;
             // ROM Touch_ChkValue only writes routine=4. GiveRing runs when this
             // Obj37 slot next executes (loc_1A7C2), which can be later in the
             // same object pass or on the following frame depending on slot order.
             ObjectServices services = servicesOrNull();
-            LevelState pickupState = collectorRoster != null ? collectorRoster.levelState(nativeCollectorSlot)
+            LevelState pickupState = collector != null ? collector.state()
                     : services != null ? services.levelGamestate() : null;
             GameModule module = pickupState != null && services != null ? services.gameModule() : null;
             boolean replacesPickupSound = module != null
@@ -552,8 +561,7 @@ public class LostRingObjectInstance extends AbstractObjectInstance
             }
             if (services != null) {
                 var policies = com.openggf.game.mutators.NativeObjectPolicyAccess.port(services);
-                if (policies != null) policies.ringAcquired(collectorRoster != null
-                        ? collectorRoster.player(nativeCollectorSlot) : player);
+                if (policies != null) policies.ringAcquired(collector != null ? collector.player() : player);
                 // ObjLostRing_Collect (Level/_Objects/Ring/Main.asm:440-444) calls CollectRing
                 // (Level/_Objects/Ring/Main.asm:290-312), which selects one cue.
                 if (!replacesPickupSound || (pickupState.getRingExtraLifeFlags() & ~previousLifeFlags) == 0) {

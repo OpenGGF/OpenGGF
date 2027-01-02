@@ -114,7 +114,13 @@ public final class CdGameOver extends CdObject implements ObjectVisualFacing.Non
         if (game != null && game.getLives() == 0) {
             // ObjSonic_Restart (Level/_Objects/Sonic/Main.asm:2459-2463) writes even on the last life.
             CdSoundRequests.releaseHeldFmEffects(services().gameModule());
-            com.openggf.game.soniccd.program.CdStageExit.outOfLives(services());
+            var level = services().levelManager();
+            if (level != null && com.openggf.game.coop.CoopRoster.from(level.getWorldSession()) != null) {
+                // The shared campaign has no native title slot. Follow the engine's hub return.
+                level.requestGameOverExit(com.openggf.game.GameOverExit.TITLE_SCREEN);
+            } else {
+                com.openggf.game.soniccd.program.CdStageExit.outOfLives(services());
+            }
             return;
         }
         var levels = services().levelManager();
