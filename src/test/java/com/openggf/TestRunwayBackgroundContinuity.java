@@ -113,8 +113,10 @@ class TestRunwayBackgroundContinuity {
                     }
                     // Palms and flowers now overlap these scanlines. Compare
                     // the whole rear pass before foreground occlusion and
-                    // independently check the native cover in the final draw.
-                    if (tick % 30 == 0) com.openggf.level.RunwayGroundCheck.verifyNativeCover(image);
+                    // independently check the native cover in the final draw,
+                    // once the ground the run started on has scrolled away.
+                    if (tick % 30 == 0 && com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(
+                            GameServices.level())) com.openggf.level.RunwayGroundCheck.verifyNativeCover(image);
                     wait.add(new Sample(x, camera.getY(), GameServices.level().getFrameCounter(), top,
                             Arrays.copyOfRange(probe.last().pixels(), top * width, (top + HEIGHT) * width)));
                 }

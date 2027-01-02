@@ -111,8 +111,13 @@ public final class LevelFrameRuntimeAccess {
 
     /** Draw a level's waves, which a hosted exit leaves behind with the fought room. */
     public static void drawWaterSurface(LevelManager level, com.openggf.graphics.GraphicsManager graphics, Runnable draw) {
-        if (level == null) com.openggf.graphics.GraphicsSceneInternalAccess.drawWaterSurface(graphics, draw);
-        else level.spritePresentationRenderer().drawWaterSurface(graphics, draw);
+        drawInRoom(level, graphics, () -> com.openggf.graphics.GraphicsSceneInternalAccess.drawWaterSurface(graphics, draw));
+    }
+
+    /** Draw something laid over the foreground, up to where a hosted exit's fought room ends. */
+    public static void drawInRoom(LevelManager level, com.openggf.graphics.GraphicsManager graphics, Runnable draw) {
+        if (level == null) draw.run();
+        else level.spritePresentationRenderer().drawInRoom(graphics, draw);
     }
 
     /** How far the wraps have moved the fought room while it is still in the picture. */

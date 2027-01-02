@@ -199,7 +199,8 @@ abstract class BossRushClassicRoute extends BossRushSceneFixture {
             if (start < 0) continue;
             if (!linked && source == GameServices.level()) {
                 assertEquals(ringsAtOpening, driver.handle.playerRings(), id + " no pickups while waiting");
-                assertTrue(source.getRingManager().getActiveSpawns().isEmpty(), id + " arena rings retire with the floor");
+                assertTrue(!LevelFrameRuntimeAccess.runwayOwnsPicture(source)
+                        || source.getRingManager().getActiveSpawns().isEmpty(), id + " arena rings leave with the room");
             }
             int since = i - start;
             if (output != null && driver.restStopVisible()) verifyMovingSupplies(id);

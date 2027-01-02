@@ -56,7 +56,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
      * Once the floor repeats they are only a picture, and the floor carries the
      * runner through it. */
     private Exit extension;
-    record Exit(Strip terrain, int nativeStart, int nativeEnd) { }
+    /** An exit joined ahead of the runner keeps its {@code solid} native slope until it has scrolled away. */
+    record Exit(Strip terrain, int nativeStart, int nativeEnd, boolean solid) { }
     private Room room;
 
     /** The fought room's last sprites, {@code dx} from where they were captured,
@@ -71,6 +72,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     RunwayStop stop;
     @RewindTransient(reason = "The last displayed repeat belongs to the retained terrain")
     private int displayedTravel;
+    @RewindTransient(reason = "The last displayed floor belongs to the retained terrain")
+    private int displayedFloor;
     private int standingFloor;
     @RewindTransient(reason = "The retained picture chooses its drawing origin again after restore")
     private int retainedRow;
@@ -80,6 +83,21 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
 
     /** Include the rows below the viewport that the next camera may expose. */
     com.openggf.level.render.ZonePictureSource.Picture retainGround(int cameraX, int cameraY, int[] horizontal) {
+        return retainGround(cameraX, cameraY, horizontal, null);
+    }
+
+    /** Where a background plane that covers some of the ground, and moves with it, is scrolled to. */
+    record Deck(int x, int y, boolean reversed, java.util.function.IntUnaryOperator columns) { }
+
+    /** Null unless an ordinary background does. */
+    java.util.function.IntUnaryOperator backgroundOverGround() {
+        var module = manager.activeGameModule();
+        return module != null && module.getLevelEventProvider()
+                instanceof com.openggf.game.internal.HostedEncounterEntry entry ? entry.backgroundOverRunway() : null;
+    }
+
+    com.openggf.level.render.ZonePictureSource.Picture retainGround(int cameraX, int cameraY, int[] horizontal,
+                                                                    Deck front) {
         displayedTravel = cameraX + distance();
         if (groundImage == null) {
             var recipe = state.strip().recipe();
@@ -89,6 +107,14 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
             groundImage = new com.openggf.level.render.PlaneRasterizer.ForegroundStrip(
                     manager.level, recipe.left(), recipe.sourceWidth(), manager.cachedScreenHeight, state.strip()::blockAt);
         }
+        if (front != null) {
+            var recipe = state.strip().recipe();
+            groundImage.setFront(new com.openggf.level.render.PlaneRasterizer.ForegroundStrip.Front(
+                    Math.max(0, front.x() + Math.floorMod(recipe.left() - cameraX, recipe.sourceWidth())
+                            + Pattern.PATTERN_WIDTH / 2) & -Pattern.PATTERN_WIDTH,
+                    (front.y() - cameraY) & -Pattern.PATTERN_HEIGHT, front.reversed(), front.columns()));
+        }
+        displayedFloor = groundRow() - cameraY;
         return groundImage.stage(groundRow(), cameraY, manager.graphicsManager,
                 waterline(), cameraX, horizontal);
     }
@@ -116,7 +142,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         return row == 0 ? standingFloor : row;
     }
 
-    int displayedFloor() { return groundImage.visibleFloor(); }
+    int displayedFloor() { return displayedFloor; }
 
     int sourcePhase() { return Math.floorMod(displayedTravel - state.strip().recipe().left(), sourcePeriod()); }
 
@@ -177,7 +203,8 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
     }
 
     Strip stripAt(byte layer, int x) {
-        return stripAt(layer, x, ground());
+        return stripAt(layer, x, extension != null && extension.solid() && x < extension.nativeEnd()
+                ? extension.terrain() : ground());
     }
 
     /** What is drawn there. The retired room keeps its picture, never its walls. */
@@ -298,7 +325,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         }
         var exit = stitch(level, recipe, size);
         GameServices.zoneLayoutMutationPipeline().queue(context -> {
-            extension = new Exit(exit, 0, recipe.left());
+            extension = new Exit(exit, 0, recipe.left(), true);
             return MutationEffects.foregroundRedraw();
         });
         manager.flushQueuedLayoutMutations();
@@ -382,7 +409,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         // The moving room, including its children outside the finite map,
         // has retired. Only the platform and carried effects remain live.
         ObjectManagerInternalAccess.retireRunwayObjects(manager.objectManager, arena, room != null);
-        if (room == null && encounter != null) encounter.restoreRunwayArt();
+        if (encounter != null) encounter.restoreRunwayArt();
     }
 
     /**
@@ -403,11 +430,16 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
                 if (x >= strip.recipe().left() && !looksLike(strip, x, top, top + height)) end = x + Chunk.CHUNK_WIDTH;
             }
             int start = Math.floorDiv(left, Chunk.CHUNK_WIDTH) * Chunk.CHUNK_WIDTH;
-            extension = end > left ? new Exit(picture(strip, start, end, 0), start, end) : null;
+            boolean joined = extension != null && extension.nativeEnd() > left;
+            if (joined) {
+                start = extension.nativeStart();
+                end = Math.max(end, extension.nativeEnd());
+            }
+            extension = end > left ? new Exit(picture(strip, start, end, 0), start, end, joined) : null;
         }
         // Waves lie on the water of the whole level. The ones in view scroll away with the room.
         int waterline = waterline();
-        int right = waterline >= top && waterline < top + height ? left + width : end;
+        int right = waterline >= top && waterline < top + height ? Math.max(end, left + width) : end;
         for (var remnant : remnants) right = Math.max(right, remnant.right());
         if (right <= left) return;
         room = new Room(remnants, right, 0, left, left + width);
@@ -420,7 +452,7 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         int left = Math.floorDiv(pictureLeft(), Chunk.CHUNK_WIDTH) * Chunk.CHUNK_WIDTH;
         if (end <= left) return;
         var blank = new Block(strip.side());
-        extension = new Exit(picture(strip, left, end, (x, y) -> blank), left, end);
+        extension = new Exit(picture(strip, left, end, (x, y) -> blank), left, end, false);
         room = room.reaching(end);
     }
 
@@ -635,10 +667,13 @@ final class LevelRunway implements RewindSnapshottable<LevelRunway.Snapshot> {
         var camera = manager.camera;
         int beyond = camera.getX() - strip.recipe().wrapCameraX();
         if (beyond < 0) return;
+        // Leave the runner on the joined slope itself for as long as the map allows.
+        if (extension != null && extension.solid()
+                && camera.getX() < strip.recipe().right() - camera.getWidth()) return;
         int delta = (beyond / strip.period() + 1) * strip.period();
         if (extension != null) {
             int start = extension.nativeStart() - delta, end = extension.nativeEnd() - delta;
-            extension = new Exit(picture(strip, start, end, delta), start, end);
+            extension = new Exit(picture(strip, start, end, delta), start, end, extension.solid());
         }
         if (room != null) {
             room = room.moved(-delta);

@@ -535,8 +535,8 @@ public final class LevelRenderer {
         return (int) Math.clamp((long) end - presentationCameraXWithShake(), 0, lm.cachedScreenWidth);
     }
 
-    /** A hosted exit keeps the waves the fought room had in view, and lays none over the strip. */
-    void drawWaterSurface(GraphicsManager graphics, Runnable draw) {
+    /** A hosted exit keeps the waves or lava the fought room had in view, and lays none over the strip. */
+    void drawInRoom(GraphicsManager graphics, Runnable draw) {
         int columns = lm.runway == null ? lm.cachedScreenWidth
                 : columnsBefore(lm.runway.shown(currentScrollPresentation).roomEnd());
         if (columns == 0) return;
@@ -548,7 +548,7 @@ public final class LevelRenderer {
             glScissor(viewport[0], viewport[1], Math.ceilDiv(viewport[2] * columns, screenWidth), viewport[3]);
             glEnable(GL_SCISSOR_TEST);
         });
-        GraphicsSceneInternalAccess.drawWaterSurface(graphics, draw);
+        draw.run();
         if (cut) graphics.registerCommand((x, y, width, height) -> glDisable(GL_SCISSOR_TEST));
     }
 
@@ -2178,8 +2178,21 @@ public final class LevelRenderer {
             int[] scroll = presentationHScroll();
             boolean perLine = currentAdvancedRenderFrameState.enableForegroundHeatHaze()
                     || currentAdvancedRenderFrameState.enablePerLineForegroundScroll();
-            int top = (int) foregroundOriginY();
-            var floor = lm.runway.retainGround(cameraX, top, perLine ? scroll : null);
+            // A reversed assignment draws the ground as its rear plane, behind a deck that stays with the runner.
+            // An ordinary background can hold a wall in front of it.
+            boolean reversed = currentAdvancedRenderFrameState.reversePlaneAssignment();
+            int top = (int) (reversed ? backgroundVScroll(currentAdvancedRenderFrameState, presentationForegroundY())
+                    : foregroundOriginY());
+            LevelRunway.Deck deck = null;
+            if (reversed) {
+                deck = new LevelRunway.Deck((short) -(scroll[0] >> 16), (int) foregroundOriginY(), true,
+                        java.util.function.IntUnaryOperator.identity());
+            } else {
+                var wall = lm.runway.backgroundOverGround();
+                if (wall != null) deck = new LevelRunway.Deck((short) -scroll[0],
+                        (int) backgroundVScroll(currentAdvancedRenderFrameState, presentationBackgroundY()), false, wall);
+            }
+            var floor = lm.runway.retainGround(cameraX, top, perLine && !reversed ? scroll : null, deck);
             // Allocate the sky and capture the stock rows on the last
             // seeding draw. The next draw can then upload the actual bank
             // and runner without also creating both framebuffer targets.

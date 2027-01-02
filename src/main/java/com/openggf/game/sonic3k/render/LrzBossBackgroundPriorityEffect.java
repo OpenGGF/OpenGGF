@@ -24,10 +24,8 @@ public final class LrzBossBackgroundPriorityEffect implements SpecialRenderEffec
     }
 
     @Override public void render(SpecialRenderEffectContext context) {
-        // The pool keeps covering what stood in it until the room has scrolled away.
-        // After that it has no claim on the replacement ground or runner.
-        if (mask && com.openggf.level.LevelFrameRuntimeAccess.runwayOwnsPicture(
-                com.openggf.game.GameServices.levelOrNull())) return;
-        HczBgHighPriorityTileRenderer.render(context, false, mask);
+        // A departing pool ends with its room. It has no claim on the replacement ground or runner.
+        com.openggf.level.LevelFrameRuntimeAccess.drawInRoom(context.levelManager(), context.graphicsManager(),
+                () -> HczBgHighPriorityTileRenderer.render(context, false, mask));
     }
 }

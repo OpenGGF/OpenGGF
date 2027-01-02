@@ -66,7 +66,6 @@ class TestBossRushIsland extends BossRushClassicRoute {
     private List<String> installed = List.of("s3k");
     private boolean fromSetup;
     private String segment;
-    private RgbaImage deathEggSky;
     private boolean captured;
     private int expectedLoads = 1;
     private boolean retry;
@@ -1557,17 +1556,6 @@ class TestBossRushIsland extends BossRushClassicRoute {
                 if (index + 1 < route.size()) depart(id);
                 continue;
             }
-            deathEggSky = null;
-            if (output != null && id.equals("LRZ3")) {
-                // Record the mountain strip before Obj_LRZEndBoss takes
-                // the display palette. A post-fight plane read alone can
-                // agree with the shader while both show the wrong colours.
-                var map = GameServices.level().getCurrentLevel();
-                int height = PlaneRasterizer.BackgroundWrap.layout(map).height();
-                deathEggSky = new RgbaImage(512, height, PlaneRasterizer.rasterize(map,
-                        (layer, tile, x) -> map.getPattern(tile), PlaneRasterizer.BACKGROUND,
-                        0, 0, 512, height, PlaneRasterizer.argb(map.getBackdropColor())));
-            }
             approachIsland(id);
             if (noFinalCarry) {
                 if (index == 0) {
@@ -2134,33 +2122,12 @@ class TestBossRushIsland extends BossRushClassicRoute {
         return java.util.stream.IntStream.range(0, 16).map(i -> PlaneRasterizer.argb(palette.getColor(i))).toArray();
     }
 
-    private void verifyDeathEggSky(RgbaImage sky, RgbaImage world) {
-        var scroll = com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(GameServices.level());
-        int[] offsets = scroll.horizontal();
-        int width = GameServices.camera().getWidth();
-        assertEquals(deathEggSky.width(), scroll.period());
-        // The top 64 lines expose the Death Egg above the foreground cliffs.
-        // Check the background pass and the composed terrain without sprites.
-        for (int y = 0; y < 64; y++) {
-            int row = (2 * y + 1) * offsets.length / (2 * sky.height());
-            int sourceY = Math.floorMod(row + Math.round(scroll.y()), deathEggSky.height());
-            for (int x = 0; x < sky.width(); x++) {
-                int sourceX = (2 * x + 1) * width / (2 * sky.width()) - (short) offsets[row];
-                int expected = deathEggSky.argb(Math.floorMod(sourceX, scroll.period()), sourceY);
-                if (expected != sky.argb(x, y) || expected != world.argb(x, y)) {
-                    assertEquals(expected, sky.argb(x, y), "Death Egg background at " + x + ", " + y);
-                    assertEquals(expected, world.argb(x, y), "Death Egg in play at " + x + ", " + y);
-                }
-            }
-        }
-    }
-
     private void assertRunwayPixels(RgbaImage sky, RgbaImage frame) {
         assertEquals(frame.width(), sky.width(), "read the whole background");
         assertEquals(frame.height(), sky.height(), "align the top and bottom of both passes");
         // Compare row placement to the loaded tiles across the entire wrap.
         // This tests the readback transform independently of the palette.
-        if (segment.equals("sonic-LRZ3")) assertLavaReefMountains(sky, 103);
+        if (segment.equals("sonic-LRZ3")) assertLavaReefPool(sky, 103);
         // Each row crosses the complete, opaque native forest, desert or sanctuary band.
         int row = switch (segment) {
             case "sonic-MHZ2" -> 31;
@@ -2185,12 +2152,11 @@ class TestBossRushIsland extends BossRushClassicRoute {
             }
         }
         assertTrue(body > 80, () -> status("runner occluded by the arena"));
-        if (deathEggSky != null) verifyDeathEggSky(sky, drawGameplay(LevelManager.LevelRenderOptions.tilesOnly()));
     }
 
-    private void assertLavaReefMountains(RgbaImage sky, int row) {
-        // sub_59D82 (sonic3k.asm:119649-119659) supplies the distant mountain
-        // scroll. Read the displayed phase and resolve the layout independently.
+    private void assertLavaReefPool(RgbaImage sky, int row) {
+        // sub_59DA2 (sonic3k.asm) locks the boss's pool to the camera. It stays behind the runner,
+        // repeating its own 128 pixels. Read the displayed phase and resolve the layout independently.
         var level = GameServices.level().getCurrentLevel();
         // The live scroll can already describe the next tick.
         var scroll = com.openggf.level.LevelSpritePresentation.backgroundScrollForDraw(GameServices.level());
@@ -2201,14 +2167,14 @@ class TestBossRushIsland extends BossRushClassicRoute {
         int line = (2 * row + 1) * horizontal.length / (2 * sky.height());
         int phase = -(short) horizontal[line];
         int y = line + Math.round(scroll.y());
-        int period = scroll.period();
-        int[] mountains = PlaneRasterizer.rasterize(level, (layer, tile, x) -> level.getPattern(tile),
-                PlaneRasterizer.BACKGROUND, 0, y, period, 1, PlaneRasterizer.argb(level.getBackdropColor()));
+        int period = 128;
+        int[] pool = PlaneRasterizer.rasterize(level, (layer, tile, x) -> level.getPattern(tile),
+                PlaneRasterizer.BACKGROUND, 0x400, y, period, 1, PlaneRasterizer.argb(level.getBackdropColor()));
         int width = GameServices.camera().getWidth();
         for (int x = 0; x < sky.width(); x++) {
             int source = (2 * x + 1) * width / (2 * sky.width());
             int column = Math.floorMod(phase + source, period);
-            assertEquals(mountains[column], sky.argb(x, row), "Lava Reef background at " + x + ", " + row
+            assertEquals(pool[column], sky.argb(x, row), "Lava Reef background at " + x + ", " + row
                     + " from " + column + ", " + y);
         }
     }

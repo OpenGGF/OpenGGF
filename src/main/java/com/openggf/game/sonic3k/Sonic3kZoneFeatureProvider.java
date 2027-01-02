@@ -915,12 +915,7 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
         }
         var state = S3kRuntimeStates.currentSoz(GameServices.zoneRuntimeRegistry()).orElse(null);
         if (state != null && extendedSozPyramid(state)) {
-            // SOZ1's authored pyramid ends at BG column 15 ($780). Wider views
-            // repeat its last 64px of plain masonry; keep the doorway in column 13
-            // and all original descriptors untouched. This is a widescreen
-            // presentation extension, not ROM terrain or collision data.
-            int x = sourceX >= 0x780 ? 0x740 + Math.floorMod(sourceX - 0x780, 0x40) : sourceX;
-            return GameServices.level().getBackgroundTileDescriptorAtWorld(x, sourceY);
+            return GameServices.level().getBackgroundTileDescriptorAtWorld(sozPyramidColumn(sourceX), sourceY);
         }
         return state != null && state.events().postBossPlane().revision() != 0
                 ? state.events().postBossPlane().descriptor(sourceX, sourceY) : 0;
@@ -970,6 +965,14 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
                 && com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull());
     }
 
+    /**
+     * SOZ1's authored pyramid ends at BG column 15 ($780). Wider views
+     * repeat its last 64px of plain masonry; keep the doorway in column 13
+     * and all original descriptors untouched. This is a widescreen
+     * presentation extension, not ROM terrain or collision data.
+     */
+    static int sozPyramidColumn(int x) { return x >= 0x780 ? 0x740 + Math.floorMod(x - 0x780, 0x40) : x; }
+
     private static int lrzPoolX(int x) { return 0x400 + Math.floorMod(x, 128); }
 
     private static int lrzMountainX(int x, int y) {
@@ -999,7 +1002,9 @@ public class Sonic3kZoneFeatureProvider implements com.openggf.game.internal.Bac
 
     private boolean extendedSozPyramid(com.openggf.game.sonic3k.runtime.SozZoneRuntimeState state) {
         return state.actIndex() == 0 && state.backgroundPlaneWindowActive()
-                && com.openggf.camera.CameraPresentationAccess.width(GameServices.camera()) > 320;
+                && (com.openggf.camera.CameraPresentationAccess.width(GameServices.camera()) > 320
+                // A hosted exit runs past the last column at any width.
+                || com.openggf.level.LevelFrameRuntimeAccess.onRunwayStrip(GameServices.levelOrNull()));
     }
 
     /**

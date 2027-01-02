@@ -331,6 +331,14 @@ public class Sonic3kLevelEventManager extends AbstractLevelEventManager
     }
 
     @Override
+    public java.util.function.IntUnaryOperator backgroundOverRunway() {
+        return GameServices.zoneRuntimeState() instanceof
+                com.openggf.game.sonic3k.runtime.SozZoneRuntimeState state
+                && state.actIndex() == 0 && state.backgroundPlaneWindowActive()
+                ? Sonic3kZoneFeatureProvider::sozPyramidColumn : null;
+    }
+
+    @Override
     public int fallenPlatformRight() {
         return com.openggf.game.GameServices.zoneRuntimeState() instanceof
                 com.openggf.game.sonic3k.runtime.DezFinalBossZoneRuntimeState state ? state.breakFrontier() : 0;
